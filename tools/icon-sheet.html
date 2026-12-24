@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLEEDTHROUGH: icon contact sheet</title>
+<!-- dev only. Open from disk. Everything is also a query: ?set=a|b|ui|all  ?ids=fork,gum  ?view=wall|big|small|compare|spent|shelf|worlds -->
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+  body { margin: 0; background: #2a2624; color: #e9e0cf; font: 13px/1.4 sans-serif; }
+  nav { position: sticky; top: 0; background: #14100f; padding: 8px 12px; display: flex; gap: 14px; flex-wrap: wrap; z-index: 2; }
+  nav a { color: #e9e0cf; text-decoration: none; opacity: .6; } nav a.on { opacity: 1; border-bottom: 2px solid #df3d1c; }
+  h2 { font: 14px sans-serif; margin: 14px 12px 4px; opacity: .7; } canvas { display: block; max-width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 8px 8px; }
+</style>
+<nav></nav><main></main>
+<script src="../src/gfx/ink.js"></script>
+<script src="../src/gfx/icons.js"></script>
+<script>const before = () => Object.keys(BT.IconArt || {}); window.SETS = {};</script>
+<script src="../src/gfx/icons-a.js"></script>
+<script>SETS.a = before();</script>
+<script src="../src/gfx/icons-b.js" onerror="console.log('no icons-b.js yet')"></script>
+<script>
+  const q = new URLSearchParams(location.search), I = BT.Icons, all = before();
+  const UI = 'candy bell door fork-hole star lock gear sound mute back close arrow grade_C grade_B grade_A grade_Aplus'.split(' ');
+  const sets = { a: SETS.a.filter((i) => !UI.includes(i)), b: all.filter((i) => !SETS.a.includes(i)), ui: UI, all };
+  const set = q.get('set') || 'all', view = q.get('view') || 'wall', main = document.querySelector('main');
+  let ids = q.get('ids') ? q.get('ids').split(',') : sets[set];
+  if (q.get('from')) ids = ids.slice(+q.get('from'), +q.get('to') || undefined);
+  const BLACK = '#120c14', PAPER = '#f3ecdc', W = Math.min(innerWidth, 1600);
+  document.querySelector('nav').innerHTML = ['set:a,b,ui,all', 'view:wall,big,small,compare,spent,shelf,worlds'].map((s) => { const [k, v] = s.split(':'); return v.split(',').map((x) => { const u = new URLSearchParams(location.search); u.set(k, x); return `<a class="${(k === 'set' ? set : view) === x ? 'on' : ''}" href="?${u}">${x}</a>`; }).join(' '); }).join('<span>/</span>');
+  if (q.get('bare')) document.querySelector('nav').remove();
+  const add = (title, o) => { if (o.size < 60) o.label = false; if (!q.get('bare')) main.insertAdjacentHTML('beforeend', `<h2>${title}</h2>`); main.append(I.sheet(Object.assign({ ids, cols: Math.max(1, Math.floor(W / (o.size * 1.5))) }, o))); };
+  const both = (size, extra) => { for (const palette of ['color', 'ink']) for (const bg of [BLACK, PAPER]) add(`${palette}, ${size} px, on ${bg === BLACK ? 'black' : 'paper'}`, Object.assign({ size, palette, bg }, extra)); };
+  if (view === 'wall') { both(34, { label: false }); both(64); both(160); }
+  if (view === 'big') both(160);
+  if (view === 'small') both(34, { label: false });
+  if (view === 'spent') { both(34, { spent: true }); both(96, { spent: true }); }
+  if (view === 'one') add('', { size: +q.get('size') || 160, palette: q.get('palette') || 'color', bg: q.get('bg') === 'paper' ? PAPER : BLACK, spent: !!q.get('spent') });
+  if (view === 'compare') {                       // each icon in all four looks and three sizes, side by side
+    const cell = 150, cw = cell * 2 + 180, cols = Math.max(1, Math.floor(W / cw)), dpr = 2, rows = Math.ceil(ids.length / cols), c = Object.assign(document.createElement('canvas'), { width: cols * cw * dpr, height: rows * cell * dpr }), g = c.getContext('2d');
+    c.style.width = cols * cw + 'px'; g.scale(dpr, dpr);
+    ids.forEach((id, i) => { const x = i % cols * cw, y = Math.floor(i / cols) * cell;
+      [['color', BLACK], ['ink', PAPER]].forEach(([palette, bg], k) => { g.fillStyle = bg; g.fillRect(x + k * cell, y, cell, cell); I.draw(g, id, x + (k + .5) * cell, y + cell / 2, 104, { palette }); });
+      [['color', BLACK, 0, 0], ['ink', BLACK, 1, 0], ['color', PAPER, 0, 1], ['ink', PAPER, 1, 1]].forEach(([palette, bg, a, b]) => { g.fillStyle = bg; g.fillRect(x + cell * 2 + a * 60, y + b * 75, 60, 75); I.draw(g, id, x + cell * 2 + a * 60 + 30, y + b * 75 + 30, 34, { palette }); });
+      g.fillStyle = '#2a2624'; g.fillRect(x + cell * 2 + 120, y, 60, cell); [0, 1].forEach((b) => I.draw(g, id, x + cell * 2 + 150, y + b * 75 + 37, 34, { palette: b ? 'ink' : 'color', spent: true }));
+      g.font = '11px sans-serif'; g.fillStyle = '#8a8078'; g.fillText(id, x + 4, y + 12); });
+    main.append(c);
+  }
+  if (view === 'shelf') {                         // living line, at phone size
+    const c = Object.assign(document.createElement('canvas'), { width: 780, height: Math.ceil(ids.length / 8) * 108 }), g = c.getContext('2d'); c.style.width = '390px'; main.append(c);
+    requestAnimationFrame(function f(ms) { requestAnimationFrame(f); const t = ms / 1000; BT.Ink.boil = Math.floor(t * 7) % 3; g.setTransform(2, 0, 0, 2, 0, 0); g.fillStyle = BLACK; g.fillRect(0, 0, 390, 9999); ids.forEach((id, i) => I.draw(g, id, 26 + i % 8 * 48, 27 + Math.floor(i / 8) * 54, 34, { palette: q.get('palette') || 'color', t })); });
+  }
+  if (view === 'worlds') {                        // the same trinkets recut in every world's own five colors (docs/ART.md): ink deep hot accent pale
+    const T = `myth 120c14 0d6a72 df3d1c ffc914 f9ebd0|history 101426 1f3fa8 c8102e f2b632 f6ead2|biology 0d1410 1f7a3a ff4f8b c7e02b f3f0d0|physics 0f0d1c 3a2c9e e5261f 7fe0b5 f1efe6|chemistry 0e1210 6a2bb0 ff7a1a 8be01f eef7cf|math 150a10 7d0f22 b79ae8 f7d774 f3ead8|art 16100a 1f55d6 e0288a d9a520 f5e6c4|music 120b1c 4d1f6b e8322e e3a21a f7efdc|gym 17100c 1668c9 f26a1b ffd91f fdf3e1|lunch 1a0f0c 3f7f6b cc2a1a e8b21a f4ecd0|geography 0b1418 0f7fa8 d4652f 5fa845 f3e2b8|astronomy 07060f 5a2fd0 ff3fa0 ffe28a dff3ff|literature 0d0d12 2c2f78 b3122c ff9a2b efe6d0|drama 140609 a50f2d ff8fa0 d8f24a faf3e3|computers 05070f 0a3cff ff2f6a 35f28a eef4ff|principal 0c0c0c 5d6f68 d3231b e7c58a f0eee2`;
+    for (const w of T.split('|')) { const [id, ink, deep, hot, accent, pale] = w.split(' ').map((v, i) => (i ? '#' + v : v)); add(id, { size: 40, bg: ink, palette: { ink, deep, hot, accent, pale } }); }
+  }
+  document.documentElement.dataset.ready = '1';
+</script>
+</html>

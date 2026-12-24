@@ -1,156 +1,192 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta charset="utf-8">
+<title>Bleedthrough</title>
+<meta name="claude:search" content="Bleedthrough is a tic-tac-toe roguelike set over one school day, made for a phone held upright. Three in a row scores ink times press, the ink soaks in, comes back up and scores again, and the kid across the desk turns into their subject. Pick your way up a map, carry five knickknacks, tape two of them together, beat four bosses and the principal.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120c14">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>BLEEDTHROUGH — a school-day tic-tac-toe roguelike</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Special+Elite&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<meta name="apple-mobile-web-app-title" content="Bleedthrough">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23120c14' d='M0 0h32v32H0z'/%3E%3Cpath d='M7 6l18 20M25 7L7 26' stroke='%23ffc914' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/game.css">
+<link rel="preload" as="script" href="src/game.js">
+<style>
+  /* the first thing anybody sees: somebody pressing too hard. Gone as soon as the poster is painted */
+  html, body { background: #120c14; }
+  #loading { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 26px; background: #120c14; color: #f9ebd0; text-align: center; font: 18px/1.35 Fell, Georgia, serif; }
+  #loading svg { width: 128px; height: 128px; overflow: visible; transform: rotate(-4deg); }
+  #loading path { fill: none; stroke: #ffc914; stroke-width: 15; stroke-linecap: round; stroke-dasharray: 140; stroke-dashoffset: 140; animation: press 1.5s cubic-bezier(.3, 0, .1, 1) infinite; }
+  #loading path + path { animation-delay: .17s; }
+  #loading p { margin: 0; min-height: 1.35em; max-width: 270px; }
+  #loading button { font: inherit; color: #120c14; background: #ffc914; padding: 12px 20px; min-height: 48px; }
+  @keyframes press { 0% { stroke-dashoffset: 140; } 22%, 78% { stroke-dashoffset: 0; } 96%, 100% { stroke-dashoffset: -140; } }
+  /* a phone on its side has no room for a notebook */
+  #upright { display: none; position: fixed; inset: 0; z-index: 8; place-content: center; justify-items: center; gap: 16px; background: #120c14; color: #ffc914; text-align: center; font: 30px/1.2 Display, Georgia, serif; }
+  #upright svg { width: 120px; height: 120px; overflow: visible; animation: upright 2.6s cubic-bezier(.5, 0, .1, 1) infinite; }
+  #upright path { fill: none; stroke: #f9ebd0; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; } #upright path + path { stroke: #ffc914; stroke-width: 9; }
+  @keyframes upright { 0%, 18% { transform: rotate(-90deg); } 46% { transform: rotate(7deg); } 54%, 100% { transform: rotate(-3deg); } }
+  @media (orientation: landscape) and (max-height: 479px) and (pointer: coarse) { #upright { display: grid; } }
+  @media (prefers-reduced-motion: reduce) { #loading path { animation: none; stroke-dashoffset: 0; } #upright svg { animation: none; } }
+</style>
 </head>
 <body>
-<div id="app">
-
-  <!-- ============ TITLE ============ -->
-  <section class="screen active" id="screen-title">
-    <div class="title-page">
-      <div class="title-doodles">✗ ○ ✗<br>○ ✗ ○</div>
-      <h1 class="logo">BLEED<span>THROUGH</span></h1>
-      <p class="tagline">a school-day tic-tac-toe roguelike.<br>
-        collect trinkets. stack trinkets. become a problem.<br>
-        candy is your life — spend it wisely, in a bathroom.</p>
-      <p class="title-tip">each class is a 5-page notebook · win a page, gain a trinket ·<br>
-        page 5 is the boss · there is no cap · there is only chaos</p>
-      <button class="btn big" id="btn-new-run">▶ first period</button>
-      <p class="title-credit">prototype 0.3 · the trinket engine</p>
-    </div>
-  </section>
-
-  <!-- ============ TRINKET PICK ============ -->
-  <section class="screen" id="screen-pick">
-    <div class="cover-page">
-      <h2 id="pick-title" class="reward-title"></h2>
-      <div id="pick-cards"></div>
-    </div>
-  </section>
-
-  <!-- ============ CLASS COVER ============ -->
-  <section class="screen" id="screen-cover">
-    <div class="cover-page">
-      <div id="cover-period" class="cover-period"></div>
-      <h2 id="cover-subject" class="cover-subject"></h2>
-      <div id="cover-page" class="cover-pageno"></div>
-      <div id="cover-vs" class="cover-vs"></div>
-      <p id="cover-dialogue" class="cover-dialogue"></p>
-      <div class="candy-row"></div>
-      <div id="seating-row" class="seating-row">
-        <span class="seat-label">🪑 seating chart — first:</span>
-        <button class="seat-btn" data-s="P">me</button>
-        <button class="seat-btn" data-s="E">them</button>
-      </div>
-      <button class="btn big" id="btn-start-page">▶ turn the page</button>
-      <button class="btn" id="btn-bathroom">🚽 “I… gotta go to the bathroom.”</button>
-      <button class="btn" id="btn-fieldtrip">🚌 field trip (skip this page)</button>
-    </div>
-  </section>
-
-  <!-- ============ MATCH ============ -->
-  <section class="screen" id="screen-match">
-    <header id="match-head">
-      <div class="head-row">
-        <span id="student-name"></span>
-        <span id="subject-tag"></span>
-      </div>
-      <div id="student-bubble" class="bubble"></div>
-      <div class="head-row2">
-        <span id="page-label"></span>
-        <span id="page-dots"></span>
-      </div>
-    </header>
-
-    <div id="page">
-      <div class="page-holes"></div>
-      <div id="board-wrap">
-        <div id="board"></div>
-        <svg id="overlay" preserveAspectRatio="none"></svg>
-      </div>
-    </div>
-
-    <footer id="player-panel">
-      <div id="turn-hint"></div>
-      <div class="panel-row">
-        <span class="panel-label">trinkets</span>
-        <div class="candy-row"></div>
-      </div>
-      <div id="shelf"></div>
-    </footer>
-
-    <div id="result-overlay">
-      <div class="result-card">
-        <h2 id="result-title2"></h2>
-        <p id="result-body2"></p>
-        <button class="btn big" id="btn-continue">▶ continue</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ BOSS TRANSFORM ============ -->
-  <section class="screen" id="screen-transform">
-    <div class="transform-page">
-      <div class="transform-flash">⚡</div>
-      <h2 id="transform-title"></h2>
-      <div id="transform-body"></div>
-      <button class="btn big" id="btn-face-boss">⚔ face them</button>
-    </div>
-  </section>
-
-  <!-- ============ BATHROOM SHOP ============ -->
-  <section class="screen" id="screen-bathroom">
-    <div class="stall">
-      <div class="stall-graffiti">for a good time, study</div>
-      <h2 class="stall-title">🚽 THE STALL</h2>
-      <p class="stall-npc">Sticky-Fingers Eddie · trinket dealer</p>
-      <p id="eddie-line" class="eddie-line"></p>
-      <div id="shop-candy" class="shop-candy"></div>
-      <div id="shop-items"></div>
-      <div id="backroom-wrap">
-        <p class="stall-npc backroom-label">— the back room · re-grades —</p>
-        <div id="backroom-items"></div>
-      </div>
-      <p class="stall-rules">one transaction per visit · never spend your last candy</p>
-      <button class="btn big" id="btn-leave-shop">← back to class</button>
-    </div>
-  </section>
-
-  <!-- ============ GAME OVER / VICTORY ============ -->
-  <section class="screen" id="screen-gameover">
-    <div class="cover-page dark">
-      <h2 class="reward-title">☠ OUT OF CANDY</h2>
-      <p id="gameover-body"></p>
-      <button class="btn big" id="btn-again-1">▶ new school day</button>
-    </div>
-  </section>
-
-  <section class="screen" id="screen-victory">
-    <div class="cover-page">
-      <h2 class="reward-title">🔔 FINAL BELL</h2>
-      <p>Four subjects mastered. The hallway empties. Eddie salutes from the stall.<br><br><i>More periods coming soon.</i></p>
-      <button class="btn big" id="btn-again-2">▶ new school day</button>
-    </div>
-  </section>
-
-  <div id="toast-holder"></div>
+<canvas id="stage" aria-label="Bleedthrough, the game"></canvas>
+<div id="loading" role="status">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 14C38 38 60 62 88 88"/><path d="M87 12C62 38 40 60 13 89"/></svg>
+  <p id="loading-text">Sharpening something.</p>
+  <noscript>This one needs JavaScript. It is a video game.</noscript>
 </div>
+<script>
+  /* while everything else is still on its way. The same ten lines as W.loading in src/rules/words.js, which is on its way too */
+  if (document.fonts) for (const f of ['Display', 'Fell', 'FellSC', 'Hand']) document.fonts.load('20px ' + f).catch(() => {});      // the letters can come at the same time as the scripts
+  (function (p, l, i) { (function f() { if (!p.isConnected) return; p.textContent = l[i++ % l.length]; setTimeout(f, 1700); })(); })(document.getElementById('loading-text'), ['Sharpening something.', 'Licking the pencil.', 'Looking for a dry page.', 'Somebody is in your seat. Asking nicely.', 'Waking the hamster. Carefully.', 'Copying from the left.', 'Finding out what class this is.', 'Unsticking the desk.', 'Counting the exits.', 'Blaming the printer.'], Math.floor(Math.random() * 10));
+</script>
+<div id="upright"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M29 9C44 7 58 8 71 10 73 36 72 64 70 91 56 93 42 92 30 90 27 63 28 36 29 9Z"/><path d="M41 38C48 46 54 54 60 63M61 37C53 46 47 54 40 62"/></svg><span>Hold it upright.<br>It is a notebook.</span></div>
 
-<script src="js/engine.js"></script>
-<script src="js/subjects.js"></script>
-<script src="js/trinkets.js"></script>
-<script src="js/run.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/render.js"></script>
-<script src="js/main.js"></script>
+<script defer src="src/core/util.js"></script>
+<!-- rules, same order as tests/load.js. words.js is everything there is to read, and everybody reads from it -->
+<script defer src="src/rules/words.js"></script>
+<script defer src="src/rules/tuning.js"></script>
+<script defer src="src/rules/board.js"></script>
+<script defer src="src/rules/trinkets.js"></script>
+<script defer src="src/rules/voices.js"></script>
+<script defer src="src/rules/subjects.js"></script>
+<script defer src="src/rules/detention.js"></script>
+<script defer src="src/rules/moves.js"></script>
+<script defer src="src/rules/kits.js"></script>
+<script defer src="src/rules/map.js"></script>
+<script defer src="src/rules/events.js"></script>
+<script defer src="src/rules/run.js"></script>
+<script defer src="src/rules/duel.js"></script>
+<!-- drawing. A file that is not there yet does no harm: whatever wants it knows how to do without -->
+<script defer src="src/gfx/ink.js"></script>
+<script defer src="src/gfx/stage.js"></script>
+<script defer src="src/gfx/type.js"></script>
+<script defer src="src/gfx/icons.js"></script>
+<script defer src="src/gfx/figure.js"></script>
+<script defer src="src/gfx/doodles.js"></script>
+<script defer src="src/gfx/paper.js"></script>
+<script defer src="src/gfx/stroke.js"></script>
+<script defer src="src/gfx/loaded.js"></script>
+<script defer src="src/gfx/eraser.js"></script>
+<script defer src="src/gfx/marks.js"></script>
+<script defer src="src/gfx/board.js"></script>
+<script defer src="src/gfx/fx.js"></script>
+<script defer src="src/gfx/epic.js"></script>
+<script defer src="src/gfx/strike.js"></script>
+<!-- cinematics -->
+<script defer src="src/cine/cine.js"></script>
+<script defer src="src/cine/title.js"></script>
+<!-- everything you read and tap -->
+<script defer src="src/ui/hud.js"></script>
+<script defer src="src/ui/skin.js"></script>
+<script defer src="src/ui/sheets.js"></script>
+<script defer src="src/ui/menus.js"></script>
+<script defer src="src/ui/school.js"></script>
+<!-- What the poster does not need. No browser touches a script of this type: the lines at the end fetch them, in this order, once everything above is in. First the game -->
+<script type="text/late" src="src/game.js"></script>
+<!-- sound. A song nobody has written yet simply fails to load, and BT.Audio borrows a neighbour -->
+<script type="text/late" src="src/audio/engine.js"></script>
+<script type="text/late" src="src/audio/instruments.js"></script>
+<script type="text/late" src="src/audio/music.js"></script>
+<script type="text/late" src="src/audio/sfx.js"></script>
+<script type="text/late" src="src/gfx/strike-sound.js"></script>
+<script type="text/late" src="src/audio/songs/title.js"></script>
+<script type="text/late" src="src/cine/morph.js"></script>
+<script type="text/late" src="src/cine/map.js"></script>
+<script type="text/late" src="src/cine/stall.js"></script>
+<script type="text/late" src="src/cine/turn.js"></script>
+<script type="text/late" src="src/cine/endings.js"></script>
+<!-- everything you can own; the pictures next to an event; the floors of the fall -->
+<script type="text/late" src="src/gfx/icons-a.js"></script>
+<script type="text/late" src="src/gfx/icons-b.js"></script>
+<script type="text/late" src="src/gfx/icons-c.js"></script>
+<script type="text/late" src="src/gfx/icons-d.js"></script>
+<script type="text/late" src="src/gfx/acts.js"></script>
+<script type="text/late" src="src/gfx/stickers.js"></script>
+<script type="text/late" src="src/gfx/vignettes-a.js"></script>
+<script type="text/late" src="src/gfx/vignettes-b.js"></script>
+<script type="text/late" src="src/gfx/vignettes-c.js"></script>
+<script type="text/late" src="src/gfx/depth-a.js"></script>
+<script type="text/late" src="src/gfx/depth-b.js"></script>
+<script type="text/late" src="src/gfx/depth.js"></script>
+<!-- one file per subject. A missing one gets a stand-in from src/game.js -->
+<script type="text/late" src="src/subjects/history.js"></script>
+<script type="text/late" src="src/subjects/myth.js"></script>
+<script type="text/late" src="src/subjects/biology.js"></script>
+<script type="text/late" src="src/subjects/physics.js"></script>
+<script type="text/late" src="src/subjects/chemistry.js"></script>
+<script type="text/late" src="src/subjects/math.js"></script>
+<script type="text/late" src="src/subjects/art.js"></script>
+<script type="text/late" src="src/subjects/music.js"></script>
+<script type="text/late" src="src/subjects/gym.js"></script>
+<script type="text/late" src="src/subjects/lunch.js"></script>
+<script type="text/late" src="src/subjects/geography.js"></script>
+<script type="text/late" src="src/subjects/astronomy.js"></script>
+<script type="text/late" src="src/subjects/literature.js"></script>
+<script type="text/late" src="src/subjects/drama.js"></script>
+<script type="text/late" src="src/subjects/computers.js"></script>
+<script type="text/late" src="src/subjects/principal.js"></script>
+<!-- the ones who are always in Detention, and the one from Kindergarten -->
+<script type="text/late" src="src/subjects/brick.js"></script>
+<script type="text/late" src="src/subjects/twins.js"></script>
+<script type="text/late" src="src/subjects/gwen.js"></script>
+<script type="text/late" src="src/subjects/grout.js"></script>
+<script type="text/late" src="src/subjects/kyle.js"></script>
+<script type="text/late" src="src/subjects/nibbles.js"></script>
+<script type="text/late" src="src/subjects/percy.js"></script>
+<script type="text/late" src="src/subjects/moe.js"></script>
+<script type="text/late" src="src/subjects/timmy.js"></script>
+<script type="text/late" src="src/ui/desk.js"></script>
+<script type="text/late" src="src/ui/shop.js"></script>
+<script type="text/late" src="src/ui/rooms.js"></script>
+<script type="text/late" src="src/ui/coach.js"></script>
+<script type="text/late" src="src/audio/songs/kinder.js"></script>
+<script type="text/late" src="src/audio/songs/map.js"></script>
+<script type="text/late" src="src/audio/songs/hall.js"></script>
+<script type="text/late" src="src/audio/songs/stall.js"></script>
+<script type="text/late" src="src/audio/songs/study.js"></script>
+<script type="text/late" src="src/audio/songs/event.js"></script>
+<script type="text/late" src="src/audio/songs/class.js"></script>
+<script type="text/late" src="src/audio/songs/class2.js"></script>
+<script type="text/late" src="src/audio/songs/class3.js"></script>
+<script type="text/late" src="src/audio/songs/class4.js"></script>
+<script type="text/late" src="src/audio/songs/detention.js"></script>
+<script type="text/late" src="src/audio/songs/reward.js"></script>
+<script type="text/late" src="src/audio/songs/death.js"></script>
+<script type="text/late" src="src/audio/songs/victory.js"></script>
+<script type="text/late" src="src/audio/songs/boss_history.js"></script>
+<script type="text/late" src="src/audio/songs/boss_myth.js"></script>
+<script type="text/late" src="src/audio/songs/boss_biology.js"></script>
+<script type="text/late" src="src/audio/songs/boss_physics.js"></script>
+<script type="text/late" src="src/audio/songs/boss_chemistry.js"></script>
+<script type="text/late" src="src/audio/songs/boss_math.js"></script>
+<script type="text/late" src="src/audio/songs/boss_art.js"></script>
+<script type="text/late" src="src/audio/songs/boss_music.js"></script>
+<script type="text/late" src="src/audio/songs/boss_gym.js"></script>
+<script type="text/late" src="src/audio/songs/boss_lunch.js"></script>
+<script type="text/late" src="src/audio/songs/boss_geography.js"></script>
+<script type="text/late" src="src/audio/songs/boss_astronomy.js"></script>
+<script type="text/late" src="src/audio/songs/boss_literature.js"></script>
+<script type="text/late" src="src/audio/songs/boss_drama.js"></script>
+<script type="text/late" src="src/audio/songs/boss_computers.js"></script>
+<script type="text/late" src="src/audio/songs/boss_principal.js"></script>
+<!-- players made of nothing but rules, for the tools -->
+<script type="text/late" src="src/rules/bots.js"></script>
+<script type="module">
+  /* The game, then whoever looks through the poster tonight. Once the poster is up: everybody else. Its buttons wait for the last of them (Cine.title.ready).
+     Somebody who comes with a day in the link, or with one that only needs its report card, goes straight on into things that are down here: then the game comes last */
+  const BT = window.BT, list = [...document.querySelectorAll('script[type="text/late"]')].map((s) => s.getAttribute('src')), run = BT.util.store.get('run', null), who = `src/subjects/${BT.Cine.title.next(true)}.js`;
+  const get = (some) => Promise.all(some.map((src) => new Promise((ok) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = ok; document.head.append(s); }))), first = [list.shift(), who], rest = list.filter((f) => f !== who);
+  const up = () => new Promise((ok) => { const look = () => (document.getElementById('loading') ? requestAnimationFrame(look) : ok()); look(); });
+  BT.Audio = {}; BT.late = { here: false };                  // everybody holds on to BT.Audio, so it is there before there is anything in it
+  (location.hash.length > 1 || (run && run.over) ? get([...list, first[0]]) : get(first).then(up).then(() => get(rest))).then(() => { BT.late.here = true; BT.UI.applyPrefs(); const A = BT.Audio; if (A.init) { setTimeout(A.warm, 300); setTimeout(A.init, 800); } });
+</script>
 </body>
 </html>

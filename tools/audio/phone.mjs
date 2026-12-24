@@ -1,0 +1,39 @@
+/* Checks the parts of the engine that only matter on a real phone, by pretending to be one. Chromium with a costume on:
+ * this proves that the logic does what the documents about iOS ask for, not that an iPhone agrees. Try one before release.
+ *   node tools/audio/phone.mjs [--src DIR]
+ */
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const { chromium } = createRequire(import.meta.url)('playwright'), ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'), i = process.argv.indexOf('--src'), SRC = i < 0 ? path.join(ROOT, 'src/audio') : path.resolve(process.argv[i + 1]);
+const PAGE = `<!doctype html><title>phone</title><body style="margin:0;height:100vh">${['engine.js', 'instruments.js', 'music.js', 'sfx.js', 'songs/title.js', 'songs/class.js'].map((f) => `<script defer src="/a/${f}"></script>`).join('')}`;
+const server = http.createServer((q, a) => {
+  const u = q.url; if (u === '/' || u === '/csp') { const h = { 'content-type': 'text/html' }; if (u === '/csp') h['content-security-policy'] = "worker-src 'none'"; a.writeHead(200, h); return a.end(PAGE); }
+  if (u === '/frame') { a.writeHead(200, { 'content-type': 'text/html' }); return a.end('<!doctype html><body style="margin:0"><iframe sandbox="allow-scripts" src="/" style="border:0;width:100vw;height:100vh"></iframe>'); }
+  const n = u.replace('/a/', ''), f = [path.join(SRC, n), path.join(ROOT, 'src/audio', n)].find((x) => fs.existsSync(x)); a.writeHead(f ? 200 : 404, { 'content-type': 'text/javascript' }); a.end(f ? fs.readFileSync(f) : '');
+}); await new Promise((ok) => server.listen(0, '127.0.0.1', ok)); const URL0 = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch(); let failed = 0; const check = (n, ok, more = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${n} ${more}`); };
+
+async function open(where, costume) {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), page = await c.newPage(); page.on('pageerror', (e) => check('no errors', false, '' + (e.stack || e)));
+  if (costume) await page.addInitScript(() => {
+    /* iOS: resume() is only heard inside a finished touch, click or key; the state can be 'interrupted'; the clock can stand still while it says running */
+    const W = (window.ios = { block: true, state: null, freeze: null, asked: [], made: 0, session: [] }), P = AudioContext.prototype, st = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state').get, ct = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime').get, rs = P.resume;
+    Object.defineProperty(P, 'state', { get() { return this.closedNow ? 'closed' : this === W.last && W.state ? W.state : st.call(this); } }); Object.defineProperty(P, 'currentTime', { get() { return this === W.last && W.freeze != null ? W.freeze : ct.call(this); } });
+    P.resume = function () { const e = window.event, ok = e && e.isTrusted && ['touchend', 'click', 'keydown'].includes(e.type); W.asked.push(e ? e.type : 'none'); if (W.block && !ok) return new Promise(() => {}); if (ok) W.block = false; W.state = null; return rs.call(this); };
+    const AC = window.AudioContext; window.AudioContext = class extends AC { constructor(o) { super(o); W.made++; W.last = this; W.freeze = null; W.state = W.block ? 'suspended' : null; if (W.block) this.suspend(); } };
+    const s = { t: 'auto' }; Object.defineProperty(navigator, 'audioSession', { value: { get type() { return s.t; }, set type(v) { s.t = v; W.session.push(v); } } });
+    let hid = false; Object.defineProperty(document, 'hidden', { get: () => hid }); window.hide = (h) => { hid = h; document.dispatchEvent(new Event('visibilitychange')); };
+  });
+  await page.goto(URL0 + where); await page.waitForTimeout(700); const f = where === '/frame' ? page.frames()[1] : page.mainFrame();
+  await f.evaluate(() => { BT.Audio.init(); let on = false; const go = () => { BT.Audio.unlock(); if (!on) { on = true; BT.Audio.music('title'); BT.Audio.sfx('tap'); } }; for (const k of ['pointerup', 'touchend', 'keydown']) addEventListener(k, go, { capture: true }); window.peak = () => { const g = BT.Audio._.S.graph; if (!g) return 0; if (g !== window.__g) { window.__g = g; window.__a = g.ctx.createAnalyser(); g.out.connect(__a); } const b = new Float32Array(2048); __a.getFloatTimeDomainData(b); return b.reduce((m, x) => Math.max(m, Math.abs(x)), 0); }; });
+  return { page, f, tap: () => page.touchscreen.tap(190, 400), until: (fn, ms = 12000) => f.waitForFunction(fn, null, { timeout: ms }).then(() => true, () => false), shut: () => c.close() };
+}
+{ const { page, f, tap, until, shut } = await open('/', true);
+  check('silent before the first touch', (await f.evaluate(() => peak())) === 0); await tap(); check('the first tap starts it, although pointerup was refused', await until(() => peak() > 0.001 && BT.Audio._.S.deck, 40000), JSON.stringify(await f.evaluate(() => ios.asked)));
+  check('heard with the ring switch on silent', await f.evaluate(() => navigator.audioSession.type === 'playback')); await f.evaluate(() => BT.Audio.setVolume({ music: 0 })); check('without our music the player keeps their own', await f.evaluate(() => navigator.audioSession.type === 'ambient')); await f.evaluate(() => BT.Audio.setVolume({ music: 0.8 }));
+  await page.waitForTimeout(2500); await f.evaluate(() => hide(true)); await page.waitForTimeout(400); const s0 = await f.evaluate(() => [BT.Audio._.S.ctx.state, BT.Audio._.S.ctx.currentTime, BT.Audio.beat().bar]); await page.waitForTimeout(700); const s1 = await f.evaluate(() => [BT.Audio._.S.ctx.state, BT.Audio._.S.ctx.currentTime]); check('a hidden page is quiet and stands still', s0[0] === 'suspended' && s1[1] === s0[1]);
+  await f.evaluate(() => hide(false)); check('and goes on when it is seen again', await until(() => peak() > 0.001));
+  await f.evaluate(() => { ios.block = true; ios.state = 'interrupted'; BT.Audio._.S.ctx.dispatchEvent(new Event('statechange')); }); await page.waitForTimeout(1200); check('a phone call: asks to resume by itself', await f.evaluate(() => ios.asked[ios.asked.length - 1] === 'statechange' || ios.asked[ios.asked.length - 1] === 'none')); await tap(); check('and comes back with the next touch', await until(() => BT.Audio._.S.ctx.state === 'running' && BT.Audio._.S.deck && peak() > 0.001));
+  await page.waitForTimeout(1200); const before = await f.evaluate(() => { const S = BT.Audio._.S; ios.freeze = S.ctx.currentTime; return { bar: S.deck.playing(), made: ios.made }; }); check('notices a clock that stands still', await until(() => BT.Audio._.S.stuck > 1, 15000)); await tap(); const back = await until(() => ios.made > 1 && peak() > 0.001); const after = await f.evaluate(() => ({ bar: BT.Audio._.S.deck && BT.Audio._.S.deck.playing(), resets: BT.Audio.stats().resets, state: BT.Audio._.S.ctx.state })); check('and builds a new context that goes on in the same bar', back && Math.abs(after.bar - before.bar) <= 1, `bar ${before.bar} -> ${after.bar}`);
+  await shut(); }
+for (const [name, where, max] of [['inside a sandboxed frame', '/frame'], ['workers forbidden', '/csp']]) { const { page, f, tap, until, shut } = await open(where); const st = where === '/frame' ? await f.evaluate(() => { try { localStorage.getItem('x'); return 'reads storage'; } catch (e) { return 'storage throws'; } }) : ''; await tap(); const ok = await until(() => peak() > 0.001 && BT.Audio._.S.deck, 40000); await page.waitForTimeout(1500); const s = await f.evaluate(() => BT.Audio.stats()); check(name + ': plays', ok, `${st} workers ${s.workers} alone ${s.alone} missed ${s.missed}`); await shut(); }
+await browser.close(); server.close(); console.log(failed ? failed + ' failed' : 'all good'); process.exitCode = failed ? 1 : 0;

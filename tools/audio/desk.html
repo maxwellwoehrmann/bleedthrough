@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audio desk</title>
+<style>
+  :root { --ink: #1b1a22; --paper: #f4efe2; --line: #b9cbe0; --red: #c8322b; }
+  * { box-sizing: border-box }
+  body { margin: 0; color: var(--ink); font: 15px/1.45 "Courier New", ui-monospace, monospace; background: var(--paper) repeating-linear-gradient(transparent 0 27px, var(--line) 27px 28px); }
+  main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 60px 44px; border-left: 2px solid #dba3a0; min-height: 100vh }
+  h1 { font-size: 24px; margin: 0 0 4px } h2 { font-size: 15px; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .08em } h3 { font-size: 14px; margin: 12px 0 4px }
+  button, select { font: inherit; color: inherit; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 3px 7px 4px 8px; padding: 6px 10px; margin: 0 4px 6px 0; min-height: 36px; cursor: pointer; touch-action: none }
+  button:hover { background: #fff } button:active { transform: translateY(1px) } button:focus-visible, input:focus-visible { outline: 3px solid #3568c0; outline-offset: 2px }
+  button.on { background: var(--ink); color: var(--paper) } button.none { opacity: .45; border-style: dashed }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center } label { display: flex; gap: 8px; align-items: center } input[type=range] { width: 150px; accent-color: var(--red) }
+  output { min-width: 3em } #beat { display: flex; gap: 6px } #beat i { width: 20px; height: 20px; border: 1.5px solid var(--ink); border-radius: 50%; display: block }
+  #rub { height: 110px; border: 1.5px solid var(--ink); background: #fffdf6; display: grid; place-content: center; text-align: center; touch-action: none; user-select: none }
+  canvas { width: 100%; height: 80px; display: block; border: 1.5px solid var(--ink); background: #fffdf6; margin-top: 8px } pre { margin: 6px 0 0; white-space: pre-wrap; font: inherit; font-size: 13px }
+</style>
+<main>
+  <h1>Audio desk</h1>
+  <div id="say">Press anything. The first press unlocks sound.</div>
+  <h2>Places</h2>
+  <div class="row"><label>Period <select id="period"><option>1<option>2<option>3<option>4<option>5<option>6<option>7</select></label><label>Boss upstairs <select id="boss"></select></label><label>Whose class <select id="flavour"><option value="">nobody's</select></label></div>
+  <div id="places" style="margin-top:8px"></div>
+  <h2>Songs</h2><div id="songs"></div>
+  <div class="row">
+    <button id="stop">Stop</button>
+    <label>Fade <input id="fade" type="range" min="0" max="4" step=".1" value="1.2"><output></output></label>
+    <label>Intensity <input id="int" type="range" min="0" max="1" step=".01" value=".3"><output></output></label>
+    <div id="beat"><i></i><i></i><i></i><i></i></div>
+  </div>
+  <canvas id="scope" width="1000" height="80" aria-label="Output waveform"></canvas>
+  <pre id="info"></pre>
+  <h2>The band answers</h2><div id="stings"></div>
+  <h2>Volume</h2>
+  <div class="row"><label>Master <input data-v="master" type="range" min="0" max="1" step=".01" value=".9"><output></output></label><label>Music <input data-v="music" type="range" min="0" max="1" step=".01" value=".8"><output></output></label><label>Effects <input data-v="sfx" type="range" min="0" max="1" step=".01" value=".9"><output></output></label><label><input id="mute" type="checkbox"> Mute</label></div>
+  <h2>As long as you do it</h2>
+  <div class="row"><label>With a <select id="hold"><option>rub<option>brush<option>drag<option>simmer</select></label></div><div id="rub">Rub here. Faster is louder and higher.</div>
+  <h2>Scenes</h2><div id="scenes"></div>
+  <h2>Sounds</h2><div>Press one again for its next step. The keys 1 to 9 hold the step, 0 lets it run again.</div><div id="fx"></div>
+</main>
+<script src="../../src/audio/engine.js"></script>
+<script src="../../src/audio/instruments.js"></script>
+<script src="../../src/audio/music.js"></script>
+<script src="../../src/audio/sfx.js"></script>
+<script src="../../src/gfx/strike-sound.js"></script>
+<script>
+  const SUBJECTS = 'history myth biology physics chemistry math art music gym lunch geography astronomy literature drama computers principal'.split(' '), IDS = 'title bring kinder map hall class class2 class3 class4 detention study event stall reward death victory'.split(' ').concat(SUBJECTS.map((s) => 'boss_' + s));
+  const A = BT.Audio, $ = (q) => document.querySelector(q), wait = (s) => new Promise((r) => setTimeout(r, s * 1000)), el = (parent, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; (typeof parent === 'string' ? $(parent) : parent).append(b); return b; };
+  for (const s of SUBJECTS) for (const q of ['#boss', '#flavour']) $(q).append(new Option(s, s)); for (const s of 'brick twins gwen grout kyle nibbles percy moe'.split(' ')) $('#flavour').append(new Option(s, s));
+  let left = IDS.length, step = 0; for (const id of IDS) { const s = document.createElement('script'); s.src = '../../src/audio/songs/' + id + '.js'; s.async = false; s.onload = s.onerror = () => { if (!--left) build(); }; document.head.append(s); }
+  const out = (i) => { const o = i.parentNode.querySelector('output'); if (o) o.textContent = (+i.value).toFixed(2); }; document.querySelectorAll('input[type=range]').forEach((i) => { out(i); i.addEventListener('input', () => out(i)); });
+  addEventListener('keydown', (e) => { if (/^\d$/.test(e.key) && e.target.tagName !== 'SELECT') { step = +e.key; $('#say').textContent = 'Step ' + step; } });
+  function build() {
+    const songs = {}, play = async (id, o) => { A.unlock(); $('#say').textContent = 'Preparing ' + id + '...'; const t = performance.now(); await A.music(id, Object.assign({ fade: +$('#fade').value, intensity: +$('#int').value }, o)); const n = A.now(); $('#say').textContent = `${id}: ${n ? n + ', "' + (BT.Songs[n].name || '') + '"' : 'silence'} (ready in ${Math.round(performance.now() - t)} ms)`; };
+    for (const p of 'title bring kinder map class detention event eddie study desk boss death victory'.split(' ')) el('#places', p, () => play(p, { period: +$('#period').value, boss: $('#boss').value, flavour: $('#flavour').value || undefined }));
+    for (const id of Object.keys(BT.Songs).sort((a, b) => a.startsWith('boss') - b.startsWith('boss'))) songs[id] = el('#songs', id, () => play(id)); for (const id of IDS) if (!BT.Songs[id]) el('#songs', id, () => play(id)).className = 'none';
+    $('#stop').onclick = () => A.stopMusic(+$('#fade').value); $('#int').addEventListener('input', (e) => A.intensity(+e.target.value)); $('#mute').onchange = (e) => A.mute(e.target.checked); document.querySelectorAll('[data-v]').forEach((i) => i.addEventListener('input', () => A.setVolume({ [i.dataset.v]: +i.value })));
+    for (const s of ['score', 'combo', 'win', 'loss', 'phase', 'transform']) el('#stings', s === 'phase' ? 'phase (next round)' : s, () => { A.unlock(); A.stinger(s); }); el('#stings', 'the boss hums next door', () => { A.unlock(); A.hum($('#boss').value); }); el('#stings', 'hold your breath', () => { A.unlock(); A.dread(true); });
+    /* loops: the speed of the pointer is the speed of the hand */
+    let h = null, last = null, sp = 0; const pad = $('#rub'); pad.onpointerdown = (e) => { pad.setPointerCapture(e.pointerId); A.unlock(); h = A.hold($('#hold').value, { vol: 0 }); last = [e.clientX, e.clientY, performance.now()]; }; pad.onpointermove = (e) => { if (!h) return; const t = performance.now(), v = Math.hypot(e.clientX - last[0], e.clientY - last[1]) / Math.max(8, t - last[2]); last = [e.clientX, e.clientY, t]; sp += (v - sp) * 0.3; h.set({ vol: Math.min(1, sp * 0.8), pitch: Math.min(7, sp * 3), pan: (e.offsetX / pad.clientWidth) * 2 - 1 }); }; pad.onpointerup = pad.onpointercancel = () => { if (h) h.stop(); h = null; }; setInterval(() => { if (h && performance.now() - last[2] > 60) { sp *= 0.6; h.set({ vol: Math.min(1, sp * 0.8) }); } }, 50);
+    /* how the game strings them together */
+    const go = (name, f) => el('#scenes', name, async () => { await A.unlock(); f((id, o) => A.sfx(id, o)); });
+    go('X', async (s) => { s('draw_x1'); await wait(0.17); s('draw_x2'); }); go('load, load, load', async (s) => { const h = A.hold('simmer', { vol: 0.3, keep: 0 }); for (let i = 1; i < 4; i++) { s('line_loaded', { step: i }); h.set({ vol: 0.3 * i, pitch: 2 * i }); await wait(1.5); } h.stop(); });
+    go('strike, count, blow, through', async (s) => { s('strike', { step: 3 }); await wait(0.35); for (let i = 0; i < 9; i++) { s('tally', { step: i }); await wait(0.075); } s('press_up', { step: 3 }); await wait(0.22); s('hush', { secs: 0.18, tier: 3 }); await wait(0.18); s('hit_l', { tier: 3, damage: 2400, step: 1 }); A.stinger('combo'); await wait(0.55); for (let k = 1; k < 4; k++) { s('stain'); await wait(0.25); s('chain', { step: k }); await wait(0.22); s('hush', { secs: 0.1, tier: 3 + (k > 1) }); await wait(0.1); s(k > 2 ? 'hit_xl' : 'hit_l', { tier: 3 + (k > 1), damage: 2400 * 4 ** k, step: k + 1 }); s('crowd', { step: k }); await wait(0.45); } A.stinger('combo'); });
+    go('a line of theirs', async (s) => { s('foe_line'); A.stinger('loss'); await wait(0.3); s('heart_bite', { step: 5 }); }); go('crossed out', (s) => s('cross_out', { secs: 0.9 })); go('a boss crossed out', (s) => s('cross_out', { secs: 1.1, boss: true }));
+    go('the desk', async (s) => { for (let i = 0; i < 3; i++) { s('paper_land', { pan: i * 0.5 - 0.5, pitch: i }); await wait(0.12); } await wait(0.9); s('paper_lift'); await wait(0.5); s('case_in'); await wait(0.25); s('crumple', { pan: -0.4, pitch: 1 }); await wait(0.5); s('paper_flick', { pan: -0.5 }); await wait(0.15); s('crumple', { pan: 0.4, pitch: -1 }); await wait(0.25); s('paper_ball', { pan: -0.8 }); await wait(0.35); s('paper_flick', { pan: 0.5 }); await wait(0.6); s('candy_count', { step: 6 }); });
+    go('two become one', async (s) => { s('melt', { step: 2 }); await wait(1.1); s('grade_up', { step: 2 }); }); go('tape', async (s) => { s('tape_pull'); await wait(0.75); s('tape_press'); await wait(0.45); s('taped'); });
+    go('the map', async (s) => { s('map_unfold'); await wait(1.5); s('pencil_line', { secs: 0.7 }); await wait(0.75); s('walk', { step: 4, secs: 0.9 }); await wait(1); s('door_class'); }); go('sold', (s) => s('sell', { step: 8 })); go('six moves', async (s) => { for (const move of ['straight', 'slant', 'long', 'double', 'strike', 'steal']) { $('#say').textContent = move; s('level_up', { move, step: 2 }); await wait(1.3); } });
+    go('the turn that would be the last', async (s) => { for (let i = 0; i < 6; i++) { s('lethal'); await wait(1); } A.dread(false); }); go('the machine', async (s) => { s('machine_shake'); await wait(0.72); s('machine_fall'); });
+    /* everything there is, by the first word of its name */
+    const all = A.sfxList().filter((id) => !A._.S.bank || !A._.S.bank.D.fxDefs[id].hold), GROUPS = [['The page', /^(draw|crayon|erase|pencil_in|tap$|hover|deny|stain|rattled|foe|shield|bell|special)/], ['The blow', /^(line_|hold_on|strike|crowd|tally|press|combo|hush|hit_|chain|cross|lethal|heart$)/], ['Paper', /^(paper|page|crumple|tape|taped|stamp|staple|map_|pencil|scribble)/], ['Candy and hearts', /^(candy|heart)/], ['Things', /^(melt|grade|level|sell|case|card|fuse|buy|reroll|confiscate|unlock|sticker)/], ['Eddie', /^(coat|unpin|receipt|paid|bite|red_pen|pull|eddie|toilet|drip)/], ['The hallway', /^(walk|footstep|door|locker|lamp|passer|step_out)/], ['It happens', /^(machine|flash|alarm|gum|snore|bleach|arm|sob|signature|dig|rummage|plaster|swap)/], ['The bed', /^(quilt|rustle|kit_)/], ['Contraband', /^pocket/], ['Gadgets', /^gad_/], ['Bosses and Detention', /^(transform|phase|win|death|atk_)/], ['Far away', /^far_/], ['Small change', /./]], seen = new Set();
+    for (const [title, r] of GROUPS) { const l = all.filter((id) => !seen.has(id) && r.test(id)); if (!l.length) continue; const t = document.createElement('h3'), d = document.createElement('div'); t.textContent = title; $('#fx').append(t, d); for (const id of l) { seen.add(id); let n = 0; el(d, id, () => { A.unlock(); const s = step || n++ % 12; A.sfx(id, { step: s, secs: /pencil_line|cross/.test(id) ? 0.8 : undefined }); }); } }
+    A.init(); const dots = [...document.querySelectorAll('#beat i')], c = $('#scope').getContext('2d'), data = new Float32Array(1024);
+    (function frame() {
+      requestAnimationFrame(frame); const b = A.beat(), S = A._.S, now = A.now(); dots.forEach((d, i) => { d.style.background = b.bpm && Math.floor(b.beat) % 4 === i ? `rgba(200,50,43,${Math.max(0, 1 - b.phase)})` : 'none'; });
+      for (const id in songs) songs[id].classList.toggle('on', id === now); c.clearRect(0, 0, 1000, 80); if (S.graph && S.graph.tap) { S.graph.tap.getFloatTimeDomainData(data); c.fillStyle = 'rgba(200,50,43,.25)'; c.fillRect(0, 0, 1000 * b.energy, 80); c.beginPath(); for (let i = 0; i < 512; i++) { const y = 40 - data[i] * 38; i ? c.lineTo(i * 1.96, y) : c.moveTo(0, y); } c.strokeStyle = '#1b1a22'; c.lineWidth = 1.5; c.stroke(); }
+      const s = A.stats(); $('#info').textContent = `bar ${b.bar}  beat ${b.beat}  bpm ${b.bpm}  energy ${b.energy.toFixed(2)}   ${Object.entries(s).map(([k, v]) => k + ' ' + (typeof v === 'object' ? JSON.stringify(v) : v)).join('  ')}`;
+    })();
+  }
+</script>
+</html>

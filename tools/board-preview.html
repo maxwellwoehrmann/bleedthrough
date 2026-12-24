@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<!-- BLEEDTHROUGH, dev only: the page and its effects on a bench.
+     Play for real with the rules (tap, or hold and drag), or fire any scripted sequence from the drawer.
+       ?subject=myth&boss=1&size=4&roomy=1&speed=1&script=chain   start somewhere
+       ?hud=1       the real HUD leads the count (Board.follow)       ?scene=myth   the real opponent, if that file is there
+       ?manual=1    no clock: call step(seconds) from a test, then take the picture
+     Scripts live in SCRIPTS below; run(name) plays one, and a promise tells you when it is over. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Board bench</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0a0a; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  canvas { position: absolute; touch-action: none; }
+  #drawer { position: fixed; right: 0; top: 0; bottom: 0; width: 250px; overflow: auto; background: #14100f; color: #f3ecdc; font: 13px/1.3 system-ui, sans-serif; padding: 10px; box-sizing: border-box; transform: translateX(100%); }
+  #drawer.open { transform: none; }
+  #drawer h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin: 12px 0 5px; opacity: .6; }
+  #drawer button { font: inherit; color: inherit; background: #2a2422; border: 0; border-radius: 4px; padding: 6px 8px; margin: 0 3px 4px 0; }
+  #drawer button.on { background: #1729b4; }
+  #open { position: fixed; right: 0; top: 0; width: 44px; height: 44px; opacity: .35; background: none; border: 0; color: #f3ecdc; font: 20px system-ui; }
+  #ms { position: fixed; left: 6px; top: 4px; font: 11px ui-monospace, monospace; color: #f3ecdc; opacity: .7; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ms"></div>
+<div id="drawer"></div>
+<button id="open" aria-label="Open the drawer">=</button>
+<script src="../src/core/util.js"></script>
+<script src="../src/gfx/ink.js"></script>
+<script src="../src/gfx/stage.js"></script>
+<script src="../src/gfx/type.js"></script>
+<script src="../src/gfx/icons-a.js"></script>
+<script src="../src/gfx/icons-b.js"></script>
+<script src="../src/gfx/icons.js"></script>
+<script src="../src/gfx/board.js"></script>
+<script src="../src/gfx/fx.js"></script>
+<script src="../src/rules/tuning.js"></script>
+<script src="../src/rules/board.js"></script>
+<script src="../src/rules/trinkets.js"></script>
+<script src="../src/rules/voices.js"></script>
+<script src="../src/rules/subjects.js"></script>
+<script src="../src/rules/run.js"></script>
+<script src="../src/rules/duel.js"></script>
+<script src="../src/rules/bots.js"></script>
+<script>if (/[?&]hud/.test(location.search)) document.write('<script src="../src/ui/hud.js"><\/script>'); const extra = /[?&]scene=(\w+)/.exec(location.search); if (extra) document.write('<script src="../src/gfx/figure.js"><\/script><script src="../src/subjects/' + extra[1] + '.js"><\/script>');</script>
+<script>
+'use strict';
+const { Board, Fx, Stage, Type, Ink, Rules: R } = BT, Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+const opt = { subject: Q.get('subject') || 'myth', boss: Q.get('boss') !== '0', size: +(Q.get('size') || 4), roomy: Q.has('roomy'), manual: Q.has('manual') };
+let run0 = null, busy = 0, hud = { ink: 0, press: 0, total: 0, hp: 1, say: '' }, armed = null, press = null;
+
+// ---- somebody to play against: a stand-in until the real scenes are loaded
+const foe = (() => {
+  const { form, blot, brush } = Ink; Ink.seed(70000);
+  const hair = blot('-150,40! -190,-60 -170,-190 -110,-290 0,-330 110,-290 175,-190 188,-60 150,40!', { rough: 3 }), face = form('-92,-190 -60,-236 0,-246 62,-236 94,-190 92,-110 50,-50 0,-34 -52,-50 -92,-110', { w: [2, 8] }),
+    brow = [brush('-80,-176,6 -50,-172,16 -14,-150,10'), brush('80,-176,6 50,-172,16 14,-150,10')], mouth = brush('-44,-84,4 -10,-74,9 40,-92,4'), body = blot('-250,60! -230,-10 -120,-50 0,-40 120,-50 230,-10 250,60!', { rough: 2 });
+  return (g, t, P, hurt) => {
+    Stage.scene(g); g.save(); g.translate(Math.sin(t * 50) * 9 * hurt, Math.sin(t * 1.6) * 3 - hurt * 12); hair.fill(g, P.ink); body.fill(g, P.ink); face.draw(g, P.world ? P.hot : P.pale, P.ink); brow.forEach((b) => b.fill(g, P.ink)); mouth.fill(g, P.ink);
+    for (const d of [-1, 1]) { g.fillStyle = P.world ? P.accent : '#fff'; g.beginPath(); g.ellipse(d * 40, -140, 19, hurt > 0.3 ? 4 : 12, 0, 0, 7); g.fill(); g.fillStyle = P.ink; g.beginPath(); g.arc(d * 40 + Math.sin(t * 0.7) * 5, -137, 6, 0, 7); g.fill(); } g.restore();
+  };
+})();
+let hurtAt = -9;
+function frame(g, t, dt) {
+  const P = Board.state.pal, V = Stage.view;
+  while (lands.length && Board.now >= lands[0].at) { const { e } = lands.shift(); hud.total = e.damage; hud.hp = e.hp / e.hpMax; hurtAt = Board.now; }
+  Stage.screen(g); g.fillStyle = P.world ? P.deep : '#f3ecdc'; g.fillRect(0, 0, V.W, V.H); g.fillStyle = P.ink; g.fillRect(0, 0, V.W, V.top - 4); g.fillRect(0, V.desk - 6, V.W, V.H);
+  const sc = BT.Scenes && BT.Scenes[opt.subject], st = { mood: Board.now - hurtAt < 0.5 ? 'hurt' : 'idle', moodT: Math.max(0, Board.now - hurtAt), enraged: 0, hp: hud.hp, hurt: Math.max(0, 1 - (Board.now - hurtAt) * 3), talk: 0, look: { x: 0, y: 120 }, lift: busy ? 1 : 0, beat: 0, calm: Stage.calm };
+  if (sc) { if (!sc.up) { sc.up = 1; sc.build(); } Stage.scene(g); (P.world ? sc.world : sc.classroom)(g, t, st); Stage.scene(g); (P.world ? sc.boss : sc.student)(g, t, st); g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); g.fillStyle = P.ink; g.fillRect(0, 0, V.W, V.top - 4); } else foe(g, t, P, st.hurt);
+  const b = performance.now(); Board.draw(g, t, dt); if (sc) { Stage.scene(g); (P.world ? sc.bossHand : sc.studentHand)(g, t, st); } const c = performance.now(); Fx.draw(g, t, dt); const d = performance.now();
+  if (BT.Hud) { BT.Hud.draw(g, t, dt); return meter(b, c, d); }
+  Stage.screen(g); const pale = P.world ? P.pale : '#f3ecdc', y = V.H - V.strip + 34;
+  Type.text(g, P.world ? opt.subject.toUpperCase() : 'STAND-IN', 12, 26, 26, P.world ? P.accent : pale); g.fillStyle = P.world ? P.hot : pale; g.fillRect(V.W - 160, 18, 146 * Math.max(0, hud.hp), 14);
+  Type.text(g, String(hud.ink), 14, y, 34, pale); Type.text(g, 'x' + hud.press, 100, y, 34, P.world ? P.accent : pale); Type.text(g, BT.util.fmt(hud.total), V.W - 14, y, 50, pale, { align: 'right' }); if (hud.say) Type.small(g, hud.say, 14, V.H - 24, 15, pale);
+  meter(b, c, d);
+}
+function meter(b, c, d) {
+  const m = frame.m || (frame.m = { b: 0, f: 0, n: 0, w: 0 }); m.b += c - b; m.f += d - c; m.n++; m.w = Math.max(m.w, d - b); if (m.n >= 60) { $('ms').textContent = `board ${(m.b / m.n).toFixed(2)}  fx ${(m.f / m.n).toFixed(2)}  worst ${m.w.toFixed(1)} ms`; frame.last = { board: m.b / m.n, fx: m.f / m.n, worst: m.w }; frame.m = null; }
+}
+const lands = [];
+let T0 = 0;
+window.step = (dt) => { T0 += dt; Ink.boil = Math.floor(T0 * 7) % 3; frame(Stage.g, T0, dt); return new Promise((ok) => setTimeout(ok, 0)); };
+
+// ---- playing events
+Board.onBeat = (it) => { if (it.ink) hud.ink += it.ink; if (it.press) hud.press += it.press; if (it.xpress) hud.press *= it.xpress; };
+if (BT.Hud) { BT.Hud.on.entry = Board.entry; BT.Hud.on.slam = Board.slam; }
+async function playAll(list) {
+  busy++; Board.follow = !!BT.Hud; if (BT.Hud && run0) BT.Hud.sync(run0);
+  for (const e of list) {
+    if (BT.Hud) { await Promise.all([Board.play(e), BT.Hud.play(e)]); continue; }
+    if (e.t === 'say') hud.say = e.line; if (e.t === 'score') { hud.ink = 0; hud.press = 0; const T = Board.timing(e), at = Board.now + T.slam; const w = Board.play(e); lands.push({ at, e }); await w; continue; }
+    await Board.play(e);
+  }
+  busy--; Board.follow = false;
+}
+function fresh(o = {}) {
+  Object.assign(opt, o); Fx.clear(); const cols = opt.size, rows = cols + (opt.subject === 'physics' ? 1 : 0);
+  Board.open({ rows, cols, subject: opt.subject, boss: opt.boss, page: opt.boss ? 3 : 1, margin: opt.roomy }); hud = { ink: 0, press: 0, total: 0, hp: 1, say: '' }; return Board;
+}
+/* a real page out of the rules */
+function deal(trinkets = [], seed = Math.random() * 1e9 | 0) {
+  run0 = R.newRun({ seed }); Object.assign(run0, { subject: opt.subject, page: opt.boss ? 3 : 1, period: opt.size > 4 ? 3 : 2 }); run0.trinkets.push(...trinkets); run0.candy = 30;
+  const ev = R.startPage(run0); opt.size = run0.duel.size.cols; fresh(); run0.duel.foe.hp = run0.duel.foe.hpMax = opt.boss ? 6000 : 1500; build(); return playAll(ev);
+}
+const real = () => run0 && !run0.duel.over;
+
+// ---- the thumb
+const cv = $('c');
+function where(e) { return Stage.screenToPage(e.clientX - Stage.view.left, e.clientY); }
+function look(p) { const h = Board.hit(p.x, p.y); if (!h || Board.state.targets) return Board.preview(null); if (real()) return Board.preview(R.canPlace(run0, h.r, h.c) ? R.preview(run0, h.r, h.c) : null); Board.preview({ r: h.r, c: h.c }); }
+cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); press = where(e); if (busy) { Board.speed = 4; return; } look(press); });
+cv.addEventListener('pointermove', (e) => { if (press && !busy) look(where(e)); });
+cv.addEventListener('pointerup', async (e) => {
+  const p = where(e), from = press; press = null; Board.preview(null); if (busy || !from) return; const h = Board.hit(p.x, p.y);
+  if (Board.state.targets) { const tg = Board.pick(from.x, from.y, p.x, p.y); if (tg) { Board.targets(null); const id = armed; armed = null; await playAll(R.gadget(run0, id, tg)); } return; }
+  if (h && real() && R.canPlace(run0, h.r, h.c)) { await playAll(R.place(run0, h.r, h.c)); Board.speed = +(Q.get('speed') || 1); build(); } else if (h) Board.deny(h.r, h.c);
+});
+
+// ================================================================ scripts
+let ID = 1000;
+const mark = (r, c, who = 'X', o = {}) => Object.assign({ t: 'mark', r, c, who, kind: null, id: ID++, src: who === 'X' ? 'tap' : 'foe', star: false, lam: 0, root: false }, o);
+const line = (cells) => ({ cells: cells.map(([r, c]) => ({ r, c })), len: cells.length, dir: 'h' });
+function score(lines, o = {}) {
+  const S = Board.state, L = lines.map(line), tally = []; L.forEach((ln) => ln.cells.forEach((c) => tally.push({ r: c.r, c: c.c, ink: 10 + 5 * (S.stain[(c.r + 1) * 20 + c.c + 1] || 0) }))); (o.extra || []).forEach((x) => tally.push(x));
+  L.forEach((ln) => tally.push({ press: { 3: 1, 4: 3, 5: 6, 6: 10 }[ln.len], label: ln.len + ' in a row' })); if (o.step > 1) tally.push({ press: 2 * (o.step - 1), label: 'Chain' }); if (L.length > 1) tally.push({ xpress: L.length, label: 'Combo' });
+  let ink = 0, pr = 0; tally.forEach((x) => { ink += x.ink || 0; pr += x.press || 0; pr *= x.xpress || 1; }); return Object.assign({ t: 'score', step: 1, lines: L, tally, ink, press: pr, damage: ink * pr, hp: 600, hpMax: 1000, tier: 0 }, o);
+}
+const uniq = (lines) => { const m = new Map(); lines.flat().forEach(([r, c]) => m.set(r * 9 + c, { r, c })); return [...m.values()]; };
+async function hit(lines, o = {}) {
+  const cells = uniq(lines), e = score(lines, o); hud.ink = hud.press = 0; lands.push({ at: Board.now + Board.timing(e).slam, e }); await Board.play(e); await Board.play({ t: 'clear', cells, stay: [] });
+  await Board.play({ t: 'stain', cells: cells.map((c) => ({ r: c.r, c: c.c, stain: Math.min(9, (Board.state.stain[(c.r + 1) * 20 + c.c + 1] || 0) + 1 + (o.soak || 0)) })) });
+}
+const setup = (xs, os = [], stains = {}) => { fresh(); const S = []; xs.forEach(([r, c, k]) => S.push({ r, c, m: 'X', id: ID++, stain: 0, kind: null, ...(k || {}) })); os.forEach(([r, c, k]) => S.push({ r, c, m: 'O', id: ID++, stain: 0, kind: k || null })); Object.entries(stains).forEach(([k, n]) => { const [r, c] = k.split(',').map(Number), old = S.find((q) => q.r === r && q.c === c); if (old) old.stain = n; else S.push({ r, c, m: null, stain: n }); }); Board.open({ rows: opt.size + (opt.subject === 'physics' ? 1 : 0), cols: opt.size, subject: opt.subject, boss: opt.boss, page: 3, margin: opt.roomy, cells: S }); };
+const plan = (places, o = {}) => Board.play(Object.assign({ t: 'intent', places, special: null, twist: null }, o));
+const BUSY = { '1,0': 2, '0,3': 5, '3,0': 4, '2,3': 1, '0,1': 1, '3,2': 1, '2,1': 3, '2,2': 2, '2,0': 1 };
+const SCRIPTS = {
+  async line() { setup([[2, 0], [2, 1], [0, 2]], [[0, 0], [1, 1], [3, 1]], BUSY); plan([{ r: 1, c: 2, kind: null }]); await Board.play(mark(2, 2)); await hit([[[2, 0], [2, 1], [2, 2]]], { tier: 1 }); await Board.play(mark(1, 2, 'O')); },
+  async combo() { setup([[2, 0], [2, 1], [0, 2], [1, 2], [3, 3], [1, 1]], [[0, 0], [3, 1]], BUSY); await Board.play(mark(2, 2)); await hit([[[2, 0], [2, 1], [2, 2]], [[0, 2], [1, 2], [2, 2]], [[1, 1], [2, 2], [3, 3]]], { tier: 4, extra: [{ id: 'sharpener', ink: 72 }, { id: 'gluestick', press: 9 }, { id: 'inkwell', ink: 40 }] }); },
+  /* six in a row, each one lit by the last: what the whole game is for */
+  async chain() {
+    setup([[2, 0], [2, 1], [0, 2], [1, 0]], [[0, 0], [1, 3], [3, 1]], BUSY); plan([{ r: 1, c: 1, kind: null }]); await Board.play(mark(2, 2));
+    await hit([[[2, 0], [2, 1], [2, 2]]], { step: 1, tier: 1 });
+    await Board.play(mark(1, 1, 'X', { src: 'carbon' })); await Board.play(mark(1, 2, 'X', { src: 'carbon' })); await hit([[[1, 0], [1, 1], [1, 2]]], { step: 2, tier: 2 });
+    await Board.play({ t: 'flip', src: 'flask', cells: [{ r: 0, c: 0, id: at(0, 0), to: 'X' }] }); await Board.play(mark(0, 1, 'X', { src: 'carbon' })); await hit([[[0, 0], [0, 1], [0, 2]]], { step: 3, tier: 2 });
+    for (const r of [0, 1, 2]) await Board.play(mark(r, 2, 'X', { src: 'fountainPen' })); await hit([[[0, 2], [1, 2], [2, 2]]], { step: 4, tier: 3 });
+    for (const q of [[0, 0], [1, 1], [2, 2], [3, 3]]) await Board.play(mark(q[0], q[1], 'X', { src: 'carbon' })); await hit([[[0, 0], [1, 1], [2, 2], [3, 3]]], { step: 5, tier: 4 });
+    for (const q of [[3, 0], [3, 2], [3, 3], [2, 1], [1, 2]]) await Board.play(mark(q[0], q[1], 'X', { src: 'carbon' })); await Board.play({ t: 'flip', src: 'flask', cells: [{ r: 3, c: 1, id: at(3, 1), to: 'X' }] }); await hit([[[3, 0], [3, 1], [3, 2], [3, 3]], [[3, 0], [2, 1], [1, 2]]], { step: 6, tier: 5, soak: 1 });
+    await Board.play({ t: 'win', overkill: 9.4, turnsLeft: 5 });
+  },
+  async tiers() { for (let k = 0; k < 6; k++) { setup([[2, 0], [2, 1], [2, 2]], [], BUSY); await hit([[[2, 0], [2, 1], [2, 2]]], { tier: k }); await pause(1.2); } },
+  async stains() { setup([[0, 0], [1, 1], [2, 2]], [[0, 2]]); for (let k = 0; k < 9; k++) { await Board.play({ t: 'stain', cells: [{ r: Math.floor(k / opt.size), c: k % opt.size, stain: k + 1 }] }); } await pause(1); },
+  async bleed() { fresh(); const cells = []; for (let i = 0; i < opt.size * opt.size; i++) cells.push({ r: i / opt.size | 0, c: i % opt.size, stain: (i * 5) % 6 }); await Board.play({ t: 'stain', src: 'bleed', cells: cells.filter((c) => c.stain) }); },
+  async kinds() { opt.size = 5; setup([[0, 0, { kind: 'candy' }], [0, 1, { star: true }], [0, 2, { lam: 1 }], [0, 3, { root: true }], [0, 4, { kind: 'volatile' }], [2, 0], [2, 1], [2, 2], [3, 1, { kind: 'candy', star: true, lam: 1 }]], [[1, 0, 'sandal'], [1, 1, 'mouse'], [1, 2, 'apple'], [1, 3, 'cavalry'], [1, 4, 'paint'], [2, 3, 'crow'], [2, 4]], { '2,0': 3, '2,1': 6, '2,2': 9, '2,3': 5, '2,4': 8, '1,1': 6 }); await plan([{ r: 3, c: 2, kind: 'sandal' }, { r: 3, c: 3, kind: 'mouse' }, { r: 4, c: 0, kind: 'cavalry' }, { r: 4, c: 1, kind: 'mask' }, { r: 4, c: 2, kind: 'apple' }, { r: 4, c: 4, kind: null }]); },
+  async covers() { opt.size = 5; setup([[2, 2]]); let i = 0; for (const kind of ['slop', 'acid', 'popup', 'sealed']) await Board.play({ t: 'block', kind, turns: 2, cells: [{ r: 0, c: i++ }] }); i = 0; for (const src of ['fork', 'astronomy', 'principal']) await Board.play({ t: 'hole', src, cells: [{ r: 1, c: i++ }] }); },
+  async foe() { setup([[2, 0], [3, 3]], [[1, 0], [1, 1]], BUSY); await plan([{ r: 1, c: 2, kind: null }]); await pause(1.4); await Board.play(mark(1, 2, 'O')); await Board.play({ t: 'foeLine', lines: [line([[1, 0], [1, 1], [1, 2]])], damage: 2 }); await Board.play({ t: 'hit', candy: 2, left: 6, src: 'line' }); await Board.play({ t: 'clear', cells: [0, 1, 2].map((c) => ({ r: 1, c })), stay: [], who: 'O' }); await Board.play({ t: 'stain', cells: [{ r: 1, c: 0, stain: 0 }] }); },
+  async rattle() { setup([[2, 0]], [[1, 0]], BUSY); await plan([{ r: 1, c: 2, kind: null }]); await pause(1); await Board.play(mark(1, 2)); await Board.play({ t: 'rattled', r: 1, c: 2, to: { r: 3, c: 0 } }); await Board.play(mark(3, 0, 'O')); },
+  async crumple() { setup([[2, 0], [2, 2], [0, 1], [1, 3], [3, 1]], [[0, 0], [1, 1], [2, 1], [3, 3], [0, 3]], BUSY); await pause(0.4); await Board.play({ t: 'crumple', cells: [] }); },
+  async win() { setup([[2, 0], [2, 2], [0, 1], [1, 3]], [[0, 0], [1, 1], [2, 1], [3, 3]], BUSY); await Board.play({ t: 'win', overkill: 1.4, turnsLeft: 5 }); },
+  async loss() { setup([[2, 0], [2, 2], [0, 1], [1, 3]], [[0, 0], [1, 1], [2, 1], [3, 3]], BUSY); await Board.play({ t: 'loss' }); },
+  async fall() { setup([[0, 0], [0, 1], [1, 3]], [[0, 2], [2, 3]], {}); const m = (r, c, to) => ({ id: at(r, c), from: { r, c }, to: { r: to, c } }); await pause(0.3); await Board.play({ t: 'move', src: 'physics', moves: [m(0, 0, 3), m(0, 1, 2), m(0, 2, 3), m(1, 3, 2), m(2, 3, 3)] }); },
+  async preview() { setup([[2, 0], [2, 1], [0, 2], [1, 2], [3, 3]], [[0, 0], [1, 1], [3, 1]], BUSY); await plan([{ r: 2, c: 2, kind: null }]); Board.preview({ at: { r: 2, c: 2 }, lines: [[{ r: 2, c: 0 }, { r: 2, c: 1 }, { r: 2, c: 2 }], [{ r: 0, c: 2 }, { r: 1, c: 2 }, { r: 2, c: 2 }]], ink: 155, press: 9, damage: 1395, total: 1395, blocks: false, chainMin: 1 }); await pause(1); },
+  async lethal() { await SCRIPTS.preview(); Board.preview(Object.assign({}, Board.state.preview, { lethal: true })); await pause(1); },
+  async max() { opt.size = 5; const xs = [], os = [], st = {}; for (let i = 0; i < 25; i++) { const p = [i / 5 | 0, i % 5]; (i % 3 ? xs : os).push(p); st[p] = 1 + i % 9; } setup(xs, os, st); await pause(1); },
+};
+const at = (r, c) => Board.state.on.get((r + 1) * 20 + c + 1)?.id;
+const pause = (s) => new Promise((ok) => { const end = Board.now + s; (function w() { Board.now >= end ? ok() : requestAnimationFrame(w); })(); });
+/* every gadget on a page that suits it */
+const TOOLS = {
+  fork: { t: 'hole', src: 'fork', cells: [{ r: 1, c: 2 }] }, eraser: ['destroy', [1, 1]], firecracker: ['destroy', [1, 1], [0, 0], [3, 1]], dodgeball: ['destroy', [1, 1], [1, 3]], principalsPhone: ['destroy', [0, 0], [1, 1], [1, 3], [3, 1]],
+  magnet: ['move', [[2, 1], [2, 2]]], pangaea: ['move', [[2, 0], [2, 1]], [[2, 1], [2, 2]]], pocketVoid: ['move', [[2, 0], [2, 1]], [[0, 2], [1, 2]]], mastersBrush: ['flip', [1, 1]], flask: ['flip', [1, 1], [1, 3]],
+  compass: [[-1, 1]], ruler: [[2, 2]], carbon: [[2, 2], [3, 3]], fountainPen: [[1, 2]], mirrorTape: [[2, 3]], stamp: [[2, 2], [2, 3], [3, 2], [3, 3]], bicorneHat: [[3, 3], [2, 3]], stolenThunder: [[0, 1], [0, 3], [2, 3]], beanstalk: [[1, 0]], ctrlV: 'score', photocopier: 'score', whoopee: 'score',
+};
+async function tool(id) {
+  opt.roomy = id === 'compass'; setup([[2, 0], [2, 1], [0, 2, { root: id === 'beanstalk' }]], [[0, 0], [1, 1], [1, 3], [3, 1]], { '2,1': 3, '1,1': 2 }); await pause(0.25); const d = TOOLS[id]; if (id === 'stolenThunder') await Board.play(mark(1, 2));
+  if (d === 'score') return Board.play(Object.assign(score(id === 'photocopier' ? [[[2, 0], [2, 1]]] : [], { tier: 2 }), { src: id, repeat: id === 'photocopier', damage: 840, tally: [{ id, ink: 840 }, { id, press: 1 }] }));
+  if (d.t) return Board.play(d); const c = (q) => ({ r: q[0], c: q[1], id: at(q[0], q[1]), who: 'O', to: 'X' });
+  if (d[0] === 'move') return Board.play({ t: 'move', src: id, moves: d.slice(1).map(([a, b]) => ({ id: at(...a), from: { r: a[0], c: a[1] }, to: { r: b[0], c: b[1] } })) }); if (typeof d[0] === 'string') return Board.play({ t: d[0], src: id, cells: d.slice(1).map(c) });
+  for (const q of d) await Board.play(mark(q[0], q[1], 'X', { src: id }));
+}
+/* each subject's rule and special, taken from the real thing */
+async function twist(id) {
+  Object.assign(opt, { subject: id, boss: true }); await deal(['sharpener'], 7); for (let i = 0, fired = 0; i < 16 && real() && fired < 2; i++) { const a = R.bots.chaotic(run0); if (a.type === 'gadget') { await playAll(R.gadget(run0, a.id, a.target)); continue; } if (a.type !== 'place') break; const ev = R.place(run0, a.r, a.c); if (ev.some((e) => e.t === 'special' && e.stage !== 'telegraph')) fired++; await playAll(ev); await pause(0.15); }
+}
+window.run = (name) => { run0 = SCRIPTS[name] ? null : run0; return SCRIPTS[name] ? SCRIPTS[name]() : TOOLS[name] ? (run0 = null, tool(name)) : twist(name); };
+
+// ---- the drawer
+function build() {
+  const el = $('drawer'); el.textContent = ''; const sec = (t) => { const h = document.createElement('h2'); h.textContent = t; el.append(h); }, btn = (t, f, on) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; if (on) b.className = 'on'; el.append(b); };
+  sec('Real page'); btn('deal', () => deal()); btn('deal, loaded', () => deal(['carbon', 'carbon', 'flask', 'fountainPen', 'pocketVoid', 'dominoes', 'ballpoint', 'stamp', 'eraser', 'fork', 'magnet', 'compass', 'ruler', 'pangaea', 'dodgeball'])); btn('let it play', async () => { while (real()) { const a = R.bots.thoughtful(run0); if (!a || (a.type !== 'place' && a.type !== 'gadget')) break; await playAll(a.type === 'place' ? R.place(run0, a.r, a.c) : R.gadget(run0, a.id, a.target)); await pause(0.35); } });
+  if (real()) { sec('Gadgets in hand'); Object.keys(run0.duel.charges).forEach((id) => btn(id + ' ' + run0.duel.charges[id], async () => { const L = R.targets(run0, id); if (!L.length) return; if (L.length === 1 && !Object.keys(L[0]).length) { await playAll(R.gadget(run0, id, {})); build(); return; } armed = id; Board.targets(L); })); }
+  sec('Scripts'); Object.keys(SCRIPTS).forEach((k) => btn(k, () => run(k))); sec('Tools'); Object.keys(TOOLS).forEach((k) => btn(k, () => run(k))); sec('Subjects'); Object.keys(R.SUBJECTS).forEach((k) => btn(k, () => run(k), opt.subject === k));
+  sec('Bench'); [1, 2, 4].forEach((s) => btn('x' + s, () => { Board.speed = s; build(); }, Board.speed === s)); btn('world', () => { opt.boss = !opt.boss; fresh(); build(); }, opt.boss); [3, 4, 5, 6].forEach((n) => btn(n + '', () => { opt.size = n; fresh(); build(); }, opt.size === n)); btn('roomy', () => { opt.roomy = !opt.roomy; fresh(); build(); }, opt.roomy); btn('calm', () => { Stage.calm = !Stage.calm; build(); }, Stage.calm);
+}
+$('open').onclick = () => $('drawer').classList.toggle('open');
+(async () => {
+  await Type.load(); Stage.init(cv); fresh(); build(); Board.speed = +(Q.get('speed') || 1);
+  if (opt.manual) await step(0); else Stage.run(frame);
+  if (Q.get('script')) run(Q.get('script')); window.ready = true;
+})();
+</script>
+</body>
+</html>

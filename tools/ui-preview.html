@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- BLEEDTHROUGH, dev only: every HUD state and every sheet with realistic data, at phone sizes.
+     Open it for the wall of phones. ?screen=pick-owned shows one, filling the window (what the screenshots use).
+     Works from disk. Subjects without a scene file yet get a plain backdrop. play-first-lesson and play-boss are real pages you can play. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bleedthrough: UI preview</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/game.css">
+<style>
+  body.wall { overflow: auto; background: #2a2624; color: #f3ecdc; font: 16px Fell, serif; padding: 16px; height: auto; position: static; }
+  .wall nav { position: sticky; top: 0; z-index: 5; background: #2a2624; padding: 8px 0 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .wall nav button { font: 16px Fell, serif; padding: 6px 12px; background: #14100f; color: #f3ecdc; border: 0; }
+  .wall nav button[aria-pressed=true] { background: #f3ecdc; color: #14100f; }
+  .wall main { display: flex; flex-wrap: wrap; gap: 22px; }
+  .wall figure { margin: 0; } .wall figcaption { margin-bottom: 6px; } .wall a { color: inherit; } .wall iframe { border: 0; background: #000; display: block; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script src="../src/core/util.js"></script>
+<script src="../src/rules/tuning.js"></script>
+<script src="../src/rules/board.js"></script>
+<script src="../src/rules/trinkets.js"></script>
+<script src="../src/rules/voices.js"></script>
+<script src="../src/rules/subjects.js"></script>
+<script src="../src/rules/run.js"></script>
+<script src="../src/rules/duel.js"></script>
+<script src="../src/rules/bots.js"></script>
+<script src="../src/gfx/ink.js"></script>
+<script src="../src/gfx/stage.js"></script>
+<script src="../src/gfx/type.js"></script>
+<script src="../src/gfx/icons-a.js"></script>
+<script src="../src/gfx/icons-b.js"></script>
+<script src="../src/gfx/icons.js"></script>
+<script src="../src/gfx/figure.js"></script>
+<script src="../src/gfx/doodles.js"></script>
+<script src="../src/gfx/stickers.js"></script>
+<script src="../src/gfx/board.js"></script>
+<script src="../src/gfx/fx.js"></script>
+<script src="../src/cine/cine.js"></script>
+<script src="../src/cine/title.js"></script>
+<script src="../src/cine/stall.js"></script>
+<script src="../src/cine/hallway.js"></script>
+<script src="../src/subjects/myth.js"></script>
+<script src="../src/ui/hud.js"></script>
+<script src="../src/ui/skin.js"></script>
+<script src="../src/ui/sheets.js"></script>
+<script src="../src/ui/menus.js"></script>
+<script src="../src/ui/shop.js"></script>
+<script src="../src/ui/school.js"></script>
+<script src="../src/ui/coach.js"></script>
+<script>
+(function () {
+  'use strict';
+  const BT = window.BT, R = BT.Rules, Ink = BT.Ink, Q = new URLSearchParams(location.search), ROOT = location.pathname;
+
+  // ------------------------------------------------------------ realistic runs, no luck involved
+  const FULL = ['fork', 'eraser', 'candycane', 'stolenThunder', 'mastersBrush', 'pangaea', 'sharpener', 'sharpener', 'sharpener', 'gluestick', 'gluestick', 'sash', 'straightedge', 'cornerTabs', 'bullseye', 'paperclip',
+    'stickerStar', 'apple', 'looseChange', 'gum', 'whoopee', 'ballpoint', 'ballpoint', 'inkwell', 'carbon', 'laminator', 'toothFairy', 'vendingKey', 'piggyBank', 'studentId', 'firecracker', 'lunchMoney',
+    'goldChart', 'chalkDust', 'studyGuide', 'stamp', 'fountainPen', 'mathQuiz', 'permanentMarker', 'reportCard', 'dominoes', 'extraCredit', 'mathTest', 'photocopier', 'infinitySign'];
+  function early() {                                   // first period, page two, a few things in your pockets
+    const run = R.newRun({ seed: 11 }); run.picks = []; run.doors = [{ subject: 'myth', bonus: 'grade' }, { subject: 'art', bonus: 'copy' }]; R.enterDoor(run, 0);
+    run.trinkets.push('fork', 'gluestick', 'sash'); run.tv++; run.page = 2; run.candy = 14; run.stats.pages = 1; R.startPage(run);
+    return run;
+  }
+  function boss(subject, o) {
+    o = o || {}; const run = R.newRun({ seed: 7, honors: o.honors || 0 }); run.picks = [];
+    run.period = o.period || 2; run.doors = [{ subject, bonus: 'rare' }]; R.enterDoor(run, 0); run.page = R.pagesIn(run); run.beaten = ['history'];
+    run.trinkets = o.trinkets || ['fork', 'fork', 'eraser', 'magnet', 'candycane', 'sharpener', 'inkwell', 'sash', 'gum', 'lunchMoney', 'carbon']; run.grades = { sharpener: 2, inkwell: 1, fork: 1 }; run.tv++;
+    run.candy = o.candy || 14; run.carry = [[0, 0, 3], [1, 1, 4], [2, 2, 2], [3, 0, 5]]; R.startPage(run);
+    return run;
+  }
+  function late() { const run = boss('math', { period: 4, trinkets: FULL.slice(), candy: 128 }); FULL.forEach((id, i) => { run.grades[id] = i % 4; }); run.tv++; run.mem.marker = 48; run.mem.goldChart = 9; run.duel.foe.hp = 1.2e15; run.duel.foe.hpMax = 1.9e15; run.stats.bestHit = 1.24e15; run.stats.pages = 11; run.stats.longestChain = 14; run.beaten = ['myth', 'art', 'gym']; run.seen = ['myth', 'art', 'gym', 'math']; return run; }
+  function finished(win) {
+    const run = late(); Object.assign(run.stats, { pages: win ? 13 : 7, turns: 143, lines: 88, rattles: 31, maxCombo: 5, damage: 4.1e15, candyEarned: 96, candyLost: 41, candySpent: 58, flawless: win ? 4 : 1, fastest: 2 });
+    run.over = win ? 'victory' : 'over'; run.death = win ? null : { src: 'line', period: 3, page: 2, subject: 'myth', boss: false, turn: 9 }; run.period = win ? 5 : 3; run.beaten = win ? ['myth', 'art', 'gym', 'math', 'principal'] : ['history', 'art'];
+    run.feats = ['firstPage', 'firstBoss', 'combo4', 'chain10', 'hit100k']; return run;
+  }
+  const line = (n) => [0, 1, 2].map((c) => ({ r: n, c }));
+  const scoreEvent = (o) => Object.assign({ t: 'score', step: 1, lines: [{ cells: line(2), len: 3, dir: 'h' }, { cells: line(1), len: 3, dir: 'd' }], tier: 2, hp: 1978, hpMax: 4600,
+    tally: [...line(2).map((q) => ({ ...q, ink: 25, line: 0 })), ...line(1).map((q) => ({ ...q, ink: 15, line: 1 })), { id: 'sharpener', ink: 84 }, { id: 'inkwell', ink: 45 }, { press: 1, line: 0, label: '3 in a row' }, { press: 1, line: 1, label: '3 in a row' }, { id: 'sash', press: 2 }, { press: 2, label: 'Streak 3' }, { xpress: 2, label: 'Combo' }], ink: 249, press: 12, damage: 2988 }, o);
+  const HUGE = { tier: 5, step: 6, hp: 2e14, hpMax: 1.9e15, tally: [...line(2).map((q) => ({ ...q, ink: 55, line: 0 })), { id: 'sharpener', ink: 41200 }, { id: 'permanentMarker', ink: 988000 }, { id: 'gluestick', press: 4400 }, { id: 'infinitySign', xpress: 270 }, { id: 'extraCredit', xpress: 990 }], ink: 1029365, press: 1176120000, damage: 1.2106e15 };
+
+  // ------------------------------------------------------------ the world and the page. Subjects nobody has drawn yet get a plain backdrop
+  const built = {}, sceneOf = () => { const id = BT.Hud.state.subject, sc = BT.Scenes && BT.Scenes[id]; if (sc && !built[id]) { built[id] = 1; sc.build(); } return sc; };
+  let talkT = 9, busy = false;
+  const mood = (t) => ({ mood: 'idle', moodT: t, enraged: 0, hp: BT.Hud.state.hp / BT.Hud.state.hpMax, hurt: 0, talk: talkT < 2 ? 0.6 : 0, look: { x: 40, y: 60 }, lift: 0, beat: 0, calm: BT.Stage.calm });
+  function world(g, t, dt) {
+    const v = BT.Stage.view, p = BT.Hud.palette, sc = sceneOf(), isBoss = BT.Hud.state.boss, m = mood(t); talkT += dt;
+    BT.Stage.screen(g); g.fillStyle = p.ink; g.fillRect(0, 0, v.W, v.H); BT.Stage.scene(g);
+    if (sc) { (isBoss ? sc.world : sc.classroom)(g, t, m); BT.Stage.scene(g); (isBoss ? sc.boss : sc.student)(g, t, m); } else { g.fillStyle = isBoss ? p.deep : p.pale; g.fillRect(-400, -440, 800, 440); g.fillStyle = p.ink; g.beginPath(); g.ellipse(0, -60, 190, 260, 0, 0, 7); g.fill(); }
+    if (page.duel) { BT.Board.draw(g, t, dt); if (sc) { BT.Stage.scene(g); (isBoss ? sc.bossHand : sc.studentHand)(g, t, m); } BT.Fx.draw(g, t, dt); }
+  }
+  function openPage(D) { page.duel = D; BT.Stage.setPageHeight(400); BT.Board.open({ rows: D.size.rows, cols: D.size.cols, subject: D.foe.subject, boss: D.foe.boss, page: D.foe.boss ? 3 : 2 }); BT.Board.sync(D); }
+  const page = {};
+
+  // ------------------------------------------------------------ what can be shown
+  const H = BT.Hud, UI = BT.UI || {}, S = {};
+  const show = (run) => { H.sync(run); openPage(run.duel); return run; };
+  /* one page, played for real: HUD, page and lessons together, which is what the game loop has to do */
+  async function present(run, events) {
+    busy = true;
+    for (const e of events) await Promise.all([BT.Board.play(e), H.play(e)]);
+    H.sync(run); BT.Board.sync(run.duel); busy = false; UI.tutor.after(events, run);
+  }
+  function tapPage(run, x, y, down) {
+    const q = BT.Stage.screenToPage(x, y), c = BT.Board.hit(q.x, q.y), ok = c && !busy && R.canPlace(run, c.r, c.c);
+    if (down) { const p = ok ? R.preview(run, c.r, c.c) : null; BT.Board.preview(p); H.forecast(p); return; }
+    BT.Board.preview(null); H.forecast(null); if (ok && UI.tutor.allows(c.r, c.c)) present(run, R.place(run, c.r, c.c));
+  }
+  const playable = (run) => { window.__run = run; window.__tap = (x, y, down) => tapPage(run, x, y, down); show(run); };
+  S['play-first-lesson'] = () => { const run = R.newRun({ seed: 3 }); run.picks = []; run.doors = [{ subject: 'myth', bonus: 'grade' }, { subject: 'art', bonus: 'copy' }]; R.enterDoor(run, 0); const ev = R.startPage(run); playable(run); const say = ev.find((e) => e.t === 'say'); if (say) H.say(say.line); UI.tutor.start(run); };
+  S['play-boss'] = () => { const run = boss('myth', { trinkets: ['fork', 'eraser', 'candycane', 'sharpener', 'sharpener', 'inkwell', 'sash', 'carbon', 'firecracker', 'dominoes', 'megaphone'] }); playable(run); };
+  S['hud-class'] = () => show(early());
+  S['hud-say'] = () => { show(early()); H.say(R.SUBJECTS.astronomy.say.intro.slice().sort((a, b) => b.length - a.length)[0]); };
+  S['hud-boss'] = () => { show(boss('myth')); H.say(R.SUBJECTS.myth.say.bossIntro[0]); };
+  S['hud-tally'] = async () => { show(boss('myth')); H.set({ hp: 4600, hpMax: 4600, snap: true }); for (;;) { await H.play(scoreEvent()); await new Promise((ok) => setTimeout(ok, 1500)); await H.play({ t: 'turn', bell: 7, places: 1 }); await new Promise((ok) => setTimeout(ok, 1500)); H.set({ hp: 4600, snap: true }); } };
+  S['hud-total'] = async () => { show(boss('myth')); H.set({ hp: 4600, hpMax: 4600, snap: true }); await H.play(scoreEvent()); };
+  S['hud-huge'] = async () => { show(late()); H.set({ hp: 1.4e15, hpMax: 1.9e15, snap: true }); H.rush = true; for (let i = 1; i < 6; i++) await H.play(scoreEvent(Object.assign({}, HUGE, { step: i, hp: 1.4e15 }))); H.rush = false; await H.play(scoreEvent(HUGE)); };
+  S['hud-bell'] = () => { const run = boss('principal', { period: 5, candy: 2 }); show(run); H.set({ streak: 7 }); H.play({ t: 'bell', left: 2 }); };
+  S['hud-late'] = () => { show(boss('biology', { candy: 3 })); H.set({ bell: -1, late: 1, streak: 3 }); };
+  S['hud-forecast'] = () => { const run = show(boss('myth')); H.forecast({ ink: 249, press: 12, damage: 2988, total: 2988, chainMin: 2, lethal: false }); void run; };
+  S['hud-lethal'] = () => { show(boss('myth')); H.forecast({ ink: 4249, press: 120, damage: 509880, total: 509880, chainMin: 1, lethal: true }); };
+  if (UI.pick) {
+    const pickRun = () => { const run = early(); run.duel.finished = true; run.duel.over = 'win'; return run; };
+    S.title = () => { titleBack(); UI.title({ canContinue: true, run: early() }); };
+    S['title-new'] = () => { titleBack(); UI.title({ canContinue: false }); };
+    S.office = () => { titleBack(); UI.office(); };
+    S.locker = () => UI.locker({ meta: META });
+    S['locker-new'] = () => UI.locker({ meta: { feats: [], honors: 0 } });
+    S.pick = () => UI.pick({ ids: ['paperclip', 'carbon', 'highlighter'], run: pickRun(), reason: 'page' });
+    S['pick-owned'] = () => { const run = pickRun(); run.grades.sharpener = 1; UI.pick({ ids: ['sharpener', 'fork', 'mathQuiz'], run, reason: 'page' }); setTimeout(() => document.querySelector('.card').click(), 700); };
+    S['pick-boss'] = () => UI.pick({ ids: ['stolenThunder', 'mathTest', 'permanentMarker'], run: boss('myth'), reason: 'boss' });
+    S['pick-four'] = () => UI.pick({ ids: ['candycane', 'beanstalk', 'connectDots', 'fountainPen'], run: late(), reason: 'page' });
+    S['pick-copy'] = () => UI.pick({ ids: R.owned(late()), run: late(), reason: 'copy' });
+    S.fuse = () => { const run = early(); UI.fuse(run, 'sharpener'); };
+    S.stall = () => { const run = stallRun(9); UI.stall(run, { on: (e) => BT.Cine.stall.react(e.kind, { id: e.id }) }); };
+    S['stall-back'] = () => { const run = stallRun(40); UI.stall(run, { tab: 'regrade' }); };
+    S['stall-owned'] = () => { const run = stallRun(12); R.stall.enter(run); run.stall.items[0].id = 'candycane'; run.stall.items[1].id = 'sharpener'; run.tv++; UI.stall(run); };
+    S.trinket = () => { const run = show(boss('myth')); UI.trinket(run, 'eraser', { canUse: true }); };
+    S['trinket-passive'] = () => { const run = show(late()); UI.trinket(run, 'permanentMarker', {}); };
+    S.foe = () => { const run = show(boss('myth')); UI.foe(run); };
+    S.pause = () => { const run = show(boss('myth')); UI.pause(run); };
+    S.backpack = () => { const run = show(late()); UI.backpack(run); };
+    S.settings = () => { show(early()); UI.settings(); };
+    S.yearbook = () => UI.yearbook({ meta: META });
+    S['yearbook-foes'] = () => UI.yearbook({ meta: META, tab: 'foes' });
+    S['yearbook-stars'] = () => UI.yearbook({ meta: META, tab: 'stars' });
+    S.records = () => UI.records({ meta: META });
+    S.daily = () => UI.daily({ meta: META, date: '2026-12-23' });
+    S['report-win'] = () => { const run = finished(true); UI.report(R.summary(run), { fresh: ['hit100k', 'combo4'] }); };
+    S['report-loss'] = () => { const run = finished(false); UI.report(R.summary(run), { fresh: ['chain10'] }); };
+    S['report-f'] = () => { const run = early(); run.over = 'over'; run.stats.pages = 0; run.death = { src: 'bell', period: 1, page: 1, subject: 'geography', boss: false, turn: 14 }; UI.report(R.summary(run)); };
+    S.confirm = () => { show(early()); UI.confirm('Leave school now? This run is over if you do, and the principal will be told.', 'Leave', 'Stay'); };
+    S.toast = () => { show(early()); UI.star('chain4'); };
+    [1, 2, 3, 4].forEach((n) => { S['coach-' + n] = () => { const run = show(early()); setTimeout(() => UI.coach({ id: n, cells: [run.duel.plan.places[0]] }), 60); }; });
+  }
+  const titleBack = () => { H.clear(); BT.Cine.title.enter({}); page.back = (g, t, dt) => BT.Cine.title(g, t, dt); };
+  const stallRun = (candy) => { const run = boss('myth'); run.duel.finished = true; run.duel.over = 'win'; run.candy = candy; run.stall.open = false; run.stall.visits = 0; run.page = 2; run.trinkets.push('laminator'); run.tv++; BT.Cine.stall.enter({ stock: ['fork', 'stamp', 'magnet', 'apple'], door: false }); BT.Cine.skip(); page.back = (g, t, dt) => BT.Cine.stall.draw(g, t, dt); return run; };
+  const META = { feats: ['firstPage', 'firstBoss', 'combo2', 'chain4', 'hit1k', 'soaked', 'rattler', 'expelled', 'hoarder'], honors: 2, wins: 3, runs: 17, seenTrinkets: Object.keys(R.TRINKETS).filter((_, i) => i % 3), seenFoes: ['myth', 'art', 'history', 'gym', 'lunch', 'principal'], beatenFoes: ['myth', 'art', 'gym'],
+    best: { hit: 1.24e15, chain: 14, combo: 5, pages: 13, fastest: 143, candy: 128 }, daily: { '2026-12-22': { grade: 'B-', pages: 7 }, '2026-12-21': { grade: 'S', pages: 13 }, '2026-12-19': { grade: 'D', pages: 2 } },
+    history: [{ grade: 'A+', pages: 13, hit: 1.24e15, at: '2026-12-22' }, { grade: 'B-', pages: 7, hit: 48200, at: '2026-12-22' }, { grade: 'D', pages: 2, hit: 310, at: '2026-12-21' }] };
+
+  window.preview = { show, early, boss, late, cell: (r, c) => BT.Board.cell(r, c) };         // for driving it from a script
+
+  // ------------------------------------------------------------ one phone, or the wall
+  async function phone(id) {
+    BT.Stage.init(document.getElementById('stage')); await BT.Type.load();
+    H.sound = false; if (UI.mount) UI.mount(document.body); if (Q.get('calm')) UI.setPref('calm', true); if (Q.get('lefty')) UI.setPref('lefty', true);
+    H.on.slam = (e) => BT.Stage.shake(0.15 + e.tier * 0.12);
+    let shown = false; H.on.say = () => { talkT = 0; };
+    BT.Stage.run((g, t, dt) => {
+      if (page.back) page.back(g, t, dt); else { world(g, t, dt); if (H.state.name) H.draw(g, t, dt); }
+      if (!shown) { shown = true; Promise.resolve(S[id]()).catch((e) => { console.error(e); }); window.__ready = true; }
+    });
+    const cv = BT.Stage.canvas, at = (e) => [e.clientX - BT.Stage.view.left, e.clientY];
+    let mine = false;
+    cv.addEventListener('pointerdown', (e) => { mine = H.press(...at(e)); if (mine) cv.setPointerCapture(e.pointerId); else if (window.__tap) window.__tap(...at(e), true); });
+    cv.addEventListener('pointermove', (e) => { if (mine) H.drag(...at(e)); else if (window.__tap && e.buttons) window.__tap(...at(e), true); });
+    cv.addEventListener('pointerup', (e) => { if (!mine) { if (window.__tap) window.__tap(...at(e), false); return; } mine = false; const a = H.release(...at(e)); window.__action = a; if (a && UI.handle && H.state.name) UI.handle(a, window.__run || (window.__run = boss('myth'))); });
+    window.__screens = Object.keys(S);
+  }
+  if (Q.get('screen')) phone(Q.get('screen'));
+  else {
+    document.getElementById('stage').remove(); document.body.classList.add('wall');
+    const sizes = [[390, 664], [360, 640], [390, 844], [430, 932]], nav = document.createElement('nav'), main = document.createElement('main'); let size = sizes[0];
+    const draw = () => { main.innerHTML = Object.keys(S).map((id) => `<figure><figcaption><a href="${ROOT}?screen=${id}">${id}</a></figcaption><iframe loading="lazy" title="${id}" width="${size[0]}" height="${size[1]}" src="${ROOT}?screen=${id}"></iframe></figure>`).join(''); [...nav.children].forEach((b, i) => b.setAttribute('aria-pressed', sizes[i] === size)); };
+    sizes.forEach((s) => { const b = document.createElement('button'); b.textContent = s.join(' x '); b.onclick = () => { size = s; draw(); }; nav.append(b); });
+    document.body.append(nav, main); draw();
+  }
+})();
+</script>
+</body>
+</html>

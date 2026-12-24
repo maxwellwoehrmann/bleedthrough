@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bleedthrough: cinematics</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0908; overflow: hidden; overscroll-behavior: none; }
+  #stage { position: absolute; touch-action: none; display: block; }
+  #bar { position: fixed; left: 0; right: 0; top: 0; display: flex; gap: 6px; overflow-x: auto; padding: 6px; opacity: .85; }
+  #bar button { font: 13px FellSC, serif; border: 0; background: #14100f; color: #f3ecdc; padding: 8px 10px; white-space: nowrap; }
+  #bar[hidden], .bare #bar { display: none; }
+</style>
+</head>
+<body>
+<!-- Dev only. Click a scene, or open with #title, #hall:art,gym  #stall  #page  #crumple  #boss  #expelled  #victory.
+     Add ?bare to hide the buttons. The H key toggles them. Audio starts with the first click. -->
+<canvas id="stage"></canvas>
+<div id="bar"></div>
+<script src="../src/core/util.js"></script>
+<script src="../src/gfx/ink.js"></script>
+<script src="../src/gfx/stage.js"></script>
+<script src="../src/gfx/type.js"></script>
+<script src="../src/gfx/figure.js"></script>
+<script src="../src/gfx/icons-a.js"></script>
+<script src="../src/gfx/icons-b.js"></script>
+<script src="../src/gfx/icons.js"></script>
+<script src="../src/rules/voices.js"></script>
+<script src="../src/rules/tuning.js"></script>
+<script src="../src/rules/board.js"></script>
+<script src="../src/rules/trinkets.js"></script>
+<script src="../src/rules/subjects.js"></script>
+<script src="../src/subjects/myth.js" onerror="void 0"></script>
+<script src="../src/cine/cine.js"></script>
+<script src="../src/cine/morph.js"></script>
+<script src="../src/cine/title.js"></script>
+<script src="../src/cine/hallway.js"></script>
+<script src="../src/cine/stall.js"></script>
+<script src="../src/cine/turn.js"></script>
+<script src="../src/cine/endings.js"></script>
+<script>
+(async () => {
+  const { Stage, Type, Ink, Cine } = BT;
+  if (/bare/.test(location.search)) document.body.className = 'bare';
+  await Type.load();
+  Stage.init(document.getElementById('stage'));
+
+  // a stand-in notebook page, so page turns have something to turn
+  const seedPage = (n) => ({ n, marks: [...'XO.X.OO.XX.O.X.O'].map((m, i) => (n % 2 ? m : 'O.X.XXO..OX.X..O'[i])), st: [...'2040310052100340'].map((d, i) => +d * (n % 2 ? 1 : 0) + (i % 3 === 0 ? 1 : 0)) });
+  let pg = seedPage(1);
+  const X = Ink.brush('-26,-26,8 0,0,11 28,30,4', { seed: 90001 }), Y = Ink.brush('26,-28,8 0,0,11 -30,30,3', { seed: 90002 }), O = Ink.brush('6,-27,5 -26,-9,9 -6,27,9 28,5,8 6,-29,4', { seed: 90003 });
+  function page(g) {
+    g.fillStyle = '#14100f'; g.fillRect(-194, -194, 400, 400); g.fillStyle = '#f3ecdc'; g.fillRect(-200, -200, 400, 400);
+    for (let i = 0; i < 16; i++) { const x = (i % 4 - 1.5) * 86, y = ((i >> 2) - 1.5) * 86; g.save(); g.translate(x, y);
+      if (pg.st[i]) { g.globalAlpha = Math.min(0.9, pg.st[i] * 0.2); g.fillStyle = '#4a5fd0'; g.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283, r = 40 + 5 * Ink.noise1(k * 0.9, i); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.globalAlpha = 1; }
+      if (pg.marks[i] === 'X') { X.fill(g, '#1729b4'); Y.fill(g, '#1729b4'); } if (pg.marks[i] === 'O') O.fill(g, '#d3231b'); g.restore(); }
+    for (const k of [-86, 0, 86]) { Cine.kit.dline(g, [[k, -172, 3], [k + 2, 0, 5], [k, 172, 3]]); Cine.kit.dline(g, [[-172, k, 3], [0, k + 2, 5], [172, k, 3]]); }
+    g.font = '16px Hand'; g.fillStyle = '#14100f'; g.fillText('p. ' + pg.n, 150, -180);
+  }
+  const stand = { ink: '#120c14', deep: '#0d6a72', hot: '#df3d1c', accent: '#ffc914', pale: '#f9ebd0' };
+  function world(g, t) { const v = Stage.view; Stage.screen(g); g.fillStyle = '#f3ecdc'; g.fillRect(0, 0, v.W, v.H); g.fillStyle = '#14100f'; g.fillRect(0, v.desk, v.W, v.H); g.fillRect(0, 0, v.W, v.top); }
+  const stub = { palette: stand, build() {}, free() {}, classroom: world, student(g, t) { Cine.art && Cine.art.kidBust ? Cine.art.kidBust(g, t) : 0; }, studentHand() {},
+    world(g) { const v = Stage.view; Stage.screen(g); g.fillStyle = stand.deep; g.fillRect(0, 0, v.W, v.H); g.fillStyle = stand.ink; g.fillRect(0, v.desk, v.W, v.H); Stage.scene(g); },
+    boss(g, t) { g.fillStyle = stand.ink; g.beginPath(); g.ellipse(0, -150, 190, 170, 0, 0, 7); g.fill(); g.fillStyle = stand.hot; g.beginPath(); g.ellipse(0, -160, 150, 140, 0, 0, 7); g.fill(); g.fillStyle = stand.accent; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 60, -190, 30, 0, 7); g.fill(); } g.fillStyle = stand.ink; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 60, -186, 8, 0, 7); g.fill(); } g.fillRect(-80, -110, 160, 30); }, bossHand() {} };
+  let built = 0; const scene = () => { const S = (BT.Scenes && BT.Scenes.myth) || stub; if (!built) { built = 1; S.build(); } return S; };
+
+  const go = {
+    title: () => { Cine.title.enter({ intro: true }); mode = 'title'; },
+    titleNow: () => { Cine.title.enter({ intro: false }); mode = 'title'; },
+    hall: (a) => { const s = (a || 'myth,art').split(','), b = ['candy', 'rare', 'grade', 'copy', 'stall']; return Cine.hallway({ doors: s.map((x, i) => ({ subject: x, bonus: x === 'principal' ? null : b[(x.length + i) % 5] })), run: { period: 2 } }); },
+    stall: async () => { mode = 'stall'; await Cine.stall.enter({}); Cine.stall.say(BT.Rules.EDDIE.greet[0]); },
+    buy: () => Cine.stall.react('buy'), broke: () => Cine.stall.react('broke'), reroll: () => Cine.stall.react('reroll'), regrade: () => Cine.stall.react('regrade'),
+    leave: async () => { await Cine.stall.leave(); mode = 'blank'; },
+    page: () => Cine.turnPage({ page, world, swap: () => { pg = seedPage(pg.n + 1); } }),
+    crumple: () => Cine.crumple({ page, world, swap: () => { pg = Object.assign({}, pg, { marks: pg.marks.map(() => '.') }); } }),
+    boss: () => Cine.bossDown(scene(), { subject: 'myth', trinket: 'stolenThunder', page }),
+    expelled: () => Cine.expelled({}), victory: () => Cine.victory({}),
+  };
+  let mode = 'blank', frozen = false, T = 2;
+  function frame(g, t, dt) {
+    if (!Cine.frame(g, t, dt)) {
+      Stage.screen(g);
+      if (mode === 'title') Cine.title(g, t, dt);
+      else if (mode === 'stall') Cine.stall.draw(g, t, dt);
+      else { world(g, t); Stage.page(g); page(g); }
+    }
+    Cine.over(g, t, dt);
+  }
+  Stage.run((g, t, dt) => { if (!frozen) { T = t; frame(g, t, dt); } });
+
+  const bar = document.getElementById('bar');
+  for (const k of Object.keys(go)) { const b = document.createElement('button'); b.textContent = k; b.onclick = async () => { if (BT.Audio && BT.Audio.unlock) BT.Audio.unlock(); console.log(k, await go[k]()); }; bar.append(b); }
+  addEventListener('keydown', (e) => { if (e.key === 'h') bar.hidden = !bar.hidden; });
+  // screenshots: freeze the clock and walk it forward by hand
+  window.__cine = { go: (k, a) => { frozen = Cine.manual = true; window.__done = undefined; const p = go[k](a); if (p && p.then) p.then((v) => { window.__done = v === undefined ? 'done' : v; }); },
+    step(sec, dt = 1 / 30) { for (let s = 0; s < sec - 1e-6; s += dt) { T += dt; Ink.boil = Math.floor(T * 7) % 3; frame(Stage.g, T, dt); } }, live() { frozen = Cine.manual = false; }, freeze() { frozen = true; } };
+  const h = location.hash.slice(1).split(':'); if (go[h[0]]) go[h[0]](h[1]);
+  window.__ready = true;
+})();
+</script>
+</body>
+</html>

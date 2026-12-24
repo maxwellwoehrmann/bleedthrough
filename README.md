@@ -1,128 +1,64 @@
-# BLEEDTHROUGH
+# Bleedthrough
 
-*A school-day tic-tac-toe roguelike. Collect trinkets. Stack trinkets. Become a problem.*
+*A school-day tic-tac-toe roguelike. Three in a row is only the beginning.*
 
-**Prototype 0.3 — "The Trinket Engine"** · Play: https://maxwellwoehrmann.github.io/bleedthrough/
+Somebody across the desk challenges you to tic-tac-toe in the back of a notebook. You press too hard, the ink soaks into
+the paper, comes back up by itself and strikes again. The harder you hit them, the more of their true colours come out.
 
-## Run it
+Made for a phone, held upright, one thumb. On a computer the same upright stage sits in the middle of the window.
 
-Open `index.html` in any browser (or the hosted link). No build step.
-Tests: `bun tests/run-tests.js` (39 tests).
+## Play it
 
----
+Open `index.html`. That is all: no build step, no packages, no network. From disk or from any static server
+(`python3 -m http.server` in this folder will do).
 
-## The loop
+- **You are X.** Tap a square. Hold a finger on it first and it does the sum for you; that writes nothing.
+- **Three in a row is loaded, not fired.** Slash through it with your finger and it hits them: **ink × press**. If the pen
+  ends up on another loaded line, do not lift it. Turn, and take that one along: double, triple, quad.
+- **Now, or one more?** A line that waits gets worse for them. But while it waits, three erasers hover over the page and
+  one of them is real.
+- **You see it coming.** Pencilled O's are where they write next. Take one of those squares and they are rattled.
+- **Struck squares soak.** At the third layer an X comes back up there, and if it finds a line it strikes through on its own.
+- **Hearts are health, candy is money.** Lines of O's bite. So does the bell, once it has rung.
+- **Seventy-three knickknacks, five slots.** Eight styles to lean on, and tape to join two of them for good.
+- A day is a map per period: classes, Detention, things that happen in the hallway, Eddie in the third stall, Study Hall, and
+  a boss at the top. Four periods, then the principal. Nobody sits across from you twice in one day.
+- Tap while things are moving to hurry them. Keyboard: arrows and Enter on the page, Tab for the case and menus, Escape to pause.
 
-Your school day is **4 class periods in random order** — History, Greek Mythology,
-Biology, Physics. Each period is a **5-page notebook** against one student; **page 5
-they transform into the subject's boss**. Boards grow each notebook (4×4 win-4 →
-6×6 win-5 → 8×8 win-5 → 9×9 win-6). Boards don't have to be square: **Physics
-notebooks are taller than wide and have GRAVITY** — every X and O falls to the bottom
-of its column (torn squares act as shelves).
+The day is saved after every move, so close it whenever you like.
 
-- **Start each notebook: pick 1 of 3 uncommon trinkets** from your locker.
-- **Win a page: pick 1 of 3 trinkets** (weighted 50/30/15/5 common→mythical).
-- **Beat the boss: their signature mythical** (or a rare alternative).
-- **No trinket cap. Duplicates stack.** By 4th period you should feel illegal.
-- Candy = life: start 5, **+1 per win, −2 per loss**, 0 = run over.
-- **The Stall** (Sticky-Fingers Eddie): trinkets priced by rarity (2/4/7/12 🍬),
-  one purchase per visit, one visit per notebook (Vending Key adds more), and he
-  never takes your last candy.
+## Working on it
 
-## The math trinkets
+| | |
+|---|---|
+| `bun tests/run.js` | all checks of the rules, the texts and the maps, about half a minute (`node tests/run.js` works too) |
+| `bun tools/sim.js --n 80 --jobs 4` | whole days played by bots, for balance. `--styles` one style all day, `--teach` after every change to the rules |
+| `bun tools/fit.js --jobs 4` | how long every fight lasts and what it costs, and which health would give the length one wants |
+| `node tools/play.mjs --days 3` | a bot that plays the real game in a real browser by touch, takes pictures, and fails on errors, stuck screens, or a page that disagrees with the rules. Options are at the top of the file |
+| `bun tools/soft/look.js out.png --id gym "idle@3" "attack@0.44"` | anybody in any mood, without a browser, in a second. `film.js` next to it does the same for whole scenes |
+| `node tools/scene-shots.mjs myth --out DIR` | every mood of one subject at three phone sizes |
 
-Every trinket number is **tagged data with an improvement direction**, so:
+`play.mjs` and `scene-shots.mjs` need Playwright with Chromium. The game itself needs nothing.
 
-- **Math Quiz** (rare): every number improves by 1 — Teacher's Apple +1→+2,
-  Stamp every-3rd→every-**2nd** and 2×2→**3×3**.
-- **Math Test** (mythical): every number doubles, **applied after the Quiz**.
-  Quiz + Test turns Stamp into *every placement is a 6×6 block*. This is intentional.
-
-## Trinket catalog (39)
-
-- **Common (5):** Teacher's Apple, Loose Change, Candy Wrapper, Gum, Sticker Star (every 4th X shielded).
-- **Uncommon (12):** Fork (tear a square), Candycane (candy as indestructible X), Magnet,
-  Compass (margin play), Laminator (every 5th X indestructible), Tooth Fairy, Vending Key,
-  Piggy Bank, Seating Chart, Field Trip Form, Student ID (−1 prices), **Ballpoint Pen**
-  (1×/page your placement bleeds through to the next page — a Stamp block bleeds whole).
-- **Rare (13):** Study Guide (permanent peek), Stamp, Fountain Pen (auto-fills the middle
-  of gap-2 pairs, chains), Math Quiz, Ruler, Allowance, Detention Slip, Mirror Tape,
-  Juice Box, Cheat Sheet, Coupon Book (half prices), Tutor (new trinkets arrive graded).
-- **Mythical (9):** Extra Credit (2 places/turn), Skipping Stone (X_X_X wins),
-  Math Test, Connect-the-Dots (any connected blob wins), Principal's Phone (wipe all O's),
-  Red Pen (grades a random trinket up each notebook),
-  and the **boss signatures**: Bicorne Hat (History — 2×1 X cavalry), Stolen Thunder
-  (Greek — electrified X sprouts diagonals), Beanstalk (Biology — rooted X grows every
-  turn), Chain Reaction (Physics — bridging two 3-chains tears the whole column out).
-
-## The subjects
-
-| period | student → boss | tokens & gimmick |
-|---|---|---|
-| 🏛 History | Norm → **Napoleon** | Horses (2 squares, count as O), swords (3 squares, block BOTH players). Boss: telegraphed cavalry. |
-| 🏺 Greek Myth | Zoe → **Zeus** | Hermes sandals (O's that move), Poseidon tridents (3 vertical). Boss: telegraphed thunderbolt marks 2 X's, destroys them. |
-| 🧬 Biology | Bea → **Mother Nature** | Mice (scurry every turn), spiders (web squares), snakes (3 across). Boss: telegraphed STAMPEDE of mice. |
-| 🍎 Physics | Newt → **Newton** | GRAVITY all notebook. Boss: telegraphed apple drop crushes your tallest stack. |
-
-All bosses telegraph specials with dialogue ("Watch out for my special move!") one turn
-ahead. Shields/lamination/candy resist destruction. No smudges or erasing in v0.3.
-
----
-
-## Letter grades (v0.35)
-
-Every numeric trinket has a **grade: C → B → A → A+** (per trinket type; duplicates
-share it). Each grade is one improvement step on every number, applied
-**base → grade → Math Quiz +1 → Math Test ×2**, so grades compound with the math
-trinkets. Grades keep commons relevant late — an A+ Teacher's Apple is a 4th-period
-economy engine. Rarity is what a trinket *is*; grade is what you've *made* of it.
-Numberless trinkets (Fountain Pen, Mirror Tape, Connect-the-Dots…) can't be graded
-yet — hand-authored grade effects for those are phase 2.
-
-Four ways to grade up:
-1. **Eddie's back room** (in the stall): pay 3/6/10 🍬 to re-grade one trinket.
-   Counts as your one transaction; Student ID and Coupon Book discounts apply.
-2. **Fuse duplicates**: picking a trinket you already own offers a choice — take
-   the copy (stacks still stack) or fuse it into a grade-up.
-3. **Flawless notebook**: beat the boss without losing a single page that notebook
-   → free grade-up of your choice.
-4. **Upgrader trinkets**: 🎓 **Tutor** (rare — new trinkets arrive a grade higher,
-   stacks) and 🖍 **Red Pen** (mythical — grades a random trinket up every notebook).
-
-**Phase 2 — every numberless trinket has a hand-authored grade track** (shown as
-★ lines on its card as you earn them):
-
-| trinket | B | A | A+ |
-|---|---|---|---|
-| Fountain Pen | bridges 2-square gaps | 3-square | 4-square |
-| Mirror Tape | first 2 placements mirror | first 3 | first 4 |
-| Cheat Sheet | 2 free starting X's | 3 | 4 |
-| Study Guide | student fumbles +10% | +20% (bosses too) | +30% |
-| Seating Chart | conceding first move: +1 X on turn 1 | turns 1–2 | turns 1–3 |
-| Skipping Stone | gaps may sit on tears | gaps two squares wide | gaps on ENEMY marks |
-| Connect-the-Dots | diagonals connect | blob needs 1 fewer X | 2 fewer |
-| Math Quiz | improves numbers by 2 | by 3 | by 4 |
-| Math Test | doubles twice (×4) | ×8 | ×16 |
-
-## Roadmap
-
-- More subjects (Math, Gym, Chemistry, Lunch), more trinkets (goal: 60+).
-- Sound (pencil scratch, bell, toilet flush, thunk of apple).
-- Run stats & seed sharing; iPhone wrap (Capacitor/PWA).
-
-## Code layout
+Plain browser scripts, one global (`BT`), loaded in the order `index.html` lists them: the poster first, everything else behind it.
 
 ```
-index.html          screens
-css/style.css       notebook + stall aesthetic, rarity glows, token art colors
-js/engine.js        rect boards, gravity, tears, webs, tokens, 3 win modes   (tested)
-js/trinkets.js      37-trinket catalog + tagged-value math (Quiz/Test)       (tested)
-js/run.js           school day: candy, notebooks, prices, rewards           (tested)
-js/subjects.js      4 subjects, tokens config, bosses, ALL the dialogue
-js/ai.js            student AI + tokens + movers + telegraphed specials     (tested)
-js/render.js        DOM: marks, token doodles, SVG grid, shelf, stall
-js/main.js          flow + trinket pipeline (stamp/mirror/pen/chain/bleed)
-tests/run-tests.js  39 tests (bun/node)
+index.html            loading screen and the script order
+src/game.js           BT.Game    the day from first bell to report card, the event presenter, the thumb
+src/core/util.js      BT.util    seeded random, easing, number formats, storage
+src/rules/            BT.Rules   the whole game as pure logic. tuning.js: the numbers, words.js: everything there is to read
+src/gfx/              the drawing kit (Ink), canvas and coordinates (Stage), the page (Board), the stroke (Strike), big combos (Epic)
+src/subjects/<id>.js  BT.Scenes  one file per person: classroom, student, world, boss, attack
+src/cine/             BT.Cine    title, map, stall, metamorphosis, page turns, endings
+src/ui/               BT.Hud on the canvas, BT.UI sheets, desk, shop and lessons in the DOM
+src/audio/            BT.Audio   everything you hear is synthesised here; songs/<id>.js are the scores
+css/, assets/fonts/   layout of the sheets, and four OFL typefaces with their licences
 ```
 
-*(v0.1 card-battler and v0.2 utensil build live in git history.)*
+How it fits together: `R.place(run, r, c)`, `R.strike(run, path)` and `R.hold(run)` change the run and return a list of events.
+`BT.Game` plays that list on the page, the HUD, the opponent's face and the speakers, then checks that the picture equals the
+rules. Nothing on screen ever works out a rule by itself.
+
+- `docs/HEART.md` what the game is about, and the rule everything else serves
+- `docs/ART.md` the look · `docs/CAST.md` who is who · `docs/SCENES.md` how to draw a subject
+- `docs/CONTRACTS.md` what each module promises the others · `src/audio/COMPOSING.md` how to write a song

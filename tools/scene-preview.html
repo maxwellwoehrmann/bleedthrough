@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Scene preview</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+  :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+  html, body { margin: 0; height: 100%; background: #0c0b0b; color: #efe6d4; font: 15px/1.4 Fell, serif; overflow: hidden; }
+  canvas { position: absolute; touch-action: none; }
+  #lab { display: flex; gap: 24px; padding: 16px; height: calc(100% - 32px); box-sizing: border-box; }
+  #lab iframe { border: 0; background: #000; flex: none; }
+  #lab nav { overflow: auto; }
+  #lab a { display: inline-block; padding: 7px 11px; margin: 0 4px 6px 0; border: 1px solid #5a5148; color: inherit; text-decoration: none; }
+  #lab a.on { background: #efe6d4; color: #14100f; }
+  #lab p { max-width: 34em; }
+</style>
+</head>
+<body>
+<!--
+  Look at any subject in any state.
+  scene-preview.html?id=myth&form=boss&mood=windup&w=390&h=844&t=2.3
+
+  id      subject, src/subjects/<id>.js
+  form    class | boss | telegraph | attack | morph
+  mood    idle smug think rattled hurt windup attack roar dying
+  w, h    phone size. With them you get the lab (phone plus buttons); without them the stage fills the window
+  t       freeze at this second. Without it the scene runs. For attack and morph: seconds since it began
+  mt      seconds since the mood began (default: t)
+  enraged hurt talk lift hp beat    0..1, straight into s
+  load cross                        0..1: how much is loaded on the page (they get nervous), and how far your stroke is across their face
+  flood 0..1: how much of the subject's colour has bled into the classroom (students only)
+  A scene with solo: true has no boss: Detention. Its forms are class and telegraph
+  look    c,r of the square the eyes follow (default: they wander)
+  rows, cols                        board size, default 4
+  calm    1 = reduced motion
+  bare    1 = no page, no bars
+-->
+<script src="../src/core/util.js"></script>
+<script src="../src/gfx/ink.js"></script>
+<script src="../src/gfx/stage.js"></script>
+<script src="../src/gfx/type.js"></script>
+<script src="../src/gfx/figure.js"></script>
+<script src="../src/gfx/doodles.js"></script>
+<script src="../src/cine/cine.js"></script>
+<script src="../src/cine/morph.js"></script>
+<script>
+(function () {
+  'use strict';
+  const Q = new URLSearchParams(location.search), get = (k, d) => (Q.has(k) ? Q.get(k) : d), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
+  const FORMS = ['class', 'boss', 'telegraph', 'attack', 'morph'], MOODS = 'idle smug think rattled dread hurt windup attack roar dying crossed'.split(' ');
+  if (Q.has('w')) lab(); else stage();
+
+  /* the phone in a frame, with buttons */
+  function lab() {
+    const set = (o) => { const p = new URLSearchParams(Q); for (const k in o) o[k] === null ? p.delete(k) : p.set(k, o[k]); return '?' + p; };
+    const link = (label, o, on) => `<a href="${set(o)}" class="${on ? 'on' : ''}">${label}</a>`, inner = new URLSearchParams(Q); inner.delete('w'); inner.delete('h');
+    const w = num('w', 390), h = num('h', 844), form = get('form', 'class');
+    document.body.innerHTML = `<div id="lab"><iframe width="${w}" height="${h}" src="?${inner}"></iframe><nav><h1>${get('id', 'myth')}</h1>
+      <p>${FORMS.map((f) => link(f, { form: f }, f === form)).join('')}${link('enraged', { enraged: num('enraged', 0) ? null : 1 }, num('enraged', 0))}</p>
+      <p>${MOODS.map((m) => link(m, { mood: m }, m === get('mood', 'idle'))).join('')}</p>
+      <p>${[[390, 844], [390, 664], [360, 640], [430, 932]].map(([a, b]) => link(a + ' x ' + b, { w: a, h: b }, a === w && b === h)).join('')}</p>
+      <p>${link('frozen', { t: Q.has('t') ? null : 2.3 }, Q.has('t'))}${link('calm', { calm: num('calm', 0) ? null : 1 }, num('calm', 0))}${link('hand lifted', { lift: num('lift', 0) ? null : 1 }, num('lift', 0))}</p>
+      <p>Running: press the phone to make the eyes follow, keys 1 to 9 for moods, H to hit, E for phase two.</p></nav></div>`;
+  }
+
+  async function stage() {
+    const id = get('id', 'myth'), { Ink, Stage, Type } = BT, { clamp, lerp } = Ink;
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `../src/subjects/${id}.js`; s.onload = ok; s.onerror = no; document.head.append(s); });
+    await Type.load();
+    const cv = document.createElement('canvas'); document.body.append(cv); Stage.init(cv); Stage.calm = !!num('calm', 0);
+    const S = BT.Scenes[id], P = S.palette, B = board(num('rows', 4), num('cols', 4)); BT.Ink.boil = 0;
+    const t0 = performance.now(); S.build(); const built = performance.now() - t0;
+    const state = { form: get('form', 'class'), mood: get('mood', 'idle'), t: num('t', null), mt: num('mt', null), look: get('look', null), enraged: num('enraged', 0), hurt: num('hurt', 0), talk: num('talk', 0), lift: num('lift', 0), hp: num('hp', 0.6), beat: num('beat', 0), bare: num('bare', 0), load: num('load', 0), cross: num('cross', 0), flood: num('flood', 0) };
+    let began = 0, cine = null, poke = null;
+
+    /* draw one moment. o: state for this frame, t seconds */
+    function shot(g, t, o, dt = 0) {
+      let boss = o.form !== 'class' && !S.solo; const mt = o.mt === null || o.mt === undefined ? t : o.mt, at = o.form === 'attack', dur = S.attack ? S.attack.dur : 1;
+      if (o.form === 'morph') {
+        if (!cine) { cine = BT.Cine.morphScene(S, { title: get('title', id === 'myth' ? 'ZEUS, GOD OF POP QUIZZES' : id.toUpperCase()), page: (c) => page(c), ink: B.ink }); cine.begin(); }
+        if (t < cine.dur) { cine.draw(g, t, dt, t); return; }
+        o = { ...o, form: 'boss' }; boss = true;
+      }
+      const wander = [[1, 2], [3, 0], [0, 3], [2, 1]][Math.floor(t / 1.9) % 4], c = o.look ? o.look.split(',').map(Number) : wander, sq = B.cell(c[1] || 0, c[0]), eye = poke || Stage.pageToScene(sq.x, sq.y);
+      const s = { mood: at ? 'attack' : o.form === 'telegraph' && o.mood === 'idle' ? 'windup' : o.mood, moodT: at ? t : mt, enraged: o.enraged, hp: o.hp, hurt: o.hurt, talk: o.talk, look: eye, lift: o.lift, beat: o.beat, load: o.load || 0, cross: o.cross || 0, flood: o.flood || 0, calm: Stage.calm };
+      Stage.scene(g); (boss ? S.world : S.classroom)(g, t, s);
+      Stage.scene(g); (boss ? S.boss : S.student)(g, t, s);
+      if (!o.bare) { Stage.page(g); page(g); }
+      const q = Stage.sceneToScreen(0, -190), a = { cells: B.threat, turnsLeft: 1, from: Stage.screenToPage(q.x, q.y), size: B.size, rows: B.rows, cols: B.cols, seed: 7 };
+      if (o.form === 'telegraph' && S.telegraph) { Stage.page(g); S.telegraph(g, t, a); }
+      Stage.scene(g); (boss ? S.bossHand : S.studentHand)(g, t, s);
+      if (at && S.attack && t <= dur) { Stage.page(g); S.attack.draw(g, clamp(t / dur), a); }
+      bars(g, boss, o);
+    }
+
+    // ---- stand-ins for the board and the bars, so a scene can be judged in its real frame
+    function board(rows, cols) {
+      const size = Math.min(340 / cols, 352 / rows), x0 = -152 + (336 - size * cols) / 2, y0 = -size * rows / 2 + 8;
+      const cell = (r, c) => ({ x: x0 + size * (c + 0.5), y: y0 + size * (r + 0.5), size, r, c });
+      const X = [[2, 0], [2, 1], [0, 2], [3, 2], [2, 3]], O = [[0, 0], [1, 1], [1, 3], [3, 1]], ST = [[2, 1, 3], [0, 3, 2], [3, 0, 4], [1, 0, 1]], ok = (q) => q[0] < rows && q[1] < cols;
+      const mark = (q, m) => ({ ...cell(q[0], q[1]), mark: m });
+      return { rows, cols, size, cell, X: X.filter(ok), O: O.filter(ok), stains: ST.filter(ok), threat: [mark([2, 1], 'X'), mark([0, 2], 'X')], ink: ST.filter(ok).concat(X.filter(ok)).map((q) => cell(q[0], q[1])) };
+    }
+    let sheet = null, sheetK = 0;
+    function page(g) {
+      const v = Stage.view, k = v.p * v.dpr, W = 400, H = v.pageH;
+      if (!sheet || sheetK !== k) {
+        sheetK = k; sheet = Ink.canvas((W + 40) * k, (H + 40) * k); const c = sheet.getContext('2d'); c.scale(k, k); c.translate(W / 2 + 20, H / 2 + 20); Ink.seed(70000);
+        const h = H / 2 - 4, edge = `-196,${-h}! 0,${-h + 2} 196,${-h}! 197,0 195,${h}! 0,${h - 2} -196,${h}! -198,0`;
+        for (const [x, y] of [[6, 7], [3, 4]]) { c.save(); c.translate(x, y); Ink.form(edge, { w: [0.8, 2] }).draw(c, '#e9dfca'); c.restore(); }
+        const f = Ink.form(edge, { w: [0.8, 2] }); f.draw(c, '#f7f1e3');
+        f.within(c, () => {
+          for (let y = -h + 24; y < h; y += 22) Ink.brush(`-200,${y},.7 0,${y + 0.6},.9 200,${y},.7`, { rough: 0.3, step: 14 }).fill(c, 'rgba(20,16,15,.17)');
+          for (const y of [-130, 0, 130]) { c.fillStyle = Ink.INK; c.beginPath(); c.arc(-178, y, 7, 0, 7); c.fill(); }
+          for (const [r, q, n] of B.stains) { const a = B.cell(r, q); c.save(); c.translate(a.x, a.y); c.globalAlpha = 0.2 + n * 0.14; Ink.blot(BT.Figure.star(9, a.size * 0.5, a.size * 0.62, r * 7 + q), { rough: 2 }).fill(c, '#5a6fe0'); c.restore(); }
+          const a = B.cell(0, 0), b = B.cell(B.rows - 1, B.cols - 1), z = B.size, x0 = a.x - z / 2, y0 = a.y - z / 2, x1 = b.x + z / 2, y1 = b.y + z / 2;
+          for (let i = 1; i < B.cols; i++) Ink.brush(`${x0 + z * i},${y0 - 6},2.4 ${x0 + z * i + 2},${(y0 + y1) / 2},5.4 ${x0 + z * i},${y1 + 8},3`, { rough: 0.9, dry: 0.16 }).fill(c, Ink.INK);
+          for (let i = 1; i < B.rows; i++) Ink.brush(`${x0 - 6},${y0 + z * i},2.4 ${(x0 + x1) / 2},${y0 + z * i - 2},5.4 ${x1 + 8},${y0 + z * i},3`, { rough: 0.9, dry: 0.16 }).fill(c, Ink.INK);
+        });
+        for (const q of B.X) { const a = B.cell(q[0], q[1]), u = a.size * 0.31; c.save(); c.translate(a.x, a.y); Ink.brush(`${-u},${-u},7 0,0,9 ${u},${u},6`, { rough: 0.8 }).fill(c, '#1729b4'); Ink.brush(`${u},${-u},6 0,0,9 ${-u},${u},7`, { rough: 0.8, dry: 0.13 }).fill(c, '#1729b4'); c.restore(); }
+        for (const q of B.O) { const a = B.cell(q[0], q[1]), u = a.size * 0.33; c.save(); c.translate(a.x, a.y); Ink.brush(`${u * 0.2},${-u},5 ${-u},${-u * 0.2},9 ${-u * 0.1},${u},9 ${u},${u * 0.1},8 ${u * 0.1},${-u * 1.05},5`, { rough: 0.8, dry: 0.1 }).fill(c, '#d3231b'); c.restore(); }
+      }
+      g.drawImage(sheet, -W / 2 - 20, -H / 2 - 20, W + 40, H + 40);
+    }
+    function bars(g, boss, o) {
+      if (o.bare) return;
+      const v = Stage.view; boss = boss || S.solo; const ink = boss ? P.ink : Ink.INK, pale = boss ? P.pale : Ink.PAPER; Stage.screen(g);
+      g.fillStyle = ink; g.fillRect(0, 0, v.W, v.top - 3); g.fillRect(0, v.stripY, v.W, v.strip + 4); g.fillStyle = pale; g.fillRect(0, v.top - 4, v.W, 2.4);
+      Type.text(g, boss ? (id === 'myth' ? 'ZEUS' : id.toUpperCase()) : id === 'myth' ? 'ZOE' : id.toUpperCase(), 14, 27, 38, boss ? P.accent : pale);
+      g.fillStyle = boss ? P.hot : pale; g.fillRect(140, 14, (v.W - 156) * o.hp, 12);
+      Type.text(g, '155', 14, v.stripY + 32, 36, pale); Type.text(g, '1,395', v.W - 16, v.stripY + 32, 52, pale, { align: 'right' });
+    }
+
+    // ---- running or frozen
+    window.preview = {
+      built, scene: S, state,
+      show(o) { Object.assign(state, o); if (o.form && cine) { cine.end(); cine = null; } Ink.boil = Math.floor(state.t * 7) % 3; shot(Stage.g, state.t, state); },
+      /* script milliseconds per frame, one frame per animation frame so the browser can paint in between. Median and 90th percentile:
+         a headless browser rasterizes on the same cores, so the mean mostly measures the machine */
+      async time(o, n = 60) {
+        Object.assign(state, o); if (cine) { cine.end(); cine = null; }
+        const a = [], step = o.step || 1 / 60;
+        for (let i = 0; i < n + 8; i++) {
+          await new Promise(requestAnimationFrame);
+          const t = (o.t || 0) + Math.max(0, i - 8) * step; Ink.boil = Math.floor(t * 7) % 3; const q = performance.now(); shot(Stage.g, t, { ...state, bare: state.form === 'morph' ? 0 : 1 }, step); if (i >= 8) a.push(performance.now() - q);
+        }
+        a.sort((x, y) => x - y); return { median: a[a.length >> 1], p90: a[Math.floor(a.length * 0.9)], n: a.length };
+      },
+      /* fill the canvas with a color no palette has, paint the scenery and the character, and see what is left of it */
+      audit() {
+        const v = Stage.view, g = Stage.g, out = {}, inkOf = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+        for (const [form, enraged] of S.solo ? [['class', 0], ['worse', 1]] : [['class', 0], ['boss', 0], ['phase two', 1]]) {
+          const boss = form !== 'class' && !S.solo, s = { mood: 'idle', moodT: 3, enraged, hp: 0.6, hurt: 0, talk: 0, look: { x: 0, y: 90 }, lift: 1, beat: 0, calm: true }, [r, gr, b] = inkOf(boss || S.solo ? P.ink : Ink.INK);
+          Stage.screen(g); g.fillStyle = '#ff00ff'; g.fillRect(0, 0, v.W, v.H); Stage.scene(g); (boss ? S.world : S.classroom)(g, 3, s);
+          const read = () => { const h = Math.round(v.desk * v.dpr); return [g.getImageData(0, 0, Stage.canvas.width, Stage.canvas.height).data, Math.round(v.top * v.dpr) * Stage.canvas.width * 4, h * Stage.canvas.width * 4]; };
+          let [d] = read(), bare = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 250 && d[i + 1] < 5 && d[i + 2] > 250) bare++;
+          Stage.scene(g); (boss ? S.boss : S.student)(g, 3, s); const [e, from, to] = read(); let ink = 0; for (let i = from; i < to; i += 4) if (Math.abs(e[i] - r) + Math.abs(e[i + 1] - gr) + Math.abs(e[i + 2] - b) < 24) ink++;
+          out[form] = { bare, ink: ink / ((to - from) / 4) };
+        }
+        return out;
+      },
+      /* first frame of every mood against the frame before it, as a multiple of what an ordinary frame changes. A few is fine, twenty is a pop */
+      pops(moods) {
+        const g = Stage.g, W = Stage.canvas.width, H = Math.round(Stage.view.desk * Stage.view.dpr), grab = () => g.getImageData(0, 0, W, H).data, out = {};
+        const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 16) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n; };
+        const put = (form, mood, t, mt) => { Ink.boil = 0; shot(g, t, { ...state, form, mood, mt, enraged: 0, bare: 1, look: '1,2' }); return grab(); };
+        for (const form of S.solo ? ['class'] : ['class', 'boss']) for (const m of moods) { if (m === 'idle') continue; put(form, 'idle', 3, 3); const a = put(form, 'idle', 3 + 1 / 60, 3), b = put(form, 'idle', 3 + 2 / 60, 3), c = put(form, m, 3 + 3 / 60, 0); out[(form === 'class' ? 'c:' : 'b:') + m] = diff(b, c) / Math.max(200, diff(a, b)); }
+        return out;
+      },
+    };
+    if (state.t !== null) { window.preview.show({}); shot(Stage.g, state.t, state); } else {
+      Stage.run((g, t, dt) => { if (state.hurt > 0) state.hurt = Math.max(0, state.hurt - dt * 2.4); const u = t - began, loop = state.form === 'attack' ? 2.4 : state.form === 'morph' ? 5.2 : 1e9; if (u > loop) { began = t; if (cine) cine.end(); cine = null; } shot(g, state.form === 'attack' || state.form === 'morph' ? t - began : t, { ...state, mt: t - began }, dt); });
+      const where = (e) => { const r = cv.getBoundingClientRect(), v = Stage.view; poke = { x: (e.clientX - r.left - v.cx) / v.s, y: (e.clientY - r.top - v.desk) / v.s }; };
+      cv.addEventListener('pointerdown', where); cv.addEventListener('pointermove', (e) => { if (e.buttons) where(e); }); cv.addEventListener('pointerup', () => { poke = null; });
+      addEventListener('keydown', (e) => { const i = +e.key - 1; if (i >= 0 && i < MOODS.length) { state.mood = MOODS[i]; began = performance.now() / 1000 - t1; } if (e.key === 'h') { state.hurt = 1; Stage.shake(1); } if (e.key === 'e') state.enraged = state.enraged ? 0 : 1; });
+      const t1 = performance.now() / 1000;
+    }
+    document.documentElement.dataset.ready = '1';
+  }
+})();
+</script>
+</body>
+</html>

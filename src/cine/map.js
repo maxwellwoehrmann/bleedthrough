@@ -1,0 +1,691 @@
+/* BLEEDTHROUGH: the map of a period. A floor plan of the school in brush and ballpoint, on a note that has been folded too often,
+   by somebody who has been caught there before. It reads from the bottom to the top. Whoever waits at the top looks over the wall.
+
+     Cine.map({run, open}) -> Promise(nodeId)
+        Tap a room to read it, tap it again (or the slip at the bottom) to walk there. Every room can be read, however far ahead: slide a thumb
+        over the paper. open('case' | 'menu' | 'pocket', id) -> Promise opens a sheet and says when it is closed again.
+        The scene has .eye, the id of the room somebody is reading (null: none), for whoever paints the room behind it.
+     Cine.map.ahead(run)      a list of small jobs. Run them while something else is on the screen and the map is there at once. Forgetting them does no harm
+     Cine.map.forget()        throws away what was prepared
+     Cine.pageWipe(palette)   the light turns out to be paper: a page whips away
+
+   HOW IT IS MADE. plan() says where everything is. The print is the whole sheet with every dark room on it, painted once, in helpings. Live are only the
+   things that want something from you: the rooms you can go to, whoever waits at the top, your line, you.
+   Faces are cut out of the real drawings (BT.Scenes[id].student), so they are always right. A scene may be somebody else's at the same moment: see borrow().
+   Nobody in the dark is dimmed. Orange, red or pink under a teal lamp is brown, and a brown angry face is a picture nobody wants to see: see inks().
+
+   What it needs from the rules: run.map, run.at, run.trail, R.pageSpec(run, node), R.spots(run). It survives when they are missing.
+   Units: the sheet is 390 wide on every phone. */
+(function (BT) {
+  'use strict';
+  const I = BT.Ink, Stage = BT.Stage, Cine = BT.Cine, K = Cine.kit, R = (BT.Rules = BT.Rules || {});
+  const { TAU, clamp, lerp, smooth, outBack, outCubic, inCubic, rnd, noise1, form, blot, brush, feather, hatch, merge, sample, normals, canvas, drop } = I;
+  const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, BLUED, RED, dline, quad, oval, tube, wrap } = K;
+  const W = 390, M = 13;
+  /* the same school with the light off: what is bone by day is DUSK, a room nobody will see is DEAD */
+  const DUSK = '#79b3a5', DEAD = '#0a3a40', SHADE = '#f0ddb6', CELL = '#86180f';
+  const NIGHTS = { ink: NIGHT, deep: '#0a4a50', hot: '#2f8a80', accent: '#a9cdb6', pale: DUSK }, DAYS = { ink: NIGHT, deep: TEAL, hot: HOT, accent: SUN, pale: BONE };
+  /* whoever waits at the top, as long as his light is off: the moon on one side of him. What he wears, and the wall, times the light: TEAL on that side, nearly night on the other */
+  const MOON = '#a9cdb6', GLOOM = '#1484a0';
+
+  const words = () => R.WORDS || {}, icons = (id) => !!(BT.Icons && BT.Icons.has && BT.Icons.has(id));
+  const info = (id) => (R.SUBJECTS && R.SUBJECTS[id]) || {}, people = (id) => (words().people || {})[id] || {};
+  const lum = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; }, bright = (P) => (lum(P.accent) > 120 ? P.accent : P.pale);
+  const fix = (n) => Math.round(n * 10) / 10, str = (q) => q.map((p) => p.map(fix).join(',')).join(' ');
+  /* the first sound of these that exists. New ones are on their way, the old ones will do until then */
+  const known = () => { try { return new Set(BT.Audio.sfxList()); } catch (e) { return null; } }; let ears = null;
+  function say(ids, o) { if (!BT.Audio || !BT.Audio.sfx) return; ears = ears || known(); const id = ids.find((q) => !ears || ears.has(q)); if (id) BT.Audio.sfx(id, o); }
+
+  // ============================================================ where everything is
+  function plan(run, v = Stage.view) {
+    const U = v.W / W, h = v.H / U, st = v.safe.top / U, sb = v.safe.bottom / U, rows = run.map.rows, n = rows.length - 1, tall = clamp((h - 664) / 180);
+    const L = { U, h, st, sb, n, tall, rows, seed: (BT.util.hash(String(run.seed)) + run.period * 7919) >>> 0, byId: {}, period: run.period, him: run.map.boss };
+    L.z = Math.max(17, 16.1 / U); L.strip = lerp(56, 64, tall) + sb; L.slip = lerp(118, 138, tall); L.foot = h - L.strip - L.slip + lerp(5, 0, tall); L.yard = lerp(26, 38, tall); L.base = L.foot - L.yard;
+    L.wall = st + lerp(114, 162, tall); L.pitch = (L.base - 9 - L.wall) / n; if (L.pitch > 100) { L.wall += (L.pitch - 100) * n; L.pitch = 100; } L.rh = L.pitch * 0.63;
+    const Q = rnd(L.seed), lanes = L.lanes = Math.max(3, ...rows.flat().map((q) => q.lane + 1)), lw = L.lw = (W - 2 * M) / lanes;
+    rows.forEach((row, r) => row.forEach((q) => {
+      const boss = q.kind === 'boss', w = boss ? 200 : lw - Q.range(17, 27), hh = boss ? 34 : L.rh + Q.range(-2, 2), x = boss ? W / 2 : M + lw * (q.lane + 0.5) + Q.range(-3, 3), y1 = boss ? L.wall + 22 : L.base - 9 - r * L.pitch + Q.range(-1, 1);
+      L.byId[q.id] = { q, r, x, y: y1 - hh / 2, w, h: hh, top: y1 - hh, bottom: y1, boss, in: [], out: [], k: Q() };
+    }));
+    const all = L.all = Object.values(L.byId); L.boss = all.find((a) => a.boss) || all[all.length - 1];
+    /* The last stretch has no lanes: one hallway, straight up, and that is his tie. The two stops on the way are his pockets */
+    if ((L.long = n > 0 && rows.slice(0, n).every((r) => r.length === 1))) {
+      L.wall = st + lerp(188, 262, tall); const room = L.base - L.wall, hh = clamp(room * 0.29, 66, 92); L.rh = hh;
+      rows.slice(0, n).forEach((row, r) => { const a = L.byId[row[0].id], s = r % 2 ? 1 : -1, y = L.base - 14 - hh / 2 - r * (room - hh - 40) / Math.max(1, n - 1); Object.assign(a, { x: W / 2 + s * 124, y, w: 112, h: hh, top: y - hh / 2, bottom: y + hh / 2, side: s }); });
+      Object.assign(L.boss, { x: W / 2, y: L.wall + 4, w: 130, h: 44, top: L.wall - 18, bottom: L.wall + 26 }); L.tie = (y) => lerp(22, 48, clamp((y - L.wall) / room));
+    }
+    /* ways: from the upper edge of a room to the lower edge of the next, side by side, so that no two of them ever touch */
+    const ways = L.ways = []; all.forEach((a) => (a.q.to || []).forEach((id) => { const b = L.byId[id]; if (b) { const e = { a, b }; ways.push(e); a.out.push(e); b.in.push(e); } }));
+    const seat = (a, list, other, key) => {
+      list.sort((p, q) => p[other].x - q[other].x); const far = a.w * (a.boss ? 0.4 : 0.36), at = list.map((e) => clamp((e[other].x - a.x) * (a.boss ? 0.42 : 0.5), -far, far));
+      for (let i = 1; i < at.length; i++) if (at[i] - at[i - 1] < 23) { const m = clamp((at[i] + at[i - 1]) / 2, -far + 11.5, far - 11.5); at[i - 1] = m - 11.5; at[i] = m + 11.5; } list.forEach((e, i) => { e[key] = a.x + at[i]; });
+    };
+    all.forEach((a) => { seat(a, a.out, 'b', 'x0'); seat(a, a.in, 'a', 'x1'); });
+    ways.forEach((e, i) => { e.i = i; e.y0 = e.a.top; e.y1 = e.b.bottom; const s = Math.min(5, (e.y0 - e.y1) * 0.16); e.q = [[e.x0, e.y0 + 5], [e.x0, e.y0 - s], [e.x1, e.y1 + s], [e.x1, e.y1 - 5]]; e.w = lerp(12, 14.5, tall); });
+    if (L.long) ways.forEach((e) => { e.x0 = e.x1 = W / 2; e.q = [[W / 2, e.a.y], [W / 2, e.b.y]]; });
+    L.doors = (rows[0] || []).map((q) => { const a = L.byId[q.id]; return { a, x: L.long ? W / 2 : a.x + (a.k - 0.5) * a.w * 0.3, y: L.base }; });
+    /* cells without a room: that is where people write */
+    L.free = []; L.fresh = run.at === null || run.at === undefined; if (!L.long) for (let r = 0; r < n; r++) { const got = new Set(rows[r].map((q) => q.lane)); for (let i = 0; i < lanes; i++) if (!got.has(i)) { const y1 = L.base - 9 - r * L.pitch + 4, high = r === n - 1; L.free.push({ x0: i ? M + lw * i + (high ? 13 : 7) : 9, x1: i < lanes - 1 ? M + lw * (i + 1) - (high ? 13 : 7) : W - 9, y0: y1 - L.rh - (high ? -3 : 8), y1: high ? y1 + 5 : y1, r, i, you: !r && i === lanes - 1 ? 38 : 0 }); } }
+    /* folds: two up and down, between the lanes, and two across, in the corridors nearest to a third */
+    const mid = Array.from({ length: n - 1 }, (_, k) => L.base - 9 - L.pitch * (k + 1) + (L.pitch - L.rh) * 0.5), near = (y) => mid.reduce((b, q) => (Math.abs(q - y) < Math.abs(b - y) ? q : b), mid[0]), H = L.foot - st;
+    L.cx = [M + lw, W - M - lw]; if (L.long) L.cy = [L.wall + 40, lerp(L.wall, L.base, 0.62)]; else L.cy = n > 1 ? [near(st + H * 0.36), near(st + H * 0.7)] : [L.wall + 30, L.base - 20]; if (L.cy[0] === L.cy[1]) L.cy[1] = L.cy[0] + 40;
+    return L;
+  }
+  const here = (L, run) => (run.at === null || run.at === undefined ? null : L.byId[run.at] || null);
+  /* read from the map itself: R.ways says 'none' while a page is still open, and that is exactly when the next map gets painted */
+  const ways = (L, run) => { const a = here(L, run); return (a ? a.q.to || [] : L.rows[0].map((q) => q.id)).map((id) => L.byId[id]).filter(Boolean); };
+  /* every room that can be reached from these, themselves included. back: every room they can be reached from */
+  const reach = (from, back) => { const got = new Set(from), list = [...from]; while (list.length) for (const e of list.pop()[back ? 'in' : 'out']) { const b = back ? e.a : e.b; if (!got.has(b)) { got.add(b); list.push(b); } } return got; };
+
+  /* Everybody against the light: the shape, standing on y 60, and [x, y, x, y, r] of the eyes. The yearbook and the Principal's drawers use them too */
+  const SHAPES = {
+    history: ['-36,60! -32,28 -14,18 -13,4! -46,6 -30,-22 0,-36 30,-22 46,6! 13,4 14,18 32,28 36,60!', [-6, 10, 6, 10, 3.6]],
+    myth: ['-46,60! -40,22 -48,2! -38,-14 -46,-28! -28,-34 -22,-46! 0,-52 22,-46! 28,-34 46,-28! 38,-14 48,2! 40,22 46,60!', [-13, -8, 14, -9, 7.5]],
+    biology: ['-30,60! -26,30 -18,20 -20,0! -30,-10 -46,-12! -34,-18 -46,-38! -28,-24 -25,-46! -18,-22 -8,-14! 8,-14! 18,-22 25,-46! 28,-24 46,-38! 34,-18 46,-12! 30,-10 20,0! 18,20 26,30 30,60!', [-8, 6, 9, 6, 5]],
+    physics: ['-44,60! -36,36 -30,28! -38,14 -27,4! -36,-8 -23,-18! -22,-32 0,-38 22,-32 23,-18! 36,-8 27,4! 38,14 30,28! 36,36 44,60!', [-8, -2, 9, -2, 4.6]],
+    chemistry: ['-38,60! -34,32 -18,24 -20,2! -36,-18! -22,-18 -28,-46! -12,-26 -4,-54! 4,-28 18,-48! 18,-20 36,-22! 20,2 18,24 34,32 38,60!', [-10, 6, 11, 6, 8.5]],
+    math: ['-48,60! -40,0! -21,18 -16,22! -17,-4 -25,-28 -10,-30 0,-20! 10,-30 25,-28 17,-4 16,22! 21,18 40,0! 48,60!', [-7, 0, 7, 0, 3.8]],
+    art: ['-46,60! -35,32 -27,2 -25,-26 0,-44 25,-26 27,2 35,32 46,60!', [-9, -8, 9, -8, 4.4]],
+    music: ['-40,60! -32,28 -14,20 -16,6! -40,2! -26,-8 -42,-26! -20,-24 -14,-48! 0,-32 16,-50! 20,-24 44,-24! 26,-8 38,4! 16,6 14,20 32,28 40,60!', [-7, 4, 8, 4, 4.4]],
+    gym: ['-54,60! -47,30 -22,20 -20,0! -22,-14 -18,-34 0,-41 18,-34 22,-16! 46,-14! 43,-6! 20,-4! 22,20 47,30 54,60!', [-8, 4, 8, 4, 4]],
+    lunch: ['-46,60! -38,32 -22,24 -20,8! -36,-4 -33,-34 0,-48 33,-34 36,-4 20,8! 22,24 38,32 46,60!', [-8, 4, 9, 4, 4.4]],
+    geography: ['-52,60! -46,40 -14,31 -12,25! -35,10 -38,-20 -17,-44 15,-44 38,-20 36,10 12,25! 14,31 46,40 52,60!', [-11, -10, 12, -10, 5.5]],
+    astronomy: ['-27,0 -20,-20 0,-28 20,-20 27,0 20,20 0,28 -20,20', [0, 0, 0, 0, 9]],
+    literature: ['-32,60! -36,22 -26,-10 -12,-32 8,-37 22,-25! 54,-13! 24,-7! 27,12 35,32 40,60!', [8, -18, 8, -18, 5]],
+    drama: ['-52,60! -44,22 -18,20 -16,-2! -36,-2! -35,-9! -19,-11! -21,-48! 21,-48! 19,-11! 35,-9! 36,-2! 16,-2! 18,20 44,22 52,60!', [-7, 6, 7, 6, 4]],
+    computers: ['-38,-38! 38,-38! 38,18! 10,20! 12,34! 42,60! -42,60! -12,34! -10,20! -38,18!', [-13, -16, 13, -16, 0]],
+    principal: ['-56,60! -48,28 -16,18 -18,-2! -23,-40! 23,-42! 18,-2! 16,18 48,28 56,60!', [-9, -8, 9, -8, 7]],
+  };
+
+  // ============================================================ borrowed people
+  const NIL = () => NIL.g || (NIL.g = canvas(4, 4).getContext('2d'));
+  const face = (mood, o) => Object.assign({ mood, moodT: 1, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 200 }, lift: 1, beat: 0, load: 0, flood: 0, cross: 0, calm: true }, o);
+  /* nothing that happens in here ends up on anybody's list of things to paint */
+  const quiet = (fn, lists) => { const D = BT.Doodles, keep = [I.queue, I.haste, I.later, I.boil, D && D.list]; I.queue = Object.assign([], { born: (lists && lists.born) || [] }); I.haste = []; I.later = (lists && lists.later) || null; if (D) D.list = []; try { return fn(); } finally { [I.queue, I.haste, I.later, I.boil] = keep; if (D) D.list = keep[4]; } };
+  /* every character tells the doodles where its eyes, its chin and its forehead are. We listen: {eyes: [[x, y, r], ..], chin, top} in pixels of the canvas */
+  function measure(paint) {
+    const D = BT.Doodles; if (!D) { paint(); return null; } const keep = [D.list, D.draw]; let F = null; D.list = [{ k: 'cross', seed: 1 }];
+    D.draw = (q, t, f) => { if (F || !f || !f.eyes || !f.eyes.length || f.echo) return; const m = q.getTransform(), at = (p) => [m.a * p[0] + m.c * p[1] + m.e, m.b * p[0] + m.d * p[1] + m.f, (p[2] || 0) * Math.hypot(m.a, m.b)]; F = { eyes: f.eyes.map(at), chin: at(f.chin || f.mouth), top: at(f.top || f.brow) }; };
+    try { paint(); } finally { [D.list, D.draw] = keep; } return F;
+  }
+  /* A scene that stands already is only looked at. One that we have to build ourselves gets a trap: if somebody else builds it over ours in the
+     meantime, it is theirs from then on, and we let go of it without clearing up */
+  function borrow(id, who) {
+    const S = BT.Scenes && BT.Scenes[id]; if (!S || !S[who] || S.standIn) return null; const h = { S, mine: false, later: [], born: [], free() {} };
+    try { quiet(() => S[who](NIL(), 5, face('idle'))); return h; } catch (e) { /* nobody home */ }
+    const real = S.build; h.mine = true; quiet(() => real.call(S), h);
+    const trap = (S.build = function () { h.mine = false; if (S.build === trap) S.build = real; return real.apply(S, arguments); });
+    h.free = () => { if (S.build === trap) S.build = real; if (h.mine) { h.mine = false; try { quiet(() => S.free()); } catch (e) { /* gone already */ } } };
+    return h;
+  }
+  /* what has to be done before somebody can be drawn without a hitch: points, and whatever is baked. A trial run with every picture switched off tells which ones they need */
+  function warm(h, who, moods) {
+    const { S } = h, need = new Set(), jobs = h.later.splice(0);
+    const trial = () => { const real = h.born.map((b) => b.draw); h.born.forEach((b) => { b.draw = () => { need.add(b); }; }); try { quiet(() => moods.forEach((m) => S[who](NIL(), 5, face(m)))); } catch (e) { /* they will do it live */ } finally { h.born.forEach((b, i) => { b.draw = real[i]; }); } return [...need].map((b) => () => { try { quiet(() => b.draw(NIL())); } catch (e) { /* the same */ } }); };
+    return jobs.concat(trial);
+  }
+
+  // ---- the light is off
+  /* The dark has a palette of its own. Everybody in this school is drawn with five flat colors and nothing else, so while somebody is painted in the dark, every color the
+     brush picks up is swapped for the one it has by night, and so is every picture that was made of him by day. P: his five colors, to: the same five by night.
+       dip(g, fn, dry)   run fn while g picks up its colors from here. dry: {w, h, due}, nothing is painted, and what is missing for a canvas of that size goes on the list as jobs
+       wash()            give the prints back */
+  const rgb = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  function inks(P, to) {
+    const known = [...Object.keys(to).map((k) => [rgb(P[k]), rgb(to[k])]), [rgb(I.INK), rgb(to.ink)], [rgb(I.PAPER), rgb(to.pale)]], memo = new Map(), prints = new Map();
+    /* the edge of a shape lies somewhere between two of his colors. By night it lies at the same place between the other two */
+    const tone = (c) => {
+      let best = 1e9, out = null; for (let i = 0; i < known.length; i++) for (let j = i; j < known.length; j++) {
+        const [a, A] = known[i], [b, B] = known[j], d = b.map((v, k) => v - a[k]), l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], u = l ? clamp(((c[0] - a[0]) * d[0] + (c[1] - a[1]) * d[1] + (c[2] - a[2]) * d[2]) / l) : 0;
+        const e = Math.hypot(c[0] - a[0] - d[0] * u, c[1] - a[1] - d[1] * u, c[2] - a[2] - d[2] * u); if (e < best - 0.01) { best = e; out = A.map((v, k) => Math.round(lerp(v, B[k], u))); }
+      } return out;
+    };
+    const css = (c) => { if (typeof c !== 'string' || !/^#.{6}$/.test(c)) return c; let v = memo.get(c); if (!v) memo.set(c, (v = '#' + tone(rgb(c)).map((q) => q.toString(16).padStart(2, '0')).join(''))); return v; };
+    /* A picture by night, as big as it is shown (k) and no bigger. All at once when somebody is waiting for it, or as a list of jobs */
+    const seen = new Map(), print = (im, k, soon) => {
+      const q = prints.get(im); if ((q && q.k > k * 0.8) || !im.width) return q; const w = Math.max(1, Math.ceil(im.width * k)), h = Math.max(1, Math.ceil(im.height * k)), cv = canvas(w, h), g = cv.getContext('2d', { willReadFrequently: true }), n = Math.max(16, Math.ceil(90000 / w)), jobs = [() => { g.drawImage(im, 0, 0, w, h); }];
+      for (let y = 0; y < h; y += n) jobs.push(() => {
+        const all = g.getImageData(0, y, w, Math.min(n, h - y)), px = new Uint32Array(all.data.buffer); let was = 0, out = 0;
+        for (let i = 0; i < px.length; i++) { const c = px[i]; if (c !== was) { was = c; const e = c & 0xffffff; let v = seen.get(e); if (v === undefined) { const [r, y, b] = tone([e & 255, (e >> 8) & 255, e >> 16]); seen.set(e, (v = r | (y << 8) | (b << 16))); } out = c >>> 24 ? (c & 0xff000000) | v : 0; } px[i] = out; } g.putImageData(all, 0, y);
+      });
+      jobs.push(() => { if (q) drop(q.cv); prints.set(im, { cv, k }); }); if (soon) return jobs; jobs.forEach((f) => f()); return prints.get(im);
+    };
+    return { css, wash() { prints.forEach((q) => drop(q.cv)); prints.clear(); },
+      dip(g, fn, dry) {
+        const G = Object.getPrototypeOf(g), back = ['fillStyle', 'strokeStyle'].map((k) => { const own = Object.getOwnPropertyDescriptor(g, k), d = Object.getOwnPropertyDescriptor(G, k); let v = g[k]; Object.defineProperty(g, k, { configurable: true, enumerable: true, get: () => (d ? d.get.call(g) : v), set(c) { if (d) d.set.call(g, css(c)); else v = css(c); } }); return () => { if (own) Object.defineProperty(g, k, own); else delete g[k]; }; });
+        g.drawImage = (im, ...a) => {
+          if (!im || !im.width) return; const [sx, sy, sw, sh, x, y, w, h] = a.length > 7 ? a : [0, 0, im.width, im.height, a[0], a[1], a.length > 3 ? a[2] : im.width, a.length > 3 ? a[3] : im.height], m = g.getTransform(), at = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([p, q]) => [m.a * p + m.c * q + m.e, m.b * p + m.d * q + m.f]), X = at.map((p) => p[0]), Y = at.map((p) => p[1]);
+          if (Math.max(...X) < 0 || Math.max(...Y) < 0 || Math.min(...X) > (dry ? dry.w : g.canvas.width) || Math.min(...Y) > (dry ? dry.h : g.canvas.height)) return; const k = Math.min(1, Math.hypot(m.a, m.b) * Math.abs(w / sw)); if (dry) { if (!prints.has(im)) dry.due.push(() => print(im, k, true)); return; }
+          const { cv } = print(im, k), p = cv.width / im.width, q = cv.height / im.height; G.drawImage.call(g, cv, sx * p, sy * q, sw * p, sh * q, x, y, w, h);
+        };
+        try { return fn(); } finally { delete g.drawImage; back.forEach((f) => f()); }
+      } };
+  }
+
+  // ---- the faces of the kids. Four pictures each: by day, by night, pleased with themselves, crossed out. Kept as pictures, not as canvases
+  const SHOTS = ['day', 'dusk', 'smug', 'crossed'], CUT = 184, DARK = { ink: NIGHT, deep: '#2f8a80', hot: DUSK, accent: DUSK, pale: DUSK }, album = new Map(), sitting = new Set();
+  /* o: which one. x, y: the middle of the lower edge of the frame, z: its size */
+  function shot(g, id, k, x, y, z) { const p = album.get(id), im = p && (p.cv || (p.ready && p.im)); if (!im) return false; g.drawImage(im, SHOTS.indexOf(k) * CUT, 0, CUT, CUT, x - z / 2, y - z, z, z); return true; }
+  function sit(id) {
+    if (album.has(id) || sitting.has(id) || !BT.Scenes || !BT.Scenes[id]) return []; sitting.add(id); let h = null, F = null, z = 1, ox = 0, oy = 0, tries = 0; const at = canvas(1, 1), g = at.getContext('2d');
+    const fail = () => { if (h) h.free(); h = null; drop(at); sitting.delete(id); album.set(id, { ready: false, never: true }); };
+    const safe = (fn) => () => { if (!sitting.has(id)) return null; try { return fn(); } catch (e) { if (h) h.free(); h = null; if (tries++ < 2) return [safe(begin)]; console.warn('Cine.map: no picture of ' + id, e); fail(); return null; } };
+    const pose = (k, t = 1, N = null) => () => { const S = h.S, i = SHOTS.indexOf(k), kid = () => S.student(g, 5, face(k === 'day' || k === 'dusk' ? 'idle' : k, { moodT: t })); quiet(() => { I.boil = 0; g.save(); g.beginPath(); g.rect(i * CUT, 0, CUT, CUT); g.clip(); g.setTransform(z, 0, 0, z, i * CUT + ox, oy); if (N) N.dip(g, kid); else kid(); g.restore(); }); if (N) N.wash(); };
+    const begin = () => { h = borrow(id, 'student'); if (!h) { fail(); return null; } return warm(h, 'student', ['idle', 'smug', 'crossed']).map(safe).concat(
+      safe(() => { F = quiet(() => measure(() => h.S.student(NIL(), 5, face('idle')))) || { eyes: [[-40, -200], [40, -200]], chin: [0, -110], top: [0, -280] }; NIL().setTransform(1, 0, 0, 1, 0, 0); const ex = F.eyes.reduce((n, e) => n + e[0], 0) / F.eyes.length; z = CUT / (Math.max(110, Math.hypot(F.chin[0] - F.top[0], F.chin[1] - F.top[1])) * 1.42); ox = CUT / 2 - ((F.chin[0] + F.top[0]) * 0.3 + ex * 0.4) * z; oy = CUT * 0.545 - (F.chin[1] + F.top[1]) / 2 * z; at.width = CUT * 4; at.height = CUT; }),
+      safe(pose('day')), safe(pose('dusk', 1, inks(K.palette(id), DARK))), safe(pose('smug', 0.9)), safe(pose('crossed', 0.5)),
+      safe(() => { h.free(); h = null; }),
+      safe(() => { album.set(id, { cv: at, im: null, ready: false }); sitting.delete(id); }), () => { const p = album.get(id); if (!p || !p.cv) return; p.im = new Image(); p.im.onload = () => { p.ready = true; if (p.away) { drop(p.cv); p.cv = null; } }; p.im.src = p.cv.toDataURL('image/png'); }); };
+    return [safe(begin)];
+  }
+
+  /* the map is folded up: the canvases can go, the pictures are enough until next time */
+  const putAway = () => album.forEach((p) => { p.away = true; if (p.ready && p.cv) { drop(p.cv); p.cv = null; } }), takeOut = () => album.forEach((p) => { p.away = false; });
+
+  /* An eye that is only painted on a mask does not shine. And one of them has never shown his eyes to anybody. In the dark there is something under that hair */
+  const MASK = { drama: 0 }, FRINGE = { music: 1 };
+  // ---- whoever waits at the top. The real one, alive, on a small canvas of his own, a dozen times a second
+  const Him = { id: null, h: null, cv: null, tick: -1, F: null,
+    jobs(id, L, near) {
+      if (Him.id === id) return []; Him.close(); Him.id = id; const me = {}; Him.me = me; const mine = (f) => () => { const l = Him.me === me ? f() : null; return Array.isArray(l) ? l.map(mine) : l; };
+      /* once he can stand he goes through it in the dark, without paint, so that his pictures are printed before anybody looks */
+      const night = near > 0.98 ? [] : ['idle', 'smug'].flatMap((mood) => [0, 1, 2].map((b) => mine(() => { const due = []; quiet(() => { I.boil = b; Him.paint(L, 5, { near, x: W / 2, y: L.foot, mood, moodT: 1, due }); }); return due; })));
+      return [() => { if (Him.me !== me) return null; try { Him.h = borrow(id, 'boss'); } catch (e) { Him.h = null; console.warn('Cine.map: ' + id + ' does not show up', e); } return Him.h ? warm(Him.h, 'boss', ['idle', 'smug']).map(mine).concat(mine(() => { Him.up = true; return night; })) : null; }];
+    },
+    /* near 0..1: how far you have come. x, y: what he looks at, in units of the sheet.
+       He waits in the dark, with the moon on one side of him and his eyes on you. The light has a hard edge, from the top on the right to the bottom on the left, and with every
+       stop it moves on across his face: behind it he has all his colors, in front of it he is night. There is nothing in between, and at the last stop he is all there */
+    paint(L, t, o) {
+      const D = Stage.view.dpr * L.U, w = Math.ceil(W * D), hh = Math.ceil((L.wall + 14) * D); if (!Him.cv) Him.cv = canvas(w, hh); else if (Him.cv.width !== w || Him.cv.height !== hh) { Him.cv.width = w; Him.cv.height = hh; }
+      const g = Him.cv.getContext('2d'), P = K.palette(Him.id), zone = L.wall - L.st, my = L.st + zone * 0.5, near = o.near, lit = near > 0.98, turn = Stage.calm ? 0 : t * 0.03, px = (c = g) => c.setTransform(1, 0, 0, 1, 0, 0); let F = null; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      const den = (g, wall, ray) => { px(g); g.fillStyle = wall; g.fillRect(0, 0, w, hh); g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = ray; for (let i = 0; i < 13; i++) { const a = i / 13 * TAU + 0.12 + turn, q = 0.13; g.beginPath(); g.moveTo(W / 2, my); g.lineTo(W / 2 + Math.cos(a - q) * 320, my + Math.sin(a - q) * 320); g.lineTo(W / 2 + Math.cos(a + q) * 320, my + Math.sin(a + q) * 320); g.fill(); } };
+      const him = (g) => { if (Him.h && Him.up) try { quiet(() => {
+        const S = Him.h.S; if (!Him.F) { const T = NIL(); T.setTransform(1, 0, 0, 1, 0, 0); Him.F = measure(() => S.boss(T, 5, face('idle'))) || { eyes: [[-40, -200, 20], [40, -200, 20]], chin: [0, -110], top: [0, -280] }; }
+        const G = Him.F, high = Math.max(90, Math.abs(G.chin[1] - G.top[1])), wide = G.eyes[1] ? Math.abs(G.eyes[1][0] - G.eyes[0][0]) : 0, z = Math.min(zone * 0.8 / high, 118 / Math.max(1, wide)) * lerp(0.9, 1.12, near) * (o.big || 1), ex = G.eyes.reduce((n, e) => n + e[0], 0) / G.eyes.length, ey = G.eyes[0][1], ox = W / 2 - ex * z, oy = my - ey * z + (1 - near) * 5 + (o.drop || 0) * zone;
+        g.setTransform(D * z, 0, 0, D * z, D * ox, D * oy); const st = face(o.mood || 'idle', { moodT: o.moodT || 0, calm: Stage.calm, talk: o.talk || 0, look: { x: (o.x - ox) / z, y: (o.y - oy) / z } }); F = measure(() => S.boss(g, t, st));
+      }); } catch (e) { console.warn('Cine.map: ' + Him.id + ' lost his footing', e); Him.up = false; } };
+      /* everything up and left of the edge. x: where it crosses the height of his eyes */
+      const slash = (x) => { g.setTransform(D, 0, 0, D, 0, 0); g.moveTo(-9, -9); for (let y = -9; y < L.wall + 24; y += 7) g.lineTo(x + (my - y) * 0.55 + noise1(y * 0.13, 95300) * 7, y); g.lineTo(-9, L.wall + 24); g.closePath(); };
+      const sun = !lit && near > 0.02, edge = W / 2 + (near - 0.5) * 130 + smooth(0.86, 1, near) * 160, reach = zone * 0.28 + 24;       // reach: how far the edge gets away from its middle
+      if (!lit) {
+        /* he is painted in black, white and one color between, and then the light falls on it: the moon, the gloom, and his eyes, which make their own */
+        Him.night = Him.night || inks(P, { ink: '#000000', deep: GLOOM, hot: '#ffffff', accent: '#ffffff', pale: '#ffffff' }); if (o.due) { const q = NIL(); q.save(); Him.night.dip(q, () => him(q), { w, h: hh, due: o.due }); q.restore(); px(q); return; }       // others measure on that one: leave it straight
+        g.save(); px(); g.beginPath(); g.rect(sun ? Math.max(0, Math.floor((edge - reach) * D)) : 0, 0, w, hh); g.clip(); den(g, GLOOM, '#000000'); Him.night.dip(g, () => him(g));
+        const fall = (how, c, path) => { g.globalCompositeOperation = how; g.fillStyle = c; g.beginPath(); path(); px(); g.fill('evenodd'); }, all = () => { px(); g.rect(-9, -9, w + 18, hh + 18); };
+        const eyes = () => { px(); if (F) F.eyes.forEach((e, i) => { const r = Math.max(4 * D, e[2]); if (i === MASK[Him.id] || e[0] < -r || e[0] > w + r || r > w * 0.3) return; g.moveTo(e[0] + r, e[1]); g.ellipse(e[0], e[1], r, r * 0.86, 0, 0, TAU); }); };
+        const x = F ? clamp(Math.min(...F.eyes.map((e) => e[0])) / D - 4, W / 2 - 34, W / 2 - 14) : W / 2 - 24;
+        fall('color-burn', '#5a5a5a', eyes); fall('multiply', P.hot, eyes); g.save(); g.beginPath(); all(); eyes(); g.clip('evenodd'); fall('multiply', MOON, () => slash(x)); fall('multiply', TEAL, () => { all(); slash(x); }); g.restore(); fall('lighten', NIGHT, all); g.restore(); g.globalCompositeOperation = 'source-over';
+        if (F && FRINGE[Him.id]) F.eyes.forEach((e, i) => { px(); g.fillStyle = P.hot; g.beginPath(); g.ellipse(e[0], e[1] + e[2] * 0.3, e[2] * 0.62, e[2] * 0.25 * (Stage.calm || t % 3.7 > 0.13 ? 1 : 0.2), i ? -0.22 : 0.22, 0, TAU); g.fill(); });
+      }
+      if (lit) { drop(Him.sun); Him.sun = null; den(g, P.deep, P.ink); him(g); }
+      else if (sun) {       // on a sheet of its own, and cut out once: a soft edge through twenty layers of paint would show all of them
+        const c = Him.sun = Him.sun || canvas(w, hh); if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; } const q = c.getContext('2d'); q.save(); px(q); q.beginPath(); q.rect(0, 0, Math.ceil((edge + reach) * D), hh); q.clip(); den(q, P.deep, P.ink); him(q); q.restore(); g.save(); g.beginPath(); slash(edge); px(); g.clip(); g.drawImage(c, 0, 0); g.restore();
+      }
+      if (!F && SHAPES[Him.id]) { const [who, E] = SHAPES[Him.id], q = Him.shape && Him.shape.id === Him.id ? Him.shape : (Him.shape = (I.seed(95200), { id: Him.id, s: blot(who, { rough: 0.8 }) })), z = zone / 118; g.setTransform(D * z, 0, 0, D * z, D * W / 2, D * (L.wall - 34 * z)); q.s.fill(g, P.ink); const b = t % 3.7 < 0.13 ? 0.1 : 1; if (E[4]) for (const i of E[0] === E[2] ? [0] : [0, 2]) { oval(g, E[i], E[i + 1], E[4], E[4] * b, P.hot); oval(g, E[i] + E[4] * 0.2, E[i + 1] + E[4] * 0.3, E[4] * 0.42, E[4] * 0.42 * b, P.pale); } }
+      px();
+    },
+    close() { Him.me = null; if (Him.h) Him.h.free(); if (Him.night) Him.night.wash(); drop(Him.cv, Him.sun); Him.h = Him.cv = Him.sun = Him.F = Him.id = Him.night = null; Him.up = false; Him.tick = -1; } };
+
+  // ============================================================ small drawings
+  /* what a stop pays, in a box 30 wide. Somebody is drawing better ones: BT.Icons pay_<kind> */
+  const PAY = {
+    sheet(g, P) { quad(g, [-11, -12, 9, -13, 12, 11, -9, 13], P.ink); quad(g, [-9.4, -10.4, 7.6, -11.4, 10.2, 9.6, -7.6, 11.2], P.pale); for (let i = 0; i < 4; i++) dline(g, [[-6 + i * 0.4, -6 + i * 4.4, 1], [0, -6.6 + i * 4.4, 1.9], [i === 3 ? 2 : 6.4 + i * 0.4, -7 + i * 4.4, 0.8]], i === 1 ? P.hot : P.ink); },
+    sticker(g, P) { oval(g, 0, 0, 13, 13, P.ink); oval(g, 0, 0, 11.4, 11.4, P.accent); oval(g, -4, -3, 1.6, 2.4, P.ink); oval(g, 4, -3, 1.6, 2.4, P.ink); dline(g, [[-6, 2, 1], [0, 6.4, 2.2], [6, 2, 1]], P.ink); g.fillStyle = P.ink; g.beginPath(); g.moveTo(12, 1); g.lineTo(2, 12); g.quadraticCurveTo(12, 12, 13, 13); g.lineTo(13, 1); g.fill(); g.fillStyle = P.pale; g.beginPath(); g.moveTo(11, 2.6); g.lineTo(3.4, 11); g.quadraticCurveTo(4, 4, 11, 2.6); g.fill(); },
+    contraband(g, P) { quad(g, [-13, -8, 12, -10, 13, 10, -11, 11], P.ink); quad(g, [-11, -6.4, 10.4, -8, 11.4, 8.4, -9.4, 9.4], P.hot); dline(g, [[-2, -9, 2.4], [0, 10, 2.4]], P.pale); dline(g, [[-12, 1, 2.4], [12, -0.6, 2.4]], P.pale); dline(g, [[-1, -8, 1.4], [-7, -14, 2.4], [-2, -12, 1.4], [-1, -8, 1], [4, -14, 2.4], [6, -10, 1.4], [0, -8, 1]], P.ink); },
+    candy(g, P) { if (BT.Hud && BT.Hud.paintCandy) { g.save(); g.scale(0.36, 0.36); for (const [e, c] of [[1.16, { pale: P.ink, hot: P.ink, ink: P.ink }], [1, { pale: P.pale, hot: P.hot, ink: P.ink }]]) { g.save(); g.scale(e, e); BT.Hud.paintCandy(g, c); g.restore(); } g.restore(); return; } for (const s of [-1, 1]) { quad(g, [s * 6, 0, s * 15, -7, s * 13, 0, s * 15, 7], P.ink); quad(g, [s * 7, 0, s * 13, -4, s * 11, 0, s * 13, 4], P.hot); } oval(g, 0, 0, 9, 9, P.ink); oval(g, 0, 0, 7.4, 7.4, P.pale); g.fillStyle = P.hot; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 7.4, a, a + 0.8); g.fill(); } },
+    trinket(g, P) { oval(g, 0, 0, 13.4, 13.4, P.ink); oval(g, 0, 0, 11.6, 11.6, P.pale); g.save(); g.beginPath(); g.rect(-14, 0, 28, 14); g.clip(); oval(g, 0, 0, 11.6, 11.6, P.hot); g.restore(); dline(g, [[-12, 0, 2], [0, 1, 2.6], [12, 0, 2]], P.ink); star(g, 0.6, -1.4, 6.4, P.ink); star(g, 0.6, -1.4, 4.4, P.accent); dline(g, [[-8, -4, 0.8], [-6, -7.6, 1.8], [-3, -9.4, 0.6]], P.ink); },
+    trophy(g, P) { for (const s of [-1, 1]) dline(g, [[s * 7, -8, 2.4], [s * 14, -7, 3], [s * 11, 0, 2.6], [s * 5, 2, 2]], P.ink); g.fillStyle = P.ink; g.beginPath(); g.moveTo(-10, -13); g.lineTo(10, -13); g.quadraticCurveTo(9, 4, 2.6, 5); g.lineTo(3, 9); g.lineTo(8, 10); g.lineTo(8, 14); g.lineTo(-8, 14); g.lineTo(-8, 10); g.lineTo(-3, 9); g.lineTo(-2.6, 5); g.quadraticCurveTo(-9, 4, -10, -13); g.fill(); g.fillStyle = P.accent; g.beginPath(); g.moveTo(-8, -11.4); g.lineTo(8, -11.4); g.quadraticCurveTo(7, 2.4, 0, 3.4); g.quadraticCurveTo(-7, 2.4, -8, -11.4); g.fill(); dline(g, [[-5, -9, 0.8], [-4.6, -4, 2], [-2, 0, 0.6]], P.pale); quad(g, [-6, 11, 6, 11, 6, 12.6, -6, 12.6], P.accent); },
+  };
+  function star(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - TAU / 4, q = i % 2 ? r * 0.44 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); }
+  /* most: the camera flies into the room, and nobody inks a bigger one on the way */
+  function pay(g, kind, x, y, z, P) { if (icons('pay_' + kind)) { BT.Icons.draw(g, 'pay_' + kind, x, y, z, { palette: P === DAYS ? 'color' : P, most: 40 * Stage.view.dpr * (Stage.view.W / W) }); return; } if (!PAY[kind]) return; g.save(); g.translate(x, y); g.scale(z / 30, z / 30); PAY[kind](g, P); g.restore(); }
+
+  /* Eddie, as much of him as fits past a door. Box 44 high, 0,0 where his nose starts */
+  function eddie(g, z, P) {
+    g.save(); g.scale(z / 52, z / 52); const E = eddie.q = eddie.q || (() => { I.seed(91500); const f = (s, w) => form(s, { w: w || [1.1, 2.6], shade: 0.7, rough: 0.4, step: 2 });
+      return { ears: [f('-13,3! -22,-4 -21,8 -13,12!'), f('13,3! 22,-4 21,8 13,12!')], face: f('-13,-2! 13,-2! 13,8 9,18 5,26 -3,28 -8,21 -13,10'), cap: f('-15,-3! -15,-15 -8,-24 2,-26 11,-21 15,-13 15,-3!'), band: f('-17,-7! 17,-8! 18,2! -17,3!'), nose: f('0,4! 5,3 10,13 6,19 -1,18 -3,12', [0.8, 2.2]), rib: merge(...[-11, -5, 1, 7, 13].map((x) => brush(`${x},-6,1.4 ${x + 0.4},1,1.9`, { step: 2 }))),
+        lid: merge(brush('-12,4,1.4 -7,2.4,3.4 -2,4.6,1.4', { step: 2 }), brush('5,3.4,1.4 9,1.6,3.4 13,3.6,1.4', { step: 2 })), bag: merge(brush('-11,10.6,.5 -7,12.6,1.5 -3,10.6,.5', { step: 2 }), brush('9,10,.5 11.4,11,1.3 13,8.6,.5', { step: 2 })), grin: brush('-7,21,.8 0,23.6,2.4 7,20.5,1', { step: 2 }), shine: brush('-9,-15,.6 -5,-20,2.6 2,-22,.6', { step: 2 }) }; })();
+    E.ears.forEach((q) => q.draw(g, P.pale, P.ink)); E.face.draw(g, P.pale, P.ink); for (const [x, y] of [[-6, 7.6], [10, 7]]) { oval(g, x, y, 2, 2.3, P.ink); } E.lid.fill(g, P.ink); E.bag.fill(g, P.ink); E.nose.draw(g, P.pale, P.ink); E.grin.fill(g, P.ink); for (const [x, y] of [[-9, 17], [-6, 26], [2, 26.4], [6, 23.6], [-10, 13]]) oval(g, x, y, 0.8, 0.8, P.ink); dline(g, [[3, 23, 1.4], [12, 27, 1.2]], P.accent);
+    E.cap.draw(g, P.deep, P.ink); E.shine.fill(g, P.pale); E.band.draw(g, P.hot, P.ink); E.rib.fill(g, P.ink); g.restore();
+  }
+
+  // ============================================================ rooms
+  function shell(a) {
+    if (a.f) return a.f; I.seed(91000 + (a.r * 5 + a.q.lane) * 40); const w = a.w / 2, h = a.h / 2, kind = a.q.kind; let i = 0; const j = (m = 2.4) => fix(noise1(a.k * 90 + i++ * 3.7, 3) * m);
+    /* nobody has been in there and come out talking: its walls are a guess */
+    const s = kind === 'event' ? `${-w + 5 + j()},${-h + 3 + j()} ${-w * 0.4 + j()},${-h - 1 + j()} ${w * 0.3},${-h + 2 + j()} ${w - 6 + j()},${-h + j()} ${w + j()},${j()} ${w - 4 + j()},${h - 1 + j()} ${w * 0.2},${h + j()} ${-w * 0.5},${h - 2 + j()} ${-w + 3 + j()},${h + j()} ${-w + j()},${j()}`
+      : `${-w + j()},${-h + j()}! ${j() * 6},${-h + j(1.2)} ${w + j()},${-h + j()}! ${w + j(1)},${j()} ${w + j()},${h + j()}! ${j() * 6},${h + j(1.2)} ${-w + j()},${h + j()}!`;
+    a.f = form(s, { w: [2.9, 1.2], shade: 0.75, rough: 0.9 }); a.thick = form(s, { w: [4.6, 3], shade: 0.75, rough: 0.9 });
+    /* marks round a room that wants you to come */
+    a.rays = []; const N = 16; for (let k = 0; k < N; k++) { const q = (k + 0.5) / N * TAU, c = Math.cos(q), d = Math.sin(q), e = Math.min((w + 5) / Math.max(0.001, Math.abs(c)), (h + 5) / Math.max(0.001, Math.abs(d))); a.rays.push([c * e, d * e, Math.sign(c) * Math.min(1, Math.abs(c) * e / w), Math.sign(d) * Math.min(1, Math.abs(d) * e / h), 0.7 + 0.6 * Math.abs(noise1(k * 2.3, a.k * 50))]); }
+    return a.f;
+  }
+  /* look: 'dark' somewhere ahead · 'lit' you can go there now · 'done' you were there · 'gone' too late. o: {day: picture of whoever sits there, beat, live} */
+  function room(g, L, a, look, t, o = {}) {
+    const { q } = a, f = shell(a), w = a.w / 2, h = a.h / 2, kind = q.kind, det = kind === 'detention', lit = look === 'lit', done = look === 'done', C = q.foe ? K.palette(q.foe) : DAYS, P = lit || done ? DAYS : NIGHTS;
+    const wall = done ? BONE : look === 'gone' ? DEAD : lit ? (det ? HOT : q.foe ? bright(C) : SUN) : det ? CELL : kind === 'event' ? '#0a4a50' : TEAL;
+    g.save(); g.translate(a.x, a.y); if (o.z) g.scale(o.z, o.z);
+    if (lit) { a.thick.out.fill(g, NIGHT); g.save(); g.scale(1.02, 1.03); g.restore(); }
+    f.draw(g, wall, look === 'gone' ? '#27595a' : lit ? BONE : done ? BONE : '#d9d2b4');
+    f.within(g, (g) => {
+      if (lit) { g.fillStyle = det ? CELL : q.foe ? (bright(C) === C.accent ? C.hot : C.accent) : HOT; const x = q.foe ? -11 : 0; for (let i = 0; i < 9; i++) { const b = i / 9 * TAU + 0.2 + (Stage.calm ? 0 : t * 0.12); g.beginPath(); g.moveTo(x, 4); g.lineTo(x + Math.cos(b) * 130, 4 + Math.sin(b) * 130); g.lineTo(x + Math.cos(b + 0.3) * 130, 4 + Math.sin(b + 0.3) * 130); g.fill(); } }
+      if (o.under) { g.save(); g.translate(-a.x, -a.y); o.under(g); g.restore(); }
+      if (kind === 'eddie') { for (const i of [-1, 0]) { const x = i * a.w * 0.31 - 4, k = a.w * 0.135; quad(g, [x - k - 1.6, -h + 5, x + k + 2.4, -h + 5, x + k + 2.4, h - 5, x - k - 1.6, h - 5], NIGHT); quad(g, [x - k, -h + 6.6, x + k, -h + 6.6, x + k, h - 8, x - k, h - 8], P.deep); oval(g, x + k * 0.66, h * 0.36, 1.8, 1.8, P.pale); BT.Type.text(g, String(i + 2), x - 0.6, -h * 0.22, Math.round(a.h * 0.34), P.accent, { align: 'center' }); } quad(g, [w * 0.24, -h, w + 4, -h, w + 4, h + 4, w * 0.24, h + 4], NIGHT); g.save(); g.translate(w * 0.58, h * 0.06 + (lit ? Math.sin(t * 2.1) * 1.4 : 0)); g.rotate(-0.09); eddie(g, a.h * 0.95, P); g.restore(); }
+      if (kind === 'study') sleeper(g, w, h, lit, P, t);
+      if (kind === 'event') { const z = Math.round(a.h * 1.02 / 2) * 2; g.save(); g.rotate(lit ? Math.sin(t * 2.3) * 0.07 : 0); if (lit) BT.Type.text(g, '?', 1.5, 4, z, BONE, { align: 'center' }); BT.Type.text(g, '?', -1, 2, z, lit ? NIGHT : done ? NIGHT : DUSK, { align: 'center' }); g.restore(); }
+      if (q.foe && !a.boss) { const z = a.h * 1.2, k = done ? (o.fresh ? 'day' : 'crossed') : lit ? (o.smug ? 'smug' : 'day') : 'dusk', y = h + z * 0.045 + (lit ? Math.abs(Math.sin(t * 2.4 + a.k * 9)) * -1.6 : 0); if (!shot(g, q.foe, k, -11, y, z)) stranger(g, -11, h, a.h, P, a.k, t, o.live); else a.seen = true; }
+      /* bars. Whoever sits there has pushed two of them apart to see you better */
+      if (det) for (const [x, bow] of [[-11 - a.h * 0.42, -a.h * 0.11], [-11 + a.h * 0.42, a.h * 0.11], [lerp(-11 + a.h * 0.42, w, 0.46), 1.4], [lerp(-11 + a.h * 0.42, w, 0.86), 0], ...(w - 11 > a.h * 0.72 ? [[lerp(-11 - a.h * 0.42, -w, 0.62), 0]] : [])]) dline(g, [[x, -h - 3, 4.2], [x + bow, h * 0.05, 3.2], [x, h + 3, 4.2]], NIGHT);
+    });
+    if (q.pay && !a.boss && look !== 'gone' && !done) { const z = clamp(a.h * 0.5, 21, 29), s = lit ? Math.sin(t * 2 + a.k * 7) * 0.08 : 0; g.save(); g.translate(w - z * 0.5 - 3, -h + 2); g.rotate(0.07 + s); dline(g, [[0, -3, 1.6], [0.4, 4, 1.4]], NIGHT); g.translate(0, z * 0.5 + 3); g.scale(z / 24, z / 24); quad(g, [-12, -12, 13, -13, 14, 13, -11, 14], NIGHT); quad(g, [-12.6, -13.4, 11, -14, 11.6, 10.6, -12, 11.4], lit ? BONE : DUSK); pay(g, q.pay, -0.6, -1.4, 20, P); g.restore(); }
+    g.restore();
+  }
+  /* Study Hall: one lamp, and somebody face down in the light of it */
+  function sleeper(g, w, h, lit, P, t) {
+    const x = w * 0.68, k = h / 24; quad(g, [x - 8, -h * 0.42, x + 6, -h * 0.42, w * 1.1, h * 0.7, w * -0.1, h * 0.7], lit ? BONE : DUSK); dline(g, [[w * 0.96, h * 0.62, 3.6], [w * 0.99, -h * 0.2, 3], [x + 7, -h * 0.78, 3]], NIGHT);
+    const q = sleeper.q = sleeper.q || (() => { I.seed(91700); return { shade: form('-10,9! -5,-6 3,-9 10,-5 15,8!', { w: [1, 2.4], step: 2, rough: 0.4 }), head: form('-17,13! -18,2 -12,-7 -1,-9 10,-6 15,3 14,13!', { w: [1, 2.4], step: 2, rough: 0.4 }), hair: blot('-19,8! -21,-2 -16,-9 -18,-15! -10,-13 -8,-19! -2,-13 5,-18! 6,-12 14,-12! 13,-6 18,0! 14,0 8,-4! 2,-1 -5,-5! -9,0 -14,-1! -15,6', { step: 2, rough: 0.5 }), arm: form('-34,22! -32,11 -20,8 0,12 20,8 32,12 34,22!', { w: [1.2, 3], step: 3, rough: 0.5 }), eyes: merge(brush('-10,6,.8 -7,8.4,1.9 -3.6,6.4,.8', { step: 1 }), brush('4,6,.8 7,8.4,1.9 10.4,6,.8', { step: 1 })), drool: brush('0,11,1.6 1,15,1.8 .4,19,3 .4,20,1', { step: 1 }), cuff: merge(...[-26, -21, 20, 26].map((v) => brush(`${v},10,1 ${v - 0.6},16,2 ${v + 0.4},22,1`, { step: 2 }))) }; })();
+    g.save(); g.translate(x - 6, -h * 0.5); g.scale(k * 0.74, k * 0.74); g.rotate(0.12); q.shade.draw(g, lit ? HOT : '#0a4a50', NIGHT); g.restore(); quad(g, [-w - 4, h * 0.62, w + 4, h * 0.58, w + 4, h + 6, -w - 4, h + 6], NIGHT);
+    const b = lit && !Stage.calm ? Math.sin(t * 1.7) : 0; g.save(); g.translate(-w * 0.4, h * 0.86 - 21 * k); g.scale(k, k); g.save(); g.translate(0, b * 0.5); q.head.draw(g, P.pale, NIGHT); q.hair.fill(g, NIGHT); q.eyes.fill(g, NIGHT); g.restore(); q.arm.draw(g, lit ? HOT : '#0a4a50', NIGHT); q.cuff.fill(g, NIGHT); q.drool.fill(g, lit ? BLUE : P.pale); g.restore();
+    for (const [dx, dy, z] of [[-0.02, -0.2, 15], [0.12, -0.62, 11]]) BT.Type.text(g, 'z', w * dx, h * dy + b * 1.2 * (dx > 0 ? -1 : 1), Math.max(9, Math.round(z * k)), lit ? NIGHT : BONE);
+  }
+  /* the color of the light in there */
+  const glow = (a) => (a.boss ? SUN : a.q.kind === 'detention' ? HOT : a.q.foe ? bright(K.palette(a.q.foe)) : SUN);
+  /* somebody whose picture is not there yet: a black head and two eyes */
+  function stranger(g, x, y, z, P, k, t, live) {
+    const q = stranger.q = stranger.q || (() => { I.seed(91600); return blot('-20,0! -18,-10 -8,-14 -7,-17! -14,-24 -15,-36 -6,-44! -2,-41 4,-46! 8,-41 15,-36 14,-24 7,-17! 8,-14 18,-10 20,0!', { step: 2 }); })();
+    g.save(); g.translate(x, y); g.scale(z / 44, z / 44); q.fill(g, NIGHT); const b = live && (t + k * 5) % 3.4 < 0.12 ? 0.1 : 1; oval(g, -5, -28, 3, 3.6 * b, P.hot); oval(g, 6, -28, 3, 3.6 * b, P.hot); oval(g, -4.4, -27, 1.2, 1.4 * b, P.pale); oval(g, 6.6, -27, 1.2, 1.4 * b, P.pale); g.restore();
+  }
+  /* a room nobody will go to any more. p: how much of it is scribbled */
+  function scribble(g, a, p = 1, col = NIGHT) {
+    const w = a.w / 2 + 2, h = a.h / 2 + 1, n = 9, q = []; for (let i = 0; i <= n; i++) { const u = i / n; q.push([lerp(-w, w * 0.86, u) + (i % 2 ? w * 0.16 : 0) + noise1(i * 1.9, a.k * 60) * 4, (i % 2 ? -h : h) * (0.86 + 0.2 * noise1(i * 2.7, a.k * 40)), 6 + 2.4 * noise1(i * 3.3, 5), 1]); }
+    const m = q.length * p, k = Math.floor(m), s = q.slice(0, Math.max(1, k)); if (k < q.length && k > 0) { const f = m - k, A = q[k - 1], B = q[k]; s.push([lerp(A[0], B[0], f), lerp(A[1], B[1], f), lerp(A[2], B[2], f)]); } if (s.length < 2) return; g.save(); g.translate(a.x, a.y); dline(g, s, col); g.restore();
+  }
+
+  // ============================================================ you, your pen and your line
+  /* the kid, drawn once in four poses with a rim to stand out from anything. 0,0 between the feet, about 40 high */
+  const Kid = { set: null, k: 0,
+    draw(g, x, y, o = {}) {
+      const p = o.pose || 'stand', set = Kid.fresh(), c = set[p] || (set[p] = Kid.cut(p, Kid.k)); g.save(); g.translate(x, y); g.scale((o.left ? -1 : 1) * (o.z || 1), (o.z || 1) * (o.sq || 1)); g.drawImage(c[I.boil % c.length], -28, -50, 56, 56); g.restore();
+    },
+    cut(pose, k) { return [0, 1, 2].map((b) => Kid.one(pose, k, b)); },
+    one(pose, k, b) {
+      const n = Math.ceil(56 * k), c = canvas(n, n), g = c.getContext('2d'), keep = I.boil; I.boil = b; g.scale(k, k); g.translate(28, 50); Kid.ink(g, pose); I.boil = keep;
+      const S = I.pixels(c), A = I.alphaOf(S), ring = (r) => I.spread(A, n, Array.from({ length: 16 }, (_, i) => [Math.cos(i / 16 * TAU) * r * k, Math.sin(i / 16 * TAU) * r * k])), im = new ImageData(n, n); new Uint32Array(im.data.buffer).set(I.under(S, [[ring(2.1), BONE], [ring(3.2), NIGHT]])); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(im, 0, 0); return c;
+    },
+    /* the same ahead of time, a picture at a time */
+    jobs() { const set = Kid.fresh(), k = Kid.k; return ['stand', 'a', 'b', 'up'].filter((p) => !set[p]).flatMap((p) => { const l = []; return [0, 1, 2].map((b) => () => { if (Kid.set !== set) return; l[b] = Kid.one(p, k, b); if (b === 2) { if (set[p]) drop(...l); else set[p] = l; } }); }); },
+    /* the pictures as they have to be for this glass, as far as there are any. Less than a megabyte: they stay */
+    fresh() { const k = Kid.size(); if (!Kid.set || Math.abs(Kid.k - k) > 0.01 || Kid.era !== Stage.epoch) { Kid.free(); Kid.set = {}; Kid.k = k; Kid.era = Stage.epoch; } return Kid.set; },
+    size: () => Stage.view.dpr * (Stage.view.W / W) * 1.15,
+    ink(g, pose) {
+      I.seed(94000); const f = (s, c, w = [1.1, 2]) => form(s, { w, shade: 0.8, rough: 0.35, step: 2 }).draw(g, c, BLUED), run = pose === 'a' ? 1 : pose === 'b' ? -1 : 0, hop = run ? -1.5 : 0;
+      const leg = (x, d) => { dline(g, [[x, -11, 4.6], [x + d * 2.4, -6, 4.4], [x + d * 5, -1.6, 4]], BLUED); f(`${x + d * 5 - 3},-3! ${x + d * 5 + 2},-3.4 ${x + d * 5 + 5.4},-1 ${x + d * 5 + 5},1! ${x + d * 5 - 3},1!`, BONE, [0.8, 1.4]); };
+      leg(-3, -run); leg(3, run); g.save(); g.translate(0, hop);
+      f('-3,-22! -13,-22 -15,-15 -13,-8 -4,-8!', BLUE); dline(g, [[-12, -18, 1.4], [-7, -12, 1.8]], BONE); dline(g, [[-7, -18, 1.4], [-12, -12, 1.6]], BONE);
+      f('-5,-23! 6,-23! 7.4,-9! -5,-9!', BONE); for (const y of [-19, -14]) dline(g, [[-5, y, 1.4], [1, y + 0.6, 2.4], [6.6, y, 1.4]], BLUE);
+      if (pose === 'up') dline(g, [[5, -20, 2.6], [11, -26, 2.8], [10, -34, 3]], BLUED); else dline(g, [[5, -20, 2.6], [8 + run * 2, -15, 2.6], [6 + run * 4, -11, 2.8]], BLUED);
+      const up = pose === 'up' ? -1.5 : 0; g.translate(0.6, up); f('-8,-31 -5,-39 3,-41 10,-37 11,-29 7,-23 0,-21.6 -6,-25', BONE); oval(g, 3, -31 + up, 1.3, 2, BLUED); oval(g, 8, -31 + up, 1.2, 1.9, BLUED); dline(g, [[3, -26, 0.8], [5.4, -25.4, 1.5], [8, -26.4, 0.8]], BLUED);
+      blot('-10,-26! -8,-33 -4,-34 0,-37! 4,-34 11,-35! 13,-39! 9,-41! 12,-46! 5,-43! 3,-49! -1,-43! -8,-47! -7,-41! -14,-41! -10,-37! -15,-33! -10,-31!', { rough: 0.4, step: 2 }).fill(g, BLUE); g.restore();
+    },
+    free() { if (Kid.set) Object.values(Kid.set).forEach((s) => drop(...s)); Kid.set = null; } };
+
+  /* a ballpoint that belongs to nobody. The point is at 0,0 */
+  function pen(g, x, y, r, sq = 0) {
+    const q = pen.q = pen.q || (() => { I.seed(94200); const f = (s, w) => form(s, { w: w || [1.6, 3.6], shade: 0.9, rough: 0.5, step: 3 }); return { tip: f('0,0! 5,-13! -5,-13!', [1.4, 2.4]), cone: f('5,-13! 9,-30! -9,-30! -5,-13!'), body: f('9,-30! 10,-150! -10,-150! -9,-30!'), refill: brush('0,-34,4 .4,-90,4.4 0,-146,4'), shine: brush('-5,-36,1 -5.4,-90,3 -5,-140,1'), cap: f('11,-148! 11,-176 7,-184 -7,-184 -11,-176 -11,-148!'), clip: f('11,-172! 17,-170! 16,-128! 11,-130!'), bite: merge(brush('-9,-168,1 -5,-165,2.6 0,-168,1'), brush('-9,-174,1 -4,-171,2.4 2,-175,1')) }; })();
+    g.save(); g.translate(x, y); g.rotate(r); g.scale(0.95, 0.95 * (1 - sq)); q.tip.draw(g, BLUED, NIGHT); q.cone.draw(g, BLUE, NIGHT); q.body.draw(g, BONE, NIGHT); q.body.within(g, (g) => { q.refill.fill(g, BLUE); }); q.shine.fill(g, NIGHT); q.cap.draw(g, BLUE, NIGHT); q.bite.fill(g, BLUED); q.clip.draw(g, BLUE, NIGHT); g.restore();
+  }
+  /* where you stand in a room, and the line from one to the next: out by the upper door, along the corridor, in by the lower one */
+  const spot = (a) => (a.boss ? [W / 2, a.bottom - 4] : [a.x + a.w * 0.27, a.bottom - 3]);
+  function leg(L, a, b) {
+    if (L.long) { const c = W / 2, from = a ? [spot(a), [a.x - a.side * a.w * 0.44, a.y + 5], [c + a.side * 12, a.y - 1], [c, a.y - 16]] : [[c, L.foot - L.yard * 0.3], [c - 1, L.base - 6]]; return from.concat(b.boss ? [[c + 1, (L.wall + 60 + from[from.length - 1][1]) / 2], [c, L.wall + 34]] : [[c, b.y + 22], [c + b.side * 14, b.y + 5], [b.x - b.side * b.w * 0.44, b.y + 4], [spot(b)[0] - b.side * 14, b.bottom - 9], spot(b)]); }
+    if (!a) { const d = L.doors.find((q) => q.a === b) || { x: b.x }; return [[d.x, L.base + 5], [d.x, L.base + 1], [d.x, b.bottom + 1], [d.x + 1, b.bottom - 7], spot(b)]; }
+    const e = a.out.find((q) => q.b === b); if (!e) return [spot(a), spot(b)]; const s = spot(a); return [s, [lerp(s[0], e.x0, 0.7), a.top + a.h * 0.42], [e.x0, a.top + 3], [e.x0, e.y0 - 4], [e.x1, e.y1 + 4], [e.x1, e.y1 - 5], ...(b.boss ? [] : [spot(b)])];
+  }
+  const track = (pts) => { const s = sample(pts.map((p) => ({ x: p[0], y: p[1], w: 0, c: false })), false, 3); let n = 0; return s.map((p, i) => { if (i) n += Math.hypot(p[0] - s[i - 1][0], p[1] - s[i - 1][1]); return [p[0] + noise1(n * 0.06, 21) * 0.9, p[1] + noise1(n * 0.06, 33) * 0.9, 3.7 + noise1(n * 0.05, 8) * 0.9, n]; }); };
+  function line(g, s, to = 1e9, from = 0, col = BLUE, k = 1) {
+    const q = s.filter((p) => p[3] >= from && p[3] <= to); if (q.length < 2) return; const N = normals(q, false), n = q.length; g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(q[i][0] + N[i][0] * q[i][2] * k * 0.5, q[i][1] + N[i][1] * q[i][2] * k * 0.5); for (let i = n - 1; i >= 0; i--) g.lineTo(q[i][0] - N[i][0] * q[i][2] * k * 0.5, q[i][1] - N[i][1] * q[i][2] * k * 0.5); g.closePath(); g.fillStyle = col; g.fill(); oval(g, q[n - 1][0], q[n - 1][1], q[n - 1][2] * k * 0.5, q[n - 1][2] * k * 0.5, col); oval(g, q[0][0], q[0][1], q[0][2] * k * 0.5, q[0][2] * k * 0.5, col);
+  }
+  const place = (s, d) => { let i = 1; while (i < s.length - 1 && s[i][3] < d) i++; const a = s[i - 1], b = s[i], f = clamp((d - a[3]) / Math.max(0.001, b[3] - a[3])); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+  /* your stroke, straight across their face: the signature of the whole game. p: how far it has got */
+  function strike(g, a, p) {
+    if (p <= 0) return; if (BT.UI && BT.UI.slash) { BT.UI.slash(g, a.x - 11, a.y + 1, a.h * 0.56, { u: p, seed: a.r + a.q.lane, pale: BONE, color: BLUE }); return; } if (!a.cut) { I.seed(94400 + a.r * 7 + a.q.lane); const w = Math.min(a.w * 0.6, a.h * 1.05), h = a.h * 0.66, s = `${fix(-w)},${fix(-h)},4 ${fix(-w * 0.5)},${fix(-h * 0.46)},11 ${fix(w * 0.12)},${fix(h * 0.12)},10 ${fix(w * 0.72)},${fix(h * 0.72)},7 ${fix(w * 1.05)},${fix(h * 1.04)},2`; a.cut = { rim: brush(s, { k: 1.55, rough: 0.8 }), ink: brush(s, { rough: 0.7, dry: 0.22, bristle: 1.7 }), w, h }; }
+    const c = a.cut, u = Math.atan2(c.h, c.w), l = Math.hypot(c.w, c.h) * 1.15; g.save(); g.translate(a.x - 11, a.y); if (p < 1) { g.beginPath(); g.save(); g.rotate(u); g.rect(-l, -40, l * 2 * p, 80); g.restore(); g.clip(); } c.rim.fill(g, BONE); c.ink.fill(g, BLUE); g.restore();
+  }
+
+  // ============================================================ the print: the sheet and everything on it that keeps still
+  /* everything painted before this mark gets the edge of wet ink on paper. Letters and faces come after it, or nobody could read them */
+  const WET = () => {};
+  const parts = (L, run) => {
+    if (L.long) return tieParts(L, run);
+    const Q = rnd(L.seed + 5), n = L.n, occ = L.rows.slice(0, n).map((row) => { const o = Array(L.lanes).fill(null); row.forEach((q) => { o[q.lane] = L.byId[q.id]; }); return o; }), { cx, cy } = L, lx = (i) => M + L.lw * i, blocks = [];
+    occ.forEach((row, r) => row.forEach((a, i) => { const y1 = L.base - r * L.pitch, y0 = y1 - 18 - L.rh; if (a) blocks.push([lx(i) - 1, y0 + 1, lx(i + 1) + 1, y1]); const up = r + 1 < n ? occ[r + 1][i] : 1; if (a && up) blocks.push([lx(i) - 1, y1 - L.pitch - 2, lx(i + 1) + 1, y0 + 4]); }));
+    I.seed(90000); const paper = form(`6,${L.st + 4}! 120,${L.st + 2} 262,${L.st + 5} 383,${L.st + 3}! 385,${L.h * 0.3} 382,${L.h * 0.5} 385,${L.foot}! 250,${L.foot - 3} 130,${L.foot + 1} 5,${L.foot - 2}! 8,${L.h * 0.5} 5,${L.h * 0.25}`, { w: [0.6, 2], rough: 0.8, step: 6 }), on = (fn) => (g) => paper.within(g, fn);
+    const worn = (g, at, a, b, up) => { const m = 11, q = []; for (let i = 0; i <= m; i++) { const u = i / m, p = lerp(a, b, u), j = noise1(i * 1.3, at | 0) * 1.3, w = 0.6 + Math.abs(noise1(i * 2.1, 7 + (at | 0))) * 2.6; q.push(up ? [at + j, p, w] : [p, at + j, w]); } brush(str(q), { rough: 1.3, step: 3 }).fill(g, BONE); };
+    return [
+      (g) => { paper.draw(g, BONE, NIGHT); },
+      /* folded in three, and then twice more. Every other field has turned away from the lamp */
+      on((g) => { g.fillStyle = SHADE; const Y = [L.st - 9, cy[0], cy[1], L.foot + 9], X = [0, cx[0], cx[1], W]; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) if ((r + c) % 2 === 0) g.fillRect(X[c], Y[r], X[c + 1] - X[c], Y[r + 1] - Y[r]); }),
+      /* the shadow of the building, in ballpoint */
+      on((g) => { g.save(); g.beginPath(); blocks.forEach(([a, b, c, d]) => g.rect(a + 5, b + 7, c - a + 1, d - b)); g.clip(); hatch(`0,${L.wall}! ${W},${L.wall}! ${W},${L.foot + 10}! 0,${L.foot + 10}!`, { a: -0.8, s: 4.2, w: 1.7, bow: 1.5, seed: 90400 }).fill(g, NIGHT); g.restore(); }),
+      /* the building. Everything that is not a room is black */
+      on((g) => { I.seed(90100); blocks.forEach(([a, b, c, d]) => blot(`${a},${b}! ${(a + c) / 2},${b + Q.range(-1, 1)} ${c},${b}! ${c},${d}! ${(a + c) / 2},${d + Q.range(-1, 1)} ${a},${d}!`, { rough: 1.3, step: 6 }).fill(g, NIGHT)); L.ways.forEach((e) => brush(e.q.map((p) => `${p[0]},${p[1]},${e.w + 15}`).join(' '), { rough: 1.2 }).fill(g, NIGHT)); }),
+      on((g) => { I.seed(90200); blocks.forEach(([a, b, c, d]) => { for (const [x, s, out] of [[a, -1, a < 20], [c, 1, c > W - 20]]) if (out) for (let y = b + 5; y < d - 3; y += Q.range(9, 15)) brush(`${x - s * 16},${y},8 ${x + s},${y + Q.range(-1, 1)},7 ${x + s * Q.range(4, 9)},${y + Q.range(-1, 1)},2`, { dry: 0.35, rough: 0.8, bristle: 2 }).fill(g, NIGHT); }); }),
+      /* creases: the ink has come off where it was folded, and where two of them cross there is a hole */
+      on((g) => { I.seed(90300); cx.forEach((x) => worn(g, x, L.wall + 30, L.foot + 5, true)); cy.forEach((y) => worn(g, y, 0, W, false)); for (const x of cx) for (const y of cy) { blot(`${x},${y - 8} ${x + 5},${y} ${x + 1},${y + 7} ${x - 6},${y + 1}`, { rough: 1.4, step: 2 }).fill(g, BONE); blot(`${x},${y - 3.6} ${x + 2.6},${y} ${x},${y + 3.2} ${x - 2.8},${y}`, { rough: 0.8, step: 2 }).fill(g, NIGHT); } }),
+      /* the hole he looks through, and the wall he leans on */
+      (g) => {
+        const b = L.wall + 4; hollow(g, L, b + 4);
+        I.seed(90550);
+        blot(`13,${b - 9}! 60,${b - 13} 130,${b - 8} 195,${b - 12} 270,${b - 8} 340,${b - 13} 377,${b - 9}! 378,${b + 25}! 13,${b + 25}!`, { rough: 1.8 }).fill(g, NIGHT);
+      },
+      (g) => corridors(g, L, run),
+      WET,
+      (g) => { BT.Type.text(g, info(L.him).boss || 'Mr. Payne', W / 2, L.wall + 5, 22, bright(K.palette(L.him)), { align: 'center' }); heading(g, L); corner(g, L, Q); notes(g, L, Q); },
+      ...L.rows.slice(0, n).map((row) => (g) => row.forEach((q) => still(g, L, run, L.byId[q.id]))),
+    ];
+  };
+  /* The long hallway. He is the building: pinstripes with lights in them, a shirt, and the tie you walk up */
+  function tieParts(L, run) {
+    const { wall: w, base: b, foot, cx, cy } = L, c = W / 2, P = K.palette(L.him), H = b - w, on = (y) => L.tie(y); I.seed(90000);
+    const paper = form(`6,${L.st + 4}! 120,${L.st + 2} 262,${L.st + 5} 383,${L.st + 3}! 385,${L.h * 0.3} 382,${L.h * 0.5} 385,${foot}! 250,${foot - 3} 130,${foot + 1} 5,${foot - 2}! 8,${L.h * 0.5} 5,${L.h * 0.25}`, { w: [0.6, 2], rough: 0.8, step: 6 }), Q = rnd(L.seed + 9);
+    const suit = blot(`12,${b}! 11,${w + 70} 14,${w + 44}! 60,${w + 24} 112,${w + 10} 150,${w - 12}! 240,${w - 12}! 278,${w + 10} 330,${w + 24} 376,${w + 44}! 379,${w + 70} 378,${b}! 300,${b + 2} 90,${b - 1}`, { rough: 1.6, step: 5 });
+    const tie = form(`${c - 21},${w + 20}! ${c + 21},${w + 20}! ${c + on(w + H * 0.5)},${w + H * 0.5} ${c + 48},${b - 12}! ${c + 1},${foot - 5}! ${c - 48},${b - 12}! ${c - on(w + H * 0.5)},${w + H * 0.5}`, { w: [2, 5], rough: 0.9 }), knot = form(`${c - 25},${w - 6}! ${c + 25},${w - 6}! ${c + 18},${w + 25}! ${c - 18},${w + 25}!`, { w: [2, 4.6], rough: 0.7 });
+    return [
+      (g) => { paper.draw(g, BONE, NIGHT); },
+      (g) => paper.within(g, (g) => { g.fillStyle = SHADE; const Y = [L.st - 9, cy[0], cy[1], foot + 9], X = [0, cx[0], cx[1], W]; for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) if ((r + k) % 2 === 0) g.fillRect(X[k], Y[r], X[k + 1] - X[k], Y[r + 1] - Y[r]); }),
+      (g) => paper.within(g, (g) => { g.save(); g.beginPath(); g.rect(16, b - 6, W - 26, 15); g.rect(376, w + 50, 10, H - 40); g.clip(); hatch(`0,${w}! ${W},${w}! ${W},${foot + 10}! 0,${foot + 10}!`, { a: -0.8, s: 4.2, w: 1.7, bow: 1.5, seed: 90400 }).fill(g, NIGHT); g.restore(); }),
+      (g) => hollow(g, L, w + 16, 1.0),
+      (g) => paper.within(g, (g) => { suit.fill(g, NIGHT); }),
+      /* pinstripes run together where he is highest, and somebody is still at work behind some of them */
+      (g) => { g.save(); suit.clip(g); I.seed(90600); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x0 = c + s * (48 + i * 21), x1 = c + s * (62 + i * 31); brush(`${x0},${w - 10},.5 ${lerp(x0, x1, 0.4)},${w + H * 0.4},1.4 ${lerp(x0, x1, 0.8)},${w + H * 0.8},2.2 ${x1},${b + 4},2.8`, { rough: 0.7 }).fill(g, P.deep); }
+        for (const s of [-1, 1]) for (let i = 0; i < 6; i++) for (let r = 0; r < 9; r++) { const u = Math.pow((r + 0.5) / 9, 1.25), y = w + 26 + u * (H - 34), x = (k) => c + s * lerp(48 + k * 21, 62 + k * 31, (y - w + 10) / (H + 14)), k = 0.55 + u * 0.75; if (Q() < 0.76 || L.all.some((a) => !a.boss && Math.abs(a.y - y) < a.h / 2 + 12 && Math.abs(a.x - x(i + 0.5)) < a.w / 2 + 12) || (Math.abs(x(i + 0.5) - c) < 92 && y < w + H * 0.42)) continue; const m = x(i + 0.5), q = 5.4 * k, h = 8 * k; quad(g, [m - q, y - h, m + q, y - h + 0.6, m + q, y + h, m - q + 0.4, y + h], Q() < 0.8 ? SUN : HOT); dline(g, [[m, y - h, 1.2 * k], [m, y + h, 1.4 * k]], NIGHT); if (Q() < 0.3) oval(g, m + q * 0.3, y + h * 0.35, 2 * k, 3 * k, NIGHT); }
+        g.restore(); },
+      /* lapels, shirt, collar */
+      (g) => { I.seed(90700); const f = (q, fill, o) => form(q, Object.assign({ w: [2, 5], shade: 0.7, rough: 1 }, o)).draw(g, fill, NIGHT); f(`${c - 34},${w - 6}! ${c + 34},${w - 6}! ${c + 40},${w + H * 0.2} ${c},${w + H * 0.56}! ${c - 40},${w + H * 0.2}`, BONE);
+        for (const s of [-1, 1]) { const X = (x) => c + s * x; f(`${X(40)},${w - 14}! ${X(78)},${w + 2}! ${X(100)},${w + H * 0.2}! ${X(76)},${w + H * 0.24}! ${X(86)},${w + H * 0.31}! ${X(8)},${w + H * 0.62}! ${X(44)},${w + H * 0.24}`, P.deep); brush(`${X(48)},${w - 2},1 ${X(58)},${w + H * 0.16},3.4 ${X(40)},${w + H * 0.36},1`, { rough: 0.6 }).fill(g, NIGHT); } },
+      (g) => { tie.draw(g, P.hot, NIGHT); tie.within(g, (g) => { I.seed(90800); blot(`${c + 13},${w + 10}! ${c + 60},${w + 10}! ${c + 60},${foot}! ${c + 1},${foot}! ${c + 30},${b - 10} ${c + 20},${w + H * 0.5}`, { rough: 1.2 }).fill(g, CELL); feather(`${c + 14},${w + 24} ${c + 21},${w + H * 0.5} ${c + 30},${b - 14}`, { n: 26, len: [5, 14], w: 4.4, dir: Math.PI + 0.1, flat: 1 }).fill(g, CELL); road(g, L, BONE); }); knot.draw(g, P.hot, NIGHT); knot.within(g, (g) => { blot(`${c + 8},${w - 12}! ${c + 40},${w - 12}! ${c + 40},${w + 30}! ${c + 6},${w + 30}!`, { rough: 1 }).fill(g, CELL); });
+        for (const s of [-1, 1]) form(`${c + s * 8},${w - 12}! ${c + s * 50},${w - 22}! ${c + s * 44},${w + 12}! ${c + s * 22},${w + 4}!`, { w: [1.8, 4.4], rough: 0.8 }).draw(g, BONE, NIGHT); },
+      /* creases, and the ways into his pockets */
+      (g) => paper.within(g, (g) => { I.seed(90300); for (const [at, up] of [[cx[0], 1], [cx[1], 1], [cy[1], 0]]) { const m = 11, q = []; for (let i = 0; i <= m; i++) { const u = i / m, p = up ? lerp(w + 60, foot + 5, u) : lerp(0, W, u), j = noise1(i * 1.3, at | 0) * 1.3, k = 0.5 + Math.abs(noise1(i * 2.1, 7 + (at | 0))) * 2.2; if (!up && Math.abs(p - c) < 58) { if (q.length > 1) brush(str(q), { rough: 1.3, step: 3 }).fill(g, BONE); q.length = 0; continue; } q.push(up ? [at + j, p, k] : [p, at + j, k]); } if (q.length > 1) brush(str(q), { rough: 1.3, step: 3 }).fill(g, BONE); }
+        L.all.forEach((a) => { if (!a.boss) brush(`${c + a.side * (on(a.y) - 4)},${a.y + 3},15 ${lerp(c + a.side * on(a.y), a.x - a.side * a.w / 2, 0.5)},${a.y + 4},14 ${a.x - a.side * (a.w / 2 - 6)},${a.y + 3},15`, { rough: 0.9 }).fill(g, BONE); }); }),
+      WET,
+      (g) => { heading(g, L); },
+      (g) => L.all.forEach((a) => { if (!a.boss) { seam(g, a, P.deep); still(g, L, run, a); } }),
+    ];
+  }
+  /* the white line down the middle: it gets longer the nearer it is. from, to: only this much of it, in y */
+  function road(g, L, col, from = -1e9, to = 1e9) { const w = L.wall + 34, H = L.base - 20 - w, n = 9; for (let i = 0; i < n; i++) { const a = w + H * Math.pow(i / n, 1.45), b = w + H * Math.pow((i + 0.56) / n, 1.45), k = 1.6 + 4.2 * (i / n); if (b < from || a > to) continue; dline(g, [[W / 2, a, k], [W / 2 + 0.4, (a + b) / 2, k * 1.15], [W / 2, b, k * 0.9]], col); } }
+  /* a pocket is sewn on */
+  function seam(g, a, col) { const w = a.w / 2 + 6, h = a.h / 2 + 6; for (const [x0, y0, x1, y1] of [[-w, -h, -w, h], [-w, h, w, h], [w, h, w, -h]]) { const l = Math.hypot(x1 - x0, y1 - y0), n = Math.round(l / 9); for (let i = 0; i < n; i++) { const p = (i + 0.2) / n, q = (i + 0.78) / n; dline(g, [[a.x + lerp(x0, x1, p), a.y + lerp(y0, y1, p), 1.4], [a.x + lerp(x0, x1, q), a.y + lerp(y0, y1, q), 2.2]], col); } } }
+  /* the hole he looks through: torn into the sheet with a wet brush. b: its lower edge */
+  function hollow(g, L, b, k = 1) {
+    I.seed(90500); const Q = rnd(L.seed + 11), top = L.st - 26, jag = [], N = 17; for (let i = 0; i <= N; i++) { const a = Math.PI + i / N * Math.PI, r = (i % 2 ? 1.02 : 0.84) * Q.range(0.95, 1.05), q = [W / 2 + Math.cos(a) * 166 * k * r, b + 2 + Math.sin(a) * (b - top) * (0.95 + 0.5 * Math.pow(Math.sin(i / N * Math.PI), 3)) * r]; const word = L.long ? 119 : 113; if (q[1] < L.st + 85 && q[0] < word) { if (jag.length && jag[jag.length - 1][0] < word) jag.push([word + 7, L.st + 88]); q[0] = word + (i % 2 ? 0 : 9); } if (q[1] < L.st + 74 && q[0] > 298) q[0] = 298 - (i % 2 ? 0 : 9); jag.push(q); }
+    const hole = blot(jag.map((p) => p.map(fix).join(',') + '!').join(' '), { rough: 1.6, step: 4 }); g.save(); g.translate(3, 4); hole.fill(g, NIGHT); g.restore(); g.globalCompositeOperation = 'destination-out'; hole.fill(g, '#000'); g.globalCompositeOperation = 'source-over';
+  }
+  /* you, before you have gone anywhere */
+  function youAreHere(g, L, x, y) { const T = words().map || {}; g.save(); g.translate(x, y); BT.Type.small(g, T.you || 'you', -34, -9, L.z, BLUE, 'right', 'Hand'); dline(g, [[-32, -8, 1.2], [-25, -10, 2.4], [-17, -8, 1.8]], BLUE); dline(g, [[-23, -14, 1], [-16.4, -8, 2.4, 1], [-23, -3, 1]], BLUE); g.restore(); }
+  /* the other corner: whatever somebody thought you should know before you go up there */
+  function corner(g, L, Q) {
+    const z = L.z, k = Math.floor(Q() * 4), x = 337, y = L.st + 13; g.save(); g.translate(x, y); g.rotate(0.05); const say = (s, dy, c = NIGHT) => BT.Type.small(g, s, 0, dy, z, c, 'center', 'Hand');
+    if (k === 0) { skull(g, 0, 15, 27); say('do not', 40, RED); } else if (k === 1) { say('if lost', 6); say('555-0137', 23); say('(mom)', 40); } else if (k === 2) { say('smells', 6); dline(g, [[2, 17, 1.4], [-3, 28, 2.8], [-24, 40, 2]], NIGHT); dline(g, [[-14, 30, 1], [-25, 40.6, 2.8, 1], [-11, 43, 1]], NIGHT); } else { say('it is', 6); say('awake', 23, RED); dline(g, [[-4, 33, 1.2], [-16, 41, 2.6], [-31, 43, 1.8]], NIGHT); dline(g, [[-23, 35, 1], [-32, 43, 2.6, 1], [-22, 49, 1]], NIGHT); } g.restore();
+  }
+  function skull(g, x, y, z) { const q = skull.q = skull.q || (() => { I.seed(91800); return { head: form('-10,-2 -9,-11 0,-14 9,-11 10,-2 7,4! 6,10 -6,10 -7,4!', { w: [1.4, 3], step: 2, rough: 0.5 }), bone: merge(brush('-13,6,3 0,13,2.4 13,18,3', { step: 2 }), brush('13,5,3 0,12,2.4 -13,18,3', { step: 2 })) }; })(); g.save(); g.translate(x, y); g.scale(z / 30, z / 30); q.bone.fill(g, NIGHT); q.head.draw(g, BONE, NIGHT); oval(g, -4, -3, 3, 3.4, NIGHT); oval(g, 4, -3.4, 2.6, 3, NIGHT); dline(g, [[-0.4, 1.4, 1], [0.6, 3.4, 1.6]], NIGHT); for (const v of [-3, 0, 3]) dline(g, [[v, 6, 1], [v, 9.6, 1.2]], NIGHT); g.restore(); }
+  /* How long the day is, for somebody who does not count: its doors. Behind you they are crossed out, the one you are at stands open, and in the last one somebody is waiting, taller than the rest */
+  function doors(g, L) {
+    const n = (R.TUNING && +R.TUNING.periods) || 5, f = 60; let x = 0.5; I.seed(90650);
+    for (let i = 1; i <= n; i++) {
+      const last = i === n, w = last ? 20 : 12, t = f - (last ? 30 : 21), past = i < L.period, here = i === L.period, m = x + w / 2, e = t + 10;
+      form(`${x},${t + 0.8}! ${x + w},${t}! ${x + w + 0.4},${f}! ${x - 0.4},${f + 0.6}!`, { w: [1.2, 2.8], rough: 0.5, step: 3 }).draw(g, past ? BONE : here && !last ? SUN : NIGHT, NIGHT);
+      if (here) form(`${x + w},${t}! ${x + w + 5.4},${t - 3}! ${x + w + 5.8},${f + 4}! ${x + w},${f}!`, { w: [1, 2.4], rough: 0.4, step: 3 }).draw(g, HOT, NIGHT);
+      if (past) { oval(g, x + w - 3, f - 9, 1.2, 1.4, NIGHT); dline(g, [[x - 1.6, t + 2.4, 1.6], [m, (t + f) / 2, 3.6], [x + w + 1.8, f - 2, 1.8]], BLUE); dline(g, [[x + w + 1.4, t + 1, 1.4], [m, (t + f) / 2, 3.4], [x - 1.4, f - 1, 2]], BLUE); }
+      else if (last) for (const [s, c] of [[-1, BONE], [1, HOT]]) quad(g, [m + s * 7.2, e - 2.4, m + s * 1.4, e + 1.4, m + s * 2, e + 3.6, m + s * 6, e + 2.6], c);
+      else if (!here) oval(g, x + w - 3.4, f - 9, 1.5, 1.7, BONE);
+      x += w + (here ? 10.4 : 6);
+    }
+  }
+  function heading(g, L) { const T = ((words().map || {}).period || {})[Math.min(6, L.period)] || { name: 'Period ' + L.period }; g.save(); g.translate(13, L.st + 20); g.rotate(-0.07); const q = T.name.split(' '); (q.length > 2 ? [q.slice(0, -1).join(' '), q[q.length - 1]] : q).forEach((w, i) => BT.Type.text(g, w, i * 2, i * 19, 19, NIGHT)); doors(g, L); g.restore(); if (T.text && L.long) { g.save(); g.translate(343, L.st + 8); g.rotate(0.05); wrap(g, T.text, 0, 0, 82, L.z, NIGHT, { font: 'Hand', lead: 1, align: 'center' }); g.restore(); } else if (T.text) { g.save(); g.translate(14, L.foot - L.yard * 0.36); g.rotate(-0.008); BT.Type.small(g, T.text, 0, 0, L.z, NIGHT, 'left', 'Hand'); g.restore(); } }
+  /* what whoever drew this wanted you to know. In the last cell of the first floor you stand yourself in the morning */
+  function notes(g, L, Q) {
+    const list = (words().margins || ['smells', 'do not']).slice(), pick = () => list.splice((Q() * list.length) | 0, 1)[0] || '', tall = (s, w, z) => wrap(g, s, 0, 0, w, z, NIGHT, { font: 'Hand', lead: 1, draw: false });
+    L.free.forEach((c) => { const w = c.x1 - c.x0 - 6 - c.you, h = c.y1 - c.y0; g.save(); g.translate((c.x0 + c.x1 - (L.fresh ? c.you : 0)) / 2, (c.y0 + c.y1) / 2); g.rotate(Q.range(-0.06, 0.03)); let s = ''; for (let i = 0; i < 14; i++) { s = pick(); if (tall(s, w, L.z) <= h - 1 && s.split(' ').every((q) => g.measureText(q).width <= w)) break; } const hh = tall(s, w, L.z), room = h - hh, i = (Q() * DOODLES.length) | 0, some = room > 32 && Q() < 0.8; wrap(g, s, 0, -hh / 2 - (some ? 14 : 0), w, L.z, NIGHT, { font: 'Hand', lead: 1, align: 'center' }); if (some) { g.translate((Q() - 0.5) * (w - 50), hh / 2 + 4); DOODLES[i](g); } g.restore(); });
+  }
+  /* what you draw when nobody is coming. 0,0 is the middle, about 26 high */
+  const DOODLES = [
+    (g) => { dline(g, [[0, -14, 1], [0.6, -3, 1.4]], NIGHT); oval(g, 0, 2, 6, 5.4, NIGHT); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) dline(g, [[s * 4, i * 2.4 - 2, 1.6], [s * 11, i * 4 - 8, 1.8], [s * 14, i * 5 - 3, 0.7]], NIGHT); oval(g, -2, 3.4, 1.4, 1.6, BONE); oval(g, 2.4, 3.2, 1.4, 1.6, BONE); },
+    (g) => { dline(g, [[-15, 1, 1], [-6, -7, 3], [6, -7, 3], [15, 0, 1]], NIGHT); dline(g, [[-15, 1, 1], [-6, 8, 2], [6, 8, 2], [15, 0, 1]], NIGHT); oval(g, 0, 0.6, 5.6, 6, NIGHT); oval(g, 2, -1.6, 1.8, 1.8, BONE); for (const x of [-10, -3, 4, 11]) dline(g, [[x, -8 - (x > -8 && x < 8 ? 2 : 0), 1.6], [x * 1.12, -13 - (x > -8 && x < 8 ? 2 : 0), 0.7]], NIGHT); },
+    (g) => { const f = form('-9,12! -10,-4 -5,-12 4,-12 10,-4 9,12! 5,8 2,12! -2,8 -5,12!', { seed: 91860, w: [1.2, 3], step: 2 }); f.draw(g, BONE, NIGHT); oval(g, -3.4, -3, 1.6, 2.6, NIGHT); oval(g, 3.4, -3.4, 1.6, 2.6, NIGHT); oval(g, 0.4, 3.4, 1.8, 2.4, NIGHT); },
+    (g) => { dline(g, [[-15, 9, 1.4], [-8, 0, 3], [2, -2, 3], [12, -9, 2]], NIGHT); dline(g, [[3, -13, 1.4], [13, -10, 3.4, 1], [9, 0, 1.4]], NIGHT); },
+    (g) => { form('-15,-2! 15,-11! 2,11! -1,2!', { seed: 91870, w: [1.2, 2.8], step: 2 }).draw(g, BONE, NIGHT); dline(g, [[-1, 2, 1.4], [15, -11, 1]], NIGHT); dline(g, [[-10, 9, 0.8], [-15, 12, 1.6], [-21, 11, 0.8]], NIGHT); },
+    (g) => { for (const [x, y, r] of [[-8, 5, 0.3], [2, 0, 0.1], [12, -5, 0.3]]) { g.save(); g.translate(x, y); g.rotate(r); oval(g, 0, 0, 2.6, 4, NIGHT); oval(g, -0.6, 6, 2, 2, NIGHT); g.restore(); } },
+  ];
+  function corridors(g, L, run) { const live = reach([...ways(L, run), ...(here(L, run) ? [here(L, run)] : [])]), old = new Set((run.trail || []).map((id) => L.byId[id])); L.ways.forEach((e) => { const on = live.has(e.a) && live.has(e.b) ? 1 : old.has(e.a) && old.has(e.b) ? 1 : 0; hall(g, L, e, on ? BONE : DEAD); }); L.doors.forEach((d) => { const on = run.at === null || run.at === undefined || (run.trail || [])[0] === d.a.q.id; dline(g, [[d.x, d.y + 7, 13], [d.x, d.a.bottom - 6, 13]], on ? BONE : DEAD); }); }
+  function hall(g, L, e, col) {
+    if (!e.s) { I.seed(92000 + e.i * 3); e.s = brush(e.q.map((p) => `${fix(p[0])},${fix(p[1])},${fix(e.w)}!`).join(' '), { rough: 0.9 }); } e.s.fill(g, col); const dx = e.x1 - e.x0, dy = e.y1 - e.y0, l = Math.hypot(dx, dy);
+    if (Math.abs(dx) > 14) { const n = Math.floor(l / 5.4), nx = -dy / l, ny = dx / l; for (let i = 1; i < n; i++) { const u = i / n, x = lerp(e.x0, e.x1, u), y = lerp(e.y0, e.y1, u), k = e.w * 0.34; dline(g, [[x - nx * k, y - ny * k, 0.7], [x, y, 1.5], [x + nx * k, y + ny * k, 0.7]], NIGHT); } }      // anything that is not straight is a staircase
+  }
+  const lookOf = (L, run, a, live) => ((run.trail || []).includes(a.q.id) ? 'done' : live.has(a) ? 'dark' : 'gone');
+  function still(g, L, run, a) { const at = here(L, run), look = lookOf(L, run, a, reach([...ways(L, run), ...(at ? [at] : [])])); if (look === 'done') trailIn(g, L, run, a); a.seen = false; room(g, L, a, look, 0); a.look = look; if (look === 'gone') scribble(g, a); }
+  function trailIn() {}
+
+  function print(run, L) {
+    const D = Stage.view.dpr * L.U, p = { L, D, cv: null, done: false, key: '' };
+    p.jobs = () => { const c = canvas(W * D, (L.foot + 12) * D), g = c.getContext('2d'); let ok = true; p.stop = () => { ok = false; drop(c); }; return parts(L, run).map((fn) => (fn === WET ? () => (ok ? I.edgeJobs(c, 0.9 * Stage.view.dpr).map((j) => () => { if (ok) j(); }) : null) : () => { if (!ok) return; g.setTransform(D, 0, 0, D, 0, 0); g.save(); fn(g); g.restore(); })).concat(() => { if (ok) { p.cv = c; p.done = true; } }); };
+    p.draw = (g) => { if (p.cv) g.drawImage(p.cv, 0, 0, W, p.cv.height / D); }; p.free = () => { if (p.stop) p.stop(); p.cv = null; }; return p;
+  }
+
+  // ============================================================ the slip, and what you have on you
+  function slip(g, L, run, a, can, hint) {
+    const y = 4, h = L.slip - 10, q = a.q, V = words(), T0 = V.map || {}, stop = (V.stops || {})[q.kind] || {}, boss = q.kind === 'boss', det = q.kind === 'detention', col = boss ? BONE : NIGHT, fill = boss ? NIGHT : BONE; I.seed(93000);
+    form(`9,${y + 2}! 130,${y - 1} 381,${y + 1}! 379,${y + h * 0.5} 382,${y + h}! 200,${y + h - 2} 8,${y + h + 1}!`, { w: [1.4, 4], rough: 0.8, step: 5 }).draw(g, fill, boss ? BONE : NIGHT);
+    const who = people(q.foe), S = q.foe ? info(q.foe) : {}, name = boss ? S.boss || 'Mr. Payne' : q.foe ? who.name || S.student || q.foe : stop.name || q.kind; let z = 23; while (z > 17 && BT.Type.width(name, z) > 210) z--;
+    BT.Type.text(g, name, 20, y + 18, z, boss ? bright(K.palette(q.foe)) : col); const nw = BT.Type.width(name, z), sub = q.foe ? S.title || 'Detention' : ''; let free = 372;
+    if (q.foe) { let f = null; try { f = R.pageSpec(run, q); } catch (e) { /* no numbers yet */ } if (f) { const rd = R.roundOf({ boss: f.boss, subject: q.foe, phase: 1, hp: f.hp, hpMax: f.hp }), hp = BT.util.fmt(rd.max) + (rd.of > 1 ? ' \u00d7' + rd.of : ''), b = f.bite === undefined ? f.atk : f.bite, x = 370; BT.Type.text(g, String(b), x, y + 18, 20, col, { align: 'right' }); const bw = BT.Type.width(String(b), 20); heart(g, x - bw - 13, y + 18, 21, HOT, fill); BT.Type.text(g, hp, x - bw - 34, y + 18, 20, col, { align: 'right' }); const hw = BT.Type.width(hp, 20), x1 = x - bw - 40 - hw; quad(g, [x1 - 26, y + 12, x1, y + 11, x1, y + 24, x1 - 26, y + 25], col); quad(g, [x1 - 24, y + 14, x1 - 2, y + 13, x1 - 2, y + 22, x1 - 24, y + 23], HOT); free = x1 - 34; } }
+    g.font = `${L.z}px FellSC`; if (sub && 30 + nw + g.measureText(sub).width < free) BT.Type.small(g, sub, 30 + nw, y + 20, L.z, col, 'left', 'FellSC');
+    const text = q.foe ? (who.trick && who.trick.short) || (S.twist && (S.twist.short || S.twist.gist)) || first(g, (S.twist && S.twist.text) || '', 350, L.z, 2) : stop.text || ''; const used = wrap(g, text, 20, y + 33, 350, L.z, col, { lead: 1.06 }), boast = ((S.bossTitle || '').split(', ').slice(1).join(', ')), extra = can && run.excuses > 0 && /class|detention/.test(q.kind) ? (V.map || {}).note : boss ? (/\d/.test(boast) ? boast : boast ? (boast[0] + boast.slice(1).toLowerCase()).replace(/\bpta\b/i, 'PTA') : '') + (boast ? '.' : '') : run.rough && (run.way || []).length < 2 && q.kind === 'class' && q.row === 0 && T0.rough ? T0.rough : q.foe ? who.who : ''; const left = Math.floor((h - 39 - 33 - used) / (L.z * 1.04) + 0.12), short = extra && left > 0 ? first(g, extra, 350, L.z, left, { italic: true }) : ''; if (short) wrap(g, curly(short), 20, y + 34 + used, 350, L.z, boss ? '#c9bb9d' : '#5d4f45', { lead: 1.04, italic: true });
+    const by = y + h - 23; if (q.pay) { pay(g, q.pay, 35, by, 30, boss ? DAYS : DAYS); const p = (V.pays || {})[q.pay]; wrap(g, p ? p.name : q.pay, 56, by - L.z * 0.62, 150, L.z, col, {}); }
+    if (!can && hint) { g.save(); g.translate(370, by + 2); g.rotate(-0.02); BT.Type.small(g, hint, 0, 0, 19, boss ? SUN : TEAL, 'right', 'Hand'); g.restore(); }
+  }
+  /* the only thing on the map that starts anything: the yellow button in the corner of the note. It is painted by itself, so that it can hop. by: the middle of it, counted from the top of the note */
+  const goes = (L, q) => { const str = ((words().stops || {})[q.kind] || {}).go || 'Go'; let k = 18; while (k > 15 && BT.Type.width(str, k) > 176) k--; const w = Math.max(110, BT.Type.width(str, k) + 40); return { str, k, w, x: 376 - w, by: L.slip - 29 }; };
+  function yellow(g, L, q) { const { str, k, w, x } = goes(L, q), f = lerp(0.84, 1, L.tall); I.seed(93100); brush(`${x},0,${29 * f} ${x + w * 0.26},-1,${37 * f} ${x + w * 0.72},1,${36 * f} ${375},-1,${31 * f}`, { rough: 1.6, dry: 0.07, bristle: 3 }).fill(g, SUN); BT.Type.text(g, str, x + w * 0.48, -1, k, NIGHT, { align: 'center' }); }
+  /* as many whole sentences as fit into n lines */
+  function first(g, s, w, z, n, o) { const list = String(s).match(/[^.!?]+[.!?]+["']?\s*/g) || [String(s)], high = (q) => wrap(g, q.trim(), 0, 0, w, z, NIGHT, Object.assign({ lead: 1, draw: false }, o)); let out = ''; for (const q of list) { if (high(out + q) > z * (n + 0.2)) break; out += q; } return (out || (o ? '' : list[0])).trim(); }
+  function heart(g, x, y, z, col, bite) { const q = heart.q = heart.q || (() => { I.seed(93200); return blot('0,-6 -5,-13 -12,-10 -13,-1 -7,6 0,13! 7,6 13,-1 12,-10 5,-13', { rough: 0.6, step: 2 }); })(); g.save(); g.translate(x, y); g.scale(z / 26, z / 26); q.fill(g, col); if (bite) for (const [a, b, r] of [[13, -10, 4.6], [8, -14, 4], [15, -3.4, 4]]) oval(g, a, b, r, r, bite); g.restore(); }
+  /* one strip: the menu, hearts, what you carry, what is in your pockets, candy. A tap anywhere opens your case */
+  const POCKET = 300, SLOTS = 111;
+  function strip(g, L, run) {
+    const m = (L.strip - L.sb) / 2, pockets = (run.pockets || []).slice(0, 2); for (const i of [-1, 0, 1]) dline(g, [[14, m + i * 7, 2.4], [24, m + i * 7 - 0.6, 3.6], [33, m + i * 7 - 1, 2]], BONE);
+    heart(g, 57, m, 25, HOT); BT.Type.text(g, String(run.hearts), 72, m, 23, BONE);
+    let spots = []; try { spots = R.spots(run); } catch (e) { spots = (run.trinkets || []).map((id) => ({ ids: [id] })); while (spots.length < 5) spots.push(null); } const n = Math.max(1, spots.length), gap = ((pockets.length ? POCKET - 15 : 312) - SLOTS) / n, z = Math.min(31, gap * 0.86);
+    spots.forEach((s, i) => { const x = SLOTS + gap * (i + 0.5);
+      if (!s) dline(g, [[x - gap * 0.3, m + 13, 1], [x, m + 14, 2.6], [x + gap * 0.3, m + 13, 1]], TEAL);
+      else if (s.gum) gum(g, x, m, z); else if (s.shut) box(g, x, m, z); else { s.ids.forEach((id, j) => BT.Icons.draw(g, id, x + (s.taped ? (j ? 5.6 : -5.6) : 0), m + (s.taped ? (j ? 4.4 : -4.4) : 0), s.taped ? z * 0.8 : z, { palette: 'color' })); if (s.taped) { g.save(); g.translate(x, m); g.rotate(-0.7); quad(g, [-16, -4.4, 16, -4.8, 15, 4.4, -15.6, 4], NIGHT); quad(g, [-15, -3.2, 15, -3.6, 14, 3.2, -14.6, 2.8], '#efd98f'); dline(g, [[-12, 0.6, 0.6], [0, -0.6, 1.2], [12, 0.4, 0.6]], '#c9a94e'); g.restore(); } } });
+    pockets.forEach((id, i) => { const y = m + (pockets.length > 1 ? (i ? 11 : -11) : 0), k = pockets.length > 1 ? 21 : 27; if (icons('pocket_' + id)) BT.Icons.draw(g, 'pocket_' + id, POCKET, y, k, { palette: 'color' }); else pay(g, 'contraband', POCKET, y, k, DAYS); });
+    pay(g, 'candy', 334, m, 29, DAYS); BT.Type.text(g, String(run.candy), 352, m, 23, BONE);
+  }
+  /* somebody stuck something in there */
+  function gum(g, x, y, z) { const q = gum.q = gum.q || (() => { I.seed(95300); return blot('-13,4 -11,-6 -3,-10 6,-9 13,-2 12,7 4,8 6,15 1,16 0,8 -8,10', { rough: 0.8, step: 2 }); })(); g.save(); g.translate(x, y); g.scale(z / 32, z / 32); q.fill(g, '#ff8fa3'); dline(g, [[-8, -2, 1], [-3, -6, 2.6], [3, -6, 1]], BONE); dline(g, [[4, 3, 1], [8, 1, 2], [9, -2, 0.8]], '#c8506a'); g.restore(); }
+  /* a shoebox, and the lid is on */
+  function box(g, x, y, z) { g.save(); g.translate(x, y); g.scale(z / 32, z / 32); quad(g, [-15, -5, 15, -6, 14, 13, -14, 14], NIGHT); quad(g, [-12.6, -3, 12.6, -4, 11.8, 11, -11.8, 11.8], HOT); quad(g, [-17, -12, 17, -13, 17, -3, -17, -2], NIGHT); quad(g, [-15, -10, 15, -11, 15, -5, -15, -4], BONE); for (const u of [-6, 0, 6]) oval(g, u, 4.4, 1.7, 1.7, NIGHT); g.restore(); }
+  /* something baked at the size it is shown, 390 wide */
+  const card = (L, h, draw) => { const D = Stage.view.dpr * L.U, c = canvas(W * D, h * D), g = c.getContext('2d'); g.scale(D, D); draw(g); return { h, draw: (q, x, y) => q.drawImage(c, x, y, W, h), free: () => drop(c) }; };
+
+  /* what he has to say, on strips of paper that somebody tore off in a hurry. t: seconds since he began */
+  const curly = (s) => (words().curly ? words().curly(s) : s);
+  function speech(L, str, told) {
+    const g = NIL(), z = L.z, lines = []; g.setTransform(1, 0, 0, 1, 0, 0); g.font = `${told ? 'italic ' : ''}${z}px Fell`; let line = ''; const all = g.measureText(curly(str)).width, wide = all > 300 ? Math.max(150, all / Math.ceil(all / 300) * 1.1) : 300; for (const w of curly(str).split(' ')) { const n = line ? line + ' ' + w : w; if (line && g.measureText(n).width > wide) { lines.push(line); line = w; } else line = n; } lines.push(line);
+    const Q = rnd(BT.util.hash(str) % 9999), h = z * 0.76, gap = z * 1.4, y0 = L.wall + (L.long ? 34 : 38), past = L.long || told ? W / 2 : W / 2 + BT.Type.width(info(L.him).boss || '', 22) / 2 + 15, one = lines.map((q, i) => { const w = g.measureText(q).width + 24, x = clamp(Math.max(W / 2 - w / 2 + Q.range(-22, 22) + (i ? 8 : -8), i ? 0 : past + 30 - w), 10, W - 12 - w), j = (a) => fix(Q.range(-a, a)); return { q, w, x, y: y0 + i * gap, a: Q.range(-0.012, 0.012), f: form(`${j(2)},${-h + j(2)}! ${w * 0.5},${-h + j(1.4)} ${w + j(3)},${-h + j(2)}! ${w + 2 + j(2)},${h + j(1.5)}! ${w * 0.45},${h + j(1.4)} ${j(3)},${h + j(2)}!`, { w: [1.2, 4.6], shade: 0.9, rough: 0.5, seed: 95000 + i }) }; });
+    const a = one[0], tx = clamp(past - a.x, 26, a.w - 20), up = L.long ? 24 : 34, tail = form(`${tx - 9},${-h + 4}! ${tx + 1},${-h - up}! ${tx + 12},${-h + 5}!`, { w: [1, 4], shade: 0.9, seed: 95090 });
+    return { secs: 1.2 + str.length * 0.05, talk: told ? 0 : str.length * 0.042, t: 0, draw(g, t, leave) { for (let pass = 0; pass < 2; pass++) one.forEach((s, i) => { const u = Stage.calm ? 1 : clamp((t - i * 0.07) / 0.16); if (u <= 0) return; const e = outBack(u); g.save(); g.translate(s.x + (1 - e) * -90, s.y - leave * leave * 150); g.rotate(s.a + (1 - e) * -0.2 - leave * 0.1 * (i % 2 ? 1 : -1)); g.scale(1, lerp(1.6, 1, u)); if (!pass) { s.f.black(g, told ? BONE : NIGHT); if (!i && !told) tail.draw(g, BONE, NIGHT); } else { s.f.inn.fill(g, told ? NIGHT : BONE); if (!i && !told) { g.fillStyle = BONE; g.beginPath(); g.moveTo(tx - 8, -h + 5); g.lineTo(tx - 5.4, -h - 3); g.lineTo(tx + 8.6, -h - 2); g.lineTo(tx + 11, -h + 6); g.fill(); } g.font = `${told ? 'italic ' : ''}${z}px Fell`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = told ? BONE : NIGHT; g.fillText(s.q, 12, 1); } g.restore(); }); } };
+  }
+
+  // ============================================================ the show
+  let ready = null;                                         // {key, L, P: the print, jobs}
+  const keyOf = (run) => [Stage.view.W, Stage.view.H, Stage.view.safe.top, Stage.epoch, run.seed, run.period, run.at, (run.trail || []).length, run.map.rows.flat().map((q) => q.id + q.kind[0]).join('')].join();
+  /* the last map is one long hallway: he is half there from the beginning */
+  const nearly = (L, k) => (L.long ? lerp(0.5, 1, k) : k);
+  /* the rooms whose light goes on when the map is open are drawn once on nothing, so that what hangs on their doors is there */
+  const lamps = (run, L) => ways(L, run).filter((a) => !a.boss).map((a) => () => { const g = NIL(), D = Stage.view.dpr * L.U; quiet(() => { g.save(); g.setTransform(D, 0, 0, D, 0, 0); try { room(g, L, a, 'lit', 0, { live: true }); } finally { g.restore(); } }); });
+  function prepare(run) {
+    const key = keyOf(run); if (ready && ready.key === key) return ready; if (ready) ready.P.free(); const L = plan(run), P = print(run, L), at = here(L, run), from = at ? at.r : 0, foes = L.all.filter((a) => a.q.foe && !a.boss).sort((a, b) => (a.r < from) - (b.r < from) || a.r - b.r).map((a) => a.q.foe);      // the next ones first, whoever is behind you last
+    return (ready = { key, L, P, him: Him.jobs(run.map.boss, L, nearly(L, clamp((at ? at.r + 1 : 0) / L.n))), faces: [...Kid.jobs(), ...lamps(run, L), ...foes.flatMap(sit)], sheet: P.jobs() });
+  }
+  /* one job. Ahead of time the faces come before the sheet, so that they can be printed on it. When somebody is already looking, the sheet comes first and
+     whoever is late steps into his room when he is ready */
+  function work(q, open) { const list = [q.him, ...(open ? [q.sheet, q.faces] : [q.faces, q.sheet])].find((l) => l.length); if (!list) return false; const more = list.shift()(); if (Array.isArray(more)) list.unshift(...more.filter((q) => typeof q === 'function')); return true; }
+  const step = (q, ms) => { const end = performance.now() + ms; while (performance.now() < end && work(q, true)); };
+  /* a tube light making up its mind */
+  const flicker = (u) => (Stage.calm ? u > 0 : (u > 0 && u < 0.05) || (u > 0.13 && u < 0.19) || u > 0.27);
+
+  /* The note, unfolded in front of you: a strip of three, then the two sides. front: a photograph of the open sheet, back: the same seen through the paper,
+     because the ink has come through. u in seconds. Before there is a photograph it is a folded note that lies there */
+  const OPEN = 1.16, THIN = '#dcc191', TURNED = '#e3d2ac';
+  const way = (u, a, b) => { const p = clamp((u - a) / (b - a)); return p * p * (3 - 2 * p); }, tilt = (p) => Math.cos(Math.PI * (1 - p));
+  /* one flap. ax 'x' or 'y': the way it turns. at: where the hinge is, len: how far it reaches when it is flat, to which side (s -1 | 1), lo hi: its extent along the hinge.
+     c 1 flat and open .. 0 standing up .. -1 flat on what it was folded over. pic(c): [picture, which stretch of it lies at the hinge, which way it runs] */
+  function flap(g, ax, at, len, s, lo, hi, c, pic, D) {
+    const n = 14, up = Math.sqrt(1 - c * c), mid = (lo + hi) / 2, half = (hi - lo) / 2, dir = c < 0 ? -s : s, L2 = Math.abs(c) * len, [im, from, run, a0, b0] = pic, k = (u) => 1 + up * 0.17 * u, shade = up > 0.55 ? TURNED : up > 0.2 ? THIN : null;
+    const P = (d, w) => (ax === 'x' ? [at + dir * d, mid + w] : [mid + w, at + dir * d]), Q = (e, col) => { const a = P(-1, -half - e), b = P(L2 + e, -half * k(1) - e), z = P(L2 + e, half * k(1) + e * 1.5), y = P(-1, half + e * 1.5); quad(g, [...a, ...b, ...z, ...y], col); };
+    Q(2, NIGHT); if (L2 < 1.5) return; const q = im.width / D;
+    for (let i = 0; i < n; i++) {
+      const u0 = i / n, u1 = (i + 1) / n, w = half * k((u0 + u1) / 2), d0 = L2 * u0, d1 = L2 * u1 + 0.6, src = run > 0 ? from + len * u0 : from - len * u1, sl = len / n; g.save();
+      if (ax === 'x') { const x0 = Math.min(at + dir * d0, at + dir * d1), flip = dir !== run; g.translate(flip ? 2 * x0 + (d1 - d0) : 0, 0); g.scale(flip ? -1 : 1, 1); g.drawImage(im, src * D, a0 * D, sl * D, (b0 - a0) * D, x0, mid - w, d1 - d0, w * 2); }
+      else { const y0 = Math.min(at + dir * d0, at + dir * d1), flip = dir !== run; g.translate(0, flip ? 2 * y0 + (d1 - d0) : 0); g.scale(1, flip ? -1 : 1); g.drawImage(im, a0 * D, src * D, (b0 - a0) * D, sl * D, mid - w, y0, w * 2, d1 - d0); } g.restore();
+    }
+    void q; if (shade) { g.globalCompositeOperation = 'multiply'; Q(0, shade); g.globalCompositeOperation = 'source-over'; } const a = P(L2, -half * k(1)), b = P(L2 + 0.8, 0), z = P(L2, half * k(1)); dline(g, [[...a, 1.6], [...b, 3.4], [...z, 1.6]], NIGHT);
+  }
+  function unfold(g, L, front, back, u, outside) {
+    const X = [0, L.cx[0], L.cx[1], W], Y = [L.st, L.cy[0], L.cy[1], L.foot + 2], D = front ? front.width / W : 1, B = back ? back.width / W : 1, land = outBack(clamp(u / 0.2), 1.3), mx = (X[1] + X[2]) / 2, my = (Y[1] + Y[2]) / 2, up = way(u, 0.26, 0.47), dn = way(u, 0.36, 0.58), lf = way(u, 0.58, 0.84), rt = way(u, 0.7, 0.98);
+    g.save(); g.translate(mx, my + (1 - land) * 70 + lerp((L.h - L.strip) / 2 - my, 0, way(u, 0.2, 0.6)) * 0.5); g.rotate((1 - way(u, 0.3, 0.95)) * -0.075); const z = lerp(1.6, 1, land) * lerp(1.16, 1, way(u, 0.25, 0.7)); g.scale(z, z); g.translate(-mx, -my);
+    /* what you see of a shut note is the back of its right third, the wrong way round */
+    const skin = (x0, y0, x1, y1) => { quad(g, [x0 - 1.8, y0 - 1.6, x1 + 2.6, y0 - 1.6, x1 + 3, y1 + 3.2, x0 - 1.4, y1 + 3.2], NIGHT); if (!back) { g.fillStyle = BONE; g.fillRect(x0, y0, x1 - x0, y1 - y0); return; } g.save(); g.translate(x0 + x1, 0); g.scale(-1, 1); g.drawImage(back, X[2] * B, y0 * B, (X[3] - X[2]) * B, (y1 - y0) * B, x0, y0, x1 - x0, y1 - y0); g.restore(); };
+    if (lf <= 0) {
+      if (u < 0.26) { skin(X[1], Y[1], X[2], Y[2]); outside(g, mx, my, Y[2] - Y[1]); g.restore(); return; }
+      skin(X[1], Y[1], X[2], Y[2]); if (dn >= 1) skin(X[1], Y[2], X[2], Y[3]); if (up >= 1) skin(X[1], Y[0], X[2], Y[1]);
+      if (dn < 1) { const c = tilt(dn); flap(g, 'y', Y[2], Y[3] - Y[2], 1, X[1], X[2], c, [back, Y[2], 1, c > 0 ? X[2] : X[1], c > 0 ? X[2] + X[2] - X[1] : X[2]], B); } if (up < 1) { const c = tilt(up); flap(g, 'y', Y[1], Y[1] - Y[0], -1, X[1], X[2], c, [back, Y[1], -1, c > 0 ? X[2] : X[1], c > 0 ? X[2] + X[2] - X[1] : X[2]], B); }
+    } else {
+      g.drawImage(front, X[1] * D, 0, (X[2] - X[1]) * D, front.height, X[1], 0, X[2] - X[1], front.height / D);
+      const c1 = tilt(lf), c2 = tilt(rt), left = () => flap(g, 'x', X[1], X[1], -1, Y[0], Y[3], c1, [c1 > 0 ? front : back, X[1], -1, Y[0], Y[3]], c1 > 0 ? D : B), right = () => flap(g, 'x', X[2], W - X[2], 1, Y[0], Y[3], c2, [c2 > 0 ? front : back, X[2], 1, Y[0], Y[3]], c2 > 0 ? D : B); if (c1 > 0) { left(); right(); } else { right(); left(); }
+    }
+    g.restore();
+  }
+
+  Cine.map = function ({ run, open } = {}) {
+    let q = prepare(run), L = q.L, mode = 'wait', m = 0, haste = 1, sel = null, was = null, note = null, gone = null, bar = null, photo = null, thin = null, look = { x: W / 2, y: 0 }, me = null, wave = 0, to = null, path = null, moodT = 0, mood = 'idle', busy = false, voice = null, poke = 0, idle = 0, heard = {};
+    const at = here(L, run), now = ways(L, run), live = reach([...now, ...(at ? [at] : [])]), done = (run.trail || []).map((id) => L.byId[id]).filter(Boolean), old = done.map((a, i) => track(leg(L, i ? done[i - 1] : null, a)));
+    look.y = L.foot; me = at ? { x: spot(at)[0], y: spot(at)[1], left: false } : { x: 352, y: L.foot - L.yard * 0.2, left: true };
+    const T = words().map || {}, ask = now.length > 1 ? T.pick || 'Pick a way up.' : T.mercy || 'No other way up.', go = (k) => { mode = k; m = 0; heard = {}; }, once = (k, ids, o) => { if (heard[k]) return; heard[k] = 1; say(ids, o); }, can = (a) => now.includes(a), feel = (k) => { if (mood !== k) { mood = k; moodT = 0; } };
+    const lampAt = (i) => (mode === 'idle' || mode === 'walk' || mode === 'in' ? 9 : mode === 'unfold' ? m - OPEN - 0.05 - i * 0.12 : mode === 'back' ? m - BACK - i * 0.12 : -1), fight = at && at.q.foe && !at.boss, HOLD = fight ? 0.46 : 0.04, BACK = HOLD + 0.46;
+    const lay = (a) => { if (gone) gone.free(); gone = note; if (gone) gone.u = 0; note = card(L, L.slip, (g) => slip(g, L, run, a || L.boss, !!a && can(a), !a ? ask : done.includes(a) ? T.done || 'been there' : live.has(a) ? T.next || 'Then you can go here.' : T.gone || 'Too late for that one.')); note.u = 0; if (a && can(a)) { const n = note, go = card(L, 56, (g) => { g.translate(0, 28); yellow(g, L, a.q); }), free = n.free, plain = n.draw; n.free = () => { free(); go.free(); }; n.draw = (g, x, y, hop = 0) => { plain(g, x, y); go.draw(g, x + 3 * hop, y + L.slip - 29 - 28 - 15 * hop); }; } };
+    /* everything that would not be there any more if you went to a: what you give up */
+    const lost = (a) => { const keep = reach([a]), way = reach([a], true); return L.all.filter((b) => live.has(b) && !b.boss && b !== at && !keep.has(b) && !way.has(b)); };
+
+    /* he has something to say when the note is unfolded, and half way up. When he is the only one left, somebody else says something about him */
+    const lines = (((info(L.him).say || {}).map) || ((R.VOICES || {})[L.him] || {}).map || []).slice(), eve = now.length === 1 && now[0].boss && [].concat(((R.VOICES || {})[L.him] || {}).eve || [])[0], turn = done.length === 0 ? 0 : done.length === Math.ceil(L.n / 2) ? 1 : -1, quote = eve || (lines.length && turn >= 0 ? lines[(L.seed + turn) % lines.length] : '');
+    const hush = () => { if (voice && voice.t < voice.secs) voice.t = voice.secs; };
+
+    /* A face only makes a face. He pulls another one every time, and what would start something hops, down there on the note */
+    let faces = 0, pulled = false; const FACES = ['rattled', 'smug', 'think', 'rattled'];
+    function pull(a) { a.v = (a.v || 0) + 1.6; if (can(a)) poke = 1; if (a.boss) { mood = ''; feel(FACES[faces++ % FACES.length]); pulled = true; say(['bubble', 'tap'], { pitch: Math.min(9, faces * 2) }); } else say(['hover']); }
+
+    const S = { get chosen() { return sel ? sel.q.id : null; }, get eye() { return mode === 'idle' && sel && !sel.boss && (!sel.q.foe || (!sitting.has(sel.q.foe) && album.has(sel.q.foe))) ? sel.q.id : null; }, get busy() { return mode !== 'idle' || busy; },
+      /* where to touch, in stage pixels: a room, or 'go' 'case' 'menu' */
+      spot(id) { const a = L.byId[id], y = L.h - L.strip; if (a) return { x: a.x * L.U, y: (a.boss ? L.st + (L.wall - L.st) * 0.5 : a.y) * L.U }; return id === 'go' ? { x: 300 * L.U, y: (y - 29) * L.U } : id === 'menu' ? { x: 22 * L.U, y: (y + (L.strip - L.sb) / 2) * L.U } : id === 'case' ? { x: 200 * L.U, y: (y + (L.strip - L.sb) / 2) * L.U } : null; },
+      begin() { takeOut(); q.open = true; note = card(L, L.slip, (g) => slip(g, L, run, L.boss, false, ask)); note.u = 9; bar = card(L, L.strip, (g) => strip(g, L, run)); },
+      end() { q.P.free(); if (ready === q) ready = null; Him.close(); putAway(); note.free(); if (gone) gone.free(); bar.free(); drop(photo, thin); },
+      pick(a) { if (sel === a) { if (a) poke = 1; return; } sel = a; wave = 0; idle = 0; lay(a); if (a) { say(['pencil_squeak', 'tap'], { vol: 0.7, pan: (a.x / W - 0.5) * 1.2 }); a.v = (a.v || 0) + 2.4; feel(a.boss ? 'smug' : a.q.kind === 'detention' && can(a) ? 'smug' : 'idle'); } },
+      room(x, y) { x /= L.U; y /= L.U; if (y > L.foot - 2) return null; let b = null, d = 1e9; L.all.forEach((a) => { const top = a.boss ? L.st : a.top, e = Math.hypot(Math.max(0, Math.abs(x - a.x) - a.w / 2), Math.max(0, top - y, y - a.bottom)); if (e < d) { d = e; b = a; } }); return d < 24 ? b : null; },
+      down(x, y) { S.first = null; if (mode !== 'idle' || busy) return; hush(); was = sel; const a = S.room(x, y); S.first = a; if (a) S.pick(a); },
+      move(x, y, h) { if (mode !== 'idle' || busy || !S.first || h.far < 14) return; const a = S.room(x, y); if (a) S.pick(a); },
+      cancel() { S.first = null; },
+      up(x, y, h) {
+        if (busy) return; if (mode !== 'idle') { haste = 3.2; return; } const ux = x / L.U, uy = y / L.U, bottom = L.h - L.strip; if (h.far > 26 && !(S.first && S.room(x, y) === S.first)) return;
+        if (uy > bottom) { const cure = Math.abs(ux - POCKET) < 24 && run.hearts < run.heartsMax && (run.pockets || []).find((id) => ((R.CONTRABAND || {})[id] || {}).when === 'any'); return ux < 48 ? S.sheet('menu') : cure ? S.sheet('pocket', cure) : S.sheet('case'); } if (uy > bottom - L.slip) { if (sel && can(sel)) { const b = goes(L, sel.q); if (ux > b.x - 16 && Math.abs(uy - bottom + 29) < 30) S.walk(sel); else pull(sel); } else if (!sel && now.length === 1) S.pick(now[0]); else if (sel) S.pick(null); return; }
+        const a = S.room(x, y); if (!a) { if (!S.first && sel) S.pick(null); return; } if (a === was && a === sel) pull(a);
+      },
+      async sheet(k, id) { if (!open || busy) return; busy = true; say(['tap']); try { await open(k, id); } catch (e) { /* closed the hard way */ } busy = false; if (S.over) return; bar.free(); bar = card(L, L.strip, (g) => strip(g, L, run)); const a = sel; sel = null; S.pick(a); if (!a) lay(null); },
+      key(e) {
+        const list = now.slice().sort((a, b) => a.x - b.x), i = list.indexOf(sel); if (mode !== 'idle') { if (/^(Enter| |Escape)$/.test(e.key)) haste = 3.2; return; } if (busy) return false; hush();
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = e.key === 'ArrowLeft' ? -1 : 1, row = sel && i < 0 ? L.all.filter((a) => a.r === sel.r).sort((a, b) => a.x - b.x) : list; S.pick(row[(row.indexOf(sel) + d + row.length) % row.length] || row[0]); } else if (e.key === 'ArrowUp') S.pick(sel ? (sel.out[0] ? sel.out[0].b : sel) : list[0]); else if (e.key === 'ArrowDown') { if (sel && sel.in.length && i < 0) S.pick(sel.in[0].a); }
+        else if (/^[1-3]$/.test(e.key)) { const a = list[+e.key - 1]; if (a) { if (a === sel) pull(a); else S.pick(a); } } else if (e.key === 'Enter' || e.key === ' ') { if (sel && can(sel)) S.walk(sel); else S.pick(list[0]); } else if (e.key === 'Escape') { if (sel) S.pick(null); else S.sheet('menu'); } else return false;
+      },
+      walk(a) { if (mode !== 'idle' || busy) return; hush(); to = a; path = track(leg(L, at, a)); if (!at) path = track([[me.x, me.y], ...leg(L, at, a).slice(1)]); S.lost = lost(a); go('walk'); haste = 1; const l = path[path.length - 1][3]; S.secs = clamp(l / 300, 0.36, 0.56); feel(a.boss ? 'roar' : 'think'); say(['pencil_line', 'draw_x1'], { secs: S.secs }); say(['walk', 'footstep'], { step: 4, secs: S.secs, vol: 0.6 }); },
+
+      draw(g, t, dt, u) {
+        const d = dt * haste, calm = Stage.calm; m += d; moodT += d; wave += dt; idle += dt; poke = Math.max(0, poke - dt * 3.4); if (pulled && moodT > 1.3) { pulled = false; if (mode === 'idle') feel(sel && sel.boss ? 'smug' : 'idle'); } if (note) note.u += dt; if (gone && (gone.u += dt) > 0.3) { gone.free(); gone = null; }
+        step(q, mode === 'wait' ? 16 : mode === 'idle' ? 6 : 3); Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H);
+        if (mode === 'wait') { if (q.P.done && (Him.up || !Him.h || u > 1.5)) { go(at ? 'back' : 'unfold'); if (calm) m = 9; else if (!at) m = S.lying ? 0.22 : 0; } else { if (!at) { S.lying = (S.lying || 0) + dt; g.save(); g.scale(L.U, L.U); unfold(g, L, null, null, Math.min(0.24, S.lying), outside); g.restore(); once('land', ['paper_land', 'page_turn'], { pitch: -2 }); } return; } }
+        // ---- the camera
+        const wide = (e, a, z) => ({ e, a, z }); let cam = null;
+        if (mode === 'back') { const e = 1 - outCubic(clamp((m - HOLD) / 0.5)); cam = wide(e, at, lerp(1, 2.8, e)); if (fight) { once('cut', ['cross_out', 'line_slash'], { secs: 0.22 }); } if (m > BACK + now.length * 0.12 + 0.3) go('idle'); }
+        if (mode === 'unfold') { if (!S.lying) once('land', ['paper_land', 'page_turn'], { pitch: -2 }); if (m > 0.24) once('open', ['map_unfold', 'page_turn']); if (m > OPEN + now.length * 0.12 + 0.35) go('idle'); }
+        if (mode === 'idle' && now.length === 1 && !sel && !heard.only && m > 0.02 && !quote) { heard.only = 1; S.pick(now[0]); }
+        if (mode === 'idle' && quote && !heard.quote && m > 0.15) { heard.quote = 1; if (!sel) voice = speech(L, quote, !!eve); } if (voice) { voice.t += dt; if (voice.t > voice.secs + 0.25) { voice = null; if (now.length === 1 && !sel && mode === 'idle') S.pick(now[0]); } }
+        if (mode === 'walk' && m > S.secs + 0.06) { go('in'); say(['door_' + to.q.kind, 'door_open']); }
+        if (mode === 'in') { const e = calm ? 0 : inCubic(clamp(m / 0.46)); cam = wide(Math.min(1, e * 1.6), to, lerp(1, to.boss ? 5 : 8, e)); }
+        const near = clamp(((at ? at.r + 1 : 0) + (mode === 'walk' || mode === 'in' ? 1 : 0)) / L.n);
+        if (mode === 'idle' && !sel && !voice && !calm && idle > 4.5 && now.length > 1) { const k = Math.floor((idle - 4.5) / 0.32); if (k % 9 < now.length && S.nudge !== k) { S.nudge = k; const a = now[k % 9]; a.v = (a.v || 0) + 1.7; } }
+        // ---- whoever waits
+        const aim = to || sel || at || { x: me.x, y: me.y }, ease = 1 - Math.pow(0.0015, dt); look.x += (aim.x - look.x) * ease; look.y += (aim.y - look.y) * ease; S.near = S.near === undefined ? near : S.near + (near - S.near) * (1 - Math.pow(0.02, dt)); const tick = Math.floor(t * (mode === 'in' && to.boss ? 30 : 12)); if (tick !== Him.tick) { Him.tick = tick; Him.paint(L, t, { near: nearly(L, S.near), x: look.x, y: look.y, mood, moodT, talk: voice && voice.t < voice.talk ? 1 : 0 }); }
+        const world = (g, still) => {
+          g.drawImage(Him.cv, 0, 0, W, Him.cv.height / (Stage.view.dpr * L.U)); q.P.draw(g);
+          old.forEach((s) => line(g, s));
+          done.forEach((a) => { room(g, L, a, 'done', t, { fresh: mode === 'back' && a === at && fight && m < 0.14, under: (g) => { old.forEach((s) => line(g, s)); if (to && a === at) line(g, path, path[path.length - 1][3] * (mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)))); } }); if (a.q.foe) strike(g, a, a === at && mode === 'back' ? clamp((m - 0.05) / 0.2) : 1); else tickOff(g, a, a === at && mode === 'back' ? clamp((m - 0.05) / 0.25) : 1); });
+          if (still) return;
+          // the ways through the room you are reading, all the way up, one floor after the other
+          if (sel) { const up = reach([sel]), down = reach([sel], true), base = at ? at.r : -1; L.ways.forEach((e) => { const on = (up.has(e.a) && live.has(e.a)) || (down.has(e.b) && live.has(e.a) && down.has(e.a)); if (!on) return; const p = clamp((wave - (e.a.r - base) * 0.055) / 0.15); if (p <= 0 || L.long) return; g.save(); g.beginPath(); g.rect(0, lerp(e.y0 + 6, e.y1 - 6, p), W, 999); g.clip(); hall(g, L, e, SUN); g.restore(); }); if (L.long) { const y0 = at ? at.y : L.foot, y1 = sel.boss ? L.wall : sel.y; if (y1 < y0) road(g, L, SUN, lerp(y0, y1, clamp(wave / 0.3)), y0); } if (live.has(sel)) lost(sel).forEach((b) => { if (wave > 0.12 + (b.r - sel.r) * 0.05) veil(g, b); }); }
+          L.all.forEach((a) => { if (a.seen === false && a.q.foe && !a.boss && a.look !== 'done' && !now.includes(a) && a !== sel && (album.get(a.q.foe) || {}).cv) { room(g, L, a, a.look, t); a.seen = false; if (a.look === 'gone') scribble(g, a); } });      // whoever was late for the printing
+          if (mode === 'walk' || mode === 'in') S.lost.forEach((b, i) => { const p = mode === 'in' ? 1 : clamp((m - 0.02 - i * 0.035) / 0.2); if (p > 0) { once('scratch' + (i > 1 ? 1 : i), ['scribble', 'erase'], { vol: 0.5 }); scribble(g, b, p); } });
+          const beat = calm ? 0.6 : 0.5 + 0.5 * Math.sin(t * 4.2), lit = now.filter((a) => flicker(lampAt(now.indexOf(a)))); if (!L.long) lit.forEach((a) => { if (sel && (at || a !== sel)) return; const e = at ? at.out.find((q) => q.b === a) : null, c = glow(a), k = sel ? 1 : 0.62 + 0.14 * beat; if (e) { const y = lerp(e.y1, e.y0, k), dx = (e.x1 - e.x0) > 0 ? 7 : -7; g.save(); g.beginPath(); g.moveTo(0, e.y1 - 8); g.lineTo(W, e.y1 - 8); g.lineTo(W, y + dx); g.lineTo(0, y - dx); g.clip(); hall(g, L, e, c); g.restore(); } else if (!at) { const q = L.doors.find((z) => z.a === a); if (q) quad(g, [q.x - 6.4, a.bottom - 6, q.x + 6.4, a.bottom - 6, q.x + 7 + 7 * k, L.base + 6 + 4 * k, q.x - 5 - 7 * k, L.base + 9 + 5 * k], c); } }); lit.forEach((a, i) => { once('lamp' + a.q.id, ['hover'], { pitch: i * 2, vol: 0.5 }); if (a.boss) { if (!L.long) { const c = bright(K.palette(L.him)); for (let i = 0; i < 18; i++) { const b = i / 18 * TAU + 0.17, x = W / 2 + Math.cos(b) * 104, y = L.wall + 5 + Math.sin(b) * 17, l = 5 + 7 * beat * (0.6 + 0.5 * Math.abs(noise1(i * 2.1, 5))); dline(g, [[x, y, 3], [x + Math.cos(b) * l, y + Math.sin(b) * l * 0.8, 0.6]], c); } } return; } const c = glow(a), k = a === sel ? 1.5 : 1; shell(a); a.rays.forEach((r) => dline(g, [[a.x + r[0] * (a.z || 1), a.y + r[1] * (a.z || 1), 2.8 * k], [a.x + r[0] * (a.z || 1) + r[2] * (3 + 5 * beat * r[4]) * k, a.y + r[1] * (a.z || 1) + r[3] * (2.6 + 4.6 * beat * r[4]) * k, 0.6]], c)); });
+          L.all.forEach((a) => { const T = a === sel ? 1.13 : 1; a.z = a.z || 1; a.v = (a.v || 0) + ((T - a.z) * 340 - (a.v || 0) * 20) * Math.min(dt, 0.033); a.z += a.v * Math.min(dt, 0.033); });
+          if (sel && can(sel) && mode === 'idle' && !sel.boss) { const s = track(leg(L, at, sel)), len = s[s.length - 1][3], f = calm ? 0 : (t * 26) % 13; for (let x = f; x < len - 16; x += 13) line(g, s, x + 7, x, BLUE, 0.8); }
+          [...lit.filter((a) => a !== sel), ...(sel && (can(sel) || live.has(sel)) ? [sel] : [])].forEach((a) => { if (!a.boss) room(g, L, a, lit.includes(a) ? 'lit' : 'dark', t, { live: true, smug: a === sel && can(a), z: a.z }); });
+          if (to) { const l = path[path.length - 1][3], p = mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)); line(g, path, l * p); }
+        };
+        if (mode === 'unfold' && m < OPEN && !calm) {
+          if (!photo) { const D = Stage.view.dpr * L.U; photo = canvas(W * D, (L.foot + 12) * D); const c = photo.getContext('2d'); c.scale(D, D); c.fillStyle = NIGHT; world(c, true); thin = canvas(photo.width / 2, photo.height / 2); const b = thin.getContext('2d'); b.drawImage(photo, 0, 0, thin.width, thin.height); b.globalCompositeOperation = 'lighten'; b.fillStyle = THIN; b.fillRect(0, 0, thin.width, thin.height); }
+          g.save(); g.scale(L.U, L.U); unfold(g, L, photo, thin, m, outside); g.restore();
+        } else {
+          if (photo) { drop(photo, thin); photo = thin = null; }
+          g.save(); g.scale(L.U, L.U); if (cam && cam.z !== 1) { const { a, z, e } = cam, fy = a.boss ? L.wall * 0.55 : a.y, fx = a.boss ? W / 2 : a.x - (fight && mode === 'back' ? 6 : 0), cy = (L.h - L.strip) * 0.5; cam.sx = lerp(fx, W / 2, e); cam.sy = lerp(fy, cy, e); g.translate(cam.sx, cam.sy); g.scale(z, z); g.translate(-fx, -fy); }
+          world(g); walker(g, t, dt); if (voice) voice.draw(g, voice.t, clamp((voice.t - voice.secs) / 0.2)); g.restore();
+        }
+        // ---- paper and pockets
+        g.save(); g.scale(L.U, L.U); const rise = mode === 'unfold' ? outCubic(clamp((m - 0.75) / 0.35)) : mode === 'back' ? outCubic(clamp((m - HOLD) / 0.4)) : mode === 'walk' ? 1 - inCubic(clamp(m / 0.3)) : mode === 'in' ? 0 : 1, y0 = L.h - L.strip - L.slip + 2 + (1 - rise) * (L.slip + L.strip + 20);
+        if (gone && !calm) { const p = gone.u / 0.3; g.save(); g.translate(W / 2, y0 + L.slip / 2 + p * p * 190); g.rotate(p * 0.16); gone.draw(g, -W / 2, -L.slip / 2); g.restore(); }
+        const nu = note.u, inn = calm ? 1 : outBack(clamp(nu / 0.2), 1.4); g.save(); g.translate(W / 2, y0 + L.slip / 2 + (1 - inn) * 120); g.rotate((1 - inn) * -0.05 + 0.004); note.draw(g, -W / 2, -L.slip / 2, Math.sin(Math.min(1, poke) * Math.PI)); g.restore(); g.fillStyle = NIGHT; g.fillRect(0, L.h - L.strip + (1 - rise) * 200, W, L.strip); bar.draw(g, 0, L.h - L.strip + (1 - rise) * (L.strip + 10)); if (rise > 0.99 && run.hearts <= run.heartsMax * 0.34 && !calm) { const b = Math.pow(1 - (t * 1.25) % 1, 3); oval(g, 57, L.h - L.strip + (L.strip - L.sb) / 2, 14, 13, NIGHT); heart(g, 57, L.h - L.strip + (L.strip - L.sb) / 2, 24 + 6 * b, HOT); } g.restore();
+        // ---- and in
+        if (mode === 'in') { const C = to.q.foe ? K.palette(to.q.foe) : DAYS, p = clamp((m - 0.24) / 0.24), v = Stage.view; if (p > 0 && calm) { g.fillStyle = C.pale; g.fillRect(0, v.H * (1 - p), v.W, v.H * p + 1); } else if (p > 0) burst(g, v, C, p, cam && cam.sx ? cam.sx * L.U : v.W / 2, cam && cam.sy ? cam.sy * L.U : v.H / 2); if (m > 0.5) { S.done(to.q.id); } }
+      },
+    };
+    /* what somebody wrote on the outside, so that nobody would open it */
+    const outside = (g, x, y, room = 120) => { const k = Math.min(1, room / 116); g.save(); g.translate(x, y - 1); g.rotate(-0.06); g.scale(k, k); skull(g, 0, -34, 34); BT.Type.text(g, 'MATH', 0, 4, 30, NIGHT, { align: 'center' }); wrap(g, room < 96 ? 'boring' : 'homework. boring', 0, 18, 100, L.z / k, RED, { font: 'Hand', align: 'center', lead: 1 }); g.restore(); };
+    /* you: on the way with the pen, or waiting for a decision */
+    function walker(g, t, dt) {
+      if (mode === 'walk' || mode === 'in') { const l = path[path.length - 1][3], p = mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)), a = place(path, l * p), b = place(path, Math.max(0, l * p - 13)); me.left = Math.cos(a[2]) < -0.2 ? true : Math.cos(a[2]) > 0.2 ? false : me.left; if (mode === 'walk') { Kid.draw(g, b[0], b[1] + 2, { pose: Math.floor(m * 16) % 2 ? 'a' : 'b', left: me.left }); const inn = clamp(m / 0.08), out = clamp((m - S.secs) / 0.06); pen(g, a[0] + (1 - inn) * 90 + out * 90, a[1] + (1 - inn) * 80 + out * 90, 2.42 + Math.sin(m * 38) * 0.045 + (a[0] / W - 0.5) * -0.3, 0); } else if (to.boss) Kid.draw(g, a[0], a[1], { pose: 'up', z: 1 }); return; }
+      let run2 = false; if (!at) { const d = sel && can(sel) ? L.doors.find((q) => q.a === sel) : null, x = d ? d.x : me.x, dx = x - me.x; if (Math.abs(dx) > 1.5) { me.left = dx < 0; me.x += clamp(dx, -190 * dt, 190 * dt); run2 = true; } } else if (sel) me.left = sel.x < me.x - 12;
+      if (mode === 'back' && m < HOLD) return; Kid.draw(g, me.x, me.y, { pose: run2 ? (Math.floor(t * 13) % 2 ? 'a' : 'b') : sel ? 'up' : 'stand', left: me.left, sq: 1 + Math.sin(t * 2.6) * 0.012 });
+    }
+    return Cine.play(S);
+  };
+  /* what you would not get to see any more, in thin pencil */
+  function veil(g, a) { const f = shell(a); g.save(); g.translate(a.x, a.y); f.within(g, (g) => { const w = a.w / 2, h = a.h / 2; for (let x = -w - h; x < w + h; x += 8) dline(g, [[x, h + 2, 2], [x + h, 0, 3.6], [x + h * 2, -h - 2, 2]], NIGHT); }); g.restore(); }
+  /* been there: a tick in your own ink, up in the corner */
+  function tickOff(g, a, p) { if (p <= 0) return; const w = clamp(a.h * 0.26, 11, 16), q = [[-w * 0.9, 0, 4], [-w * 0.25, w * 0.62, 6, 1], [w * 1.1, -w * 0.95, 2.6]], k = p < 0.35 ? [q[0], [lerp(q[0][0], q[1][0], p / 0.35), lerp(q[0][1], q[1][1], p / 0.35), 5.4]] : [q[0], q[1], [lerp(q[1][0], q[2][0], (p - 0.35) / 0.65), lerp(q[1][1], q[2][1], (p - 0.35) / 0.65), 3.4]]; g.save(); g.translate(a.x - a.w * 0.33, a.y - a.h * 0.16); dline(g, k.map((c) => [c[0], c[1], c[2] + 3.4, c[3]]), BONE); dline(g, k, BLUE); g.restore(); }
+  /* the light in there, all of it */
+  function burst(g, v, C, p, cx, cy) { Stage.screen(g); const r = inCubic(p) * v.H * 1.3, n = 11; g.fillStyle = bright(C); for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.2, w = 0.16 + p * 0.2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a - w) * (r + 60 * p), cy + Math.sin(a - w) * (r + 60 * p)); g.lineTo(cx + Math.cos(a + w) * (r + 60 * p), cy + Math.sin(a + w) * (r + 60 * p)); g.fill(); } g.beginPath(); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, e = r * 0.86 * (1 + 0.12 * noise1(i * 1.7, I.boil)); g.lineTo(cx + Math.cos(a) * e, cy + Math.sin(a) * e); } g.closePath(); g.fillStyle = C.pale; g.fill(); if (p >= 1) { g.fillRect(0, 0, v.W, v.H); } }
+
+  /* what is left of the hallway with the two doors, for whoever still asks for it */
+  if (!Cine.ROOMS) { Cine.ROOMS = {}; for (const id in SHAPES) Cine.ROOMS[id] = { who: SHAPES[id][0], eyes: SHAPES[id][1] }; }
+  if (!K.star) K.star = star; if (!K.emblem) K.emblem = (g, id, x, y, z) => pay(g, PAY[id] ? id : 'trinket', x, y, z * 0.75, DAYS);
+  /* the light turns out to be paper: a page whips away and class has begun */
+  if (!Cine.pageWipe) Cine.pageWipe = function (P) {
+    I.seed(69980); const edge = Array.from({ length: 15 }, (_, i) => noise1(i * 1.3, 77) * 12);
+    Cine.wipe({ dur: 0.42, draw(g, t, p) {
+      const v = Stage.view, y = v.H * (1 - inCubic(p) * 1.25), n = 14, Y = (i) => y + edge[i] + (i / n - 0.5) * 90 * (1 - p) - 60 * Math.sin(p * Math.PI) * Math.sin(i / n * Math.PI);
+      const page = (e) => { g.beginPath(); g.moveTo(-4, -4); g.lineTo(v.W + 4, -4); for (let i = n; i >= 0; i--) g.lineTo(i / n * v.W + (i === n ? 4 : i === 0 ? -4 : 0), Y(i) + e); g.closePath(); };
+      g.save(); page(16); g.fillStyle = P.ink; g.fill(); page(6); g.fillStyle = P.accent; g.fill(); page(0); g.clip(); K.paper(g, v); if (p < 0.4) { g.globalAlpha = 1 - p / 0.4; g.fillStyle = P.pale; g.fillRect(0, 0, v.W, v.H); } g.restore();
+    } });
+  };
+  Object.assign(Cine.map, { plan, him: Him, ahead(run) { const q = prepare(run), go = () => { if (ready !== q || q.open) return null; const end = performance.now() + 1; do { if (!work(q)) return null; } while (performance.now() < end); return [go]; }; return [go]; }, forget() { if (ready) ready.P.free(); ready = null; Him.close(); } });
+})(window.BT = window.BT || {});

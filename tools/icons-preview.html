@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLEEDTHROUGH: stickers</title>
+<!-- dev only. The eight stickers at every size the game uses. ?view=big|page|wear|peel|slap|live  ?ids=dino,skunk  ?size=200 -->
+<link rel="stylesheet" href="../css/fonts.css">
+<style>body { margin: 0; background: #2a2624; } canvas { display: block; }</style>
+<body>
+<script src="../src/core/util.js"></script><script src="../src/gfx/ink.js"></script><script src="../src/gfx/stickers.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), S = BT.Stickers, view = q.get('view') || 'big', ids = q.get('ids') ? q.get('ids').split(',') : S.ids, D = devicePixelRatio, size = +q.get('size') || 200;
+  const c = document.body.appendChild(Object.assign(document.createElement('canvas'), { width: innerWidth * D, height: innerHeight * D })), g = c.getContext('2d'); c.style.width = innerWidth + 'px';
+  const paper = (x, y, w, h, col = '#f3ecdc') => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const X = (x, y, s, col = '#1729b4') => { g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = s * 0.13; g.beginPath(); g.moveTo(x - s * 0.33, y - s * 0.33); g.lineTo(x + s * 0.33, y + s * 0.33); g.moveTo(x + s * 0.33, y - s * 0.33); g.lineTo(x - s * 0.33, y + s * 0.33); g.stroke(); };
+  const O = (x, y, s) => { g.strokeStyle = '#d3231b'; g.lineWidth = s * 0.12; g.beginPath(); g.ellipse(x, y, s * 0.34, s * 0.34, 0, 0, 7); g.stroke(); };
+  function paint(t) {
+    g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = '#f3ecdc'; g.fillRect(0, 0, innerWidth, innerHeight);
+    if (view === 'big') ids.forEach((id, i) => { const n = Math.floor(innerWidth / (size * 1.12)), x = (i % n + 0.5) * size * 1.12, y = (Math.floor(i / n) + 0.5) * size * 1.12; if (q.get('dark')) paper(x - size, y - size, size * 2, size * 2, '#14100f'); S.draw(g, id, x, y, size); });
+    if (view === 'page') [40, 62, 88].forEach((s, r) => ids.forEach((id, i) => { const y = [34, 100, 196][r]; for (const k of [0, 1, 2]) { const x = 30 + (i * 3 + k) * (s * 1.08); S.draw(g, id, x, y, s * 0.94); if (k === 1) X(x, y, s); if (k === 2) O(x, y, s); } }));
+    if (view === 'wear') [0, 0.34, 0.67, 1].forEach((w, r) => ids.forEach((id, i) => S.draw(g, id, 70 + i * 130, 70 + r * 130, 116, { wear: w })));
+    if (view === 'peel') [0.08, 0.25, 0.5, 0.75, 0.93].forEach((p, r) => ids.forEach((id, i) => S.draw(g, id, 70 + i * 130, 70 + r * 130, 116, { peel: p, lift: 0 })));
+    if (view === 'slap') ids.forEach((id, i) => [0.1, 0.25, 0.36, 0.5, 0.65, 0.8, 0.95].forEach((p, k) => S.slap && S.slap(g, id, 80 + k * 160, 80 + i * 150, 120, p)));
+    if (view === 'lift') [0, 0.3, 0.7, 1].forEach((w, r) => ids.forEach((id, i) => S.draw(g, id, 70 + i * 130, 70 + r * 130, 116, r < 3 ? { lift: w, gloss: w - 0.5 } : { glow: 0.9, t: 1 })));
+    if (view === 'live') ids.forEach((id, i) => S.draw(g, id, 90 + i % 4 * 180, 100 + Math.floor(i / 4) * 190, 160, { t }));
+  }
+  document.documentElement.dataset.wait = 1;
+  document.fonts.load('20px Display').then(() => { const T = performance.now(); paint(0); console.log('painted in', Math.round(performance.now() - T)); document.documentElement.dataset.ready = '1'; if (view === 'live') requestAnimationFrame(function f(ms) { requestAnimationFrame(f); paint(ms / 1000); }); });
+</script>
+</html>
