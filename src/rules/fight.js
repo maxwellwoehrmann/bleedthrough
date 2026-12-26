@@ -185,7 +185,7 @@
     deal() { const D = this.D, fill = (n) => { while (D.bag.length < n) D.bag.push(...this.rng.shuffle(this.run.marks.slice())); }; fill(3); D.hand = D.bag.splice(0, 1); this.fire('dealt', D.hand); D.left = D.hand.length; }
     turn() {
       if (this.only) return; const D = this.D; D.turn++; D.choosing = false; D.cells.forEach((c) => { if (c.shut && c.shut < 99 && !--c.shut) { c.why = null; this.emit({ t: 'unshut', cells: [pos(c)] }); } }); this.deal();
-      this.foe('turn'); this.marks('turn'); this.fire('turn'); if (D.over) return; D.takes = Math.max(0, R.pencils(D.foe.os, D.turn) + (this.foe('extraOs') || 0) + this.sum('fewer')); this.special('aim'); this.look(); this.refresh();
+      this.foe('turn'); this.marks('turn'); this.fire('turn'); if (D.over) return; D.takes = Math.max(0, R.pencils(D.foe.os, D.turn) + (this.foe('extraOs') || 0) + this.sum('fewer')); this.special('aim'); this.look(); this.refresh(); D.seen = D.seq;
       if (!this.sim) this.emit({ t: 'turn', n: D.turn, hand: D.hand.slice(), next: D.bag.slice(0, 2), plan: D.plan.map((i) => pos(D.cells[i])), takes: D.takes, omen: D.omen || null }); if (!this.open('X').length) this.rest();
     }
     /* would an O of theirs on this square make three in a row? */

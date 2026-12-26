@@ -94,8 +94,10 @@
       ride(S, r, n) { const out = []; for (const c of rowOf(S, r)) { if (c.m === 'X' || c.shut || out.length === n) break; if (!c.m) out.push(c); } return out; },
       /* in the first round they only take up position: three in a row would be too much for the first time */
       aim(S) { const n = mad(S, 2, 3), L = []; for (let r = 0; r < S.D.size.rows; r++) { const q = this.ride(S, r, n), i = q.map((c) => c.i); if (q.length > 1 && (n > 2 || !i.some((j) => third(S, j, i, [])))) L.push({ r, q }); } const go = best(S, L, (k) => k.q.length, 2); return go && { row: go.r, n, cells: go.q.map(at) }; },
-      follow(S, o) { return this.ride(S, o.row, o.n); },
-      fire(S, o) { this.follow(S, o).forEach((c) => S.scrawl(c, 'cavalry', 'special')); },
+      /* only where he has said, and as far as no X stands in the way */
+      follow(S, o) { const said = o.cells.map((q) => S.at(q).i); return this.ride(S, o.row, 99).filter((c) => said.includes(c.i)); },
+      /* and never three in a row with an O he has only just written: nobody could have seen that coming (D.seen: what stood there at the start of your turn) */
+      fire(S, o) { const C = S.D.cells, said = o.cells.map((q) => S.at(q).i), seen = S.D.seen, old = (i, c) => i === c.i || (C[i].m === 'O' && (seen === undefined || C[i].at <= seen || said.includes(i))); this.follow(S, o).forEach((c) => { if (S.G.thru[c.i].some((t) => t.every((i) => i === c.i || C[i].m === 'O') && !t.every((i) => old(i, c)))) return; S.scrawl(c, 'cavalry', 'special'); }); },
     },
   });
 
