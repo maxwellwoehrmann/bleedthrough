@@ -6,7 +6,7 @@ on the right.** Each row fixes the silhouette, the framing and the way they move
 belong to the artist. If you have a better idea, take it, as long as the silhouette stays unlike the other fifteen.
 
 The names and lines are in `src/rules/subjects.js` and `src/rules/voices.js`. Read your subject's lines before you draw:
-the face has to belong to that voice. The door in `src/cine/hallway.js` already shows a silhouette in the window; match it or improve on it.
+the face has to belong to that voice. What they do to a page is one sentence next to their name in `src/rules/subjects.js`, `subjects-b.js` and `detention.js`.
 
 | id | the student | the boss: silhouette and framing | moves like | dumb human detail | phase two |
 |---|---|---|---|---|---|

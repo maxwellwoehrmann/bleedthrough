@@ -40,7 +40,7 @@ await page.addInitScript(([slow, noworkers]) => {
 await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline', 'blink.user_timing'] }); const cdp = await page.context().newCDPSession(page); if (SLOW > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
 const t0 = Date.now(); await page.goto(URL0 + (flag('game') ? '/' : flag('sandbox') ? '/frame' : '/day')); await page.waitForTimeout(100);
 const frame = flag('sandbox') ? page.frames().find((f) => f.url().endsWith('/day')) : page.mainFrame(); await frame.waitForFunction(() => window.BT && BT.Audio && BT.Audio.init);
-if (flag('game')) await frame.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 60000 }); console.log('page ready after', Date.now() - t0, 'ms'); if (TAP) await page.waitForTimeout(TAP);
+if (flag('game')) await frame.waitForFunction(() => window.BT && BT.poster && BT.poster.answer, null, { timeout: 60000 }); console.log('page ready after', Date.now() - t0, 'ms'); if (TAP) await page.waitForTimeout(TAP);
 /* what the game does on the first tap: unlock, start the title, and a click under the thumb */
 await frame.evaluate((game) => {
   const P = __probe, buf = new Float32Array(1024); P.first = {}; P.stats = [];

@@ -1,928 +1,407 @@
-/* BLEEDTHROUGH: BT.Hud, everything scratched out of the black above and below the page.
+/* TIC TAC GO: BT.Hud, the head and the panel. Cut with the knife the people are cut with: flat colour, one black that is thin towards the light and thick away from it.
 
-   The head     their health as one broad stroke with the name lettered on it, a notch where a boss gets up, the bell on its rope, and under it one line: how they play,
-                or what is coming and in how many turns.
-   The strip    row 1: your heart, and beside it what the moment is about: what is loaded, STRIKE and HOLD; the moves of a hit, called out as they count; or a few words.
-                row 2: menu, the slots of your case, two pockets. All of it is always there, nothing scrolls. Candy is not a thing in a fight.
+   The head     one bar is their name, their health and how much that is. A boss shows the round he is in, and a small red mark for every round to come. Under the name, on a tab, their trick; when something is announced, that, on paper
+   The panel    INK x PRESS and GO!. It is black and asleep as long as nothing is lit. Something lit: the yellow of the page slides in under it. GO! pressed: PRESS swallows the button, both boxes grow, and they are the only thing that moves until they
+                run into each other. Beside them HOLD and what it costs; before you have written, in the same place, the mark in your hand, if there is anything special in your case. Your heart, how full it is; five slots, two pockets
 
-   The short version for a game loop
-     Hud.sync(run, soft)           snap everything to the truth (start of a page). soft: after a queue of events, let the last bits land
-     await Hud.play(event)         every event from the rules that concerns the HUD. Safe to call with all of them
-     Hud.draw(g, t, dt)            last thing on the canvas
-     Hud.forecast(R.preview(..))   while a finger rests on a square; null when it leaves
-     Hud.pen(R.stroke(run, path))  while the pen is on the paper: the strip counts along, line by line. null when it is lifted or thought better of
-     Hud.threat(T, base)           every frame while the page waits for a thumb: what their turn will cost (T: R.threats for the square under
-                                   the finger, or for doing nothing; base: always the second). null while things are moving. Hud.thump(): a heartbeat was heard
-     Hud.press(x,y) -> bool, Hud.drag(x,y) -> {kind:'aim',id,x,y}|null, Hud.release(x,y) -> action|null
-        feed it pointer events first; true from press() means the pointer belongs to the HUD until release
-        actions: {kind:'menu'} {kind:'foe'} {kind:'sum'} {kind:'bell'} {kind:'hearts'} {kind:'trinket',id} {kind:'pocket',id}
-                 {kind:'use',id} second tap on a gadget      {kind:'use',id,x,y} gadget dropped at x,y (screen)
-                 {kind:'strike'} {kind:'hold'} the button and the slip while something is loaded. A thumb that goes through the line does not need them
-     Hud.on.entry(entry, i, event) each step of a tally, to flash the square it came from
-     Hud.on.slam(event)            the frame the total lands, to shake things       Hud.on.brink(event)   a moment before that, when it is the last blow
-     Hud.on.call(name, i, last)    each name that is called out in the strip while a hit is told: a sound for it would go here
-     Hud.edge() Hud.land()         where their health ends, for a number that flies there, and the moment it arrives: only then a piece breaks off
-     Hud.snap()                    it was the last piece       Hud.hush()   their mouth is shut, in a hurry
-     Hud.spot('hearts' | id)       where that is on the glass
-     Hud.rush = true               play everything about five times as fast (finger held down)
-
-   With a page open on BT.Board the HUD runs on Board.speed, leaves the noises to the Board and counts on its beat:
-     Promise.all([BT.Board.play(e), Hud.play(e)])      if you set Board.onBeat yourself, call Hud.beat(item, i, event) from it */
+     Hud.sync(run, soft)          snap to the truth. soft: the same truth, whatever is still falling may finish             Hud.wrong() -> []   strings: what stands here and the rules do not say
+     Hud.play(event)              all events are safe. A promise if the next has to wait
+     Hud.count({ink, press, stage: 'ink'|'press'|'slam'|'gone', part, k})     ink and press after this part. An X makes INK hop, a line stamps PRESS, whoever has an id (or stands on a square, or is them) throws a tag into the box it adds to:
+                                  the number jumps when the tag lands, 0.16 s later. slam: the boxes crash at spot('sum'), in that frame the number is BT.Go's. What has been counted hangs in yellow on their health until the `hit`
+     Hud.ask = true               a decision is waiting, HOLD is awake          Hud.weigh()   the page has changed and no event has said so
+     Hud.armed = id | null        that one is being aimed                      Hud.nudge()   GO! and HOLD hop          Hud.thump()   the heart beats once
+     Hud.press(x, y) -> bool      true: something is under this finger, and it is ours until Hud.release(x, y) -> action | null          Hud.drag(x, y) -> {kind: 'aim', id, x, y} | null     a gadget is pulled out of its slot
+     Hud.resting                  what the finger is on          Hud.tell(what) -> {name, text}     what that is about to do, in whole sentences
+     Hud.say(line, {mouth}) -> Promise       a small bubble beside their head. null: they stop            Hud.band(small, big) -> Promise       an announcement across the picture
+     Hud.spot(what) -> {x, y, w, h}          x, y is the middle, in stage pixels. go hold mark ink press sum hearts hp bite foe menu, or the name of a thing            Hud.zones()   everything one can touch, with a name for whoever listens
+     Hud.draw(g, t, dt)           with dt 0 nothing moves
+   Everything is drawn in units of the stage (Stage.view.z): 1 on every phone. The noises of its own it makes itself: every heart that goes, the bar that breaks. All others are the director's and BT.Go's. */
 (function (BT) {
   'use strict';
-  const { form, blot, brush, merge, hatch, canvas, inkEdge, pts, sample, clamp, lerp, noise1, outCubic, outBack, rnd, spatter, TAU } = BT.Ink;
-  const Type = BT.Type, fmt = BT.util.fmt;
-  const R = () => BT.Rules;
-  const CLASS = { ink: '#14100f', deep: '#5c544a', hot: '#d3231b', accent: '#f3ecdc', pale: '#f3ecdc' };
-  const WORLD = { ink: '#120c14', deep: '#0d6a72', hot: '#df3d1c', accent: '#ffc914', pale: '#f9ebd0' };
-  const RED = '#d3231b', BITE = '#ff5a48', DRY = '#4a1512', CREAM = '#fffaf0', PAPER = '#f3ecdc', INK = '#14100f', BLUE = '#1729b4', BLUE_D = '#0b1470', BLUE_L = '#4058ea';
-  const PAD = 14, BAR = 326;
+  const { Ink, Stage } = BT, { clamp, lerp, TAU, noise1, outBack } = Ink, { min, max, round, abs, sin, cos, exp, hypot, sqrt, PI } = Math, fmt = BT.util.fmt, R = () => BT.Rules, NONE = [];
+  const SAY = R().WORDS.hud, put = R().WORDS.put, curly = R().WORDS.curly;
+  const C = Object.assign({}, BT.Look.C, { sleep: '#2b2536', dream: '#5b5068', quiet: '#8f8699', card: '#fffaf0', back: '#37303f', deep1: '#7f0d16', rose: '#ffb7a6', bone: '#cfc6d6', dim: '#a79fb4', ochre: '#e5ad00' });
 
-  const S = {                                    // the truth, as last told
-    name: '', boss: false, subject: null, hp: 1, hpMax: 1, hearts: 1, heartsMax: 1, bell: 9, late: 0, places: 1, pressed: 0, phases: [], phase: 1, mad: false,
-    how: null, notice: null, charges: {}, disabled: [], armed: {}, slots: [], pockets: [],
-    load: null, ask: false, away: false, eraser: null,      // what is loaded, as R.loaded says it; ask: they are waiting for you; away: it is their turn; eraser: how many of theirs hover over your lines
+  const S = {      // the truth, as last told
+    name: '', boss: false, subject: null, hp: 1, hpMax: 1, phase: 1, ends: NONE, trick: '', omen: null, hearts: 1, heartsMax: 1, hand: NONE, next: null, special: false, worth: null, risk: null, ask: false, mine: false, slots: [], pockets: [], charges: {}, disabled: NONE, over: false, flying: false,      // flying: an attack is on its way
   };
-  let P = CLASS, art = null;
-  let hpShown = 1, hpRead = 1, downT = 9, roundT = 9, fill = null; const FIST = 20; let due = null, scraps = [], barHurt = 9, snapT = null, howT = 9;
-  let bellHop = 9, swing = 0;
-  let cast = null, said = null, loadT = 9, askT = 9, nudgeT = 9, hopT = 9, noteT = 9;
-  let hold = null, now = 0, lastTap = null;
-  const things = new Map();                      // how lively everything you carry is: {pop, text, born, most}
-  /* what their turn will cost: {cost, mortal: that is all you have, sure: false while your own luck could change it, held: said of the square under the finger,
-     saved: that square is the way out, t: since it last changed, beat: since the last heartbeat} */
-  let risk = { cost: 0, mortal: false, sure: true, held: false, saved: false, t: 9, beat: 9 };
+  let theRun = null, C0 = null, now = 0;      // C0: the attack that is being counted
 
-  // ---------------------------------------------------------------- words
-  const W = () => R().WORDS || {}, folk = (id) => (W().people || {})[id] || {}, put = (s, n) => (W().put ? W().put(s || '', n) : s || ''), cap = (s) => String(s || '').toUpperCase();
-  /* the one line under their name. How they play, or what the boss in them is about to do. mad: they are past half and have got worse */
-  function howOf(id, sp, mad) {
-    if (sp) { const q = folk(sp.id).special || {}; return { n: Math.max(1, sp.in || 1), text: put(q.short, q.n), ghost: sp.ghost ? sp.id : null }; }
-    const q = folk(id), k = q.trick || {}; return { n: 0, text: put((mad && k.awake) || k.short, k.n), worse: (mad && !k.awake && q.worse) || '' };
-  }
-  /* what a blow is made of, in as few words as there are. q: R.loaded, a preview, a stroke. The word for how many lines it is stands for how often they multiply */
-  const count = (list, k) => { const c = W().calls || {}, a = c[k] || []; return a[Math.min(a.length - 1, list)] || ''; };
-  const move = (id) => cap(((R().MOVES || {})[id] || {}).name || id);
-  function shapeOf(lines) {                       // what one would call the best of these lines
-    const len = lines.reduce((m, ln) => Math.max(m, ln.len || (ln.cells || ln).length || 0), 0);
-    if (len > 3 || lines.some((ln) => ln.dir === 'blob')) return count(len, 'long') || move('long'); return lines.some((ln) => ln.dir === 'd' || ln.dir === 'a') ? move('slant') : move('straight');
-  }
-  /* what goes off in the first blow: that is what it is called by. The X the pen leaves at the edge may have made more of it than what is loaded */
-  const goes = (q) => (q.off && q.off.length ? q.off : q.lines || []);
-  /* and after that, by itself: the longest way to say it that fits */
-  function onward(g, links, max) {
-    if (!(links > 1)) return ''; const c = W().calls || {}, say = (a) => put((a || [])[Math.min((a || []).length - 1, links)], { n: links - 1 }), all = [say(c.then), say(c.thenShort)]; return all.find((s) => s && smallWidth(g, s, 17) <= max) || all[1] || '';
-  }
-  const trim = (n) => (n >= 1e3 ? fmt(n) : n >= 100 ? String(Math.round(n)) : String(Math.round(n * 10) / 10));
+  // ---------------------------------------------------------------- time
+  let ran = 0, timers = [];
+  const calm = () => !!Stage.calm, wait = (s) => new Promise((ok) => timers.push({ at: ran + s, ok }));
+  function clock(dt) { now += dt; ran += dt; const due = timers.filter((w) => w.at <= ran); if (due.length) { timers = timers.filter((w) => w.at > ran); due.forEach((w) => w.ok()); } }
+  /* whatever jumps hangs on one of these: once past where it wants to be, and then it stands */
+  const spring = (x = 1, k = 900, c = 30) => ({ x, v: 0, to: x, set(q) { this.x = this.to = q; this.v = 0; return this; }, kick(v) { if (!calm()) this.v = max(this.v, v); }, step(dt) { if (calm()) { this.x = this.to; this.v = 0; } else for (let h = dt; h > 0; h -= 0.006) { const q = min(h, 0.006); this.v += ((this.to - this.x) * k - this.v * c) * q; this.x += this.v * q; } if (abs(this.x - this.to) < 0.0015 && abs(this.v) < 0.02) { this.x = this.to; this.v = 0; } return this.x; } });
+  const walk = (x, to, step) => (x < to ? min(to, x + step) : max(to, x - step)), sfx = (id, o) => { if (Hud.sound && BT.Audio && BT.Audio.sfx) BT.Audio.sfx(id, o); };
 
-  const board = () => (BT.Board && BT.Board.state ? BT.Board : null);
-  const sfx = (id, o) => { if (Hud.sound && BT.Audio && BT.Audio.sfx) BT.Audio.sfx(id, o); };
-  const shared = (id, o) => { if (!board()) sfx(id, o); };          // noises the page makes when there is one
-  const yellow = () => (P.accent === CLASS.accent ? '#ffc914' : P.accent);              // the one loud colour that is ours, in a room that has none
-  const calm = () => !!(BT.Stage && BT.Stage.calm);
-  const lesson = () => !!(BT.UI && BT.UI.tutor && BT.UI.tutor.active);                  // one new thing at a time
-
-  // ---------------------------------------------------------------- a clock that only runs while we are drawn
-  let timers = [], ran = 0;
-  const wait = (s) => new Promise((ok) => { timers.push({ left: s, ok }); });
-  const rate = () => (board() ? board().speed || 1 : Hud.speed * (Hud.rush ? 5 : 1));
-  function runClock(dt) {
-    ran += dt * rate();
-    if (!timers.length) return;
-    const list = timers; timers = [];
-    list.forEach((w) => { w.left -= dt * rate(); if (w.left <= 0) w.ok(); else timers.push(w); });
+  // ---------------------------------------------------------------- the knife
+  const trace = (g, P) => { g.beginPath(); for (const p of P) g.lineTo(p[0], p[1]); g.closePath(); }, area = (g, P, col) => { trace(g, P); g.fillStyle = col; g.fill(); };
+  /* the ink round something with straight sides: thin towards the light, thick away from it (what Ink.form does for whatever is round) */
+  function rim(P, thin, thick) {
+    const n = P.length, E = P.map((a, i) => { const b = P[(i + 1) % n], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[1] - a[1]) / l, y = (a[0] - b[0]) / l; return [x, y, lerp(thin, thick, Math.pow(clamp((x * 0.454 + y * 0.891) * 0.5 + 0.5), 1.5))]; });
+    return P.map((p, i) => { const [ax, ay, aw] = E[(i + n - 1) % n], [bx, by, bw] = E[i], c = ax * by - ay * bx; return abs(c) < 0.05 ? [p[0] + ax * (aw + bw) / 2, p[1] + ay * (aw + bw) / 2] : [p[0] + (aw * by - bw * ay) / c, p[1] + (bw * ax - aw * bx) / c]; });
   }
+  const card = (g, P, col, thin = 1.4, thick = 5, ink = C.ink) => { area(g, rim(P, thin, thick), ink); area(g, P, col); };
+  /* a box cut by hand: no side is quite straight, no two are parallel. k: which cut */
+  const CUT = [[0, 2, 1, -1, -1, 1, 2, -1], [1, -1, -1, 2, 1, -1, -1, 1], [1, 0, 0, 1, -1, 0, 0, 1], [0, 1, 0, 0, -1, 0, 1, 0], [0, 0, 1, 1, 0, -1, -1, 0]];
+  const cut = (b, k) => { const d = CUT[k], x = b.x, y = b.y, w = b.w, h = b.h; return [[x + d[0], y + d[1]], [x + w * 0.52, y + (d[1] + d[3]) / 2 - 0.8], [x + w + d[2], y + d[3]], [x + w + d[4], y + h + d[5]], [x + w * 0.45, y + h + (d[5] + d[7]) / 2 + 0.8], [x + d[6], y + h + d[7]]]; };
+  const mixed = (a, b, u) => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), w: lerp(a.w, b.w, u), h: lerp(a.h, b.h, u) }), mid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w, h: b.h });
 
-  // ---------------------------------------------------------------- lettering
-  let ruler; const widths = new Map();
-  function meas(str) {                            // width at size 1, without painting a single glyph
-    let w = widths.get(str);
-    if (w === undefined) {
-      ruler = ruler || canvas(1, 1).getContext('2d'); ruler.font = '100px Display'; w = 0;
-      for (const ch of str) w += ruler.measureText(ch).width / 100 + 0.012;
-      if (widths.size > 600) widths.clear();
-      widths.set(str, w);
-    }
-    return w;
-  }
-  const fit = (str, size, max) => Math.max(12, Math.floor(Math.min(size, max / meas(str)) / 2) * 2);
-  const small = (g, str, x, y, size, col, align, font) => Type.small(g, str, x, y, size, col, align || 'left', font || 'Fell');
-  function smallWidth(g, str, size, font) { g.font = `${size}px ${font || 'Fell'}`; return g.measureText(str).width; }
-  function fitSmall(g, str, size, max) { while (size > 13 && smallWidth(g, str, size) > max) size -= 0.5; return size; }
-  const popper = (age, by) => { const k = age < 0.03 ? 1 : Math.max(0, 1 - (age - 0.03) / 0.13); return () => 1 + by * k * k; };
-  /* book type in lines no wider than max */
-  function wrap(g, str, max, size = 17) {
-    g.font = `${size}px Fell`; const lines = []; let cur = '';
-    str.split(' ').forEach((w) => { const s = cur ? cur + ' ' + w : w; if (g.measureText(s).width > max && cur) { lines.push(cur); cur = w; } else cur = s; });
-    if (cur) lines.push(cur);
-    // no lonely last word
-    if (lines.length > 1) { const a = lines[lines.length - 2].split(' '), b = lines[lines.length - 1]; if (b.length < 9 && a.length > 2) { const w = a.pop(); if (g.measureText(w + ' ' + b).width < max) { lines[lines.length - 2] = a.join(' '); lines[lines.length - 1] = w + ' ' + b; } } }
-    return lines;
-  }
-
-  // ---------------------------------------------------------------- art
+  let art = null;
   function build() {
-    BT.Ink.seed(41000);
-    const a = {}, ring = (n, rx, ry, l, w) => { const Q = rnd(n), q = []; for (let i = 0; i < n; i++) { const an = (i + 0.5) / n * TAU, sq = 1 / Math.pow(Math.pow(Math.abs(Math.cos(an)), 5) + Math.pow(Math.abs(Math.sin(an)), 5), 0.2), x = Math.cos(an) * sq * rx, y = Math.sin(an) * sq * ry, tx = -Math.sin(an), ty = Math.cos(an), k = Math.abs(Math.cos(an)) > 0.86 || Math.abs(Math.sin(an)) > 0.86 ? 0 : 1, dx = k ? tx : Math.abs(Math.cos(an)) > 0.86 ? 0 : Math.sign(tx) || 1, dy = k ? ty : Math.abs(Math.cos(an)) > 0.86 ? Math.sign(ty) || 1 : 0, j = Q.range(-0.5, 0.5); q.push(brush(`${x - dx * l},${y - dy * l + j},${w * 0.6} ${x},${y},${w} ${x + dx * l},${y + dy * l - j},${w * 0.5}`, { rough: 0.3 })); } return merge(...q); };
-    a.bar = brush('0,0,25 30,-1.4,30 160,1.2,32 280,-1,31 326,.6,27', { rough: 1.5 });
-    a.lines = merge(brush('0,-15,.8 120,-16,2 326,-13,1', { rough: 0.5 }), brush('2,15,.8 170,16,2 324,14,1', { rough: 0.5 }));
-    a.hatch = hatch('0,-16! 326,-16! 326,17! 0,17!', { a: -1.1, s: 7, w: 3.4, fray: 1 });
-    a.rule = brush('0,0,1 60,-2,5 200,1,3.4 330,-1,1', { rough: 1, dry: 0.4, bristle: 1.4 });
-    a.top = blot('0,4! 12,1 40,3 80,0 130,2.6 190,.4 240,2.8 300,.2 350,2.4 400,1! 400,14! 0,14!', { rough: 1 });
-    a.menu = merge(brush('-13,-9,3 0,-10,5 13,-9,2.4', { rough: 0.7 }), brush('-12,0,2.6 2,1,5 12,0,3', { rough: 0.7 }), brush('-13,10,3 -1,9,5 9,10,1.6', { rough: 0.7, dry: 0.2 }));
-    a.times = merge(brush('-12,-13,3 0,0,6 13,14,3', { rough: 0.8 }), brush('13,-14,3 0,0,6.5 -13,13,2', { rough: 0.8 }));
-    a.swipe = brush('0,0,30 60,-3,46 200,2,50 330,-2,40 390,0,20', { rough: 2, dry: 0.3, bristle: 3 });
-    // the button: one wet pull of a wide brush, and the paper it was cut out with
-    a.push = brush('0,3,28 20,-3,48 82,2,51 138,-1,49 168,1,36', { rough: 1.8, dry: 0.15, bristle: 2.4 }); a.full = brush('-8,3,36 20,-3,50 82,2,52 138,-1,51 184,1,43', { rough: 1.8 }); a.fullOut = brush('-10,3,44 20,-3,59 82,2,61 138,-1,60 189,1,52', { rough: 1.6, dry: 0.1, bristle: 2.4 }); a.pushed = brush('-1,3,36 20,-3,57 82,2,60 138,-1,58 171,1,46', { rough: 1.6, dry: 0.13, bristle: 2.4 });
-    // a slip of paper, torn off along the top
-    a.slip = form('-41,-22! -33,-25 -27,-22.6 -19,-25.4 -12,-23 -4,-25.6 3,-23 11,-25.4 18,-22.8 26,-25 33,-23 41,-25! 42.4,0 41,24! 14,25.6 -14,24.4 -42,25.6! -41,2', { w: [1, 4.4], shade: 0.9, rough: 0.5, step: 3 });
-    // your pen, through a number that was not enough, and twice under the one that is
-    a.cut = [0, 1, 2].map((i) => brush(['-6,7,3 30,1,8 72,-3,7 106,-8,2', '-7,-2,3 26,4,7.6 70,1,8 107,3,2', '-6,5,3 34,-4,8 66,2,7 107,-5,2'][i], { rough: 0.9 })); a.cutOut = [0, 1, 2].map((i) => brush(['-7,7,6.4 30,1,11.4 72,-3,10.4 108,-8,5', '-8,-2,6.4 26,4,11 70,1,11.4 109,3,5', '-7,5,6.4 34,-4,11.4 66,2,10.4 109,-5,5'][i], { rough: 0.7 }));
-    a.sum = [brush('0,0,2 30,-1.6,5.4 100,.4,2.4', { rough: 0.6 }), brush('3,7,2 44,6,5 96,7.4,2', { rough: 0.6 })];
-    // the bell hangs from 0,0
-    a.fist = form('-15,-7! -14,-13 -9,-15.4 -5,-14 -1,-16.4 4,-14.6 8,-16 13,-13.4 16.4,-8 17,2 14.6,10 9,15.4 -7,16 -14,11 -17,2', { w: [1.4, 5], shade: 0.5, step: 2 }); a.fistIn = merge(...['-6.4,-13,1.4 -7,-5,3.6 -6.4,-1,1.6', '1,-14.4,1.4 .6,-5,3.6 1.2,-1.4,1.6', '8.6,-13.6,1.4 8.4,-6,3.4 8.8,-2.4,1.4', '-15,1.6,1.6 -4,2.4,4 6,1,4 9.4,4.6,2.4 6.4,8.6,1.4'].map((q) => brush(q, { rough: 0.3 })));
-    a.bell = form('0,9 8,11 13,18 15.5,31 17,40 23,47! 0,50 -23,47! -17,40 -15.5,31 -13,18 -8,11', { w: [1, 4], shade: 0.6, step: 2 });
-    a.bellDark = blot('4,8! 9,12 14,19 17,32 19,41 24,48! 8,50! 12,42 11,28 8,17', { step: 2 });
-    a.bellLip = brush('-20,43,1.4 0,45.6,2.8 21,43,1.2');
-    a.clap = form('-5,50 0,47 5,50 4,57 0,59 -4,57', { w: [0.6, 2.4], step: 2 });
-    a.rope = brush('0,-16,3 .6,-2,3.4 0,12,2.4');
-    a.ring = merge(brush('-29,22,.6 -31,32,3 -27,42,.6'), brush('27,22,.6 29,32,3 25,42,.6'));
-    // where things are kept: a hole somebody has sewn round, and a pocket off an old pair of jeans
-    a.hole = blot('-15,-15 0,-16.4 15,-15 16.6,0 15,15 0,16.4 -15,15 -16.6,0', { rough: 0.8, step: 3 }); a.sewn = ring(20, 18, 18, 2.5, 2.1);
-    a.pocket = blot('-19,-9! 0,-7.4 19,-9.6! 18.6,9 13,19 0,23.6 -13,19 -18.6,9', { rough: 0.6, step: 3 }); a.hem = brush('-20,-7.4,4 0,-5.6,6.4 20,-8,4', { rough: 0.5 });
-    a.seam = merge(...['-15.4,-2 -15.4,3', '-15,7 -13.2,11.4', '-10.6,14.6 -6.8,17', '-2.6,18.6 2.4,18.6', '6.6,17.2 10.4,14.8', '13,11.6 14.8,7.2', '15.2,3 15.4,-2'].map((s) => { const [p, q] = s.split(' '); return brush(`${p},1 ${q},1.7`, { rough: 0.2 }); }));
-    a.gum = blot('-15,3 -13,-7 -4,-12 7,-10 15,-3 14,7 5,9 7,17 1,19 0,9 -9,11', { rough: 0.8, step: 2 }); a.gumLit = brush('-9,-3,1 -4,-7.4,3 3,-7,1'); a.gumDark = merge(brush('4,3,1 9,1,2.4 10,-3,1'), brush('-8,5,.6 -3,6.6,1.8 1,5,.6'));
-    a.tape = form('-25,-4.6! -23,-3 -24.6,-1! -23,1 -24.4,4.4! 0,5 24,4.8! 22.6,2.6 24.2,.6! 22.8,-1.6 24,-4.4! 0,-4', { w: [0.8, 2], step: 2, rough: 0.3 }); a.tapeLit = brush('-19,-1.6,.6 0,-2.4,1.6 18,-1.6,.6', { rough: 0.3 });
-    a.strike = merge(brush('-22,-20,3 0,2,7 21,22,2'), brush('22,-21,2 0,0,6.5 -22,20,2'));
-    a.under = brush('-20,0,2 0,1.4,5 21,-1,1.6', { dry: 0.3 });
-    a.pip = blot('-4.2,0 0,-4.4 4.3,0 0,4.2', { step: 1.4, rough: 0.35 }); a.pipGone = brush('-3.6,.6,.7 0,-3.5,1.6 3.6,0,1.6 0,3.5,1.6 -3.6,.2,.7', { step: 1.4, rough: 0.2 });
-    a.rays = (() => { const R0 = rnd(77), q = []; for (let i = 0; i < 9; i++) { const n = i / 9 * TAU + R0.range(-0.12, 0.12), c = Math.cos(n), s = Math.sin(n), r = R0.range(38, 46); q.push(brush(`${c * 27},${s * 27},.6 ${c * 32},${s * 32},3.4 ${c * r},${s * r},.4`)); } return merge(...q); })();
-    // what the big hits land on
-    a.burst = [[18, 0.62, 5], [24, 0.55, 6]].map(([n, k, seed]) => {
-      const Q = rnd(seed), q = [];
-      for (let i = 0; i < n * 2; i++) { const an = i / n / 2 * TAU, r = i % 2 ? k * Q.range(0.9, 1.08) : Q.range(0.84, 1.18); q.push(`${(Math.cos(an) * r * 150).toFixed(1)},${(Math.sin(an) * r * 46).toFixed(1)}!`); }
-      return blot(q.join(' '), { rough: 1.2, step: 6 });
-    });
-    a.drops = spatter(0, 0, 0, TAU * 2, 120, 26, 6, 9);
-    a.heart = heartMade(); art = a;
+    Ink.seed(41000); const round1 = (a) => { const p = new Path2D(), n = 72; for (let i = 0; i < n; i++) { const q = i / n * TAU + a, k = 100 * (1 + 0.012 * cos(3 * q + a) + 0.008 * cos(5 * q)); p.lineTo(cos(q) * k, sin(q) * k); } p.closePath(); return p; };
+    art = {
+      heart: Ink.form('0,46! -18,30 -40,10 -47,-14 -36,-37 -15,-39 0,-23! 14,-41 36,-39 47,-16 41,8 20,29', { w: [3, 11], shade: 1.1, step: 2 }), dark: Ink.blot('60,-40! 46,-24! 40,-2 26,15 6,33! -12,42! 0,64! 60,50!'), shine: Ink.brush('-36,-10,.6 -33,-24,5.4 -20,-31,.6'),
+      disc: [round1(0), round1(0.4)],
+      /* the letters of the poster, to the point, and a K of the same bar and the same circle */
+      go: new Path2D('M161.04 577A63.94 63.94 0 1 1 154.61 549.06L97.1 549.06L97.1 549.06A27.66 27.66 0 0 0 97.1 604.94L97.1 577Z M299.71 577A63.3 63.3 0 0 1 171.84 577A63.3 63.3 0 0 1 299.71 577ZM263.71 577A27.66 27.66 0 0 0 207.84 577A27.66 27.66 0 0 0 263.71 577Z M314.83 514L350.83 514L350.83 586L314.83 586ZM353.35 619.48A20.31 20.31 0 0 1 312.31 619.48A20.31 20.31 0 0 1 353.35 619.48Z'),
+      ko: new Path2D('M40 514L76 514L76 556L112 514L157 514L107.5 571L161 640L116 640L83 596L76 604L76 640L40 640Z M299.71 577A63.3 63.3 0 0 1 171.84 577A63.3 63.3 0 0 1 299.71 577ZM263.71 577A27.66 27.66 0 0 0 207.84 577A27.66 27.66 0 0 0 263.71 577Z M314.83 514L350.83 514L350.83 586L314.83 586ZM353.35 619.48A20.31 20.31 0 0 1 312.31 619.48A20.31 20.31 0 0 1 353.35 619.48Z'),
+    };
   }
-  /* one wrapped candy, 88 unit box centred on 0,0. Not in a fight, but the map and the shop borrow it */
-  let sweet;
-  function paintCandy(g, p) {
-    if (!sweet) {
-      const F = (s) => form(s, { w: [0.2, 0.2], rough: 0.5 });
-      BT.Ink.seed(41500);
-      sweet = { l: F('-17,0! -36,-15 -39,-3 -35,3 -38,15!'), r: F('17,0! 36,-15 39,-3 35,3 38,15!'), ball: F('-20,0 -11,-17 0,-20 12,-17 20,0 12,17 0,20 -11,17'), leaf: blot('0,0! 6,-11 14,-19 22,-18! 12,-6', { rough: 0.3 }),
-        folds: merge(...['-22,-3,.4 -30,-7,2 -36,-10,.4', '-22,3,.4 -30,6,2 -35,10,.4', '22,-3,.4 30,-7,2 36,-10,.4', '22,3,.4 30,6,2 35,10,.4'].map((s) => brush(s))), shine: brush('-13,-6,.6 -9,-12,3 -2,-15,.6') };
-    }
-    const c = sweet; g.save(); g.rotate(-0.3);
-    c.l.draw(g, p.pale, p.pale); c.r.draw(g, p.pale, p.pale); c.ball.draw(g, p.pale, p.pale);
-    c.ball.within(g, (q) => { for (let i = 0; i < 6; i++) { q.save(); q.rotate(i * TAU / 6); c.leaf.fill(q, p.hot); q.restore(); } });
-    c.folds.fill(g, p.ink); c.shine.fill(g, p.pale); g.restore();
-  }
-  /* the picture, or a brushed initial until somebody has drawn it */
-  function icon(g, id, x, y, size, o) {
-    if (BT.Icons && (!BT.IconArt || BT.IconArt[id])) { BT.Icons.draw(g, id, x, y, size, o); return; }
-    const key = id.replace(/^pocket_/, ''), t = R() && ((R().TRINKETS || {})[key] || (R().CONTRABAND || {})[key]);
-    Type.text(g, (t ? t.name : key)[0].toUpperCase(), x, y, Math.round(size * 0.8 / 2) * 2, o && o.spent ? P.deep : P.pale, { align: 'center' });
+  const at = (g, x, y, k, f) => { g.save(); g.translate(x, y); g.scale(k, k); f(g); g.restore(); };
+  const shout = (g, x, y, w, col, ko) => at(g, x, y, w / 320, () => { g.translate(-193, -577); g.fillStyle = col; g.fill(ko ? art.ko : art.go); }), disc = (g, x, y, r, i, col) => at(g, x, y, r / 100, () => { g.fillStyle = col; g.fill(art.disc[i]); });
+  /* "times": two cuts across each other */
+  const times = (g, x, y, k, col) => at(g, x, y, k, () => { area(g, [[-9.5, -7], [-6.5, -10.5], [10.5, 7], [6.5, 10]], col); area(g, [[7, -10.5], [10.5, -7], [-7, 10.5], [-10.5, 6.5]], col); });
+  const small = (g, x, y, z, col) => at(g, x, y, z / 100, () => { art.heart.inn.fill(g, col); });
+
+  // ---------------------------------------------------------------- letters
+  const known = new Map(); let ruler = null; if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { ruler = null; known.clear(); if (said) said.W = 0; });      // whatever was measured before the letters were there was measured wrong
+  const wide = (s, z, font = 'Display') => { const k = font + s; let w = known.get(k); if (w === undefined) { ruler = ruler || Ink.canvas(1, 1).getContext('2d'); ruler.font = `100px ${font}`; if (known.size > 3000) known.clear(); known.set(k, w = ruler.measureText(s).width); } return w * z / 100; };
+  const text = (g, s, x, y, z, col, align = 'left') => { g.font = `${z}px Display`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, fell = (g, s, x, y, z, col, align = 'left') => { g.font = `${z}px Fell`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.29); };
+  const fit = (s, z, room, font) => min(z, floor2(room / max(0.01, wide(s, 1, font)))), floor2 = (z) => Math.floor(z * 2) / 2;
+  const brief = (n) => (n >= 1000 ? fmt(round(n)) : String(round(n * 100) / 100)), broad = (n) => brief(n).replace(/\d/g, '0');      // as wide as it can get while it rolls
+
+  /* what has not changed is not drawn again: it is one picture. key: everything it depends on */
+  const kept = {};
+  function keep(g, name, key, y, h, paint) {
+    const v = Stage.view, k = v.dpr * (v.z || 1), Y = Math.floor(y * k) / k, W = Math.ceil(v.W * v.dpr), H = Math.ceil((h + y - Y) * k), q = kept[name] || (kept[name] = { cv: Ink.canvas(1, 1), key: '' }), id = [key, W, H, Y, k, Stage.epoch].join('|');
+    if (q.key !== id) { const c = q.cv.getContext('2d'); if (q.cv.width !== W || q.cv.height !== H) { q.cv.width = W; q.cv.height = H; } else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); } c.setTransform(k, 0, 0, k, 0, -Y * k); paint(c); q.key = id; }
+    g.drawImage(q.cv, 0, Y, W / k, H / k);
   }
 
   // ---------------------------------------------------------------- where things are
-  const BELL = 44, HEART = 58;
   function place() {
-    const v = BT.Stage.view, W = v.W, top = v.safe.top, y0 = v.stripY, line = v.H - v.safe.bottom - 17, flip = !!Hud.lefty, L = { W, H: v.H, top, y0, line, flip };
-    L.bx = W - PAD - BELL / 2 + 4; L.ex = W - PAD - BELL;                                // the bell, and where health ends
-    /* row 1: the heart in its corner, the rest belongs to the moment */
-    L.hx = flip ? W - 8 - HEART / 2 : 8 + HEART / 2; L.hy = y0 + 34; L.x0 = flip ? PAD : 14 + HEART; L.x1 = flip ? W - 14 - HEART : W - PAD;
-    /* row 2: menu, slots, pockets, at least as wide as a thumb each */
-    const n = Math.max(1, S.slots.length), m = Math.max(1, S.pockets.length), side = W < 372 ? 1 : 8, gap = W < 372 ? 5 : 10, all = W - side * 2 - 44 - gap;
-    /* six slots on a small phone: whatever is empty makes room, so that whatever is in there is a thumb wide */
-    const full = S.slots.concat(S.pockets).map((e) => !!(e && (typeof e === 'string' || e.ids || e.gum))), k = full.filter(Boolean).length, even = Math.min(52, all / (n + m)), few = even < 44 && k && k < n + m, hole = few ? Math.max(24, Math.min(even, (all - 44 * k) / (n + m - k))) : even, z = few ? Math.min(44, (all - hole * (n + m - k)) / k) : even;
-    const wide = (i) => (full[i] ? z : hole), sum = [0]; for (let i = 0; i < n + m; i++) sum.push(sum[i] + (full.length ? wide(i) : z)); L.z = z; L.w = (i) => wide(i); L.pw = (i) => wide(S.slots.length + i);
-    const slack = (all - sum[n + m]) / 2, a = flip ? side : side + 44 + slack; L.menuX = flip ? W - side - 22 : side + 22;
-    L.slot = (i) => a + (sum[i] + sum[i + 1]) / 2; L.pocket = (i) => a + gap + (sum[n + i] + sum[n + i + 1]) / 2; L.s0 = a; L.s1 = a + sum[n + m] + gap; L.mid = line - 25;
+    const v = Stage.view, z = v.z || 1, W = v.W / z, H = v.H / z, py = v.stripY / z, end = H - v.safe.bottom / z, tall = end - py > 155, flip = !!Hud.lefty, m = 10, GAP = 26, BIG = 36, box = (x, y, w, h) => ({ x: flip ? W - x - w : x, y, w, h });
+    const r = tall ? 66 : 52, right = W - 2 * r - 23, a = py + (tall ? 12 : 8), h1 = tall ? 60 : 48, wp = round((right - m - GAP) * 0.41), wi = right - m - GAP - wp, b = a + h1 + (tall ? 9 : 6), hh = tall ? 42 : 36, zh = tall ? 50 : 42, x1 = m + zh + 6, c = b + hh + (tall ? 8 : 6), side = flip ? W - right : m;
+    const L = { W, H, z, py, end, tall, flip, top: v.top / z, safe: v.safe.top / z, desk: v.desk / z, right, r, gx: flip ? r + 11 : W - r - 11, gy: py + (tall ? 12 : 8) + r, side, ink: { x: side, y: a, w: wi, h: h1 }, press: { x: side + wi + GAP, y: a, w: wp, h: h1 }, heart: box(m, b + (hh - zh) / 2 - 3, zh, zh), hold: box(x1, b, right - x1, hh), c };
+    /* the counter: as large as the panel lets it, the heart keeps its place */
+    { const x = flip ? m : x1, w = W - m - x1 - BIG, wp2 = round(w * 0.41), y = a - 3, h = b + hh - y; L.INK = { x, y, w: w - wp2, h }; L.PRESS = { x: x + w - wp2 + BIG, y, w: wp2, h }; }
+    /* slots, a little gap, pockets, which are smaller. Fewer things have more room */
+    const n = max(1, S.slots.length), p = S.pockets.length, hs = end - c - (tall ? 7 : 5), g1 = 5, free = right - m - (p ? 6 + (p - 1) * g1 + p * (tall ? 25 : 24) : 0), w1 = min(hs + 3, (free - (n - 1) * g1) / n); let x = side; L.at = []; for (let i = 0; i < n; i++) { L.at.push({ x, y: c, w: w1, h: hs }); x += w1 + g1; } x += 6 - g1; L.pocket = []; for (let i = 0; i < p; i++) { L.pocket.push({ x: x + 1, y: c, w: tall ? 25 : 24, h: hs }); x += (tall ? 25 : 24) + g1; }
     return L;
+  }
+  const seam = (L) => { const [a, b] = boxes(L, true); return { x: (a.x + a.w + b.x) / 2, y: b.y + b.h / 2, w: 40, h: b.h }; }, boxes = (L, there) => (there && (C0 || crash) ? [L.INK, L.PRESS] : [mixed(L.ink, L.INK, grow), mixed(L.press, L.PRESS, grow)]);
+
+  // ---------------------------------------------------------------- the head
+  /* A boss has more than one life, and the bar is the one he is in: from where the last round ended to where this one does. No blow goes past that end (Step.floor), so whatever GO! promises beyond it is simply more than enough */
+  const endOf = () => S.ends[S.phase - 1] || 0, roundOf = () => max(1, ((S.phase > 1 && S.ends[S.phase - 2]) || S.hpMax) - endOf()), leftOf = (hp) => max(0, hp - endOf()), toCome = () => max(0, S.ends.length + 1 - S.phase), share = (hp) => clamp(leftOf(hp) / roundOf());
+  const bar = { part: 1, read: 1, born: 9, hurt: 9, line: 9, flash: null, bits: [] };
+  let owed = 0;      // promised or counted, and not taken yet
+  const biting = () => (C0 || owed ? max(owed, C0 ? C0.now : 0) : S.worth ? S.worth.total : 0);
+  /* the widest number that can come up in this round: 25K is short, 18.3K and 8,400 are not */
+  const widest = (z) => (roundOf() >= 1e4 ? max(wide('0,000', z), wide('00.0K', z)) : wide(fmt(roundOf()).replace(/\d/g, '0'), z));
+  const barAt = (L) => { const y = L.safe + (L.tall ? 9 : 7), h = L.top - y - 10, x = L.flip ? 42 : 9, w = L.W - 51; return { x, y, w, h, z: round(h * 0.72), num: widest(round(h * 0.72)) + 20 + 11 * toCome() }; };
+  /* what is said under the name. a: loud and red, b: the sentence, paper: it lies on a strip of paper */
+  function line() {
+    if (S.hp <= 0 || S.flying) return null; const f = bar.flash; if (f && ran < f.until) return { a: f.text, b: '', paper: true }; const q = S.omen;
+    if (q) { const sp = ((R().SUBJECTS || {})[q.id] || {}).special || {}, n = q.in || 1; return { a: n > 1 ? put(SAY.later, { n }) : SAY.next, b: sp.short || sp.name || '', name: sp.name, paper: true }; } return S.trick ? { b: S.trick, loud: bar.line < 1.4 } : null;
+  }
+  function drawHead(g, L, dt) {
+    bar.hurt += dt; bar.line += dt; bar.born += dt; const goal = leftOf(S.hp); bar.read = abs(bar.read - goal) < 1 ? goal : lerp(bar.read, goal, 1 - exp(-dt * 14)); const b = barAt(L), max1 = b.w - b.num, full = calm() ? 1 : clamp(bar.born / 0.34), u = bar.part * full, take = min(u, biting() / roundOf()), said = S.name ? line() : null, menu = pressed('menu');
+    keep(g, 'head', [S.name, S.hpMax, S.phase, u.toFixed(4), take.toFixed(4), round(bar.read), said && said.a, said && said.b, said && said.loud, menu, L.flip].join('~'), 0, L.top + 30, (q) => {
+      area(q, [[-2, -2], [L.W + 2, -2], [L.W + 2, L.top - 3], [L.W * 0.6, L.top - 1], [-2, L.top + 2]], C.ink);
+      { const x = L.flip ? 23 : L.W - 22, y = b.y + b.h / 2, c = menu ? C.card : C.quiet; if (theRun && theRun.toy) fell(q, SAY.skip, x, y - 1, 19, c, 'center'); else { area(q, [[x - 11, y - 9], [x + 11, y - 8.4], [x + 10, y - 5], [x - 11, y - 5.4]], c); area(q, [[x - 10.4, y - 1.6], [x + 11, y - 2], [x + 11, y + 1.6], [x - 11, y + 1.8]], c); area(q, [[x - 11, y + 5], [x + 10.4, y + 5.4], [x + 11, y + 9], [x - 10, y + 8.4]], c); } }
+      if (!S.name) return; const P = cut(b, 2), z = b.z, y = b.y + b.h / 2, tx = b.x + 11, name = fit(S.name, z, max1 - 20); area(q, P, C.back); text(q, S.name, tx, y, name, C.quiet); text(q, fmt(round(bar.read)), b.x + b.w - 10, y, z, bar.hurt < 0.5 ? C.card : C.bone, 'right');
+      const piece = (a, c, col, over) => { if (c - a < 0.002) return; q.save(); slice(q, b, max1, a, c); q.clip(); trace(q, P); q.clip(); q.fillStyle = col; q.fillRect(0, 0, L.W, L.top + 10); text(q, S.name, tx, y, name, over); q.restore(); }; piece(0, u - take, C.red, C.card); piece(u - take, u, C.yellow, C.ink);
+      for (let i = toCome(); i > 0; i--) { const x = b.x + b.w - 10 - widest(z) - 11 * i; area(q, [[x + 2, b.y + 6], [x + 9, b.y + 6], [x + 6, b.y + b.h - 6], [x - 1, b.y + b.h - 6]], C.red); }
+      if (said) tab(q, L, said);
+    });
+    /* what has just been cut off: pale for a moment, and it falls */
+    bar.bits = bar.bits.filter((s) => (s.t += dt) < 0.42); bar.bits.forEach((s) => {
+      const white = s.t < 0.06, f = max(0, s.t - 0.06) / 0.36, w1 = max1 * (s.b - s.a), x = b.x + max1 * (s.a + s.b) / 2, k = 1 - f * f; if (w1 < 3) return; g.save(); g.translate(x + 14 * f * s.turn, b.y + b.h / 2 + (white ? 0 : 6 + 96 * f * f)); g.rotate(s.turn * f * min(0.7, 22 / w1)); g.scale(k, k); const l = -w1 / 2, r = w1 / 2, h = b.h / 2 + (white ? 2 : 0); card(g, [[l + 5, -h], [r + 5, -h], [r - 5, h], [l - 5, h]], white ? C.card : s.col, 1, white ? 1 : 3.4); g.restore();
+    });
+  }
+  /* a stretch of the bar, both ends cut on the slant */
+  const slice = (g, b, w, a, c) => { const l = a > 0 ? b.x + w * a : b.x - 20, r = b.x + w * c, k = 5; trace(g, [[l + (a > 0 ? k : 0), b.y - 4], [r + k, b.y - 4], [r - k, b.y + b.h + 4], [l - (a > 0 ? k : 0), b.y + b.h + 4]]); };
+  function tab(g, L, q) {
+    const y = L.top - 1, h = q.paper ? 25 : 21, z = 17, a = q.a ? wide(q.a, z) + (q.b ? 8 : 0) : 0, room = L.W - 34 - a; let s = curly(q.b), k = q.paper ? 17 : 16; const wideOf = () => wide(s, k, 'Fell'); while (k > 14 && wideOf() > room) k -= 0.5; if (wideOf() > room) { while (s.includes(' ') && wide(s + '\u2026', k, 'Fell') > room) s = s.replace(/[\s,]*\s\S*$/, ''); s += '\u2026'; }
+    const w = 11 + a + (s ? wideOf() : 0) + 13, X = (x) => (L.flip ? L.W - x : x), P = [[X(-4), y], [X(w + 5), y], [X(w - 2), y + h], [X(-4), y + h + 0.6]]; if (L.flip) P.reverse(); area(g, [[X(-4), y - 5], [X(w + 6.4), y - 5], [X(w + 4), y + 3], [X(-4), y + 3]], C.ink); if (q.paper) card(g, P, C.card, 1, 4.6); else area(g, P, C.ink); const x0 = L.flip ? L.W - w + 2 : 11, m = y + h / 2 - (q.paper ? 0 : 1.4);
+    if (q.a) text(g, q.a, x0, m, z, C.red); if (s) fell(g, s, x0 + a, m, k, q.paper ? C.ink : q.loud ? C.card : C.bone);
+  }
+  function drain(hp, col) { const a = share(hp), b = bar.part; if (a < b - 0.0005) { if (!calm()) bar.bits.push({ a, b, t: 0, turn: bar.bits.length % 2 ? -1 : 1, col }); bar.hurt = 0; } S.hp = hp; bar.part = a; }
+
+  // ---------------------------------------------------------------- INK x PRESS
+  /* open: how far the yellow has slid in. grow: 0 the panel, 1 the counter. crash: they have just run into each other */
+  let open = 0, shut = null, grow = 0, crash = null, shake = 0, chips = [], shards = [], tail = false;
+  const num = { ink: { x: 0, to: 0, pop: spring(), y: spring(0, 1500, 52), turned: 0 }, press: { x: 0, to: 0, pop: spring(), y: spring(0, 1500, 52), turned: 0 }, go: { x: 0, to: 0, pop: spring(), y: spring(0), turned: 0 } }, go = { size: spring(), push: spring(0, 1400, 60), breath: 0.3, sent: 0 }, slip = { size: spring(), push: spring(0, 1400, 60) };
+  const lit = () => !!S.worth, awake = () => lit() || !!C0 || tail;
+  function drawPanel(g, L, dt) {
+    const on = awake(), few = low(); if (on) { shut = null; open = calm() ? 1 : walk(open, 1, dt / 0.17); } else if (open > 0) { if (!shut) shut = { crash: !!crash }; open = calm() ? 0 : walk(open, 0, dt / (shut.crash ? 0.11 : 0.15)); } if (C0 || tail) grow = calm() ? 1 : walk(grow, 1, dt / 0.09); else if (lit()) grow = calm() ? 0 : walk(grow, 0, dt / 0.12); else if (open <= 0) grow = 0; shake *= exp(-dt * 16);
+    for (const k of ['ink', 'press', 'go']) { const q = num[k]; q.x = C0 || abs(q.to - q.x) <= 1 || calm() ? q.to : lerp(q.x, q.to, 1 - exp(-dt * 34)); q.pop.step(dt); q.y.step(dt); q.turned = max(0, q.turned - dt); } go.breath = lerp(S.ask && !few && !calm() ? 0.5 - 0.5 * cos(now * TAU * 1.1) : 0.3, go.breath, exp(-dt * 12)); go.size.step(dt); go.sent = max(0, go.sent - dt); go.push.to = pressed('go') || S.flying || go.sent > 0 ? 1 : 0; go.push.step(dt); slip.push.to = pressed('hold') ? 1 : 0; slip.push.step(dt); slip.size.step(dt);
+    const ground = [[-3, L.py + 1], [L.W * 0.3, L.py - 2], [L.W * 0.62, L.py + 1.5], [L.W + 3, L.py - 3], [L.W + 3, L.H + 3], [-3, L.H + 3]];
+    if (open < 1) keep(g, 'night', [L.flip, L.tall].join(), L.py - 8, L.H - L.py + 8, (q) => {
+      q.save(); q.translate(0, -3); area(q, ground, C.ink); q.restore(); const z = L.tall ? 17 : 15, word = (b, k, s) => { const m = mid(b); area(q, cut(b, k), C.sleep); text(q, s, m.x, m.y, z, C.dream, 'center'); };
+      word(L.ink, 0, SAY.ink); word(L.press, 1, SAY.press); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, 0.95, C.sleep); word(L.hold, 2, SAY.hold); disc(q, L.gx, L.gy, L.r * 0.97, 0, C.sleep); shout(q, L.gx, L.gy, L.r * 1.36, C.ink);
+    });
+    if (open > 0) {
+      g.save(); const e = open * open * (3 - 2 * open), k = 22;
+      if (open < 1) { const q = seam(L), A = shut && shut.crash ? lerp(q.x, -k * 2, e) : shut ? lerp(L.W + k * 2, -k * 2, e) : -k * 2, B = shut && shut.crash ? lerp(q.x, L.W + k * 2, e) : shut ? L.W + k * 3 : lerp(-k, L.W + k * 2, e); trace(g, [[A + k, L.py - 12], [B + k, L.py - 12], [B - k, L.H + 4], [A - k, L.H + 4]]); g.clip(); }
+      area(g, ground.map(([x, y]) => [x, y - 3]), C.ink); area(g, ground, C.yellow); if (shake > 0.05 && !calm()) g.translate(noise1(now * 60, 1) * shake, noise1(now * 60, 2) * shake);
+      if (!crash && !(shut && shut.crash)) { if (grow < 0.6) drawHold(g, L); if (grow < 1) drawGo(g, L); counter(g, L); } g.restore();
+    }
+    drawCrash(g, L, dt);
+  }
+  function counter(g, L) {
+    const [A, B] = boxes(L), u = grow, z0 = L.tall ? 47 : 37, z1 = L.tall ? 92 : 74, count = !!C0 || tail || !lit();
+    const one = (b, k, word, q, own) => {
+      const flip = q.turned > 0, col = flip ? C.card : own, over = flip ? C.ink : C.card, m = mid(b), p = 1 + (q.pop.x - 1) * lerp(0.35, 0.22, u), s = count && !q.any ? '' : brief(abs(q.to - q.x) < 1 ? q.to : round(q.x)); g.save(); g.translate(m.x, m.y + q.y.x); g.scale(p, p); g.translate(-m.x, -m.y); card(g, cut(b, k), col, 1.4, lerp(5, 7, u)); text(g, word, b.x + lerp(9, 11, u), b.y + lerp(L.tall ? 12.5 : 10, L.tall ? 17 : 14, u), lerp(L.tall ? 13 : 11.5, L.tall ? 19 : 16, u), over);
+      if (s) { const z = fit(broad(q.to), lerp(z0, z1, u), b.w - lerp(14, 18, u)), w = wide(s, z), x = lerp(b.x + b.w - 8 - w / 2, m.x, u), y = b.y + b.h - lerp(z0 * 0.355 + (L.tall ? 7 : 5.5), (b.h - 18) / 2 + 3, u); g.translate(x, y); g.scale(q.pop.x, q.pop.x); text(g, s, 0, 0, z, over, 'center'); } g.restore();
+    };
+    one(A, 0, SAY.ink, num.ink, C.blue); one(B, 1, SAY.press, num.press, C.ink); times(g, (A.x + A.w + B.x) / 2 + lerp(1.4, 2.2, u), mid(A).y + 1, lerp(0.92, 1.38, u), C.ink);
+  }
+  /* the poster's two discs, and black where they lie over each other. gap: how far they are apart. While it waits they breathe, unless somebody's heart has something more important to say */
+  function drawGo(g, L) {
+    const u = grow, b = go.breath, p = go.push.x, R1 = L.r * go.size.x * (1 - 0.04 * p) * (1 - 0.3 * u), d = L.r * (0.07 + 0.022 * b) * (1 - 0.9 * p) * (1 - u) * (1 + (go.size.x - 1) * 2), x = lerp(L.gx, mid(L.PRESS).x, u), y = L.gy;
+    disc(g, x - d, y - d, R1, 0, C.blue); disc(g, x + d, y + d, R1, 1, C.red); g.save(); g.translate(x - d, y - d); g.scale(R1 / 100, R1 / 100); g.clip(art.disc[0]); g.translate(2 * d * 100 / R1, 2 * d * 100 / R1); g.fillStyle = C.ink; g.fill(art.disc[1]); g.restore(); if (u > 0.3) return;
+    const w = S.worth, ko = w && w.ends === 'it', q = num.go; shout(g, x, y - R1 * 0.27, R1 * 1.36, C.yellow, ko); if (!w && !tail) return; const s = brief(abs(q.to - q.x) < 1 ? q.to : round(q.x)) + (w && (!w.sure || w.total > w.damage) ? '+' : ''); at(g, x, y + R1 * 0.42, q.pop.x, () => text(g, s, 0, 0, fit(broad(q.to) + (s.endsWith('+') ? '+' : ''), R1 * 0.66, R1 * 1.42), C.card, 'center'));
+  }
+  /* HOLD, and what it costs for sure. If the next mark is a special one it lies there as well: that is what waiting is good for. As long as there is nothing to decide its place belongs to the mark in your hand, if there is anything special in your case */
+  const showsMark = () => S.special && !S.ask && !S.over && !S.flying;
+  function drawHold(g, L) {
+    const b = L.hold, m = mid(b), z = L.tall ? 24 : 21; if (!S.ask) { area(g, cut(b, 2), C.ochre); text(g, SAY.hold, m.x, m.y, z - 5, '#b98700', 'center'); return; }
+    const n = S.risk ? S.risk.hearts : 0, dead = n >= S.hearts && n > 0, p = slip.push.x, k = slip.size.x; g.save(); g.translate(m.x, m.y + 3 * p); g.scale(k, k); g.translate(-m.x, -m.y); card(g, cut(b, 2), dead ? C.red : C.card, 1.4, 5 - 3 * p); const ink = dead ? C.card : C.ink, red = dead ? C.card : C.red, next = S.next && S.next !== 'x' && !dead ? (L.tall ? 28 : 24) : 0; if (next) glyph(g, S.next, b.x + b.w - 8 - next / 2, m.y, next);
+    if (!n) text(g, SAY.hold, m.x - next / 2, m.y, z + 2, ink, 'center'); else { const s = '\u2212' + n, zn = z + (next ? -3 : 1); text(g, SAY.hold, b.x + (next ? 9 : 12), m.y, next ? z - 4 : z, ink); const x = b.x + b.w - 12 - zn * 0.86 - (next && next + 2); small(g, x + zn * 0.43, m.y + 0.5, zn * 0.98, red); text(g, s, x - 4, m.y, zn, red, 'right'); } g.restore();
+  }
+  /* on the left what you write now, on the right, small, what comes next. When your turn begins that one moves over. Only a special one lies on white paper and says its name */
+  let dealt = 9;
+  function drawMark(g, L, dt) {
+    dealt += dt; if (!showsMark()) return; const b = L.hold, m = mid(b), hand = S.hand.filter((k) => k), n = min(3, hand.length), k0 = hand[0], odd = hand.some((k) => k !== 'x') || n > 1, z = b.h - 6, nz = L.tall ? 26 : 22, nx = b.x + b.w - 7 - nz / 2, u = calm() ? 1 : Ink.outCubic(dealt / 0.15); card(g, cut(b, 2), odd ? C.card : C.dim, odd ? 1.4 : 0.6, odd ? 5 : 3);
+    let x = b.x + 6 + z / 2; for (let i = 0; i < n; i++) { glyph(g, hand[i], lerp(nx, x, u), m.y, lerp(nz, z, u)); x += z * (n > 1 ? 0.82 : 1); } x += 5 - z / 2; if (u < 0.97) return;
+    const lw = wide(SAY.then, 11), room = nx - nz / 2 - lw - 8 - x; if (S.next) { glyph(g, S.next, nx, m.y, nz); text(g, SAY.then, nx - nz / 2 - 3, m.y, 11, C.dream, 'right'); }
+    const M = R().MARKS[k0]; if (n !== 1 || k0 === 'x' || !M || room < 24) return; const w = M.name.split(' '), two = wide(M.name, 15) > room && w.length > 1, a = two ? w.slice(0, -1).join(' ') : M.name, c = two ? w[w.length - 1] : '', q = min(fit(a, 15, room), c ? fit(c, 15, room) : 15); text(g, a, x, m.y - (c ? 7 : 0), q, C.ink); if (c) text(g, c, x, m.y + 8, q, C.ink);
+  }
+  const glyph = (g, k, x, y, z) => { g.save(); if (BT.Board && BT.Board.glyph) BT.Board.glyph(g, k || 'x', x, y, z, { v: 3 }); else { g.translate(x, y); BT.Look.X(g, z, { v: 3 }); } g.restore(); };
+
+  // ---------------------------------------------------------------- a GO! is counted
+  /* two empty boxes, for the next link of the chain */
+  function ready() { tail = true; for (const k of ['ink', 'press']) { num[k].any = false; num[k].x = num[k].to = 0; num[k].pop.set(calm() ? 1 : 0.8); num[k].pop.to = 1; } }
+  function count(o) {
+    if (o.stage === 'gone') { C0 = null; tail = false; chips = []; S.worth = null; return; }
+    if (o.stage === 'slam') { if (!C0) return; chips.forEach((q) => q.land()); const L = place(); C0.now = o.damage || round(num.ink.to * num.press.to); owed = max(owed, C0.now); crash = { t: 0, at: seam(L) }; tail = C0.links > C0.k + 1 || C0.k > 0; burst(L, tail); S.worth = null; C0 = null; chips = []; if (tail) ready(); return; }
+    if (!C0) { const w = S.worth; if (!(o.k > 0)) { owed = w ? w.total : 0; links = w ? w.links : 1; } C0 = { k: o.k || 0, now: 0, links, ink: 0, press: 0 }; crash = null; for (const k of ['ink', 'press']) { num[k].x = num[k].to = 0; num[k].any = false; num[k].pop.set(1); num[k].y.set(0); num[k].turned = 0; } S.ask = false; S.flying = true; if (said) said.t = max(said.t, said.dur); }
+    const p = o.part || {}, ink = o.ink === undefined ? C0.ink : o.ink, press = o.press === undefined ? C0.press : o.press, which = p.press !== undefined || p.xpress !== undefined || p.link ? 'press' : p.ink !== undefined ? 'ink' : o.stage; C0.ink = ink; C0.press = press; if (ink && press) C0.now = max(C0.now, round(ink * press));
+    /* the numbers are what has been counted by now, whoever lands first */
+    const land = (hard) => { if (!C0) return; const q = num[which], n = C0[which]; q.any = true; q.pop.kick(hard ? 15 : which === 'press' ? 7 : min(10, 5 + abs(n - q.to) / 14)); q.to = n; if (!calm()) { q.y.x = which === 'ink' ? -5 : hard ? -24 : -13; q.y.v = 0; if (hard) q.turned = 0.05; } if (which === 'press') shake = max(shake, hard ? 9 : 4); };
+    const id = p.id, by = p.xpress !== undefined, n = by ? p.xpress : which === 'ink' ? p.ink : p.press; if (id) wake(id); if (p.foe) bar.line = 0;
+    if (!(id || p.foe || p.k) || n === undefined || calm()) return land();
+    /* one tag for everything one and the same thing adds X by X: it adds up in its slot */
+    const perX = id && p.r !== undefined, s = by ? '\u00d7' + brief(n) : (n < 0 ? '\u2212' : '+') + brief(abs(n)), old = perX && chips.find((q) => q.id === id && q.which === which && !q.gone); if (perX) { land(); if (old) { old.n += n; old.s = '+' + brief(old.n); old.t = min(old.t, 0.06); return; } }
+    const a = id ? spot1(id) : p.r !== undefined && BT.Board && BT.Board.at ? unit(BT.Board.at(p.r, p.c)) : null, to = mid(place()[which === 'ink' ? 'INK' : 'PRESS']); chips.push({ id, n, s, which, foe: p.foe, big: by, x: a ? a.x : to.x, y: a ? a.y - (id ? a.h / 2 + 7 : 0) : to.y - 130, t: 0, wait: perX ? 0.16 : 0.05, land: once(() => { if (!perX) land(by); }) });
+  }
+  let links = 1; const once = (f) => { let on = true; return () => { if (on) { on = false; f(); } }; }, unit = (q) => { const z = Stage.view.z || 1; return q && { x: q.x / z, y: q.y / z }; };
+  /* what somebody adds stands on him for a moment, then it is thrown into the box */
+  function drawChips(g, L, dt) {
+    chips = chips.filter((q) => {
+      q.t += dt; const u = clamp((q.t - q.wait) / 0.11), o = L[q.which === 'ink' ? 'INK' : 'PRESS'], b = { x: q.id ? clamp(q.x, o.x + 24, o.x + o.w - 24) : o.x + o.w / 2, y: q.id ? o.y + o.h - 1 : o.y + 2 }; if (u >= 1) { q.gone = true; q.land(); return false; } const e = u * u, x = lerp(q.x, b.x, e), y = lerp(q.y, b.y, e) - (q.id ? 6 : 20) * sin(u * PI), z = q.big ? 30 : 23, k = (q.t < 0.05 ? lerp(1.6, 1, q.t / 0.05) : 1) * lerp(1, 0.9, u), w = wide(q.s, z) / 2 + 9, h = z * 0.56;
+      at(g, clamp(x, w * k + 5, L.W - w * k - 5), y, k, () => { card(g, [[-w, -h + 1], [w + 1, -h], [w, h], [-w + 1, h - 1]], q.foe ? C.red : q.which === 'ink' ? C.blue : C.ink, 1.6, 4, q.which === 'ink' || q.foe ? C.ink : C.card); text(g, q.s, 0, 0, z, C.card, 'center'); }); return true;
+    });
+  }
+  /* they run into each other, and for a moment there are splinters of both */
+  function burst(L, stays) { if (calm()) return; const q = seam(L); for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU + (Math.random() - 0.5) * 0.5, v = 300 + Math.random() * 260; shards.push({ x: q.x + cos(a) * 34, y: q.y + sin(a) * 22, vx: cos(a) * v, vy: sin(a) * v * 0.7, a: a + (Math.random() - 0.5), w: (Math.random() - 0.5) * 16, z: 11 + Math.random() * 11, k: 0.3 + Math.random() * 0.4, col: i % 3 ? C.blue : stays ? C.ink : C.yellow, t: 0 }); } }
+  function drawCrash(g, L, dt) {
+    if (crash) { const q = crash, t = (q.t += dt), A = L.INK, B = L.PRESS; if (t > 0.15 || calm()) crash = null; else { const e = clamp(t / 0.045), f = clamp((t - 0.05) / 0.09), w = (1 - f * f), one = (b, k, col, side) => { const x0 = side < 0 ? b.x : lerp(b.x, q.at.x - 6, e), x1 = side < 0 ? lerp(b.x + b.w, q.at.x + 6, e) : b.x + b.w, c = { x: lerp(x0, q.at.x - 10, max(f, side < 0 ? e * 0.42 : 0)), y: 0, w: 0, h: max(2, b.h * w * (1 + 0.1 * sin(e * PI))) }; c.w = max(3, lerp(x1, q.at.x + 10, max(f, side > 0 ? e * 0.42 : 0)) - c.x); c.y = q.at.y - c.h / 2; card(g, cut(c, k), col, 1.4, 6 * w); }; one(A, 0, C.blue, -1); one(B, 1, C.ink, 1); } }
+    shards = shards.filter((s) => (s.t += dt) < 0.24); shards.forEach((s) => { const u = s.t, k = s.z * (1 - (u / 0.24) * (u / 0.24)); g.save(); g.translate(s.x + s.vx * u, s.y + s.vy * u + 900 * u * u); g.rotate(s.a + s.w * u); card(g, [[-k, -k * s.k], [k, -k * 0.2], [-k * 0.3, k * s.k]], s.col, 0.8, 2.4); g.restore(); });
   }
 
   // ---------------------------------------------------------------- your heart
-  /* Red ink, and what they have had of it is gone, bite by bite, teeth marks and all: every bite that hurt you is still there to be seen. What their turn will cost is the
-     next one, and it is loose already. How big it is one can see; the only number is what you have. Solid: it will cost that. Hollow: it may.
-     One heart is so much of the area, so what is left of the shape is what is left of you */
-  const HEARTED = '0,38 -24,18 -39,-2 -38,-22 -22,-34 -6,-30 0,-18! 7,-31 24,-34 39,-21 39,0 24,19', FROM = [-48, 8, -88, 42, -22, 100, -62, 24, -100, 62, -8, 80].map((a) => a * Math.PI / 180);
-  const life = { bites: [], of: 0, hurt: 9, gain: 9, bits: [] };             // bites: {x, y, r, n: hearts, p: its outline}, all of them together what is gone. of: how many hearts the whole one is
-  let loose = { cost: 0, mortal: false, sure: true, t: 9 };             // the next bite. It stays loose while they write, until it is bitten off or a new turn begins
-  function heartMade() {
-    const q = sample(pts(HEARTED), true, 2.5), x = [], y = [], inside = (x, y) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c; };
-    for (let a = -40; a <= 40; a += 2) for (let b = -36; b <= 40; b += 2) if (inside(a, b)) { x.push(a); y.push(b); }
-    const p = new Path2D(), o = new Path2D(), e = new Path2D(), n = q.length; q.forEach((c, i) => { const a = q[(i + n - 1) % n], b = q[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = (a[0] - b[0]) / l, s = c[0] * nx + (c[1] - 2) * ny < 0 ? -3.2 : 3.2; p[i ? 'lineTo' : 'moveTo'](c[0], c[1]); o[i ? 'lineTo' : 'moveTo'](c[0] + nx * s, c[1] + ny * s); e[i ? 'lineTo' : 'moveTo'](c[0] + nx * s * 1.4, c[1] + ny * s * 1.4); }); p.closePath(); o.closePath(); e.closePath();
-    return { p, o, e, x: Float32Array.from(x), y: Float32Array.from(y), d: new Float32Array(x.length), shine: brush('-27,-6,1.6 -29,-18,6.4 -18,-25.6,1.8', { rough: 0.5 }), wet: brush('-6,31,1 13,20,4.4 28,4,1.4', { rough: 0.5 }) };
-  }
-  /* where the next one goes, and how wide the mouth opens for n hearts. They come from the right, and a bit from everywhere */
-  function biteOf(list, n, of) {
-    const H = art.heart, a = FROM[list.length % FROM.length], cx = Math.cos(a), cy = Math.sin(a), want = Math.max(1, Math.round(H.x.length * n / of)), here = (i) => { for (const b of list) { const x = H.x[i] - b.x, y = H.y[i] - b.y; if (x * x + y * y <= b.r * b.r) return false; } return true; };
-    let m = 0, best = -1e9, x0 = 0, y0 = 0; for (let i = 0; i < H.x.length; i++) { if (!here(i)) { H.d[i] = 1e9; continue; } H.d[i] = 0; m++; const v = H.x[i] * cx + H.y[i] * cy; if (v > best) { best = v; x0 = H.x[i]; y0 = H.y[i]; } } if (m <= want + 6) return mouth({ x: 0, y: 0, r: 99, n });
-    const out = Math.sqrt(want) * 0.9, x = x0 + cx * out, y = y0 + cy * out; for (let i = 0; i < H.d.length; i++) if (!H.d[i]) { const p = H.x[i] - x, q = H.y[i] - y; H.d[i] = p * p + q * q; } return mouth({ x, y, r: Math.sqrt(H.d.slice().sort()[want - 1]) + 1, n });
-  }
-  /* the edge of a mouthful: every tooth leaves its own hollow */
-  function mouth(b) { const n = Math.max(5, Math.round(b.r * 0.72)), p = (b.p = new Path2D()); for (let i = 0; i < n * 6; i++) { const a = i / (n * 6) * TAU + b.x, u = (i % 6) / 6 * 2 - 1, d = b.r - 1.6 + 3.2 * Math.sqrt(Math.max(0, 1 - u * u)); p[i ? 'lineTo' : 'moveTo'](b.x + Math.cos(a) * d, b.y + Math.sin(a) * d); } p.closePath(); return b; }
-  /* as many bites as are missing: the ones that are remembered, and for what was lost before anybody looked some of an ordinary size */
-  function chewed(left, of) {
-    const lost = Math.max(0, of - left), L = life; if (L.of !== of) { L.bites = []; L.of = of; } let sum = L.bites.reduce((n, b) => n + b.n, 0);
-    while (sum > lost && L.bites.length) sum -= L.bites.pop().n; for (const most = Math.max(2, Math.round(of * 0.11)); sum < lost;) { const n = Math.min(most, lost - sum); L.bites.push(biteOf(L.bites, n, of)); sum += n; }
-  }
-  /* What is left of it in that color, with a rim of paper that follows every tooth. only: just the piece that one bite would take. Where something is missing it is dry */
-  function flesh(g, fill, bites, only) {
-    const H = art.heart; g.save(); if (only) g.clip(only.p); g.save(); g.clip(H.e); g.fillStyle = CREAM; g.fill(H.o); g.fillStyle = fill; g.fill(H.p); if (fill === RED) { H.shine.fill(g, '#ff8a7a'); H.wet.fill(g, '#9c130e'); }
-    g.strokeStyle = CREAM; g.lineWidth = 6; g.lineJoin = 'round'; bites.forEach((b) => g.stroke(b.p)); if (only) g.stroke(only.p); g.fillStyle = P.ink; bites.forEach((b) => g.fill(b.p)); g.restore();
-    g.clip(H.o); g.fillStyle = DRY; bites.forEach((b) => g.fill(b.p)); g.restore();
-  }
-  let ahead = { key: '', b: null };                   // the next bite, worked out once
-  function nextBite() { if (!loose.cost || loose.mortal) return null; const key = life.bites.map((b) => b.n).join() + '/' + life.of + '/' + loose.cost; if (ahead.key !== key) ahead = { key, b: biteOf(life.bites, Math.max(loose.cost, life.of * 0.045), life.of) }; return ahead.b; }
-  const lub = (q) => (q < 0 ? 0 : Math.min(1, q / 0.05) * Math.exp(-Math.max(0, q - 0.05) * 9)), thump = () => (calm() ? 0 : lub(risk.beat) + 0.7 * lub(risk.beat - 0.24));      // two knocks, like the real thing
-  function threat(T, base) {
-    const cost = T && T.cost > 0 && !(lesson() && !T.lethal) ? T.cost : 0, mortal = !!(cost && T.lethal), held = !!(T && base && T !== base), saved = held && !!base.lethal && !mortal, sure = !T || T.sure !== false;
-    if (T && (loose.cost !== cost || loose.mortal !== mortal || loose.sure !== sure)) loose = { cost, mortal, sure, t: 0 };
-    if (cost === risk.cost && mortal === risk.mortal && held === risk.held && saved === risk.saved) { risk.sure = sure; return; }
-    risk = { cost, mortal, held, saved, sure, t: cost === risk.cost && mortal === risk.mortal && saved === risk.saved ? risk.t : 0, beat: risk.beat };
-  }
-  /* n hearts gone, or grown back when it is less than nothing */
-  function ouch(n, left) {
-    const of = Math.max(1, S.heartsMax); S.hearts = left; if (n > 0) {
-      chewed(left + n, of); const was = life.bites.slice(), b = biteOf(was, n, of), a = b.r > 90 ? -0.8 : Math.atan2(b.y, b.x); life.hurt = 0; life.bites.push(b);
-      if (!calm()) { life.bits = life.bits.filter((p) => p.drop).concat({ was, b, a, t: 0 }); for (let i = 0; i < 5 + Math.min(9, n * 2); i++) life.bits.push({ drop: 1.6 + Math.random() * 3.4, a: a - 0.9 + Math.random() * 1.8, v: 70 + Math.random() * 150, t: 0 }); }
-    } else { life.gain = 0; chewed(left, of); } loose = { cost: 0, mortal: false, sure: true, t: 9 };
-  }
-  function drawHeart(g, L, t, dt) {
-    const h = life, of = Math.max(1, S.heartsMax), k = HEART / 82, low = S.hearts <= Math.max(3, of * 0.2), still = calm(); risk.t += dt; risk.beat += dt; loose.t += dt; h.hurt += dt; h.gain += dt; if (risk.beat > (risk.mortal ? 1.02 : low ? 0.92 : 1.6)) risk.beat = 0;
-    let lost = 0; for (const b of h.bites) lost += b.n; if (h.of !== of || lost !== of - S.hearts) chewed(S.hearts, of);
-    const next = nextBite(), b = thump(), hurt = still ? 0 : Math.exp(-h.hurt * 6), mortal = loose.mortal, z = 1 + b * (mortal ? 0.12 : low ? 0.08 : 0.035) - 0.16 * hurt * Math.cos(h.hurt * 30) + (still ? 0 : 0.2 * Math.exp(-h.gain * 6) * Math.sin(h.gain * 20));
-    g.save(); g.translate(L.hx + noise1(t * 40, 3) * hurt * 6, L.hy + noise1(t * 40, 4) * hurt * 5); g.scale(k * z, k * z);
-    if (mortal) { g.save(); g.rotate(0.2); g.scale(1.02 + b * 0.12, 1.02 + b * 0.12); art.rays.fill(g, BITE); g.restore(); }
-    g.fillStyle = h.hurt < 0.07 ? CREAM : DRY; g.fill(art.heart.o); if (!mortal) flesh(g, RED, next ? h.bites.concat(next) : h.bites);
-    if (next || mortal) {                             // loose, and it knows
-      const u = still ? 1 : outBack(clamp(loose.t / 0.2)), a = next ? Math.atan2(next.y, next.x) : 0, d = next ? u * (4.5 + b * 2.5) : 0, s = still ? 0 : mortal ? 1.6 : 0.8;
-      g.save(); g.translate(Math.cos(a) * d + noise1(t * 22, 8) * s, Math.sin(a) * d + noise1(t * 22, 9) * s); g.rotate(next && !still ? 0.03 * Math.sin(t * 9) : 0); flesh(g, loose.sure ? BITE : mortal ? '#8a1f18' : DRY, h.bites, next);
-      if (mortal) { g.lineWidth = 4.4; g.lineJoin = 'miter'; g.strokeStyle = INK; g.beginPath(); [[1, -20], [-7, -9], [5, 0], [-5, 11], [4, 20], [-1, 39]].forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); } g.restore();
-    }
-    const str = String(Math.max(0, S.hearts)), size = str.length > 2 ? 30 : 38; for (const [x, y] of [[-3, 0], [3, 0], [0, -3], [0, 3], [2, 4], [4, 3]]) Type.text(g, str, x, y - 1, size, INK, { align: 'center', dry: false });
-    Type.text(g, str, 0, -1, size, CREAM, { align: 'center', dry: false }); g.restore();
-    h.bits = h.bits.filter((p) => (p.t += dt) < 1);
-    h.bits.forEach((p) => {
-      const u = p.t; if (p.drop) { g.fillStyle = RED; g.beginPath(); g.ellipse(L.hx + Math.cos(p.a) * (14 + p.v * u), L.hy + Math.sin(p.a) * (14 + p.v * u) + 420 * u * u, p.drop * 0.8, p.drop * 1.3 * clamp((1 - u) * 3), 0, 0, TAU); g.fill(); return; }
-      g.save(); g.translate(L.hx + Math.cos(p.a) * (4 + 60 * u), L.hy + Math.sin(p.a) * (4 + 60 * u) - 50 * u + 360 * u * u); g.scale(k, k); g.rotate(u * 2.2); flesh(g, u < 0.06 ? CREAM : BITE, p.was, p.b); g.restore();
-    });
+  /* How full it is one can see from the door, how many that are stands on it. With few left it beats, and nothing else does */
+  const low = () => S.hearts <= max(3, S.heartsMax * 0.2), life = { level: 1, hurt: 9, gain: 9, beat: 9, asked: 9, bits: [] };
+  function lose(n, left) { S.hearts = left; if (n > 0) { life.white = life.hurt > 0.34; life.hurt = 0; if (!calm()) for (let i = 0; i < min(7, 2 + n); i++) { const a = -0.4 - Math.random() * 2.4, v = 90 + Math.random() * 150; life.bits.push({ vx: cos(a) * v, vy: sin(a) * v, a: Math.random() * 6, w: 14 * (Math.random() - 0.5), z: 3 + Math.random() * 5, t: 0 }); } } else life.gain = 0; }
+  /* they bite, and one hears every heart of it. A big mouthful goes faster, never slower than a blow would last */
+  let bite = 0, eating = null;      // while they are at it: a second mouthful goes on from there, and what gives you hearts back waits until they have finished
+  async function bitten(n, left) { const me = ++bite, steps = min(n, 6), pause = clamp(0.5 / max(1, steps), 0.08, 0.16); let gone = 0; for (let i = 0; i < steps; i++) { if (me !== bite) return; const m = round(n * (i + 1) / steps) - gone; gone += m; lose(m, left + n - gone); sfx('heart_bite', { more: true, vol: 0.8 + 0.2 * (i === steps - 1), pitch: -1.5 * i }); await wait(i === steps - 1 ? 0.12 : pause); } }
+  const lub = (q) => (q < 0 ? 0 : min(1, q / 0.05) * exp(-max(0, q - 0.05) * 9));
+  function drawHeart(g, L, dt) {
+    const h = life, b = mid(L.heart), still = calm(), to = clamp(S.hearts / max(1, S.heartsMax)); h.level = still ? to : lerp(h.level, to, 1 - exp(-dt * 16)); h.beat += dt; h.hurt += dt; h.gain += dt; h.asked += dt; if (low() && S.hearts > 0 && h.beat > 0.95 && h.asked > 1.6) h.beat = 0;
+    const p = still ? 0 : lub(h.beat) + 0.7 * lub(h.beat - 0.22), e = still ? 0 : exp(-h.hurt * 9), z = b.w / 100 * (1 + 0.14 * p * (low() ? 1 : 0.5) - 0.2 * e * cos(h.hurt * 34) + (still ? 0 : 0.22 * exp(-h.gain * 7) * sin(h.gain * 24))), dark = open < 0.5, white = h.white && h.hurt < 0.05 && !still, A = art.heart;
+    h.bits = h.bits.filter((q) => (q.t += dt) < 0.5); h.bits.forEach((q) => { const u = q.t, k = q.z * (1 - u / 0.55); g.save(); g.translate(b.x + q.vx * u, b.y - 6 + q.vy * u + 620 * u * u); g.rotate(q.a + q.w * u); area(g, [[-k, -k * 0.6], [k, 0], [-k * 0.4, k]], C.red); g.restore(); });
+    g.save(); g.translate(b.x + noise1(now * 40, 3) * e * 6, b.y + 1 + noise1(now * 40, 4) * e * 4); g.scale(z, z); g.lineJoin = 'miter'; g.miterLimit = 3; if (dark) { g.lineWidth = 9; g.strokeStyle = C.card; g.stroke(A.out.p[0]); }
+    A.out.fill(g, C.ink); if (white) A.inn.fill(g, C.card); else { A.inn.fill(g, low() ? C.deep1 : C.ink); g.save(); A.inn.clip(g); const y = h.level > 0.995 ? -60 : lerp(24, -40, h.level), s = 7; area(g, [[-60, y + s], [60, y - s], [60, 70], [-60, 70]], C.red); g.restore(); g.save(); A.out.clip(g); art.dark.fill(g, C.ink); g.restore(); if (h.level > 0.72) art.shine.fill(g, C.rose); }
+    const s = String(max(0, S.hearts)); text(g, s, -2, -4, s.length > 2 ? 36 : s.length > 1 ? 45 : 54, white ? C.red : C.card, 'center'); g.restore();
   }
 
   // ---------------------------------------------------------------- what you carry
-  /* list: R.spots(run), so one entry for every slot: {ids, taped, box, shut} {gum} null. A bare list of names will do. more: things that are only lent for this fight */
-  function setSlots(list, more = []) {
-    const T = (R() && R().TRINKETS) || {}, made = (q, i) => { if (!q) return { key: 'hole' + i }; if (q.gum) return { key: 'gum', gum: true }; const ids = typeof q === 'string' ? [q] : q.ids; return { key: ids.join('+'), ids, taped: !!q.taped, box: !!q.box, shut: !!q.shut, lent: !!q.lent, gadgets: ids.filter((id) => (T[id] || {}).kind === 'gadget') }; };
-    S.slots = list.concat(more.map((id) => ({ ids: [id], lent: true }))).map(made); while (S.slots.length < 5 && !more.length && list.every((q) => typeof q === 'string')) S.slots.push({ key: 'hole' + S.slots.length });
-    S.slots.forEach((e) => (e.ids || []).forEach((id) => thing(id)));
-  }
-  function thing(id) { let q = things.get(id); if (!q) things.set(id, q = { pop: 9, text: '', born: things.size ? 0 : 9, most: 0, grew: 9, tag: null }); return q; }
-  /* Things that count down, and things that are finished for the fight. {next: n} the nth X, turn or score from now sets it off; {used: true} */
-  function mood(run, ids = S.slots.flatMap((e) => e.ids || [])) {
-    const D = run.duel, out = {}; if (!D || D.finished) return out; const M = D.mem || {}, v = (id, k) => R().val(run, id, k), X = (id) => { const n = v(id, 'nth'); return { next: n - (run.taps % n), what: 'X' }; };
-    const ask = {
-      stickerStar: () => X('stickerStar'), laminator: () => X('laminator'), stamp: () => X('stamp'), twoFaces: () => { const n = v('twoFaces', 'nth'); return { next: n - ((run.mem.faces || 0) % n) }; },
-      warmup: () => ({ used: !!M.scores }), photocopier: () => ({ used: !!M.scores }), gum: () => ({ used: !!M.gum }), fountainPen: () => ({ used: (M.pen || 0) >= v('fountainPen', 'n') }), mirrorTape: () => ({ used: D.placed >= v('mirrorTape', 'n') }), juiceBox: () => ({ used: !!run.mem.juiceBox }),
+  /* asleep it is a thing in the dark. A gadget that can be used now lies on paper, with its number of uses. Who does something stands up */
+  const things = new Map(), thing = (id) => { let q = things.get(id); if (!q) things.set(id, q = { pop: 9, text: '', tag: null, grew: 9 }); return q; }, slotOf = (id) => S.slots.findIndex((e) => e.ids && e.ids.includes(id)), left = (id) => S.charges[id], usable = (id) => left(id) > 0 && !S.disabled.includes(id);
+  function wake(id, s) { const j = S.pockets.indexOf(id); if (slotOf(id) < 0 && j < 0) return false; const q = thing(id); if (q.pop > 0.12) q.pop = 0; q.text = s || ''; tags([id]); return true; }
+  function tags(ids, quiet) { if (theRun && R().tag) ids.forEach((id) => { let v = null; try { v = R().tag(theRun, id); } catch (e) { /* somebody is rewriting it: no number */ } const q = thing(id), was = q.tag; q.tag = v === null || v === undefined || v === '' || v === 0 ? null : typeof v === 'number' ? brief(v) : String(v).slice(0, 5); if (!quiet && q.tag !== was && was !== null) q.grew = 0; }); }
+  function icon(g, id, x, y, z, col = C.bone) { if (BT.Icons && BT.IconArt && BT.IconArt[id]) return BT.Icons.draw(g, id, x, y, z, { palette: 'color' }); const key = id.replace(/^pocket_/, ''), t = (R().TRINKETS || {})[key] || (R().CONTRABAND || {})[key]; text(g, (t ? t.name : key)[0].toUpperCase(), x, y, z * 0.62, col, 'center'); }
+  function drawCase(g, L, dt) {
+    things.forEach((q) => { q.pop += dt; q.grew += dt; }); const aim = Hud.armed, busy = (id) => { const q = things.get(id); return id === aim || (q && (q.pop < 0.5 || q.grew < 0.4)); }, touched = (id) => pressed('knack', id) || pressed('pocket', id);
+    const shelf = [[L.side - 16, L.c - 6], [L.side + L.right - 10 + 8, L.c - 4], [L.side + L.right - 10 + 16, L.H + 9], [L.side - 16, L.H + 9]];
+    const slot = (q, b, e, up, i) => {
+      const ids = e.ids || NONE, m = mid(b), can = ids.some(usable), out = ids.length && ids.every((id) => S.disabled.includes(id)), t = up ? min(...ids.map((id) => (id === aim ? 0.2 : thing(id).pop))) : 9, hop = up && !calm() ? 9 * exp(-t * 7) * abs(cos(t * 13)) + (ids.includes(aim) ? 4 + 1.5 * sin(now * 9) : 0) : 0, k = up && !calm() ? 1 + 0.3 * exp(-t * 12) : ids.some(touched) ? 1.08 : 1; q.save(); q.translate(m.x, m.y - hop); q.scale(k, k); q.translate(-m.x, -m.y);
+      if (up || can) card(q, cut(b, 3), C.card, 0.8, up ? 3.4 : 2.4); else area(q, cut(b, 3), C.sleep); if (e.gum) area(q, [[m.x - 9, m.y + 4], [m.x - 4, m.y - 8], [m.x + 6, m.y - 7], [m.x + 9, m.y + 3], [m.x + 2, m.y + 9]], '#c9647a');
+      const z = min(b.h, b.w * 1.06); q.globalAlpha = up || can ? 1 : 0.62; if (e.taped) { icon(q, ids[0], m.x - z * 0.17, m.y - z * 0.15, z * 0.8); icon(q, ids[1], m.x + z * 0.17, m.y + z * 0.17, z * 0.8); } else if (ids[0]) icon(q, ids[0], m.x, m.y, z, up || can ? C.ink : C.bone); q.globalAlpha = 1; if (e.taped) area(q, [[m.x - z * 0.5, m.y + z * 0.16], [m.x + z * 0.4, m.y - z * 0.34], [m.x + z * 0.5, m.y - z * 0.16], [m.x - z * 0.4, m.y + z * 0.34]], up || can ? '#e9d9a8' : '#8d8371');
+      if (out) area(q, [[b.x - 1, b.y + b.h - 5], [b.x + b.w - 4, b.y - 1], [b.x + b.w + 1, b.y + 4], [b.x + 4, b.y + b.h + 1]], C.red);
+      const uses = ids.filter((id) => left(id) !== undefined).reduce((a, id) => a + left(id), 0), g1 = ids.map((id) => things.get(id)).find((o) => o && o.tag !== null), badge = (s, x, y, col, bg) => { const w = max(13, wide(s, 13) + 7); area(q, [[x - w, y - 7], [x + 1, y - 7.6], [x + 1.6, y + 6.6], [x - w + 1, y + 7]], bg); text(q, s, x - w / 2 + 0.6, y - 0.2, 13, col, 'center'); };
+      if (can && uses > 0) badge(String(uses), b.x + b.w + 2, b.y + b.h - 4, C.card, C.ink); else if (g1) { const r = calm() ? 1 : 1 + 0.6 * exp(-g1.grew * 8); q.translate(b.x + b.w, b.y + b.h - 5); q.scale(r, r); q.translate(-b.x - b.w, -b.y - b.h + 5); badge(g1.tag, b.x + b.w + 1, b.y + b.h - 5, up ? C.card : C.bone, C.ink); } q.restore();
     };
-    ids.forEach((id) => { if (ask[id]) try { out[id] = ask[id](); } catch (err) { /* a knickknack somebody has rewritten: no badge */ } });
-    return out;
+    const pocket = (q, b, id, up) => { const m = mid(b); q.save(); if (up && !calm()) q.translate(0, -5); if (id) { icon(q, 'pocket_' + id, m.x, m.y - 5, b.w * 1.12); } const y = b.y + b.h * (id ? 0.5 : 0.24), P = [[b.x, y], [b.x + b.w, y + 0.8], [b.x + b.w - 0.6, y + (b.y + b.h - y) * 0.62], [m.x, b.y + b.h + 1], [b.x + 0.6, y + (b.y + b.h - y) * 0.62]]; area(q, P, id ? '#232c63' : C.sleep); area(q, [[b.x - 0.6, y + 2.6], [b.x + b.w + 0.4, y + 3.4], [b.x + b.w + 0.4, y + 4.8], [b.x - 0.6, y + 4.2]], C.ink); q.restore(); };
+    const lively = S.slots.map((e) => (e.ids || NONE).some(busy)); const key = [L.flip, open > 0, S.slots.map((e, i) => (lively[i] ? '*' : (e.ids || [e.gum ? 'gum' : '']).map((id) => id + (usable(id) ? left(id) : '-') + S.disabled.includes(id) + (things.get(id) ? things.get(id).tag : '') + touched(id)).join('+'))), S.pockets.map((id) => (id || '') + (id && (id === aim || touched(id))))].join('~');
+    if (open > 0) area(g, shelf, C.ink);
+    keep(g, 'case', key, L.c - 8, L.H - L.c + 8, (q) => { S.slots.forEach((e, i) => { if (!lively[i]) slot(q, L.at[i], e, false, i); else area(q, cut(L.at[i], 3), C.sleep); }); S.pockets.forEach((id, i) => pocket(q, L.pocket[i], id, id && (id === aim || touched(id)))); });
+    return () => { S.slots.forEach((e, i) => { if (lively[i]) slot(g, L.at[i], e, true, i); }); S.slots.forEach((e, i) => (e.ids || NONE).forEach((id) => { const q = things.get(id); if (!q || !q.text || q.pop > 0.8 || C0) return; const z = 17, w = wide(q.text, z) / 2 + 8, b = mid(L.at[i]), k = calm() ? 1 : lerp(min(1.6, L.W * 0.46 / w), 1, clamp(q.pop / 0.08)); at(g, clamp(b.x, w * k + (L.flip ? 6 : L.heart.x + L.heart.w + 6), (L.flip ? L.heart.x - 4 : L.W - 6) - w * k), L.c - 13, k, () => { card(g, [[-w, -11], [w + 1, -12], [w, 11], [-w + 1, 10]], C.ink, 1.4, 3, C.card); text(g, q.text, 0, 0, z, C.card, 'center'); }); })); };
   }
-  let moods = {}, theirs = null;
-  /* What has grown all day stands on the thing itself (R.tag), in your own ink, four signs at most. It hops when there is more of it */
-  const worth = (s) => parseFloat(String(s).replace(/^\+/, '')) || 0, brief = (s) => { const m = /^\+?(\d+)$/.exec(s = String(s)); return (m && +m[1] > 999 ? (s[0] === '+' ? '+' : '') + Math.min(99, Math.floor(m[1] / 1000)) + 'k' : s).slice(0, 4); };
-  const DAY = { permanentMarker: 'marker', goldChart: 'goldChart', stickerStar: 'star', reportCard: 'reportCard', ruler: 'ruler' };      // where the day keeps it, for those whose rule has no tag
-  function grown(ids, still) { const Q = R(), f = Q && Q.tag; if (!f || !theirs) return; ids.forEach((id) => { let v = null; try { v = f(theirs, id); if (!v && DAY[id] && theirs.mem[DAY[id]] && !(Q.TRINKETS[id] || {}).tag) v = '+' + theirs.mem[DAY[id]]; } catch (e) { /* somebody is rewriting it: no number */ } const q = thing(id), was = q.tag; q.tag = v === null || v === undefined || v === '' ? null : brief(v); if (!still && q.tag !== was && q.tag !== null && (was === null || worth(v) > worth(was))) q.grew = 0; }); }
-  function badge(g, q, x, y) {
-    if (q.tag === null) return; const u = clamp(q.grew / 0.42), up = u < 1 && !calm(), size = 16, w = Math.max(9, smallWidth(g, q.tag, size, 'Display')) / 2 + 3, k = up ? 1 + 0.5 * Math.sin(Math.PI * Math.pow(u, 0.6)) : 1; g.save(); g.translate(x, y - (up ? 15 * 4 * u * (1 - u) : 0)); g.scale(k, k); g.rotate(-0.06);
-    g.beginPath(); g.moveTo(-w - 1.5, -9.5); g.lineTo(w + 1, -10.5); g.lineTo(w + 2.5, 10); g.lineTo(-w - 2.5, 10.5); g.closePath(); g.fillStyle = INK; g.fill(); g.beginPath(); g.moveTo(-w, -8); g.lineTo(w - 0.5, -9); g.lineTo(w + 0.6, 7.4); g.lineTo(-w - 0.6, 8); g.closePath(); g.fillStyle = CREAM; g.fill(); g.font = size + 'px Display'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = BLUE; g.fillText(q.tag, 0, 5.4); g.restore();
-  }
-  const slotOf = (id) => S.slots.findIndex((e) => e.ids && e.ids.includes(id));
-  function pop(id, text) { if (slotOf(id) < 0) return false; const q = thing(id); q.pop = BT.Acts.again(id, q.pop); q.text = text || ''; grown([id]); return true; }
-  /* where that is on the glass, for effects that start there */
-  function spot(id) {
-    const L = place(); if (id === 'hearts' || id === 'candy') return { x: L.hx, y: L.hy }; const i = slotOf(id), j = S.pockets.indexOf(id); return i >= 0 ? { x: L.slot(i), y: L.mid } : j >= 0 ? { x: L.pocket(j), y: L.mid } : { x: L.W / 2, y: L.mid };
-  }
-  const left = (id) => S.charges[id], armed = (id) => !!S.armed[id], off = (id) => S.disabled.includes(id), done = (id) => !!(moods[id] && moods[id].used) || (left(id) === 0 && !armed(id));
 
-  function drawSlots(g, L, t, dt) {
-    const late = [], top = [], badges = [], z = Math.min(1, L.z / 46), still = calm(); things.forEach((q) => { q.pop += dt * rate(); q.born += dt; q.grew += dt * rate(); });
-    const one = (e, i, over) => {
-      const x = L.slot(i), y0 = L.mid;
-      if (!over) { const z0 = Math.min(1, L.w(i) / 46); g.save(); g.translate(x, y0); g.scale(z0, z0); g.rotate((i % 2 ? 1 : -1) * 0.02); if (!e.ids) art.hole.fill(g, '#2b2220'); if (!e.ids || e.gum) art.sewn.fill(g, P.pale); if (e.gum) { g.rotate(-0.1); art.gum.fill(g, '#ff8fa3'); art.gumLit.fill(g, CREAM); art.gumDark.fill(g, '#c8506a'); } g.restore(); if (!e.ids) return; }
-      const live = Math.min(...e.ids.map((id) => things.get(id).pop)), born = Math.max(...e.ids.map((id) => things.get(id).born)); const long = Math.max(...e.ids.map((id) => BT.Acts.secs(id))); if (!over && live < long) { top.push([e, i]); return; }      // the lively ones go on top of the numbers, later
-      const p = clamp(live / long), up = live < long, hop = 0, big = up && !still ? 1 + 0.18 * Math.sin(Math.PI * p) : 1, size = (e.taped ? 45 : 42) * z, on = e.ids.some(armed), out = e.ids.every(off), spent = out || e.ids.every(done), ready = !spent && e.gadgets.some((id) => left(id) > 0);
-      const soon = !still && e.ids.some((id) => moods[id] && moods[id].next === 1 && !off(id)), f = (t * 0.9 + i * 0.83) % 7, rest = ready && !still && f < 0.52 ? Math.max(0, Math.sin(f * 6)) * 5 : 0, drop = born < 0.3 && !still ? (1 - outBack(born / 0.3)) * -40 : 0;      // now and then one fidgets
-      const y = y0 - 1 - hop - rest - (on ? 4 : 0) - (soon ? 2 + 2 * Math.sin(t * 6) : 0) + drop;
-      if (up && p < 0.7) { const k = size / 46 * lerp(0.7, 1.15, outCubic(p * 1.6)); g.save(); g.translate(x, y); g.scale(k, k); g.rotate(i); art.rays.fill(g, P.accent); g.restore(); }
-      if (!(hold && hold.mode === 'aim' && e.ids.includes(hold.id))) {
-        g.save(); g.translate(x, y); g.rotate(Math.sin(t * 0.8 + i * 1.7) * (still ? 0 : 0.025) + (on && !still ? Math.sin(t * 9) * 0.06 : 0) + hop * 0.008 * (i % 2 ? 1 : -1)); g.scale(big, big);
-        const o = { palette: S.boss ? P : 'ink', spent, t }, act = (id, X, Y, size) => BT.Acts.draw(g, id, X, Y, size, things.get(id).pop / BT.Acts.secs(id), { palette: o.palette, spent: spent && !up, t, big: 0.7, seed: i }); if (e.shut) icon(g, 'kit_shoebox', 0, 0, size, o); else if (e.taped) { act(e.ids[0], -size * 0.22, -size * 0.13, size * 0.84); act(e.ids[1], size * 0.23, size * 0.15, size * 0.84); g.rotate(0.95); g.scale(size / 52, size / 50); art.tape.draw(g, '#efd98f', INK); art.tapeLit.fill(g, '#fff3c4'); } else act(e.ids[0], 0, 0, size);
-        if (out) { g.scale(size / 60, size / 60); art.strike.fill(g, P.hot === CLASS.hot ? RED : P.hot); } g.restore();
+  // ---------------------------------------------------------------- what they say
+  let said = null, banner = null;
+  /* face: { x, y, w, h, eyes: [{ x, y, r }], mouth }, in stage pixels. Left out: the one the director is looking at */
+  function say(s, o = {}) { if (said) { const q = said; said = null; q.ok(); } if (!s) return Promise.resolve(); const q = (said = { line: curly(s), t: 0, face: o.face || (BT.Game && BT.Game.face) || null, mouth: o.mouth, W: 0 }); q.dur = clamp(1.1 + q.line.length * 0.04, 1.8, 4.6); return new Promise((ok) => { q.ok = ok; }); }
+  /* A small bubble beside their head. Every width and every corner is tried, and the one that hides least of the face wins: an eye or the mouth counts most. The last sentence stays in one piece if it can (voices.js glues it) */
+  function lay(s, L, z, row) {
+    const f = s.face, u = 1 / L.z, M = s.mouth || (f && f.mouth) || { x: L.W * L.z / 2, y: lerp(L.top, L.desk, 0.62) * L.z }, m = (s.M = { x: M.x * u, y: M.y * u }), H = L.desk - L.top, k = f ? { x: f.x * u, y: f.y * u, w: f.w * u, h: (f.h || f.w * 1.2) * u } : { x: m.x, y: m.y - H * 0.22, w: H * 0.5, h: H * 0.75 }, spots = ((f && f.eyes) || [{ x: (m.x - H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }, { x: (m.x + H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }]).map((e) => [e.x * u, e.y * u, max(14, (e.r || 10) * u * 1.4), 9]).concat([[m.x, m.y, 15, 6]]);
+    const over = (x, y, w, h, a, b, c, d) => max(0, min(x + w, a + c) - max(x, a)) * max(0, min(y + h, b + d) - max(y, b)); let best = 1e9;
+    for (const most of [148, 130, 112, 96, 172, 200]) {
+      const out = []; let cur = ''; s.line.split(' ').flatMap((q) => (wide(q, z, 'Fell') > most - 20 ? q.split('\u00a0') : [q])).forEach((q) => { const n = cur ? cur + ' ' + q : q; if (cur && wide(n, z, 'Fell') > most - 20) { out.push(cur); cur = q; } else cur = n; }); out.push(cur); const w = max(...out.map((q) => wide(q, z, 'Fell'))) + 20, h = out.length * row + 13;
+      for (const y of [L.top + 30, L.desk - h - 7]) for (const right of [true, false]) {
+        const x = right ? min(L.W - 8 - w, max(L.W * 0.5, k.x + k.w / 2 + 12)) : max(8, min(L.W * 0.5, k.x - k.w / 2 - 12) - w), cost = over(x, y, w, h, k.x - k.w / 2, k.y - k.h / 2, k.w, k.h) * 0.3 + spots.reduce((a, [a1, b1, r, c]) => a + c * over(x, y, w, h, a1 - r, b1 - r, r * 2, r * 2), 0) + (y > L.top + 31 ? 700 : 0) + (y < L.top + 29 || y + h > L.desk - 4 ? 4000 : 0) + abs(out.length - 3) * 60;
+        if (cost < best) { best = cost; Object.assign(s, { x, y, w, h, lines: out }); }
       }
-      if (on) { g.save(); g.translate(x, L.line - 3); art.under.fill(g, P.accent); g.restore(); }
-      if (!e.shut) { const two = e.taped && e.ids.every((id) => things.get(id).tag !== null), w = two ? e.ids.map((id) => Math.max(9, smallWidth(g, things.get(id).tag, 16, 'Display') / 2 + 3)) : null; e.ids.forEach((id, j) => badges.push([things.get(id), x + (two ? (j ? w[0] : -w[1]) : size * (j || !e.taped ? 0.26 : -0.26)), y0 + size * 0.4])); }      // all of them along the foot: above is the sum
-      // underneath: how often it still works, or how long until it does
-      const m = e.ids.map((id) => moods[id]).find((q) => q && q.next), pips = e.gadgets.filter((id) => left(id) !== undefined).flatMap((id) => { const q = things.get(id), n = left(id); q.most = Math.max(n, q.most || 0); return Array.from({ length: q.most }, (_, j) => j < n); });
-      if (pips.length > 4) small(g, pips.filter(Boolean).length + ' left', x, L.line + 6, 16, P.pale, 'center'); else if (pips.length) pips.forEach((yes, j) => { g.save(); g.translate(x + (j - (pips.length - 1) / 2) * 11, L.line + 6); (yes ? art.pip : art.pipGone).fill(g, yes ? P.accent : P.pale); g.restore(); });
-      else if (m && !out) small(g, m.next === 1 ? 'next' : 'in ' + m.next, x, L.line + 6, 16, m.next === 1 ? P.accent : P.pale, 'center');
-      e.ids.forEach((id) => { const q = things.get(id); if (q.text && q.pop < 0.9) late.push([q, x]); });
-    };
-    S.slots.forEach((e, i) => one(e, i));
-    S.pockets.forEach((id, i) => {
-      const x = L.pocket(i), y = L.mid + 3, on = !!id && armed(id), up = on ? 5 : hold && hold.what.kind === 'pocket' && hold.what.i === i ? 4 : 0;
-      if (id) { g.save(); g.translate(x, y - 9 * z - up); g.rotate((i ? 0.12 : -0.1) + (still ? 0 : on ? 0.06 * Math.sin(t * 9) : 0.02 * Math.sin(t * 1.3 + i * 2))); icon(g, 'pocket_' + id, 0, 0, 36 * z, { palette: S.boss ? P : 'ink', t }); g.restore(); }
-      const z0 = Math.min(1, L.pw(i) / 46); g.save(); g.translate(x, y); g.scale(z0, z0); g.rotate(i ? 0.03 : -0.03); art.pocket.fill(g, '#22307a'); art.hem.fill(g, on ? yellow() : '#3a4cae'); art.seam.fill(g, P.pale); g.restore();
-    });
-    return () => {
-      top.forEach(([e, i]) => one(e, i, true));
-      badges.forEach((q) => badge(g, ...q)); const taken = []; late.sort((a, b) => a[0].pop - b[0].pop).forEach(([q, x]) => {      // the newest one is the one you want to read
-        const size = 18, w = meas(q.text) * size, k = clamp(q.pop / 0.12), tx = clamp(x, PAD + w / 2, L.W - PAD - w / 2), ty = L.line + 9 - 3 * outCubic(q.pop / 0.9);      // on the thing itself, which has just jumped out of the way: the row above is being read
-        if (taken.some((p) => Math.abs(p[0] - tx) < p[1] + w / 2 + 10)) return; taken.push([tx, w / 2]);
-        g.save(); g.translate(tx, ty); g.scale(lerp(1.5, 1, k), lerp(1.5, 1, k)); g.fillStyle = P.ink; g.fillRect(-w / 2 - 6, -12, w + 12, 24); Type.text(g, q.text, 0, 0, size, P.accent, { align: 'center', dry: false }); g.restore();
-      });
-    };
-  }
-
-  // ---------------------------------------------------------------- the head
-  const JAG = [[-22, 5], [-14, -4], [-6, 4], [1, -6], [8, 3], [14, -3], [22, 4]];
-  function torn(g, a, b) {                          // part of the stroke between a and b (0..326), both ends ripped the same way
-    g.beginPath();
-    JAG.forEach(([y, x], i) => { const X = a <= 0 ? -20 : a + x; i ? g.lineTo(X, y) : g.moveTo(X, y); });
-    for (let i = JAG.length - 1; i >= 0; i--) g.lineTo(b >= BAR ? BAR + 24 : b + JAG[i][1], JAG[i][0]);
-    g.closePath(); g.clip();
-  }
-  /* The bar, its number and all that a blow takes off are this round alone (R.roundOf); of the rest one sees a fist for every round that is still to come. S.hp stays the whole truth */
-  const round = () => R().roundOf({ boss: S.boss && S.phases.length > 0, subject: S.subject, phase: S.phase, hp: S.hp, hpMax: S.hpMax });
-  const floorHp = () => round().floor, share = (hp) => { const q = round(); return clamp((hp - q.floor) / q.max); }, isDown = () => S.boss && S.hp > 0 && S.hp <= floorHp() && !due;
-  const taken = (n) => Math.max(0, Math.min(n, S.hp - floorHp()));
-  function hpTo(hp) {
-    const a = share(hp), b = clamp(hpShown); S.hp = hp; hpRead = Math.max(0, hp - floorHp()); barHurt = 0; if (hp <= floorHp() && b > 0) downT = 0;
-    if (a < b) scraps.push({ a: a * BAR, b: b * BAR, t: 0.2, s: (scraps.length % 2 ? 1 : -1) });
-    hpShown = a;
-  }
-  /* The blow is on the paper and its number is still in the air. Alone it keeps them waiting. In a row of them every one cracks a piece off that
-     stays where it is, pale and shaking, until the sum of them all comes down: then they go together */
-  function later(hp, chain) {
-    S.hp = hp; if (!chain) { due = { hp, t: 0 }; return; } const a = share(hp), b = clamp(hpShown); due = { hp, t: 0 }; hpRead = Math.max(0, hp - floorHp()); barHurt = 0.1; if (a < b) scraps.push({ a: a * BAR, b: b * BAR, t: 0, hang: true, s: (scraps.length % 2 ? 1 : -1) }); hpShown = a;
-  }
-  function land() {
-    tell(); if (!due) return; const hp = due.hp; due = null; let i = 0; hpTo(hp); scraps.forEach((q) => { if (q.hang) { q.hang = false; q.t = 0.26 - 0.03 * Math.min(6, i++); } });
-  }
-  /* the last piece: the whole stroke gives way in the middle, name and all, and hangs from its two nails */
-  function snap() { tell(); if (due) { S.hp = due.hp; due = null; } hpShown = 0; hpRead = 0; scraps = []; snapT = { t: 0 }; barHurt = 0; sfx('gad_ruler', { pitch: -4, vol: 1 }); }
-  const barAt = () => { const L = place(); return { x: PAD - 2, w: L.ex - PAD - 4, y: L.top + 16 }; };
-
-  function drawHead(g, L, t, dt) {
-    g.fillStyle = P.ink; g.fillRect(0, 0, L.W, L.top + 52);
-    g.save(); g.translate(0, L.top + 52); g.scale(L.W / 330, 1); art.rule.fill(g, P.pale); g.restore();
-    if (!S.name) return;
-    barHurt += dt; howT += dt; downT += dt; roundT += dt; if (fill) { fill.t += dt * Math.min(2, rate()); const u = clamp((fill.t - 0.16) / 0.55); hpShown = share(S.hp) * outCubic(u); hpRead = Math.max(0, S.hp - floorHp()) * outCubic(u); if (u >= 1) fill = null; }
-    if (due && (due.t += dt * rate()) > 2.6 && !(BT.Fx && BT.Fx.flying) && !Hud.busy) land();      // nobody came: it is true all the same
-    const q = barAt(), k = q.w / BAR, kk = 0.84, sh = calm() ? 0 : Math.exp(-barHurt * 9) * 6, bx = q.x + noise1(t * 46, 11) * sh, by = q.y + noise1(t * 46, 12) * sh, rd = round(), over = isDown() && !fill, hp = over ? (W().calls || {}).down || 'DOWN!' : fmt(hpRead), hw = Math.max(rd.left ? 58 : 0, meas(rd.max < 1e4 ? fmt(rd.max).replace(/\d/g, '0') : '00.0K') * 20);
-    const fists = rd.left + (fill && fill.fist ? 1 : 0), name = cap(S.name), size = fit(name, 30, q.w - hw - 26 - (S.boss ? (rd.left + (fill ? 1 : 0)) * FIST + 4 : 0)), letters = (col) => { Type.text(g, name, 10 / k, 0.5, size, col, { dry: false }); };
-    /* the letters belong to the stroke: what is torn off takes its share of them along */
-    const bar = (fn, x = bx, y = by) => { g.save(); g.translate(x, y); g.scale(k, kk); fn(); g.restore(); }, words = (fn) => { g.save(); if (fn) fn(); g.translate(bx, by); Type.text(g, name, 11, 0.5, size, CREAM, { dry: false }); g.restore(); };
-    const shade = () => { g.save(); g.translate(bx, by); Type.text(g, name, 13, 3, size, INK, { dry: false }); g.restore(); };
-    if (snapT) { snapped(g, q, k, kk, name, size, dt); return; }
-    bar(() => art.lines.fill(g, P.pale));
-    if (hpShown > 0) bar(() => { torn(g, 0, hpShown * BAR); art.bar.fill(g, P.hot); });
-    const hits = S.load && !S.load.gone && !cast ? S.load : cast, off = hits ? taken(hits.total) : 0;      // what the blow would take off, if it came now
-    if (off > 0 && !fill) bar(() => { torn(g, Math.max(0, hpShown - off / rd.max) * BAR, hpShown * BAR); g.fillStyle = P.ink; g.fillRect(-20, -24, 390, 48); art.hatch.fill(g, P.hot); });
-    shade(); words();
-    /* so many rounds are still in him. The one that begins now has jumped off its place, and the new bar comes out of it */
-    for (let i = 0; i < fists; i++) { const go = fill && fill.fist && i === fists - 1 ? clamp(fill.t / 0.2) : 0; if (go >= 1) continue; const z = calm() ? 1 - go : (1 + 0.9 * Math.sin(go * Math.PI * 0.6)) * (1 - go * go) * (over && i === fists - 1 ? 1 + 0.12 * Math.abs(Math.sin(t * 7)) : 1); g.save(); g.translate(bx + 11 + meas(name) * size + 15 + i * FIST, by + 0.5); g.rotate(i % 2 ? 0.1 : -0.08); g.scale(z * 0.5, z * 0.5); art.fist.draw(g, CREAM, INK); art.fistIn.fill(g, INK); g.restore(); }
-    const pop1 = over && !calm() ? 1 + 0.5 * Math.exp(-downT * 7) : 1, hx = bx + q.w - 9; g.save(); g.translate(hx, by + 0.5); g.scale(pop1, pop1); Type.text(g, hp, 2, 2, 20, INK, { align: 'right', dry: false }); Type.text(g, hp, 0, 0, 20, over ? yellow() : CREAM, { align: 'right', dry: false }); g.restore();
-    // what was just torn off: pale for a moment, then it falls
-    scraps = scraps.filter((s) => s.t < 1.1);
-    scraps.forEach((s) => {
-      const piece = () => { torn(g, s.a, s.b); art.bar.fill(g, P.pale); g.save(); g.scale(1 / k, 1 / kk); Type.text(g, name, 11, 0.5, size, INK, { dry: false }); g.restore(); };
-      if (s.hang) { const j = calm() ? 0 : 1.6; g.save(); g.translate(bx + s.a * k + noise1(t * 40, s.a + 3) * j, by + 1.5 + noise1(t * 40, s.a + 7) * j); g.scale(k, kk); g.rotate(s.s * 0.012); g.translate(-s.a, 0); piece(); g.restore(); return; }
-      s.t += dt * Math.min(2, rate());
-      const f = Math.max(0, s.t - 0.34), y = f * f * 520, z = clamp(1.25 - f * 1.5); if (z <= 0.02) return;
-      g.save(); g.translate(bx + s.a * k, by + y); if (!calm()) g.rotate(s.s * f * 0.9); g.scale(k * z, kk * z * (s.t < 0.06 ? 1.4 : 1)); g.translate(-s.a, 0); piece(); g.restore();
-    });
-    drawHow(g, L, t);
-  }
-  /* under it, always: how they play. When something is coming, that, and in how many turns */
-  const ROUND = 2.4;                                    // so long it says which round this is, before it says how they play
-  function drawHow(g, L, t) {
-    if (S.boss && S.phases.length && roundT < ROUND) {
-      const rd = round(), c = W().calls || {}, y = L.top + 40, u = clamp(roundT / 0.16), v = clamp((roundT - ROUND + 0.12) / 0.12); howT = 0; g.save(); g.beginPath(); g.rect(L.W * v, y - 14, L.W * outCubic(u), 28); g.clip(); Type.text(g, rd.left ? put(c.round || '', { n: rd.n, of: rd.of }) : c.lastRound || '', PAD, y, 19, P.accent, { dry: false }); g.restore(); return;
     }
-    const h = S.how; if (!h || !h.text) return; const y = L.top + 40, x0 = PAD, max = L.ex - x0 + 2, u = clamp(howT / 0.16), still = calm(), worse = h.worse && howT < 6;
-    g.save(); if (u < 1) { g.beginPath(); g.rect(0, y - 14, L.W * outCubic(u), 28); g.clip(); }
-    if (h.n) {
-      const col = h.ghost ? (((BT.Scenes || {})[h.ghost] || {}).palette || WORLD).accent : S.boss ? P.accent : BITE, str = h.n < 2 ? 'NEXT TURN' : `IN ${h.n} TURNS`, w = meas(str) * 17, k = h.n < 2 && !still ? 1 + 0.05 * Math.pow(Math.max(0, Math.sin(t * 6)), 4) : 1;
-      g.save(); g.translate(x0, y); g.scale(k, k); Type.text(g, str, 0, 0, 17, col, { dry: false }); g.restore(); const s = curly(h.text), z = fitSmall(g, s, 17, max - w - 8); small(g, s, x0 + w + 8, y - 0.5, z, P.pale);
-    } else { const s = curly(worse ? h.worse : h.text), z = fitSmall(g, s, 17, max); small(g, s, x0, y - 0.5, z, worse ? BITE : P.pale); }
-    g.restore();
   }
-  function snapped(g, q, k, kk, name, size, dt) {
-    const B = snapT, at = BAR * 0.5; B.t += dt * Math.min(1.6, rate()); const e = calm() ? 0.1 : 0.12 * (1 - Math.exp(-B.t * 5) * Math.cos(B.t * 17));
-    for (const d of [0, 1]) { g.save(); g.translate(q.x + d * q.w, q.y - 6); g.rotate((d ? -1 : 1) * e * (d ? 1.1 : 1)); g.translate(-d * q.w, 6); g.scale(k, kk); torn(g, d ? at : 0, d ? BAR : at); art.lines.fill(g, P.pale); art.bar.fill(g, B.t < 0.07 ? P.pale : P.hot); g.scale(1 / k, 1 / kk); Type.text(g, name, 11, 0.5, size, CREAM, { dry: false }); g.restore(); }
-    if (B.t < 0.5) { const Q = rnd(9), u = B.t; g.fillStyle = P.pale; for (let i = 0; i < 9; i++) { const a = -Math.PI * Q(), v = 90 + 190 * Q(), r = (2 + 3 * Q()) * (1 - u / 0.5), X = q.x + at * k + Math.cos(a) * v * u, Y = q.y + Math.sin(a) * v * u + 620 * u * u; g.beginPath(); g.moveTo(X - r, Y); g.lineTo(X + r * 0.4, Y - r); g.lineTo(X + r, Y + r * 0.7); g.fill(); } }
+  function drawSaid(g, L, dt) {
+    const s = said; if (!s) return; s.t += dt; if (s.t > s.dur + 0.1) { said = null; s.ok(); return; } const z = L.tall ? 17 : 16, row = z * 1.1, e = calm() ? 1 : outBack(clamp(s.t / 0.12)) * (1 - clamp((s.t - s.dur) / 0.1)); if (s.W !== L.W) { s.W = L.W; lay(s, L, z, row); } if (e <= 0.02) return;
+    /* the tail comes out of the side that is nearest to the mouth, and is one piece with the bubble */
+    const { x, y, w, h, M } = s, q = { x: clamp(M.x, x + 14, x + w - 14), y: clamp(M.y, y + 13, y + h - 11) }, dx = M.x - q.x, dy = M.y - q.y; if (abs(dx) > abs(dy)) q.x = dx < 0 ? x + 3 : x + w - 3; else q.y = dy < 0 ? y + 3 : y + h - 3; const l = hypot(M.x - q.x, M.y - q.y) || 1, a = (M.x - q.x) / l, b = (M.y - q.y) / l, far = min(21, l * 0.8), T = [[q.x - b * 8, q.y + a * 8], [q.x + a * far, q.y + b * far], [q.x + b * 8, q.y - a * 8]];
+    at(g, q.x, q.y, e, () => { g.translate(-q.x, -q.y); area(g, rim(T, 1.6, 4.4), C.ink); card(g, [[x + 1, y + 1], [x + w, y - 1], [x + w + 1, y + h - 1], [x - 0.6, y + h + 1]], C.card, 1.3, 4.6); area(g, T, C.card); s.lines.forEach((t, i) => fell(g, t, x + 10, y + 6.5 + row * (i + 0.5), z, C.ink)); });
   }
-
-  function drawBell(g, L, t, dt) {
-    if (!S.name) return;
-    bellHop += dt;
-    const near = S.bell <= 3, rung = S.bell <= 0, hit = Math.exp(-bellHop * 3.2), still = calm(), amp = still ? 0 : near ? 0.09 + (3 - Math.max(0, S.bell)) * 0.04 + hit * 0.4 : 0.035;
-    swing = Math.sin(t * (near ? 5.4 : 1.7)) * amp + Math.sin(bellHop * 24) * hit * (still ? 0 : 0.3);
-    const size = 0.78 * (1 + (still ? 0 : hit * 0.12 * clamp(bellHop / 0.05))), n = rung ? '-' + (S.late + 1) : String(S.bell);
-    g.save(); g.translate(L.bx, L.top - 1); g.rotate(swing); g.scale(size, size);
-    art.rope.fill(g, P.pale);
-    const body = near ? P.hot : P.accent;
-    g.save(); g.rotate(-swing * 1.6); art.clap.draw(g, body, P.ink); g.restore();
-    art.bell.draw(g, body, P.ink); art.bell.within(g, (q) => { if (near) art.bellDark.fill(q, P.ink); }); art.bellLip.fill(g, P.ink);
-    if (near && (hit > 0.15 || rung) && !still) art.ring.fill(g, P.pale);
-    Type.text(g, n, -0.5, 31, n.length > 1 ? 21 : 26, near ? CREAM : P.ink, { align: 'center', dry: false });
-    g.restore();
+  /* something is announced: one strip across the picture. The next may begin when it has been read */
+  function band(a, b) { if (banner && banner.ok) banner.ok(); return new Promise((ok) => { banner = { a, b, t: 0, ok }; }); }
+  function drawBand(g, L, dt) {
+    const q = banner; if (!q) return; const stay = 1.3; q.t += dt; if (q.t > stay - 0.12 && q.ok) { q.ok(); q.ok = null; } if (q.t > stay + 0.14) { banner = null; return; } const u = calm() ? 1 : clamp(q.t / 0.1), v = calm() ? 0 : clamp((q.t - stay) / 0.12), W = L.W, y = L.desk - 46, X = (u - 1 + v) * (W + 40), z = fit(q.b, 42, W - 40);
+    g.save(); g.translate(X, y); card(g, [[-14, -34], [W * 0.4, -36], [W + 14, -32], [W + 14, 36], [W * 0.55, 33], [-14, 37]], C.card, 2, 7); text(g, q.a, 20, -17, 18, C.red); at(g, 20, 12, calm() ? 1 : 1 + 0.3 * exp(-max(0, q.t - 0.1) * 24), () => text(g, q.b, 0, 0, z, C.ink)); g.restore();
   }
 
-  // ---------------------------------------------------------------- row 1: a hit is told
-  /* Every move in it is called by its name, and with every name the number grows: a stroke of your pen goes through the old one and the next stands where it stood, bigger.
-     What was crossed out stays lying about in small, like sums on the edge of a page. The last one is underlined twice.
-     The page does not wait for this and this does not wait for the page: a small hit is told in one breath, a big one runs on into the silence after the bang.
-     tale: {calls: [{name, n, at: when, on the clock that only runs while we are drawn, big}], sum, links, open: more may come, tier} */
-  let tale = null; const PACE = 0.25;
-  function call(name, n, o = {}) {
-    if (!tale || (tale.out !== undefined && !o.on)) tale = { calls: [], sum: 0, links: 0, tier: 0, t: 0, open: true, total: 0, more: 0 };
-    const T = tale, last = T.calls[T.calls.length - 1]; if (last && last.name === name && last.n === n) return;
-    if (last && o.same && last.name === name) { last.n = n; last.fresh = ran; return; }
-    const gap = last ? PACE * (last.at - ran > 0.7 ? 0.45 : last.at - ran > 0.3 ? 0.7 : 1) : 0, at = last ? Math.max(ran, last.at + gap) : ran; T.calls.push({ name, n, at, tier: o.tier || 0, sub: o.sub || '', things: o.things, aside: o.aside, low: o.low, seed: T.calls.length % 3 }); T.total = n; T.more = 0; T.out = undefined;
-  }
-  /* the names in one blow and what the number was after each. Everything flat comes before everything that multiplies, so the order is free and the end is always e.damage */
-  function story(e) {
-    const c = W().calls || {}, base = tale && !tale.pen ? tale.sum : 0, out = [], T = (id) => ((R().TRINKETS || {})[id] || (R().SUBJECTS || {})[id] || {}).name || ''; let ink = 0, press = 0;
-    const say = (name, sub) => out.push({ name, sub, n: base + Math.floor(ink * press + 1e-6) }), lines = e.lines || [], step = e.step || 1;
-    if (e.repeat || !lines.length) return [{ name: cap(T(e.src) || c.back), n: base + e.damage }];
-    if (step > 1) return [{ name: put(c.strike || 'STRIKE-THROUGH \u00d7{n}', { n: step }), n: base + e.damage }];
-    const flat = e.tally.filter((q) => !q.xpress), own = flat.filter((q) => !q.id && !/^(double|steal)$/.test(q.move) && !/^Streak/.test(q.label || '')), add = (list) => list.forEach((q) => { ink += q.ink || 0; press += q.press || 0; });
-    add(own); const lv = own.reduce((m, q) => Math.max(m, q.move ? q.level || 0 : 0), 0); say(shapeOf(lines), lv > 1 ? 'level ' + lv : '');
-    const back = flat.filter((q) => /^Streak/.test(q.label || '')), steal = flat.filter((q) => q.move === 'steal'), help = flat.filter((q) => q.id), dbl = flat.filter((q) => q.move === 'double');
-    if (steal.length) { add(steal); const who = S.name || ''; say(put(c.steal || '', { whose: cap(who + (/s$/i.test(who) ? '\u2019' : '\u2019s')) })); Object.assign(out[out.length - 1], { aside: true, low: put((c.steal || '').toLowerCase(), { whose: who + (/s$/i.test(who) ? '\u2019' : '\u2019s') }) }); } if (back.length) { add(back); say(c.back || 'BACK TO BACK'); }
-    const mult = e.tally.filter((q) => q.xpress && !q.combo), all = help.concat(mult), names = [...new Set(all.map((q) => q.label || T(q.id)).filter(Boolean))]; add(help); mult.forEach((q) => { press *= q.xpress; }); if (all.length) { say(cap(names[0] || ''), names.length > 1 ? `and ${names.length - 1} more` : ''); out[out.length - 1].things = names; }
-    const two = e.tally.find((q) => q.combo); if (two || dbl.length) { add(dbl); press *= two ? two.xpress : 1; say(count(lines.length, 'lines') || move('double'), dbl.length && dbl[0].level > 1 ? 'level ' + dbl[0].level : ''); }
-    out[out.length - 1].n = base + e.damage; return out;
-  }
-  /* while the pen is still down: one line, two lines, three */
-  function pen(q) {
-    if (!q || !q.n) { if (tale && tale.pen) tale = null; return; }
-    const off = goes(q), name = off.length < 2 ? shapeOf(off) : count(off.length, 'lines'), sum = q.total || q.sum; if (!tale || !tale.pen) { tale = null; call(name, sum); tale.pen = true; } else call(name, sum, { same: true, on: true });
-  }
-  /* BT.Strike knows whether it is on the paper and BT.Loaded what that is worth by now, so nobody has to tell us. When it has been gone for a moment and no blow has come of it, it was only a try */
-  let penGone = 0;
-  function watchPen(dt) {
-    const K = BT.Strike, Q = BT.Loaded, on = K && K.paper && Q && Q.info && Q.lines.length && S.load; if (on && Q.info.did) Q.info.did.forEach((q) => slip(q.id, q)); if (on && !(tale && !tale.pen)) { penGone = 0; pen({ n: Q.lines.length, sum: Q.info.sum, total: Q.info.total, off: Q.info.off, lines: Q.lines }); }
-    else if (tale && tale.pen && !on && S.load && !S.load.gone && (penGone += dt) > 0.12) pen(null);
-  }
-  const tell = () => { if (tale && tale.held) { tale.held = tale.open = false; tale.calls[tale.calls.length - 1].at = ran; } };              // the sum has come down: now it may be written here as well
-  function endTale() { tell(); if (tale) { tale.open = false; tale.over = true; } }
-
-  /* One score. The page deals the tally into beats (Board.timing) and whatever you carry jumps on its beat; health goes when the page says so */
-  async function tally(e) {
-    const flat = !e.lines.length || e.repeat, B = board(), T = B && B.timing ? B.timing(e) : null, beats = T ? T.beats : e.tally.map((c, i) => ({ from: i, to: i, d: clamp(0.95 / e.tally.length, 0.032, 0.115) }));
-    cast = null; if (S.load) S.load = Object.assign({}, S.load, { gone: true, can: false }); S.ask = false; if (e.step > 1) shared('chain', { step: e.step }); if (T && !B.onBeat) B.onBeat = Hud.beat;
-    if (!e.wasted) { const calls = story(e); if (tale && tale.pen && calls.length > 1) tale = null; else if (tale) tale.pen = false; calls.forEach((c, i) => call(c.name, c.n, { sub: c.sub, things: c.things, aside: c.aside, low: c.low, on: true, tier: i === calls.length - 1 ? e.tier : 0 })); tale.sum = calls[calls.length - 1].n; tale.links++; tale.tier = Math.max(tale.tier, e.tier); tale.held = Hud.chain === 2; tale.open = Hud.chain > 0; }
-    const me = gate = { gates: [], heard: -1 }, t0 = ran, until = (x) => (x > 0.002 ? wait(x) : null);
-    if (!flat) {
-      for (let j = 0, s0 = t0; j < beats.length; j++) {
-        const b = beats[j], i = b.from;
-        /* the page does not wait for us. When it is already past this one (slow frame, long list), do it and move on */
-        if (T) { if (me.heard < i && (!j || s0 + b.t > ran)) await Promise.race([new Promise((ok) => { me.gates[i] = ok; }), wait(Math.max(0, s0 + b.t - ran) + (j ? 0.02 : 0.5))]); if (!j) s0 = ran - b.t; }
-        for (let k = b.from; k <= b.to; k++) { const c = e.tally[k]; if (c.id) pop(c.id, c.xpress ? '\u00d7' + trim(c.xpress) : '+' + fmt(c.ink || c.press || 0)); if (Hud.on.entry) Hud.on.entry(c, k, e); }
-        shared(e.tally[i].xpress ? 'combo' + clamp(Math.round(e.tally[i].xpress), 2, 4) : e.tally[i].press ? 'press_up' : 'tally', { step: i }); if (!T) await wait(b.d);
-      }
-    } else { if (e.src) pop(e.src); }
-    if (Hud.on.brink && e.hp <= 0 && !e.wasted) { await until(T ? t0 + T.slam - 0.06 - ran : 0.07); Hud.on.brink(e); }
-    await until(T ? t0 + T.slam - ran : 0.1);
-    S.hpMax = e.hpMax; if (!e.wasted) { if (BT.Fx && BT.Fx.total && B) later(e.hp, Hud.chain); else hpTo(e.hp); }
-    shared(['hit_s', 'hit_s', 'hit_m', 'hit_l', 'hit_xl', 'hit_xl'][e.tier] || 'hit_s');
-    if (said && !said.low && said.t > 0.4) said.t = Math.max(said.t, said.dur);      // nobody talks over a hit like that
-    if (Hud.on.slam) Hud.on.slam(e);
-    await wait(T ? T.end - T.slam : 0.3 + e.tier * 0.05);
-  }
-  let gate = null;
-
-  /* one number with your pen through it, u 0..1 of the way */
-  function crossed(g, str, size, w, u, seed, col) {
-    Type.text(g, str, 0, 0, size, col, { align: 'center', dry: false }); if (u <= 0) return; const k = (w + size * 0.24) / 100, kk = clamp(size / 44, 0.5, 1.5);
-    g.save(); g.translate(-w / 2 - size * 0.12, 0); g.scale(k, kk); g.beginPath(); g.rect(-20, -30, 20 + 128 * outCubic(u), 60); g.clip(); art.cutOut[seed].fill(g, CREAM); art.cut[seed].fill(g, BLUE); g.restore();
-  }
-  /* when it is over: the best of it by name, and what else was in it, in book type */
-  function gist(T) {
-    if (T.gist && T.gist.of === T.calls.length) return T.gist; const own = T.calls.filter((c) => !c.things && !c.aside && c.name), last = own[own.length - 1] || T.calls[T.calls.length - 1], rest = [...new Set(own.filter((c) => c !== last && !/^STRIKE/.test(c.name)).map((c) => c.name.toLowerCase()).reverse().concat(T.calls.filter((c) => c.aside).map((c) => c.low)))], used = [...new Set(T.calls.flatMap((c) => c.things || []))];
-    return (T.gist = { of: T.calls.length, title: last.name, sub: last.sub, rest: rest.concat(used) });
-  }
-  /* -> true while there is something to look at */
-  function drawTale(g, L, t, dt) {
-    const T = tale; if (!T) return false; T.t += dt; const list = T.calls; let i = list.length - 1; while (i > 0 && list[i].at > ran) i--; if (T.held && i === list.length - 1) return drawHeld(g, L, t, T, i);
-    const c = list[i], age = Math.max(0, ran - c.at), end = i === list.length - 1, still = calm(); if (T.told !== i) { T.told = i; if (Hud.on.call) Hud.on.call(c.name, i, end && !T.open); }
-    const x0 = L.x0, x1 = L.x1, wide = x1 - x0, big = end && !T.open && !T.pen, grow = clamp(i / 6) + (T.tier > 2 ? 0.25 : 0);
-    if (end && !T.pen) T.rest = (T.rest || 0) + dt * Math.min(2, rate()); if (T.over && (T.rest || 0) > (T.tier > 2 ? 2.2 : 1.5) && T.out === undefined) T.out = 0; if (T.out !== undefined && (T.out += dt * 4) >= 1) { tale = null; return false; }
-    const str = fmt(c.n), size = fit(str, lerp(40, 56, clamp(grow)), wide * 0.52), w = meas(str) * size, prev = i > 0 ? list[i - 1] : null, cx = x1 - w / 2 - 2, cy = L.y0 + 31, over = big && age > 0.42 ? gist(T) : null, sumUp = over ? clamp((age - 0.42) / 0.14) : 0;
-    g.save(); if (T.out) { g.beginPath(); g.rect(x0 - 4, L.y0, (wide + 24) * (1 - T.out), 64); g.clip(); }
-    // what it was a moment ago: the pen goes through it, and it is shoved out of the way
-    const cut = prev ? clamp(age / 0.07) : 1, shove = prev ? outCubic(clamp((age - 0.07) / 0.13)) : 1, trail = list.slice(0, i), room = wide - w - 14; let tx = x0 + room;
-    if (T.tier > 2 && big && age > 0.1) { const u = outBack(clamp((age - 0.1) / 0.2)), b = art.burst[T.tier > 3 ? 1 : 0], kx = Math.max(0.5, (w + 46) / 300) * u; g.save(); g.beginPath(); g.rect(0, L.y0 + 2, L.W, 62); g.clip(); g.translate(cx, cy); g.rotate(-0.03); g.scale(kx, Math.min(1, kx * 1.3)); b.fill(g, P.hot === CLASS.hot ? RED : P.hot); g.restore(); }
-    if (sumUp < 1) for (let j = trail.length - 1; j >= 0; j--) {
-      const q = trail[j], s = fmt(q.n), z = 18, qw = meas(s) * z; if (tx - qw < x0 - 2) break; const fly = j === i - 1, ax = tx - qw / 2 - 2, ay = L.y0 + (/^STRIKE/.test(c.name) ? 53 : 48) + 30 * sumUp * sumUp, z0 = fit(s, 44, wide * 0.5), k = fly ? lerp(z0 / z, 1, shove) : 1, X = fly ? lerp(cx, ax, shove) : ax, Y = fly ? lerp(cy, ay, shove) : ay;
-      if (fly && shove < 1) { g.save(); g.translate(X, Y); g.rotate(-0.12 * shove); g.scale(z * k / z0, z * k / z0); crossed(g, s, z0, meas(s) * z0, cut, q.seed, P.pale); g.restore(); } else { g.save(); g.translate(X, Y); g.rotate(-0.05); crossed(g, s, z, qw, 1, q.seed, P.pale); g.restore(); } tx -= qw + 12;
-    }
-    const a2 = prev ? age - 0.07 : age; if (a2 >= 0) {
-      // the name, then the number
-      const name = over ? over.title : c.name, again = over && over.title !== c.name, parts = called(g, L, name, room, again ? age - 0.42 : a2, over ? over.rest.length || over.sub : trail.length || c.sub, i || T.tier > 1 ? yellow() : P.pale);
-      if (!over && c.sub && !trail.length && !parts) small(g, c.sub, x0 + 1, L.y0 + 47, 17, P.pale);
-      if (over && !(parts && over.rest.length > 2)) { let s = ''; for (const q of (over.sub ? [over.sub] : []).concat(over.rest)) { const n = s ? s + ', ' + q : q; if (smallWidth(g, n, 17) > room + 6) break; s = n; } if (s) { g.save(); g.globalAlpha = 1; g.beginPath(); g.rect(x0 - 2, L.y0 + 34, (room + 14) * sumUp, 28); g.clip(); small(g, s, x0 + 1, L.y0 + (parts ? 53 : 47), 17, P.pale); g.restore(); } }
-      const z = still ? 1 : lerp(1.6 + grow * 0.5, 1, outBack(clamp(a2 / 0.13))), j = still ? 0 : (a2 < 0.25 ? 1 - a2 / 0.25 : 0) * (2 + 5 * grow);
-      g.save(); g.translate(cx + noise1(t * 60, 1) * j, cy + noise1(t * 60, 2) * j); g.rotate(-0.02); g.scale(z, z); Type.text(g, str, 2.5, 3, size, P.ink, { align: 'center', dry: false }); Type.text(g, str, 0, 0, size, big && T.tier === 2 ? yellow() : T.tier > 2 && big ? CREAM : P.pale, { align: 'center' }); g.restore();
-      // that is all of it
-      if (big && a2 > 0.16) { const u = clamp((a2 - 0.16) / 0.1), v = clamp((a2 - 0.24) / 0.1), kw = (w + 8) / 100; g.save(); g.translate(cx - w / 2 - 4, cy + size * 0.42); g.scale(kw, 0.8); g.beginPath(); g.rect(-4, -8, 112 * u, 13); if (v > 0) g.rect(-4, 3, 112 * v, 14); g.clip(); art.sum[0].fill(g, CREAM); art.sum[1].fill(g, CREAM); g.restore(); }
-    }
-    g.restore(); return true;
-  }
-  /* A row of blows, and the sum of it is still in the air. The last number is crossed out already and nobody has written the next one: it shakes, and so does everybody else */
-  function drawHeld(g, L, t, T, i) {
-    const c = T.calls[i], q = T.calls[i - 1], age = Math.max(0, ran - c.at), wide = L.x1 - L.x0; if (T.told !== i) { T.told = i; if (Hud.on.call) Hud.on.call(c.name, i, false); } if (!q) { called(g, L, c.name, wide, age, false); return true; } const s = fmt(q.n), size = fit(s, 48, wide * 0.48), w = meas(s) * size, room = wide - w - 24, j = calm() ? 0 : Math.min(2.6, 0.6 + age * 2.4);
-    called(g, L, c.name, room, age, false); g.save(); g.translate(L.x1 - w / 2 - 2 + noise1(t * 50, 1) * j, L.y0 + 31 + noise1(t * 50, 2) * j); g.rotate(-0.03); crossed(g, s, size, w, clamp(age / 0.08), q.seed, P.pale); g.restore(); return true;
-  }
-  /* the name of a move, slapped down at the left. -> true: it needed two lines */
-  function called(g, L, name, room, age, low, col = yellow()) {
-    const k = calm() ? 1 : lerp(1.5, 1, outBack(clamp(age / 0.12))), one = fit(name, 32, room), parts = one < 21 && /[ -]/.test(name) ? halves(name) : null;
-    g.save(); g.translate(L.x0, L.y0 + (parts ? 26 : low ? 21 : 32)); g.rotate(-0.02); g.scale(k, k); if (parts) { const z = Math.min(fit(parts[0], 22, room), fit(parts[1], 22, room)); Type.text(g, parts[0], 0, -9, z, col); Type.text(g, parts[1], 0, 9, z, col); } else Type.text(g, name, 0, 0, one, col); g.restore(); return !!parts;
-  }
-  /* a name on two lines, cut where they come out most alike */
-  function halves(s) { let best = null, d = 1e9; for (let i = 1; i < s.length - 1; i++) if (s[i] === ' ' || s[i] === '-') { const a = s.slice(0, s[i] === '-' ? i + 1 : i), b = s.slice(i + 1), q = Math.abs(meas(a) - meas(b)); if (q < d) { d = q; best = [a, b]; } } return best; }
-
-  // ---------------------------------------------------------------- row 1: something is loaded
-  /* the button under the thumb, whichever hand that is, and the slip beside it */
-  function buttons(L) { const w = L.W < 372 ? 108 : 122, h = 50, s = L.W < 372 ? 76 : 86, x = L.flip ? L.x0 : L.x1 - w, y = L.y0 + 6; return { strike: { x, y, w, h }, hold: { x: L.flip ? x + w + 3 : x - s - 3, y, w: s, h } }; }
-  const asked = () => S.ask && !(Hud.lesson && Hud.lesson.one), aiming = () => !!S.notice && Object.keys(S.armed).some((id) => S.armed[id]);      // while you are looking for a square for something the strip says what to do with it
-  const loaded = () => !!(S.load && !S.load.gone && !aiming() && !(BT.UI && BT.UI.tutor && BT.UI.tutor.active && !BT.UI.tutor.strikes));
-  /* 0 1 0, a moment later for the second one */
-  const hopped = (late) => { const u = (hopT - late) / 0.3; return u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; };
-  function drawStrike(g, z, L, t) {
-    const q = S.load, heat = BT.Loaded ? BT.Loaded.heat : 0.5, down = hold && hold.what.kind === 'strike', still = calm(), u = clamp(loadT / 0.16), beat = BT.Loaded && !still ? BT.Loaded.stir : 0, j = heat * heat * 3 * beat, nod = nudgeT < 0.5 ? Math.sin(nudgeT * 26) * 5 * (1 - nudgeT / 0.5) : 0, k = (u < 1 ? outBack(u) : 1) * (down ? 0.93 : 1) * (1 + 0.05 * heat * beat), ends = q.ends === 'it' || q.ends === 'round', down1 = !(z.w < 118);
-    g.save(); const hop = hopped(0.09); g.translate(z.x + z.w / 2 + noise1(t * 24, 1) * j + nod, z.y + z.h / 2 + noise1(t * 24, 2) * j - (still ? 0 : 17 * hop)); g.rotate(-0.025); g.scale(k * (1 + 0.07 * hop), k * (1 + 0.07 * hop));
-    if (ends) { g.save(); const b = 0.08 * beat; g.scale(z.w / 62 * (0.92 + b), 0.86 + b); art.rays.fill(g, yellow()); g.restore(); }
-    g.save(); g.translate(-z.w / 2, 0); g.scale(z.w / 188, z.h / 56); (ends ? art.fullOut : art.pushed).fill(g, ends ? '#ffc914' : CREAM); (ends ? art.full : art.push).fill(g, down ? BLUE_D : BLUE); g.restore();
-    /* and under the word what it comes to, all of it: the same number as on the line. What it ends counts more than how much it is */
-    const cx = -z.w * 0.04, room = z.w * 0.78, num = fmt(q.total), how = q.ends ? ((W().calls || {}).ends || {})[q.ends] || '' : '', wn = meas(num) * 17, wh = how ? smallWidth(g, how, 17) : 0, both = how && wn + wh + 6 <= room;
-    Type.text(g, 'STRIKE', cx, -9, down1 ? 25 : 22, CREAM, { align: 'center' }); if (how && !both) small(g, how, cx, 14, fitSmall(g, how, 17, room + 4), q.ends === 'you' ? '#ff9c8f' : '#ffc914', 'center'); else { const x = cx - (both ? (wh + 6) / 2 : 0); Type.text(g, num, x, 13.5, 17, how ? '#ffc914' : CREAM, { align: 'center' }); if (both) small(g, how, x + wn / 2 + 6, 14, 17, '#ffc914'); }
-    g.restore();
-  }
-  /* A slip of paper that says you may wait. What it may cost is on it: one of them, as he stands on the page, and how likely it is that the real one takes something of yours. Nothing at all when it cannot */
-  const odds = () => { const q = BT.Eraser ? BT.Eraser.risk : S.eraser; return q && q.n > 0 ? q : null; };
-  function drawHold(g, z, L, t) {
-    const down = hold && hold.what.kind === 'hold', still = calm(), v = still ? 1 : clamp(askT / 0.2), e = odds(), k = z.w / 86 * (down ? 0.94 : 1), out = risk.mortal || loose.mortal, bin = !!Hud.warn, low = out || bin || e;
-    const hop = hopped(0); g.save(); g.translate(z.x + z.w / 2, z.y + z.h / 2 + (1 - outBack(v)) * 60 - (still ? 0 : 17 * hop)); g.rotate(0.045 + (1 - v) * 0.3 - (still ? 0 : 0.08 * hop)); g.scale(k * (1 + 0.07 * hop), k * (1 + 0.07 * hop)); art.slip.draw(g, PAPER, INK); Type.text(g, 'HOLD', 0, low ? -8 : 1, 25, INK, { align: 'center' });
-    if (out || bin) small(g, out ? 'expelled' : 'in the bin', 0, 14.5, 17, RED, 'center'); else if (e) { const str = `${e.n} in ${e.of}`, wide = smallWidth(g, str, 21, 'Hand'), x = -(wide + 23) / 2; small(g, str, x + 23, 14, 21, e.n * 2 >= e.of ? RED : INK, 'left', 'Hand'); if (BT.Eraser) { g.translate(x + 8, 25); g.scale(0.245, 0.245); BT.Eraser.paint(g, 1, 'hungry', { gape: 0.9, look: { x: 0.7, y: -0.3 }, legs: 1, big: 1.16 }); } }
-    g.restore();
-  }
-  /* What it is made of: ink, press, and everything else that multiplies, in the order in which it counts. How many lines it is comes in the colour of the word that says so, a thing of yours brings
-     its own picture, their own trick has their colour. Multiplied it is the number on the line, always; if the ink comes up again and strikes by itself it is the first part of that number, and
-     then it says how it goes on */
-  function factors(q) {
-    const F = R().sumOf(q.tally), out = [{ s: fmt(F.ink), c: P.pale }, { s: trim(F.press), c: P.accent }];
-    F.of.forEach((f) => out.push({ s: trim(f.x), c: f.foe ? (P.hot === CLASS.hot ? BITE : P.hot) : yellow(), own: f.lines ? f.by : f.id ? [f.id] : [], sticker: f.sticker }));
-    out.forEach((f) => { f.w = meas(f.s); f.pics = f.own ? f.own.length + (f.sticker ? 1 : 0) : 0; }); return out;
-  }
-  const PIC = 1.02, span = (T, i0 = 0, gap = 0.74) => T.reduce((w, f, i) => w + f.w + (i + i0 ? gap : 0) + f.pics * PIC, 0);      // how wide it is at size 1
-  /* one row of it. lead: it goes on from the row above, so it begins with a times sign. gap: how much room a times sign gets */
-  function factorRow(g, T, x, y, size, pop, lead, gap) {
-    T.forEach((f, i) => {
-      if (i || lead) { g.save(); g.translate(x + size * gap / 2, y + size * 0.06); g.scale(size / 40 * 0.62, size / 40 * 0.62); art.times.fill(g, P.accent); g.restore(); x += size * gap; }
-      Type.text(g, f.s, x, y, size, f.c, { pop }); x += f.w * size; const z = Math.max(17, size * 0.98);
-      (f.own || []).concat(f.sticker ? [0] : []).forEach((id) => { const px = x + size * PIC * 0.52; if (id) icon(g, id, px, y - 1, z); else if (BT.Stickers) BT.Stickers.draw(g, f.sticker, px, y - 1, z * 1.15); x += size * PIC; });
-    });
-    return x;
-  }
-  /* The blow itself stands on the line, where it belongs. pencil: only a finger wondering */
-  function drawRecipe(g, L, x0, x1, q, pencil, t) {
-    const room = x1 - x0, off = goes(q), T = factors(q), shape = shapeOf(off), word = off.length > 1 ? count(off.length, 'lines') : shape === move('straight') ? '' : shape, on = onward(g, q.links || q.chainMin || 1, room + 3), pop = pencil ? null : popper(loadT, 0.35);
-    let rows = [T], gap = 0.74, size = Math.floor(room / span(T)), top = word;
-    if (size < 21) { gap = 0.58; size = Math.floor(room / span(T, 0, gap)); }
-    if (size < 16 && T.length > 2) { rows = [T.slice(0, 2), T.slice(2)]; gap = 0.7; size = Math.floor(room / Math.max(span(rows[0], 0, gap), span(rows[1], 1, gap))); top = ''; }      // too much of it for a small phone: what multiplies goes below
-    const two = rows.length > 1, slim = top && on; size = Math.min(two ? (on ? 19 : 22) : slim ? 23 : top ? 25 : on ? 34 : 40, size); const y = two ? (on ? 11 : 17) : slim ? 32 : top ? 44 : on ? 22 : 38;
-    if (top) { const z = fit(top, slim ? 20 : 30, Math.min(room, 190)); g.save(); g.translate(x0, L.y0 + (slim ? 11 : 19)); g.rotate(-0.02); const k = pencil || calm() ? 1 : lerp(1.4, 1, outBack(clamp(loadT / 0.16))); g.scale(k, k); Type.text(g, top, 0, 0, z, yellow()); g.restore(); }
-    else if (size > 24 && !on) { const px = x0 + (T[0].w + gap) * size; small(g, 'ink', x0 + 1, L.y0 + 12, 17, P.pale, 'left', 'FellSC'); small(g, 'press', Math.min(x1 - 37, Math.max(px, x0 + 34)), L.y0 + 12, 17, P.pale, 'left', 'FellSC'); }
-    rows.forEach((r, i) => factorRow(g, r, x0, L.y0 + y + i * (on ? 20 : 25), size, pop, i > 0, gap));
-    if (on) small(g, on, x0 + 1, L.y0 + 52, fitSmall(g, on, 17, room + 3), P.pale);
-  }
-  function drawLoad(g, L, t, dt) {
-    const q = S.load, z = buttons(L), ask = asked(); if (q.gone) { drawRecipe(g, L, L.x0, L.x0 + (L.x1 - L.x0) * 0.6, q, true, t); return; } /* the pen has been through, and nobody has told it yet */ let x0 = L.x0, x1 = L.x1; loadT += dt; askT += dt; nudgeT += dt; hopT += dt; const room0 = (x1 - x0) * 0.6;
-    if (S.away) { drawRecipe(g, L, x0, x0 + room0, q, true, t); return; }      // theirs now. It lies there and waits
-    if (q.can) { drawStrike(g, z.strike, L, t); if (L.flip) x0 = z.strike.x + z.strike.w + 8; else x1 = z.strike.x - 8; if (ask) { drawHold(g, z.hold, L, t); if (L.flip) x0 = z.hold.x + z.hold.w + 8; else x1 = z.hold.x - 8; } }
-    const les = Hud.lesson, room = x1 - x0;
-    if (risk.mortal && !ask && !cast) { const b = thump(), z = fit('EXPELLED', 34, room - 8); small(g, risk.sure ? 'next turn:' : 'next turn, probably:', x0, L.y0 + 14, 17, P.pale); g.save(); g.translate(x0, L.y0 + 40); g.scale(1 + b * 0.05, 1 + b * 0.05); Type.text(g, 'EXPELLED', 0, 0, z, BITE); g.restore(); return; }
-    if (les && !cast) { const rows = wrap(g, curly(les.text), room + 4, 17).slice(0, 3), h = rows.length > 2 ? 16.5 : 19; rows.forEach((s, i) => small(g, s, x0, L.y0 + 33 + (i - (rows.length - 1) / 2) * h, 17, P.pale)); return; }
-    if (cast && cast.lines.length) drawRecipe(g, L, x0, x1, cast, true, t); else drawRecipe(g, L, x0, x1, q, false, t);
-  }
-
-  // ---------------------------------------------------------------- row 1: a few words
-  function drawNote(g, L, n, t, o = {}) {
-    const x0 = L.x0, max = L.x1 - L.x0 - (o.right ? o.right + 12 : 0), text = curly(n.text || ''), lines = n.for === text + max ? n.lines : (n.lines = smallWidth(g, text, 17) <= max ? [text] : wrap(g, text, max, 17)); n.for = text + max;
-    const two = lines.length > 1, z = fit(n.title, two ? 23 : 28, max), k = noteT < 0.3 && !calm() ? lerp(1.4, 1, outBack(noteT / 0.25)) : 1, y = L.y0 + (two ? 15 : text ? 22 : 33);
-    g.save(); g.translate(x0, y); g.scale(k, k); Type.text(g, n.title, 0, 0, z, n.hot ? (S.boss ? P.hot : BITE) : yellow()); g.restore(); lines.slice(0, 2).forEach((s, i) => small(g, s, x0, L.y0 + (two ? 34 + i * 17 : 45), 17, P.pale))
-  }
-  /* That is everything you have. Nothing else in here matters now */
-  function drawAlarm(g, L) {
-    const b = thump(), title = risk.sure ? (risk.held ? 'THIS ENDS YOU' : 'NEXT TURN: EXPELLED') : risk.held ? 'THIS MAY END YOU' : 'EXPELLED, PROBABLY', max = L.x1 - L.x0 - 14, size = fit(title, 32, max), u = clamp(risk.t / 0.14), z = calm() ? 1 : lerp(1.25, 1, outBack(u)) + b * 0.03, text = `They bite off ${risk.cost}. You have ${S.hearts}.`;
-    g.save(); g.translate((L.x0 + L.x1) / 2, L.y0 + 34); g.rotate(-0.014); g.scale(z, z); g.save(); g.translate(-max / 2 - 14, 0); g.scale((max + 46) / 390, 1.08); art.swipe.fill(g, RED); g.restore();
-    Type.text(g, title, -max / 2, -9, size, CREAM, { pop: () => 1 + b * 0.05 }); small(g, text, 1 - max / 2, 14, 17, CREAM); g.restore();
-  }
-  /* The sum you scribble before you put it down, whole as well: the same number as on the tag over your finger, and the one that will stand on the line */
-  function scribble(g, L, q) {
-    const c = W().calls || {}, T = factors(q), chain = q.chainMin > 1, col = q.ends === 'you' ? BITE : q.ends ? yellow() : P.pale, max = L.x1 - L.x0, end = chain ? '' : ' = ' + fmt(q.damage), hand = (s, z) => smallWidth(g, s, z, 'Hand'), wide = (z) => T.reduce((w, f, i) => w + hand((i ? ' \u00d7 ' : '') + f.s, z) + f.pics * z * 0.8, 0) + hand(end, z);
-    let z = 34; const w = wide(34); let on = chain ? onward(g, q.chainMin, Math.max(110, max - w * 0.8 - 12)) : ''; const rest = max - (on ? smallWidth(g, on, 17) + 12 : 0); if (w > rest) z = Math.max(16, Math.floor(34 * rest / w));
-    small(g, q.ends ? put((c.ending || {})[q.ends] || '', { n: fmt(q.total) }) : put(c.loads || '', { n: chain ? fmt(q.total) : '' }).trim(), L.x0, L.y0 + 13, 17, col);
-    g.save(); g.translate(L.x0, L.y0 + 41); g.rotate(-0.012); let x = 0;
-    T.forEach((f, i) => { const s = (i ? ' \u00d7 ' : '') + f.s; small(g, s, x, 0, z, col, 'left', 'Hand'); x += hand(s, z); (f.own || []).concat(f.sticker ? [0] : []).forEach((id) => { const px = x + z * 0.42; if (id) icon(g, id, px, -1, Math.max(17, z * 0.78)); else if (BT.Stickers) BT.Stickers.draw(g, f.sticker, px, -1, z * 0.9); x += z * 0.8; }); });
-    if (end) small(g, end, x, 0, z, col, 'left', 'Hand'); else if (on) small(g, on, x + 12, 1, 17, P.pale); g.restore();
-  }
-  const SAVED = { title: 'You live.', text: '' };
-  function drawIdle(g, L, t) {
-    if (risk.mortal) return drawAlarm(g, L);
-    if (cast && cast.lines.length) return scribble(g, L, cast);
-    let right = 0; if (S.places > 0 && (S.pressed || S.places > 1)) {      // the turn is not over
-      const n = S.places, s = S.pressed ? `${n} more X${n > 1 ? '\u2019s' : ''}` : `${n} X\u2019s`, z = fit(s, 32, (L.x1 - L.x0) * 0.46), k = 1 + (calm() || !S.pressed ? 0 : 0.05 * Math.pow(Math.max(0, Math.sin(t * 4)), 3)); right = meas(s) * z;
-      g.save(); g.translate(L.x1, L.y0 + (S.notice ? 24 : 33)); g.scale(k, k); Type.text(g, s, 0, 0, z, yellow(), { align: 'right' }); g.restore();
-    }
-    if (risk.saved) { SAVED.text = risk.cost ? `They take ${risk.cost}. You keep ${S.hearts - risk.cost}.` : 'They get nothing.'; drawNote(g, L, SAVED, t, { right }); } else if (S.notice && !lesson()) drawNote(g, L, S.notice, t, { right });
-  }
-  /* slips of paper keep off the decision: game.css, .toasts.low */
-  let open = false;
-  function told() { const now0 = loaded() && S.ask; if (open === now0) return; open = now0; const el = typeof document !== 'undefined' && document.documentElement; if (el && el.dataset) el.dataset.strip = open ? 'ask' : ''; }
-  function drawRow(g, L, t, dt) {
-    noteT += dt; watchPen(dt); told(); if (tale && (!S.ask || tale.pen) && drawTale(g, L, t, dt)) return;
-    if (loaded() || (S.load && S.load.gone && !Hud.busy)) { drawLoad(g, L, t, dt); return; } loadT = 0; drawIdle(g, L, t);
-  }
-
-  // ---------------------------------------------------------------- who did that?
-  /* Your things work on the page while everybody looks at the page and nobody at their slot, and half of what they do looks exactly like what your pen does. So whoever does something there leaves a
-     slip next to it, with picture and name, for a second. Its second only runs while the page can be seen: a big blow covers it. What you have just used yourself needs no slip.
-     slips: {id, r, c, name, text, t, w}. told: when the last one was written for that thing on that square, on the clock that runs while we are drawn */
-  let slips = [], told1 = new Map(), using = null; const SLIP = 1.25;
-  function nameOf(id) { const Q = R(), m = /^(pocket|kit)_(\w+)$/.exec(id || ''), k = m ? m[2] : id, q = (m && m[1] === 'kit' ? Q.KITS : m ? Q.CONTRABAND : Q.TRINKETS) || {}; return (q[k] || {}).name || ''; }
-  function slip(id, at, text) {
-    const name = nameOf(id), k = id + '.' + at.r + '.' + at.c; if (!name || id === using || !board() || told1.get(k) > ran - 5) return; told1.set(k, ran); if (told1.size > 60) told1 = new Map([[k, ran]]);
-    const old = slips.find((q) => q.id === id); if (old) { if (old.t < SLIP * 0.6) { if (!old.text && text) old.text = text; return; } slips = slips.filter((q) => q !== old); }      // three X's in one go are one slip
-    slips.push({ id, r: at.r, c: at.c, name: cap(name), text: text || '', t: 0 }); if (slips.length > 3) slips.shift();
-  }
-  let last1 = null;                                     // where something happened last: a chore that is done is done there
-  function worked(e) {
-    const c = e.t === 'mark' || e.t === 'rub' ? e : e.cells && e.cells[0] ? e.cells[0] : e.moves && e.moves[0] ? e.moves[0].to : null; if (c && e.t !== 'eraser' && e.t !== 'loaded') last1 = { r: c.r, c: c.c }; if (e.t === 'score' && e.lines.length) { const L = e.lines[0].cells; last1 = L[L.length >> 1]; }
-    if (e.t === 'turn' || e.t === 'hold' || e.t === 'strike') using = null; else if (e.t === 'trinket' && e.used) using = e.id;
-    if (e.src && c && c.r !== undefined) slip(e.src, c); else if (e.t === 'trinket' && e.id && (e.r !== undefined || e.what) && (e.r !== undefined || last1)) slip(e.id, e.r !== undefined ? e : last1, e.what ? e.what + ': done' : '');
-    /* hearts and candy have no square. Whoever brings them hops where it sits and says how much, unless it has just said something itself */
-    if (e.src && e.delta && (e.t === 'candy' || e.t === 'heart') && slotOf(e.src) >= 0 && thing(e.src).pop > 0.6) pop(e.src, (e.delta > 0 ? '+' : '\u2212') + Math.abs(e.delta));
-  }
-  function drawSlips(g, L, dt) {
-    if (!slips.length) return; const B = board(); if (!B) { slips = []; return; } if (BT.Epic && (BT.Epic.covers || BT.Epic.busy)) return; const rows = [];
-    slips = slips.filter((q) => (q.t += dt * Math.min(1.5, rate())) < SLIP);
-    slips.forEach((q) => {
-      const at = B.cell(q.r, q.c), p = BT.Stage.pageToScreen(at.x, at.y), z = at.size * BT.Stage.view.p, size = 17, iw = 30, tw = q.text ? smallWidth(g, q.text, 16) : 0, w = iw + Math.max(meas(q.name) * size, tw) + 14, h = q.text ? 44 : 30;
-      let x = clamp(p.x, w / 2 + 8, L.W - w / 2 - 8), y = Math.max(L.top + 74, p.y - Math.max(z * 0.5, 34) - h / 2 - 5); for (const o of rows) if (Math.abs(o.x - x) < (o.w + w) / 2 && Math.abs(o.y - y) < (o.h + h) / 2 + 2) y = o.y - (o.h + h) / 2 - 3; rows.push({ x, y, w, h });
-      const u = clamp(q.t / 0.13), v = clamp((q.t - SLIP + 0.1) / 0.1), k = calm() ? 1 : lerp(0.5, 1, outBack(u)), tip = clamp(p.x - x, -w / 2 + 14, w / 2 - 14);
-      g.save(); g.translate(x, y); g.rotate(-0.03); g.scale(k, k * (1 - v)); g.fillStyle = CREAM; g.beginPath(); g.moveTo(-w / 2 - 3, -h / 2 - 1); g.lineTo(w / 2 + 2, -h / 2 - 3); g.lineTo(w / 2 + 4, h / 2 + 2); g.lineTo(tip + 9, h / 2 + 3); g.lineTo(tip, h / 2 + 13); g.lineTo(tip - 9, h / 2 + 3); g.lineTo(-w / 2 - 2, h / 2 + 3); g.closePath(); g.fill();
-      g.fillStyle = INK; g.beginPath(); g.moveTo(-w / 2, -h / 2 + 1.5); g.lineTo(w / 2 - 0.5, -h / 2); g.lineTo(w / 2 + 1, h / 2 - 0.5); g.lineTo(tip + 6, h / 2); g.lineTo(tip, h / 2 + 7); g.lineTo(tip - 6, h / 2); g.lineTo(-w / 2 + 1, h / 2); g.closePath(); g.fill();
-      if (BT.Acts && BT.Acts.has && BT.Acts.has(q.id) && !calm()) BT.Acts.draw(g, q.id, -w / 2 + iw / 2 + 3, 0, 30, clamp(q.t / Math.max(0.3, BT.Acts.secs(q.id))), { palette: S.boss ? P : 'color', big: 0.6, t: q.t }); else icon(g, q.id, -w / 2 + iw / 2 + 3, 0, 30, { palette: S.boss ? P : 'color' });
-      Type.text(g, q.name, -w / 2 + iw + 6, q.text ? -8 : 1, size, yellow(), { dry: false }); if (q.text) small(g, q.text, -w / 2 + iw + 6, 11.5, 16, CREAM); g.restore();
-    });
+  // ---------------------------------------------------------------- one frame
+  let hold = null, lastTap = null;
+  const pressed = (kind, id) => !!(hold && hold.mode === 'tap' && hold.z && hold.z.kind === kind && (id === undefined || hold.z.id === id));
+  function draw(g, t, dt) {
+    if (!art) build(); dt = clamp(dt, 0, 0.05) * (Hud.speed || 1); clock(dt); Stage.screen(g); g.globalAlpha = 1; const z = Stage.view.z || 1; g.scale(z, z); const L = place();
+    drawBand(g, L, dt); drawHead(g, L, dt); drawSaid(g, L, dt); drawPanel(g, L, dt); if (S.name) { drawMark(g, L, dt); drawHeart(g, L, dt); } const lively = drawCase(g, L, dt); lively(); drawChips(g, L, dt);
+    if (hold && hold.mode === 'aim') at(g, hold.x / z, hold.y / z - 38, 1, () => icon(g, (hold.z.kind === 'pocket' ? 'pocket_' : '') + hold.z.id, 0, 0, 64));      // carried on a fingertip, held up where the thumb does not hide it
+    if (Hud.focus) { const q = zones(L).find((o) => o.key === Hud.focus); if (q) { g.strokeStyle = C.card; g.lineWidth = 3; const a = q.x / z + 2, b = q.y / z + 2, c = (q.x + q.w) / z - 2, d = (q.y + q.h) / z - 2; g.beginPath(); [[a, b, 1, 1], [c, b, -1, 1], [c, d, -1, -1], [a, d, 1, -1]].forEach(([x, y, i, j]) => { g.moveTo(x + 12 * i, y); g.lineTo(x, y); g.lineTo(x, y + 12 * j); }); g.stroke(); } }      // keyboard: a bracket round the thing
+    Stage.screen(g);
   }
 
   // ---------------------------------------------------------------- telling it things
-  function set(o) {
-    if (!art) build();
-    const fresh = o.name !== undefined && (o.name !== S.name || (o.boss !== undefined && o.boss !== S.boss));
-    for (const k in S) if (o[k] !== undefined && k !== 'slots') S[k] = o[k];
-    if (o.notice) { noteT = o.notice.t === undefined ? 9 : o.notice.t; if (o.notice.t === 0) tale = null; }      // something you need to read now beats what you just did
-    const day = BT.Game && BT.Game.run; if (o.slots) setSlots(o.slots, o.lent); else if (o.trinkets) setSlots(day && R().spots && day.trinkets === o.trinkets ? R().spots(day) : o.trinkets);
-    if (o.armed && !o.notice && !aiming()) S.notice = null;                      // it has been used, or put back
-    if (o.palette) P = o.palette;
-    else if (o.boss !== undefined || o.subject !== undefined) P = S.boss ? ((BT.Scenes && BT.Scenes[S.subject] || {}).palette || WORLD) : CLASS;
-    if (fresh && S.boss) roundT = 0;
-    if (o.hp !== undefined && (fresh || o.snap)) { fill = null; hpShown = share(S.hp); scraps = []; due = snapT = null; }
-    if (o.hp !== undefined && !due && !fill) hpRead = Math.max(0, S.hp - floorHp());
-    if (o.hearts !== undefined && (fresh || o.snap)) life.bits = [];
-    if (fresh) { tale = null; cast = null; howT = 0; }
+  function carry(run) {
+    const Q = R(), D = run.duel; S.slots = Q.spots(run).map((q) => (q && q.ids ? { ids: q.ids, taped: !!q.taped } : { gum: !!(q && q.gum) })); if (D) (D.ghosts || NONE).forEach((id) => { if (slotOf(id) < 0) S.slots.push({ ids: [id] }); });
+    S.pockets = Array.from({ length: max(run.pocketMax === undefined ? 2 : run.pocketMax, run.pockets.length) }, (_, i) => run.pockets[i] || null); if (run.first || run.toy) S.pockets = S.pockets.filter(Boolean);      /* nobody has a pocket before there is something in it */ S.charges = D ? Object.assign({}, D.charges) : {}; S.disabled = D ? D.disabled.slice() : [];
+    const ids = S.slots.flatMap((e) => e.ids || NONE); ids.forEach(thing); tags(ids, true); if (BT.Icons && Ink.haste) { const d = Stage.view.dpr, key = ids.join() + S.pockets.join() + d; if (key !== inked) { inked = key; ids.concat(S.pockets.filter(Boolean).map((id) => 'pocket_' + id)).forEach((id) => { if (BT.IconArt && BT.IconArt[id]) Ink.haste.push(...BT.Icons.order(id, 36 * d, { palette: 'color' })); }); } }
   }
-
-  /* everything from the run, no animation. soft: the same truth, but whatever is still falling or counting may finish */
+  let inked = '';
+  /* What GO! would do now, and what HOLD would cost. Numbers that have changed hop: first INK, then PRESS, then what both of them make */
+  function weigh() {
+    const Q = R(), run = theRun, D = run && run.duel; if (C0) return; const w = D && !D.over ? Q.worth(run) : null; show(w && w.lines ? w : null); S.risk = S.worth && D.choosing ? Q.risk(run) : null;
+  }
+  function show(w) {
+    const was = S.worth; S.worth = w; if (!w) return; owed = 0; if (!was) { num.ink.x = num.press.x = num.go.x = 0; } for (const [k, v, z] of [['ink', w.ink, 5], ['press', w.press, 6], ['go', w.damage, 6]]) { const q = num[k]; q.any = true; if (q.to !== v) { q.to = v; q.pop.kick(z); } } if (!was) go.size.kick(3);
+  }
+  function hands(D) { S.hand = D.hand.slice(); S.next = D.bag[0] || null; S.special = theRun.marks.some((k) => k !== 'x') || S.hand.concat(S.next || 'x').some((k) => k && k !== 'x') || S.hand.filter((k) => k).length > 1; }
   function sync(run, soft) {
-    const D = run.duel, Rules = R(), o = { hearts: run.hearts, heartsMax: run.heartsMax, snap: !soft, slots: Rules.spots ? Rules.spots(run) : run.trinkets, lent: D && !D.finished ? D.ghosts.filter((id) => !run.trinkets.includes(id)) : [], pockets: Array.from({ length: Math.max(run.pocketMax || 2, run.pockets.length) }, (_, i) => run.pockets[i] || null) };
-    if (D) {
-      const F = D.foe, was = S.how && S.how.text, mad = !!(F.enraged || F.phase > 1);
-      Object.assign(o, {
-        name: F.name, boss: F.boss, subject: F.subject, hp: F.hp, hpMax: F.hpMax, bell: D.bell, late: D.late, places: D.placesLeft, pressed: ((D.mem && D.mem.pressed) || []).length, phase: F.phase, mad,
-        charges: Object.assign({}, D.charges), disabled: D.disabled.slice(), armed: Object.assign({}, D.armed), phases: F.boss ? Rules.TUNING.phases[F.subject === 'principal' ? 'principal' : 'boss'] : [], how: howOf(F.subject, D.plan && D.plan.special, mad), notice: null,
-      });
-      const q = Rules.loaded && !D.over ? Rules.loaded(run) : null, was1 = S.load; S.load = q && q.n ? q : null; S.ask = !!(S.load && Rules.turnOf(run) === 'choose'); S.away = false; S.eraser = eraserOf(D.eraser); if (S.load && !(was1 && was1.total === S.load.total && was1.sum === S.load.sum && !was1.gone)) loadT = soft ? 0 : 9; if (o.how.text !== was) howT = 0;
-    } else { S.load = null; S.ask = false; S.eraser = null; }
-    const was2 = theirs === run; theirs = run; set(o); moods = mood(run); S.slots.forEach((e) => { if (e.ids) grown(e.ids, !soft && !was2); }); if (soft && !due && !fill) hpShown = share(S.hp);
+    if (!art) build(); const D = run.duel, Q = R(), F = D && D.foe; soft = !!(soft && theRun === run && F && S.name === F.name.toUpperCase() && S.hpMax === F.hpMax); theRun = run; C0 = null; owed = 0; bite++; eating = null; tail = S.flying = false; S.hearts = run.hearts; S.heartsMax = run.heartsMax; carry(run);
+    if (!soft) { known.clear(); chips = []; shards = []; crash = null; life.bits = []; life.level = clamp(S.hearts / max(1, S.heartsMax)); bar.bits = []; bar.flash = null; } if (!D) { S.name = ''; S.worth = null; return; }
+    const who = (Q.SUBJECTS || {})[F.subject] || {}, tw = who.twist || {}; Object.assign(S, { name: F.name.toUpperCase(), boss: F.boss, subject: F.subject, hp: F.hp, hpMax: F.hpMax, phase: F.boss ? F.phase : 1, ends: F.boss ? Q.TUNING.rounds[F.subject === 'principal' ? 'principal' : 'boss'].map((x) => Math.floor(F.hpMax * x)) : NONE, trick: tw.short || tw.text || '', omen: D.omen, ask: D.choosing && !D.over, mine: !D.over && D.turn > 0, over: !!D.over });
+    hands(D); weigh(); bar.part = share(S.hp); if (!soft) { bar.read = leftOf(S.hp); bar.born = 9; open = awake() ? 1 : 0; grow = 0; for (const k of ['ink', 'press', 'go']) { num[k].x = num[k].to; num[k].pop.set(1); } go.size.set(1); slip.size.set(1); }
   }
-  const eraserOf = (e) => (e && e.cells && e.cells.length ? { n: e.n === undefined ? e.cells.filter((c) => c.on).length : e.n, of: e.cells.length } : null);
+  /* what stands here and the rules do not say. Asked when everything has come to rest */
+  function wrong() {
+    const run = theRun, D = run && run.duel, out = []; if (!D || !S.name || C0) return out; const eq = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) out.push(`panel: ${what} ${JSON.stringify(a)}, rules ${JSON.stringify(b)}`); }; eq('health', S.hp, D.foe.hp); if (!eating) eq('hearts', S.hearts, run.hearts); if (D.over) return out;
+    const w = R().worth(run); eq('ink', S.worth ? num.ink.to : 0, w.ink); eq('press', S.worth ? num.press.to : 0, w.press); eq('GO!', S.worth ? S.worth.damage : 0, w.damage); eq('asks', S.ask, D.choosing); eq('uses', S.charges, D.charges); eq('pockets', S.pockets.filter(Boolean), run.pockets); return out;
+  }
 
-  /* one event from the rules. Resolves when the next may start; anything longer keeps moving on its own */
-  async function play(e) {
-    worked(e);
+  /* one event of the rules */
+  function play(e) {
+    if (!art) build(); if (e.src && e.t !== 'mark' && e.t !== 'hit' && things.has(e.src)) wake(e.src, e.delta && (e.t === 'candy' || e.t === 'heart') ? (e.delta > 0 ? '+' : '\u2212') + abs(e.delta) : '');
     switch (e.t) {
-      case 'score': return tally(e);
-      case 'turn': S.away = false; S.bell = e.bell; S.places = e.places; S.pressed = 0; loose = { cost: 0, mortal: false, sure: true, t: 9 }; endTale(); return;
-      case 'mark': if (e.who === 'X' && e.src === 'tap') { if (tale && !tale.pen) tale = null; S.places = Math.max(0, S.places - 1); S.pressed++; S.armed = {}; } return;
-      case 'sticker': if (e.what === 'more') S.places++; return;
-      case 'hit': ouch(e.hearts || 0, e.left); return wait(0.12);
-      case 'heart': ouch(-e.delta, e.left); return wait(0.1);
-      case 'bell':
-        S.bell = e.left; bellHop = 0; shared(e.left <= 0 ? 'bell_ring' : 'bell_tick'); return wait(e.left <= 1 ? 0.35 : 0.18);
-      case 'heal': S.hp = e.hp; S.hpMax = e.hpMax; fill = null; hpShown = share(e.hp); hpRead = e.hp - floorHp(); barHurt = 0.1; return wait(0.25);
-      /* he gets up, and there is a new bar. Somebody in Detention only gets worse: his is what it was */
-      case 'phase': barHurt = 0; if (due) land(); S.phase = e.n || S.phase + 1; if (S.boss) { fill = { t: 0, fist: true }; hpShown = 0; hpRead = 0; scraps = scraps.filter((q) => !q.hang); roundT = 0; } S.mad = true; S.how = howOf(S.subject, S.how && S.how.n ? special : null, true); howT = 0; return;
-      case 'trinket':
-        if (e.armed !== undefined) { if (e.armed) S.armed[e.id] = true; else delete S.armed[e.id]; S.charges[e.id] = (S.charges[e.id] || 0) + (e.armed ? -1 : 1); } else if (e.used && S.charges[e.id]) S.charges[e.id]--;
-        pop(e.id, e.text); return wait(e.text ? 0.1 : 0.03);
-      case 'pocket': if (e.used || e.gone) { const i = S.pockets.indexOf(e.id); if (i >= 0) S.pockets[i] = null; } else if (e.got) { const i = S.pockets.indexOf(null); if (i >= 0) S.pockets[i] = e.id; } return wait(0.1);
-      case 'confiscate': S.disabled = S.disabled.concat(e.id); pop(e.id, 'taken'); return wait(0.5);
-      case 'returned': S.disabled = S.disabled.filter((id) => id !== e.id); pop(e.id, 'back'); return wait(0.3);
+      case 'turn': owed = 0; tail = S.flying = false; S.omen = e.omen; S.ask = false; S.mine = true; if (theRun && theRun.duel) { carry(theRun); if (theRun.duel.over) return; hands(theRun.duel); S.hand = e.hand.slice(); S.next = (e.next || NONE)[0] || null; dealt = 0; weigh(); } return;
+      case 'more': S.hand = e.hand.slice(); S.special = true; dealt = 0; S.ask = false; S.mine = true; wake(e.src); slip.size.kick(5); return;
+      case 'mark': if (e.src === 'hand') { S.hand[e.slot === undefined ? S.hand.findIndex((k) => k) : e.slot] = null; } else if (e.who === 'O') { if (e.src === 'foe') S.mine = false; } else if (things.has(e.src)) wake(e.src); return;
+      case 'lit': if (C0) return; if (!S.flying) return show(e.lines.length ? e.worth || S.worth : null); if (e.lines.length) ready(); return;      // what lights up in the middle of an attack goes off by itself: the next link
+      case 'choose': S.ask = true; S.mine = true; S.flying = false; S.risk = e.risk || null; slip.size.set(calm() ? 1 : 0.86); slip.size.to = 1; if (theRun && theRun.duel && !theRun.duel.over && theRun.duel.choosing) weigh(); S.risk = e.risk || S.risk; return;
+      case 'hold': S.ask = false; S.mine = false; S.risk = null; return;
+      case 'go': S.ask = false; S.risk = null; return;
+      case 'clear': if (e.who === 'X' && !C0) S.worth = null; return;
+      case 'hit': S.hpMax = e.hpMax; drain(e.hp, C.yellow); owed = tail ? max(0, owed - e.damage) : 0; if (e.hp <= 0) sfx('bar_break'); return e.hp <= 0 || e.tier > 2 ? wait(0.12) : undefined;
+      case 'chain': owed = 0; tail = false; return;
+      case 'reel': tail = false; return;
+      case 'foeheal': S.hp = e.hp; bar.part = share(e.hp); bar.hurt = 0; if (e.hp >= e.hpMax && e.amount > e.hpMax * 0.4) bar.flash = { text: SAY.strong, until: ran + 2.2 }; if (lit()) weigh(); return;
+      case 'page': S.worth = null; S.ask = false; S.mine = false; S.risk = null; return;
+      case 'hurt': { const b = (eating = bitten(clamp(S.hearts - e.left, 0, S.heartsMax), e.left)); b.then(() => { if (eating === b) eating = null; }); return b; }
+      case 'heart': { const me = bite, gain = () => { if (me !== bite) return; lose(-e.delta, e.left); if (e.max) S.heartsMax = e.max; }; return eating ? eating.then(gain) : gain(); }
+      case 'phase': owed = 0; tail = S.flying = false; if (e.solo) { bar.flash = { text: SAY.worse, until: ran + 2.2 }; return; } S.phase = e.n; S.omen = null; bar.part = share(S.hp); bar.read = 0; bar.born = 0; return;
+      case 'twist': bar.line = 0; return;
+      case 'omen': { S.omen = e; const q = line(); return q && q.name && !e.again ? band(q.a, q.name.toUpperCase()) : undefined; }
+      case 'special': S.omen = null; bar.line = 0; return;
+      case 'pop': if (e.used && e.left !== undefined) S.charges[e.id] = e.left; wake(e.id, e.text === undefined ? '' : String(e.text)); return;
+      case 'pocket': { const i = S.pockets.indexOf(e.got ? null : e.id); if (i >= 0) S.pockets[i] = e.got ? e.id : null; return; }
       case 'say': say(e.line); return;
-      case 'loaded': if (!e.n) S.load = null; else if (e.total !== undefined) { if (!S.load || S.load.gone || e.total !== S.load.total || e.sum !== S.load.sum) loadT = 0; S.load = e; } return;      // the rules said what it is worth when they said what it is: the page writes the same
-      case 'eraser': S.eraser = eraserOf(e); return;
-      case 'choose': S.ask = true; S.away = false; askT = 0; return;
-      case 'hold': S.ask = false; S.away = true; return;
-      case 'strike': S.ask = false; S.eraser = null; if (tale && !tale.pen) tale = null; if (S.load) S.load = Object.assign({}, S.load, { can: false, gone: true }); return;
-      case 'special': special = e.stage === 'telegraph' ? { id: e.id, in: e.in || 2, ghost: e.ghost } : null; S.how = howOf(S.subject, special, S.mad); howT = 0; return;
-      case 'intent': { S.away = false; special = e.special || null; const h = howOf(S.subject, special, S.mad); if (!S.how || h.text !== S.how.text || h.n !== S.how.n) { S.how = h; howT = 0; } return; }
+      case 'win': case 'loss': S.ask = S.mine = tail = false; S.over = true; S.worth = null; return;
     }
-  }
-  let special = null;
-
-  // ---------------------------------------------------------------- what they say
-  /* strips cut from a sheet of paper, slapped under the head. o.mouth: screen point the tail aims at */
-  /* o.low: a line about them, not from them, while there is something to look at. It lies on the black below the page, next to your heart, where nothing else is written as long as it is there */
-  /* o.who 'ghost': somebody else is talking, out of the wall. His own color, beside his face (o.mouth), with a tail that goes there, and it drips. o.palette: his */
-  const curly = (str) => str.replace(/(^|[\s(])"/g, '$1\u201c').replace(/"/g, '\u201d').replace(/(^|[\s(\u201c])'/g, '$1\u2018').replace(/'/g, '\u2019');
-  function say(line, o) {
-    if (said && said.ok) said.ok();
-    if (!line) { said = null; return Promise.resolve(); }
-    const s = said = { line: curly(String(line)), t: 0, mouth: o && o.mouth, low: !!(o && o.low), W: 0, ghost: !!(o && o.who === 'ghost'), pal: (o && o.palette) || WORLD };
-    s.dur = clamp(1.3 + s.line.length * 0.045, 2.2, 5.4);
-    if (Hud.on.say) Hud.on.say(s.line, o);
-    return new Promise((ok) => { s.ok = ok; });
-  }
-  function drawSaid(g, L, t, dt) {
-    const s = said;
-    if (!s) return;
-    s.t += dt * Math.min(1.6, Math.max(1, Hud.speed));
-    if (s.t > s.dur + 0.25) { said = null; s.ok(); return; }
-    if (s.W !== L.W) {
-      s.W = L.W; const m = s.ghost && s.mouth, right = !!m && m.x < L.W / 2, room = m ? clamp(right ? m.x + 58 : L.W - m.x + 58, L.W * 0.3, L.W * 0.44) - PAD : 0, max = s.low ? L.x1 - L.x0 - 20 : L.W - PAD * 2 - 18 - room, seed = BT.util.hash(s.line) % 9999, q = rnd(seed);
-      const lines = wrap(g, s.line, max); g.font = '17px Fell';
-      const y0 = s.low ? L.y0 - L.top + Math.max(20, 35 - (lines.length - 1) * 11.8) : 67;
-      s.strips = lines.map((str, i) => {
-        const w = g.measureText(str).width + 22, j = (a) => q.range(-a, a), h = 12.8;
-        return { str, w, x: (s.low ? L.x0 : right ? PAD + room : PAD - 4) + (i ? q.range(0, Math.max(0, Math.min(16, max + 26 - w))) : 0), y: y0 + i * 23.6, a: j(0.012),
-          f: form(`${j(2)},${-h + j(2)}! ${w * 0.5},${-h + j(1.4)} ${w + j(3)},${-h + j(2)}! ${w + j(2) + 2},${h + j(1.5)}! ${w * 0.45},${h + j(1.4)} ${j(3)},${h + j(2)}!`, { w: [1.2, 4.6], shade: 0.9, rough: 0.5, seed: 43000 + seed + i }) };
-      });
-      if (s.ghost) {                                   // the tail leaves the side that is nearest to him, and the last strip runs
-        const a = s.strips[0], b = s.strips[s.strips.length - 1], X = right ? 6 : a.w - 6, mx = m ? clamp(m.x - a.x, -46, a.w + 46) : 0, my = m ? clamp(m.y - L.top - a.y, -10, 34) : 0;
-        s.tail = m ? form(`${X},-9! ${mx},${my}! ${X},10!`, { w: [1, 4.2], shade: 0.9, seed: 43900 + seed }) : null; s.drips = [0, 1, 2].map((i) => ({ x: b.w * (0.16 + 0.3 * i + q.range(-0.06, 0.06)), l: q.range(9, 24), r: q.range(2.6, 4.4) }));
-      } else {
-        const last = s.strips[s.strips.length - 1], tx = clamp((s.mouth ? s.mouth.x : L.W * 0.5) - last.x, 30, last.w - 26);
-        s.tail = form(`${tx - 12},7! ${tx + 9},8! ${tx + 6 + (tx > last.w / 2 ? -12 : 12)},28!`, { w: [1, 4.2], shade: 0.9, seed: 43900 + seed }); s.tx = tx;
-      }
-    }
-    const paper = s.ghost ? s.pal.accent : PAPER, edge = s.ghost ? s.pal.ink : P.ink;
-    const leave = clamp((s.t - s.dur) / 0.2), n = s.strips.length, B = board();
-    s.duck = lerp(s.duck || 0, !s.low && B && B.state.preview && B.state.tagTop < L.top + s.strips[n - 1].y + 16 ? 1 : 0, 1 - Math.exp(-dt * 26));      // a thumb on the top row wants to read its own numbers there
-    for (let pass = 0; pass < 2; pass++) s.strips.forEach((p, i) => {          // shadows and tail first, then paper over them
-      const u = calm() ? 1 : clamp((s.t - i * 0.07) / 0.16); if (u <= 0) return;
-      const e = outBack(u);
-      g.save(); g.translate(p.x + (1 - e) * -90, L.top + p.y + leave * leave * (s.low ? 90 : -110) - s.duck * 170); g.rotate(p.a + (1 - e) * -0.2 - leave * 0.1 * (i % 2 ? 1 : -1)); g.scale(1, lerp(1.6, 1, u));
-      if (!pass) { if (s.ghost && i === n - 1) drip(g, s, edge, 2.6); p.f.black(g, edge); if (s.ghost ? !i && s.tail : i === n - 1 && !s.low) s.tail.draw(g, paper, edge); } else {
-        p.f.inn.fill(g, paper); if (s.ghost) { if (i === n - 1) drip(g, s, paper, 0); if (!i && s.tail) s.tail.inn.fill(g, paper); }
-        if (i === n - 1 && !s.low && !s.ghost) { g.fillStyle = PAPER; g.beginPath(); g.moveTo(s.tx - 11, 6); g.lineTo(s.tx + 8, 6); g.lineTo(s.tx + 7, 14); g.lineTo(s.tx - 9, 13.6); g.fill(); }
-        small(g, p.str, 11, 1, 17, s.ghost ? s.pal.ink : INK);
-      }
-      g.restore();
-    });
-  }
-  /* wet words: three runs from the last strip, and they get longer while you read */
-  function drip(g, s, color, more) { const u = calm() ? 1 : outCubic(clamp((s.t - 0.2) / 1.6)); g.fillStyle = color; s.drips.forEach((d) => { const l = 10 + d.l * u, r = d.r + more; g.beginPath(); g.moveTo(d.x - r * 0.9, 6); g.lineTo(d.x - r * 0.5, l); g.arc(d.x, l + d.r * 0.4, r, Math.PI * 0.95, Math.PI * 0.05, true); g.lineTo(d.x + r * 0.9, 6); g.fill(); }); }
-
-  // ---------------------------------------------------------------- one frame
-  function draw(g, t, dt) {
-    if (!art) build();
-    dt = clamp(dt, 0, 0.05); now += dt; runClock(dt);
-    BT.Stage.screen(g); g.globalAlpha = 1;
-    const L = place();
-    const low = said && said.low; if (!low) drawSaid(g, L, t, dt);
-    drawHead(g, L, t, dt); drawBell(g, L, t, dt); drawSlips(g, L, dt);
-    // the strip
-    g.fillStyle = P.ink; g.fillRect(0, L.y0 + 6, L.W, L.H - L.y0);
-    g.save(); g.translate(0, L.y0 - 2); g.scale(L.W / 400, 1); art.top.fill(g, P.ink); g.restore(); if (BT.Board && BT.Board.desk) { BT.Board.desk(g); BT.Stage.screen(g); }      // the desk goes on under all this
-    const lively = drawSlots(g, L, t, dt), down = hold && hold.what.kind === 'menu';
-    g.save(); g.translate(L.menuX, L.mid); if (down) g.scale(0.86, 0.86); art.menu.fill(g, P.pale); g.restore();
-    if (S.name) { if (!(said && said.low)) drawRow(g, L, t, dt); drawHeart(g, L, t, dt); }
-    lively(); if (low) drawSaid(g, L, t, dt);
-    if (said && said.low && said.strips && said.t > 0.4 && said.t < said.dur && BT.UI && BT.UI.tutor && BT.UI.tutor.hand) { const p = said.strips[said.strips.length - 1]; BT.UI.tutor.hand(g, Math.min(L.W - 62, p.x + p.w - 6), L.top + p.y + 5, said.t - 0.4); }      // whoever has read it taps: the teacher's wooden hand, right where the words end
-    if (hold && hold.mode === 'aim') {                 // carried on a fingertip, held up where the thumb does not hide it
-      g.save(); g.translate(hold.x, hold.y - 38); g.rotate(0.1 * Math.sin(t * 11)); icon(g, hold.id, 0, 0, 64, { palette: S.boss ? P : 'ink', t }); g.restore();
-    }
-    if (Hud.focus) drawFocus(g, L);
-  }
-  function drawFocus(g, L) {                          // keyboard: a scratched bracket round the thing
-    const z = zones(L).find((q) => q.key === Hud.focus); if (!z) return;
-    g.strokeStyle = yellow(); g.lineWidth = 3; g.lineCap = 'round'; const a = z.x + 2, b = z.y + 2, c = z.x + z.w - 2, d = z.y + z.h - 2;
-    g.beginPath(); [[a, b, 1, 1], [c, b, -1, 1], [c, d, -1, -1], [a, d, 1, -1]].forEach(([x, y, i, j]) => { g.moveTo(x + 12 * i, y); g.lineTo(x, y); g.lineTo(x, y + 12 * j); }); g.stroke();
   }
 
   // ---------------------------------------------------------------- touch
-  /* every tappable place with a label, for the keyboard and screen reader layer in BT.UI */
-  function zones(L) {
-    L = L || place();
-    const T = (R() && R().TRINKETS) || {}, C = (R() && R().CONTRABAND) || {}, h = S.how, B = buttons(L), row2 = (x, w) => ({ x: x - w / 2, y: L.line - 48, w, h: 62 }), hearts = (n) => `${n} ${n === 1 ? 'heart' : 'hearts'}`, out = [
-      { key: 'foe', kind: 'foe', label: `${S.name}, ${fmt(Math.max(0, S.hp - floorHp()))} of ${fmt(round().max)} health${round().of > 1 ? `, round ${round().n} of ${round().of}` : ''}. ${h && h.text ? (h.n ? `${h.n < 2 ? 'Next turn' : `In ${h.n} turns`}: ${h.text}` : h.text) : 'How they play'}`, x: 0, y: L.top, w: L.ex + 2, h: 54 },
-      { key: 'bell', kind: 'bell', label: S.bell > 0 ? `${S.bell} ${S.bell === 1 ? 'turn' : 'turns'} until the bell` : `The bell has rung. The next turn bites off ${hearts(S.late + 1)}`, x: L.bx - 24, y: L.top, w: 48, h: 54 },
-      { key: 'hearts', kind: 'hearts', label: `You have ${hearts(S.hearts)}${risk.cost ? `. Their turn ${risk.sure ? 'bites' : 'may bite'} off ${risk.cost}${risk.mortal ? ', and that is all of them' : ''}` : ''}`, x: L.hx - HEART / 2 - 4, y: L.y0 + 4, w: HEART + 8, h: 58 },
-    ];
-    if (loaded() && S.load.can && !S.away && !(tale && !S.ask)) { out.push({ key: 'strike', kind: 'strike', label: `Strike. ${count(goes(S.load).length, 'lines')} ${fmt(S.load.total)} damage${S.load.ends ? ', ' + ((W().calls || {}).ends || {})[S.load.ends] : ''}`.replace('  ', ' '), ...B.strike }); if (asked()) out.push({ key: 'hold', kind: 'hold', label: `Hold on to it and let them have their turn.${S.eraser ? ` There are ${S.eraser.of} erasers on the page, ${S.eraser.n} of them on your lines, and one of the ${S.eraser.of} is real` : ''}`, ...B.hold }); }
-    if (tale && !tale.pen && !S.ask) out.push({ key: 'sum', kind: 'sum', label: `${fmt(tale.total)} damage: ${tale.calls.map((c) => c.name.toLowerCase()).join(', ')}. Show your work`, x: L.x0, y: L.y0 + 4, w: L.x1 - L.x0, h: 56 });
-    out.push({ key: 'menu', kind: 'menu', label: 'Menu', x: L.menuX - 22, y: L.line - 48, w: 44, h: 62 });
-    S.slots.forEach((e, i) => {
-      const at = row2(L.slot(i), L.w(i)), names = (e.ids || []).map((id) => (T[id] || { name: id }).name), use = (e.gadgets || []).find((id) => left(id) > 0 || armed(id)) || (e.gadgets || [])[0]; if (!e.ids) { out.push({ key: 'slot' + i, kind: 'trinket', label: e.gum ? 'Somebody stuck gum in this slot' : 'An empty slot', ...at }); return; }
-      out.push({ key: e.ids[0], kind: 'trinket', id: use || e.ids[0], gadget: !!use, label: names.join(' and ') + (e.taped ? ', taped together' : '') + (use && left(use) !== undefined ? `, ${left(use)} ${left(use) === 1 ? 'use' : 'uses'} left` : '') + (e.ids.every(off) ? ', taken away' : ''), ...at });
-    });
-    S.pockets.forEach((id, i) => { const at = row2(L.pocket(i), L.pw(i)); if (id) out.push({ key: 'pocket' + i, kind: 'pocket', id, i, label: `In your pocket: ${(C[id] || { name: id }).name}`, ...at }); else out.push({ key: 'pocket' + i, kind: 'trinket', label: 'An empty pocket', ...at }); });
-    return out;
+  /* they have lost the turn before this one: then nobody loses this one as well (daze in fight.js) */
+  const shakes = () => { const D = theRun && theRun.duel, n = D && D.reeled !== undefined ? D.turn - D.reeled : 0; return n > 0 && n <= R().TUNING.reel; };
+  /* what a button is about to do, in whole sentences */
+  function tell(what) {
+    const T = SAY.tell, w = S.worth, all = (...l) => l.filter(Boolean).join(' ');
+    if (what === 'hold') { const q = S.risk || {}, n = q.hearts || 0, red = (q.squares || []).length > 0, end = n > 0 && n >= S.hearts, calm1 = q.takes === 0; return { name: SAY.hold, text: all(calm1 ? T.still : T.hold, n ? put(red ? (end ? T.dead : T.risk) : end ? T.last : T.toll, { n }) : !calm1 && T.block, q.candy > 0 && put(T.price, { n: q.candy }), S.next && S.next !== 'x' && !end && put(T.next, { mark: (R().MARKS[S.next] || {}).name })) }; }
+    if (what === 'mark') { const k = S.hand.find((q) => q) || 'x', m = (R().MARKS || {})[k]; return m ? { name: m.name, text: typeof m.text === 'function' ? m.text(theRun) : m.text } : null; }
+    if (what !== 'go' && what !== 'sum') return null; if (!w) return { name: what === 'go' ? SAY.go : SAY.ink + ' \u00d7 ' + SAY.press, text: what === 'go' ? T.dark : T.how };
+    const n = { ink: brief(w.ink), press: brief(w.press), n: brief(w.damage), all: brief(w.total) }; return { name: w.ends === 'it' ? SAY.last : SAY.go, text: all(put(T.sum, n), !w.sure && T.luck, w.ends === 'it' ? T.all : w.total > w.damage ? put(T.chain, n) : shakes() ? T.shake : T.reel) };
   }
-  function hit(x, y) {
-    if (!S.name && !S.slots.length) return null; const all = zones(), inside = (z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h, z = all.filter((q) => q.kind === 'strike' || q.kind === 'hold').concat(all).find(inside);
-    return z ? { kind: z.kind, id: z.id, gadget: z.gadget, i: z.i } : null;
-  }
-  const mine = (x, y) => { const L = place(); return y >= L.y0 + 4 || y <= L.top + 50; };
-
-  function press(x, y) {
-    if (!mine(x, y)) return false;
-    const what = hit(x, y) || { kind: null }; hold = { what, x, y, x0: x, y0: y, t: now, mode: 'tap', id: what.id, gadget: what.gadget };
-    return true;
-  }
-  function drag(x, y) {
-    const h = hold; if (!h) return null; const dx = x - h.x0, dy = y - h.y0;
-    if (h.mode === 'tap') {
-      const usable = h.gadget && !off(h.id) && (left(h.id) > 0 || armed(h.id));
-      if (usable && dy < -16 && -dy > Math.abs(dx) * 0.8) { h.mode = 'aim'; sfx('tap'); } else if (Math.hypot(dx, dy) > 16) h.mode = 'none';
+  /* every place one can touch, in stage pixels, with a name for the keyboard and the screen reader (BT.UI) */
+  function zones(L = place()) {
+    const Q = R(), T = Q.TRINKETS || {}, K = Q.CONTRABAND || {}, z = L.z, out = [], add = (key, kind, label, b, o) => out.push(Object.assign({ key, kind, label, x: b.x * z, y: b.y * z, w: b.w * z, h: b.h * z }, o)), s = (n, a) => `${n} ${a}${n === 1 ? '' : 's'}`, words = (what) => { const q = tell(what); return q ? `${q.name}. ${q.text}` : ''; };
+    if (S.name) {
+      const x1 = L.flip ? 0 : L.right + 5, half = (L.ink.y + L.ink.h + L.hold.y) / 2; add('go', 'go', words('go'), { x: x1, y: L.py, w: L.W - L.right - 5, h: L.H - L.py });
+      add('sum', 'sum', lit() ? `${SAY.ink} ${brief(num.ink.to)}, ${SAY.press} ${brief(num.press.to)}` : `${SAY.ink} \u00d7 ${SAY.press}`, { x: L.side - 10, y: L.py, w: L.right - 5, h: half - L.py }); const b = { x: L.hold.x - 3, y: half, w: L.hold.w + 6, h: L.c - 5 - half };
+      if (S.ask) add('hold', 'hold', words('hold'), b); else if (showsMark()) add('mark', 'mark', words('mark'), b, { id: S.hand.find((k) => k) || 'x' }); add('hearts', 'hearts', `You have ${s(S.hearts, 'heart')}`, { x: L.heart.x - 10, y: half, w: L.heart.w + 12, h: L.c - 5 - half });
+      add('foe', 'foe', `${S.name}, ${fmt(leftOf(S.hp))} of ${fmt(roundOf())} health${S.ends.length ? ` in round ${S.phase} of ${S.ends.length + 1}` : ''}. ${S.trick}`, { x: L.flip ? 46 : 0, y: 0, w: L.W - 46, h: L.top + 26 });
     }
-    h.x = x; h.y = y;
-    return h.mode === 'aim' ? { kind: 'aim', id: h.id, x, y } : null;
+    add('menu', 'menu', theRun && theRun.toy ? SAY.skip : 'Menu', { x: L.flip ? 0 : L.W - 46, y: 0, w: 46, h: L.top + 6 }); const low1 = (b) => ({ x: b.x - 2.5, y: L.c - 5, w: b.w + 5, h: L.H - L.c + 5 });
+    S.slots.forEach((e, i) => { if (!e.ids) return; const id = e.ids.find(usable) || e.ids[0]; add(e.ids[0], 'knack', e.ids.map((q) => (T[q] || { name: q }).name).join(' and ') + (e.taped ? ', taped together' : '') + (left(id) === undefined ? '' : `, ${s(left(id), 'use')} left`) + (e.ids.every((q) => S.disabled.includes(q)) ? ', taken away' : ''), low1(L.at[i]), { id, gadget: usable(id) }); });
+    S.pockets.forEach((id, i) => { if (id) add('pocket' + i, 'pocket', `In your pocket: ${(K[id] || { name: id }).name}`, low1(L.pocket[i]), { id, gadget: true }); }); return out;
   }
+  function press(x, y) { if (S.flying) return false; const z = zones().find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); hold = z ? { z, x, y, x0: x, y0: y, mode: 'tap' } : null; return !!z; }
+  /* a gadget can be pulled out of its slot and carried to where it is meant to work */
+  function drag(x, y) { const h = hold; if (!h) return null; const dx = x - h.x0, dy = y - h.y0; h.x = x; h.y = y; if (h.mode === 'tap') { if (h.z.gadget && dy < -16 && -dy > abs(dx) * 0.8) { h.mode = 'aim'; sfx('card_pick'); } else if (hypot(dx, dy) > 28) h.mode = 'none'; } return h.mode === 'aim' ? { kind: 'aim', id: h.z.id, x, y } : null; }
   function release(x, y) {
-    const h = hold; hold = null; if (!h) return null;
-    if (h.mode === 'aim') { return y > place().y0 ? null : { kind: 'use', id: h.id, x, y }; }
-    if (h.mode !== 'tap' || !h.what.kind) return null; const w = h.what;
-    if (h.gadget && lastTap && lastTap.id === h.id && now - lastTap.t < 0.34) { lastTap = null; return { kind: 'use', id: h.id }; }
-    lastTap = h.id ? { id: h.id, t: now } : null;
-    return w.id ? { kind: w.kind, id: w.id } : { kind: w.kind };
+    const h = hold; hold = null; if (!h) return null; const z = h.z; if (h.mode === 'aim') return y > Stage.view.stripY ? null : { kind: z.kind === 'pocket' ? 'pocket' : 'use', id: z.id, x, y }; if (h.mode !== 'tap') return null; if (z.kind === 'go' && lit()) go.sent = 0.25;      // it stays down until the count begins
+    if (z.kind === 'knack' && z.gadget && lastTap && lastTap.id === z.id && now - lastTap.t < 0.34) { lastTap = null; return { kind: 'use', id: z.id }; } lastTap = z.id ? { id: z.id, t: now } : null; return z.id ? { kind: z.kind, id: z.id } : { kind: z.kind };
+  }
+  function spot1(what) {
+    const L = place(), i = slotOf(what), j = S.pockets.indexOf(what), b = barAt(L), w = b.w - b.num, part = (a, c) => ({ x: b.x + w * a, y: b.y, w: max(6, w * (c - a)), h: b.h }); if (i >= 0) return mid(L.at[i]); if (j >= 0) return mid(L.pocket[j]); if (what === 'sum') return seam(L); const [A, B] = boxes(L, true), take = min(bar.part, biting() / roundOf());
+    return mid({ go: { x: L.gx - L.r, y: L.gy - L.r, w: 2 * L.r, h: 2 * L.r }, hold: L.hold, mark: L.hold, ink: A, press: B, hearts: L.heart, hp: part(0, bar.part), bite: part(bar.part - take, bar.part), foe: { x: 0, y: L.top, w: 200, h: 22 }, menu: { x: L.flip ? 0 : L.W - 44, y: b.y, w: 44, h: b.h } }[what] || L.hold);
+  }
+  const spot = (what) => { const q = spot1(what), z = Stage.view.z || 1; return { x: q.x * z, y: q.y * z, w: q.w * z, h: q.h * z }; };
+
+  /* one wrapped candy, 88 unit box centred on 0,0. The map, the desk and the shop borrow it */
+  let sweet;
+  function paintCandy(g, p) {
+    if (!sweet) { const F = (s) => Ink.form(s, { w: [0.2, 0.2] }); Ink.seed(41500); sweet = { l: F('-17,0! -36,-15 -39,-3 -35,3 -38,15!'), r: F('17,0! 36,-15 39,-3 35,3 38,15!'), ball: F('-20,0 -11,-17 0,-20 12,-17 20,0 12,17 0,20 -11,17'), leaf: Ink.blot('0,0! 6,-11 14,-19 22,-18! 12,-6'), folds: Ink.merge(...['-22,-3,.4 -30,-7,2 -36,-10,.4', '-22,3,.4 -30,6,2 -35,10,.4', '22,-3,.4 30,-7,2 36,-10,.4', '22,3,.4 30,6,2 35,10,.4'].map((s) => Ink.brush(s))), shine: Ink.brush('-13,-6,.6 -9,-12,3 -2,-15,.6') }; }
+    const c = sweet; g.save(); g.rotate(-0.3); c.l.draw(g, p.pale, p.pale); c.r.draw(g, p.pale, p.pale); c.ball.draw(g, p.pale, p.pale); c.ball.within(g, (q) => { for (let i = 0; i < 6; i++) { q.save(); q.rotate(i * TAU / 6); c.leaf.fill(q, p.hot); q.restore(); } }); c.folds.fill(g, p.ink); c.shine.fill(g, p.pale); g.restore();
   }
 
   const Hud = {
-    set, sync, play, tally, draw, hit, say, pop, spot, zones, press, drag, release, paintCandy, pen, threat, land, snap,
-    cancel() { hold = null; },
-    /* whatever they were saying, they stop. It lies across their forehead, and that is about to matter */
-    hush() { if (said && !said.low) said.t = Math.max(said.t, said.dur); },
-    /* somebody tapped the line: this would do it as well */
-    nudge() { nudgeT = 0; },
-    /* a thumb lies on HOLD: BT.Eraser leans in */
-    get holding() { return !!(hold && hold.what && hold.what.kind === 'hold'); },
-    /* somebody has touched the page, and what is asked stands down here: both of them hop, one after the other */
-    hop() { hopT = 0; },
-    lift() {},                                       // the sum stays down here now. The page has one of its own
-    /* the torn end of their health, in screen pixels */
-    edge() { const b = barAt(); return { x: b.x + b.w * clamp(hpShown), y: b.y }; },
-    /* 1: more links are coming, what breaks off hangs on until the last of them. 2: until the sum lands, and nobody is told what it is before */
-    chain: 0,
-    /* from R.preview(run, r, c), or null */
-    forecast(p) { cast = p && p.damage > 0 ? p : null; if (cast && tale && !tale.pen && (tale.rest || 0) > 0.5) tale = null; },      // read long enough: a finger is asking something else
-    thump() { risk.beat = 0; }, get risk() { return risk; },
-    /* forget the last page: before a new foe sits down */
-    clear() { slips = []; last1 = using = null; S.load = null; S.ask = false; S.away = false; S.eraser = null; S.how = null; S.notice = null; special = null; said = null; tale = null; cast = null; scraps = []; life.bits = []; due = snapT = null; threat(null); loose = { cost: 0, mortal: false, sure: true, t: 9 }; Hud.chain = 0; S.name = ''; timers.forEach((w) => w.ok()); timers = []; },
-    /* the page has just flashed tally item i */
-    beat(item, i) { if (!gate) return; gate.heard = i; const f = gate.gates[i]; if (f) f(); },
-    /* a gadget is on its way from the slot to the page */
-    get carrying() { return !!hold && (hold.mode === 'aim' || !!hold.gadget); },
-    get busy() { return !!tale && !tale.over && (!tale.calls.length || ran - tale.calls[tale.calls.length - 1].at < 0.25); },
-    /* scribbled out up there: nothing more will come of it in this fight. For the sheet that says so */
-    used: (run, id) => !!(mood(run, [id])[id] || {}).used,
-    get state() { return S; }, get palette() { return P; }, set palette(p) { P = p || CLASS; },
-    on: { entry: null, slam: null, say: null, brink: null, call: null },
-    /* {text, one: only the strike, nothing to choose yet} beside the button, for somebody who has not done it yet */
-    lesson: null,
-    /* {title, text}: when holding on would lose it, because the page is full after their turn. The slip says so */
-    warn: null,
-    speed: 1, rush: false, lefty: false, sound: true, focus: null,
+    sync, play, count, draw, press, drag, release, spot, zones, say, band, tell, wrong, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
+    nudge() { go.size.kick(4); slip.size.kick(4); }, thump() { life.beat = 0; life.asked = 0; }, cancel() { hold = null; }, hush() { if (said) said.t = max(said.t, said.dur); }, used: (run, id) => !!(run && run.duel && run.duel.charges[id] === 0),
+    /* forget the last fight before somebody else sits down */
+    clear() { Object.assign(S, { name: '', worth: null, risk: null, omen: null, ask: false, mine: false, hand: NONE }); C0 = crash = null; owed = 0; tail = false; chips = []; shards = []; life.bits = []; bar.bits = []; bar.flash = null; if (said) say(null); if (banner) { if (banner.ok) banner.ok(); banner = null; } timers.forEach((w) => w.ok()); timers = []; for (const k in kept) { Ink.drop(kept[k].cv); delete kept[k]; } },
+    get ask() { return S.ask; }, set ask(v) { if (!!v === S.ask) return; S.ask = !!v; if (v) { S.mine = true; if (theRun && theRun.duel) S.risk = R().risk(theRun); } }, get busy() { return timers.length > 0 || chips.length > 0 || !!crash; }, get state() { return S; }, armed: null, speed: 1, lefty: false, sound: true, focus: null,
   };
   BT.Hud = Hud;
 })(window.BT = window.BT || {});

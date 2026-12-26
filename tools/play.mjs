@@ -1,13 +1,14 @@
-/* BLEEDTHROUGH: plays whole days in a real browser at phone size, by touch. One shortcut: it asks a list to scroll to the thing it wants.
+/* TIC TAC GO: plays whole days in a real browser at phone size, by touch. One shortcut: it asks a list to scroll to the thing it wants.
 
      node tools/play.mjs                              one day at 390x844, the careful bot
-     node tools/play.mjs --days 3 --bot greedy        greedy | thoughtful | chaotic make the decisions
+     node tools/play.mjs --days 3 --bot careful       careful | casual | hasty | chaotic make the decisions
      --view 390x664     phone size                    --seed 7        same day every time (day 2 gets seed 8, and so on)
      --subject history  whoever that is waits at the first stop (a class, or Detention for the ones who are always there)
+     --plain            nobody has a trick, there are only plain X's and nothing in your pockets: to see the game and not what is in it          --nomarks   only the marks and the pockets
      --boss             the first stop is a boss. With --subject: that one. One boss in about a minute
      --kinds event,eddie,study   what the first stops are, in this order. class detention event eddie study boss
      --kit frog         what it brings                --hearts 6      starts with so many
-     --lose             plays as badly as it can      --win           every fight is over after a few taps: to see the day and not the fights
+     --lose             plays as badly as it can (holds always, writes wherever)      --win           every fight is over after a few taps: to see the day and not the fights
      --impatient        taps while things are still moving, the way people do
      --watch            never skips a cinematic       --speed 2       the speed setting
      --reload           closes and opens the game again after every stop, and in the middle of every screen, to prove that nothing is lost
@@ -25,6 +26,7 @@
      --chip             a phone has a chip that fills in the big picture, this browser does it by hand and needs longer for that than for everything else together.
                         Here everything is drawn and nothing arrives on the glass, so that what is left is what the processor has to do
      --trace FILE       writes down what the browser did, for tools/speed.mjs, which says where a frame came late and whose fault it was. No pictures then
+     --swap src/gfx/board.js=/some/other.js   another file in the place of one of ours, as often as you like
      --out DIR          where the pictures go (default: a folder in the system's temporary directory)      --file   index.html from disk
 
    How it finds its way: every button that stands for a thing carries data-id, the map has spot(node id), and R.bots says what it wants.
@@ -41,12 +43,13 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url); let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = createRequire('/')('playwright')); }
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), argv = process.argv.slice(2);
 const flag = (k) => argv.includes('--' + k), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const [W, H] = opt('view', '390x844').split('x').map(Number), DAYS = +opt('days', 1), BOT = opt('bot', 'thoughtful'), OUT = opt('out', fs.mkdtempSync(path.join(os.tmpdir(), 'bleed-')));
+const [W, H] = opt('view', '390x844').split('x').map(Number), DAYS = +opt('days', 1), BOT = opt('bot', 'careful'), OUT = opt('out', fs.mkdtempSync(path.join(os.tmpdir(), 'ttg-')));
 fs.mkdirSync(OUT, { recursive: true });
 
+const SWAP = Object.fromEntries(argv.map((a, i) => (a === '--swap' ? argv[i + 1].split('=') : null)).filter(Boolean));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png' };
 const server = http.createServer((q, a) => {
-  const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  const u = decodeURIComponent(q.url.split('?')[0]), f = SWAP[u.slice(1)] || path.join(ROOT, u.replace(/\/$/, '/index.html'));
   fs.readFile(f, (e, b) => { a.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); a.end(e ? '' : b); });
 });
 const STATE = opt('state'), PORT = STATE ? 21000 + [...STATE].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 38000, 7) : 0;      // what is stored belongs to an address, and the port is part of it
@@ -78,7 +81,7 @@ if (flag('chip')) await context.addInitScript(() => {
 if (flag('trace')) await context.addInitScript(() => {
   let was = '', down = false; for (const [k, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) window.addEventListener(k, () => { down = v; }, { capture: true, passive: true });
   const where = () => {
-    const G = window.BT && BT.Game; if (!G || document.getElementById('loading')) return 'loading'; const L = [...document.querySelectorAll('#ui .layer:not(.leaving)')].pop(), c = BT.Cine.active, run = G.run, D = run && run.duel, foe = D && !D.finished ? (G.act.boss ? 'boss ' : 'class ') + D.foe.subject + (D.foe.phase > 1 ? ' half dead' : '') : '';
+    const G = window.BT && BT.Game; const T = G && BT.Cine.title.up, L = [...document.querySelectorAll('#ui .layer:not(.leaving)')].pop() || (T && BT.poster.answer && { className: 'title' }); if (!G || (T && !L)) return 'loading'; const c = BT.Cine.active, run = G.run, D = run && run.duel, foe = D && !D.finished ? (G.act.boss ? 'boss ' : 'class ') + D.foe.subject + (D.foe.phase > 1 ? ' half dead' : '') : '';
     return (L ? 'sheet ' + L.className.replace(/^layer /, '').split(' ').slice(0, 2).join(' ') : c ? (c.spot ? 'map' : 'cine ' + (foe || 'other')) : foe || 'nothing') + (down ? ', thumb down' : '');
   };
   const tick = () => { requestAnimationFrame(tick); const k = where(); if (k !== was) performance.mark('at:' + (was = k)); }; requestAnimationFrame(tick);
@@ -101,8 +104,8 @@ const tap = (x, y) => page.touchscreen.tap(Math.max(1, Math.min(W - 1, x)), Math
 /* the topmost sheet, and what can be pressed in it */
 const look = () => page.evaluate(() => {
   const G = window.BT && BT.Game; if (!G) return { boot: true };
-  const L = [...document.querySelectorAll('#ui .layer:not(.leaving)')].pop(), vis = (b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, id: b.dataset.id || '', cls: b.className, text: (b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim(), off: b.getAttribute('aria-disabled') === 'true' || b.disabled }; };
-  return Object.assign(G.debug(), { loading: !!document.getElementById('loading'), layer: L ? L.className.replace(/^layer /, '') : null, layers: document.querySelectorAll('#ui .layer:not(.leaving)').length, buttons: L ? [...L.querySelectorAll('button')].map(vis).filter((b) => b.w > 4 && b.h > 4) : [], coach: !!document.querySelector('.coach') });
+  const T = BT.Cine.title.up, L = [...document.querySelectorAll('#ui .layer:not(.leaving)')].pop() || (T && BT.poster.answer ? BT.poster.el : null), vis = (b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, id: b.dataset.id || '', cls: b.className, text: (b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim(), off: b.getAttribute('aria-disabled') === 'true' || b.disabled }; };
+  return Object.assign(G.debug(), { loading: (T && !L) || !BT.late.here || !(BT.Rules && BT.Rules.bots), layer: L ? (L === BT.poster.el ? 'title' : L.className.replace(/^layer /, '')) : null, layers: document.querySelectorAll('#ui .layer:not(.leaving)').length, buttons: [...(L || document.querySelector('#ui .peek:not(.gone)') || document.createElement('i')).querySelectorAll('button')].map(vis).filter((b) => b.w > 4 && b.h > 4), coach: !!document.querySelector('.coach') });
 });
 /* a sheet that is still on its way up has its buttons below the glass */
 const press = async (b) => { for (let i = 0; i < 15 && (b.y > H - 6 || b.y < 0); i++) { await sleep(120); const q = (await look()).buttons.find((x) => x.id === b.id && x.text === b.text && x.cls === b.cls); if (q) b = q; } await tap(b.x, b.y); await sleep(110); };
@@ -121,7 +124,8 @@ async function choose(ids, sure = ['ok']) {
 }
 
 /* every day that begins from here on, whichever button starts it */
-const rig = (d) => page.evaluate(([seed, subject, boss, kinds, kit, hearts]) => {
+const rig = (d) => page.evaluate(([seed, subject, boss, kinds, kit, hearts, plain]) => {
+  if (plain && !BT.Rules.plain) { const Q = BT.Rules, mark = Q.addMark; Q.plain = true; if (plain > 1) for (const id in Q.SUBJECTS) { Q.SUBJECTS[id].twist = null; Q.SUBJECTS[id].special = null; } setInterval(() => { const run = BT.Game.run; if (run) { if (run.marks.some((k) => k !== 'x')) run.marks = run.marks.map(() => 'x'); if (run.pockets.length) run.pockets = []; } }, 50); }
   const R = BT.Rules, make = R.trueNewRun || (R.trueNewRun = R.newRun); if (subject && !R.SUBJECTS[subject]) throw new Error('nobody is called ' + subject + '. There are ' + Object.keys(R.SUBJECTS).join(' '));
   R.newRun = (q) => {
     const run = make(Object.assign({}, q, seed === null ? {} : { seed }, kit ? { kit } : {})), all = [].concat(...run.map.rows), used = () => all.map((n) => n.foe); if (hearts) run.hearts = Math.min(run.heartsMax, hearts);
@@ -129,19 +133,18 @@ const rig = (d) => page.evaluate(([seed, subject, boss, kinds, kit, hearts]) => 
     if (subject || boss) { const n = run.map.rows[0][0], id = subject || run.map.boss; all.forEach((m) => { if (m !== n && m.foe === id) m.foe = Object.keys(R.SUBJECTS).find((q) => !used().includes(q) && q !== 'principal' && q !== 'timmy'); }); n.foe = id; n.kind = boss || id === 'principal' ? 'boss' : R.SUBJECTS[id].solo ? 'detention' : 'class'; n.pay = n.kind === 'boss' ? 'trophy' : 'trinket'; run.map.rows[0] = [n]; }
     return run;
   };
-}, [opt('seed') === undefined ? null : +opt('seed') + d, opt('subject') || null, flag('boss'), (opt('kinds') || '').split(',').filter(Boolean), opt('kit') || null, +opt('hearts', 0)]);
+}, [opt('seed') === undefined ? null : +opt('seed') + d, opt('subject') || null, flag('boss'), (opt('kinds') || '').split(',').filter(Boolean), opt('kit') || null, +opt('hearts', 0), flag('plain') ? 2 : flag('nomarks') ? 1 : 0]);
 
 const timing = {}; const keyOf = (s) => (s.boot || s.loading ? 'loading' : s.layer ? 'sheet ' + s.layer.split(' ').slice(0, 2).join(' ') : s.onMap && s.cine ? 'map' : s.cine ? 'cine ' + s.phase + (s.boss ? ' boss' : '') : s.mode === 'page' ? (s.boss ? 'boss ' : 'class ') + s.scene : s.mode);
 
 /* what the bot wants, with the places to touch. Plays the worst square on purpose with --lose */
 const decide = (bot, lose) => page.evaluate(([bot, lose]) => {
-  const R = BT.Rules, run = BT.Game.run, V = BT.Stage.view; let a = R.bots[bot](run); const D = run.duel;
-  if (lose) { const L = R.moves(run).map((m) => ({ m, p: R.preview(run, m.r, m.c) })).sort((x, y) => (x.p.total + (x.p.blocks ? 1 : 0)) - (y.p.total + (y.p.blocks ? 1 : 0))); a = { type: 'place', r: L[0].m.r, c: L[0].m.c }; }
-  const at = (q) => BT.Game.spot(q.r, q.c);
-  const K = BT.UI.kinder && BT.UI.kinder.wants; if (K) { const q = K(); return !q ? null : q.press ? { type: 'press', at: { x: q.press.x + V.left, y: q.press.y }, key: 'press' } : q.put && q.stay ? { type: 'stay', at: BT.Game.spot(q.put[0], q.put[1]), key: 'stay' } : q.put ? { type: 'place', at: BT.Game.spot(q.put[0], q.put[1]), key: 'place' } : q.way ? { type: 'follow', pts: q.way.map((p) => ({ x: p.x + V.left, y: p.y })), key: 'follow' } : null; }      // in Kindergarten: what the pointer shows
-  if (BT.UI.tutor.active) { const m = R.moves(run).find((q) => BT.UI.tutor.allows(q.r, q.c)); if (m) a = { type: 'place', r: m.r, c: m.c }; }      // do what the note says
-  if (!a) return null; if (a.type === 'place') return { type: 'place', at: at(a), key: 'place' }; const pocket = a.type === 'pocket', zone = pocket && BT.Hud.zones().find((z) => z.kind === 'pocket' && z.id === a.id); if (a.type !== 'gadget' && !zone) return { type: a.type, key: a.type, raw: a };
-  const t = a.target || {}, out = { type: 'gadget', pocket, id: a.id, icon: pocket ? { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 } : BT.Hud.spot(a.id), key: 'gadget ' + a.id }; out.icon.x += V.left;
+  const R = BT.Rules, run = BT.Game.run, D = run.duel, G = BT.Game, turn = R.turnOf(run); if (!turn) return null; let a = R.bots[bot](run);
+  if (lose) a = turn === 'choose' ? { type: 'hold' } : Object.assign({ type: 'place' }, R.moves(run).map((m) => ({ m, v: (D.plan.includes(m.r * D.size.cols + m.c) ? 1e6 : 0) + ((R.whatif(run, m.r, m.c) || { worth: { total: 0 } }).worth.total) })).sort((x, y) => x.v - y.v).map((q) => q.m)[0]);
+  if (!a) return null; const at = (q) => G.spot(q.r, q.c); if (a.type === 'go' || a.type === 'hold') return { type: a.type, at: G.button(a.type), key: a.type };
+  if (a.type === 'place') return { type: 'place', at: at(a), key: 'place' };
+  const pocket = a.type === 'pocket'; if (a.type !== 'gadget' && !pocket) return { type: a.type, key: a.type, raw: a };
+  const t = a.target || {}, out = { type: 'gadget', pocket, id: a.id, icon: G.button(a.id), key: 'gadget ' + a.id };
   if (t.from) Object.assign(out, { drag: [at(t.from), at(t.to)] }); else if (t.row !== undefined || t.col !== undefined) { const v = t.row === undefined, d = t.dir || 1, c = v ? D.size.rows : D.size.cols, q = (i) => at(v ? { r: i, c: t.col } : { r: t.row, c: i }); out.drag = d > 0 ? [q(0), q(c - 1)] : [q(c - 1), q(0)]; } else if (t.r !== undefined) out.at = at(t);
   return out;
 }, [bot, lose]);
@@ -155,12 +158,12 @@ async function swipe(pts, { v = 1.5, rest = 0, seen: look1 } = {}) {
 const drag = (a, b) => swipe([a, b], { v: Math.max(0.6, Math.hypot(b.x - a.x, b.y - a.y) / 96) });
 
 let R1 = {};                                                 // what things are called: two gadgets taped together have a button each
-const END = Date.now() + 60000 * opt('minutes', 600), problems = [], days = []; let stamp = '', since = Date.now(), waitFrom = 0, turns = [], began = 0, stop = '', tries = {}, reloads = 0, frames0 = 0, lastTap = 0, weighed = ''; const strokes = [];
+const END = Date.now() + 60000 * opt('minutes', 600), problems = [], days = []; let stamp = '', since = Date.now(), waitFrom = 0, turns = [], began = 0, stop = '', tries = {}, reloads = 0, frames0 = 0, lastTap = 0, weighed = '';
 const wasStuck = (s) => { const k = JSON.stringify([s.mode, s.phase, s.ready, s.layer, s.layers, s.cine, s.playing, s.run && [s.run.period, s.run.at, s.run.turn, s.run.hearts, s.run.candy, s.run.trinkets, s.run.hp, s.run.desk], s.buttons && s.buttons.map((b) => b.id + b.text + b.off).join()]); if (k !== stamp) { stamp = k; since = Date.now(); frames0 = (s.frames || {}).n || 0; return false; } const ago = Date.now() - since, drawn = ((s.frames || {}).n || 0) - frames0; return ago > 25000 && (drawn > 700 || ago > 150000); };      // on a busy machine 25 seconds may be no more than a moment of the game
 /* close the game and open it again. Whatever was true has to be true afterwards */
 async function reopen(where) {
   const pick = () => page.evaluate(() => { const r = BT.Game.run || JSON.parse(localStorage.getItem('bleedthrough.run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); });
-  const was = await pick(); await page.reload(); reloads++; const now = await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('bleedthrough.run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); });
+  const was = await pick(); await page.reload(); reloads++; const now = await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('bleedthrough.kinder') || 'null'), r = k ? k.run : JSON.parse(localStorage.getItem('bleedthrough.run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); });
   if (was !== now) { let i = 0; while (was && now && was[i] === now[i]) i++; problems.push(`closed at ${where}, and something was lost: ${String(was).slice(Math.max(0, i - 60), i + 60)} | ${String(now).slice(Math.max(0, i - 60), i + 60)}`); } await sleep(300);
 }
 const generic = async (s) => { const b = thing(s, 'ok', 'leave', 'pass') || button(s, /Fine|Back to it|Close|Good|Go on|So it goes/) || s.buttons.find((q) => /\bx\b/.test(q.cls)) || s.buttons.find((q) => !q.off); if (b) await press(b); else { await tap(W / 2, H * 0.4); await sleep(200); } };
@@ -173,15 +176,14 @@ async function sheet(s) {
   if (a.type === 'walk') { const b = await find(a.id); if (!b) return other(); await press(b); return true; }
   if (a.type === 'take') { if (a.id === undefined) return other(); if (!(await choose([a.id]))) return other(); await room(a.out); await sleep(300); return true; }
   if (op === 'pass') { const b = await find('pass'); if (!b) return other(); await press(b); await sleep(300); return true; }
-  if (a.type === 'stick') { if (!(await choose([`${a.r},${a.c}`]))) return other(); await sleep(400); return true; }
   if (op === 'buy') { if (!(await choose(['ware' + a.slot]))) return other(); await room(a.out); await sleep(350); return true; }
   if (op === 'upgrade') { const b = await find('upgrade'); if (b) { await press(b); await sleep(250); } if (!(await choose([a.id], ['ok', 'upgrade']))) return other(); await sleep(300); return true; }
   if (op === 'shake') { if (!(await choose(['shake'], ['ok', 'shake']))) return other(); await sleep(400); return true; }
-  if (op === 'sell') { const c = await find('case'); if (c) { await press(c); await sleep(300); } if (!(await choose([a.id], ['sell', 'ok']))) return other(); await sleep(250); const l = await find('leave'); if (l && c) await press(l); return true; }
-  if (op === 'tape') { const c = await find('case'); if (c) { await press(c); await sleep(300); } const b = await find('tape'); if (b) { await press(b); await sleep(200); } await choose([a.a], []); await choose([a.b], ['ok', 'tape']); return true; }
+  if (op === 'sell') { const c = await find('case'); if (c) { await press(c); await sleep(300); } if (!(await choose([a.id], ['sell']))) return other(); await sleep(600); const y = await find('ok'); if (y) await press(y); await sleep(400); const l = await find('leave'); if (l && c) await press(l); return true; }
+  if (op === 'tape') { const c = await find('case'); if (c) { await press(c); await sleep(300); } const p = await find(a.a); if (p) { await press(p); await sleep(260); } const b = await find('tape'); if (!b) return other(); await press(b); await sleep(260); await choose([a.b], ['ok']); await sleep(1600); const l = await find('leave'); if (l) await press(l); await sleep(200); return true; }
   if (op === 'rest') { if (!(await choose(['rest']))) return other(); await sleep(300); return true; }
-  if (op === 'learn') { if (!(await find(a.trinket || a.move))) { const b = await find('learn'); if (b) { await press(b); await sleep(200); } } if (!(await choose([a.trinket || a.move]))) return other(); await sleep(300); return true; }
-  if (a.type === 'event' && a.i !== undefined) { const b = await find('choice' + a.i); if (!b) return other(); await press(b); await sleep(260); if (!seen.has('event-pick')) { seen.add('event-pick'); await shot('event-pick'); } if (a.extra !== undefined && a.extra !== null) { const e = await find(a.extra, 'sticker' + a.extra); if (e) { await press(e); await sleep(200); } } const g = await find('ok'); if (g) await press(g); await sleep(500); return true; }
+  if (op === 'learn') { if (!(await find(a.trinket || a.mark))) { const b = await find('learn'); if (b) { await press(b); await sleep(200); } } if (!(await choose([a.trinket || a.mark]))) return other(); await sleep(300); return true; }
+  if (a.type === 'event' && a.i !== undefined) { const b = await find('choice' + a.i); if (!b) return other(); await press(b); await sleep(260); if (!seen.has('event-pick')) { seen.add('event-pick'); await shot('event-pick'); } if (a.extra !== undefined && a.extra !== null) { const e = await find(a.extra, 'mark' + a.extra); if (e) { await press(e); await sleep(200); } } const g = await find('ok'); if (g) await press(g); await sleep(500); return true; }
   if (op === 'leave') { const b = await find('leave', 'ok'); if (!b) return other(); await press(b); await sleep(300); return true; }
   return other();
 }
@@ -228,19 +230,14 @@ async function day(d) {
     const pg = `${s.run.period}.${s.run.at}`; if (began && pg === stop.split('/')[0]) turns.push(Date.now() - began); began = 0;
     if (stop !== pg + '/fight') { stop = pg + '/fight'; if (flag('reload')) { await reopen(key); over = false; continue; } }
     if (s.run.turn === 3 && !seen.has('t3' + key)) { seen.add('t3' + key); await shot(key + '-turn3'); }
-    if (flag('win') && s.run.turn > 1) { await page.evaluate(() => { const D = BT.Game.run.duel; D.foe.hp = Math.min(D.foe.hp, 1); if (D.foe.phase) D.foe.phase = 9; }); }
+    if (flag('win') && s.run.turn > 1) { await page.evaluate(() => { const D = BT.Game.run.duel; if (D.foe.hp > 1) { D.foe.hp = 1; D.foe.phase = 9; BT.Hud.sync(BT.Game.run); } }); }
     const a = await decide(BOT, flag('lose')); if (!a) { await sleep(100); continue; }
-    if (a.type === 'place') { began = Date.now(); await tap(a.at.x, a.at.y); if (!seen.has('hit' + key) && s.run.turn > 2) { seen.add('hit' + key); await sleep(520); await shot(key + '-playing'); } await sleep(60); continue; }
-    if (a.type === 'press' || a.type === 'stay') { if (!seen.has(a.key)) { seen.add(a.key); await sleep(900); await shot('kinder ' + a.key); } if (a.type === 'press') await tap(a.at.x, a.at.y); else { const s = await context.newCDPSession(page), send = (type, touchPoints) => s.send('Input.dispatchTouchEvent', { type, touchPoints }); await send('touchStart', [{ x: a.at.x, y: a.at.y }]); await sleep(800); await shot('kinder look'); await send('touchEnd', []); await s.detach(); } await sleep(300); continue; }      // the real HOLD, and a finger that only looks
-    if (a.type === 'follow') { began = Date.now(); const n = await page.evaluate(() => BT.Game.run.duel && BT.Game.run.duel.size.rows + ' ' + BT.Rules.loaded(BT.Game.run).n), k = 'kinder ' + n; if (!seen.has(k)) { seen.add(k); await sleep(900); await shot(k); } await swipe(a.pts, { v: 1.2, rest: 90 }); await sleep(200); continue; }
-    /* a slash along the way the bot has chosen, round the corners and off the glass, sometimes without stopping there. And holding is the button that says so: nothing else holds */
-    if (a.type === 'strike' || a.type === 'hold') {
-      const q = await page.evaluate(([t, path]) => { const v = BT.Stage.view; if (t !== 'hold') return BT.Game.way(path); const z = BT.Hud.zones().find((q) => q.key === 'hold'); return z ? [{ x: v.left + z.x + z.w / 2, y: z.y + z.h / 2 }] : []; }, [a.type, (a.raw && a.raw.path) || []]), first = !seen.has(a.type + key), corner = q.length > 2 && !seen.has('corner' + key); began = Date.now(); seen.add(a.type + key); if (corner) seen.add('corner' + key);
-      if (a.type === 'hold') { if (q.length) await tap(q[0].x, q[0].y); else await page.evaluate(() => BT.Game.hold()); } else if (q.length < 2) await page.evaluate((p) => BT.Game.strike(p), a.raw.path); else await swipe(q, { v: 1 + 1.4 * Math.random(), rest: corner ? 260 : Math.random() < 0.5 ? 90 : 0, seen: corner ? (k) => k === 1 && shot(key + '-corner') : null });
-      if (first) { await sleep(200); await shot(key + '-' + a.type); } await sleep(120); if (a.type === 'strike') { strokes.push([(a.raw.path || []).length, q.length - 1]); } continue;
+    if (a.type === 'place') { began = Date.now(); await tap(a.at.x, a.at.y); if (!seen.has('hit' + key) && s.run.turn > 2) { seen.add('hit' + key); await sleep(420); await shot(key + '-playing'); } await sleep(30); continue; }
+    if (a.type === 'go' || a.type === 'hold') {
+      const k = a.type + ' ' + key; if (!seen.has(k)) { seen.add(k); await sleep(260); await shot('choose ' + k); } began = Date.now(); await tap(a.at.x, a.at.y); if (a.type === 'go' && !seen.has('went ' + key)) { seen.add('went ' + key); for (const ms of [250, 350, 350, 350]) { await sleep(ms); await shot('went ' + key); } } await sleep(30); continue;
     }
-    if (a.type !== 'gadget') { notes.push('the bot wants to ' + a.type + ' and nobody has taught its thumb how'); await page.evaluate((b) => { const R = BT.Rules, m = R.moves(BT.Game.run)[0]; void b; return m; }, a.raw); const m = await page.evaluate(() => { const q = BT.Rules.moves(BT.Game.run)[0]; return q ? BT.Game.spot(q.r, q.c) : null; }); if (m) await tap(m.x, m.y); await sleep(200); continue; }
-    usedGadgets++; if (!a.pocket) a.icon = await page.evaluate((id) => { BT.Hud.pop(id); return new Promise((ok) => setTimeout(() => { const p = BT.Hud.spot(id); p.x += BT.Stage.view.left; ok(p); }, 420)); }, a.id); await tap(a.icon.x, a.icon.y);      // slide the shelf until it shows, then tap it
+    if (a.type !== 'gadget') { notes.push('the bot wants to ' + a.type + ' and nobody has taught its thumb how'); const m = await page.evaluate(() => { const q = BT.Rules.moves(BT.Game.run)[0]; return q ? BT.Game.spot(q.r, q.c) : null; }); if (m) await tap(m.x, m.y); await sleep(200); continue; }
+    usedGadgets++; await tap(a.icon.x, a.icon.y);
     await sleep(420); if (!seen.has(a.key)) { seen.add(a.key); await shot(a.key); }
     const u = await look(), go = thing(u, 'ok') || u.buttons.find((q) => !q.off && /use it/i.test(q.text) && q.text.toLowerCase().includes((R1[a.id] || '').toLowerCase())) || button(u, /use it|put it back/i); if (!go) { notes.push('no way to use ' + a.id + ': ' + u.buttons.map((b) => b.text).join(' / ')); await page.keyboard.press('Escape'); await sleep(200); await page.evaluate((id) => { const r = BT.Game.run; if (r.duel && r.duel.charges[id] !== undefined) r.duel.charges[id] = 0; else r.pockets = r.pockets.filter((q) => q !== id); }, a.id); continue; }
     await press(go); await sleep(320); if (a.at || a.drag) { if (!seen.has('aim ' + a.id)) { seen.add('aim ' + a.id); await shot('aim-' + a.id); } if (a.drag) await drag(...a.drag); else await tap(a.at.x, a.at.y); await sleep(200); const v = await look(); if (v.aim) { notes.push('still aiming ' + a.id + ' after ' + JSON.stringify(a)); await tap(W / 2, H * 0.3); await page.evaluate((id) => { const r = BT.Game.run; if (r.duel && r.duel.charges[id] !== undefined) r.duel.charges[id] = 0; else r.pockets = r.pockets.filter((q) => q !== id); }, a.id); } }
@@ -255,13 +252,13 @@ const pace = flag('trace') ? setInterval(() => page.evaluate(() => { let x = 1; 
 const t0 = Date.now(); await page.goto(URL0); let firstPaint = 0; for (let i = 0; i < 300; i++) { const s = await look(); if (!s.boot && !s.loading) { firstPaint = Date.now() - t0; break; } await sleep(30); }
 R1 = await page.evaluate(() => Object.fromEntries(Object.entries(BT.Rules.TRINKETS).map(([k, t]) => [k, t.name])));
 if (opt('speed')) await page.evaluate((v) => BT.UI.setPref('speed', v), +opt('speed'));
-if (!flag('first')) await page.evaluate(() => BT.UI.meta.set({ coached: true }));
+if (!flag('first')) await page.evaluate(() => BT.UI.meta.set({ coached: true, notes: ['all'] }));
 try { for (let d = 0; d < DAYS; d++) { const r = await day(d); console.log('day ' + (d + 1) + ': ' + r); if (r === 'stuck' || Date.now() > END) break; } } catch (e) { problems.push('the bot fell over: ' + (e.stack || e)); await shot('fell-over').catch(() => {}); }
 const trouble = await page.evaluate(() => BT.Game.trouble).catch(() => []), end = await page.evaluate(() => BT.Game.debug()).catch(() => ({ turns: {}, doors: [] })), kinds = end.turns;
 /* seconds by the clock of the game, from one entry in its diary to the next */
 const ways = (D) => { const out = {}; for (let i = 1; i < D.length; i++) { const k = D[i - 1][0] + ' > ' + D[i][0]; (out[k] = out[k] || []).push(+(D[i][1] - D[i - 1][1]).toFixed(2)); } return Object.fromEntries(Object.entries(out).map(([k, a]) => [k, a.length > 1 ? { median: mid(a, 0.5), max: Math.max(...a), n: a.length } : a[0]])); };
 const mid = (a, p) => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length * p)] : 0);
-console.log(JSON.stringify({ view: `${W}x${H}`, bot: BOT, days, titleAfterMs: firstPaint, intoARoomMs: { median: mid(end.doors, 0.5), max: Math.max(0, ...end.doors), n: end.doors.length }, ways: ways(end.diary || []), reloads, ...(leaks.length ? { canvas: leaks } : {}), tapToTapMs: { median: mid(turns, 0.5), p90: mid(turns, 0.9), n: turns.length }, strokes: { n: strokes.length, meant: strokes.map((q) => q[0]).join('') }, turnSeconds: Object.fromEntries(Object.entries(kinds).map(([k, a]) => [k, { median: mid(a, 0.5), p90: mid(a, 0.9), max: Math.max(...a), n: a.length }])), frames: timing, notes: [...new Set(notes)].slice(0, 12) }, null, 1));
+console.log(JSON.stringify({ view: `${W}x${H}`, bot: BOT, days, titleAfterMs: firstPaint, intoARoomMs: { median: mid(end.doors, 0.5), max: Math.max(0, ...end.doors), n: end.doors.length }, ways: ways(end.diary || []), reloads, ...(leaks.length ? { canvas: leaks } : {}), tapToTapMs: { median: mid(turns, 0.5), p90: mid(turns, 0.9), n: turns.length }, turnSeconds: Object.fromEntries(Object.entries(kinds).map(([k, a]) => [k, { median: mid(a, 0.5), p90: mid(a, 0.9), max: Math.max(...a), n: a.length }])), frames: timing, notes: [...new Set(notes)].slice(0, 12) }, null, 1));
 console.log(shots.length + ' pictures in ' + OUT);
 const bad = [...errors, ...trouble.map((x) => 'trouble: ' + x), ...problems]; if (bad.length) console.log('\nPROBLEMS (' + bad.length + ')\n' + [...new Set(bad)].slice(0, 25).join('\n'));
 if (STATE) { if (days.length >= DAYS) fs.rmSync(STATE, { force: true }); else await context.storageState({ path: STATE }); }

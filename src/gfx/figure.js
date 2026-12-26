@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: BT.Figure, the living parts every student and boss is made of.
+/* TIC TAC GO: BT.Figure, the living parts every student and boss is made of.
 
    Posing    poser() blends mood poses, track() keyframes, gaze() eyes that follow, blink(), beat() for slow idles
    Limbs     tube() arms and fingers, combed() ink shadow down a limb, line() a quick brush line
@@ -11,7 +11,7 @@
    Coordinates are whatever space the caller is in. Angles are radians, y grows downward. */
 (function (BT) {
   'use strict';
-  const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, sample, normals, form, blot, canvas } = BT.Ink;
+  const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, sample, normals, form, blot, canvas } = BT.Ink.knife;
 
   const hash = (n) => { n = Math.imul(n ^ (n >>> 13), 0x5bd1e995); n ^= n >>> 15; return ((Math.imul(n, 0x27d4eb2d) >>> 0) / 4294967296) * 2 - 1; };
   const dot = (g, x, y, rx, ry, color, rot = 0) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rot, 0, TAU); g.fill(); };
@@ -20,8 +20,8 @@
 
   /* paint a Stage.layer without losing the space you were in (its own draw() resets the transform) */
   function lay(g, layer) { g.save(); layer.draw(g); g.restore(); }
-  /* scene point at the page's top left corner on this phone, plus dx, dy: where grip() takes hold */
-  function corner(dx, dy) { const S = BT.Stage, q = S.pageToScene(-200, -S.view.pageH / 2); return { x: Math.max(q.x, -300) + dx, y: q.y + dy }; }
+  /* scene point at the page's top left corner on this phone, plus dx, dy: where grip() takes hold. A little higher than the paper begins, so that the fingers end in the margin and not on a square */
+  const LIFT = 13; function corner(dx, dy) { const S = BT.Stage, q = S.pageToScene(-200, -S.view.pageH / 2); return { x: Math.max(q.x, -300) + dx, y: q.y + dy - LIFT }; }
 
   // ------------------------------------------------------------------ posing
   /* numbers, arrays and plain objects of numbers, mixed freely. a missing entry in b keeps a */
@@ -80,8 +80,10 @@
   }
 
   // ------------------------------------------------------------------ limbs
-  /* quick brush line through [x, y, width, corner?] points */
-  function line(g, q, color = INK) {
+  /* A line through [x, y, width, corner?] points. Thin ones (nowhere 3 wide) are wrinkles, creases and other noise, and they are left out. Unless they make this person: line(g, q, color, KEEP), and then they are as strong
+     as every other line. KEEP is 1, or how wide it is at its widest */
+  function line(g, q, color = INK, keep = 0) {
+    let most = 0; for (const a of q) most = Math.max(most, a[2]); if (most < 3) { if (!keep) return; const k = (keep > 1 ? keep : 3.4) / most; q = q.map((a) => [a[0], a[1], Math.max(a[2] * k, 0.9), a[3]]); }
     const s = sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2], c: !!a[3] })), false, 3.5), N = normals(s, false), n = s.length;
     g.beginPath();
     for (let i = 0; i < n; i++) g.lineTo(s[i][0] + N[i][0] * s[i][2] * 0.5, s[i][1] + N[i][1] * s[i][2] * 0.5);
@@ -97,31 +99,51 @@
   }
   /* tapered limb through [x, y, width] points: solid fill, thick-to-thin contour, round far end.
      o: w [thin, thick], shade direction of the shadow side, blunt length of the end cap,
-        round also round the near end, ink, inside(g, samples, normals) to shade it (clipped) */
+        round also round the near end, root: over this length the contour grows from nothing, so that a finger comes out of the hand it is drawn on,
+        ink, inside(g, samples, normals) to shade it (clipped) */
   function tube(g, q, fill, o = {}) {
     const s = sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2] })), false, o.step || 6), N = normals(s, false), n = s.length;
-    const sh = o.shade === undefined ? 0.75 : o.shade, sx = Math.cos(sh), sy = Math.sin(sh), w = o.w || [1, 3.4], P = [];
-    for (let i = 0; i < n; i++) { const h = s[i][2] * 0.5; P.push([s[i][0] + N[i][0] * h, s[i][1] + N[i][1] * h, N[i][0], N[i][1]]); }
+    const sh = o.shade === undefined ? 0.75 : o.shade, sx = Math.cos(sh), sy = Math.sin(sh), w = o.w || [1, 3.4], P = [], K = [];
+    for (let i = 0, l = 0; o.root && i < n; i++) { if (i) l += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); K.push(smooth(o.root * 0.25, o.root, l)); }
+    for (let i = 0; i < n; i++) { const h = s[i][2] * 0.5; P.push([s[i][0] + N[i][0] * h, s[i][1] + N[i][1] * h, N[i][0], N[i][1], K[i]]); }
     cap(P, s[n - 1], N[n - 1], s[n - 1][2] * 0.5, o.blunt || 1);
-    for (let i = n - 1; i >= 0; i--) { const h = s[i][2] * 0.5; P.push([s[i][0] - N[i][0] * h, s[i][1] - N[i][1] * h, -N[i][0], -N[i][1]]); }
+    for (let i = n - 1; i >= 0; i--) { const h = s[i][2] * 0.5; P.push([s[i][0] - N[i][0] * h, s[i][1] - N[i][1] * h, -N[i][0], -N[i][1], K[i]]); }
     if (o.round) cap(P, s[0], [-N[0][0], -N[0][1]], s[0][2] * 0.5, 1);
-    const path = (f) => { g.beginPath(); for (const p of P) { const d = f(p); g.lineTo(p[0] + p[2] * d, p[1] + p[3] * d); } g.closePath(); };
-    if (w[1] > 0) { path((p) => { const d = clamp((p[2] * sx + p[3] * sy) * 0.5 + 0.5); return w[0] + (w[1] - w[0]) * d * Math.sqrt(d); }); g.fillStyle = o.ink || INK; g.fill(); }
+    const path = (f, on = 0) => { g.beginPath(); for (const p of P) { const d = f(p), b = p[4] === 0 ? on : 0; g.lineTo(p[0] + p[2] * d - N[0][1] * b, p[1] + p[3] * d + N[0][0] * b); } g.closePath(); };
+    if (w[1] > 0) { path((p) => { const d = clamp((p[2] * sx + p[3] * sy) * 0.5 + 0.5); const e = w[0] + (w[1] - w[0]) * d * Math.sqrt(d); return p[4] === undefined ? e : e * p[4] - (1 - p[4]); }, 1.5); g.fillStyle = o.ink || INK; g.fill(); }      // where it grows out, the ink stays inside the skin: no seam
     path(() => 0); g.fillStyle = fill; g.fill();
     if (o.inside) { g.save(); path(() => Math.min(1, w[0])); g.clip(); o.inside(g, s, N); g.restore(); }
     return s;
   }
-  /* for tube's `inside`: solid ink down the shadow side with a hand-combed edge. off -.5..5 moves the edge */
+  /* for tube's `inside`: solid ink down the shadow side, with one clean edge. off -.5..5 moves the edge.
+     The limb decides as a whole which side is the dark one: asked point by point, an arm that lies along the light would change its mind half way and look broken in two.
+     Only where it really turns over (an elbow) does the shade change sides, and there one runs out to a point while the other begins. No jumps, along the arm or from frame to frame */
   function combed(g, s, N, off, ink = INK, seed = 3) {
-    const n = s.length, side = (i) => (N[i][0] * 0.7 + N[i][1] * 0.7 > 0 ? 1 : -1);
-    const to = (i, k) => { const z = k * s[i][2] * side(i); g.lineTo(s[i][0] + N[i][0] * z, s[i][1] + N[i][1] * z); };
-    g.beginPath();
-    for (let i = 0; i < n; i++) {
-      const w = noise1(i * 0.36, seed) * 0.05;
-      to(i, off + w); if (i % 2 === 1 && i < n - 1) to(i, off + w - 0.05 - 0.17 * Math.pow(Math.abs(hash(i * 31 + seed)), 1.5));
+    const n = s.length; let all = 0, on = [], mixed = false; for (let i = 0; i < n; i++) all += (N[i][0] + N[i][1]) * 0.7;
+    all = clamp(all / n * 15, -0.35, 0.35);
+    for (let i = 0; i < n; i++) { const v = (N[i][0] + N[i][1]) * 0.7; on.push(clamp((v * Math.abs(v) * 2.2 + all) / 0.15, -1, 1)); if (on[i] !== on[0]) mixed = true; }        // 1: dark on N's side .. -1: on the other
+    for (let k = 0; mixed && k < 2; k++) {
+      const q = on; on = q.map((v, i) => { const r = Math.max(2, Math.round(s[i][2] * 0.05)); let a = 0; for (let j = i - r; j <= i + r; j++) a += q[j < 0 ? 0 : j > n - 1 ? n - 1 : j]; return a / (r * 2 + 1); });
     }
-    for (let i = n - 1; i >= 0; i--) to(i, 0.75);
-    g.closePath(); g.fillStyle = ink; g.fill();
+    g.fillStyle = ink;
+    for (let side = 1; side > -2; side -= 2) {
+      const to = (j, v) => { const z = v * s[j][2] * side; g.lineTo(s[j][0] + N[j][0] * z, s[j][1] + N[j][1] * z); };
+      for (let i = 0, u; i < n; i++) {
+        if ((1 + side * on[i]) / 2 < 0.01) continue; const from = i; g.beginPath();
+        for (; i < n && (u = (1 + side * on[i]) / 2) >= 0.01; i++) {
+          const e = off + (0.56 - off) * (1 - u);
+          to(i, e);
+        }
+        for (let j = i - 1; j >= from; j--) to(j, 0.75);
+        g.closePath(); g.fill();
+      }
+    }
+  }
+  /* for a finger's `inside`: one shadow that begins as a point at the knuckle and goes round the tip */
+  function under(g, s, N, off, ink = INK) {
+    const n = s.length, e = s[n - 1], M = N[n - 1], h = e[2] * 0.5, d = N[n >> 1][0] + N[n >> 1][1] > 0 ? 1 : -1, P = (x, y) => [e[0] + M[0] * d * x * h - M[1] * y * h, e[1] + M[1] * d * x * h + M[0] * y * h];        // x: across the tip, towards the dark. y: on past the end of it
+    g.beginPath(); for (let i = 0; i < n; i++) { const v = lerp(0.56, off, smooth(0.24, 0.56, i / n)) * s[i][2] * d; g.lineTo(s[i][0] + N[i][0] * v, s[i][1] + N[i][1] * v); }
+    g.quadraticCurveTo(...P(off * 1.8, 0.95), ...P(-0.3, 1.3)); g.lineTo(...P(2, 2.4)); for (let i = n - 1; i >= 0; i--) g.lineTo(s[i][0] + N[i][0] * s[i][2] * 0.8 * d, s[i][1] + N[i][1] * s[i][2] * 0.8 * d); g.closePath(); g.fillStyle = ink; g.fill();
   }
   /* for tube's `inside`: bands that wrap round a sleeve. o: gap, start 0|1, bow (how round it looks), color */
   function stripes(g, s, N, o = {}) {
@@ -139,9 +161,9 @@
   }
 
   // ------------------------------------------------------------------ hands
-  /* a skin is {fill, ink, nail, hi}. `hi` is the color of dry highlights, `nail` of the nails */
+  /* a skin is {fill, ink, nail, hi, nails}. nails: true for somebody whose nails say something about them (polish, claws, paint). Everybody else has none, and no knuckles. `hi` is the color of dry highlights, `nail` of the nails */
   const PALM = form('-27,2 -31,-26 -27,-54! -10,-65 10,-64 27,-52! 30,-28 25,2 12,12 -12,12', { w: [1.4, 4.6], shade: 0.9, rough: 0.5, seed: 9101 });
-  const PALM_SHADE = blot('32,-60! 14,-46 17,-30 6,-14 10,14! 44,20! 44,-60!', { seed: 9102, rough: 0.8 });
+  const PALM_SHADE = blot('33,-40! 19,-31 6,-14 10,14! 44,20! 44,-40!', { seed: 9102, rough: 0.8 });       // it begins below the little finger: every finger stands on skin
   const KNUCKLE = [[-20, -57], [-7, -61], [8, -59], [20.5, -51]], BONE1 = [28, 31, 29, 22], BONE2 = [23, 26, 24, 18], THICK = [17, 17.5, 16.5, 14];
   /* any raised hand. The wrist is at 0,0 and the fingers point up; the thumb is on the left (flip: scale x by -1).
      p: curl [index, middle, ring, little] 0 straight .. 1 folded into the palm
@@ -152,16 +174,17 @@
     const ink = skin.ink || INK, nail = skin.nail || ink, long = o.long || 1, slim = o.slim || 1, back = !!o.back, c = { w: [1.3, 4.2], ink };
     PALM.draw(g, skin.fill, ink);
     if (o.shade !== false) PALM.within(g, () => PALM_SHADE.fill(g, ink));
-    if (!back) { line(g, [[-24, -34, 0.6], [-9, -31, 2.6], [-1, -16, 2.4], [-5, 2, 0.6]], ink); line(g, [[-20, -48, 0.5], [2, -43, 2], [17, -46, 0.5]], ink); }
+    const a = p.thumb === undefined ? -0.9 : p.thumb, ball = 1 - smooth(0, 0.4, a);         // the crease round the ball of the thumb is gone once the thumb lies on it
+    if (!back) { if (ball > 0.3) line(g, [[-24, -34, 0.6], [-9, -31, 2.6 * ball], [-1, -16, 2.4 * ball], [-5, 2, 0.6 * ball]], ink); if (p.curl[1] + p.curl[2] < 1.5) line(g, [[-22, -43, 0.5], [0, -37, 2.2], [20, -38, 0.5]], ink); }
     if (o.prop) o.prop(g);
     const F = KNUCKLE.map((k, i) => {
       const u = clamp(p.curl[i], -0.1, 1.1), a = (p.lean || 0) + (p.spread || 0) * (i - 1.4) * 0.21, t1 = u * 1.38, t2 = t1 + u * 1.72;
       const dx = Math.sin(a), dy = -Math.cos(a), l1 = BONE1[i] * long * Math.cos(t1), l2 = BONE2[i] * long * Math.cos(t2), w = THICK[i] * slim * (1 + 0.14 * u);
       const mx = k[0] + dx * l1, my = k[1] + dy * l1;
-      return { u, w, a, mx, my, x: mx + dx * l2, y: my + dy * l2, bx: k[0] - dx * 9, by: k[1] - dy * 9, dx, dy };
+      return { u, w, a, mx, my, x: mx + dx * l2, y: my + dy * l2, bx: clamp(k[0] - dx * 9, w * 0.5 - 27, 27 - w * 0.5), by: k[1] - dy * 9, dx, dy };       // a thick finger also begins inside the outline of the palm
     });
-    const tip = (f) => {                                       // the nail shows on a back-of-hand, and again once a finger folds over
-      const k = back ? 1 - smooth(0.4, 0.7, f.u) : smooth(0.55, 0.8, f.u); if (k < 0.05) return;
+    const tip = (f) => { if (!skin.nails) return;               // the nail shows on a back-of-hand, and again once a finger folds over
+      const k = back ? 1 - smooth(0.4, 0.7, f.u) : smooth(0.55, 0.8, f.u); if (k < 0.3) return;
       const s = f.u > 0.5 ? -1 : 1;
       at(g, f.x + f.dx * s * f.w * 0.16, f.y + f.dy * s * f.w * 0.16, f.a + (s < 0 ? Math.PI : 0), k, () => {
         dot(g, 0, 0, f.w * 0.33, f.w * 0.5, ink); if (nail !== ink) dot(g, 0, 0.4, f.w * 0.33 - 1.8, f.w * 0.5 - 1.9, nail); else dot(g, -f.w * 0.1, -f.w * 0.1, 1.1, f.w * 0.2, skin.hi || skin.fill, 0.2);
@@ -170,19 +193,18 @@
     for (let i = 3; i >= 0; i--) {
       const f = F[i];
       if (f.u < 0.5) {
-        tube(g, [[f.bx, f.by, f.w * 1.02], [f.mx, f.my, f.w * 0.98], [f.x, f.y, f.w * 0.78]], skin.fill, { ...c, blunt: 1.2 });
+        tube(g, [[f.bx, f.by, f.w * 1.02], [f.mx, f.my, f.w * 0.98], [f.x, f.y, f.w * 0.78]], skin.fill, { ...c, blunt: 1.2, root: 18 });
         line(g, [[f.mx - f.w * 0.3, f.my + 1, 0.4], [f.mx, f.my + 2.6, 1.7], [f.mx + f.w * 0.3, f.my + 1, 0.4]], ink);
       } else {                                                 // folded: the near joint sits behind the far one
-        tube(g, [[f.bx, f.by, f.w], [f.mx, f.my, f.w * 1.04]], skin.fill, c);
-        tube(g, [[f.mx, f.my, f.w * 1.06], [f.x, f.y, f.w * 0.9]], skin.fill, { ...c, round: 1 });
+        tube(g, [[f.bx, f.by, f.w], [f.mx, f.my, f.w * 1.04]], skin.fill, { ...c, root: 14 });
+        tube(g, [[f.mx, f.my, f.w * 1.06], [f.x, f.y, f.w * lerp(1.06, 0.9, clamp(Math.hypot(f.x - f.mx, f.y - f.my) / 14))]], skin.fill, { ...c, round: 1 });
       }
       tip(f);
     }
-    const a = p.thumb === undefined ? -0.9 : p.thumb, b = p.tuck || 0, jx = -19 + Math.sin(a) * 27, jy = -17 - Math.cos(a) * 27, tx = jx + Math.sin(a + b) * 22 * long, ty = jy - Math.cos(a + b) * 22 * long;
-    tube(g, [[-13, -8, 21 * slim], [jx, jy, 18.5 * slim], [tx, ty, 13.5 * slim]], skin.fill, { ...c, blunt: 1.25 });
-    dot(g, -12, -7, 9.5, 9, skin.fill);
+    const b = p.tuck || 0, jx = -19 + Math.sin(a) * 27, jy = -17 - Math.cos(a) * 27, tx = jx + Math.sin(a + b) * 22 * long, ty = jy - Math.cos(a + b) * 22 * long;
+    tube(g, [[-13, -8, 21 * slim], [jx, jy, 18.5 * slim], [tx, ty, 13.5 * slim]], skin.fill, { ...c, blunt: 1.25, root: 16 });
     line(g, [[jx - 5, jy + 1, 0.4], [jx, jy + 3, 1.6], [jx + 5, jy + 1.5, 0.4]], ink);
-    if (back || a > -0.1) at(g, tx + Math.sin(a + b) * 2, ty - Math.cos(a + b) * 2, a + b, 1, () => { dot(g, 0, 0, 4.6 * slim, 6.6 * slim, ink); if (nail !== ink) dot(g, 0, 0.3, 3, 5, nail); else dot(g, -1.4, -1.4, 0.9, 2.8, skin.hi || skin.fill, 0.2); });
+    if (skin.nails && (back || a > -0.1)) at(g, tx + Math.sin(a + b) * 2, ty - Math.cos(a + b) * 2, a + b, 1, () => { dot(g, 0, 0, 4.6 * slim, 6.6 * slim, ink); if (nail !== ink) dot(g, 0, 0.3, 3, 5, nail); else dot(g, -1.4, -1.4, 0.9, 2.8, skin.hi || skin.fill, 0.2); });
   }
   /* ready-made hands to blend between with mix() */
   hand.open = { curl: [0, 0, 0.02, 0.05], spread: 1, thumb: -1.05, tuck: 0.1, lean: 0 };
@@ -217,40 +239,38 @@
     },
   };
 
-  /* a hand that has hold of the page: knuckles above the edge, four fingertips over it. x,y is on the page's edge.
+  /* a hand that has hold of the page: the back of it on this side of the edge, four long fingers bent over it, the thumb behind the paper. x,y is on the page's edge.
      o: s scale, slim 1 heavy .. .7 slender, drum(i) 0..1 raises finger i (0 is the little finger), lift 0..1 lets go and leaves,
-        press 0..1 digs in, claws nail length, arm(g) draws the sleeve in hand units: it should come in from x < -140 */
-  const GF = [[-88, 70, 36], [-46, 82, 40], [-2, 80, 40], [40, 66, 37]];
+        press 0..1 digs in, claws nail length, arm(g) draws the sleeve in hand units: it should come in from x < -140, over(g) what is on the back of the hand */
+  const GF = [[-97, -20, -109, 12, -109, 42, -102, 61, 32], [-55, -33, -63, 8, -63, 50, -57, 76, 36], [-9, -36, -13, 7, -12, 54, -6, 84, 37], [35, -25, 39, 11, 39, 48, 33, 71, 35]], EDGE = 17;       // each finger: its knuckle, the joint on the edge, the last joint, the tip, how thick
+  const BACK = sample(BT.Ink.pts('-168,-56 -132,-70 -92,-82 -48,-84 -4,-76 36,-58 62,-34 74,-6 68,16! 20,22 -40,24 -96,22 -134,22 -168,24'), true, 6), BACKN = normals(BACK, true);
   function grip(g, x, y, skin, o = {}) {
-    const { fill, ink } = skin, nail = skin.nail || skin.hi, slim = o.slim || 1, lift = o.lift || 0, dr = o.drum || (() => 0), press = o.press || 0, claws = o.claws || 1, edge = 0.1 + (1 - slim) * 0.7;
+    const { fill, ink } = skin, nail = skin.nail || skin.hi, slim = o.slim || 1, lift = o.lift || 0, dr = o.drum || (() => 0), press = o.press || 0, claws = o.claws || 1, k = 0.5 + slim * 0.5, X = (v) => -36 + (v + 36) * k;
     if (lift > 0.985) return;
-    const up = smooth(0, 1, lift);
+    const up = smooth(0, 1, lift), c = { w: [2.4, 7], shade: 0.8, ink, step: 8 };
     at(g, x - up * 190, y - up * 250 - Math.sin(up * Math.PI) * 26, -0.5 * up, o.s || 1, () => {
-      const F = GF.map((f, i) => { const d = Math.max(dr(i), clamp(lift * 2.4 - (3 - i) * 0.16)); return { x: f[0], y: f[1] + press * 5, w: f[2] * slim, d, up: d * 13 }; });
-      if (lift < 0.3) {                                        // solid shadow on the paper
-        for (const f of F) dot(g, f.x + 11 + f.d * 4, f.y - 13 + f.d * 5, f.w * 0.56, (24 - f.d * 5) * (1 - lift * 3), ink, 0.12);
-        g.fillRect(-104, 26, 172, 30 * (1 - lift * 3));
-      }
+      const F = GF.map((f, i) => {
+        const d = Math.max(dr(i), clamp(lift * 2.4 - (3 - i) * 0.16)), b = Math.sin(clamp(d) * Math.PI / 2), z = (i - 1.5) * b, w = f[8] * slim;
+        return { d, w, k: [X(f[0]), f[1]], b: [X(f[2]), f[3] - 8 * b], m: [X(f[4]) + z * 3, f[5] - 24 * b - press * 2], t: [X(f[6]) + z * 8, f[7] - 38 * b + press * 4] };
+      });
+      const finger = (f, col, q, dx = 0, dy = 0) => tube(g, [[f.k[0] + dx, f.k[1] + dy, f.w * 0.96], [f.b[0] + dx, f.b[1] + dy, f.w * 1.08], [f.m[0] + dx, f.m[1] + dy, f.w * 0.95], [f.t[0] + dx, f.t[1] + dy, f.w * 0.72]], col, q);
+      if (lift < 0.3) { g.save(); g.beginPath(); g.rect(-300, EDGE, 600, 200); g.clip(); for (const f of F) finger(f, ink, { w: [0, 0], blunt: 1.2, step: 14 }, (12 + f.d * 12) * (1 - lift * 3), (3 + f.d * 9) * (1 - lift * 3)); g.restore(); }       // what a finger throws on the paper has the shape of the finger
       if (o.arm) o.arm(g);
-      F.forEach((f, i) => {
-        const X = f.x, w = f.w, u = f.up, dark = (c) => {
-          c.fillStyle = ink; c.beginPath(); c.moveTo(X + w * edge, -20); c.quadraticCurveTo(X + w * (edge + 0.4), 4, X + w * (edge + 0.2), 26 - u); c.quadraticCurveTo(X + w * (edge + 0.12), 40 - u, X + w * (edge + 0.26), f.y); c.lineTo(X + w, f.y); c.lineTo(X + w, -20); c.fill();
-        };
-        tube(g, [[X + 2, -10, w * 0.96], [X, 26 - u, w * 1.08], [X + 1, f.y - f.w * 0.5 - u * 1.5, w * 0.9]], fill, { w: [2.6, 7], shade: 0.9, blunt: 1.1, ink, inside: dark });
-        line(g, [[X - 13 * slim, 27 - u, 0.8], [X - 2, 21 - u, 4], [X + 10 * slim, 25 - u, 0.8]], ink);
-        line(g, [[X - 10 * slim, 34 - u, 0.5], [X - 2, 30 - u, 2.4], [X + 7 * slim, 32 - u, 0.5]], ink);
-        at(g, X - 1.5, f.y - w * 0.4 - u * 1.5, (i - 1.5) * -0.03, slim, () => {
+      if (lift < 0.3) { g.save(); g.beginPath(); g.rect(-300, -200, 600, 200 + EDGE); g.clip(); }                    // the thumb is on the other side of the paper
+      tube(g, [[X(36), -40, 40 * slim], [X(78), -30, 36 * slim], [X(101), -4, 32 * slim], [X(104), 30, 27 * slim]], fill, { ...c, inside: (q, s, N) => combed(q, s, N, 0.3, ink, 7) }); if (lift < 0.3) g.restore();
+      const ring = (f) => { g.beginPath(); BACK.forEach((p, i) => { const n = BACKN[i], q = f(n); g.lineTo(X(p[0]) + n[0] * q, p[1] * (p[1] < 0 ? 0.4 + slim * 0.6 : 1) + n[1] * q); }); g.closePath(); };
+      ring((n) => 2.2 + 4.6 * clamp(n[0] * 0.7 + n[1] * 0.7)); g.fillStyle = ink; g.fill(); ring(() => 0); g.fillStyle = fill; g.fill();
+      g.fillStyle = ink; for (let i = 0; i < 3; i++) { const p = F[i], q = F[i + 1]; g.beginPath(); g.moveTo((p.k[0] + q.k[0]) / 2 - 3, (p.k[1] + q.k[1]) / 2 + 14); g.lineTo(q.b[0] - q.w * 0.3, EDGE + 3); g.lineTo(q.b[0] - q.w * 0.3, 30); g.lineTo(p.b[0] + p.w * 0.3, 30); g.lineTo(p.b[0] + p.w * 0.3, EDGE + 3); g.closePath(); g.fill(); }        // between two fingers it is dark
+      for (const f of F) {
+        const { w, b, m, t } = f; finger(f, fill, { ...c, blunt: 1.2, root: w * 1.5, inside: (q, s, N) => under(q, s, N, 0.2 + (1 - slim) * 0.3, ink) });
+        if (skin.nails) line(g, [[b[0] - w * 0.36, b[1] + 3, 0.8], [b[0] - w * 0.02, b[1] - 3, 4], [b[0] + w * 0.32, b[1] + 1.5, 0.8]], ink); line(g, [[b[0] - w * 0.27, b[1] + 10, 0.5], [b[0], b[1] + 5.5, 2.4], [b[0] + w * 0.24, b[1] + 8.5, 0.5]], ink);
+        if (skin.nails) at(g, t[0], t[1] + w * 0.02, Math.atan2(t[1] - m[1], t[0] - m[0]) - Math.PI / 2, w / 37, () => {
           const e = 8 * claws, q = () => { g.beginPath(); g.moveTo(-9, -7); g.quadraticCurveTo(0, -12, 9, -7); g.quadraticCurveTo(10, 4, 7, e); g.quadraticCurveTo(0, e * 1.7, -7, e); g.quadraticCurveTo(-10, 4, -9, -7); g.closePath(); };
           q(); g.fillStyle = nail; g.fill(); g.lineWidth = 2.6; g.strokeStyle = ink; g.stroke();
           if (nail === ink) dot(g, -3.4, 0, 1.4, 5, skin.hi || fill, 0.12);
         });
-      });
-      const k = (i) => -F[i].d * 5;                            // back of the hand laps over the finger roots
-      const high = 1 - (1 - slim) * 1.7, s = sample(BT.Ink.pts(`-160,${-66 * high} -100,${-76 * high} -30,${-66 * high} 40,${-44 * high} 70,-14 62,${14 + k(3)} 42,${20 + k(3)} 22,${8 + k(3)}! 16,${20 + k(2)} -4,${25 + k(2)} -22,${10 + k(2)}! -28,${22 + k(1)} -48,${26 + k(1)} -66,${11 + k(1)}! -72,${20 + k(0)} -92,${22 + k(0)} -112,8! -150,20`), true, 6), N = normals(s, true);
-      g.beginPath(); s.forEach((p, i) => { const w = 2 + 5 * clamp(N[i][1]); g.lineTo(p[0] + N[i][0] * w, p[1] + N[i][1] * w); }); g.closePath(); g.fillStyle = ink; g.fill();
-      g.beginPath(); s.forEach((p) => g.lineTo(p[0], p[1])); g.closePath(); g.fillStyle = fill; g.fill();
-      for (const q of [[-132, -52, -104, -38, -94, -10], [-84, -58, -58, -40, -50, -8], [-30, -50, -10, -36, -4, -8], [18, -38, 34, -26, 40, -6]]) line(g, [[q[0], q[1] * high, 0.8], [q[2], q[3] * high, 5.6 * slim], [q[4], q[5], 1.4]], ink);
-      for (const q of [-91, -46, -2]) line(g, [[q - 13, 13, 0.5], [q, 8.5, 2.6], [q + 12, 12.5, 0.5]], ink);
+      }
+      for (let i = 0; i < 3; i++) { const p = F[i], q = F[i + 1], m = (u, w) => [(lerp(p.k[0], p.b[0], u) + p.w * 0.5 + lerp(q.k[0], q.b[0], u) - q.w * 0.5) / 2 - 1, (lerp(p.k[1], p.b[1], u) + lerp(q.k[1], q.b[1], u)) / 2, w]; line(g, [m(0.12, 0.8), m(0.55, 7), m(0.8, 10), m(1.1, 9)], ink); }        // one clean cut between two fingers, and it begins as a point
       if (o.over) o.over(g);
     });
   }
@@ -303,14 +323,14 @@
     const a = up(0.02), b = up(0.25), m = up(0.5), d = up(0.78);
     line(g, [[-W * 1.5, O[1] - 9 - (e.tilt || 0) * 5, 0.4], [-W * 1.18, O[1] - 1, 4.6 * lash], [a[0], a[1], 6.4 * lash], [b[0], b[1], 8 * lash], [m[0], m[1], 8.2 * lash], [d[0], d[1], 6.4 * lash], [I[0] + 3, I[1] + 3, 1.4]], ink);
     if (open > 0.05) { line(g, [[-W * 0.8, lerp(O[1], bot, 0.72), 0.5], [-W * 0.1, bot + 1.4, 2.4], [W * 0.62, bot - 0.5, 0.6]], ink); line(g, [[-W * 0.9, u1[1] - 1, 0.4], [-W * 0.35, top - 9 - ang * 2, 2], [W * 0.2, top - 8 + ang * 5, 2], [W * 0.62, top + ang * 9, 0.4]], ink); }
-    if (e.bag) line(g, [[-W * 0.55, bot + 9, 0.4], [0, bot + 13, 1.8], [W * 0.5, bot + 9, 0.4]], ink);
+    if (e.bag) line(g, [[-W * 0.55, bot + 9, 0.4], [0, bot + 13, 1.8], [W * 0.5, bot + 9, 0.4]], ink, 1);
     g.restore();
   }
   /* brush eyebrow over an eye at x, y. b: up lift, ang + is angry, arch, w thickness, s, flip, slit (a shaved gap) */
   function brow(g, x, y, b, color = INK, cut) {
     const f = b.flip || 1, s = b.s || 1, w = b.w || 1, q = (px, py, wd) => { const k = (px + 4) / 30; return [x + px * s * f, y + (py + k * (b.ang || 0) * 15 - (b.up || 0) - (b.arch || 0) * 9 * (1 - k * k)) * s, wd * w * s]; };
     line(g, [q(-36, -19, 1), q(-25, -27, 7.5), q(-6, -31, 11), q(12, -28, 10.5), q(27, -23, 4)], color);
-    if (cut) line(g, [q(-20, -40, 0.6), q(-17, -29, 2.8), q(-15, -19, 0.6)], cut);
+    if (cut) line(g, [q(-20, -40, 0.6), q(-17, -29, 2.8), q(-15, -19, 0.6)], cut, 1);
   }
   /* m: w half width, l / r corner heights (- is up), top height of the upper lip's middle, open jaw, skew -1..1 pulls it sideways,
         tooth height of upper teeth, low height of lower teeth, grit 0..1 clenched, lip contour weight, tongue 0..1
@@ -324,14 +344,15 @@
     g.save(); path(); g.clip();
     const n = o.n || 7, bw = W * 2 / n, grit = clamp(m.grit || 0), hU = lerp(m.tooth === undefined ? 10 : m.tooth, open * 0.52 + 3, grit), hL = lerp(m.low || 0, open * 0.56 + 3, grit);
     if (m.tongue > 0.02) { const y = top + open; dot(g, sk * 0.5 + 2, y + 4 - m.tongue * 4, W * 0.55, open * 0.34 * m.tongue + 4, c.tongue || c.teeth); }
-    if (hL > 0.5) for (let i = 0; i < n + 1; i++) { const x = -W + bw * i, k = clamp((x + W) / (2 * W)), y = lerp(m.l * (1 - k) + m.r * k, top + open, Math.pow(4 * k * (1 - k), 0.55)) + 3, h = hL * (0.9 + 0.1 * hash(i * 7)); tooth(x, y, bw * 0.86, -h, c.teeth || PAPER); }
-    if (hU > 0.5) for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, p = T(k), h = hU * (1 - Math.abs(k - 0.5) * 0.5) + (i === (o.fang || -9) ? hU * 0.55 : 0); tooth(p[0], p[1] - 3, bw * (o.gapAt === i ? 0.62 : 0.88), h + 3, i === o.gold ? o.goldColor : c.teeth || PAPER, i === o.fang); }
-    g.restore();
-    function tooth(x, y, w, h, col, sharp) {
-      g.fillStyle = col; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x + w / 2, y);
-      if (sharp) { g.lineTo(x + w * 0.1, y + h); g.lineTo(x - w * 0.1, y + h); } else { g.lineTo(x + w / 2 - 0.6, y + h * 0.78); g.quadraticCurveTo(x, y + h * 1.1, x - w / 2 + 0.6, y + h * 0.78); }
-      g.fill();
+    const at1 = (k, up) => (up ? T(k) : [-W + 2 * W * k, lerp(m.l * (1 - k) + m.r * k, top + open, Math.pow(4 * k * (1 - k), 0.55)) + 3]);
+    const bar = (h, up) => { g.fillStyle = c.teeth || PAPER; g.beginPath(); for (let i = 0; i <= 12; i++) { const p = at1(i / 12, up); g.lineTo(p[0], p[1] - (up ? 3 : 0)); } for (let i = 12; i >= 0; i--) { const p = at1(i / 12, up); g.lineTo(p[0], p[1] + (up ? h : -h)); } g.closePath(); g.fill(); };
+    if (hL > 0.5) bar(hL * 0.85, false);
+    if (hU > 0.5) {
+      bar(hU * 0.95, true); const part = (i, f) => { const p = T((i + 0.5) / n); f(p[0], p[1]); };
+      if (o.gapAt !== undefined) part(o.gapAt, (x, y) => { g.fillStyle = c.throat || ink; g.fillRect(x - bw * 0.46, y - 4, bw * 0.92, hU + 8); }); if (o.gold !== undefined) part(o.gold, (x, y) => { g.fillStyle = o.goldColor || c.teeth; g.fillRect(x - bw * 0.5, y - 4, bw, hU + 3); });
+      if (o.fang) part(o.fang, (x, y) => { g.fillStyle = c.teeth || PAPER; g.beginPath(); g.moveTo(x - bw * 0.55, y); g.lineTo(x + bw * 0.55, y); g.lineTo(x, y + hU * 1.7 + 4); g.closePath(); g.fill(); });
     }
+    g.restore();
   }
 
   // ------------------------------------------------------------------ weather and impact
@@ -404,5 +425,5 @@
     if (Ink.queue && Ink.queue.born) Ink.queue.born.push(s); return s;
   }
 
-  BT.Figure = { hash, dot, at, lay, corner, mix, poser, track, gaze, blink, beat, line, tube, combed, stripes, hand, fist, grip, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
+  BT.Figure = { KEEP: 1, hash, dot, at, lay, corner, mix, poser, track, gaze, blink, beat, line, tube, combed, stripes, hand, fist, grip, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
 })(window.BT = window.BT || {});

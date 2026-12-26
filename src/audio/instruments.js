@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH — the band.
+/* TIC TAC GO — the band.
  *
  * Every instrument is computed, never sampled. This file holds two self-contained functions:
  *   toolkit(D)      small DSP library: modal banks, waveguide strings, voices, filters, rooms

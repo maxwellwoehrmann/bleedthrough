@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: where a frame came late, and whose fault it was. Reads what `node tools/play.mjs --trace FILE` wrote down.
+/* TIC TAC GO: where a frame came late, and whose fault it was. Reads what `node tools/play.mjs --trace FILE` wrote down.
 
      node tools/play.mjs --seed 7 --subject history --minutes 1 --dpr 3 --rate 4 --mute --trace /tmp/t.json     a middling phone plays
      node tools/speed.mjs /tmp/t.json [more.json ...]                                                           a table: place, frames, the usual one, one in twenty, the worst, who did it

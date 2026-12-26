@@ -1,9 +1,10 @@
-/* BLEEDTHROUGH — BT.Audio: the graph, the instrument bank and the public API. Built for a phone.
+/* TIC TAC GO — BT.Audio: the graph, the instrument bank and the public API. Built for a phone.
  *
  *   A.init()  A.unlock()  A.ready  A.setVolume({master,music,sfx})  A.mute(bool)
  *   A.music(place | songId, {period, boss, next, flavour, round, row, fade, intensity})      see PLACES
  *   A.intensity(0..1)  A.duck(amount,seconds)  A.stinger(id)  A.beat()  A.toBeat(least, most)  A.dread(bool)
- *   A.loaded(n, heat)                so many lines are loaded: for each of them somebody in the band stops and a note joins a chord that only a strike resolves
+ *   A.lit(lines, load, held)         what is lit hums, a note for every line, louder the more of them a GO would take (load 0..1); and with every turn you hold there is less of the band left, and
+ *                                    more of something that rises and never arrives. Ask in every frame. GO itself (A.sfx('go_press')) stops everything and brings them all back
  *   A.sfx(id,{pan,vol,pitch,step})   one sound        A.hold(id,{vol,pan,pitch}) -> {set, stop}   one that lasts as long as somebody rubs, drags or draws
  *   A.hum(bossId | null)             a boss hums his tune in the next room       A.air(id | null)   the building itself, very quiet, under everything
  * extras: A.preload(place, opts) render a song's instruments early; A.songFor(place, opts) which song that would be; A.warm() start rendering before there is
@@ -17,8 +18,9 @@
  *   blows  -----------------------------------------------------------------------------/
  *   aside: one wide dip around 2.6 kHz that opens for as long as a pen is on the paper, so the pencil is heard through any band
  *   breath: while the coming turn would be the last one, the band plays behind a closed door, the drums stop and the bass makes room for a heart (Graph.dread)
- *   hole:  shuts the band up while something lands. It comes back on a beat (see "the conductor" in music.js). What the band has to play while it is away goes in behind it (frontIn)
- *   seats: singers and drums have a knob each for being away: while lines are loaded, and after a big blow (Graph.rest: drums at the next bar, the tune after four)
+ *   hole:  shuts the band up from the moment the thumb is on GO until the page has arrived. It comes back on a beat (see "the conductor" in music.js). What has to be heard while it is away goes in
+ *          behind it (frontIn): the hum of what is lit
+ *   seats: singers and drums have a knob each: whoever has the tune steps back as soon as something is lit, and while you hold both of them listen (Graph.sit)
  *   gate:  shuts up pens and ticks in the breath before a blow. Blows go round it, and round the compressor that would make them all alike
  * Reverbs are convolutions with impulse responses computed at load.
  *
@@ -196,7 +198,7 @@
       this.gain = g;
       /* out */
       this.out = g(1); this.out.connect(ctx.destination);
-      const knee = 0.66, top = 0.185; // linear to -3.6 dB, never above 0.845
+      const knee = 0.58, top = 0.1; // linear to -4.7 dB, never above -3.3
       this.clip = shaper(ctx, (x) => { const a = Math.abs(x); return a <= knee ? x : Math.sign(x) * (knee + top * Math.tanh((a - knee) / top)); }, 4, '2x');
       this.clip.out.connect(this.out);
       this.limit = comp(-5, 4, 20, 0.002, 0.11); this.limit.out.connect(this.clip.in);
@@ -256,30 +258,31 @@
     /* the band makes room where a pencil lives. dB, seconds */
     step(dB, secs, t) { this.dip(this.aside.gain, dB, t, 0.004, t + secs, 0.06, 0); }
     /* the band falls to v and is back at `back`: at once (up 0.01) or gently */
-    hole(v, t, back, up = 0.012, push = 1) { const p = this.holeGain.gain; this.dip(p, v, t, 0.01, back, up, push); if (push !== 1) p.setTargetAtTime(1, Math.max(t + 0.02, back) + 0.3, 0.2); } // push: a little too loud for the first beat
+    hole(v, t, back, up = 0.012, push = 1, down = 0.01) { const p = this.holeGain.gain; this.dip(p, v, t, down, back, up, push); if (push !== 1) p.setTargetAtTime(1, Math.max(t + 0.02, back) + 0.3, 0.2); } // push: a little too loud for the first beat
     /* the music holds its breath for `secs`. Whoever wants more of it asks again in time; 0 lets go at once. It goes away quickly and comes back on a beat */
     dread(t, secs) {
       const was = this.held, deck = this.deckNow && this.deckNow(); if (secs > 0) this.heldTill = Math.max(this.heldTill || 0, t + secs); else this.heldTill = 0; const on = this.heldTill > t; if (on === !!was) return; this.held = on;
       const back = on || !deck ? t : deck.grid(t + 0.02, 0.5); this.door(t, back, on ? 0.09 : 0.02); if (deck) deck.breathe(on, back);
     }
-    /* the door between us and the band. The breath shuts it; lines that are loaded push it to: with the third the light goes, with the fourth the floor */
+    /* the door between us and the band. The breath shuts it, and every turn you hold pushes it to: with the second the light goes, with the third the floor */
     door(t, back, tc) {
-      const n = this.load || 0, on = this.held, f = this.breath.frequency, v = this.breathGain.gain, l = this.floor.frequency; for (const p of [f, v, l]) if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t);
-      f.setTargetAtTime(on ? 620 : n > 3 ? 950 : n > 2 ? 1500 : this.ctx.sampleRate / 2, back, tc); v.setTargetAtTime(on ? 0.55 : [1, 1, 0.9, 0.8, 0.7][Math.min(4, n)], back, tc); l.setTargetAtTime(on ? 185 : n > 3 ? 240 : 26, back, tc);
+      const n = this.turns || 0, on = this.held, f = this.breath.frequency, v = this.breathGain.gain, l = this.floor.frequency; for (const p of [f, v, l]) if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t);
+      f.setTargetAtTime(on ? 620 : n > 2 ? 950 : n > 1 ? 1500 : this.ctx.sampleRate / 2, back, tc); v.setTargetAtTime(on ? 0.55 : [1, 0.9, 0.8, 0.65][Math.min(3, n)], back, tc); l.setTargetAtTime(on ? 185 : n > 2 ? 240 : 26, back, tc);
     }
-    /* ---- who is in the band just now. off: from when on the drums and the tune may play again; load: lines that are loaded. Whoever has nothing to say sits there and listens, on a knob of his own: `hold` in
-       the tracks belongs to the breath and to guests */
+    /* ---- who is in the band just now. off: from when on the drums and the tune may play again; lines: how many are lit, turns: how long you have held. Whoever has nothing to say sits there and listens, on a
+       knob of his own: `hold` in the tracks belongs to the breath and to guests. The clock has the drummer's chair (clock_tic, clock_tac) */
     seats(D) {
       if (D.seats) return D.seats; const l = { tune: [], drums: [] };
       for (const k in D.tracks) { const T = D.tracks[k], who = T.tr.kit ? l.drums : T.sings || tuneful(D.C, k) ? l.tune : null; if (!who) continue; const q = this.gain(1), n = T.hold || T.iv; n.disconnect(); n.connect(q); q.connect(D.song.pump && T.tr.pump ? D.pumpBus : D.sum); q.connect(T.rev); if (T.dly) q.connect(T.dly); who.push(q.gain); }
       return (D.seats = l);
     }
     sit(t) {
-      const D = this.deckNow && this.deckNow(); if (!D) return; const l = this.seats(D), n = this.load || 0, off = this.off || {}, bar = D.at(t) ? D.at(t).beats : 4;
-      for (const [who, from] of [['tune', 1], ['drums', 2]]) { const shut = n >= from, back = Math.max(off[who] || 0, D.grid(t + 0.03, bar)); for (const p of l[who]) { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); if (shut || off[who] > t) p.setTargetAtTime(0, t, 0.07); if (!shut) p.setTargetAtTime(1, back - 0.02, 0.006); } }
+      const D = this.deckNow && this.deckNow(); if (!D) return; const l = this.seats(D), off = this.off || {}, bar = D.at(t) ? D.at(t).beats : 4;
+      for (const who of ['tune', 'drums']) {
+        const to = this.turns ? 0 : this.lines && who === 'tune' ? 0.4 : 1, away = off[who] > t, back = away ? off[who] : to < 1 ? t : D.grid(t + 0.03, bar);
+        for (const p of l[who]) { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); if (away) p.setTargetAtTime(0, t, 0.05); p.setTargetAtTime(to, away || to === 1 ? back - 0.02 : back, to === 1 ? 0.006 : 0.09); }
+      }
     }
-    /* after a blow like that: the band is back at `back`, but nobody drums before the next bar and nobody has the tune before the fourth one after it */
-    rest(back, t = this.ctx.currentTime) { const D = this.deckNow && this.deckNow(), b = D && D.at(back); if (!b) return; const len = b.len, a = D.grid(back + 0.6 * len, b.beats); this.off = { drums: a, tune: a + 3 * len }; this.sit(t); }
     /* nothing at all for a moment */
     still(t, secs) { this.dip(this.gate.gain, 0.04, t, 0.007, t + secs, 0.004); this.hole(0.015, t, t + secs + 0.5, 0.1); }
   }
@@ -393,7 +396,7 @@
   const flavoured = (id, f) => { const s = BT.Songs[id], k = s && s.flavour, x = k && f && k[f]; if (!x || f === 'track') return s; const c = (k._ = k._ || {}); if (typeof x === 'function') return c[f] || (c[f] = x(s)); return c[f] || (c[f] = Object.assign({}, s, { tracks: Object.assign({}, s.tracks, { [k.track]: Object.assign({}, s.tracks[k.track], typeof x === 'string' ? { inst: x } : x) }) })); };
   function play(song, fade, wait, from) {
     const t = S.ctx.currentTime; if (S.deck) { S.deck.fadeOut(t, fade); S.old.push(S.deck); }
-    S.graph.off = null; if (S.graph.show) { S.graph.show = null; S.graph.dip(S.graph.holeGain.gain, 1, t, 0.05, t + 0.2, 0.05); }
+    S.graph.off = S.graph.over = null; if (S.graph.go) { S.graph.go = null; S.graph.dip(S.graph.holeGain.gain, 1, t, 0.05, t + 0.2, 0.05); } // another song: whatever was going on is over
     S.deck = new Parts.Deck(S.graph, song, { intensity: S.intensity, at: t + wait, fadeIn: S.old.length ? fade * 0.6 : 0.02, from }); S.graph.sit(t); if (S.guest && Parts.hum) Parts.hum(S, S.guest, t + wait); S.graph.setRoom(song.space === 'plate' ? 'class' : song.space);
   }
   A.music = (id, o = {}) => {
@@ -422,12 +425,15 @@
      music.js). {after: seconds, times: how often he comes back, softer; ready: true, only have his instrument made}. null sends him away, and so does another song.
      A.music('map', {boss, period}) does this by itself, once a period */
   A.hum = (id, o = {}) => { const H = id ? Object.assign({ id }, o) : null; if (!o.ready) S.guest = H; if (S.ctx && Parts.hum) Parts.hum(S, H, S.ctx.currentTime); };
-  /* so many lines are loaded, and how badly they want to go (0..1). Ask as often as you like. The band thins out (Graph.sit, Graph.door), and the chord that grows instead is Parts.ache */
-  Parts.loaded = (S, n, heat, t) => { const g = S.graph, fresh = n && S.deck && !S.deck.seats; if (n === (g.load || 0) && (!n || t < g.looked)) return; g.looked = t + 0.2; if (n !== (g.load || 0) || fresh) { g.load = n; g.sit(t); g.door(t, n || !S.deck ? t : S.deck.grid(t + 0.02, 0.5), n ? 0.25 : 0.02); } if (Parts.ache) Parts.ache(S, n, heat, t); };
-  A.loaded = (n = 0, heat = 0) => { if (S.graph && S.ctx && going()) Parts.loaded(S, n, heat, S.ctx.currentTime); };
+  /* so many lines are lit, so much of them a GO would take (0..1), so many turns you have held. Ask as often as you like. The band thins out (Graph.sit, Graph.door), and what is heard instead is Parts.waiting */
+  Parts.lit = (S, lines, load, held, t) => {
+    const g = S.graph, fresh = lines && S.deck && !S.deck.seats, same = lines === (g.lines || 0) && held === (g.turns || 0); if (same && !fresh && (!lines || t < g.looked)) return; g.looked = t + 0.2;
+    if (!same || fresh) { const turns = g.turns || 0; g.lines = lines; g.turns = held; g.sit(t); if (held || turns) g.door(t, held || !S.deck ? t : S.deck.grid(t + 0.02, 0.5), held ? 0.25 : 0.02); } if (Parts.waiting) Parts.waiting(S, lines, load, held, t);
+  };
+  A.lit = (lines = 0, load = 0, held = 0) => { if (S.graph && S.ctx && going()) Parts.lit(S, lines, load, lines ? held : 0, S.ctx.currentTime); };
   A.duck = (amount = 0.5, secs = 0.6) => { if (S.graph) S.graph.duck(amount, secs); };
   A.stinger = (id) => {
-    if (!going()) return; const t = S.ctx.currentTime; let d = S.deck; if ((id === 'score' || id === 'combo') && S.graph.show && t < S.graph.show.until) return; // nobody comments on a show while it lasts
+    if (!going()) return; const t = S.ctx.currentTime; let d = S.deck;
     if (!d && S.last) { d = S.echo; if (!d || d.dead) { d = S.echo = new Parts.Deck(S.graph, S.last, { intensity: 0, at: t + 0.03, fadeIn: 0, bare: true }); d.stopAt = t + 14; d.tick(t, 1); S.old.push(d); } } // the music has just stopped, but its key and its beat still hang in the room
     if (d) { if (d === S.deck) Parts.sting(S, d, id, t); else d.sting(id, t); } else if (Parts.looseSting) Parts.looseSting(S, id);
   };
@@ -447,7 +453,7 @@
   A.stats = () => { const b = S.bank; if (!b) return {}; const m = (x) => +(x / 1e6).toFixed(1); return { zones: b.zones.size, pending: b.queue.length, mb: m(b.total), keptMB: m(b.bytes), openMB: m(b.hotBytes), roomMB: m(b.irBytes), renderMs: Math.round(b.ms), workers: b.workers.length, alone: !!b.alone, state: S.ctx ? S.ctx.state : 'none', sr: S.ctx ? S.ctx.sampleRate : 0, late: S.deck ? S.deck.late : 0, missed: S.deck ? S.deck.missed : 0, voices: S.graph && S.ctx ? S.graph.voices.filter((v) => v.end > S.ctx.currentTime && v.t <= S.ctx.currentTime).length : 0, stolen: S.graph ? S.graph.stolen : 0, robbed: S.graph ? Object.assign({ refused: S.graph.refused }, S.graph.robbed) : {}, tier: S.tier, pace: +(S.pace || 1).toFixed(3), resets: S.resets }; };
 
   /* Render a song or effects to an AudioBuffer, through exactly the graph the game uses.
-     {song, flavour, intensity:0..1 | [[bar,value],...], bars, from (bar), solo:[tracks], mute:[tracks], sfx:[[t,id,opts]], stings:[[t,id]], guests:[[t,bossId|null]], holds:[[t,id,seconds,opts,[[t,{vol,pitch}],..]]], dread:[[t,seconds]], seconds, tier} */
+     {song, flavour, intensity:0..1 | [[bar,value],...], bars, from (bar), solo:[tracks], mute:[tracks], sfx:[[t,id,opts]], stings:[[t,id]], guests:[[t,bossId|null]], holds:[[t,id,seconds,opts,[[t,{vol,pitch}],..]]], dread:[[t,seconds]], lit:[[t,lines,load,held]], seconds, tier} */
   A.renderOffline = async (o) => {
     const sr = o.sr || 44100; if (!S.offBank) S.offBank = new Bank({ limit: 400e6, warm: 900e6, rush: true }); const bank = S.offBank; bank.clock++;
     let song = null, secs = o.seconds || 4;
@@ -457,8 +463,8 @@
     if (o.sfx || o.holds) await Promise.all(Parts.sfxNeed(st, (o.sfx || []).concat(o.holds || []).map((x) => x[1]))); await Promise.all(Object.values(graph.spaces).concat(Object.values(graph.rooms)).map((v) => v.ready)); await nap();
     const lvl = (bar) => { if (!Array.isArray(o.intensity)) return o.intensity == null ? 0.5 : o.intensity; let v = o.intensity[0][1]; for (const [b, x] of o.intensity) if (bar >= b) v = x; return v; };
     if (song) { st.deck = new Parts.Deck(graph, song, { intensity: lvl(0), at: 0.05, fadeIn: 0, from: o.from, all: o.bars == null && !o.phases, solo: o.solo, mute: o.mute, seed: 77 }); }
-    const step = 0.5, todo = (o.sfx || []).map((x) => x.slice()), stg = (o.stings || []).slice(), gst = (o.guests || []).slice(), dre = (o.dread || []).slice(); let last = null;
-    const run = (t) => { if (st.deck) { const v = lvl(st.deck.count); if (v !== last) { st.deck.setIntensity(v); last = v; } st.deck.tick(t, 1.0, o.bars); } while (todo.length && todo[0][0] < t + step) { const x = todo.shift(); Parts.playSfx(st, x[1], x[2] || {}, x[0]); } while (gst.length && gst[0][0] < t + step) { const x = gst.shift(); Parts.hum(st, x[1] ? { id: x[1] } : null, x[0]); } while (dre.length && dre[0][0] < t + step) { const x = dre.shift(); graph.dread(x[0], x[1]); } if (graph.held && t + step > graph.heldTill) graph.dread(Math.max(t, graph.heldTill), 0); while (stg.length && stg[0][0] < t + step) { const x = stg.shift(), at = st.deck && x[1] === 'phase' && st.deck.grid(x[0] + 0.55, 1); if (at && (graph.hole(0.05, x[0], at), Parts.turn(st, st.deck, x[0], at))) continue; if (st.deck) st.deck.sting(x[1], x[0]); } if (st.deck) st.deck.write(t + 1.0); };
+    const step = 0.5, todo = (o.sfx || []).map((x) => x.slice()), stg = (o.stings || []).slice(), gst = (o.guests || []).slice(), dre = (o.dread || []).slice(), lit = (o.lit || []).slice(); let last = null;
+    const run = (t) => { if (st.deck) { const v = lvl(st.deck.count); if (v !== last) { st.deck.setIntensity(v); last = v; } st.deck.tick(t, 1.0, o.bars); } while (todo.length && todo[0][0] < t + step) { const x = todo.shift(); Parts.playSfx(st, x[1], x[2] || {}, x[0]); } while (gst.length && gst[0][0] < t + step) { const x = gst.shift(); Parts.hum(st, x[1] ? { id: x[1] } : null, x[0]); } while (lit.length && lit[0][0] < t + step) { const x = lit.shift(); Parts.lit(st, x[1], x[2] || 0, x[3] || 0, x[0]); } while (dre.length && dre[0][0] < t + step) { const x = dre.shift(); graph.dread(x[0], x[1]); } if (graph.held && t + step > graph.heldTill) graph.dread(Math.max(t, graph.heldTill), 0); while (stg.length && stg[0][0] < t + step) { const x = stg.shift(), at = st.deck && x[1] === 'phase' && st.deck.grid(x[0] + 0.55, 1); if (at && (graph.hole(0.05, x[0], at), Parts.turn(st, st.deck, x[0], at))) continue; if (st.deck) st.deck.sting(x[1], x[0]); } if (st.deck) st.deck.write(t + 1.0); };
     for (const [t, id, len, opts, steps] of o.holds || []) { const h = Parts.holdSfx(st, id, opts || {}, t); for (const [q, x] of steps || []) h.set(x, t + q); h.stop(0.12, t + len); }
     run(0); for (let t = step; t < secs - 0.01; t += step) ctx.suspend(t).then(() => { run(t); return ctx.resume(); });
     const out = await ctx.startRendering(); out.stolen = graph.stolen; out.refused = graph.refused; return out;

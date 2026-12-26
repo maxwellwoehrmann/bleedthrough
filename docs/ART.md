@@ -3,6 +3,44 @@
 **Decided by the owner:** the *color half* of the Brush noir entry is the look of this game, and the
 game is **built for phones, held vertically**. The bar to meet is any boss in the game at 390x844.
 
+## The ladder: one lamp, one loud thing
+There is a desk lamp in every picture, and at every moment it stands on one thing. That is lit, the rest is night: ink and one violet. Nothing is taken away, it sleeps. The owner said why: "it's hard to see what the important things are. we shouldnt remove information, but help direct the player to what is important."
+
+| moment (`BT.Light`) | loudest | then | how |
+|---|---|---|---|
+| `write` your turn | the page, the only white | the mark in your hand | the room asleep, a slit of light on their eyes, GO a dark sign |
+| `danger` they threaten | the square that would give them the page: solid red, its price in hearts on it | their two O's | the page a shade darker, all other marks quieter |
+| `choose` HOLD or GO | what is lit, and GO: the same yellow | the red square, then HOLD | the page in evening violet, what GO takes turns yellow on their health |
+| `go` it is counted | one number | the X that is being counted | line and button go out: the number has left them. What has been counted goes dark |
+| `hit` it lands | the page in their face | the room | the only time the whole room wakes, in full colour |
+| `them` they write | their new O | their face and hand | the lamp swings over, the room stays dark |
+| `theirs` they get the page | their line: solid red, cream O's | the bite in your heart | your line goes dark, the page deep violet |
+| `boss` something is announced | the words, ink on a strip of paper | the squares they mean | then they shrink to one line under the name |
+
+**Orders**
+1. One thing at full strength. Squint before you are done: what is still there has to be the loudest thing on the list.
+2. Night is multiplied over the drawing (`Light.shade`), so ink stays ink. Nobody decides for himself how bright he is.
+3. Three volumes in the dark strip: awake `#fffaf0`, quiet `#a398ab` (words can still be read), asleep `#3b3444` (shapes only, no words).
+4. Yellow `#ffc914` is GO: the lit line, the button, and what it takes off their health. In a fight nothing else is yellow, not a sign, not a shout, not a boss.
+5. Solid red costs you something. Blue is you. Everything else on the page is ink, pencil and paper.
+6. Every number stands in one place. What a GO is worth stands on GO, never on the line.
+7. No pattern beside the page. On it no frames and no hatching: a trick gets a pale tint and one small tab.
+8. What sleeps stands still, not even its lines boil. Only the loudest thing may pulse. With few hearts left that is the heart: all red, and GO stands still beside it.
+9. The lamp does not fade, it swings: a slanted hard edge, 0.14 s into the dark, 0.2 s out of it. With reduced motion it switches.
+10. With every turn somebody holds, what is lit burns a little higher.
+11. An empty slot is a dashed thread, no more.
+
+What sleeps keeps its place, and a thumb wakes it: the card of a thing, what a mark does, what the last number was made of, how somebody plays. Some of it wakes by itself: a knickknack when it does something, the pad when it gets thin, a boss's tab when it moves.
+
+**An X that will come through** is carved into the page, dark in the middle, and ink runs out of it, one drip for every page it will go down. On the page below it is the same X, soaked in, fat, with the stain it brought. Nobody has to explain that.
+
+## The poster: the one flat thing
+The title is a poster, and the owner has chosen it to the pixel: "We like 4 strokes the most, especially how the Tic and Tac cross and the I of Tic is the cross of the A in tac." It is the only thing in the game that nobody has painted. Behind it everything is brush.
+One bar and one circle, and every letter is made of them, the small ones too (src/cine/title.js has the alphabet). Two inks on yellow: blue `#1729b4` is TIC, red `#d3231b` is TAC, and where both lie it is black, `#120c14`, the same black the game plays in. GO! is the ground showing through.
+No brush, no texture, no drip, no gloss, no shadow, no rough edge, no gradient, no other sign and no other lettering. Whoever adds paint has lost.
+Flat things move flat: bars shoot out and stop hard, circles roll, black appears where blue and red meet. Nothing fades and nothing eases in. When it stands only the two rims breathe, a hair, on the beat.
+Small, on paper or in a tab, it is the crossing: `Cine.title.print`, and the icon in index.html.
+
 ## The hand
 Sumi brush and dip pen, then flat gouache. Five colors per world, no gradients, no glows, no
 transparency haze, no texture photos. Shadow is **solid ink shape**, not a darker color. Light is a flat
@@ -16,7 +54,7 @@ says otherwise).
 - **Faces and hands carry everything.** Eyes always look somewhere (at the player's last square, by default).
 - **At least a third of every frame is solid black.** At least one large quiet area.
 - **Funny and frightening at once.** Each boss has one dumb human detail (Zeus wears a "#1 DAD" mug).
-- **Always moving.** Boil at 7 fps from `Ink.boil`; plus breathing, secondary motion on hair, cloth and
+- **Always moving, when the lamp is on them.** Boil at 7 fps from `Ink.boil`; plus breathing, secondary motion on hair, cloth and
   props through warp functions; plus one slow, large, unsettling idle every 5 to 9 seconds.
 
 ## Two worlds
@@ -51,10 +89,8 @@ like the roof came off. The boss is the student's echo: same hair shape, same em
 Constant everywhere: player ink `#1729b4` / `#0b1470`, foe red `#d3231b` / `#8d0f10`, page paper `#f3ecdc`.
 
 ## Upright layout (see `BT.Stage`)
-From top: name and health bar, opponent, **notebook page** (always as wide as it can be), INK × PRESS and
-the total, trinket shelf and candy. Everything tappable sits in the lower two thirds, 44 px or larger.
-Detail and shops open as sheets that rise from the bottom edge. Nothing important within 16 px of the
-sides or under the notch and home bar. No hover-only information: a long press or tap does it.
+From the top: their name, their health and the one line that says their trick; whoever sits there; the **notebook page**, always as wide as it can be; the strip: hearts, the two marks in your hand or HOLD, GO; under it the pad, five slots, two pockets. Left to right: what you may lose, what you do, what you win. Everything tappable sits in the lower two thirds, 44 px or larger.
+Detail and shops open as sheets that rise from the bottom edge. Nothing important within 16 px of the sides or under the notch and home bar. No hover-only information: a tap or a finger that stays does it.
 Must hold at 360×640, 390×664 (iPhone Safari with its bars), 390×844 and 430×932. A computer shows the same
 upright stage centred on black.
 

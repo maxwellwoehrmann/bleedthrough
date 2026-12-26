@@ -1,64 +1,59 @@
-# Bleedthrough
+# Tic Tac GO
 
-*A school-day tic-tac-toe roguelike. Three in a row is only the beginning.*
+*Tic, tac, and then: GO, or hold?*
 
-Somebody across the desk challenges you to tic-tac-toe in the back of a notebook. You press too hard, the ink soaks into
-the paper, comes back up by itself and strikes again. The harder you hit them, the more of their true colours come out.
+A tic-tac-toe roguelike set over one school day. Somebody across the desk pushes a page at you. You write an X, they write an O. Three in a row light up: press **GO!**, and INK × PRESS is what it does to them, or **HOLD** and make it bigger. But then it is their turn, and three O's in a row hurt.
 
-Made for a phone, held upright, one thumb. On a computer the same upright stage sits in the middle of the window.
+Made for a phone, held upright, one thumb. On a computer the same upright picture stands in the middle of the window.
 
 ## Play it
 
-Open `index.html`. That is all: no build step, no packages, no network. From disk or from any static server
-(`python3 -m http.server` in this folder will do).
+Open `index.html`. That is all: nothing to build, nothing to install, no network. From disk or from any static server (`python3 -m http.server` in this folder will do).
 
-- **You are X.** Tap a square. Hold a finger on it first and it does the sum for you; that writes nothing.
-- **Three in a row is loaded, not fired.** Slash through it with your finger and it hits them: **ink × press**. If the pen
-  ends up on another loaded line, do not lift it. Turn, and take that one along: double, triple, quad.
-- **Now, or one more?** A line that waits gets worse for them. But while it waits, three erasers hover over the page and
-  one of them is real.
-- **You see it coming.** Pencilled O's are where they write next. Take one of those squares and they are rattled.
-- **Struck squares soak.** At the third layer an X comes back up there, and if it finds a line it strikes through on its own.
-- **Hearts are health, candy is money.** Lines of O's bite. So does the bell, once it has rung.
-- **Seventy-three knickknacks, five slots.** Eight styles to lean on, and tape to join two of them for good.
-- A day is a map per period: classes, Detention, things that happen in the hallway, Eddie in the third stall, Study Hall, and
-  a boss at the top. Four periods, then the principal. Nobody sits across from you twice in one day.
-- Tap while things are moving to hurry them. Keyboard: arrows and Enter on the page, Tab for the case and menus, Escape to pause.
+- **You write an X, they write an O.** A tap writes. A finger that stays only looks, and shows what an X there would do.
+- **Lit.** Three X's in a row light up, and wait for you. Every X that goes off is 10 **INK**, 20 where the paper is damp and 30 where it is fully soaked. A line of three is 1 **PRESS**, four in a row are 3, five are 6, six 10, seven 15, and all lines are added up.
+- **GO!** INK × PRESS hits them, and they are too dizzy to write in that turn. The X's leave the page, and the stroke runs on along the whole row: it washes their O's away and soaks the paper. An X on soaked paper hits much harder.
+- **HOLD.** What is lit stays lit, and it is their turn. They pay attention now: they block the square you need, or they hit you before you strike.
+- **Nothing hits you that you could not see.** A red pencil shows where they can finish three in a row next: write there first, or GO!
+- **The page grows.** 3×3 in the morning, and every boss unfolds a bigger one, up to 7×7.
+- **A day** is a note with a floor plan for every period: classes, Detention, things that happen in the hallway, Eddie in stall three, Study Hall, and a boss at the top. Four periods, then the principal. Beat him, and there is summer school.
+- **Five slots** for knickknacks, two pockets for contraband, eight marks in your pencil case. Nine ways to play (Wait for It, Long Lines, Crossword, Soaking Wet, Print Shop, Thief, Quick Draw, Sweet Tooth, Sore Loser), and tape to join two things for good.
 
-The day is saved after every move, so close it whenever you like.
+Any tap hurries what is moving. On a computer: arrows and Enter on the page, G for GO!, H to hold, Escape for the menu. The day is saved after every move. Reduced motion and no sound are fine.
+
+## How it is built
+
+Plain browser scripts and one global, `BT`. Everything is drawn and synthesised in code. The rules know nothing about the picture: `R.place`, `R.go` and `R.hold` change the day and return what happened, in order, as a list of events. The director plays that list on the page, in the panel, on their face and through the speakers, and then compares the picture with the rules. Nothing on the glass ever works out a rule by itself.
+
+```
+index.html            the poster, which writes itself before anything else has arrived, and the order of the scripts
+src/game.js           BT.Game    the director: the day from the first bell to the report card, one thing at a time, the thumb
+src/core/util.js      BT.util    luck with a seed, easing, number formats, storage
+src/rules/            BT.Rules   the whole game without a picture. tuning.js has the numbers, words.js everything there is to read, voices.js everything they say
+src/gfx/              BT.Ink the knife, BT.Stage the glass, BT.Look X and O and soaked paper, BT.Board the page, BT.Go the big moments, BT.Light the evening, BT.Icons the things you own
+src/subjects/<id>.js  BT.Scenes  a person each: their room, them, what they turn into, what they do to your page
+src/cine/             BT.Cine    the way out of the poster and back, the note with the floor plan, the stall, how somebody becomes a boss, endings
+src/ui/               BT.Hud the head and the panel, BT.UI every sheet of paper: desk, stall, hallway, yearbook, report card
+src/audio/            BT.Audio   the instruments and the noises. songs/<id>.js are the scores
+css/ assets/fonts/    how the sheets are laid out, and four typefaces with their licences
+```
 
 ## Working on it
 
 | | |
 |---|---|
-| `bun tests/run.js` | all checks of the rules, the texts and the maps, about half a minute (`node tests/run.js` works too) |
-| `bun tools/sim.js --n 80 --jobs 4` | whole days played by bots, for balance. `--styles` one style all day, `--teach` after every change to the rules |
-| `bun tools/fit.js --jobs 4` | how long every fight lasts and what it costs, and which health would give the length one wants |
-| `node tools/play.mjs --days 3` | a bot that plays the real game in a real browser by touch, takes pictures, and fails on errors, stuck screens, or a page that disagrees with the rules. Options are at the top of the file |
-| `bun tools/soft/look.js out.png --id gym "idle@3" "attack@0.44"` | anybody in any mood, without a browser, in a second. `film.js` next to it does the same for whole scenes |
-| `node tools/scene-shots.mjs myth --out DIR` | every mood of one subject at three phone sizes |
+| `bun tests/run.js` | everything that can be checked without a browser: a fight, a day, every sentence, every sound, and every knickknack, mark and person played through. `fight` `day` `words` `sounds` `items` for one of them |
+| `bun tools/sim.js --n 40 --jobs 4` | whole days, played by bots: how they end, how often GO was chosen, what a GO takes |
+| `bun tools/lab.js --have eggTimer:1 --marks star` | what one thing is worth, in single fights against an empty bag |
+| `node tools/play.mjs --days 3` | plays the real game in a real browser, by touch, takes pictures, and fails on errors, on a screen that is stuck and on a page that disagrees with the rules |
+| `node tools/film.mjs out.jpg "go! 3/0.1"` | a film strip out of the real game, with a clock that moves only when it is told to. `"eye bot:9"` looks at every single frame and prints what flickers |
+| `node tools/first.mjs out.jpg --who slow` | Kindergarten, and a picture of every hint |
+| `bun tools/soft/look.js out.png --id gym "idle@3" "hurt@0.2"` | pictures without a browser, in a second. Next to it: `pad.js` the page, `strip.js` the head and the strip, `go.js` the big moments, `icons.js` things, `marks.mjs` marks, `film.js` whole entrances |
 
-`play.mjs` and `scene-shots.mjs` need Playwright with Chromium. The game itself needs nothing.
+`play.mjs` and `film.mjs` need Playwright with Chromium. The game needs nothing.
 
-Plain browser scripts, one global (`BT`), loaded in the order `index.html` lists them: the poster first, everything else behind it.
+**A new knickknack** is one entry: what it is called, what it does at four grades, one sentence, one joke, and the few hooks it cares about (the head of `src/rules/trinkets.js`). A new mark is one line in `src/rules/marks.js`. The rules for sentences are in the head of `src/rules/words.js`, and `tests/words.js` reads them all.
 
-```
-index.html            loading screen and the script order
-src/game.js           BT.Game    the day from first bell to report card, the event presenter, the thumb
-src/core/util.js      BT.util    seeded random, easing, number formats, storage
-src/rules/            BT.Rules   the whole game as pure logic. tuning.js: the numbers, words.js: everything there is to read
-src/gfx/              the drawing kit (Ink), canvas and coordinates (Stage), the page (Board), the stroke (Strike), big combos (Epic)
-src/subjects/<id>.js  BT.Scenes  one file per person: classroom, student, world, boss, attack
-src/cine/             BT.Cine    title, map, stall, metamorphosis, page turns, endings
-src/ui/               BT.Hud on the canvas, BT.UI sheets, desk, shop and lessons in the DOM
-src/audio/            BT.Audio   everything you hear is synthesised here; songs/<id>.js are the scores
-css/, assets/fonts/   layout of the sheets, and four OFL typefaces with their licences
-```
-
-How it fits together: `R.place(run, r, c)`, `R.strike(run, path)` and `R.hold(run)` change the run and return a list of events.
-`BT.Game` plays that list on the page, the HUD, the opponent's face and the speakers, then checks that the picture equals the
-rules. Nothing on screen ever works out a rule by itself.
-
-- `docs/HEART.md` what the game is about, and the rule everything else serves
-- `docs/ART.md` the look · `docs/CAST.md` who is who · `docs/SCENES.md` how to draw a subject
-- `docs/CONTRACTS.md` what each module promises the others · `src/audio/COMPOSING.md` how to write a song
+- `docs/HEART.md` what the game is about. If a new idea gets in the way of that page, the page wins
+- `docs/ART.md` the look, and who may be loud when · `docs/CAST.md` who is who · `docs/SCENES.md` how to draw a person
+- `docs/CONTRACTS.md` what the rules promise the picture · `docs/STAGE.md` how a fight is shown · `src/audio/COMPOSING.md` how to write a song

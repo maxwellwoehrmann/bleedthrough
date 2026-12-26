@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: a film strip of anybody, to judge how they MOVE. Frames are drawn in order at 30 a second, the way the game does it, so
+/* TIC TAC GO: a film strip of anybody, to judge how they MOVE. Frames are drawn in order at 30 a second, the way the game does it, so
    blends, delays and springs are real; every third one is kept.
 
      node tools/scene-film.mjs <id> "idle:1.0,rattled:1.2,idle:0.6" [--form class|boss|attack|morph] [--enraged 1] [--view 390x844]

@@ -1,4 +1,4 @@
-# Composing for BLEEDTHROUGH
+# Composing for TIC TAC GO
 
 One file per song: `src/audio/songs/<id>.js`, which sets `BT.Songs.<id>`. No samples, no imports, plain script. The engine renders only the notes and velocities your song uses, so range and instrument count are what cost load time.
 
@@ -84,7 +84,7 @@ Sixteen of those bars are new, so it is a sketch and not a song yet.
 
 | field | meaning |
 |---|---|
-| `name, bpm, beats, key` | `key: 'D minor'`. The key also tunes tally ticks, chains, fanfares and stingers |
+| `name, bpm, beats, key` | `key: 'D minor'`. Everything the thumb does is tuned to it: tic, tac, the count of a GO, fanfares and stingers |
 | `swing, swingUnit` | .5 straight, .58 lazy, .667 triplet. Unit 8 (default) or 16. Written triplets are left alone |
 | `space` | reverb for `rev` sends: `tile` bathroom, `class` wood, `hall` huge, `plate` smooth |
 | `delay` | `{ time: beats, fb, lp, hp }`, a tempo-synced ping-pong for `dly` sends |
@@ -95,7 +95,7 @@ Sixteen of those bars are new, so it is a sketch and not a song yet.
 | `chords, pat, tracks, sections` | named parts, below |
 | `form, loop` | `'intro A A2 B'` and the section to return to. Put the intro before it |
 | `starts` | `'intro hide A2'`: where to begin the first, second, third time the song is put on in a day. For songs that come back all day. `A.music('map', {row: 3})` asks for the fourth one, however often it was played |
-| `count` | `'harpsi'`: the instrument that counts along when points are added up in this world. Take a plucked or struck one the song already plays |
+| `count` | `'harpsi'`: the instrument that counts along when a GO is added up in this world. Take a plucked or struck one the song already plays |
 | `voice` | `'ask tell clar'`: the tracks that sing. They step back while a guest does. Without it: every `mono` track that is no bass |
 | `rounds` | `'intro:A up:X'`: somebody who gets up again. Round one begins at `intro` and repeats from `A`, round two begins at `up` and repeats from `X`; each round owns the sections of the form up to where the next one begins. `A.stinger('phase')` goes on to the next, on a beat: write the first bar of that round for the roar. `A.music(id, {round: 2})` picks a fight up again |
 | `flavour` | `{ track: 'hum', math: 'harpsi', history: { inst: 'trumpet', vol: -1.5 } }`: one track that changes its instrument with `A.music('class', { flavour: 'math' })`. An entry may also be a function that gets the song and gives back another one |
@@ -204,8 +204,8 @@ The game sets intensity from 0 to 1. Recorded over whole days, this is what real
 |---|---|
 | title | .35 |
 | map, hall, stall, study, event, reward, victory, death | .2, always |
-| class | .2 in the first period, .36 in the last, plus .06 for every score in a row, .18 when the bell is near, up to .5 for a few seconds after a blow |
-| boss | .44 in the first period, .56 in the last, .2 more in round two, and up fast with every score: in a good fight it is near the top half of the time |
+| class | .2 in the first period, .36 in the last, plus .05 for every line that is lit, up to .16 when your hearts are low or the pad is used up, up to .5 for a few seconds after a big page. **Minus .06 for every turn that is held** |
+| boss | .44 in the first period, .56 in the last, .2 more in round two, and up fast with every GO: in a good fight it is near the top half of the time |
 
 So a boss is never heard at 0 or .1. Whatever makes it move has to be in by .4, and the way from .44 to 1 is where the stages belong. For the places at .2 everything that matters has to be in by .2.
 
@@ -230,16 +230,19 @@ Whoever waits at the top of the map is known from its first step, and he can be 
 The player makes two or three sounds every second on top of you, and they have the right of way. The engine sees to it, and it is worth knowing how:
 
 - While a pen is on the paper, the band is dipped by 6 dB in one wide band around 2.6 kHz (`aside`). Do not fight for that band.
-- While points are added up, the band leans back, a little further with every number.
-- For a breath before a blow everything stops. During the blow the band is shut off, for a quarter of a beat after a small one and for two or three beats after the biggest, and it comes back **on a beat of yours**, together with your `lift` hit and your `sting.combo` or `sting.score`. A chain gets one answer, after its last link. When a boss falls the song is simply cut.
+- **Lit.** As soon as three X's light up, whoever has the tune steps back by 8 dB, and something hums: the fifth of your key for the first line, the octave for the second, and on.
+- **Held.** With the first turn somebody holds, the tune and the drums stop. Their chair is taken by a clock on the beat of your song, tic, tac, a little faster and nearer with every turn, and under it a note rises that never arrives. With the second turn a door is pushed to (1500 Hz), with the third the floor goes. Intensity falls as well, so what is left are your bass and your lowest stage: they have to be able to stand alone for half a minute.
+- **GO.** Everybody stops, in three thousandths of a second. The count runs up the chord that was sounding, and the band is away until the page has arrived: a second and a half, up to three. It comes back **on a beat of yours**, all of it at once, with your `lift` hit and your `sting.score`. GO, GO, GO: it stays away until the last one, and there is one answer, `sting.combo`.
+- **Their page.** The band looks away, and when the paper is on the glass it says something about it (`ouch` to `ouch4` in music.js, a different one every time).
+- **The end.** A second of silence and falling paper. The fanfare (`sting.win`) begins with the last word on the page. When a boss falls the song is simply cut.
 
 What follows for you:
 
 - Bars must be regular. The band comes back on the grid, so a song that hides its beat makes the best moment of the game stumble.
 - **Do not stop the whole band yourself**, except once in a long while and with a wink. The players hear dozens of real stops, and one that nothing on the page explains sounds like a fault. An early `boss_math` stopped dead every eight bars, and it was taken for a hiccup every time.
 - `sting.combo` is the band's answer to the best thing that can happen. Two beats, loudest note on the beat, higher at the end than at the start.
-- The tune of the title is the tune of the thumb. `line_loaded` says its first three notes (the third, three times), `strike` is the slide up to the fifth, and in the default `sting.combo` a trumpet has the way down (5 b5 4 3 1) under everything that goes up. If you write your own, keep those five notes somewhere in it.
-- Ticks and chains read the chord that is sounding, so any harmony works, as long as `chords` tells the truth.
+- **The tune of the title is the tune of the thumb.** F d F d F . . A: the falling third is tic, tac (`draw_x1`, `draw_x2`, `clock_tic`, `clock_tac`, always on the chord that is sounding), and A, the fifth, is the button, `go_press`. In the default `sting.combo` a trumpet has the way down (5 b5 4 3 1) under everything that goes up. If you write your own, keep those five notes somewhere in it.
+- Counting reads the chord that is sounding, so any harmony works, as long as `chords` tells the truth.
 
 ## What we got wrong first
 
@@ -288,7 +291,7 @@ node tools/audio/render.mjs song boss_gym --intensity 0:.1,16:.5,32:1 --name ris
 node tools/audio/render.mjs song boss_gym --stems --bars 32   # loudness of every track alone
 node tools/audio/render.mjs song boss_gym --solo bass,drums --from 8 --bars 8 --out /tmp/a
 node tools/audio/render.mjs song boss_gym --stings 4:score,9:win --out /tmp/a
-node tools/audio/render.mjs song map --guests 6:gym --calls 14:walk/5,16:candy_count/6 --holds 18:rub/2 --out /tmp/a    # guests, effects, loops
+node tools/audio/render.mjs song map --guests 6:gym --calls 14:walk/5,16:candy_count/6 --holds 18:hum/2 --out /tmp/a    # guests, effects, loops
 node tools/audio/render.mjs song boss_gym --stings 20:phase --phases --out /tmp/a    # into the next round, as in the game
 node tools/audio/hum.mjs boss_gym tpt /tmp/a/boss_gym.wav --from 4 --bars 8   # is the tune what stays in the ear?
 python3 tools/audio/analyze.py /tmp/a/boss_gym.wav --png /tmp/a
@@ -311,19 +314,18 @@ Before you call it done: lint clean, .1 and .5 and 1 all rendered, loudness and 
 
 ## For whoever calls the sounds
 
-`A.sfx(id, {pan, vol, pitch, step})` as ever: `pan` -1 to 1, `vol` 1 is as intended, `pitch` in half steps, `step` whatever counts. A name that does not exist is silent, so nobody has to wait for anybody. `clockwork.mjs --logic` lists the ones the game says and nobody has written: look there now and then, nobody hears silence. Notes are always in the key and on the chord of the song. Everything that is heard more than thirty times a day has five to eight takes; vary `pitch` for size, not for variety.
+`A.sfx(id, {pan, vol, pitch, step})` as ever: `pan` -1 to 1, `vol` 1 is as intended, `pitch` in half steps, `step` whatever counts. A name that does not exist is silent, and nobody hears silence: `bun tests/run.js sounds` lists the ones the game asks for and nobody has written, and the ones nobody asks for. Notes are always in the key and on the chord of the song. Everything that is heard more than thirty times a day has five to eight takes; vary `pitch` for size, not for variety.
 
 **Where the building makes its own noise** nobody has to call anything: `A.music(place)` also switches on a hum, very quiet, in the key of the song, and now and then something far away (title, bed, events, the long hallway: a refrigerator, a neon tube, steps; Eddie: tiles and taps; Study Hall: somebody coughs). It is what is left when the music is switched off. `A.air('night' | 'tiles' | 'books' | null)` sets it by hand.
 
 | paper | |
 |---|---|
 | `paper_land` `paper_slide` `paper_lift` `paper_turn` | one sheet, card or scrap. `pitch` -5 a poster, 0 a card, +6 a corner |
-| `crumple` `paper_flick` `paper_ball` | thrown away: three takes of the fist, the fingernail, and where it lands. `pan` for the direction, `paper_ball` about 0.4 s after the flick |
+| `crumple` `paper_flick` | thrown away: three takes of the fist, and the fingernail. `pan` for the direction |
 | `paper_rip` `page_tear` | a corner, and a whole page out of the spiral (0.55 s) |
 | `tape_pull` `tape_press` `taped` | off the roll, two pulls and the teeth (0.6 s) · a thumb, twice · two things are one from now on |
-| `stamp` `paid` `staple` `receipt` | the rubber lands 45 ms after the call, the staple 55 |
-| `map_unfold` `map_fold` | four folds and a hand that smooths it, 1.2 s · 0.6 s |
-| `pencil_line` | `{secs}`: it draws for exactly as long as the line takes. `pencil_squeak` for a corner, `scribble` crosses a word out (0.45 s and a dot) |
+| `stamp` `paid` `receipt` | the rubber lands 45 ms after the call |
+| `pencil_line` | `{secs}`: it draws for exactly as long as the line takes. `pencil_squeak` for a corner |
 | `red_pen` | three fast strokes and a dot |
 
 | candy, hearts, things | takes | |
@@ -335,16 +337,13 @@ Before you call it done: lint clean, .1 and .5 and 1 all rendered, loudness and 
 | `heart_heal` | `step` how many | two beats and a note for each, up to seven |
 | `melt` | `step` the new grade, 1 to 3 | two notes lean towards each other for 0.62 s and are one |
 | `grade_up` | `step` 1 B, 2 A, 3 A+ | the letter and the ring round it take 0.45 s, then it rings |
-| `level_up` | `move`, `step` the new level | each of the six moves has a tune of its own, always the same: `straight slant long double strike steal` |
 | `sell` | `step` candy | over the counter, and the money comes by itself |
 | `case_in` `case_zip` `pocket_get` | | into the pencil case · its zip (`pitch: 3` open, 0 shut) · into a pocket |
 
 | Eddie | the hallway | |
 |---|---|---|
 | `coat_open` `unpin` `bite` `paid` `receipt` `pull_chain` | `walk` | `step` how many steps, on the beat of the song; `secs` if the way takes exactly so long |
-| `buy` `reroll` `eddie_psst` `toilet_flush` `drip` as ever | `door_` + the kind of node | `class` (they stop talking and somebody drops a pencil) `detention event eddie study boss`. About a second each |
-| | `lamp` | `step` which room: a tube light that makes up its mind, on after 0.15 to 0.25 s, a little higher in every room |
-| | `rival_door` | once per hallway: the light trips, and while it is out somebody knocks from the inside, at 0.36 and 0.78 s |
+| `reroll` `eddie_psst` `toilet_flush` `drip` as ever | `door_` + the kind of node | `class` (they stop talking and somebody drops a pencil) `detention event eddie study boss`. About a second each |
 | | `passer_by` | `dir` 1 from right to left, -1 the other way. Somebody walks past outside, stands still from 1.44 to 2.3 s and goes on. 4 s, call it once |
 
 | contraband | |
@@ -359,31 +358,68 @@ Before you call it done: lint clean, .1 and .5 and 1 all rendered, loudness and 
 | `flash` `alarm_bell` `gum_chew` `gum_pop` (pops at 0.62) `gum_peel` `snore` `bleach` `arm_strain` `arm_slam` (ends the strain) `sob` `signature` `dig` (the box at 1.5) `rummage` `plaster` `swap` | once a day each |
 | `quilt` `rustle` `kit_` + id | the bed, something under the blanket you have not earned, and what each of the twelve has to say |
 
-**As long as somebody does it.** `const h = A.hold('rub', {vol, pan, pitch})` starts a loop, `h.set({vol, pan, pitch})` as often as you like moves it (it glides), `h.stop()` ends it. It always returns something you can call, and lets go by itself when nobody has said a word to it for two seconds (`keep: 0` never). Give it the speed of the thumb: `vol` 0 to 1, `pitch` 0 to 6. `rub` the side of a pencil over a page · `brush` the slash that follows the thumb · `drag` paper pushed about · `simmer` lines that are loaded and wait, `vol` 0.3 for one, 1 for four, `pitch` +2 each.
+**As long as somebody does it.** `const h = A.hold(id, {vol, pan, pitch})` starts a loop, `h.set({vol, pan, pitch})` as often as you like moves it (it glides), `h.stop()` ends it. It always returns something you can call, and lets go by itself when nobody has said a word to it for two seconds (`keep: 0` never).
 
-**Hold, strike, through.**
+**What waits.** `A.lit(lines, load, held)` in every frame: how many lines are lit, how much of them a GO would take (0 to 1), how many turns they have been held. It hums (`hum`), it itches (`itch`), and the band thins out. `A.lit(0)` when nothing is lit or something else is going on. For a clock or a heart: `A.toBeat(least, most)` says how many seconds it is to a beat.
 
-| sound | takes | what it does with it |
+## Tic, tac, GO
+
+Loud: 1 just there, 2 what a pen does, 3 a bit over it, 4 a good deal, 5 the loudest there is. Before every 5 there is a tenth of a second of nothing, which is worth more than the sound. Nothing is longer than it says here (`len`), none of the `go_` have a room round them, and they go past the compressor. src/gfx/go.js asks for them in the very frame they belong to.
+
+| the page | gets | what it is | s | loud |
+|---|---|---|---|---|
+| `draw_x1` `draw_x2` | | two strokes of a pen and a clock under them: tic, the third of the chord, and tac, its root | .3 | 2 |
+| `draw_o` | | round, low, one step beside the chord | .4 | 2 |
+| `lit` | `step` lines | X, X, X light up one after the other, up the chord, and begin to hum | .34 | 2 |
+| `hold` | | the same button as GO, dull; air is drawn in and stays in | .3 | 2 |
+| `clock_tic` `clock_tac` | `step` turns held | the works of a cheap clock, on the beat of the song. Far away, across the desk, in your ear | .08 | 1 to 2 |
+| `heartbeat` | `vol` | a red square is open. lub on a beat, dub on the eighth after it | .5 | 1 to 2 |
+| `blocked` | | you wrote on the red square: a door, shut, and a latch that is pleased with itself | .15 | 3 |
+| `missed` | | they wrote somewhere else: everybody lets go of a breath | .3 | 2 |
+| `through` | `step` how many | ink comes up through paper, blup, one for each, up to five | .34 | 2 |
+| `pad_low` | | the last page: a thumb over the edge of the pad, and cardboard, tock, tock | .42 | 2 |
+| `bar_break` | | their health was a ruler, and it was only wood | .3 | 3 |
+
+| a GO | gets | what it is | s | loud |
+|---|---|---|---|---|
+| `go_press` | | a big button goes down. Everything stops, and for a tenth of a second there is nothing | .07 | 2 |
+| `go_tic` | `step line of k` | one X gives its ink: 1 3 5, the next line 3 5 8, 5 8 10. Up to 30 a second, and still a run | .06 | 2 to 3 |
+| `go_knack` | `step k` | a knickknack adds something: the same stairs, wood or tin, with a bounce | .1 | 3 |
+| `go_word` | `n` | DOUBLE, TRIPLE: a children's stamp, higher every time | .08 | 2 |
+| `go_sum` | `tier k` | a flat hand on a pad of paper, where the stairs end: on the octave | .15 | 3 to 5 |
+| `go_rip` | `secs tier k` | the page comes off: four fibres you could count, then all of them, from your right ear to your left, and the last corner snaps. Exactly `secs` long | `secs` | 4 |
+| `go_crush` `go_fold` `go_fly` | `tier` | a ball, a plane, and what goes through the air (0 a scrap, 2 a page, 4 the pad) | .12 .12 .2 | 2 |
+| `go_ball` `go_plane` | `tier more` | ponk · tock, and a ruler on the edge of a desk | .1 .4 | 3 |
+| `go_slap` | `last more` | the open page, flat. With `last` the whole arm is in it, and then nobody says anything for a second | .12 | 4, 5 |
+| `go_wad` `go_pad` | `tier more` | ten pages and then they come apart · the desk jumps, and the room is full of paper | .5 1.2 | 4 5 |
+| `go_slide` | `tier` | what stuck comes off: 1 the plane, 2 the page, with a squeak | .4 | 1 |
+| `go_again` | `k` | the thumb is down again: one step up the chord every time, and tighter | .1 | 3 |
+| `go_card` | `k tier more` | a page like a playing card out of a machine, higher, harder, drier | .08 | 3 to 5 |
+
+`more: true` with whatever lands: the next page is lit already, so the band waits a little longer for the thumb. `k` is which GO in the row, 0 the first.
+
+| their page, the end | gets | what it is | s | loud |
+|---|---|---|---|---|
+| `go_out` | | what was lit goes out: a match in water | .25 | 2 |
+| `go_o` | `step` | the biggest drum there is: the root, a step down, and down to the note nobody likes | .12 | 3 |
+| `go_grab` | | fingers take the page | .06 | 2 |
+| `go_glass` | | flat on the glass, right in front of your nose. The band has a remark | .2 | 5 |
+| `go_squeak` | | down the glass, sticks, goes on, gone | .45 | 2 |
+| `go_burst` | | the page on their face bursts, scraps rain | .35 | 3 |
+| `go_heap` | `step` 0 1 2 | every page of this fight comes down again, in three waves | .3 | 3 |
+| `go_flag` | | a white flag: a cork, flap, flap | .5 | 2 |
+| `go_last` | | the last word is slapped onto the empty page, and the fanfare begins with it | .12 | 4 |
+| `go_burn` `go_up` | | or not: a fuse, nearer and nearer, and he is back | .5 .4 | 2 to 4, 5 |
+
+| other things that happen | takes | what it does with it |
 |---|---|---|
-| `line_loaded` | `step` how many are loaded now | three notes on the beat, higher with every line |
-| `hold_on` | | not yet |
-| `strike` | `step` how many go off; `now: true` | the slash lands 0.1 s after the call; with `now` at once, for a thumb that has made the swing already |
-| `line_lost` | | crumpled with lines on it |
-| `slash` `snag` `slam_x` `taut` `arm` `undo` | `step`, `pitch` | the pen itself: the brush, an X it catches on, the fist on the last square, a line that is plucked, the sleeve before the last stroke, a stroke that runs back. They live next to its pictures, in `src/gfx/strike-sound.js`, and are written into `Parts.effects` from there |
-| `again` | | your turn is not over: a ring runs over the page in 0.3 s and ends on an open fifth |
-| `eraser_up` `eraser_hover` | | three of them come over the edge of the page; their teeth, once, soft |
-| `eraser_touch` | `step` which touch it is, from 0 | not this one: a step up the chord every time |
-| `eraser_rub` | | that one: down, and five pulls of 60 ms |
-| `eraser_drop` | | the three of them bounce off the page, the first knock comes after 0.28 s |
-| `eraser_silly` | `step` 1: the X is back | up it goes and over the heads of the first row |
-| `hit_s hit_m hit_l hit_xl` | `tier, damage, step` | loudness and length from `tier` (0 to 5), one more instrument for every zero of `damage`. `step` is the link, 1 for the first score: from the second on a bar is struck with it, one step up the chord every time and an octave more on top, so that the third is not the second again, however equal they are |
-| `hush` | `secs, tier` | stops pens and band and draws a breath that ends exactly `secs` later. Ask for it when the last number has landed; the blow has to come `secs` later |
-| `chain` | `step` | cuts off what still rings and starts one rung higher. 1 for the second score |
-| `crowd` | `step` the link, 1 for the first that came through by itself | the class looks up: three in the first row, half the room, all of them, and from the fourth on they are on the tables. **Comes by itself** with every `hit_` that has a `tier`, in a class, in Detention and in Kindergarten, and the breath before the next blow shuts them up again; `crowd: false` in the hit keeps them out of it |
-| `cross_out` | `secs`, `boss: true` | the stroke across their face. The sound is as long as the hand needs (0.35 to 1.8 s), over the nose in the middle. With `boss` the answer to `door_boss` lands where the brush leaves: at his door three notes stay open, here they run and the fourth is home |
+| `crowd` | `step` | the class looks up: three in the first row, half the room, all of them, and from the fourth GO in a row on they are on the tables. Comes by itself with whatever lands, in a class, in Detention and in Kindergarten, and the next GO shuts them up |
+| `hush` | `secs, tier` | stops pens and band and draws a breath that ends exactly `secs` later |
+| `hit_l` `hit_xl` | | somebody comes out of a door · and lands |
+| `tally` | `step` | a pencil that counts, on the report card |
+| `cross_out` | `secs` | a stroke across a face, as long as the hand needs (0.35 to 1.8 s) |
 | `lethal` | `vol` | ask once a second while their coming turn would end the day, and call `A.dread(false)` when it would not any more. The first call drops the floor (at most every 12 s), the heart finds the beat by itself and gets used to it: half as loud after eight beats |
 | `atk_<id>` | | what each of the sixteen does when their special lands, and the nine without a boss: `brick` shakes you by the ankles, `twins` one in each ear, `gwen` two peeps and the paddle (0.68), `grout` mop and bucket (1.02), `kyle` sponge, chalk, coffee, `nibbles`, `percy` and the bell (0.62), `moe` the snore stops (he is up at 1.5), `timmy` a crayon |
-| `gad_<anything>` | | knickknacks without a sound of their own get a clack and two notes made from their name |
 
 `A.dread(true)` is the held breath without the heart, for three seconds at a time. `A.music('map', {period, boss, next: ['class', 'eddie']})`: period and boss are remembered, so `A.music('class')` finds the right song and the boss's own is ready before he is; `next`, the kinds of the nodes one can go to, says what to get ready first.
 
@@ -395,10 +431,12 @@ Everything is computed in `Parts.effects` in sfx.js. Three things that were lear
 - **A phone has no floor.** Under 270 Hz it plays nothing, so a thump of 60 Hz is not a softer thump there but no thump. `renderSfx` measures what a small loudspeaker would lose and puts the low end in once more as overtones (`upstairs`). Give a sound some wood between 200 and 700 Hz yourself and it does not have to.
 - **Whatever is loudest decides how loud the rest is.** Every sound is brought to the same loudness, so a bang at the end makes everything before it inaudible. Balance inside the sound first.
 
+Three more, for whatever belongs to a GO: `len` is the longest a sound may be, `renderSfx` and the notes keep to it. A sound with several sizes keeps them in one row of takes, and `STAGE` picks (`of: [first, how many]`). And listen to it where it belongs, with the silence before it: `tools/audio/desk.html` has the whole film, or write the calls down and let `replay.mjs` play them.
+
 ```sh
 node tools/audio/bench.mjs "^paper" --out /tmp/fx         # every take, no browser: length, loudness, what a phone loses, how alike the takes are
 python3 tools/audio/sheet.py /tmp/fx --takes 3            # all of them on one picture
-node tools/audio/render.mjs sfx candy_count/9 cross_out/secs=1/boss --out /tmp/fx2    # with everything the game adds: counting, notes, silence
+node tools/audio/render.mjs sfx candy_count/9 cross_out/secs=1 --out /tmp/fx2    # with everything the game adds: counting, notes, silence
 ```
 
 And for whoever changes the engine: `smoke.mjs` asks for everything once and says what no longer answers · `phone.mjs` pretends to be an iPhone (touches, calls, the silent switch, a clock that stands still) · `clockwork.mjs` plays a day on a phone four times slower than this computer, without a browser: how long until the first note, how many megabytes, the longest moments of the main thread · `day.mjs` the same in a real browser · `load.mjs` what a song costs the audio thread · `check_instruments.mjs` tuning, seams and size of every instrument.

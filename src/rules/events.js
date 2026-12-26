@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH — what happens in the hallway: fourteen rooms with a question mark on them. What they say is in words.js (R.WORDS.events),
+/* TIC TAC GO — what happens in the hallway: fourteen rooms with a question mark on them. What they say is in words.js (R.WORDS.events),
    what they cost, give and how likely that is, is here.
 
    Every choice says exactly what it costs, what it gives and what the chances are. The dice belong to the room, not to the moment: going
@@ -6,9 +6,9 @@
    that goes wrong leaves you with 1.
      R.event.begin(run, node)          walked in: run.event = { id, at, deal, done, after }
      R.event.view(run)                 { id, title, text, choices: [{ i, key, label, costs, gives, can, why, needs }], done, after }
-     R.event.choose(run, i, extra)     -> events. extra: the id (a sticker: its place in run.stickers) when the choice has `needs: {what, ids}`
+     R.event.choose(run, i, extra)     -> events. extra: the id when the choice has `needs: {what, ids}`
      R.event.leave(run)                what has to be picked up lies on the desk
-   costs and gives are lists of { kind, n, id, text, chance }, kind one of hearts heartsMax candy trinket contraband sticker sheet move tape slot nothing.
+   costs and gives are lists of { kind, n, id, text, chance }, kind one of hearts heartsMax candy trinket contraband mark tape slot nothing.
    after = { text, got, lost, won }, the same entries, luck included. won: true or false where luck had a say.
 
    The numbers are set against each other at three to four candy a heart (that is what the careful bot trades them at when fights cost what T.usual says) and
@@ -29,7 +29,8 @@
   /* knickknacks that are free to go: not half of a pair, not the shoebox */
   const loose = (run) => run.trinkets.filter((id) => R.canSell(run, id) && !R.pairOf(run, id));
   const bettable = (run) => loose(run).filter((id) => R.grade(run, id) > 0 && R.grade(run, id) < 3);
-  const learnable = (run) => Object.keys(R.MOVES).filter((id) => R.levelOf(run, id) < R.TUNING.moveMax);
+  /* the special marks in your case, each kind once */
+  const pens = (run) => R.penCase(run).map((q) => q.id).filter((id) => id !== 'x');
   /* something rare that you do not have yet, and you see what it is before you say yes */
   const rareDeal = (run, luck) => ({ id: luck.shuffle(R.pool('rare').filter((id) => !run.trinkets.includes(id)))[0] });
 
@@ -56,10 +57,10 @@
       }),
     },
     photo: {
-      n: { hearts: 2, levels: 3 },
-      choices: (run) => ({
-        smile: { costs: [], gives: [is('sticker')], can: R.freeSquares(run) > 0, why: say('squares'), go(E) { E.stickers(3); } },
-        face: { costs: [is('hearts', 2)], gives: [is('move', 3)], can: learnable(run).length > 0, why: say('all'), go(E) { E.level(E.luck.pick(learnable(run)), 3); } },
+      n: { hearts: 3 },
+      choices: () => ({
+        smile: { costs: [], gives: [is('mark')], go(E) { E.marks(3); } },
+        face: { costs: [is('hearts', 3)], gives: [is('mark', 2)], go(E) { E.marks(1); E.marks(1); } },
       }),
     },
     swap: {
@@ -87,7 +88,7 @@
       n: { hearts: 4, candy: 10 },
       choices: (run) => ({
         tape: { costs: [is('hearts', 4)], gives: [is('tape')], go(E) { E.tape(1); } },
-        scrub: { costs: [is('sticker')], gives: [is('candy', 10)], needs: { what: 'sticker', ids: run.stickers.map((_, i) => i) }, why: say('sticker'), go(E, i) { E.peel(i); E.candy(10); } },
+        scrub: { costs: [is('mark')], gives: [is('candy', 10)], needs: { what: 'mark', ids: pens(run) }, why: say('pen'), go(E, id) { E.lose(id); E.candy(10); } },
       }),
     },
     armwrestle: {
@@ -98,16 +99,16 @@
       }),
     },
     answers: {
-      n: { levels: 2, lose: 50, hearts: 8, one: 1 }, can: (run) => learnable(run).length > 0,
+      n: { lose: 50, hearts: 7 }, can: (run) => pens(run).length > 0 && run.marks.includes('x'),
       choices: (run) => ({
-        copy: { costs: [odds(50, is('hearts', 8))], gives: [is('move', 2)], needs: { what: 'move', ids: learnable(run) }, go(E, id) { E.level(id, 2); if (!E.chance(50)) return 'won'; E.ache(8); return 'lost'; } },
-        back: { costs: [], gives: [is('move', 1)], go(E) { E.level(E.luck.pick(learnable(run)), 1); } },
+        copy: { costs: [odds(50, is('hearts', 7))], gives: [is('mark')], needs: { what: 'mark', ids: pens(run) }, go(E, id) { E.copy(id); if (!E.chance(50)) return 'won'; E.ache(7); return 'lost'; } },
+        back: { costs: [], gives: [is('mark')], go(E) { E.marks(1); } },
       }),
     },
     secondgrader: {
       n: { candy: 8, hearts: 1, found: 17 },
       choices: (run) => ({
-        give: { costs: [is('candy', 8)], gives: [is('sticker')], can: R.freeSquares(run) > 0, why: say('squares'), go(E) { E.stickers(1); } },
+        give: { costs: [is('candy', 8)], gives: [is('mark')], go(E) { E.marks(1, 'rare'); } },
         walk: { costs: [is('hearts', 1)], gives: [is('candy', 17)], go(E) { E.candy(17); } },
       }),
     },
@@ -145,10 +146,10 @@
     ache(n) { const d = R.ache(this.S, n, 'event'); if (d) this.note(this.lost, 'hearts', d, W.put('{n:heart}', { n: d })); }
     grow(n) { this.run.heartsMax += n; this.run.hearts += n; this.S.emit({ t: 'heart', delta: n, left: this.run.hearts, max: this.run.heartsMax, src: 'event' }); this.note(this.got, 'heartsMax', n, W.put('{n:heart}, for good', { n })); }
     tape(n) { R.gainTape(this.S, n, 'event'); this.note(this.got, 'tape', n, W.put('{n:strip} of tape', { n })); }
-    level(id, n) { R.raiseMove(this.run, id, n, this.S.ev); this.n.move = R.MOVES[id].name; this.note(this.got, 'move', n, `${R.MOVES[id].name}, level ${R.levelOf(this.run, id)}`, id); }
+copy(id) { R.addMark(this.S, id); this.n.mark = R.MARKS[id].name; this.note(this.got, 'mark', 1, R.MARKS[id].name, id); }
+    lose(id) { R.dropMark(this.S, id); this.n.mark = R.MARKS[id].name; this.note(this.lost, 'mark', 1, R.MARKS[id].name, id); }
     raise(id, n) { const g = R.grade(this.run, id) + n; R.setGrade(this.run, id, g); this.S.emit({ t: 'trinket', id, got: n > 0 ? 'better' : 'worse', grade: g }); this.n.thing = R.TRINKETS[id].name; this.note(n > 0 ? this.got : this.lost, 'trinket', 1, `${R.TRINKETS[id].name}, ${R.GRADES[g]}`, id); }
     drop(id) { R.remove(this.run, id); this.S.emit({ t: 'trinket', id, got: 'gone' }); this.n.thing = R.TRINKETS[id].name; this.note(this.lost, 'trinket', 1, R.TRINKETS[id].name, id); }
-    peel(i) { const q = this.run.stickers[i]; this.run.stickers = this.run.stickers.filter((_, k) => k !== i); this.S.emit({ t: 'sticker', id: q.id, r: q.r, c: q.c, what: 'off' }); this.note(this.lost, 'sticker', 1, R.STICKERS[q.id].name, q.id); }
     gum() { this.run.gum = 1; this.S.emit({ t: 'gum', n: 1 }); this.note(this.lost, 'slot', 1, 'One slot, until the next boss'); }
     /* what has to be picked up waits on the desk until you are done here */
     lot(of, ids) { if (ids.length) this.run.desk.push({ kind: 'pick', of, ids, pass: R.TUNING.pay.pass, why: 'event' }); }
@@ -156,7 +157,7 @@
     any(rarity) { const id = R.draw(this.run, this.luck, 1, { rarity })[0]; if (id) this.trinket(id); }
     pick(n, rarity, not) { const ids = R.draw(this.run, this.luck, n, { rarity, not }); this.lot('trinket', ids); this.note(this.got, 'trinket', 1, 'One of three'); }
     contraband(n) { R.drawContraband(this.run, this.luck, n).forEach((id) => { this.lot('contraband', [id]); this.note(this.got, 'contraband', 1, R.CONTRABAND[id].name, id); }); }
-    stickers(n) { const ids = R.drawStickers(this.run, this.luck, n); this.lot('sticker', ids); this.note(this.got, 'sticker', 1, ids.length > 1 ? 'A sticker' : R.STICKERS[ids[0]].name, ids.length > 1 ? null : ids[0]); }
+marks(n, rarity) { const ids = rarity ? this.luck.shuffle(Object.keys(R.MARKS).filter((id) => R.MARKS[id].rarity === rarity)).slice(0, n) : R.drawMarks(this.run, this.luck, n); this.lot('mark', ids); this.note(this.got, 'mark', 1, ids.length > 1 ? 'A mark' : R.MARKS[ids[0]].name, ids.length > 1 ? null : ids[0]); }
   }
 
   /* ---------- the room ---------- */

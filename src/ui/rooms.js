@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: the quiet rooms. Nobody is fighting in here. One look, one thumb, ten seconds.
+/* TIC TAC GO: the quiet rooms. Nobody is fighting in here. One look, one thumb, ten seconds.
 
    UI.bring({meta})        -> {kit, honors} | null     what do you bring to school. Your bed in the morning: the sun lies on the thing you are looking at
    UI.study(run, {on})     -> resolves when the hour is over. Put your head down, or open a book. It asks R.study and tells on(events)
@@ -10,7 +10,7 @@
   'use strict';
   const UI = BT.UI, K = BT.Skin, C = K.C, R = BT.Rules, { h, ask } = UI, { button } = UI.el, { sfx, calm, sleep } = UI.fx, { diff, plain, esc } = UI.words;
   const { form, blot, brush, canvas, drop, rnd, noise1, clamp, lerp, outBack, TAU } = BT.Ink;
-  const NIGHT = '#120c14', TEAL = '#0d6a72', HOT = '#df3d1c', SUN = '#ffc914', BONE = '#f9ebd0', WHITE = '#fffaf0', BLUE = C.blue;
+  const NIGHT = '#120e18', TEAL = '#0d6a72', HOT = '#df3d1c', SUN = '#ffc914', BONE = '#f9ebd0', WHITE = '#fffaf0', BLUE = C.blue;
   const has = (id) => !!(BT.IconArt && BT.IconArt[id]), view = () => BT.Stage.view, dpr = K.dpr, G = R.GRADES || ['C', 'B', 'A', 'A+'], W = R.WORDS || {}, buzz = (ms) => { if (navigator.vibrate && !calm()) navigator.vibrate(ms); };
   const say = (o, key, v) => (!o || !o[key] ? '' : W.fill ? W.curly(W.fill(o, key, v)) : o[key]), curl = (s) => (W.curly ? W.curly(s || '') : s || ''), one = (run, slot, all, or = '') => (!all || !all.length ? or : R.fresh && run.said ? R.fresh(run.said, slot, all, Math.random) : all[Math.floor(Math.random() * all.length)]);
 
@@ -62,7 +62,7 @@
   /* the picture for one thing you give or get. Where nobody has drawn it: a scrap with a question on it */
   function glyph(e, size) {
     const id = e.id, k = e.kind; if (k === 'hearts' || k === 'heartsMax') return heart(size); if (k === 'candy') return K.candy(size * 0.9); if (k === 'nothing') return null;
-    const p = k === 'trinket' ? (id && R.TRINKETS[id] ? thingPic(id, size) : icon('pay_trinket', size)) : k === 'contraband' ? icon('pocket_' + id, size) || icon('pay_contraband', size) : k === 'sticker' ? (id && BT.Stickers && BT.Stickers.ids.includes(id) ? BT.Stickers.img(id, size) : icon('pay_sticker', size)) : k === 'move' || k === 'sheet' ? icon('move_' + id, size) || icon('pay_sheet', size) : icon(k === 'slot' ? 'gum' : k, size);
+    const p = k === 'trinket' ? (id && R.TRINKETS[id] ? thingPic(id, size) : icon('pay_trinket', size)) : k === 'contraband' ? icon('pocket_' + id, size) || icon('pay_contraband', size) : k === 'mark' ? K.mark(id && R.MARKS[id] ? id : 'x', size) : icon(k === 'slot' ? 'gum' : k, size);
     return p || still(size, size, 'sketch', (g) => { g.translate(size / 2, size / 2); g.scale(size / 32, size / 32); form('-12,-13! 11,-14! 13,12! -11,13!', { w: [1, 3], seed: 81010, step: 2 }).draw(g, SUN, C.ink); BT.Type.text(g, '?', 0, 1, 20, C.ink, { align: 'center', dry: false }); });
   }
 
@@ -111,26 +111,12 @@
   /* papers go and the picture gets their room, papers come and it gives it back: never a jump. way -1 shuts an element, 1 opens it */
   function room(el, way) { if (calm() || !el.offsetHeight) return; const s = getComputedStyle(el), full = { height: el.offsetHeight + 'px', marginTop: s.marginTop, minHeight: 0 }, none = { height: '0px', marginTop: '0px', minHeight: 0 }; el.animate(way < 0 ? [full, none] : [none, full], { duration: way < 0 ? 300 : 230, easing: 'cubic-bezier(.3, 0, .1, 1)', fill: way < 0 ? 'forwards' : 'none' }); }
 
-  // ================================================================ what you have: hearts and candy, up in the corner
-  function purse(run, only) {
-    const box = h('div.have', { 'aria-live': 'polite' }), tag = (cls, pic) => { const n = h('b'), el = h('span.tag.' + cls, pic, n); paper(el, 'index', { seed: 'purse' + cls, curl: false, w: [0.8, 3.2], line: 999 }); box.append(el); return { el, n }; }, H = tag('hp', heart(25)), S = only === 'hearts' ? null : tag('sw', K.candy(22)); let hearts, candy, max;
-    const show = () => { H.n.replaceChildren(String(hearts), h('i', '/' + max)); H.el.setAttribute('aria-label', `${hearts} of ${max} hearts`); H.el.classList.toggle('low', hearts <= max * 0.3); if (S) { S.n.textContent = candy; S.el.setAttribute('aria-label', `${candy} candy`); } };
-    const hop = (q, up) => { if (!calm() && q) q.el.animate([{ transform: 'scale(1)' }, { transform: `scale(${up ? 1.18 : 0.88}) rotate(${up ? -4 : 5}deg)`, offset: 0.3 }, { transform: 'scale(1)' }], { duration: 180 }); };
-    box.set = () => { hearts = run.hearts; max = run.heartsMax; candy = run.candy; show(); };
-    /* one after the other, so that everybody can count along */
-    box.count = async (each) => {
-      max = run.heartsMax; show(); const dH = run.hearts - hearts, dC = run.candy - candy, n = Math.max(Math.abs(dH), Math.abs(dC)), gap = calm() ? 0 : clamp(640 / (n || 1), 36, 110); if (dH) sfx(dH > 0 ? 'heart_heal' : 'heart_bite', { step: Math.abs(dH) });
-      for (let i = 0; i < n; i++) { if (hearts !== run.hearts) { hearts += Math.sign(dH); hop(H, dH > 0); if (each) each(hearts); } if (candy !== run.candy) { candy += Math.sign(dC); hop(S, dC > 0); sfx(dC > 0 ? 'candy_one' : 'candy_lose', { step: i, vol: 0.6 }); } show(); if (gap) await sleep(gap); }
-    };
-    box.set(); return box;
-  }
-
   // ================================================================ a thing given or taken, in print
-  const entry = (e) => (typeof e === 'string' ? { kind: /heart/i.test(e) ? 'hearts' : /candy/i.test(e) ? 'candy' : /sticker/i.test(e) ? 'sticker' : /contraband/i.test(e) ? 'contraband' : /tape/i.test(e) ? 'tape' : /move/i.test(e) ? 'move' : /knickknack|grade/i.test(e) ? 'trinket' : 'nothing', text: e } : e);
+  const entry = (e) => (typeof e === 'string' ? { kind: /heart/i.test(e) ? 'hearts' : /candy/i.test(e) ? 'candy' : /\bmark/i.test(e) ? 'mark' : /contraband/i.test(e) ? 'contraband' : /tape/i.test(e) ? 'tape' : /knickknack|grade/i.test(e) ? 'trinket' : 'nothing', text: e } : e);
   const list = (q) => (q === undefined || q === null || q === '' ? [] : Array.isArray(q) ? q : [q]).filter(Boolean).map(entry), signed = (text, sign) => (/^\d/.test(text) ? sign + text : text);
-  const known = (e) => (e.id === undefined || e.id === null ? null : ({ trinket: R.TRINKETS, contraband: R.CONTRABAND, sticker: R.STICKERS, move: R.MOVES, sheet: R.MOVES }[e.kind] || {})[e.id] || null), named = (e) => { const d = known(e), t = e.text || ''; return d && !t.includes(d.name) ? (t ? t + ': ' : '') + d.name : t; };
+  const known = (e) => (e.id === undefined || e.id === null ? null : ({ trinket: R.TRINKETS, contraband: R.CONTRABAND, mark: R.MARKS }[e.kind] || {})[e.id] || null), named = (e) => { const d = known(e), t = e.text || ''; return d && !t.includes(d.name) ? (t ? t + ': ' : '') + d.name : t; };
   /* what it does, with the numbers it has now */
-  const rule = (run, e) => { const d = known(e); return !d ? '' : e.kind === 'trinket' ? R.text(run, e.id) : (e.kind === 'move' || e.kind === 'sheet') && R.moveAt ? `Every one brings ${R.moveAt(e.id, (run.moves || {})[e.id] || 1).say} on top.` : say(d, 'text') || d.text || ''; };
+  const rule = (run, e) => { const d = known(e); return !d ? '' : e.kind === 'trinket' ? R.text(run, e.id) : say(d, 'text') || d.text || ''; };
   const deal = (e, cost, size = 22) => h(`span.deal.${e.kind === 'nothing' ? 'none2' : cost ? 'cost' : 'gain'}`, e.chance ? h('b.pc', e.chance + '%') : null, h('span.dl', glyph(e, size), h('span', { html: plain(signed(named(e), cost ? '\u2212' : '+')) })));
   /* what is certain in one line, what luck decides one below the other. What it costs is red, what you get is your own blue */
   function terms(q) {
@@ -141,26 +127,19 @@
   /* one of a row: the chosen one lies on a splash of yellow */
   /* what it is called stands right under the one you touch, and the row makes room for it */
   function nameTag(b, name) { document.querySelectorAll('.room .nametag').forEach((x) => x.remove()); const row = b && b.closest('.row2'); if (!row || !name) return; const el = h('span.nametag', name); row.append(el); const w = el.offsetWidth; el.style.left = clamp(b.offsetLeft + b.offsetWidth / 2 - w / 2, -4, Math.max(-4, row.clientWidth - w + 4)) + 'px'; el.style.top = b.offsetTop + b.offsetHeight + 'px'; }
-  function choose(row, b, name) { requestAnimationFrame(() => nameTag(b, name)); row.querySelectorAll('.tile').forEach((x) => { const on = x === b, was = x.getAttribute('aria-selected') === 'true'; if (on === was) return; x.setAttribute('aria-selected', on); const pc = x.querySelector('.pic'); if (on) K.splash(pc, C.accent, { seed: x.dataset.id, bleed: 9 }); else pc.querySelectorAll('.skin').forEach((s) => s.remove()); }); }
-  /* a scrap has been chosen: somebody has been over it with a yellow highlighter */
-  function mark(b, on) { const el = b.querySelector('.lb > .hl'); if (!el || on === !!el.querySelector('.skin')) return; if (on) K.slab(el, C.accent, { frames: 1, seed: el.textContent, bleed: 7, dry: 0.05 }); else el.querySelectorAll('.skin').forEach((s) => s.remove()); }
+  function choose(row, b, name) { requestAnimationFrame(() => nameTag(b, name)); row.querySelectorAll('.tile').forEach((x) => { const on = x === b, was = x.getAttribute('aria-selected') === 'true'; if (on === was) return; x.setAttribute('aria-selected', on); const pc = x.querySelector('.pic'); if (on) K.splash(pc, WHITE, { seed: x.dataset.id, bleed: 9 }); else pc.querySelectorAll('.skin').forEach((s) => s.remove()); }); }
   const lit = (text) => h('span.hl', h('span', text));
   /* what can not be done is crossed out with a red pencil */
   const crossed = (el) => K.attach(el, (g, w, hh, s) => { const y = hh * 0.56; for (const [q, k] of [[`-5,${y + 3},2 ${w * 0.35},${y - 4},4.6 ${w + 6},${y + 1},2`, 0], [`4,${y - 3},1.6 ${w * 0.6},${y + 4},4 ${w - 4},${y - 5},1.4`, 1]]) brush(q, { rough: 1.2, dry: 0.12, seed: s + k }).fill(g, C.red); }, { seed: 'crossed' + el.textContent, bleed: 8 });
   /* the name of the place, on one or two swipes of black: it has to be read on top of any picture */
-  function banner(str, size) { const max = view().W - 50, one = max / K.measure(str), el = h('div.sign2', one > size * 0.76 ? K.word(str, { size: Math.min(size, one), max, color: C.accent, tag: 'h2' }) : K.words(str, { size, max, color: C.accent, tag: 'h2' })); el.querySelectorAll('.word').forEach((w, i) => K.slab(w, C.ink, { frames: 1, seed: str + i, bleed: 7, dry: 0.05 })); return el; }
-  /* the button is not there before it can do something: until then a word where it will be */
-  function footer(hint) {
-    const el = h('div.foot'), idle = (s) => el.replaceChildren(h('p.hint', s || hint)); idle();
-    return { el, idle, clear: () => el.replaceChildren(), offer(label, sub, fn, o = {}) { const b = button(label, fn, Object.assign({ cls: 'huge', seed: 'rooms' + label.length % 5, sub: sub || null }, o)); b.dataset.id = o.id || 'ok'; b.style.fontSize = Math.min(27, Math.floor((view().W - 92) / K.measure(label))) + 'px'; el.replaceChildren(b); if (!calm() && !o.quiet) b.classList.add('pop'); return b; } };
-  }
+  function banner(str, size) { const max = view().W - 50, one = max / K.measure(str), el = h('div.sign2', one > size * 0.76 ? K.word(str, { size: Math.min(size, one), max, color: WHITE, tag: 'h2' }) : K.words(str, { size, max, color: WHITE, tag: 'h2' })); el.querySelectorAll('.word').forEach((w, i) => K.slab(w, C.ink, { frames: 1, seed: str + i, bleed: 7, dry: 0.05 })); return el; }
   /* hearts, candy, tape: only a number, and they share one slip */
   function counted(costs, gives, i) { return paper(h('li.slip.only', { style: `--i:${i};--r:-.7deg` }, costs.map((e) => deal(e, true, 30)), gives.map((e) => deal(e, false, 30))), 'corner', { seed: 'counted' + i, from: 1, curl: false, line: 46, gap: 40 }); }
   /* the rest comes each on a piece of what it belongs on: the picture, the name, the one rule */
-  const COMES = { trinket: ['corner', { from: 1 }], contraband: ['corner', { from: 4 }], sticker: ['corner', { from: 2 }], move: ['squared', {}], sheet: ['squared', {}], hearts: ['corner', { from: 2 }], candy: ['corner', { from: 1 }] };
+  const COMES = { trinket: ['corner', { from: 1 }], contraband: ['corner', { from: 4 }], mark: ['squared', {}], hearts: ['corner', { from: 2 }], candy: ['corner', { from: 1 }] };
   function thing(run, e, cost, i) {
-    const k = COMES[e.kind] || COMES.candy, gone = cost && e.kind === 'trinket' ? !run.trinkets.includes(e.id) : cost && e.kind === 'sticker';
-    const li = h('li.slip' + (cost ? '.cost' : '') + (k[0] === 'squared' ? '.sq' : ''), { style: `--i:${i};--r:${[-0.9, 0.8, -0.4][i % 3]}deg` }, h('span.pc', glyph(e, 44)), h('span.bd', h('span.nm', named(e)), h('span.tx', { html: gone ? (run.event && run.event.id === 'capsule' ? 'It is back tomorrow, one grade better.' : 'It is gone.') : plain(rule(run, e)) }))); K.gloss(li.querySelector('.tx'));
+    const k = COMES[e.kind] || COMES.candy, gone = cost && e.kind === 'trinket' ? !run.trinkets.includes(e.id) : cost && e.kind === 'mark';
+    const li = h('li.slip' + (cost ? '.cost' : '') + (k[0] === 'squared' ? '.sq' : ''), { style: `--i:${i};--r:${[-0.9, 0.8, -0.4][i % 3]}deg` }, h('span.pc', glyph(e, 44)), h('span.bd', h('span.nm', named(e)), h('span.tx', { html: gone ? (run.event && run.event.id === 'capsule' && keeps(run) ? 'It is back tomorrow, one grade better.' : 'It is gone.') : plain(rule(run, e)) + (e.kind === 'mark' && !cost && run.marks.includes('x') ? ' ' + W.desk.mark[1][0] : '') }))); K.gloss(li.querySelector('.tx'));
     return paper(li, k[0], Object.assign({ seed: 'came' + e.kind + i, curl: false }, k[1]));
   }
 
@@ -171,9 +150,16 @@
     swap: { swap: [['swap', 0], ['bite', 0.42], ['paper_lift', 0.94], ['paper_lift', 1.04], ['paper_lift', 1.14]], leave: [['paper_land', 0.46]] }, nurse: { bandage: [['plaster', 0.42]], good: [['drip', 0.5]] }, gum: { chew: [['gum_chew', 0.4], ['gum_pop', 0.66]], peel: [['gum_peel', 0.3]] }, closet: { tape: [['bleach', 0.4]], scrub: [['bleach', 0]] }, armwrestle: { candy: [['arm_strain', 0], ['arm_slam', 0.9]], thing: [['arm_strain', 0], ['arm_slam', 0.9]] },
     answers: { 'copy+': [['paper_slide', 0.2]], 'copy-': [['paper_slide', 0.1], ['alarm_bell', 0.6]], back: [['paper_slide', 0.2]] }, secondgrader: { give: [['candy_one', 0.1]], walk: [['sob', 0.1]] }, forge: { sign: [['signature', 0.1]] }, capsule: { bury: [['dig', 0]], dig: [['dig', 0]] }, trenchcoat: { deal: [['swap', 0.1]] },
   };
-  UI.event = (run, { on } = {}) => (!R.event.view(run) ? Promise.resolve(false) : ask({ full: true, label: 'Something happens', cls: 'room event' }, (p, done) => {
-    let v = R.event.view(run), at = null, extra = null, busy = false; const tell = (ev) => { if (on && ev && ev.length) on(ev); return ev || []; }, name = (q) => q.key || q.id || null, fly = aloft(p);
-    const pic = vignette(v.id, null, (v.choices.flatMap((q) => list(q.gives)).find((e) => e.kind === 'trinket' && e.id) || {}).id).watch(p), mine = purse(run), told = curl(v.text), story = h('div.story', h('p.tx', told)), scraps = h('div.scraps'), foot = footer('one of them'), tall = view().H > 760;
+  /* A second try and a day that is somebody else's do not count. What is buried there stays there (UI.meta.see), so nobody promises that it comes back */
+  const keeps = (run) => !run.practice && !!(run.daily || !run.dare), honest = (run, v) => (!v || v.id !== 'capsule' || keeps(run) ? v : Object.assign({}, v, { choices: v.choices.map((q) => (q.key !== 'bury' ? q : Object.assign({}, q, { gives: list(q.gives).map((e) => Object.assign({}, e, { text: 'It stays there. Today does not count' })) }))), after: v.after && Object.assign({}, v.after, { text: String(v.after.text || '').replace(/It is you\.$/, 'It is not you.') }) }));
+  UI.css(`.event.full { background: #120e18; } .event .panel { padding: 0; animation: none; overflow: hidden; } .event .panel > .ptable { position: absolute !important; margin: 0 !important; z-index: 6; } .event .panel > .pbtn { position: absolute !important; margin: 0 !important; }
+    .event .stagebox { min-height: 96px; } .event .story { margin-top: 20px; } .event .scrap { animation: deal .2s var(--pull) calc(var(--i) * 45ms) backwards; transition: transform .14s var(--slap), filter .14s; } .event .some .scrap[aria-pressed=false] { opacity: 1; filter: brightness(.41) sepia(1) hue-rotate(250deg) saturate(.45); } .event .scrap[aria-pressed=true] { transform: rotate(0) scale(1.02); }
+    .event .came { margin-bottom: 4px; } .event .row2 .tile { min-height: 60px; } .event .scrap { justify-items: start; justify-content: stretch; grid-template-columns: 100%; }
+    .event .story :is(.tx, .tx *), .event .nametag { color: #fffaf0 !important; } .event .row2 .badge { color: #a398ab !important; }`);
+  UI.event = (run, { on } = {}) => (!R.event.view(run) ? Promise.resolve(false) : UI.night.screen({ label: 'Something happens', cls: 'room event' }, (p, done, lay) => {
+    [...p.children].forEach((c) => c.remove()); const D = lay(run, null, { alpha: true }), { T, B } = D, low = view().H - B.y0; B.sync('case'); p.style.paddingBottom = low + 9 + 'px'; let dusk = 0, lamp = 0; const swing = (to, wait = 0) => T.wait(wait).then(() => { if (lamp === to) return; lamp = to; const a = dusk; return T.play(to ? 140 : 200, (q) => { dusk = lerp(a, to, q); }); });
+    let v = honest(run, R.event.view(run)), at = null, extra = null, busy = false; const tell = (ev) => { if (on && ev && ev.length) on(ev); return ev || []; }, name = (q) => q.key || q.id || null, fly = aloft(p);
+    const pic = vignette(v.id, (g, t, w, hh) => { if (dusk < 0.01) return; g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lerp(255, 112, dusk) | 0},${lerp(255, 102, dusk) | 0},${lerp(255, 134, dusk) | 0})`; g.fillRect(0, 0, w, hh); g.restore(); }, (v.choices.flatMap((q) => list(q.gives)).find((e) => e.kind === 'trinket' && e.id) || {}).id).watch(p), told = curl(v.text), story = h('div.story', h('p.tx', told)), scraps = h('div.scraps'), tall = view().H > 760, yes = (s, fn, id) => B.yes(s, fn ? { tap: fn, id: id || 'ok' } : { on: false, asleep: s !== 'DO IT', tap: () => { sfx('tap'); if (at === null && !calm()) cards.forEach((c, i) => c.animate([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], { duration: 200, delay: i * 40 })); } });
     const cards = v.choices.map((q, i) => {
       const off = q.can === false, b = h('button.scrap', { 'data-id': 'choice' + i, 'aria-pressed': false, 'aria-disabled': off ? 'true' : null, style: `--r:${[-0.8, 0.7, -0.5][i % 3]}deg;--i:${i}`, onclick: () => pick(i) }, off ? crossed(h('span.lb.off', curl(q.label))) : h('span.lb', lit(curl(q.label))), off && q.why ? h('span.terms', h('span.ln.why', q.why)) : terms(q));
       return paper(b, 'corner', { seed: v.id + i, from: [1, 2, 4][i % 3], curl: false, line: tall ? 40 : 32, gap: tall ? 26 : 23 });
@@ -182,33 +168,44 @@
     function pick(i) {
       if (busy) return; const q = v.choices[i], b = cards[i]; if (q.can === false) { sfx('deny'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } if (at === i) { if (!q.needs || extra !== null) act(); return; }
       /* the words may get fewer, the picture stays as it is */
-      if (at === null) story.style.minHeight = story.offsetHeight + 'px'; at = i; extra = null; sfx('paper_lift', { pitch: 3 }); cards.forEach((c, j) => { c.setAttribute('aria-pressed', j === i); mark(c, j === i); }); scraps.classList.add('some');
-      if (q.needs && q.needs.ids && q.needs.ids.length) { which(q.needs); foot.idle('which one'); } else { const g = list(q.gives).find(known); if (g) { story.replaceChildren(h('p.tx.about', { html: `<b>${esc(known(g).name)}.</b> ${plain(rule(run, g))}` })); K.gloss(story.firstChild); story.dataset.ask = 1; } else if (story.dataset.ask) { story.replaceChildren(h('p.tx', told)); delete story.dataset.ask; } foot.offer(curl(q.label), null, act); }
+      if (at === null) story.style.minHeight = story.offsetHeight + 'px'; at = i; extra = null; sfx('paper_lift', { pitch: 3 }); cards.forEach((c, j) => c.setAttribute('aria-pressed', j === i)); scraps.classList.add('some'); swing(1);
+      if (q.needs && q.needs.ids && q.needs.ids.length) { which(q.needs); yes('WHICH ONE?'); } else { const g = list(q.gives).find(known); if (g) { story.replaceChildren(h('p.tx.about', { html: `<b>${esc(known(g).name)}.</b> ${plain(rule(run, g))}` })); K.gloss(story.firstChild); story.dataset.ask = 1; } else if (story.dataset.ask) { story.replaceChildren(h('p.tx', told)); delete story.dataset.ask; } yes('DO IT', act); }
     }
     function which(n) {
-      const T = { trinket: (id) => [thingPic(id, 48), G[R.grade(run, id)] || '', R.TRINKETS[id].name, R.text(run, id)], move: (id) => [glyph({ kind: 'move', id }, 46), String((run.moves || {})[id] || 1), R.MOVES[id].name, say(R.MOVES[id], 'text') || R.MOVES[id].text, better(id)], sticker: (id) => { const s = (run.stickers || [])[id] || {}, d = R.STICKERS[s.id] || {}; return [glyph({ kind: 'sticker', id: s.id }, 50), '', d.name || 'Sticker', d.text || '']; } }[n.what];
-      /* a move that is about to go up: from what to what */
-      const up = (list(v.choices[at].gives).find((e) => e.kind === 'move') || {}).n || 0, better = (id) => { const l = (run.moves || {})[id] || 1; return up && R.moveAt ? worth({ was: R.moveAt(id, l).say, now: R.moveAt(id, l + up).say }) : null; };
-      const words = h('p.tx.about', W.tape ? W.tape.first : 'Which one?'), row = h('div.row2', { role: 'listbox', 'aria-label': 'Which one?', style: `--n:${n.ids.length > 6 ? Math.ceil(n.ids.length / 2) : n.ids.length}` }, n.ids.map((id) => { const [pc, badge, nm, tx, html] = T(id), b = h('button.tile', { role: 'option', 'data-id': n.what === 'sticker' ? 'sticker' + id : id, 'aria-selected': false, 'aria-label': nm, onclick: () => { extra = id; sfx('tap'); choose(row, b, nm); words.innerHTML = html || plain(tx); K.gloss(words); foot.offer(curl(v.choices[at].label), nm, act); } }, h('span.pic', pc), badge ? h('span.badge', badge) : null); return b; }));
+      const T = { trinket: (id) => [thingPic(id, 48), G[R.grade(run, id)] || '', R.TRINKETS[id].name, R.text(run, id)], mark: (id) => [K.mark(id, 46), '', R.MARKS[id].name, R.MARKS[id].text] }[n.what];
+      const words = h('p.tx.about', W.tape ? W.tape.first : 'Which one?'), row = h('div.row2', { role: 'listbox', 'aria-label': 'Which one?', style: `--n:${n.ids.length > 6 ? Math.ceil(n.ids.length / 2) : n.ids.length}` }, n.ids.map((id) => { const [pc, badge, nm, tx, html] = T(id), b = h('button.tile', { role: 'option', 'data-id': id, 'aria-selected': false, 'aria-label': nm, onclick: () => { if (busy) return; extra = id; sfx('tap'); choose(row, b, nm); words.innerHTML = html || plain(tx); K.gloss(words); yes('THIS ONE', act); } }, h('span.pic', pc), badge ? h('span.badge', badge) : null); return b; }));
       story.replaceChildren(row, words); story.dataset.ask = 1;
     }
     async function act() {
-      if (busy || at === null) return; busy = true; story.style.minHeight = ''; const q = v.choices[at], id = name(q); foot.clear();
-      const ev = tell(R.event.choose(run, at, extra === null ? undefined : extra)); v = R.event.view(run) || v; const A = v.after || {}, won = how(q, A), N = (NOISE[v.id] || {})[id] || (NOISE[v.id] || {})[id + (won === false ? '-' : '+')] || []; void ev;
+      if (busy || at === null) return; busy = true; story.style.minHeight = ''; const q = v.choices[at], id = name(q); yes(null); B.no(null); swing(0);
+      const ev = tell(R.event.choose(run, at, extra === null ? undefined : extra)); v = honest(run, R.event.view(run)) || v; const A = v.after || {}, won = how(q, A), N = (NOISE[v.id] || {})[id] || (NOISE[v.id] || {})[id + (won === false ? '-' : '+')] || []; void ev;
       N.forEach(([s, t]) => setTimeout(() => sfx(s), t * 1000)); const first = held(A), lot = (run.desk || []).find((d) => d.kind === 'pick' && /trinket|trophy/.test(d.of)), mineWas = extra !== null && q.needs && q.needs.what === 'trinket' ? extra : undefined, seen = pic.show(at, won, { item: (first && first.id) || mineWas, give: mineWas, items: lot && lot.ids });
       cards.forEach((c, j) => { if (j !== at) toss(fly, c, j % 2 ? 1 : -1, 70 * j); }); const flown = pocket(fly, cards[at], 60); setTimeout(() => room(scraps, -1), calm() ? 0 : 90); await flown; await seen; result();
     }
     /* what somebody is holding out to you is what you get */
-    function held(A) { const l = list(A.got).filter((e) => e.id); return l.find((e) => e.kind === 'trinket') || l.find((e) => e.kind === 'sticker'); }
+    function held(A) { const l = list(A.got).filter((e) => e.id); return l.find((e) => e.kind === 'trinket'); }
     /* did it go well? undefined where luck had no say */
     function how(q, A) { if (A.won !== undefined) return A.won; const bad = list(q.costs).filter((e) => e.chance), good = list(q.gives).filter((e) => e.chance); return !bad.length && !good.length ? undefined : bad.length ? !list(A.lost).some((e) => e.kind === bad[0].kind) : list(A.got).some((e) => e.kind === good[0].kind); }
-    const walk = () => { tell(R.event.leave(run)); done(true); };
+    /* what came out of here as yours is yours. It goes into the case at once, nobody asks again, and one sees which plain X it replaces. Only when there is no room for it something has to be decided: that is what the desk is for */
+    async function walk() {
+      if (walk.on) return; walk.on = true; const slips = [...p.querySelectorAll('.came .slip:not(.cost):not(.only)')], o = p.getBoundingClientRect(); tell(R.event.leave(run));
+      for (let l; !D.over && R.phase(run) === 'desk' && (l = R.lot(run)) && l.why === 'event' && l.kind === 'pick' && l.ids.length < 2 && /free|better/.test(R.room(run, l.ids[0], l.of));) {
+        const id = l.ids[0], mark = l.of === 'mark', had = run.marks.slice(), li = slips.shift(), pc = li && li.querySelector('.pc'), r = pc ? pc.getBoundingClientRect() : { left: o.left + T.W / 2, top: o.top + B.y0 - 90, width: 0, height: 0 }; B.yes(null); B.no(null); B.sync(mark ? 'marks' : 'case'); const S = B.slots, old = mark ? had.indexOf('x') : -1; if (S[old]) { S[old].open = S[old].ghost = true; }
+        tell(R.take(run, id)); if (li) li.style.visibility = 'hidden'; const i = mark ? Math.max(0, run.marks.findIndex((k, j) => k !== had[j])) : l.of === 'contraband' ? B.pocket + run.pockets.length - 1 : R.spots(run).findIndex((q) => q && q.ids && q.ids.includes(id)); sfx('card_pick');
+        await UI.night.fly(D, { id, of: l.of }, { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, size: 44 }, B.place(Math.min(i, S.length - 1), id), 300, { arc: 40 });
+        if (mark) { const at = B.at(i), x = T.add({ x: at.x, y: at.y, z: 60, r: 0, draw(g, q) { g.translate(q.x, q.y); g.rotate(q.r); UI.night.cardOf(g, 'x', 0, 0, 34, 40, i, UI.night.N.grey, null, UI.night.N.ink); } }); T.play(300, (u) => { x.x = at.x - 60 * u; x.y = at.y - 90 * u + 220 * u * u; x.r = -2.4 * u; }).then(() => T.remove(x)); }
+        B.sync(); const k = B.slots[i]; if (k) { k.awake = true; sfx(l.of === 'contraband' ? 'pocket_get' : 'case_in', { step: 1 }); B.jump(k, 13); await T.wait(330); k.awake = false; }
+      }
+      done(true);
+    }
     async function result() {
       const A = v.after || {}, got = list(A.got).filter((e) => e.kind !== 'nothing'), lost = list(A.lost); busy = true; scraps.remove(); story.replaceChildren(h('p.tx.then', curl(A.text))); const own = (e) => !!e.id, a = lost.filter((e) => !own(e)), b = got.filter((e) => !own(e)), box = h('ul.came', lost.filter(own).map((e, i) => thing(run, e, true, i)), got.filter(own).map((e, i) => thing(run, e, false, i + 1)), a.length || b.length ? counted(a, b, 2) : null); story.after(box); room(box, 1); [...box.children].forEach((e, i) => setTimeout(() => sfx('paper_land', { pitch: 3 + i }), 90 * i + 160));
-      UI.live(A.text || ''); mine.count(); await sleep(box.children.length ? 300 : 0); foot.offer(got.length === 1 && got[0].kind === 'sticker' && got[0].id ? 'Stick it on' : 'Walk on', null, walk, { id: 'leave' });
+      UI.live(A.text || ''); count(); yes('WALK ON', walk, 'leave');
     }
-    p.append(h('div.stagebox', pic, mine, banner(v.title, tall ? 44 : 36)), story, scraps, foot.el); scraps.append(...cards);
-    if (v.after) { pic.show(v.done || 0, v.after.won, { item: (held(v.after) || {}).id }); result(); } else { cards.forEach((c, i) => setTimeout(() => sfx('paper_land', { pitch: i, vol: 0.7 }), 80 * i + 200)); if (v.choices.every((q) => q.can === false)) foot.offer('Walk on', null, walk, { id: 'leave' }); }      // nothing in here is for you today
+    /* what it did to you, down where your hearts and your candy are */
+    function count() { const from = { x: T.W / 2, y: B.y0 - 90 }, dH = run.hearts - B.hearts, dC = run.candy - B.candy; if (dH > 0) B.heal(dH, from); else if (dH < 0) { sfx('heart_bite', { step: -dH }); B.hearts = run.hearts; T.play(260, (q) => { B.hot.hearts = Math.sin(q * 9) * (1 - q); }); } if (dC > 0) B.sweets(dC, from); else if (dC < 0) B.pay(-dC, from); B.sync('case'); T.wake(); }
+    p.append(h('div.stagebox', pic, banner(v.title, tall ? 34 : 28)), story, scraps); scraps.append(...cards);
+    if (v.after) { pic.show(v.done || 0, v.after.won, { item: (held(v.after) || {}).id }); result(); } else { cards.forEach((c, i) => setTimeout(() => sfx('paper_land', { pitch: i, vol: 0.7 }), 45 * i + 120)); yes('DO IT'); swing(1, 1300); const can = v.choices.filter((q) => q.can !== false).length; if (!can) yes('WALK ON', walk, 'leave'); else if (can < 2) B.no('WALK ON', { id: 'leave', tap: walk }); }      // nothing in here is for you today, or only one thing: then nobody has to
   }));
 
   // ================================================================ Study Hall
@@ -232,54 +229,52 @@
     };
     return E;
   }
-  /* every heart you could have: the ones that are there, the ones you would get back, the empty ones. In fives, so that nobody has to count */
-  function pips(have, gain, max, width) {
-    const fives = Math.ceil(max / 5), step = Math.min(12.5, (width - (fives - 1) * 4) / max), size = step * 1.12, el = still(width, size + 3, 'sketch pips', () => {}), g = el.getContext('2d'), D = dpr(); let now = have, tick = 0;
-    const X = (i) => (i + 0.5) * step + Math.floor(i / 5) * 4, one = blot(HEART, { seed: 81005, step: 3, rough: 0.4 }), put2 = (x, y, k, c) => { g.save(); g.translate(x, y); g.scale(k, k); one.fill(g, c); g.restore(); };
-    el.paint = () => { const keep = BT.Ink.boil; BT.Ink.boil = 0; g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, width, size + 3); const y = size / 2 + 1.5, k = size / 40; for (let i = 0; i < max; i++) { const x = X(i); if (i < now) { put2(x + 0.5, y + 0.8, k * 1.12, C.ink); put2(x, y, k * 0.86, C.red); } else if (i < have + gain) { const b = el.hot ? 1 + 0.16 * Math.sin(tick * 0.9 - i * 0.6) : 0.94; put2(x, y, k * 1.02 * b, BLUE); put2(x, y, k * 0.56 * b, WHITE); } else { put2(x, y, k * 0.9, '#a89b86'); put2(x, y, k * 0.58, BONE); } } BT.Ink.boil = keep; };
-    el.set = (n) => { now = n; el.paint(); }; el.beat = () => { tick++; el.paint(); }; el.paint(); return el;
-  }
+  /* Sleep, or learn. Two scraps in the light, your own desk, and in front of you the man who should be watching. One knickknack a grade better, or a second copy of one of your marks: touch it, and it says what it will be */
+  UI.css('.study.desk.full { background: #120e18; } .study .seen { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; } .study .seen .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }');
+  UI.study = (run, { on } = {}) => {
+    if (!R.study.view(run)) return Promise.resolve(false); const Q = UI.night, { N } = Q, S = W.study || {}, V = R.study.view(run), names = { rest: S.rest || {}, learn: S.learn || {} }; let end = null, now = null;
+    const why = V.rest.can === false ? names.rest[V.rest.why] || 'You are not tired.' : null, gain = V.rest.hearts || 0, had = run.hearts, A = (x) => { if (BT.Audio && BT.Audio.intensity) BT.Audio.intensity(x); }, tell = (ev) => { if (on && ev && ev.length) on(ev); };
+    const things = (V.learn || []).map((q) => ({ of: 'trinket', id: q.id, from: G[q.from], to: G[q.to], name: curl(R.TRINKETS[q.id].name), text: curl(R.text(run, q.id, { grade: q.to })) })).concat((V.marks || []).map((q) => ({ of: 'mark', id: q.id, from: String(q.n), to: String(q.n + 1), name: curl(R.MARKS[q.id].name), text: curl(R.MARKS[q.id].text) })));
+    return Q.screen({ label: S.title || 'Study Hall', cls: 'desk study' }, (p, done, lay) => {
+      const D = lay(run, null, { alpha: true, back(g) { const y = high - 6; g.save(); g.translate(0, y); g.scale(D ? D.T.W / 400 : 1, 1); edge().fill(g, N.ink); g.restore(); g.fillStyle = N.ink; g.fillRect(0, y + 10, 9999, 9999); } }), { T, B } = D, high = Math.round(T.H * (D.low ? 0.27 : 0.36)), lids = eyelids(), pic = vignette('study', (g, t, w, hh) => lids.draw(g, t, w, hh)).watch(p); p.querySelectorAll('.seen').forEach((q) => q.remove()); p.prepend(h('div.seen', { style: `height:${high}px` }, pic)); B.sync('case'); D.title = S.title || 'Study Hall'; let busy = false;
+      const w = Math.min(T.W - 26, 440), x = T.W / 2, walk = () => { A(0.2); tell(R.study.leave(run)); done(true); };
+      if (end) { D.title = ''; result(true); return; }
 
-  UI.study = (run, { on } = {}) => (!R.study.view(run) ? Promise.resolve(false) : ask({ full: true, label: (W.study || {}).title || 'Study Hall', cls: 'room study' }, (p, done) => {
-    const S = W.study || {}, V = R.study.view(run), fly = aloft(p), tell = (ev) => { if (on && ev && ev.length) on(ev); return ev || []; }, lids = eyelids(), tall = view().H > 760;
-    const A = (x) => { if (BT.Audio && BT.Audio.intensity) BT.Audio.intensity(x); }, pic = vignette('study', (g, t, w, hh) => lids.draw(g, t, w, hh)).watch(p), box = h('div.stagebox', pic), mine = purse(run, 'hearts'), foot = footer('one or the other'), wide = view().W - 30; let now = null, busy = false;
-    const L = { rest: S.rest || { label: 'Put your head down' }, learn: S.learn || { label: 'Open a book' } }, why = V.rest.can === false ? L.rest[V.rest.why] || V.rest.why || 'You are not tired.' : null, gain = V.rest.hearts || 0;
-    // ---- one side: your head on your arms
-    const bar = pips(run.hearts, why ? 0 : gain, run.heartsMax, wide - 36), rest = h('button.scrap.side', { 'data-id': 'rest', 'aria-pressed': false, 'aria-disabled': why ? 'true' : null, style: '--r:-.7deg;--i:0', onclick: () => pick('rest') },
-      h('span.lb', why ? crossed(h('span.off', L.rest.label)) : lit(L.rest.label), why ? null : h('span.big2', '+' + gain, heart(25))), bar, h('span.ln', why ? h('span.why', why) : null));
-    const deal2 = (lost) => { if (!why) rest.querySelector('.ln').replaceChildren(...(lost ? [h('span.cost', { html: plain(`You stay at ${run.hearts} hearts.`) })] : [h('span.gain', { html: plain(`${run.hearts} to ${run.hearts + gain} hearts`) }), h('span.cost', 'and nothing learned')])); }; deal2(false);
-    paper(rest, 'corner', { seed: 'rest', from: 1, curl: false, line: tall ? 40 : 32, gap: tall ? 24 : 22 });
-    // ---- the other side: everything that could be better, with what it would turn into
-    const things = (V.learn || []).map((q) => ({ kind: 'trinket', id: q.id, from: letter(q.from), to: letter(q.to), was: R.text(run, q.id), now: R.text(run, q.id, { grade: G.indexOf(letter(q.to)) }), name: R.TRINKETS[q.id].name, same: q.same })), moves = (V.moves || []).map((q) => ({ kind: 'move', id: q.id, from: q.from, to: q.to, was: q.was || `level ${q.from}`, now: q.now || `level ${q.to}`, name: (R.MOVES[q.id] || {}).name || q.id }));
-    const tile = (q) => h('button.tile', { role: 'option', 'data-id': q.id, 'aria-selected': false, 'aria-label': `${q.name}, ${q.from} to ${q.to}`, onclick: () => pick(q) }, h('span.pic', q.kind === 'move' ? glyph(q, tall ? 38 : 33) : thingPic(q.id, tall ? 44 : 37)), h('span.badge', String(q.from), K.sign('next', 9, C.ink), h('b', String(q.to))));
-    const rows = [things, moves].filter((a) => a.length).map((a) => h('div.row2', { role: 'listbox', style: `--n:${Math.max(5, a.length > 6 ? Math.ceil(a.length / 2) : a.length)}`, 'aria-label': a === things ? 'Your knickknacks' : 'Your moves' }, a.map(tile))).flatMap((r, i, all) => [h('span.cap', i === all.length - 1 && moves.length ? say(L.learn, 'move', { levels: 1 }) || 'A move, up 1 level' : L.learn.thing || 'A knickknack, up a grade'), r]), none = !things.length && !moves.length;
-    const about = h('p.tx.about'), learn = h('div.scrap.side.learn', { style: '--r:.5deg;--i:1' }, h('span.lb', lit(L.learn.label), h('span.big2.cost', '+0', heart(25))), rows, about); paper(learn, 'corner', { seed: 'learn', from: 2, curl: false, gap: 23, get line() { const y = about.offsetTop + 27; return y - Math.floor((y - 12) / 23) * 23; } });
-    const idle = () => { about.innerHTML = none ? esc(L.learn.none || 'You already know everything in here.') : '<span class="gain">One of these gets better.</span>'; }; idle();
-    function pick(q) {
-      if (busy) return; if (q === 'rest' && why) { sfx('deny'); rest.classList.remove('no'); void rest.offsetWidth; rest.classList.add('no'); return; } if (now === q) return act(); const was = now; now = q; const sleepy = q === 'rest';
-      lids.mode = sleepy ? 'rest' : 'learn'; A(sleepy ? 0.05 : 0.6); bar.hot = sleepy; deal2(!sleepy); mark(rest, sleepy); mark(learn, !sleepy); rest.setAttribute('aria-pressed', sleepy); learn.classList.toggle('on', !sleepy); p.classList.toggle('sleepy', sleepy); p.classList.toggle('awake', !sleepy); choose(learn, sleepy ? null : learn.querySelector(`.tile[data-id="${q.id}"]`), sleepy ? null : q.name); sfx(sleepy ? 'snore' : was && was !== 'rest' ? 'tap' : 'paper_turn', { vol: 0.7 });
-      if (sleepy) { if (was || !none) about.innerHTML = `<span class="cost">${was ? `${esc(was.name)}: still <b>${esc(String(was.from))}</b>.` : 'All of this stays as it is.'}</span>`; foot.offer(L.rest.label, null, act, { quiet: was === 'rest' }); } else { about.innerHTML = `${q.kind === 'move' ? plain(R.MOVES[q.id].text) + ' ' + worth(q) : diff(q.was, q.now)}${q.same ? ' <span class="why">Not one number changes.</span>' : ''}`; K.gloss(about); foot.offer('Study it', null, act, { quiet: !!was && was !== 'rest' }); }
-    }
-    const beat = setInterval(() => { if (!p.isConnected) { clearInterval(beat); return; } if (bar.hot && !calm() && !document.hidden) bar.beat(); }, 90);
-    async function act() {
-      if (busy || !now) return; busy = true; foot.clear(); clearInterval(beat); const q = now; let ev;
-      if (q === 'rest') {
-        ev = tell(R.study.rest(run)); lids.mode = 'gone'; const seen = pic.show('sleep'); toss(fly, learn, 1, 40); await sleep(420); await mine.count((n) => bar.set(n)); buzz(12); pocket(fly, rest, 80); setTimeout(() => { room(rest, -1); room(learn, -1); }, 100); await seen; await sleep(160); end({ kind: 'hearts', text: `${gain} hearts back` }, one(run, 'asleep', S.asleep, 'You were a horse in the dream.'));
-      } else {
-        ev = tell(R.study.learn(run, q.kind === 'move' ? { move: q.id } : { trinket: q.id })); lids.mode = 'gone'; const seen = pic.show('learn', true, { item: q.id }); toss(fly, rest, -1, 40); sfx('pencil_line', { secs: 0.4 }); const b = learn.querySelector(`.tile[data-id="${q.id}"]`), st = K.stamp(String(q.to), { size: 22 }); st.classList.add('better'); await sleep(260); b.append(st); sfx(q.kind === 'move' ? 'level_up' : 'grade_up', { move: q.id, step: q.kind === 'move' ? q.to : G.indexOf(q.to) }); buzz(18); await sleep(420); pocket(fly, learn, 0); setTimeout(() => { room(rest, -1); room(learn, -1); }, 60); await seen; end(Object.assign({}, q), one(run, 'learned', S.learned, 'Something went in.'));
-      } void ev;
-    }
-    async function end(e, line) {
-      rest.remove(); learn.remove(); const li = e.kind === 'hearts' ? counted([], [e], 0) : paper(h('li.slip.sq', { style: '--i:0;--r:-.6deg' }, h('span.pc', e.kind === 'move' ? glyph(e, 46) : thingPic(e.id, 46)), h('span.bd', h('span.nm', e.name, ' ', h('i.up2', String(e.to))), h('span.tx', { html: e.kind === 'move' ? `Every one brings ${plain(e.now)} on top.` : plain(R.text(run, e.id)) }))), 'squared', { seed: 'learned', curl: false });
-      const came = h('ul.came', li); foot.el.before(h('div.story', h('p.tx.then', curl(line))), came); room(came, 1); sfx('paper_land', { pitch: 3 }); UI.live(line); await sleep(300); foot.offer('Walk on', null, () => { A(0.2); tell(R.study.leave(run)); done(true); }, { id: 'leave' });
-    }
-    box.append(mine, banner(S.title || 'Study Hall', tall ? 44 : 34)); p.append(box, rest, learn, foot.el); if (why && none) foot.offer(S.leave || 'Tiptoe out', null, () => { tell(R.study.leave(run)); done(true); }, { id: 'leave' });
-    [rest, learn].forEach((c, i) => setTimeout(() => sfx('paper_land', { pitch: i - 2, vol: 0.7 }), 90 * i + 200));
-  }));
-  /* what a level is worth. The first one is worth nothing extra, so there is nothing to strike out */
-  const worth = (q) => (/^\+0 /.test(q.was) ? 'Every one brings ' + plain(q.now) + ' on top.' : 'Every one brings ' + diff(q.was, q.now) + ' on top.');
-  /* grades come as 0..3 or as letters */
-  const letter = (q) => (typeof q === 'number' ? G[q] : q);
+      // ---- your head on your arms
+      const sleepy = { id: 'rest', of: 'hearts', name: 'Sleep', text: why || `${run.hearts} hearts become ${run.hearts + gain}.`, styles: [], with: [], known: [] }, size = D.low ? { ps: 62, size: 17, nz: 23 } : { ps: 84, size: 20, nz: 28 }, m1 = Q.plan(sleepy, w, size), h1 = Math.max(m1.need, D.low ? 80 : 106), c1 = Q.card(sleepy, m1, w, h1, 0), y1 = high + 8 + h1 / 2, rest = Q.scrap(D, sleepy, c1, Q.paperOf(c1, w, h1), x, T.H + h1, { rot: -0.006 });
+      // ---- a book, and everything of yours that could be better
+      const per = Math.max(5, Math.min(6, things.length)), side = Math.min(D.low ? 48 : 60, (w - 24) / per), rows = Math.ceil(things.length / per), y2 = y1 + h1 / 2 + (D.low ? 9 : 14), tx = D.low ? 17 : 19, none = !things.length, h2 = Math.min(B.y0 - y2 - (D.low ? 7 : 12), (D.low ? 42 : 52) + rows * (side + 4) + tx * 1.17 * 3 + 20), sheet = BT.Paper.make('corner', w, h2, { seed: 'learn', from: 1, side: ['torn', 'cut', 'torn', 'torn'], holes: false, curl: false, margin: 24, line: Math.round((D.low ? 42 : 52) + rows * (side + 4) + tx + 4), gap: tx * 1.17 });
+      const learn = T.add({ x, y: T.H + h2, z: 10, w, h: h2, rot: 0.004, k: 1, lift: 0, dark: 0, sheet, draw(g, q) {
+        const on2 = now && now !== 'rest', n = on2 ? now : null; q.sheet.draw(g, q.x, q.y, { rot: q.rot, k: q.k, lift: q.lift }); g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.scale(q.k, q.k); g.translate(-w / 2, -h2 / 2); const top = D.low ? 27 : 33; BT.Paper.print(g, n ? n.name : 'Learn', 16, top, Math.min(D.low ? 23 : 28, (D.low ? 23 : 28) * (w - 120) / Math.max(1, Q.wide(n ? n.name : 'Learn', D.low ? 23 : 28))), N.ink); if (n) Q.sign(g, { from: n.from, to: n.to, styles: [], with: [] }, w - 16, top + 1);
+        things.forEach((t, i) => { const a = spot(i), me = t === n; g.save(); if (n && !me) g.globalAlpha = 0.38; Q.pic(g, t.id, t.of, a.x, a.y - (me ? 3 : 0), side * (me ? 0.98 : t.of === 'mark' ? 0.72 : 0.8)); g.restore(); if (me) BT.Paper.line(g, `${a.x - side * 0.36},${a.y + side * 0.5},2 ${a.x},${a.y + side * 0.52},5 ${a.x + side * 0.36},${a.y + side * 0.49},1.6`, N.ink); });
+        BT.Paper.flow(g, n ? n.text : none ? names.learn.none || 'You already know everything in here.' : 'One of these gets better.', 16, (D.low ? 42 : 52) + rows * (side + 4) + tx, w - 32, { size: tx, gap: tx * 1.17, lines: 3, color: N.ink, num: n ? N.blue : N.ink }); g.restore(); if (q.dark > 0) { g.globalAlpha = q.dark; g.globalCompositeOperation = 'multiply'; g.translate(q.x, q.y); g.rotate(q.rot); g.scale(q.k, q.k); g.fillStyle = '#aba0c0'; g.beginPath(); q.sheet.q.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.fill(); }
+      }, free() { sheet.free(); } }), spot = (i) => ({ x: 12 + side * (i % per + 0.5) + 4, y: (D.low ? 40 : 50) + (side + 4) * (Math.floor(i / per) + 0.5) });
+      const tiles = things.map((t, i) => T.add({ x: 0, y: 0, z: 30, t, draw() {} }));
+
+      function pick(q) {
+        if (busy) return; if (q === 'rest' && why) { sfx('deny'); return; } if (now === q) { B.nudge(); return; } now = q; D.title = ''; const down = q === 'rest'; lids.mode = down ? 'rest' : 'learn'; A(down ? 0.05 : 0.6); sfx(down ? 'snore' : 'paper_turn', { vol: 0.7 }); buzz(5);
+        Q.glide(T, rest, { k: down ? 1.02 : 0.98, lift: down ? 1 : 0, dark: down ? 0 : 1 }, 140); Q.glide(T, learn, { k: down ? 0.98 : 1.01, lift: down ? 0 : 1, dark: down ? 1 : 0 }, 140);
+        /* below one sees where it goes: the heart, the slot, or the first plain X */
+        B.sync(!down && q.of === 'mark' ? 'marks' : 'case'); B.slots.forEach((z) => { z.awake = !down && z.ids && z.ids.includes(q.id); }); if (!down) { const z = q.of === 'mark' ? B.slots.find((v) => v.ids[0] === 'x') : B.slots.find((v) => v.ids && v.ids.includes(q.id)); if (z) { z.open = q.of === 'mark'; B.jump(z, 9); } }
+        B.yes(down ? `SLEEP +${gain}` : 'LEARN IT', { tap: act }); UI.live(down ? sleepy.text : `${q.name}. ${q.from} to ${q.to}. ${q.text}`);
+      }
+      async function act() {
+        if (busy || !now) return; busy = true; const q = now, down = q === 'rest', was = run.marks.slice(), i0 = down ? -1 : things.indexOf(q), at = down ? rest.spot() : { x: learn.x - w / 2 + spot(i0).x, y: learn.y - h2 / 2 + spot(i0).y, size: side }; [rest, learn].concat(tiles).forEach((z) => T.unbutton(z)); B.yes(null); lids.mode = 'gone';
+        tell(down ? R.study.rest(run) : R.study.learn(run, q.of === 'mark' ? { mark: q.id } : { trinket: q.id })); pic.show(down ? 'sleep' : 'learn', true, { item: down ? undefined : q.id }); end = down ? { id: 'rest', of: 'hearts', name: `${run.hearts} hearts`, text: curl(one(run, 'asleep', S.asleep, 'You were a horse in the dream.')) } : { id: q.id, of: q.of, name: q.of === 'mark' ? `${q.to} of them` : `Grade ${q.to}`, text: curl(one(run, 'learned', S.learned, 'Something went in.')) };
+        [rest, learn].forEach((z, i) => Q.glide(T, z, { x: x + (i ? 1 : -1) * T.W * 1.1, rot: i ? 0.2 : -0.2 }, 190, (t) => t * t).then(() => { T.remove(z); if (z.free) z.free(); }));
+        if (down) { B.hearts = had; B.heal(gain, at).then(() => buzz(12)); } else { const i = q.of === 'mark' ? Math.max(0, run.marks.findIndex((k, j) => k !== was[j])) : B.slots.findIndex((v) => v.ids && v.ids.includes(q.id)); sfx('grade_up', { step: q.of === 'mark' ? 1 : G.indexOf(q.to) }); Q.fly(D, { id: q.id, of: q.of }, at, B.place(i, q.id), 270).then(() => { B.sync(); B.slots[i].awake = true; B.jump(B.slots[i], 14); buzz(18); }); }
+        await T.wait(230); result();
+      }
+      async function result(still) {
+        const s = Object.assign({ styles: [], with: [], known: [] }, end), m = Q.plan(s, w, D.low ? { ps: 100, size: 19, nz: 25 } : { ps: 132, size: 23, nz: 32 }), hh = Math.max(m.need, D.low ? 130 : 170), c = Q.card(s, m, w, hh, 1), q = Q.scrap(D, s, c, Q.paperOf(c, w, hh), x, T.H + hh, { rot: -0.007 }), y = lerp(high + 10 + hh / 2, B.y0 - 10 - hh / 2, 0.36); if (still) lids.mode = 'gone'; B.yes('WALK ON', { id: 'leave', tap: walk }); UI.live(s.name + '. ' + s.text); await Q.glide(T, q, { y }, 180, outBack); sfx('paper_land', { pitch: 3 });
+      }
+      /* an open book in the corner of the other scrap would only say what the word says: so there is none */
+      const seat = () => { T.button(rest, { id: 'rest', label: `${names.rest.label || 'Sleep'}. ${sleepy.text}`, first: true, w, h: h1, tap: () => pick('rest') }); if (why) rest.btn.setAttribute('aria-disabled', 'true'); T.button(learn, { id: 'learn', label: `${names.learn.label || 'Learn'}`, w, h: h2, tap: () => { if (!none && (!now || now === 'rest')) pick(things[0]); } }); tiles.forEach((z, i) => { const a = spot(i); z.x = learn.x - w / 2 + a.x; z.y = learn.y - h2 / 2 + a.y; T.button(z, { id: z.t.id, label: `${z.t.name}, ${z.t.from} to ${z.t.to}`, w: side, h: side + 4, tap: () => pick(z.t) }); }); };
+      if (why) rest.dark = 1; Q.glide(T, rest, { y: y1 }, 190, outBack).then(() => sfx('paper_land', { pitch: -1 })); T.wait(50).then(() => Q.glide(T, learn, { y: y2 + h2 / 2 }, 190, outBack)).then(() => { sfx('paper_land'); seat(); });
+      B.yes('LEARN IT', { on: false, tap: () => { if (now || busy) return; sfx('tap'); [rest, learn].forEach((q, i) => T.wait(i * 40).then(() => T.play(220, (t) => { if (!now) q.k = 1 + 0.02 * Math.sin(t * Math.PI); }))); } }); if (why && none) B.yes((S.leave || 'Tiptoe out').toUpperCase(), { id: 'leave', tap: walk });
+    });
+  };
+  let ripped = null; const edge = () => ripped || (ripped = blot('0,4! 12,1 40,3 80,0 130,2.6 190,.4 240,2.8 300,.2 350,2.4 400,1! 400,14! 0,14!', { rough: 1, seed: 41003 }));
 
   // ================================================================ what do you bring? Your bed in the morning, seen from the ceiling
   /* What you own lies on the sheet, in the order it came. The rest is still under the quilt, and some of it is alive. A window you can not see throws a
@@ -505,7 +500,7 @@
         const sewn = ok && UI.patch && m.patches ? UI.patch(m.patches[id], 34) : null; if (sewn) sewn.classList.add('sewn');
         if (ok && back) card.replaceChildren(name(k), h('p.tx.back', say(k, 'flavor') || k.flavor || ''));
         else if (ok) { const v = start(id, honors); card.replaceChildren(name(k), h('p.tx', { html: plain(say(k, 'text')) }), tall && k.flavor ? h('p.fl', say(k, 'flavor')) : '', h('div.nums', num(heart(22), v.hearts, usual.hearts), num(K.candy(19), v.candy, usual.candy), v.slots !== usual.slots ? num(still(19, 19, 'sketch', slotPic), v.slots, usual.slots, 'slots') : null, sewn)); (k.styles || []).slice(0, 2).reverse().forEach((s, i) => card.append(tab(s, i))); }
-        else { const owed = (m.owed || []).includes(id); const q = HINT[id] || ['Under the quilt', '']; card.replaceChildren(h('span.nm', q[0]), h('p.fl', q[1]), owed ? h('p.tx', 'You have earned it. It lies on your bed when this day is over.') : h('p.tx.how', h('i', 'To get it out: '), h('span', { html: plain(say(k, 'how') || ((R.FEATS || {})[k.unlock] || {}).text || B0.locked || 'Finish a day, however it ends.') }))); (k.styles || []).slice(0, 2).reverse().forEach((s, i) => card.append(tab(s, i))); }
+        else { const owed = (m.owed || []).includes(id); const q = HINT[id] || ['Under the quilt', '']; card.replaceChildren(h('span.nm', q[0]), h('p.fl', q[1]), owed ? h('p.tx', `Earned. One comes out after every day. ${(m.owed.indexOf(id) ? ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][m.owed.indexOf(id)] + ' before it.' : 'This one is next.')}`) : h('p.tx.how', h('i', 'To get it out: '), h('span', { html: plain(say(k, 'how') || ((R.FEATS || {})[k.unlock] || {}).text || B0.locked || 'Finish a day, however it ends.') }))); (k.styles || []).slice(0, 2).reverse().forEach((s, i) => card.append(tab(s, i))); }
         K.gloss(card.querySelector('.tx')); paper(card, 'corner', { seed: 'bring' + (at % 4), from: [1, 2, 4, 1][at % 4], curl: false, line: tall ? 38 : 36, gap: tall ? 24 : 20 }); UI.live(card.textContent);
       }
       /* the same thing once more: there is something written on the back */
@@ -537,13 +532,13 @@
   /* while somebody looks at the title: ink what lies on the bed, one thing at a time and never under a thumb. Each takes a moment, and twelve of them are a yawn */
   UI.bring.ahead = () => {
     const m = UI.meta.get(), D = dpr(), z = Math.min((view().W - 28) / COLS * 0.94, 104) * 0.86 * D, all = Object.keys(R.KITS).filter((id) => has('kit_' + id)), ink = (o) => (id) => () => BT.Icons.warm(['kit_' + id], z, o), jobs = all.filter((id) => UI.meta.has(id, m)).map(ink({ palette: 'color' })).concat(all.map(ink({ solid: C.ink })));
-    const next = () => { if (!document.querySelector('#ui .title') || document.querySelector('#ui .bring')) return; if (performance.now() - touched > 700) jobs.shift()(); if (jobs.length) setTimeout(next, 320); }; next();
+    const next = () => { if (!BT.Cine.title.up || document.querySelector('#ui .bring')) return; if (performance.now() - touched > 700) jobs.shift()(); if (jobs.length) setTimeout(next, 320); }; next();
   };
   let touched = 0, titled = 0; window.addEventListener('pointerdown', () => { touched = performance.now(); }, true);
-  setInterval(() => { titled = document.querySelector('#ui .title') ? titled + 1 : 0; if (titled === 2 && UI.choices && UI.choices()) try { UI.bring.ahead(); } catch (e) { console.error('the bed, ahead', e); } }, 700);
+  setInterval(() => { titled = BT.Cine.title.up ? titled + 1 : 0; if (titled === 2 && UI.choices && UI.choices()) try { UI.bring.ahead(); } catch (e) { console.error('the bed, ahead', e); } }, 700);
 
   /* while somebody looks at the map: ask for the room behind the door they are looking at */
   UI.event.ahead = (run, node) => { let id = null; try { const c = JSON.parse(JSON.stringify(run)); R.walk(c, node); id = c.event && c.event.id; } catch (e) { /* not a door one can go through */ } ahead(id); };
   UI.study.ahead = () => ahead('study');
-  BT.Rooms = { pane, paper, toss, pocket, aloft, photograph, purse, heart, glyph, makeBed, eyelids };        // for the preview
+  BT.Rooms = { pane, paper, toss, pocket, aloft, photograph, heart, glyph, makeBed, eyelids };        // for the preview
 })(window.BT = window.BT || {});

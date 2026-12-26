@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: BT.Ink, the drawing kit. Everything on screen is built from
+/* TIC TAC GO: BT.Ink, the drawing kit. Everything on screen is built from
      form()    closed shape: paper/gouache fill + thick-to-thin contour
      brush()   open stroke with a width per point and a dry-brush tail
      feather() tapered wedges that comb a shadow edge into the light
@@ -11,7 +11,7 @@
 (function (BT) {
 'use strict';
 const TAU = Math.PI * 2;
-const INK = '#14100f', PAPER = '#f3ecdc';
+const INK = '#120e18', PAPER = '#f3ecdc';
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
@@ -101,21 +101,21 @@ class Shape {                       // a bag of polygons, in VAR variants. v: th
 function tracePoly(p, q) { for (let i = 0; i < q.length; i += 2) i ? p.lineTo(q[i], q[i + 1]) : p.moveTo(q[i], q[i + 1]); p.closePath(); }
 /* the shape some points become. A list of points may be changed after we return, text cannot */
 const shape = (str, work) => { const s = new Shape(work); if (str && typeof str !== 'string') s.v; return s; };
-const merge = (...s) => { s.forEach(a => { a.part = true; }); return new Shape(() => [0, 1, 2].map(k => s.flatMap(a => a.v[k % a.v.length]))); };       // nobody draws the parts
+const merge = (...s) => { s.forEach(a => { a.part = true; }); return new Shape(() => (s.every(a => a.v.length === 1) ? [0] : [0, 1, 2]).map(k => s.flatMap(a => a.v[k % a.v.length]))); };       // nobody draws the parts
 
 let SEED = 1;
 /* closed shape. w:[thin,thick] contour, shade: direction the shadow side faces (radians) */
 function form(str, o = {}) {
-  o = Object.assign({}, o); const seed = o.seed || SEED++, w = o.w || [1.2, 5], sh = o.shade === undefined ? .75 : o.shade, amp = o.rough === undefined ? .5 : o.rough;
+  o = Object.assign({}, o); const seed = o.seed || SEED++, w = o.w || [1.2, 5], sh = o.shade === undefined ? .75 : o.shade, amp = o.clean ? 0 : o.rough === undefined ? .5 : o.rough;
   const step = o.step || 4, work = () => {
   const q = sample(pts(str), true, step); if (area(q) < 0) q.reverse();
   const N = normals(q, true), sx = Math.cos(sh), sy = Math.sin(sh), inn = [], out = [], mid = [];
-  for (let v = 0; v < VAR; v++) {
+  for (let v = 0; v < (o.clean ? 1 : VAR); v++) {      // a clean edge does not tremble: one is enough
     const a = new Float32Array(q.length * 2), b = new Float32Array(q.length * 2), m = new Float32Array(q.length * 2);
     for (let i = 0; i < q.length; i++) {
       const s = i * .33, r = amp * (noise1(s * .35, seed + v * 31) * 1.1 + noise1(s * 1.7, seed + v * 31 + 7) * .45);
       const nx = N[i][0], ny = N[i][1], d = clamp((nx * sx + ny * sy) * .5 + .5);
-      const wd = Math.max(.35, lerp(w[0], w[1], Math.pow(d, 1.4)) * (1 + .3 * noise1(s * .22, seed + 3) + .12 * noise1(s * 2.1, seed + v * 17)));
+      const wd = Math.max(.35, lerp(w[0], w[1], Math.pow(d, 1.4)) * (o.clean ? 1 : 1 + .3 * noise1(s * .22, seed + 3) + .12 * noise1(s * 2.1, seed + v * 17)));
       const x = q[i][0] + nx * r, y = q[i][1] + ny * r;
       const e = Math.min(1.1, wd * .7); m[i * 2] = x + nx * e; m[i * 2 + 1] = y + ny * e; a[i * 2] = x; a[i * 2 + 1] = y; b[i * 2] = x + nx * wd; b[i * 2 + 1] = y + ny * wd;
     }
@@ -133,9 +133,9 @@ const blot = (str, o = {}) => form(str, Object.assign({ w: [0, 0], rough: .7 }, 
 
 /* open stroke; width per point. dry: 0..1 how much of the tail breaks into bristles. slit: paper gaps in the belly */
 function brush(str, o = {}) {
-  o = Object.assign({}, o); const seed = o.seed || SEED++, dry = o.dry || 0, k = o.k || 1, amp = o.rough === undefined ? .35 : o.rough, line = lazy(() => { const q = sample(pts(str), false, o.step || 4); return [q, normals(q, false), q.length]; });
+  o = Object.assign({}, o); const seed = o.seed || SEED++, dry = o.clean ? 0 : o.dry || 0, k = o.k || 1, amp = o.clean ? 0 : o.rough === undefined ? .35 : o.rough, line = lazy(() => { const q = sample(pts(str), false, o.step || 4); return [q, normals(q, false), q.length]; });
   const s = shape(str, () => { const [q, N, n] = line(), V = [];
-  for (let v = 0; v < VAR; v++) {
+  for (let v = 0; v < (o.clean ? 1 : VAR); v++) {
     const polys = [], R = rnd(seed * 13 + 5), end = dry ? Math.max(3, Math.floor(n * (1 - dry))) : n, L = [], M = [];
     for (let i = 0; i < end; i++) {
       const s = i * .4, w = q[i][2] * k * .5, e = Math.min(1, w * .35);
@@ -251,11 +251,11 @@ function bite(y) {
   bitten[y] = 1; const [G, F] = GRIDS, i = y >> 3, j = Math.floor(y / F[0]), f = y / G[0] - i, g = y / F[0] - j;
   for (let c = 0; c < 2; c++) blend(gridRow(G, i, c), gridRow(G, i + 1, c), f * f * (3 - 2 * f), gridRow(F, j, c), gridRow(F, j + 1, c), g * g * (3 - 2 * g), TOOTH, y * 512 + c);
 }
-/* rows y0..y1 of the picture S (w x h) into O. Most of any picture is flat color, where pushing changes nothing: it is cut into tiles
+/* rows y0..y1 of the picture S (w x h) into O. dy: how far down in a larger picture its first row lies. Most of any picture is flat color, where pushing changes nothing: it is cut into tiles
    first, and only tiles with an edge in or next to them are worked through pixel by pixel */
-function wetRows(S, O, w, h, amp, y0, y1) {
+function wetRows(S, O, w, h, amp, y0, y1, dy = 0) {
   const T = TOOTH, B = amp < 2.3 ? 2 : amp < 5.5 ? 3 : 4, N = 1 << B, bw = (w + N - 1) >> B, r0 = Math.max(0, (y0 >> B) - 1), r1 = Math.min((h - 1) >> B, ((y1 - 1) >> B) + 1), busy = new Uint8Array(bw * (r1 - r0 + 1)), far = Math.ceil(amp * 1.35) + 1;
-  for (let y = y0; y < y1 && y < y0 + 256; y++) if (!bitten[y & 255]) bite(y & 255);
+  for (let y = y0 + dy; y < y1 + dy && y < y0 + dy + 256; y++) if (!bitten[y & 255]) bite(y & 255);
   for (let y = r0 << B, ye = Math.min(h, (r1 + 1) << B); y < ye; y++) {
     const row = ((y >> B) - r0) * bw, end = y * w + w - 1, down = y < h - 1 ? w : 0;
     for (let p = y * w, x = 0, a = S[p]; p < end; p++, x++) { const b = S[p + 1]; if (a !== b || a !== S[p + down]) busy[row + (x >> B)] = 1; a = b; }
@@ -266,7 +266,7 @@ function wetRows(S, O, w, h, amp, y0, y1) {
   for (let by = y0 >> B; by <= (y1 - 1) >> B; by++) for (let bx = 0; bx < bw; bx++) {
     if (!near(bx, by)) continue;
     const X = Math.min(w, (bx + 1) << B), Y = Math.min(y1, (by + 1) << B), rim = bx << B < far || X > w - 1 - far || by << B < far || Y > h - 1 - far;      // only there can a pixel be pushed off the picture
-    for (let y = Math.max(y0, by << B); y < Y; y++) for (let x = bx << B, q = ((y & 255) << 8 | x & 255) << 1; x < X; x++, q = x & 255 ? q + 2 : (y & 255) << 9) {
+    for (let y = Math.max(y0, by << B); y < Y; y++) for (let x = bx << B, q = ((y + dy & 255) << 8 | x & 255) << 1; x < X; x++, q = x & 255 ? q + 2 : (y + dy & 255) << 9) {
       let fx = x + T[q] * amp, fy = y + T[q + 1] * amp; if (rim) { fx = fx < 0 ? 0 : fx > w - 1.01 ? w - 1.01 : fx; fy = fy < 0 ? 0 : fy > h - 1.01 ? h - 1.01 : fy; }
       const i = fx | 0, j = fy | 0, p = j * w + i, a = S[p], b = S[p + 1], c = S[p + w], d = S[p + w + 1]; if (a === b && a === c && a === d) { O[y * w + x] = a; continue; }
       const u = fx - i, v = fy - j, a0 = (a >>> 24) * (1 - u) * (1 - v), a1 = (b >>> 24) * u * (1 - v), a2 = (c >>> 24) * (1 - u) * v, a3 = (d >>> 24) * u * v, al = a0 + a1 + a2 + a3; if (!al) { O[y * w + x] = 0; continue; }   // weigh color by alpha: empty pixels are black and would leave a dark fringe
@@ -277,6 +277,8 @@ function wetRows(S, O, w, h, amp, y0, y1) {
 }
 /* the same for pixels that somebody is holding already: w x h of them in S, and a new ImageData comes back */
 function push(S, w, h, amp) { const out = new ImageData(w, h); wetRows(S, new Uint32Array(out.data.buffer), w, h, amp, 0, h); return out; }
+/* and in helpings: jobs that hand over a new ImageData of S at the end */
+function pushJobs(S, w, h, amp, give) { const out = new ImageData(w, h), O = new Uint32Array(out.data.buffer), jobs = []; for (let y = 0; y < h; y += 160) jobs.push(() => { wetRows(S, O, w, h, amp, y, Math.min(h, y + 160)); }); return [...jobs, () => { give(out); }]; }
 function wet(cv, amp) { const w = cv.width, h = cv.height; return push(new Uint32Array(cv.getContext('2d').getImageData(0, 0, w, h).data.buffer), w, h, amp); }
 function inkEdge(cv, amp) { if (cv.width > 1 && cv.height > 1) cv.getContext('2d').putImageData(wet(cv, amp), 0, 0); return cv; }
 /* the same, and only as much canvas as there is ink: {cv, x, y}. For the hundreds of small ones */
@@ -290,17 +292,19 @@ function ink(S, w, h) {
   for (let y = 0, o = 0; y < h; y++, o += w) { let x = 0; while (x < w && !S[o + x]) x++; if (x === w) continue; if (t === h) t = y; b = y; if (x < l) l = x; x = w - 1; while (x > r && !S[o + x]) x--; if (x > r) r = x; }
   return r < 0 ? null : { l: Math.max(0, l - 1), t: Math.max(0, t - 1), r: Math.min(w, r + 2), b: Math.min(h, b + 2) };
 }
-/* the same for a full-stage picture, in helpings: a list of jobs. Bands of 256 rows, which is where the noise repeats, plus a few to lean on */
+/* the same for a big picture, in helpings: a list of jobs. Bands of 128 rows, plus a few to lean on. They read from a copy that lies where the processor can reach it, so that a phone has to fetch it only once */
 function edgeJobs(cv, amp) {
-  const w = cv.width, h = cv.height, jobs = []; let was = null;
-  jobs.push(() => { was = canvas(w, h); was.getContext('2d').drawImage(cv, 0, 0); });
-  for (let y = 0; y < h; y += 256) jobs.push(() => {
-    if (cv.width !== w || cv.height !== h) return;            // dropped, or painted over at another size
-    const n = Math.min(264, h - y), a = y ? 4 : 0, b = y + n >= h ? n : 260, strip = canvas(w, n), g = cv.getContext('2d'); if (b <= a) return;
-    strip.getContext('2d').drawImage(was, 0, -y); inkEdge(strip, amp); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, y + a, w, b - a); g.drawImage(strip, 0, a, w, b - a, 0, y + a, w, b - a); drop(strip);
+  const w = cv.width, h = cv.height, jobs = []; let was = null; if (!w || !h) return jobs;      // nobody wants that picture any more
+  jobs.push(() => { if (cv.width !== w || cv.height !== h) return; was = canvas(w, h); was.getContext('2d', { willReadFrequently: true }).drawImage(cv, 0, 0); });
+  for (let y = 0; y < h; y += 128) jobs.push(() => {
+    if (!was || cv.width !== w || cv.height !== h) return;    // dropped, or painted over at another size
+    const t = Math.max(0, y - 8), n = Math.min(h, y + 136) - t, a = y - t, b = Math.min(h, y + 128) - t, S = new Uint32Array(was.getContext('2d').getImageData(0, t, w, n).data.buffer), out = new ImageData(w, n);
+    wetRows(S, new Uint32Array(out.data.buffer), w, n, amp, a, b, t); cv.getContext('2d').putImageData(out, 0, t, 0, a, w, b - a);
   });
-  jobs.push(() => drop(was)); return jobs;
+  jobs.push(() => { if (was) drop(was); }); return jobs;
 }
+/* A list of jobs, each of which may hand back more jobs, to be done next: all of it now, or as much as fits into so many milliseconds (at least one). True if there is something left */
+function toil(list, ms = Infinity) { const end = performance.now() + ms; while (list.length) { const more = list.shift()(); if (Array.isArray(more)) list.unshift(...more); if (ms < Infinity && performance.now() >= end) break; } return list.length > 0; }
 /* A silhouette laid down many times over, each time pushed a little: how much of all that lies on every pixel. A: how solid each of the n x n pixels is, 0..255. ring: [[dx, dy], ...]
    Laying whole pictures on top of each other twenty times takes longer than drawing them did. So it is cut into tiles of 4 x 4, and a tile is told by the ones that are pushed
    onto it: nothing there, nothing to do; one that is solid ink, done; and only along an edge does anybody look at the pixels. Where A is solid itself the answer is always solid,
@@ -381,11 +385,17 @@ function speckle(w, h, light, dark, seed) {
   g.fillStyle = dark; for (let i = 0; i < n * .5; i++) { g.globalAlpha = R.range(.12, .4); const r = .3 + .8 * Math.pow(R(), 4); g.fillRect(R() * w, R() * h, r, r); } return c;
 }
 
+/* The scalpel. People are cut, not brushed ("sharp and edgy, just cleaner, like the new cover"): the same shapes with knife-sharp edges, one line of one weight, and nothing hairy. Whatever a drawing asks for that is only
+   texture (feather, hatch, bristles) comes back empty, unless it says { keep: true }: then it is there because it makes that person, and it is drawn like everything else */
+const NONE = () => new Shape([[], [], []]), cut = (f) => (str, o) => f(str, Object.assign({}, o, { clean: true })), kept = (f) => (str, o) => (o && o.keep ? f(str, o) : NONE());
+const knife = { form: cut(form), blot: cut(blot), brush: cut(brush), feather: kept(feather), hatch: kept(hatch), bristles: kept(bristles) };
+
 BT.Ink = {
+  knife,
   TAU, INK, PAPER, clamp, lerp, smooth, outBack, outCubic, inCubic,
   rnd, noise1, noise2, grad2, fbm, pts, sample, normals, area,
   Shape, merge, form, blot, brush, feather, hatch, spatter, bristles, puff,
-  canvas, drop, crop, shelf, inkEdge, inkCut, edgeJobs, push, spread, under, alphaOf, pixels, code, speckle,
+  canvas, drop, crop, shelf, inkEdge, inkCut, edgeJobs, toil, push, pushJobs, spread, under, alphaOf, pixels, code, speckle,
   /* start a numbered block of shapes so their jitter never changes when other files load first */
   seed(n) { SEED = n; },
   /* which of the 3 hand-inked variants is showing; the stage advances it about 7 times a second */
@@ -397,4 +407,8 @@ BT.Ink = {
   /* a list, and every shape made from now on puts its share of the work on it. null: they wait to be needed */
   get later() { return later; }, set later(list) { later = list; },
 };
+/* And since the owner has said that the people's ink is the one he wants everywhere ("the same ink art style as the characters we face"), whoever asks for a brush gets the knife as well: icons, paper, rooms, the strip */
+{ const box = (cv) => { if (cv.width < 2 || cv.height < 2) return { cv, x: 0, y: 0 }; const im = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), b = ink(new Uint32Array(im.data.buffer), cv.width, cv.height); if (!b) return { cv: canvas(1, 1), x: 0, y: 0 }; const c = canvas(b.r - b.l, b.b - b.t); c.getContext('2d').putImageData(im, -b.l, -b.t); return { cv: c, x: b.l, y: b.t }; };
+  Object.assign(BT.Ink, { form: knife.form, blot: knife.blot, brush: knife.brush, feather: knife.feather, hatch: knife.hatch, bristles: knife.bristles, inkEdge: (cv) => cv, inkCut: box, edgeJobs: () => [] }); }
+Object.setPrototypeOf(knife, BT.Ink);      // everything else is the brush
 })(window.BT = window.BT || {});

@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH — the floor plan of a period: which rooms there are, what is in them, who sits there, and how you get from one to the next.
+/* TIC TAC GO — the floor plan of a period: which rooms there are, what is in them, who sits there, and how you get from one to the next.
 
    A map is read from the bottom to the top. Two or three rooms a row, on three lanes; every room leads to one or two above it, ways never
    cross, and whoever starts on the left will not see everything on the right. What every map keeps (tests/day.js looks at a few hundred):

@@ -1,10 +1,10 @@
-/* BLEEDTHROUGH: BT.Skin, the inked look of everything that is HTML.
+/* TIC TAC GO: BT.Skin, the inked look of everything that is HTML.
    Papers, brush slabs, lettering and stamps are painted by BT.Ink at the exact size of the element
    they sit behind, so nothing is ever stretched. A skin repaints itself when its element changes size. */
 (function (BT) {
   'use strict';
   const { form, blot, brush, merge, canvas, inkEdge, rnd, noise1, TAU } = BT.Ink;
-  const C = { ink: '#14100f', paper: '#f3ecdc', hot: '#df3d1c', accent: '#ffc914', deep: '#0d6a72', blue: '#1729b4', red: '#d3231b', soot: '#3b332f', dim: '#b9ae9d' };
+  const C = { ink: '#120e18', paper: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#14837a', blue: '#1729b4', red: '#d3231b', soot: '#3a3444', dim: '#b4acbd' };
   const RARITY = { common: C.soot, uncommon: C.deep, rare: C.hot, mythical: C.accent };
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   const hash = (s) => BT.util.hash(String(s)) % 90000 + 50000;
@@ -19,8 +19,8 @@
     const box = document.createElement('span'), cv = document.createElement('canvas');
     box.className = 'skin' + (n > 1 ? ' boil' : ''); box.setAttribute('aria-hidden', 'true'); box.style.inset = -b + 'px'; box.append(cv); el.prepend(box); el.classList.add('skinned');
     let W = 0, H = 0;
-    jobs.set(el, () => {
-      const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h || (w === W && h === H)) return;
+    jobs.set(el, (again) => {
+      const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h || (!again && w === W && h === H)) return;
       W = w; H = h; const D = dpr(), g = cv.getContext('2d'), keep = BT.Ink.boil;
       cv.width = Math.ceil((w + 2 * b) * D); cv.height = Math.ceil((h + 2 * b) * D) * n; cv.style.height = n * 100 + '%';
       for (let k = 0; k < n; k++) { BT.Ink.boil = k; g.setTransform(D, 0, 0, D, b * D, b * D + k * cv.height / n); paint(g, w, h, seed); }
@@ -30,10 +30,11 @@
     return el;
   }
 
-  /* a rectangle somebody cut out in a hurry */
+  if (BT.Stage && BT.Stage.onResize) BT.Stage.onResize((v, lost) => { if (lost) document.querySelectorAll('.skinned').forEach((el) => { const j = jobs.get(el); if (j) j(true); }); });      // a phone may hand back every canvas empty
+
+  /* a rectangle somebody has cut out with a knife: four straight sides, no two of them quite parallel */
   function cut(w, h, seed, j = 3) {
-    const q = rnd(seed), r = (a) => q.range(-a, a).toFixed(1), x = (v, a) => (v + +r(a)).toFixed(1);
-    return `${x(0, j)},${x(0, j)}! ${x(w * 0.36, w * 0.1)},${x(0, j * 0.5)} ${x(w, j)},${x(0, j)}! ${x(w, j * 0.4)},${x(h * 0.55, h * 0.1)} ${x(w, j)},${x(h, j)}! ${x(w * 0.6, w * 0.1)},${x(h, j * 0.5)} ${x(0, j)},${x(h, j)}! ${x(0, j * 0.4)},${x(h * 0.4, h * 0.1)}`;
+    const q = rnd(seed), r = (v, a) => (v + q.range(-a, a)).toFixed(1), k = Math.min(j, 1 + h * 0.05); return `${r(0, k)},${r(0, k)}! ${r(w, k)},${r(0, k)}! ${r(w, k)},${r(h, k)}! ${r(0, k)},${r(h, k)}!`;
   }
   const paper = (el, o = {}) => attach(el, (g, w, h, s) => {
     const f = form(cut(w, h, s, o.jitter || 3), { w: o.w || [1.4, 5.5], shade: 0.9, rough: 0.7, step: 6, seed: s });
@@ -41,26 +42,23 @@
     if (o.lines) f.within(g, (q) => { q.fillStyle = '#c9d3d6'; for (let y = o.lines; y < h; y += 26) q.fillRect(0, y + noise1(y, s) * 0.8, w, 1.1); q.fillStyle = '#e2a79c'; q.fillRect(26, 0, 1.3, h); });
     if (o.over) f.within(g, (q) => o.over(q, w, h, s));
   }, o);
-  /* one pull of a wide brush */
-  function pull(g, w, h, color, seed, dry = 0.07) {
-    brush(`3,${h * 0.52},${h * 0.8} ${w * 0.26},${h * 0.5 - 1},${h * 0.98} ${w * 0.72},${h * 0.5 + 1},${h * 0.96} ${w - 1},${h * 0.5 - 1},${h * 0.84}`, { rough: 2, dry, bristle: 3, step: 6, seed }).fill(g, color);
+  /* a button: one piece of paper, wider at the bottom on one side */
+  function pull(g, w, h, color, seed) {
+    const q = rnd(seed), r = (a) => q.range(0, a), k = Math.min(5, 1.5 + h * 0.06); g.beginPath(); [[r(k), r(k)], [w - r(k), r(k) * 0.6], [w - r(k) * 0.5, h - r(k)], [r(k) * 0.6, h - r(k) * 0.4]].forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fillStyle = color; g.fill();
   }
-  const slab = (el, color, o = {}) => attach(el, (g, w, h, s) => { if (o.under) { g.save(); g.translate(2.5, 4); pull(g, w, h, o.under, s, o.dry); g.restore(); } pull(g, w, h, color, s, o.dry); }, Object.assign({ frames: 3 }, o));
-  /* black desk with a torn top edge, for sheets */
+  const slab = (el, color, o = {}) => attach(el, (g, w, h, s) => { if (o.under) { g.save(); g.translate(2.5, 4); pull(g, w, h, o.under, s); g.restore(); } pull(g, w, h, color, s); }, Object.assign({}, o, { frames: 1 }));
+  /* the black desk comes up over whatever was there: its far edge is one slanted cut with a step in it */
   const desk = (el, o = {}) => attach(el, (g, w, h, s) => {
-    const q = rnd(s), top = []; for (let i = 0; i <= 11; i++) top.push(`${(w / 11 * i * 1.04 - w * 0.02).toFixed(1)},${(q.range(-3, 5) + (i % 3 ? 0 : 3)).toFixed(1)}${i === 0 || i === 11 ? '!' : ''}`);
-    const back = top.slice().reverse(), edge = (dy, k) => top.map((p, i) => { const [x, y] = p.split(','); return `${x},${parseFloat(y) + dy + noise1(i * 1.7 + k, s) * 3}${/!$/.test(p) ? '!' : ''}`; });
-    void back;
-    blot([...edge(-5, 0), `${w + 12},${h + 30}!`, `-12,${h + 30}!`].join(' '), { seed: s, rough: 1.4, step: 5 }).fill(g, o.rim || C.paper);
-    blot([...edge(0, 9), `${w + 12},${h + 30}!`, `-12,${h + 30}!`].join(' '), { seed: s + 1, rough: 1.6, step: 5 }).fill(g, o.fill || C.ink);
+    const q = rnd(s), a = w * q.range(0.24, 0.4), b = w * q.range(0.6, 0.8), y = [q.range(-2, 3), q.range(-6, -2), q.range(1, 5), q.range(-5, -1), q.range(0, 4)], top = [[-14, y[0]], [a, y[1]], [a + 16, y[2]], [b, y[3]], [w + 14, y[4]]];
+    for (const [dy, c] of [[-4.5, o.rim || C.paper], [0, o.fill || C.ink]]) { g.beginPath(); top.forEach(([x, v], i) => g.lineTo(x, v + dy * (1 + 0.35 * (i % 2)))); g.lineTo(w + 14, h + 30); g.lineTo(-14, h + 30); g.closePath(); g.fillStyle = c; g.fill(); }
   }, Object.assign({ bleed: 14 }, o));
   /* flat splash of colour, for behind icons */
   const splash = (el, color, o = {}) => attach(el, (g, w, h, s) => {
-    const q = rnd(s), p = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, r = q.range(0.44, 0.56); p.push(`${(w / 2 + Math.cos(a) * r * w).toFixed(1)},${(h / 2 + Math.sin(a) * r * h).toFixed(1)}`); }
-    blot(p.join(' '), { seed: s, rough: 1.6, step: 3 }).fill(g, color);
+    const q = rnd(s), p = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, r = q.range(0.44, 0.56); p.push(`${(w / 2 + Math.cos(a) * r * w).toFixed(1)},${(h / 2 + Math.sin(a) * r * h).toFixed(1)}!`); }
+    blot(p.join(' '), { seed: s, step: 3 }).fill(g, color);
   }, Object.assign({ bleed: 6 }, o));
-  /* underline or divider */
-  const rule = (el, color, o = {}) => attach(el, (g, w, h, s) => brush(`0,${h / 2},2 ${w * 0.3},${h / 2 - 1},${o.w || 5} ${w * 0.7},${h / 2 + 1},${(o.w || 5) * 0.8} ${w},${h / 2},1`, { rough: 1, dry: 0.3, bristle: 1.5, seed: s }).fill(g, color), o);
+  /* underline or divider: a blade, lying down */
+  const rule = (el, color, o = {}) => attach(el, (g, w, h) => { const k = (o.w || 5) * 0.4, y = h / 2; g.beginPath(); [[0, y], [w * 0.2, y - k], [w, y - k * 0.2], [w * 0.3, y + k]].forEach(([a, b]) => g.lineTo(a, b)); g.closePath(); g.fillStyle = color; g.fill(); }, o);
 
   // ---------------------------------------------------------------- lettering
   let pen;
@@ -92,8 +90,7 @@
       const r = size * 0.86, p = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU - 1; p.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)},${(size * (0.07 + 0.04 * Math.sin(a * 2 + 1))).toFixed(1)}`); } brush(p.join(' '), { seed, rough: 0.6 }).fill(g, col);
     }
     const z = box || o.ring === false ? 1 : str.length > 1 ? 1.12 : 1.3; BT.Type.text(g, str, -w0 * z / 2, size * 0.03, size * z, col);
-    g.globalCompositeOperation = 'destination-out'; const q = rnd(seed); for (let i = 0; i < w * h / 26; i++) { const x = q.range(-w / 2, w / 2), y = q.range(-h / 2, h / 2); if (noise1(x * 0.06 + 9, seed) + noise1(y * 0.07, seed + 1) + q.range(-0.5, 0.5) < 0.35) continue; g.fillRect(x, y, q.range(0.5, 1.8), q.range(0.5, 1.6)); }
-    inkEdge(cv, 0.8 * D); cv.className = 'stamp'; cv.style.width = w + pad * 2 + 'px'; cv.style.height = h + pad * 2 + 'px'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.label || str);
+    cv.className = 'stamp'; cv.style.width = w + pad * 2 + 'px'; cv.style.height = h + pad * 2 + 'px'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.label || str);
     return cv;
   }
 
@@ -125,25 +122,8 @@
     return cv;
   }
 
-  /* Whatever is behind a sheet is pushed back into the night with a dry brush, like the edges of the map: black, and scratched open again in short pulls. Every pull has a few hairs, and they swell, run
-     dry and end where they like. A tile that fits to itself on all four sides, 264 pixels wide (game.css: .hatch) */
-  function hatchTile() {
-    const T = 264, D = dpr(), cv = canvas(T * D, T * D), g = cv.getContext('2d'), q = rnd(612), n = 7; g.scale(D, D); g.fillStyle = C.ink; g.fillRect(0, 0, T, T); g.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < n * n; i++) {
-      const x = ((i % n) + 0.5 + q.range(-0.45, 0.45)) * T / n, y = (Math.floor(i / n) + 0.5 + q.range(-0.45, 0.45)) * T / n, a = -0.8 + q.range(-0.13, 0.13), c = Math.cos(a), s = Math.sin(a), L = q.range(24, 74), hairs = 2 + (q() * 4.6 | 0), bow = q.range(-5, 5), apart = q.range(3.6, 5.6), path = new Path2D();
-      for (let k = 0; k < hairs; k++) {
-        const v = (k - (hairs - 1) / 2) * apart, from = -L / 2 + q.range(-13, 13), to = L / 2 + q.range(-17, 17), fat = q.range(0.5, 1.45), N = 7, up = [], down = []; if (to - from < 10) continue;
-        for (let j = 0; j <= N; j++) { const t = j / N, u = lerp2(from, to, t), z = v + bow * Math.sin(t * Math.PI) + noise1(u * 0.06, 90 + i * 9 + k) * 0.9, h = Math.max(0.12, fat * Math.pow(Math.sin(Math.PI * Math.min(0.97, Math.max(0.03, t))), 0.7) * (1 + 0.5 * noise1(u * 0.11, 40 + i + k * 7))); up.push([x + u * c - (z - h) * s, y + u * s + (z - h) * c]); down.push([x + u * c - (z + h) * s, y + u * s + (z + h) * c]); }
-        up.concat(down.reverse()).forEach(([X, Y], j) => (j ? path.lineTo(X, Y) : path.moveTo(X, Y))); path.closePath();
-      }
-      for (const dx of [-T, 0, T]) for (const dy of [-T, 0, T]) { if (x + dx < -70 || x + dx > T + 70 || y + dy < -70 || y + dy > T + 70) continue; g.save(); g.translate(dx, dy); g.fill(path); g.restore(); }
-    }
-    return cv.toDataURL();
-  }
-  const lerp2 = (a, b, t) => a + (b - a) * t;
-
   // ---------------------------------------------------------------- words that explain themselves
-  /* Every word of the glossary (R.WORDS.glossary) in el can be touched after this, and so can everything with data-style on it: a yellow note says in one sentence what it is. Not inside of buttons, those
+  /* Every word of the glossary (R.WORDS.glossary) in el can be touched after this, and so can everything with data-style on it: a note says in one sentence what it is. Not inside of buttons, those
      have something else to do. The sentences stand in rules/words.js and nowhere else */
   let ready = false, note = null, noteBy = null;
   const W = () => (BT.Rules && BT.Rules.WORDS) || {}, node = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; return e; };
@@ -151,7 +131,7 @@
     if (!el || !W().known) return el; listen(); if (el.closest('button')) return el; const walk = document.createTreeWalker(el, 4), nodes = [], at = []; for (let n; (n = walk.nextNode());) nodes.push([n, n.data.length]);
     const all = nodes.map(([n]) => n.data).join(''), re = /\S+/g; for (let m; (m = re.exec(all));) at.push([m.index, m[0]]); let s = 0; nodes.forEach((n) => { n.push(s); s += n[1]; });
     W().known(all).reverse().forEach((q) => {
-      const a = at[q.from][0] + /^[^\w+]*/.exec(at[q.from][1])[0].length, z = at[q.to], b = z[0] + z[1].length - /[^\w%]*$/.exec(z[1])[0].length; let first = true;
+      const a = at[q.from][0] + /^[^\w+]*/.exec(at[q.from][1])[0].length, z = at[q.to], b = z[0] + z[1].length - /[^\w%!]*$/.exec(z[1])[0].length; let first = true;
       nodes.forEach(([n, len, s0]) => { const x = Math.max(a, s0) - s0, y = Math.min(b, s0 + len) - s0; if (y <= x || x >= n.data.length) return; const r = x ? n.splitText(x) : n, k = document.createElement('span'); if (y - x < r.data.length) r.splitText(y - x); k.className = 'kw' + (q.loud ? ' loud' : ''); k.dataset.w = q.id; if (first) { k.tabIndex = 0; k.setAttribute('role', 'button'); } first = false; r.replaceWith(k); k.append(r); });
     });
     return el;
@@ -162,12 +142,14 @@
     document.addEventListener('click', said, true); document.addEventListener('keydown', said, true); document.addEventListener('pointerdown', (e) => { if (note && !(e.target.closest && e.target.closest('.kw, [data-style], [data-plain]') === noteBy)) hush(); }, true);
   }
   const hush = () => { const n = note; note = noteBy = null; if (!n) return; n.classList.add('gone'); setTimeout(() => n.remove(), 160); };
-  /* a yellow note held up over the paper that was touched, until the next touch. o: {sign: a style, head, text, small, joke} */
+  /* a note held up over the paper that was touched, until the next touch. o: {sign: a style, head, text, small, joke} */
   function tell(o, by) {
     hush(); listen(); const host = (by && by.closest('.layer')) || document.getElementById('ui'); if (!host) return; const el = node('tellme'), line = (s) => (W().curly ? W().curly(s) : s); noteBy = by || null; note = el; el.setAttribute('role', 'status');
     if (o.head) { const hd = node('hd'); if (o.sign && BT.Icons && BT.Icons.has('style_' + o.sign)) hd.append(BT.Icons.img('style_' + o.sign, 27, { palette: 'color' })); hd.append(node('', line(o.head))); el.append(hd); } el.append(node('tx', line(o.text))); if (o.small) el.append(node('sm', line(o.small))); if (o.joke) el.append(node('jk', line(o.joke)));
-    host.append(el); if (BT.Paper) BT.Paper.skin(el, 'sticky', { seed: o.text, curl: false }); else paper(el, { fill: C.accent, seed: o.text }); const r0 = host.getBoundingClientRect(), box = by && by.closest('.scrap, .slip, .leaf, .tell, .story'), r = box && box.getBoundingClientRect(), hh = el.offsetHeight, top = r ? r.top - r0.top - hh - 9 : 6; el.style.top = (top > 3 ? top : r && r.bottom - r0.top + hh + 12 < r0.height ? r.bottom - r0.top + 9 : 6) + 'px'; if (BT.UI && BT.UI.live) BT.UI.live((o.head ? o.head + '. ' : '') + o.text); if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx('card_hover');
+    host.append(el); paper(el, { fill: '#e9dfe6', seed: o.text, jitter: 3 }); const r0 = host.getBoundingClientRect(), box = by && (by.closest('.scrap, .slip, .leaf, .tell, .story') || by), r = box && box.getBoundingClientRect(), hh = el.offsetHeight, top = r ? r.top - r0.top - hh - 9 : 6; el.style.top = (top > 3 ? top : r && r.bottom - r0.top + hh + 12 < r0.height ? r.bottom - r0.top + 9 : 6) + 'px'; if (BT.UI && BT.UI.live) BT.UI.live((o.head ? o.head + '. ' : '') + o.text); if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx('card_hover');
   }
 
-  BT.Skin = { gloss, tell, hush, C, RARITY, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, hatchTile, dpr };
+  /* a mark out of your pencil case, the way it is written on the page */
+  function mark(id, size, o) { const D = dpr(), c = canvas(size * D, size * D), g = c.getContext('2d'); g.scale(D, D); BT.Board.glyph(g, id, size / 2, size / 2, size * 0.94, o || {}); c.className = 'sketch'; c.style.width = c.style.height = size + 'px'; c.setAttribute('aria-hidden', 'true'); return c; }
+  BT.Skin = { mark, gloss, tell, hush, C, RARITY, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr };
 })(window.BT = window.BT || {});

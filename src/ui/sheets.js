@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: BT.UI core. Sheets that rise from the bottom edge, full screens slapped on the desk,
+/* TIC TAC GO: BT.UI core. Sheets that rise from the bottom edge, full screens slapped on the desk,
    and the pieces they are made of. Everything returns a Promise with the player's choice.
 
    UI.mount(parent)     once, after BT.Stage.init. Also puts invisible buttons over the HUD for keyboards and screen readers
@@ -6,13 +6,13 @@
    UI.handle(action, run)  what a tap on the HUD means. Resolves to {use:id}, {leave:'home'|'quit'} or null
    UI.prefs, UI.setPref(key, value), UI.onPref(fn)       music sfx speed calm lefty, kept in storage
    UI.meta              what survives a day: kits, stars, honors, records, yearbook, homework, patches, what is buried and what was lost.
-                        get() set(part) has(kit) start(o) see(run, offered) finish(run, sum, date, pen) met(id, won, left, boss) star(id)
+                        get() set(part) has(kit) start(o) handIn(run) see(run, offered) finish(run, sum, date) met(id, won, left, boss) star(id)
    UI.css(text)         the styles of one screen, brought along by the file that draws it. Begin every selector with a class of your own
-   UI.toast(text), UI.star(featId), UI.stars([featIds]), UI.live(text) for screen readers                                              */
+   UI.toast(text), UI.star(featId), UI.stars([featIds], under), UI.live(text) for screen readers.  under: along the lower edge, where no heading is (the map)      UI.shutAt: when the last card or sheet has gone  */
 (function (BT) {
   'use strict';
   const UI = (BT.UI = BT.UI || {}), K = BT.Skin, C = K.C, U = BT.util;
-  let root, live, stack = [], toasts, lows;
+  let root, live, stack = [], toasts, lows, unders;
 
   // ---------------------------------------------------------------- tiny DOM helper
   /* h('div.card#x', {attrs or on*: fn}, ...children) */
@@ -43,27 +43,27 @@
   let tapped = { x: -99, y: -99 };
   document.addEventListener('pointerdown', (e) => { tapped = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
   function ask(o, build) {
-    UI.mount();
+    UI.mount(); if (UI.peek && UI.peek.on) UI.peek.hush(true);
     return new Promise((resolve) => {
       const from = document.activeElement, canBack = 'back' in o;
       const panel = h('div.panel', { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.label, tabindex: -1 });
       const layer = h('div.layer.' + (o.full ? 'full' : 'sheet') + (o.cls ? '.' + o.cls.split(' ').join('.') : ''), o.full || o.hatch === false ? null : h('div.hatch'), panel);
       let over = false;
       const done = (v) => {
-        if (over) return; over = true; layer.classList.add('leaving'); layer.inert = true;
+        if (over) return; over = true; UI.shutAt = performance.now(); layer.classList.add('leaving'); layer.inert = true;      // shutAt: when the last card went. GO does not listen to a finger that was meant for it (src/game.js)
         stack = stack.filter((s) => s !== me); refresh();
         setTimeout(() => layer.remove(), calm() ? 0 : 220);
         if (from && from.isConnected && from !== document.body && from.focus) from.focus({ preventScroll: true });
         resolve(v);
       };
       const me = { layer, back: canBack ? () => { sfx('tap'); done(o.back); } : null };
-      const born = performance.now();                       // the tap that opened this must not also press something in it
-      layer.addEventListener('click', (e) => { if (performance.now() - born < 130 && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
+      const born = performance.now(); let mine = false;      // the finger that opened this must not also press something in it, however long the opening took: a click counts if its finger came down in here
+      layer.addEventListener('pointerdown', () => { mine = true; }, true); layer.addEventListener('click', (e) => { if (!mine && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
       if (o.again) { const at = tapped; layer.addEventListener('pointerdown', (e) => { if (performance.now() - born < 420 && Math.hypot(e.clientX - at.x, e.clientY - at.y) < 40) { e.stopPropagation(); o.again(done); } }, true); }
       if (canBack && !o.full) { layer.querySelector('.hatch') && layer.querySelector('.hatch').addEventListener('click', () => me.back()); slideAway(panel, me.back); }
       if (!o.full) K.desk(panel, { seed: o.label });
       build(panel, done, layer);
-      stack.push(me); root.append(layer); refresh(); UI.toast.clear(); if (o.full && !/title/.test(o.cls)) UI.toast.sweep();
+      stack.push(me); root.append(layer); refresh(); UI.toast.clear(); if (o.full) UI.toast.sweep();
       const first = panel.querySelector('[data-first]') || panel; first.focus({ preventScroll: true });
     });
   }
@@ -93,25 +93,19 @@
   }
 
   // ---------------------------------------------------------------- pieces
-  /* o: kind go (yellow) | plain (paper) | hot | dark (black, for on top of a picture) | quiet (no slab), sub (small second line), first, disabled, sound, dry (how much of the brush gives out at the right end: .07) */
+  /* o: kind go (yellow: the one that goes on) | plain (paper) | night (asleep: the way out) | hot | dark (black, on paper or a picture) | quiet (no slab), sub (small second line), first, disabled, sound, dry (how much of the brush gives out at the right end: .07) */
   function button(label, fn, o = {}) {
-    const kind = o.kind || 'go', b = h('button.btn.' + kind + (o.cls ? '.' + o.cls : ''), { onclick: (e) => { if (b.getAttribute('aria-disabled') === 'true') { sfx('deny'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } sfx(o.sound || 'tap'); fn(e); }, 'data-first': o.first, 'aria-label': o.aria, 'aria-disabled': o.disabled ? 'true' : null }, h('span.t', o.icon || null, label), o.sub ? h('span.s', o.sub) : null);
+    const kind = o.kind || 'go', b = h('button.btn.' + kind + (o.cls ? '.' + o.cls : ''), { onclick: (e) => { if (b.getAttribute('aria-disabled') === 'true') { sfx('deny'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } sfx(o.sound || 'tap'); fn(e); }, 'data-first': o.first, 'data-id': o.id, 'aria-label': o.aria, 'aria-disabled': o.disabled ? 'true' : null }, h('span.t', o.icon || null, label), o.sub ? h('span.s', o.sub) : null);
     b.setOff = (off) => { b.setAttribute('aria-disabled', off ? 'true' : 'false'); paint(); };
-    const paint = () => { const off = b.getAttribute('aria-disabled') === 'true'; if (kind !== 'quiet') K.slab(b, off ? C.soot : { go: C.accent, plain: C.paper, hot: C.hot, dark: C.ink }[kind], { seed: 'btn' + kind + (o.seed || label), under: o.under, dry: o.dry }); };
+    const paint = () => { const off = b.getAttribute('aria-disabled') === 'true'; if (kind !== 'quiet') K.slab(b, off ? (kind === 'night' ? '#241f2a' : C.soot) : { go: C.accent, plain: C.paper, hot: '#d3231b', dark: C.ink, night: '#3b3444' }[kind], { seed: 'btn' + kind + (o.seed || label), under: o.under, dry: o.dry }); };
     paint();
     return b;
   }
   const cross = (fn, label = 'Close') => h('button.x', { 'aria-label': label, onclick: () => { sfx('tap'); fn(); } }, K.sign('close', 26));
   /* title row of a sheet or screen. back: draws the way out. right: anything */
   function head(title, o = {}) {
-    return h('header.head', o.back ? h('button.x', { 'aria-label': 'Back', onclick: () => { sfx('tap'); o.back(); } }, K.sign('back', 28)) : null, h('div.ttl', K.word(title, { size: o.size || 38, color: o.color || C.accent, max: o.max || 270, tag: 'h2' }), o.sub ? h('p.sub', o.sub) : null), o.right || null, o.close ? cross(o.close) : null);
+    return h('header.head', o.back ? h('button.x', { 'aria-label': 'Back', onclick: () => { sfx('tap'); o.back(); } }, K.sign('back', 28)) : null, h('div.ttl', K.word(title, { size: o.size || 38, color: o.color || C.paper, max: o.max || 270, tag: 'h2' }), o.sub ? h('p.sub', o.sub) : null), o.right || null, o.close ? cross(o.close) : null);
   }
-  function tabs(list, now, pick) {
-    const row = h('div.tabs', { role: 'tablist' }), mark = (id) => { row.querySelectorAll('.tab').forEach((b) => { const on = b.dataset.id === id; b.setAttribute('aria-selected', on); const s = b.querySelector('.skin'); if (s) s.remove(); if (on) K.attach(b, (g, w, hh, s2) => BT.Ink.brush(`4,${hh - 6},3 ${w * 0.4},${hh - 7},7 ${w - 4},${hh - 6},3`, { dry: 0.2, seed: s2 }).fill(g, C.accent), { bleed: 4 }); }); };
-    list.forEach(([id, label]) => row.append(h('button.tab', { role: 'tab', 'data-id': id, onclick: () => { sfx('tap'); mark(id); pick(id); } }, label))); mark(now);
-    return row;
-  }
-
   /* any element, on a piece of paper. kind and o are what BT.Paper knows (src/gfx/paper.js): corner squared sticky index pass receipt slip note napkin poster tag, { seed, fill, title, from ... }.
      big: a whole page. It goes without the last touch to its edges, which would take as long as everything else together */
   const leaf = (el, kind, o = {}) => (BT.Paper && o.big ? K.attach(el, (g, w, hh) => BT.Paper.paint(g, kind, w, hh, Object.assign({ shadow: 3 }, o)), { bleed: 14, seed: o.seed }) : BT.Paper && BT.Paper.skin ? BT.Paper.skin(el, kind, o) : K.paper(el, { seed: o.seed, fill: o.fill || { sticky: C.accent, receipt: '#fffaf0', napkin: '#fffaf0' }[kind], w: [1.4, 6], jitter: 4 }));
@@ -127,8 +121,6 @@
   const plain = (s) => s.split(NUM).map((q, i) => (i % 2 ? `<b>${esc(q)}</b>` : esc(q))).join('');
 
   // ---------------------------------------------------------------- pictures of knickknacks
-  const kindWord = (t) => (t.signature ? 'signature' : t.rarity) + (t.kind === 'gadget' ? ' gadget' : '');
-  function gradeStamp(run, id, size = 26, over) { const g = BT.Rules.GRADES[over !== undefined ? over : run ? BT.Rules.grade(run, id) : 0]; return K.stamp(g, { size, label: 'Grade ' + g }); }
   function portrait(id, size, o = {}) { const t = BT.Rules.TRINKETS[id], el = h('span.pic', { style: `width:${size}px;height:${size}px` }, K.pic(id, Math.round(size * 0.86), o)); if (o.splash !== false) K.splash(el, o.spent ? C.soot : K.RARITY[t.rarity], { seed: id }); return el; }
   /* whatever sits in one slot: one thing, or two that are taped together for good. Lays out as size x size */
   function slot(ids, size, o = {}) {
@@ -146,37 +138,27 @@
     if (got && BT.Stickers) { BT.Stickers.draw(g, 'goldStar', size / 2, size / 2, size * 0.98, {}); return cv; } g.translate(size / 2, size / 2); g.scale(size / 32, size / 32);
     BT.Ink.form('0,-13.4! 4.2,-4.2! 13.6,-4! 6.2,2.4! 9,12! .4,6.7! -8.5,12.4! -5.8,2.2! -13.6,-3.6! -4,-4.4!', { w: [0.9, 2], rough: 0.4, step: 2, seed: 5740 }).draw(g, got ? C.accent : C.ink, got ? C.ink : C.dim); return cv;
   }
-  /* wall of small icons, one pressed at a time. o: selected, badge(id), dim(id) -> bool, label(id), size */
-  function tiles(ids, o, pick) {
-    const box = h('div.tiles', { role: 'listbox', 'aria-label': o.aria || 'Knickknacks' }), press = (b, id) => { [...box.children].forEach((q) => q.setAttribute('aria-selected', q === b)); pick(id); };
-    ids.forEach((id) => {
-      const off = o.dim && o.dim(id), b = h('button.tile', { role: 'option', 'aria-selected': o.selected === id, 'aria-label': (o.label && o.label(id)) || BT.Rules.TRINKETS[id].name, onclick: () => { sfx('card_hover'); press(b, id); } }, portrait(id, o.size || 58, { spent: off, splash: !off }), o.badge ? h('span.badge', o.badge(id)) : null);
-      box.append(b);
-    });
-    box.select = (id) => { const i = ids.indexOf(id); if (i >= 0) press(box.children[i], id); };
-    return box;
-  }
-
   // ---------------------------------------------------------------- small things that interrupt
-  UI.css(`.asks { padding: 24px 22px 26px 24px; color: var(--ink); transform: rotate(-.7deg); margin: 0 1px; } .asks .big { font-size: 22px; line-height: 1.24; text-wrap: pretty; } .small .row > .btn { font-size: 21px; padding-inline: 10px 16px; }`);
-  UI.confirm = (text, yes = 'Yes', no = 'No') => ask({ label: text, back: false, cls: 'small' }, (p, done) => { const note = h('div.asks', h('p.big', text)); leaf(note, 'note', { seed: text, folds: [1, 1], lined: true }); p.append(note, h('div.row', button(no, () => done(false), { kind: 'plain', first: true }), button(yes, () => done(true), { kind: 'hot' }))); });
+  UI.css(`.asks { padding: 24px 22px 26px 24px; color: var(--ink); transform: rotate(-.7deg); margin: 0 1px; } .asks .big { font-size: 22px; line-height: 1.24; text-wrap: pretty; } .small .row > .btn { font-size: 21px; padding-inline: 10px 16px; } .small .row > .btn.stays { flex: 1.35; }`);
+  /* What changes nothing is always on the same side, away from the thumb, and is the wider of the two. The other one is red. Hands remember sides, and a finger that taps twice is not heard: nobody loses a day by accident */
+  UI.confirm = (text, yes = 'Yes', no = 'No') => ask({ label: text, back: false, cls: 'small' }, (p, done) => { const note = h('div.asks', h('p.big', text)); leaf(note, 'note', { seed: text, folds: [1, 1], lined: true }); const born = performance.now(), say = (v) => () => { if (performance.now() - born > 450) done(v); }; p.append(note, h('div.row', button(no, say(false), { kind: 'plain', first: true, cls: 'stays' }), button(yes, say(true), { kind: 'hot' }))); });
 
   /* low: in the strip under the page, one at a time, gone as soon as the page is touched */
   UI.toast = (text, o = {}) => {
-    UI.mount(); const el = h('div.toast', o.icon || null, h('span', o.title ? h('b', o.title) : null, text)), box = o.low ? lows : toasts; K.paper(el, { seed: text, jitter: o.low ? 3 : 4 }); if (o.low) UI.toast.clear(); box.append(el); UI.live((o.title ? o.title + '. ' : '') + text);
+    UI.mount(); const el = h('div.toast', o.icon || null, h('span', o.title ? h('b', o.title) : null, text)), box = o.low ? lows : o.under ? unders : toasts; K.paper(el, { seed: text, jitter: o.low ? 3 : 4 }); if (o.low) UI.toast.clear(); box.append(el); UI.live((o.title ? o.title + '. ' : '') + text);
     el.bye = () => { if (el.gone) return; el.gone = true; el.classList.add('leaving'); setTimeout(() => el.remove(), 260); }; setTimeout(el.bye, o.ms || 2600);
   };
   /* the ones along the top: something with a title is about to lie down there */
   UI.toast.sweep = () => { if (toasts) [...toasts.children].forEach((el) => el.bye()); };
   UI.toast.clear = () => { if (lows) [...lows.children].forEach((el) => el.bye()); };
-  UI.star = (id) => { const f = BT.Rules.FEATS[id]; if (!f) return; sfx('unlock'); UI.toast(f.text, { title: 'Gold star: ' + f.name, icon: star(42), ms: 3000 }); };
+  UI.star = (id, under) => { const f = BT.Rules.FEATS[id]; if (!f) return; sfx('unlock'); UI.toast(f.text, { title: 'Gold star: ' + f.name, icon: star(42), ms: 3000, under }); };
   /* a good page can earn several. More than two share one slip */
-  UI.stars = (ids) => { const F = BT.Rules.FEATS, list = ids.filter((id) => F[id]); if (list.length < 3) { list.forEach(UI.star); return; } sfx('unlock'); UI.toast(list.map((id) => F[id].name).join(', ') + '.', { title: list.length + ' gold stars', icon: star(42), ms: 3400 }); };
+  UI.stars = (ids, under) => { const F = BT.Rules.FEATS, list = ids.filter((id) => F[id]); if (list.length < 2) { list.forEach((id) => UI.star(id, under)); return; } sfx('unlock'); UI.toast(list.map((id) => F[id].name).join(', ') + '.', { title: list.length + ' gold stars', icon: star(42), ms: 3400, under }); };
   UI.live = (text) => { UI.mount(); live.textContent = ''; setTimeout(() => { live.textContent = text; }, 30); };
 
   // ---------------------------------------------------------------- settings that stick
   const prefs = Object.assign({ music: 0.8, sfx: 0.9, speed: 1, calm: null, lefty: false }, U.store.get('settings', {})), watchers = [];
-  const wantsCalm = () => (prefs.calm === null ? !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) : prefs.calm);
+  let still = null; const wantsCalm = () => (prefs.calm === null ? !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) : prefs.calm);
   function applyPrefs() {
     if (BT.Audio && BT.Audio.setVolume) BT.Audio.setVolume({ music: prefs.music, sfx: prefs.sfx });
     if (BT.Stage) BT.Stage.calm = wantsCalm(); if (BT.Hud) { BT.Hud.lefty = prefs.lefty; BT.Hud.speed = prefs.speed; } if (BT.Board) BT.Board.speed = prefs.speed;
@@ -190,18 +172,19 @@
   // ---------------------------------------------------------------- what survives a day
   /* kits         what lies on your bed besides the backpack, in the order it came      owed   earned and still on its way: the end of a day lays one down
      lost         the best thing you had on you when you were last expelled, { id, grade }. It is in the Lost and Found now
-     capsule      what you buried, { id, grade } as you buried it. The next day of your own digs it up (UI.meta.start)
+     capsule      what you buried, { id, grade } as you buried it, on a day of your own or in homework that counts. The next day of your own digs it up (UI.meta.start)
+     deeper       what lies below it, if you have buried something twice before you came back with a shovel: the day after digs that up
      past[id]     { won, lost, last: 'won' | 'lost', left, boss: { won, lost } }      you and them, the kid and what it turns into together, and the boss
                   alone. left: the share of health they had when they last got you
-     styles[id]   { days, won, hit }     how you play and how it went          patches[kit]   highest honors survived with it, 0 for a plain win
-     unread       who has written in the yearbook since you last looked       crossed   whom it has crossed out before your eyes already
-     goal         what the report card dangled in front of you last time
+     patches[kit] highest honors survived with it, 0 for a plain win
+     unread       who has written in the yearbook since you last looked       crossed   whom you have seen with the cross on already
+     best         { hit: the best GO, page: what it looked like (run.best), hold: how often you have held on one page, chain: how often one GO! went off, fights: people in one day }
      last         what you brought and how hard you wanted it, for Again. early: it was over in the first period, so tomorrow they go easy on you, once
-     book         how much of the current day is already in `past`: { seed, n, wrote }
-     lastYear     { hit, chain }: the records of a save from before the school was rebuilt. The numbers were bigger then */
-  const FRESH = { v: 3, kits: [], owed: [], lost: null, capsule: null, feats: [], honors: 0, wins: 0, runs: 0, coached: false, seenTrinkets: [], seenPockets: [], seenFoes: [], beatenFoes: [], best: { hit: 0, chain: 0, combo: 0, fights: 0, fastest: 0, candy: 0, summer: 0, hearts: 0 }, daily: {}, history: [], last: { kit: 'backpack', honors: 0, early: false }, past: {}, styles: {}, patches: {}, unread: [], goal: null, book: null, lastYear: null };
+     book         how much of the current day is already in `past`: { seed, n, wrote } */
+  const FRESH = { v: 5, kits: [], owed: [], lost: null, capsule: null, deeper: [], feats: [], honors: 0, wins: 0, runs: 0, coached: false, seenTrinkets: [], seenPockets: [], seenMarks: [], seenFoes: [], beatenFoes: [], best: { hit: 0, page: null, hold: 0, chain: 0, fights: 0 }, daily: {}, history: [], last: { kit: 'backpack', honors: 0, early: false }, past: {}, patches: {}, unread: [], book: null };
   const WRITES = [1, 3, 5];                                                  // the wins after which they pick up a pen
-  const own = (run) => !run.daily && !run.dare && !run.practice;             // a day of your own: not one that everybody gets
+  const DAY = 4, own = (run) => !run.daily && !run.dare && !run.practice;             // a day of your own: not one that everybody gets
+  const counts = (run) => !!run.daily && !run.practice, same = (a, b) => !!a && !!b && a.id === b.id && a.grade === b.grade;      // homework, and the one try that is handed in
   const union = (a, b) => [...new Set((a || []).concat(b || []))], FIGHT = /^(class|detention|boss)$/;
   /* every stop of the day. Before there was a map there were only the bosses you had beaten */
   const wayOf = (run) => run.way || (run.beaten || []).map((id) => ({ kind: 'boss', foe: id, end: 'won' })), wins = (run) => wayOf(run).filter((q) => q.foe && q.end === 'won');
@@ -219,20 +202,24 @@
     rows.filter(survived).forEach((r) => { if (r.backpack) patches[r.backpack] = Math.max(patches[r.backpack] || 0, r.honors || 0); });
     return Object.assign({}, m, { v: 2, patches, unread: (m.beatenFoes || []).slice(), past: {}, best });
   }
-  /* The school was rebuilt over the break: another map, other numbers, hearts. Everything that is still true comes along. Whoever had backpacks open gets as many
-     strange things on the bed, whatever a rival had taken lies in the Lost and Found, and the old records hang on the wall as last year's */
+  /* The school has been rebuilt three times. The first time backpacks became strange things on the bed. The second time tic-tac-toe got its GO, the third time INK and PRESS, and no number from before means anything any more:
+     the records begin again, and so does whoever explains. Everything that is still true comes along: who you have beaten, your stars, your kits, your honors */
   const BAGS = ['hoarder', 'soaked', 'aplus', 'rattler', 'chain4', 'expelled', 'graduate'];      // the seven stars that used to be worth a backpack
   function rebuild(m) {
-    if (!m.v) m = convert(m); const b = m.best || {}, feats = m.feats || [], open = Array.isArray(m.bags) ? m.bags.length : BAGS.filter((id) => feats.includes(id)).length, late = (m.owed || []).length, sewn = Object.values(m.patches || {}).filter((n) => n >= 0), r = m.rival, past = Object.assign({}, m.past);
+    if (!m.v) m = convert(m); if (m.v < 3) m = bags(m); const T = BT.Rules.TRINKETS || {}, out = Object.assign({}, m, { v: 5, best: Object.assign({}, FRESH.best), book: null, seenTrinkets: (m.seenTrinkets || []).filter((id) => T[id]), seenPockets: (m.seenPockets || []).filter((id) => (BT.Rules.CONTRABAND || {})[id]), history: (m.history || []).map((q) => ({ old: true, grade: q.grade, at: q.at })), daily: Object.fromEntries(Object.entries(m.daily || {}).map(([d, q]) => [d, { grade: q.grade, old: true }])) });
+    for (const k of ['goal', 'styles', 'lastYear', 'notes', 'tips', 'looked']) delete out[k]; return out;
+  }
+  /* Whoever had backpacks open gets as many strange things on the bed, and whatever a rival had taken lies in the Lost and Found */
+  function bags(m) {
+    const feats = m.feats || [], open = Array.isArray(m.bags) ? m.bags.length : BAGS.filter((id) => feats.includes(id)).length, late = (m.owed || []).length, sewn = Object.values(m.patches || {}).filter((n) => n >= 0), r = m.rival, past = Object.assign({}, m.past);
     (m.beatenFoes || []).forEach((id) => { const p = Object.assign({ won: 1, lost: 0, last: 'won', left: 0 }, past[id]); if (!p.boss) p.boss = { won: Math.max(1, p.won), lost: 0 }; past[id] = p; });
-    const out = Object.assign({}, m, { v: 3, kits: LINE.slice(0, open), owed: LINE.slice(open, open + late), lost: r && r.trinket ? { id: r.trinket, grade: r.grade || 0 } : null, capsule: null, best: Object.assign({}, FRESH.best), last: { kit: 'backpack', honors: Math.min(m.honors || 0, (m.last || {}).honors || 0) }, past, patches: sewn.length ? { backpack: Math.max(...sewn) } : {}, styles: {}, goal: null, book: null, shown: [],
-      history: (m.history || []).map((q) => ({ old: true, grade: q.grade, hit: q.hit, left: q.left, fights: q.pages, at: q.at })), daily: Object.fromEntries(Object.entries(m.daily || {}).map(([d, q]) => [d, { grade: q.grade, old: true }])), lastYear: b.hit ? { hit: b.hit, chain: b.chain || 0 } : null });
+    const out = Object.assign({}, m, { kits: LINE.slice(0, open), owed: LINE.slice(open, open + late), lost: r && r.trinket ? { id: r.trinket, grade: r.grade || 0 } : null, capsule: null, last: { kit: 'backpack', honors: Math.min(m.honors || 0, (m.last || {}).honors || 0) }, past, patches: sewn.length ? { backpack: Math.max(...sewn) } : {}, shown: [] });
     for (const k of ['bags', 'packs', 'rival']) delete out[k]; try { for (const k of ['photos', 'mugs']) localStorage.removeItem('bleedthrough.' + k); } catch (e) { /* nothing is kept here */ } return out;      // they have all been drawn again since
   }
   let pocket = {};                                          // where nothing may be stored it is at least remembered until the tab is closed
   UI.meta = {
     get() {
-      let m = U.store.get('meta', pocket); if (!m || typeof m !== 'object') m = {}; if (Object.keys(m).length && !(m.v >= 3)) m = rebuild(m);
+      let m = U.store.get('meta', pocket); if (!m || typeof m !== 'object') m = {}; if (Object.keys(m).length && !(m.v >= 5)) m = rebuild(m);
       return Object.assign({}, FRESH, m, { best: Object.assign({}, FRESH.best, m.best), last: Object.assign({}, FRESH.last, m.last), lost: thing(m.lost), capsule: thing(m.capsule) });
     },
     /* is it on your bed? */
@@ -242,11 +229,17 @@
     set(part) { const m = Object.assign(UI.meta.get(), part); if (!U.store.set('meta', m)) pocket = m; return m; },
     /* what R.newRun takes, from what somebody chose: { seed, kit, honors, daily, practice, dare }. On a day of your own the time capsule is dug up, the Lost and Found
        has what you lost, the very first one is a gentle one (first), and after one that ended in the first period they have heard about you (rough). A day that everybody gets
-       knows nothing about you; a dare brings along whatever it was for them. A day that was thrown away before its first stop gives the capsule back */
+       knows nothing about you; a dare brings along whatever it was for them. A day that was thrown away before its first stop gives the capsule back. Whatever begins comes
+       through here while the day before it is still written down: homework somebody walks away from is handed in now */
     start(o = {}) {
-      const m = UI.meta.get(), mine = own(o), was = U.store.get('run', null), again = was && was.v === 3 && !was.over && thing(was.capsule) && own(was) && wayOf(was).length < 2 ? thing(was.capsule) : null, kit = o.daily ? UI.kitOf ? UI.kitOf(o.daily) : 'backpack' : (BT.Rules.KITS || { backpack: 1 })[o.kit] ? o.kit : 'backpack', cap = mine ? m.capsule || again : null;
-      if (mine) UI.meta.set({ capsule: null, last: { kit, honors: o.honors || 0, early: false } }); else if (again && !m.capsule) UI.meta.set({ capsule: again });
+      const was = U.store.get('run', null), left = UI.meta.handIn(was), m = UI.meta.get(), mine = own(o), again = was && was.v === DAY && !was.over && own(was) && wayOf(was).length < 2 ? thing(was.capsule) : null, kit = o.daily ? UI.kitOf ? UI.kitOf(o.daily) : 'backpack' : (BT.Rules.KITS || { backpack: 1 })[o.kit] ? o.kit : 'backpack', down = [same(again, m.capsule) ? null : again, m.capsule].concat(m.deeper.map(thing)).filter(Boolean), cap = mine ? down.shift() || null : null;      // what lies in the ground, the top one first
+      UI.meta.set(Object.assign({ capsule: down[0] || null, deeper: down.slice(1) }, mine ? { last: { kit, honors: o.honors || 0, early: false } } : null)); if (left && root) UI.toast(`Homework handed in: ${left}.`);
       return Object.assign({ honors: 0, daily: null, practice: false, dare: null }, o, { kit, first: mine ? !m.coached && !m.runs : !!o.first, rough: mine ? !!m.last.early && m.runs > 0 : !!o.rough, capsule: mine ? cap : thing(o.capsule), lost: mine ? m.lost : null });
+    },
+    /* the first "Do it" is the try. Homework that is still open is handed in as it is, and its grade comes back. Anything else: null, and nothing happens */
+    handIn(run) {
+      const m = UI.meta.get(), q = run && m.daily[run.daily]; if (!run || run.v !== DAY || !counts(run) || run.over || run.filed || (q && !q.old)) return null;
+      try { const R = BT.Rules, r = (R.mend && R.mend(run)) || run, sum = R.summary(r); UI.meta.finish(r, sum, UI.today ? UI.today() : r.daily, null); return sum.grade; } catch (e) { console.error('homework nobody can read: ' + e.message); return null; }
     },
     /* one more between you and them. True if that makes them write in your yearbook */
     met(id, won, left, boss) {
@@ -258,62 +251,60 @@
     /* call after every stop and everything you take: things and people met, stars, and what has been earned. Returns stars never seen before */
     see(run, offered = []) {
       const m = UI.meta.get(), F = BT.Rules.FEATS, beat = wins(run), known = m.book && m.book.seed === run.seed && m.book.n <= beat.length ? m.book : { seed: run.seed, n: 0, wrote: [] }, wrote = beat.slice(known.n).filter((q) => UI.meta.met(q.foe, true, 0, q.kind === 'boss')).map((q) => q.foe), n = UI.meta.get();
-      const life = Object.keys(F).filter((id) => F[id].life && !n.feats.includes(id) && F[id].life(n)), fresh = (run.feats || []).filter((id) => !n.feats.includes(id)).concat(life), due = allKits().filter((id) => !n.kits.includes(id) && !n.owed.includes(id) && earned(id, run));
-      UI.meta.set({ seenTrinkets: union(n.seenTrinkets, run.trinkets.concat(offered.filter((id) => BT.Rules.TRINKETS[id]))), seenPockets: union(n.seenPockets, run.pockets), seenFoes: union(n.seenFoes, wayOf(run).map((q) => q.foe).filter(Boolean)), feats: union(n.feats, fresh), owed: n.owed.concat(due), capsule: own(run) && thing(run.buried) || n.capsule, book: { seed: run.seed, n: beat.length, wrote: known.wrote.concat(wrote) } });
+      const life = Object.keys(F).filter((id) => F[id].life && !n.feats.includes(id) && F[id].life(n)), fresh = (run.feats || []).filter((id) => !n.feats.includes(id)).concat(life), due = allKits().filter((id) => !n.kits.includes(id) && !n.owed.includes(id) && earned(id, run)), hid = own(run) || counts(run) ? thing(run.buried) : null;
+      UI.meta.set({ seenTrinkets: union(n.seenTrinkets, run.trinkets.concat(offered.filter((id) => BT.Rules.TRINKETS[id]))), seenPockets: union(n.seenPockets, run.pockets), seenMarks: union(n.seenMarks, run.marks.filter((k) => k !== 'x' && BT.Rules.MARKS[k] && BT.Rules.MARKS[k].rarity !== 'plain')), seenFoes: union(n.seenFoes, wayOf(run).map((q) => q.foe).filter(Boolean)), feats: union(n.feats, fresh), owed: n.owed.concat(due), capsule: hid || n.capsule, deeper: hid && n.capsule && !same(hid, n.capsule) ? [n.capsule].concat(n.deeper) : n.deeper, book: { seed: run.seed, n: beat.length, wrote: known.wrote.concat(wrote) } });
       return fresh;
     },
-    /* call when the day is over, with R.summary(run), today's date as yyyy-mm-dd and what R.hindsight found. A day that ends a second time, after
+    /* call when the day is over, with R.summary(run), today's date as yyyy-mm-dd. A day that ends a second time, after
        Summer School (run.filed is set by then), is the same day: its line in the history is changed, not repeated. Everything the report card shows
        that is not in the summary comes back, for run.filing:
-         fresh    stars never seen before          records  which bests were beaten: hit chain combo fights candy hearts fastest summer
-         kits     what lies on your bed now: one thing, or none (a day that is walked out of brings nothing, and one day all of it is there)
+         fresh    stars never seen before          records  which bests were beaten: hit hold chain fights
+         kits     what lies on your bed now: one thing, or none (one day all of it is there). A day that is walked out of brings something only if it was earned and somebody has been crossed out
          more     how many are still on their way (earned by what is written on them)
          honors   the level that has just been opened, or 0         patch  sewn on today: {kit, level} or null
-         wrote    who wrote in the yearbook today  near     the next thing worth having (UI.nearest)          pen    as given
-         day      { foe: {id, name, boss, hp, max, top} or null, where: the kind of stop it ended on, practice, dare, capsule: what was dug up that morning, first, rough }         */
-    finish(run, sum, date, pen) {
+         wrote    who wrote in the yearbook today
+         day      { foe: {id, name, boss, hp, max, top, rounds: of theirs that were yours, short: hearts you needed more, fatal: the lines that did it} or null, where: the kind of stop it ended on, practice, dare, capsule: what was dug up that morning, first, rough }         */
+    finish(run, sum, date) {
       const same = !!run.filed, fresh = UI.meta.see(run), D = run.duel, lost = run.over === 'over' || run.over === 'summer', d = run.death || {}, st = run.stats;
       /* somebody got you, or you were in the middle of them when you left. Not whoever you had beaten before something in the hallway did it */
-      const foe = D && D.foe && (run.over === 'victory' || !D.over || (lost && D.over !== 'win' && (!d.kind || FIGHT.test(d.kind)))) ? { id: D.foe.subject, name: D.foe.name, boss: !!D.foe.boss, hp: D.over === 'win' ? 0 : D.foe.hp, max: D.foe.hpMax, top: D.topTap || D.topHit || 0 } : null;
+      const foe = D && D.foe && (run.over === 'victory' || !D.over || (lost && D.over !== 'win' && (!d.kind || FIGHT.test(d.kind)))) ? { id: D.foe.subject, name: D.foe.name, boss: !!D.foe.boss, hp: D.over === 'win' ? 0 : D.foe.hp, max: D.foe.hpMax, top: D.sum || 0, rounds: D.foe.boss ? D.foe.phase - 1 : 0, short: D.short || 0 } : null;
       if (lost && foe) UI.meta.met(foe.id, false, foe.hp / foe.max, foe.boss);
-      const m = UI.meta.get(), b = Object.assign({}, m.best), records = [], fights = wins(run).length, summer = sum.summer ? wins(run).filter((q) => q.period > 5).length : 0, up = (k, v) => { if (v > (b[k] || 0)) { b[k] = v; records.push(k); } };
-      up('hit', st.bestHit); up('chain', st.longestChain); up('combo', st.maxCombo); up('fights', fights); up('candy', st.candyMax); up('summer', summer); if (sum.won && !sum.summer) { up('hearts', run.hearts || 0); if (!b.fastest || st.turns < b.fastest) { b.fastest = st.turns; records.push('fastest'); } }
-      const signs = UI.signs ? UI.signs(wayOf(run)) : '', left = foe && foe.max ? foe.hp / foe.max : 0, line = { grade: sum.grade, signs, hit: st.bestHit, won: !!sum.won, foe: (lost || !run.over) && foe ? foe.id : null, boss: !!(foe && foe.boss), hp: left, period: d.period || run.period, chain: st.longestChain, seed: run.seed };
+      const m = UI.meta.get(), b = Object.assign({}, m.best), records = [], fights = wins(run).length, up = (k, v) => { if (v > (b[k] || 0)) { b[k] = v; records.push(k); } };
+      if (st.bestHit > (b.hit || 0)) b.page = run.best || null; up('hit', st.bestHit); up('hold', st.heldMax); up('chain', st.chainMax); up('fights', fights);
+      const signs = UI.signs ? UI.signs(wayOf(run)) : '', left = foe && foe.max ? foe.hp / foe.max : 0, line = { grade: sum.grade, signs, hit: st.bestHit, won: !!sum.won, foe: (lost || !run.over) && foe ? foe.id : null, boss: !!(foe && foe.boss), hp: left, period: d.period || run.period, chain: st.chainMax, seed: run.seed };
       const daily = Object.assign({}, m.daily), hers = daily[run.daily]; if (run.daily && !run.practice && (!hers || hers.old || (same && hers.seed === run.seed))) daily[run.daily] = line;
-      const style = sum.style || null, styles = Object.assign({}, m.styles); if (style && run.over) { const q = Object.assign({ days: 0, won: 0, hit: 0 }, styles[style]); if (!same) { q.days++; if (sum.won) q.won++; } q.hit = Math.max(q.hit, st.bestHit); styles[style] = q; }
-      const row = Object.assign({}, line, { left: !run.over && !sum.won, at: date, kit: run.kit, honors: run.honors, style, fights }, run.daily ? { daily: run.daily, practice: !!run.practice } : null), old = m.history[0], over = same && old && old.seed === run.seed;
-      /* one a day, earned or not, and it is what Again takes */
-      const owed = m.owed.slice(), next = () => owed.shift() || allKits().find((id) => !m.kits.includes(id)), kits = run.over && !same ? [next()].filter(Boolean) : [], had = m.patches[run.kit], patch = sum.won && run.kit && !(had >= run.honors) ? { kit: run.kit, level: run.honors } : null;
+      const row = Object.assign({}, line, { left: !run.over && !sum.won, at: date, kit: run.kit, honors: run.honors, fights }, run.daily ? { daily: run.daily, practice: !!run.practice } : null), old = m.history[0], over = same && old && old.seed === run.seed;
+      /* one a day, and it is what Again takes: what has been earned comes first, and a day that went on to its end brings one either way */
+      const owed = m.owed.slice(), kits = same ? [] : [run.over ? owed.shift() || allKits().find((id) => !m.kits.includes(id)) : fights ? owed.shift() : null].filter(Boolean), had = m.patches[run.kit], patch = sum.won && run.kit && !(had >= run.honors) ? { kit: run.kit, level: run.honors } : null;
       const honors = sum.won ? Math.max(m.honors, Math.min(8, run.honors + 1)) : m.honors, rank = { common: 0, uncommon: 1, rare: 2, mythical: 3 }, best = lost && own(run) ? run.trinkets.filter((id) => BT.Rules.TRINKETS[id]).map((id, i) => ({ id, grade: (run.grades || {})[id] || 0, w: ((run.grades || {})[id] || 0) * 100 + (rank[BT.Rules.TRINKETS[id].rarity] || 0) * 10 - i / 10 })).sort((a, c) => c.w - a.w)[0] : null;
-      UI.meta.set({ best: b, runs: m.runs + (same ? 0 : 1), wins: m.wins + (sum.won && !same ? 1 : 0), honors, daily, styles, history: [row].concat(over ? m.history.slice(1) : m.history).slice(0, 12), patches: patch ? Object.assign({}, m.patches, { [patch.kit]: patch.level }) : m.patches,
+      UI.meta.set({ best: b, runs: m.runs + (same ? 0 : 1), wins: m.wins + (sum.won && !same ? 1 : 0), honors, daily, history: [row].concat(over ? m.history.slice(1) : m.history).slice(0, 12), patches: patch ? Object.assign({}, m.patches, { [patch.kit]: patch.level }) : m.patches,
         kits: union(m.kits, kits), owed, lost: best ? { id: best.id, grade: best.grade } : m.lost, last: Object.assign({}, m.last, kits.length ? { kit: kits[0] } : null, own(run) && !same ? { early: run.over === 'over' && (d.period || run.period) === 1 } : null) });
-      const near = UI.nearest ? UI.nearest(run, m.goal) : null; if (near) UI.meta.set({ goal: near.key });
-      return { fresh, records, kits, more: owed.length, honors: honors > m.honors ? honors : 0, patch, wrote: (m.book || { wrote: [] }).wrote, near, pen: pen || (lost && UI.plainPen ? UI.plainPen(run, sum) : null), day: { foe, where: d.kind || (foe ? (foe.boss ? 'boss' : 'class') : null), practice: !!run.practice, dare: run.dare || null, capsule: thing(run.capsule), first: !!run.first, rough: !!run.rough } };
+      return { fresh, records, kits, more: owed.length, honors: honors > m.honors ? honors : 0, patch, wrote: (m.book || { wrote: [] }).wrote, day: { foe, where: d.kind || (foe ? (foe.boss ? 'boss' : 'class') : null), practice: !!run.practice, dare: run.dare || null, capsule: thing(run.capsule), first: !!run.first, rough: !!run.rough } };
     },
   };
 
   /* once and at once, before anybody plays on */
-  { const m = U.store.get('meta', null); if (m && typeof m === 'object' && Object.keys(m).length && !(m.v >= 3)) U.store.set('meta', UI.meta.get()); }
+  { const m = U.store.get('meta', null); if (m && typeof m === 'object' && Object.keys(m).length && !(m.v >= 5)) U.store.set('meta', UI.meta.get()); }
 
   // ---------------------------------------------------------------- mounting, and buttons over the canvas for people without a finger on it
   let keys, stamped = '';
   function syncKeys() {
     if (!BT.Hud || !BT.Stage || !BT.Stage.view || stack.length || document.hidden) return;
-    const z = BT.Hud.state.name ? BT.Hud.zones() : [], id = z.map((q) => q.key + q.label).join('|');
+    const z = BT.Game && BT.Game.run && BT.Game.run.duel && !BT.Game.run.duel.finished && BT.Hud.zones ? BT.Hud.zones() : [], id = z.map((q) => q.key + q.label).join('|');
     if (id === stamped) return; stamped = id;
     const had = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.key;
-    keys.replaceChildren(...z.map((q) => h('button', { 'data-key': q.key, 'aria-label': q.label, onclick: () => { if (UI.onAction) UI.onAction(q.gadget !== undefined ? { kind: 'trinket', id: q.id } : q.id !== undefined ? { kind: q.kind, id: q.id } : { kind: q.kind }); }, onfocus: () => { if (root.classList.contains('keys')) BT.Hud.focus = q.key; }, onblur: () => { BT.Hud.focus = null; } })));
+    keys.replaceChildren(...z.map((q) => h('button', { 'data-key': q.key, 'aria-label': q.label, onclick: () => { if (UI.onAction) UI.onAction(q.act || Object.assign({ kind: q.kind }, q.id !== undefined ? { id: q.id } : null, q.slot !== undefined ? { slot: q.slot } : null, q.ids ? { ids: q.ids } : null)); }, onfocus: () => { if (root.classList.contains('keys')) BT.Hud.focus = q.key; }, onblur: () => { BT.Hud.focus = null; } })));
     if (had) { const b = [...keys.children].find((q) => q.dataset.key === had); if (b) b.focus(); }
   }
   UI.mount = (parent) => {
     if (root) return root;
-    root = h('div#ui'); live = h('div.vh', { 'aria-live': 'polite' }); toasts = h('div.toasts'); lows = h('div.toasts.low'); keys = h('div.hudkeys', { role: 'toolbar', 'aria-label': 'Your desk' });
-    root.append(keys, live, toasts, lows); (parent && parent.nodeType ? parent : document.body).append(root);
-    root.style.setProperty('--hatch', `url(${K.hatchTile()})`);
+    root = h('div#ui'); live = h('div.vh', { 'aria-live': 'polite' }); toasts = h('div.toasts'); lows = h('div.toasts.low'); unders = h('div.toasts.under'); keys = h('div.hudkeys', { role: 'toolbar', 'aria-label': 'Your desk' });
+    root.append(keys, live, toasts, lows, unders); (parent && parent.nodeType ? parent : document.body).append(root);
     document.addEventListener('keydown', onKey); document.addEventListener('pointerdown', () => { root.classList.remove('keys'); if (BT.Hud) BT.Hud.focus = null; }, true); setInterval(syncKeys, 400); applyPrefs();
+    try { still = matchMedia('(prefers-reduced-motion: reduce)'); still.addEventListener('change', applyPrefs); } catch (e) { /* an old browser is asked once */ }      // whoever switches it on in the middle of the day means now. Held on to, or WebKit forgets that somebody listens
     return root;
   };
 
-  Object.assign(UI, { prefs, ask, h, el: { button, head, tabs, tiles, cross, portrait, gradeStamp, slot, slots, leaf, star }, fx: { sfx, calm, sleep }, words: { diff, plain, kindWord, esc } });
+  Object.assign(UI, { prefs, ask, h, el: { button, head, cross, portrait, slot, slots, leaf, star }, fx: { sfx, calm, sleep }, words: { diff, plain, esc } });
   Object.defineProperty(UI, 'open', { get: () => stack.length > 0 });
 })(window.BT = window.BT || {});

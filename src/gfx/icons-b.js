@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: icon art, part two. Rare, mythical and signature trinkets, the backpacks and the
+/* TIC TAC GO: icon art, part two. Rare, mythical and signature trinkets, the backpacks and the
    door bonuses. Registered for BT.Icons (see src/gfx/icons.js): 64 unit box, centred, up to 40 for tips.
 
    How these are cut: one bold silhouette in light or a hot color, a second plane, one black shadow
@@ -438,14 +438,14 @@
   // it still smells like exile. He is still in it
   add('bicorneHat', (k, g) => {
     const { L, H, Y, T, K, M } = k; g.rotate(-0.09);
-    k.flat(K, '-20,4! 22,4! 23,18 17,31 2,36 -14,33 -20,22'); k.line(L, '-17,16,1 -21,23,3 -16,29,2.6 -13,24,.6');
+    { const f = k.cut('-19,4! 21,4! 22,18 16,31 2,36.5 -13,33 -19,22', L, [1, 2.2]); k.in(f, () => k.flat(K, '-24,2! 26,2! 25,9.5! 12,11.5 2,9 -9,11.5 -23,9.5!', '26,9! 26,40! 5,40! 13,31 16.5,21 15,14!')); } k.cut('-19,16 -24,17 -24,23.5 -18,24.5', L, [0.9, 1.8]);
     k.cut('10,-24! 10,-36 17,-43 21,-36! 27,-42 32,-36 28,-29! 34,-30 33,-23 22,-16!', H, [0.8, 1.8]); k.line(K, '15,-24,.4 17,-31,1.6 17,-37,.4', '21,-22,.4 25,-28,1.4 27,-34,.4');
     const h = k.cut('-41,15! -37,-3 -25,-18 -10,-28 5,-30 20,-22 33,-6 40,14! 27,8 13,4 0,3 -13,4 -28,9', M ? L : T, [1.4, 3]);
     k.in(h, () => k.flat(K, '14,-34! 18,-20 18,-10 28,0 32,8 44,18! 50,-34!', '-46,20! -28,9 -13,3 0,1.6 13,3 28,8 44,20! 30,30! -30,30!'));
     k.line(M ? L : T, '24,-15,.4 33,-3,2 37,7,.4'); k.line(Y, '-39,12,1.4 -31,-4,3.6 -17,-15,4.4 0,-20,4.6 14,-15,3.6 26,-3,2.4 35,9,1'); if (M) k.line(K, '-35,9,.8 -28,-3,2 -15,-11.4,2 0,-15.6,2 13,-11,1.6 24,0,.6');
     k.cut('0,-16! 8,-15! 9,2! 0,3!', Y, [0.7, 1.5]); k.cut(ell(4.4, -13, 9.6, 9.6), L, [0.9, 1.9]); k.flat(M ? K : H, ell(4.4, -13, 6.6)); k.flat(M ? L : Y, ell(4.4, -13, 3));
     k.eye(-9, 15.4, 6.6, { px: 0.3, py: 0.1, lid: 0.4, tilt: 0.45 }); k.eye(11, 15, 6.6, { px: 0.3, py: 0.1, lid: 0.4, tilt: -0.45 });
-    k.line(L, '-4,30,1 4,27.6,3 13,29.4,1');
+    k.line(K, '-6,30.4,.6 1,27.4,2.6 9,29.8,.6'); k.line(K, '1,17,.6 -2.6,22.6,2 1.4,23.4,.8');
   });
 
   // Zeus is still looking for it

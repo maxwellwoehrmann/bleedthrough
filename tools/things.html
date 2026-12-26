@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIC TAC GO: all things on one sheet</title>
+<!-- For whoever draws them. ?ids=a,b,c only these (a prefix with a star: kit_*). ?file=3 what things-3.js has drawn. ?model=0 without the model in front of them. ?big=1 each of them 460 px high, on a frame from -46 to 46.
+     Under every picture: how wide and high it is (92 is all there is), where its middle lies, how much of the square it fills (the model: 43 to 75 %), what it cost. Red is what is wrong with it.
+     tools/things.mjs makes a picture of this page and prints the same as text. Everything here goes through BT.Icons, as in the game -->
+<link rel="stylesheet" href="../css/fonts.css">
+<style>body { margin: 0; background: #d9d2c4; color: #120e18; font: 12px/1.3 sans-serif; } canvas { display: block; } h2 { font: 13px sans-serif; margin: 10px 12px 4px; }</style>
+<main></main>
+<script src="../src/core/util.js"></script><script src="../src/gfx/ink.js"></script><script src="../src/gfx/stage.js"></script><script src="../src/gfx/type.js"></script><script src="../src/gfx/icons.js"></script><script src="../src/gfx/figure.js"></script>
+<script src="../src/gfx/look-1.js"></script><script src="../src/gfx/look-2.js"></script><script src="../src/gfx/look-3.js"></script><script src="../src/gfx/looks.js"></script>
+<script>const FILE = {}; let had = []; const note = (n) => { FILE[n] = Object.keys(BT.Things).filter((id) => !had.includes(id)); had = Object.keys(BT.Things); };</script>
+<script src="../src/gfx/things-0.js"></script><script>note(0);</script><script src="../src/gfx/things-1.js"></script><script>note(1);</script><script src="../src/gfx/things-2.js"></script><script>note(2);</script><script src="../src/gfx/things-3.js"></script><script>note(3);</script>
+<script src="../src/gfx/things-4.js"></script><script>note(4);</script><script src="../src/gfx/things-5.js"></script><script>note(5);</script><script src="../src/gfx/things-6.js"></script><script>note(6);</script><script src="../src/gfx/things-7.js"></script><script>note(7);</script>
+<script src="../src/gfx/icons-a.js"></script><script src="../src/gfx/icons-b.js"></script><script src="../src/gfx/icons-c.js"></script><script src="../src/gfx/icons-d.js"></script><script src="../src/gfx/icons-e.js"></script><script src="../src/gfx/icons-f.js"></script><script src="../src/gfx/icons-g.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), I = BT.Icons, C = BT.Cut.C, main = document.querySelector('main'), D = window.devicePixelRatio || 1, W = Math.max(700, innerWidth), MODEL = 'ruler stamp eggTimer carbon sharpener candy eraser heart tape'.split(' ');
+  const all = Object.keys(BT.Things), want = q.get('ids') ? q.get('ids').split(',').flatMap((s) => (s.endsWith('*') ? I.ids().filter((id) => id.startsWith(s.slice(0, -1))) : [s])) : q.get('file') ? FILE[q.get('file')] : all.filter((id) => !MODEL.includes(id));
+  const front = q.get('model') === '0' ? [] : MODEL.filter((id) => !want.includes(id)), list = front.concat(want), NIGHT = C.ink, GROUND = { paper: C.paper, night: NIGHT, yellow: C.yellow, asleep: NIGHT };
+  function field(w, h, title, paint) { if (title) main.insertAdjacentHTML('beforeend', `<h2>${title}</h2>`); const c = document.createElement('canvas'); c.width = w * D; c.height = h * D; c.style.width = w + 'px'; c.style.height = h + 'px'; const g = c.getContext('2d'); g.scale(D, D); paint(g); main.append(c); }
+
+  /* what can be measured: its box, its middle, how full it is, its colors, what it costs */
+  function measure(id) {
+    const T = BT.Things[id]; if (!T) return { id, bad: ['not drawn yet'], text: 'an old one' }; const n = 460, k = 4, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }), bad = [], few = document.createElement('canvas'); few.width = few.height = 100; const f = few.getContext('2d');
+    f.translate(50, 50); T(f, C, 0); let ms = 1e9; for (let i = 0; i < 3; i++) { const t = performance.now(); f.save(); T(f, C, 0); f.restore(); ms = Math.min(ms, performance.now() - t); }
+    const run = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n); g.translate(n / 2, n / 2); g.scale(k, k); T(g, C, 0); return new Uint32Array(g.getImageData(0, 0, n, n).data.buffer); }, d = run(), same = run().every((v, i) => v === d[i]);
+    let l = n, r = 0, t = n, b = 0, sum = 0, sx = 0, sy = 0; const col = new Map(); for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) { const p = y * n + x, v = d[p]; if (v >>> 24 < 90) continue; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); sum++; sx += x; sy += y; if (d[p - 1] === v && d[p + 1] === v && d[p - n] === v && d[p + n] === v) col.set(v, (col.get(v) || 0) + 1); }
+    const u = (v) => (v - n / 2) / k, box = [u(l), u(t), u(r + 1), u(b + 1)], w = box[2] - box[0], h = box[3] - box[1], cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, mx = u(sx / sum), my = u(sy / sum), full = sum / (92 * k) ** 2 * 100;
+    const hex = (v) => '#' + [v & 255, v >> 8 & 255, v >> 16 & 255].map((e) => e.toString(16).padStart(2, '0')).join(''), names = {}; for (const e in C) names[C[e]] = e; const used = [...col].map(([v, c1]) => [hex(v), c1 / sum * 100]).filter((e) => e[1] > 0.4).sort((e, o) => o[1] - e[1]), alien = used.filter((e) => !names[e[0]]), tones = used.filter((e) => names[e[0]] && !/ink|cream|paper/.test(names[e[0]]));
+    if (Math.min(box[0], box[1]) < -46.8 || Math.max(box[2], box[3]) > 46.8) bad.push('sticks out'); if (Math.max(w, h) < 84) bad.push('too small'); if (Math.abs(cx) > 2.5 || Math.abs(cy) > 2.5) bad.push('not in the middle'); if (full < 26) bad.push('too thin'); if (full > 78) bad.push('too heavy'); if (alien.length && !/office|^X|^O/.test(id)) bad.push('foreign color ' + alien.map((e) => e[0] + ' ' + e[1].toFixed(1) + '%').join(' ')); if (tones.length > 3) bad.push(tones.length + ' colors'); if (ms > 3) bad.push('slow'); if (!same) bad.push('not twice the same');
+    return { id, bad, text: `${w.toFixed(0)} x ${h.toFixed(0)}  ${cx.toFixed(0)},${cy.toFixed(0)}  ${full.toFixed(0)}%  ${ms.toFixed(1)}ms`, colors: used.filter((e) => names[e[0]]).map((e) => names[e[0]] + ' ' + Math.round(e[1])).join(' ') };
+  }
+
+  async function go() {
+    await BT.Type.load(); const M = new Map(want.map((id) => [id, measure(id)])); window.REPORT = [...M.values()].map((m) => `${m.id.padEnd(20)} ${m.text}   ${m.colors || ''}${m.bad.length ? '   !! ' + m.bad.join(', ') : ''}`).join('\n');
+    if (q.get('big')) {
+      const z = 460, cols = Math.max(1, Math.floor(W / z)); field(cols * z, Math.ceil(want.length / cols) * z, '', (g) => want.forEach((id, i) => { const x = (i % cols + 0.5) * z, y = (Math.floor(i / cols) + 0.5) * z, h = 210; g.fillStyle = C.paper; g.fillRect(x - z / 2, y - z / 2, z - 2, z - 2); I.draw(g, id, x, y, h * 2); g.strokeStyle = '#d3231b88'; g.lineWidth = 0.7; g.strokeRect(x - h, y - h, h * 2, h * 2); for (let e = -40; e <= 40; e += 10) { const p = e / 46 * h, l = e ? 5 : 14; g.beginPath(); g.moveTo(x + p, y - h); g.lineTo(x + p, y - h + l); g.moveTo(x - h, y + p); g.lineTo(x - h + l, y + p); g.stroke(); } g.fillStyle = C.ink; g.font = '13px sans-serif'; g.fillText(id, x - z / 2 + 6, y - z / 2 + 15); }));
+    } else {
+      const big = 160, cell = 172, cols = Math.max(4, Math.floor((W - 10) / cell)), rows = Math.ceil(list.length / cols), wall = (name, extra) => field(W, rows * (cell + extra) + 6, `160 px, on ${name}`, (g) => { g.fillStyle = GROUND[name]; g.fillRect(0, 0, W, 9999); list.forEach((id, i) => { const x = 6 + (i % cols + 0.5) * cell, y = 6 + Math.floor(i / cols) * (cell + extra) + cell / 2; if (i < front.length) { g.fillStyle = name === 'night' ? '#241f2c' : '#ece5d4'; g.fillRect(x - cell / 2, y - cell / 2, cell, cell + extra); } I.draw(g, id, x, y, big); if (!extra) return; const m = M.get(id); g.textAlign = 'center'; g.fillStyle = '#6b6072'; g.font = '12px sans-serif'; g.fillText(m ? id : id + ' (model)', x, y + cell / 2 + 10); if (m) { g.font = '10px sans-serif'; g.fillText(m.text, x, y + cell / 2 + 22); if (m.bad.length) { g.fillStyle = C.red; g.fillText(m.bad.join(', '), x, y + cell / 2 + 33); } } }); });
+      wall('paper', 38); wall('night', 0);
+      for (const z of [44, 26]) { const step = z + (z > 30 ? 12 : 10), n = Math.floor((W - 12) / step), lines = Math.ceil(list.length / n), h = lines * step + 6; field(W, h * 4, `${z} px: on paper, on night, on yellow, asleep`, (g) => Object.keys(GROUND).forEach((name, j) => { g.fillStyle = GROUND[name]; g.fillRect(0, j * h, W, h); list.forEach((id, i) => I.draw(g, id, 6 + (i % n + 0.5) * step, j * h + 3 + (Math.floor(i / n) + 0.5) * step, z, { asleep: name === 'asleep' })); })); }
+      field(W, 64, 'in the panel of a fight, awake and asleep; and flat', (g) => { g.fillStyle = NIGHT; g.fillRect(0, 0, W, 64); list.slice(-Math.floor(W / 150)).forEach((id, i) => { const x = 30 + i * 150; g.fillStyle = C.cream; g.fillRect(x - 22, 9, 44, 44); I.draw(g, id, x, 31, 40); g.fillStyle = '#2b2536'; g.fillRect(x + 28, 9, 44, 44); I.draw(g, id, x + 50, 31, 40, { asleep: true }); I.draw(g, id, x + 97, 31, 40, { solid: C.cream }); }); });
+    }
+    document.documentElement.dataset.ready = '1';
+  }
+  go();
+</script>
+</html>

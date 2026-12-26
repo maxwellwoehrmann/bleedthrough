@@ -1,195 +1,101 @@
-/* BLEEDTHROUGH: BT.Icons, every trinket and interface glyph, painted once and kept as a sprite.
+/* TIC TAC GO: BT.Icons, the picture of every thing, painted once and kept as a sprite that is exactly as fine as the glass needs it.
 
-   ART FILES (icons-a.js, icons-b.js) register pictures by id:
+   WHO DRAWS THEM   BT.Things[id] = (g, C, t) => {...} in src/gfx/things-0.js .. things-7.js: 0,0 the middle, everything between -46 and 46. The knives for it (BT.Cut) and the nine that show how
+                    lie in things-0.js. Look at them all in tools/things.html, or shoot them with tools/things.mjs. Never put another object in the place of BT.Things: write into it.
+                    What nobody has drawn there yet comes out of the old drawers (BT.IconArt, icons-a.js .. icons-g.js). BT.IconArt[id] finds the new ones as well, for everybody who asks it.
+   WHO WANTS ONE
+     Icons.draw(g, id, x, y, size, o)    x, y its middle, size how big a thing is that goes from edge to edge, in the units of g. Give it the real size: it reads the scale of g by itself
+     Icons.img(id, size, o)              an <img> that takes up exactly size x size.   Icons.url(id, size, o)   the same as a data URL, 1.5 times as big all round, as draw has it
+     Icons.has(id)                       is there a picture?                           Icons.ids()              all there are
+     Icons.order(id, px, o)              a list of jobs that paint one ahead of time, px device pixels wide.   Icons.ready(id, px, o)   is it there?   Icons.warm([ids], px, o)   paint them now
+     Icons.sheet({ ids, size, bg, cols, label })   a canvas with many of them
+       o.asleep    it does nothing just now: dark and quiet, and still to be recognized on #120e18. (o.spent: the same)
+       o.solid     '#120e18': nothing but its silhouette, contour and all, in that color
+       o.palette   { ink, deep, hot, accent, pale }: every color becomes the one of these five that is as light as it is. If the lightest of them is a dark one, that is asleep as well. 'color', or nothing: as it was drawn
+       o.most      never more device pixels than this, for things a camera flies into
 
-     BT.IconArt = Object.assign(BT.IconArt || {}, {
-       fork(g, P) { ... },
-     });
-
-   Draw centred on 0,0 in a 64 unit box (-32..32; up to 40 is safe for a tip that pokes out).
-   P = { light, hot, accent, deep, ink, tone, mono }
-     color  light bone    hot vermilion    accent sulphur    deep teal    ink night    tone vermilion
-     ink    light paper   hot paper        accent paper      deep ink     ink black    mono true
-            tone engraved paper: pen lines that swell from nothing at the upper left into the shadow.
-            Only for big planes; it is a pattern, so never use it for thin lines.
-   So planes that touch need a drawn-back ink line between them, or a choice: P.mono ? P.ink : P.hot.
-   Shapes come from BT.Ink (form, blot, brush...). The seed is set for you, so the jitter is stable.
-   Do not paint a background and do not outline the whole thing: a rough ink backing is cut around
-   the silhouette here, heavier on the lower right, which vanishes on black and is the contour on paper.
-
-   USING THEM
-     Icons.draw(g, id, x, y, size, { palette: 'ink'|'color', t, spent, edge, solid })
-        palette can also be a world's own { ink, deep, hot, accent, pale } (BT.Scenes[id].palette), which
-        recuts every trinket in the five colors of that world.
-        x,y is the centre, size is the 64 unit box in the caller's units. t (seconds) makes the line boil.
-        spent: scratched away to a hollow husk. edge: false drops the ink backing.
-        solid: '#14100f' paints the whole silhouette one color, no backing. For the stroke glyphs
-        (back, close, arrow) on paper, which are paper white otherwise.
-        most: never ink one with more device pixels than this, for things a camera flies into.
-     Icons.url(id, size, opts)   data URL for DOM, size in CSS px. The picture is 1.5 x size square
-                                 because tips and backing overhang the box: use Icons.img for a ready <img>.
-     Icons.img(id, size, opts)   <img> that lays out as exactly size x size, overhang included.
-     Icons.sheet({ ids, size, palette, bg, cols, spent })   canvas with a labelled contact sheet. */
+   THE SMALL GLYPHS (artist 7, src/gfx/things-7.js). Everything else that the old drawers have and the rules do not know (grade_, pack_, bonus_, move_, node_, star, lock, gear, bell, door ...) nobody asks for any more: do not draw it.
+     style_hold style_long style_cross style_soak style_stamp style_thief style_quick style_sweet style_sore
+                    the nine ways to play (R.STYLES, one sentence each in src/rules/styles.js). 18 to 32 px, on paper, on night, in a yellow and in a cream circle, and in two shades of one color beside their name (o.palette):
+                    one shape each, two at the most, so big and so simple that it is still itself at 18 px. Contour [4, 9] instead of [3, 7]
+     pay_mark pay_trinket pay_candy pay_contraband pay_trophy
+                    what a stop on the map pays. 21 to 30 px, on a small paper tag: an X (the game's own), any knickknack, candy (T.pay_candy = T.candy will do), something for the pocket, a trophy
+     office_yearbook office_records office_kinder
+                    three files in the Principal's office. 62 px, on paper */
 (function (BT) {
   'use strict';
-  const Ink = BT.Ink, { canvas, inkEdge, clamp } = Ink;
-  const BOX = 64, SPAN = 96;                       // the art box, and the sprite around it
-  const LIMIT = 4e6;                               // pixels of sprites kept (about 16 MB)
+  const Ink = BT.Ink, { canvas, drop, clamp, TAU } = Ink;
+  const BOX = 64, SPAN = 96;                        // a thing from edge to edge, and the sprite around it (BT.Acts counts in these)
+  const REACH = 92;                                 // the same box in the units a thing is drawn in: -46 .. 46
+  const LIMIT = 5e6;                                // so many pixels are kept, about 20 MB
+  const NEW = (BT.Things = Object.assign(Object.create(null), BT.Things)), OLD = (BT.IconArt = Object.assign(Object.create(NEW), BT.IconArt)), INK = '#120e18';
+  /* what the old pictures are painted with, and BT.Acts when it adds something to one of them */
+  const color = { light: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#1f9d8b', ink: INK, tone: '#d3231b', mono: false }, PALETTES = { color, ink: Object.assign({}, color, { light: '#a398ab', hot: '#6f6577', accent: '#8d8194', deep: '#352e3d', tone: '#6f6577' }) };
+  const has = (id) => !!OLD[id], ids = () => [...new Set(Object.keys(NEW).concat(Object.keys(OLD)))], hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 
-  const PALETTES = {
-    color: { light: '#f9ebd0', hot: '#df3d1c', accent: '#ffc914', deep: '#0d6a72', ink: '#120c14', mono: false },
-    ink: { light: '#f3ecdc', hot: '#f3ecdc', accent: '#f3ecdc', deep: '#14100f', ink: '#14100f', mono: true },
-  };
+  // ---------------------------------------------------------------- how it looks today
+  const SLEEP = ['#0d0a0f', '#3a3344', '#655b6e', '#7c7185', '#91869a'], AT = [0.065, 0.22, 0.42, 0.66, 0.97], rgb = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, luma = (r, g, b) => (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+  /* the five colors it is told in instead of its own, and how much of its own shines through. null: as it is */
+  function dress(o) {
+    const p = o.palette, five = p && p.ink ? [p.ink, p.deep, p.hot, p.accent, p.pale || p.light] : null, dark = five && luma(...rgb(five[4])) < 0.7;
+    return o.asleep || o.spent || dark ? { five: SLEEP, own: 0.3, key: 'z' } : five ? { five, own: 0, key: five.join('') } : null;
+  }
+  function recolor(cv, { five, own }) {
+    const g = cv.getContext('2d'), im = g.getImageData(0, 0, cv.width, cv.height), d = im.data, R = five.map(rgb), one = new Map();
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue; const k = d[i] << 16 | d[i + 1] << 8 | d[i + 2]; let c = one.get(k);
+      if (!c) { const l = luma(d[i], d[i + 1], d[i + 2]); let j = 0; while (j < 3 && l > AT[j + 1]) j++; const u = clamp((l - AT[j]) / (AT[j + 1] - AT[j])); one.set(k, c = [0, 1, 2].map((q) => Math.round((R[j][q] + (R[j + 1][q] - R[j][q]) * u) * (1 - own) + d[i + q] * own))); }
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
+    }
+    g.putImageData(im, 0, 0);
+  }
+  const flood = (cv, col) => { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; return cv; };
 
-  const inks = (p) => (p === 'ink' ? PALETTES.ink : p && p.ink ? { light: p.pale || p.light, hot: p.hot, accent: p.accent, deep: p.deep, ink: p.ink, mono: false } : PALETTES.color);
-  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+  // ---------------------------------------------------------------- painting one
   const missing = new Set();
-
-  /* nobody has drawn this one: a torn tag with a question mark, so a gap is visible and never a crash */
-  function unknown(g, P) {
-    Ink.form('-20,-22! 14,-26! 24,-16! 20,24! -22,22!', { w: [0.2, 0.2], rough: 0.8, step: 2 }).draw(g, P.light, P.light);
-    Ink.brush('-9,-8,3 -2,-15,5 7,-9,6 2,0,5 0,6,4', { step: 1.5 }).fill(g, P.ink);
-    Ink.blot('-3,11 3,10 4,16 -2,17', { step: 1.5 }).fill(g, P.ink);
+  /* nobody has drawn it: a tag with a question on it, so that a gap is seen and never a crash */
+  function unknown(g, id) { if (!missing.has(id)) { missing.add(id); console.warn('BT.Icons: no picture of "' + id + '"'); } g.fillStyle = INK; g.fillRect(-26, -24, 57, 57); g.fillStyle = color.light; g.fillRect(-23, -23, 48, 48); g.fillStyle = INK; g.font = '44px Display'; g.textAlign = 'center'; g.fillText('?', 1, 17); }
+  /* an old one: it has no contour of its own, so its silhouette is laid down in ink behind it, a little to the lower right */
+  function old(g, id, n, k) {
+    const raw = canvas(n, n), q = raw.getContext('2d'), keep = Ink.boil; q.translate(n / 2, n / 2); q.scale(k, k); q.lineCap = q.lineJoin = 'round'; Ink.seed(20000 + hash(id) % 60000); Ink.boil = 0; q.save();
+    try { OLD[id](q, Object.assign({}, color)); } catch (e) { console.error('BT.Icons: ' + id, e); } q.restore(); Ink.boil = keep; const back = canvas(n, n); back.getContext('2d').drawImage(raw, 0, 0); flood(back, INK);
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; g.drawImage(back, (Math.cos(a) * 1.9 + 0.7) * k, (Math.sin(a) * 1.9 + 1) * k); } g.drawImage(raw, 0, 0); drop(raw, back);
+  }
+  /* px: device pixels from edge to edge. span: how much of its surroundings the sprite has */
+  function bake(id, px, o, span = SPAN / BOX) {
+    let n = Math.ceil(px * span); if (n - px & 1) n++; const cv = canvas(n, n), g = cv.getContext('2d'), k = px / REACH, look = dress(o);
+    if (!NEW[id] && OLD[id]) old(g, id, n, px / BOX); else { g.translate(n / 2, n / 2); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; g.save(); try { if (NEW[id]) NEW[id](g, BT.Cut.C, 0); else unknown(g, id); } catch (e) { console.error('BT.Icons: ' + id, e); } g.restore(); }
+    if (o.solid) flood(cv, o.solid); else if (look) recolor(cv, look); return cv;
   }
 
-  // ---- baking
-
-  /* the grey of a world without grey: lines that swell toward the shadow side, as a fill. The plate is kept: a shelf full of things is printed at one size */
-  let plate = null;
-  function engraving(g, s, P) {
-    const n = Math.ceil(SPAN * s), key = [n, s, P.light, P.ink].join(), old = plate && plate.key === key ? plate.c : null, c = old || canvas(n, n), pattern = () => { const p = g.createPattern(c, 'no-repeat'); p.setTransform(new DOMMatrix([1 / s, 0, 0, 1 / s, -n / 2 / s, -n / 2 / s])); return p; }; if (old) return pattern();
-    if (plate) Ink.drop(plate.c); plate = { key, c }; const k = c.getContext('2d'), R = Ink.rnd(61);
-    k.fillStyle = P.light; k.fillRect(0, 0, n, n); k.setTransform(s, 0, 0, s, n / 2, n / 2); k.fillStyle = P.ink;
-    const a = 1.02, dx = Math.cos(a), dy = Math.sin(a), gap = 4.7;
-    for (let u = -60; u < 60; u += gap) {
-      const from = R.range(-9, 7) - u * 0.32 * (dy - dx), L = [], M = [];
-      for (let i = 0; i <= 14; i++) {
-        const t = from + i / 14 * 66, w = clamp((t - from) / 34) * 1.75 * (1 + 0.18 * Ink.noise1(t * 0.12, u | 0)), b = Math.sin(t * 0.03 + 0.4) * 5;
-        const x = dx * t - dy * (u + b), y = dy * t + dx * (u + b); L.push([x - dy * w, y + dx * w]); M.unshift([x + dy * w, y - dx * w]);
-      }
-      k.beginPath(); L.concat(M).forEach((q, i) => (i ? k.lineTo(q[0], q[1]) : k.moveTo(q[0], q[1]))); k.fill();
-    }
-    return pattern();
+  // ---------------------------------------------------------------- the shelf
+  /* id and look -> { all: sprites of it, asked: how often somebody wanted a size that is not there }. Who asks for the first time gets one that is a little finer than he needs, or one that lies there and is not much too fine:
+     so nothing is painted again and again while it grows or shakes. Who asks for the same size three times stands still, and gets one that fits to the pixel */
+  const shelf = new Map(), keyOf = (id, o) => { const q = o.solid ? null : dress(o); return id + '|' + (o.solid ? 's' + o.solid : q ? q.key : ''); }, size = (px, o) => clamp(Math.round(o.most ? Math.min(px, o.most) : px), 8, 1024); let held = 0, clock = 0;
+  const room = (px) => { let q = 20; while (q < px) q = Math.ceil(q * 1.16); return q; }, find = (key, n) => { let best = null; for (const e of (shelf.get(key) || { all: [] }).all) if (e.px >= n * 0.99 && e.px <= n * 2 && (!best || e.px < best.px)) best = e; return best; };
+  function put(key, n, cv) {
+    let s = shelf.get(key); if (!s) shelf.set(key, (s = { all: [], asked: new Map() })); const e = { px: n, cv, used: ++clock }; s.all.push(e); held += cv.width * cv.height; if (held <= LIMIT) return e;
+    const all = []; for (const q of shelf.values()) for (const x of q.all) if (x !== e) all.push([x, q]); all.sort((a, b) => a[0].used - b[0].used); for (const [x, q] of all) { if (held < LIMIT * 0.7) break; held -= x.cv.width * x.cv.height; drop(x.cv); q.all.splice(q.all.indexOf(x), 1); } return e;
   }
-
-  const tint = (src, color) => {
-    const c = canvas(src.width, src.height), g = c.getContext('2d');
-    g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
-    return c;
-  };
-
-  /* one sprite, px = device pixels across the 64 unit box */
-  function bake(id, o, boil, px) {
-    const spent = !!o.spent, edge = o.edge !== false, art = (BT.IconArt || {})[id], s = px / BOX, n = Math.ceil(SPAN * s);
-    if (!art && !missing.has(id)) { missing.add(id); if (BT.IconArt) console.warn('BT.Icons: no art for "' + id + '"'); }
-    const raw = canvas(n, n), g = raw.getContext('2d'), keep = Ink.boil, P = Object.assign({}, spent ? PALETTES.ink : inks(o.palette));
-    if (spent && o.palette && o.palette.ink) { P.ink = P.deep = o.palette.ink; P.light = P.hot = P.accent = o.palette.pale || P.light; }
-    P.tone = !P.mono ? P.hot : spent ? P.light : engraving(g, s, P);
-    g.setTransform(s, 0, 0, s, n / 2, n / 2); g.lineCap = g.lineJoin = 'round';
-    Ink.seed(20000 + hash(id) % 60000); Ink.boil = boil;
-    g.save();
-    try { (art || unknown)(g, P); } catch (e) { console.error('BT.Icons: ' + id, e); }
-    g.restore();
-    if (spent) scratch(g, P);
-    Ink.boil = keep;
-    const amp = clamp(0.36 * s, 0.35, 1.7); if (o.solid) { const out = tint(raw, o.solid); Ink.drop(raw); return inkEdge(out, amp); } if (!edge) return inkEdge(raw, amp);
-    /* the backing: the silhouette twenty times over, pushed out in a wobbling ring and away from the light */
-    const S = Ink.pixels(raw), ring = []; for (let i = 0; i < 20; i++) { const a = i / 20 * Ink.TAU, r = (1.9 + 0.5 * Ink.noise1(i * 0.8, hash(id) % 97 + boil)) * s; ring.push([Math.cos(a) * r + 0.7 * s, Math.sin(a) * r + 1 * s]); }
-    Ink.under(S, [[Ink.spread(Ink.alphaOf(S), n, ring), P.ink]]); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(Ink.push(S, n, n, amp), 0, 0); return raw;
-  }
-
-  /* spent: the picture is still there, but most of the paint has been scraped off */
-  function scratch(g, P) {
-    const n = g.canvas.width, s = n / SPAN, rim = canvas(n, n), h = rim.getContext('2d');
-    h.drawImage(g.canvas, 0, 0);                    // keep a thin lit rim: the shape minus itself, nudged inwards
-    const flat = tint(g.canvas, P.light); h.globalCompositeOperation = 'source-over'; h.drawImage(flat, 0, 0);
-    const hollow = canvas(n, n), k = hollow.getContext('2d'); k.drawImage(flat, 0, 0); k.globalCompositeOperation = 'destination-in';
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Ink.TAU; k.drawImage(flat, Math.cos(a) * 1.5 * s, Math.sin(a) * 1.5 * s); }
-    h.globalCompositeOperation = 'destination-out'; h.drawImage(hollow, 0, 0);
-    g.save(); g.globalCompositeOperation = 'destination-out';
-    Ink.hatch('-46,-46! 46,-46! 46,46! -46,46!', { a: -0.72, s: 5.2, w: 3.7, fray: 0, bow: 1.4, seed: 4242 }).fill(g, '#000');
-    g.restore();
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(rim, 0, 0); g.restore(); Ink.drop(rim, flat, hollow);
-  }
-
-  // ---- cache: keyed by look, holding a few resolutions of each
-
-  const cache = new Map();                          // key -> {px, cv, used}[]
-  let held = 0, clock = 0, rest = 0;
-  const look = (o) => (o.palette && o.palette.ink ? [o.palette.ink, o.palette.hot, o.palette.accent, o.palette.deep, o.palette.pale].join('') : o.palette === 'ink' ? 'ink' : 'color') + (o.spent ? '|s' : '') + (o.solid ? '|' + o.solid : o.edge === false ? '|n' : '');
-  const STEPS = [24, 32, 40, 48, 56, 64, 72, 84, 100, 120, 144, 176, 216, 264, 320, 400, 512];
-
   function sprite(id, px, o) {
-    if (o.most && px > o.most) px = o.most;
-    const boil = o.t === undefined || o.t === null ? 0 : Ink.boil % 3, key = id + '|' + look(o) + '|' + boil;
-    let set = cache.get(key); if (!set) cache.set(key, set = []);
-    // a sprite near enough in size will do, so a popping chip never re-inks itself mid pop
-    let best = null;
-    for (const e of set) if (e.px >= px * 0.78 && e.px <= px * 1.9 && (!best || Math.abs(e.px - px) < Math.abs(best.px - px))) best = e;
-    if (!best) {
-      // the 2nd and 3rd inkings arrive one every few frames; until then the line simply holds still
-      if (boil) { const now = performance.now(); if (now < rest) return sprite(id, px, Object.assign({}, o, { t: null })); rest = now + 40; }
-      const size = STEPS.find((q) => q >= px - 1) || STEPS[STEPS.length - 1];
-      best = set.find((e) => e.px === size);
-      if (!best) { best = { px: size, cv: bake(id, o, boil, size), used: 0 }; set.push(best); held += best.cv.width * best.cv.height; if (held > LIMIT) trim(best); }
-    }
-    best.used = ++clock;
-    return best;
-  }
-  function trim(spare) {
-    const all = []; for (const set of cache.values()) for (const e of set) if (e !== spare) all.push([e, set]);
-    all.sort((a, b) => a[0].used - b[0].used);
-    for (const [e, set] of all) { if (held < LIMIT * 0.7) break; held -= e.cv.width * e.cv.height; e.cv.width = e.cv.height = 0; set.splice(set.indexOf(e), 1); }
+    const n = size(px, o), key = keyOf(id, o); let e = find(key, n);
+    if (!e) { const q = room(n); e = put(key, q, bake(id, q, o)); } else if (e.px !== n) { const A = shelf.get(key).asked, k = (A.get(n) || 0) + 1; if (A.size > 60) A.clear(); A.set(n, k); if (k > 1) { A.delete(n); e = put(key, n, bake(id, n, o)); } }
+    e.used = ++clock; return e;
   }
 
-  // ---- public
-
-  function draw(g, id, x, y, size, o = {}) {
-    const m = g.getTransform(), e = sprite(id, size * (Math.hypot(m.a, m.b) || 1), o), w = size * SPAN / BOX;
-    g.drawImage(e.cv, x - w / 2, y - w / 2, w, w);
+  // ---------------------------------------------------------------- for everybody
+  function draw(g, id, x, y, z, o = {}) {
+    if (!(z > 0)) return; const m = g.getTransform(), k = Math.hypot(m.a, m.b) || 1, e = sprite(id, z * k, o), w = e.cv.width / (Math.abs(e.px - z * k) < 0.6 ? k : e.px / z); g.drawImage(e.cv, x - w / 2, y - w / 2, w, w);
   }
-
   const urls = new Map();
-  function url(id, size = 64, o = {}) {
-    const px = Math.round(size * Math.min(3, window.devicePixelRatio || 1)), key = id + '|' + px + '|' + look(o);
-    let u = urls.get(key);
-    if (!u) {
-      const c = bake(id, o, 0, clamp(px, 16, 640));
-      u = c.toDataURL('image/png'); c.width = 0;
-      if (urls.size > 240) urls.delete(urls.keys().next().value);
-      urls.set(key, u);
-    }
-    return u;
-  }
-  function img(id, size = 64, o = {}) {
-    const el = new Image(), w = size * SPAN / BOX, m = (size - w) / 2;
-    el.src = url(id, size, o); el.alt = ''; el.draggable = false; el.className = 'icon';
-    el.style.cssText = `width:${w}px;height:${w}px;max-width:none;margin:${m}px;pointer-events:none`;
-    return el;
-  }
-
-  const ids = () => Object.keys(BT.IconArt || {});
-  const has = (id) => !!(BT.IconArt && BT.IconArt[id]);
-
+  function packed(id, z, o, span) { const D = Math.min(3, window.devicePixelRatio || 1), px = clamp(Math.round(z * D), 8, 900), key = keyOf(id, o) + '|' + px + '|' + span; let u = urls.get(key); if (!u) { const cv = bake(id, px, o, span); u = { url: cv.toDataURL('image/png'), w: cv.width / px * z }; drop(cv); if (urls.size > 240) urls.delete(urls.keys().next().value); urls.set(key, u); } return u; }
+  const url = (id, z = 64, o = {}) => packed(id, z, o, SPAN / BOX).url;
+  function img(id, z = 64, o = {}) { const el = new Image(), q = packed(id, z, o, NEW[id] ? 1.1 : SPAN / BOX); el.src = q.url; el.alt = ''; el.draggable = false; el.className = 'icon'; el.style.cssText = `width:${q.w}px;height:${q.w}px;max-width:none;margin:${(z - q.w) / 2}px;pointer-events:none`; return el; }
   function sheet(o = {}) {
-    const list = o.ids || ids(), size = o.size || 64, cols = o.cols || 8, cell = Math.round(size * 1.5), label = o.label === false ? 0 : 14, dpr = o.dpr || Math.min(2, window.devicePixelRatio || 1);
-    const rows = Math.ceil(list.length / cols), W = cols * cell, H = rows * (cell + label), c = canvas(W * dpr, H * dpr), g = c.getContext('2d');
-    g.scale(dpr, dpr); g.fillStyle = o.bg || '#14100f'; g.fillRect(0, 0, W, H);
-    list.forEach((id, i) => {
-      const x = (i % cols + 0.5) * cell, y = Math.floor(i / cols) * (cell + label) + cell / 2;
-      const e = bake(id, o, 0, size * dpr), w = size * SPAN / BOX;
-      g.drawImage(e, x - w / 2, y - w / 2, w, w); e.width = 0;
-      if (label) { g.font = '11px sans-serif'; g.textAlign = 'center'; g.fillStyle = o.fg || '#8a8078'; g.fillText(has(id) ? id : id + ' ?', x, y + cell / 2 + 9); }
-    });
-    c.style.width = W + 'px'; c.style.height = H + 'px';
-    return c;
+    const list = o.ids || ids(), z = o.size || 64, cols = o.cols || 8, cell = Math.round(z * 1.3), label = o.label === false ? 0 : 14, D = o.dpr || Math.min(2, window.devicePixelRatio || 1), W = cols * cell, H = Math.ceil(list.length / cols) * (cell + label), cv = canvas(W * D, H * D), g = cv.getContext('2d');
+    g.scale(D, D); g.fillStyle = o.bg || INK; g.fillRect(0, 0, W, H); list.forEach((id, i) => { const x = (i % cols + 0.5) * cell, y = Math.floor(i / cols) * (cell + label) + cell / 2; draw(g, id, x, y, z, o); if (label) { g.font = '11px sans-serif'; g.textAlign = 'center'; g.fillStyle = o.fg || '#8f8699'; g.fillText(id, x, y + cell / 2 + 9); } }); cv.style.width = W + 'px'; cv.style.height = H + 'px'; return cv;
   }
-
-  BT.Icons = {
-    draw, url, img, sheet, ids, has, PALETTES, SPAN, BOX,
-    /* ink a few ahead of time, e.g. the shelf between pages: Icons.warm(['fork'], 34 * dpr, {palette}) */
-    warm(list, px, o = {}) { const k = Ink.boil; list.forEach((id) => { for (let b = 0; b < (o.boil ? 3 : 1); b++) { Ink.boil = b; rest = 0; sprite(id, px, o.boil ? Object.assign({ t: 0 }, o) : o); } }); Ink.boil = k; },
-    clear() { cache.clear(); urls.clear(); held = 0; },
-    get held() { return held; },
-  };
+  const ready = (id, px, o = {}) => !!find(keyOf(id, o), size(px, o)), order = (id, px, o = {}) => [() => { if (!ready(id, px, o)) { const n = size(px, o); put(keyOf(id, o), n, bake(id, n, o)); } return null; }];
+  const clear = () => { shelf.forEach((s) => s.all.forEach((e) => drop(e.cv))); shelf.clear(); urls.clear(); held = 0; };
+  BT.Icons = { draw, img, url, has, ids, sheet, order, ready, clear, PALETTES, SPAN, BOX, warm: (list, px, o = {}) => list.forEach((id) => order(id, px, o)[0]()), get held() { return held; } };
 })(window.BT = window.BT || {});

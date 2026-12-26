@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: BT.Acts, what a knickknack does when it does its work. Every one of them has half a second of its own.
+/* TIC TAC GO: BT.Acts, what a knickknack does when it does its work. Every one of them has half a second of its own.
 
      Acts.draw(g, id, x, y, size, u, { palette, big, seed, gone, t, spent })
         u goes from 0 to 1. At 0 and at 1 it is BT.Icons.draw to the pixel, so an act can be cut in and out of a shelf.
@@ -121,7 +121,9 @@
 
   const ACT = {};
   /* id, seconds, the moment that stands for all of it when nothing may move, the act. once: it does not survive it */
-  const add = (id, secs, peak, fn, once = false) => { ACT[id] = { secs, peak, fn, once, kit: mine }; mine = []; };
+  const add = (id, secs, peak, fn, once = false) => { ACT[id] = { secs, peak, fn, once, kit: mine, cuts: mine.some((q) => q.list) }; mine = []; };
+  /* an act that cuts its picture in pieces knows where they lie in the old one (icons-*.js). A new one (BT.Things) keeps every act that moves it as a whole, and hops where it would be cut */
+  const actOf = (id) => { const a = ACT[id]; return !a || (a.cuts && BT.Things && BT.Things[id]) ? ACT[''] : a; };
 
   // ============================================================ the commons
 
@@ -887,13 +889,13 @@
   const NONE = {};
 
   function draw(to, id, x, y, size, when, o = NONE) {
-    const a = ACT[id] || ACT[''];
+    const a = actOf(id);
     if (!(when > 0) || when >= 1) { if (!(when >= 1 && o.gone)) BT.Icons.draw(to, id, x, y, size, o); return; }
     const m = to.getTransform(); hand.m.a = hypot(m.a, m.b) || 1; BT.Icons.draw(hand, id, 0, 0, size, o); if (!hand.cv) return;
     g = to; cv = hand.cv; P = o.spent ? BT.Icons.PALETTES.ink : inks(o.palette); k = 0.8 + 0.25 * clamp(o.big === undefined ? 0.5 : o.big); z = sin((o.seed || 0) * 12.9898);
     u = BT.Stage && BT.Stage.calm ? a.peak : when;
     g.save(); g.translate(x, y); g.scale(size / 64, size / 64);
-    const r = ROOM[id]; if (r) { const e = soft(clamp(min(u, 1 - u) * 7)), f = 1 - (1 - r[0]) * e; g.translate(r[1] * e, r[2] * e); g.scale(f, f); }
+    const r = a === ACT[id] && ROOM[id]; if (r) { const e = soft(clamp(min(u, 1 - u) * 7)), f = 1 - (1 - r[0]) * e; g.translate(r[1] * e, r[2] * e); g.scale(f, f); }
     if (a.once && !o.gone && !(BT.Stage && BT.Stage.calm)) {      // somebody only wants to see it: it is gone, and there is another one
       if (when > 0.8) { const s = edge(outBack((when - 0.8) / 0.2)); g.scale(s, s); all(); g.restore(); return; }
       u = when / 0.8;
@@ -901,8 +903,8 @@
     a.fn(); g.restore();
   }
 
-  const secs = (id) => (ACT[id] || ACT['']).secs, again = (id, t) => { const s = secs(id); return !(t < s) ? 0 : t < 0.34 * s ? t : 0.14 * s; };
-  const warm = (id) => { const a = ACT[id]; if (a && a.kit) { a.kit.forEach((q) => { if (q.list) way(q); else { q.f.p; if (!q.bare) q.b.p; } }); a.kit = null; } };
+  const secs = (id) => actOf(id).secs, again = (id, t) => { const s = secs(id); return !(t < s) ? 0 : t < 0.34 * s ? t : 0.14 * s; };
+  const warm = (id) => { const a = actOf(id); if (a && a.kit) { a.kit.forEach((q) => { if (q.list) way(q); else { q.f.p; if (!q.bare) q.b.p; } }); a.kit = null; } };
 
-  BT.Acts = { draw, warm, again, secs, has: (id) => !!id && !!ACT[id] };
+  BT.Acts = { draw, warm, again, secs, has: (id) => !!id && !!(ACT[id] || (BT.Things && BT.Things[id])) };
 })(window.BT = window.BT || {});

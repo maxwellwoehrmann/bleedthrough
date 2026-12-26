@@ -1,0 +1,20 @@
+# The pictures of Tic Tac GO, in the hand of its characters
+The workshop is `/tmp/claude-0/s/781754106773/scratchpad/wave12/go` (plain browser JavaScript, classic scripts, one global `BT`, no build, no packages, no network, no installs, no commits). A tic-tac-toe roguelike for phones: a school day, INK x PRESS, GO! and HOLD. `OWNER.md` next to this file is the law.
+
+**The owner:** "We want the X and O art style on the page to be the same ink art style as the characters we face, which is a very good art style." The fight screen has it now. The hundred or so little pictures (knickknacks, trophies, what is in your pockets, kits, map stops, small signs) still have the old hand: a rough, wobbly, brown-black edge and muted colors. They get the new one now.
+
+**The model:** look at `look/things-model.png` first, large: ruler, stamp, egg timer, carbon paper, sharpener, candy, eraser. That is the hand, exactly. It is made by `look/a/things.js` (look at how short each one is). Then look at `look/a/1.png`, `look/c/2.png` and `_w/me/f2.jpg` to see the world they live in.
+- **Flat color, one hard black shadow** on the lower right that is cut out of the shape like with a knife, **a contour that swells** (thin on the light side, fat on the shadow side), **one small hard gleam** upper left. Nothing else: no gradients, no texture, no hatching, no wobble, no brown, no drips.
+- **Silhouette first.** Somebody has to know what it is in half a second at 26 px, and still like looking at it at 160 px on a card. Big simple shapes, few of them, chunky, slightly crooked, with an attitude. If a detail does not survive 40 px, it must at least not hurt there.
+- **Two or three colors** besides ink and cream, out of this list and no other: ink `#120e18` cream `#fffaf0` paper `#f7f1e3` blue `#1729b4` carbon `#2a3a9e` light blue `#aebcf5` red `#d3231b` yellow `#ffc914` wood `#e58a3c` pink `#ff7fae` teal `#1f9d8b` green `#3fa34d` violet `#7a4bd0` steel `#c3cfe0` skin (hands, only where there has to be one) `#f0c9a0`. In the whole set no color may take over. Yellow is the color of GO!: use it for small things and never as the main color of more than one picture in eight.
+- No faces on things that have none in life. No random ornaments ("prune the AI hallucinative moments"). Never more than two hands, five fingers. Lettering only where the thing has it in life, in League Spartan ('Display'), straight.
+- A picture shows the thing, not its rule. But if there is an X or an O in it, it is the game's: `BT.Look.X(g, size, {v})`, `BT.Look.O(...)`.
+- The fill must not peek out as a thin colored line on the outside of the shadow (the model has this mistake at the ruler and the candy: pull the shadow out under the contour).
+
+**How it works.** `BT.Things[id] = (g, C, t) => { ... }`, 0,0 in the middle, 100 units high or wide at the most (from -46 to 46, contour included), standing in the optical middle, about the same visual weight as the model. Tools: `BT.Ink.knife.form / blot / brush` (src/gfx/ink.js) and `BT.Figure.line`. Shapes are built once and kept (`made` in the model). Everything is deterministic: the same picture every time. A picture may cost 3 ms, it is painted once and kept.
+`src/gfx/icons.js` (`BT.Icons`) turns them into sprites for whoever needs one, with `Icons.draw(g, id, x, y, size, o)`, `Icons.img`, `Icons.url`, `Icons.has`, on paper, on night (`#120e18`), on yellow, asleep (dark, in the panel), as a flat silhouette.
+Sheet to look at everything: `tools/things.html` (the lead makes it). Shoot it with `node ../_w/me/serve-shot.mjs <go folder> <page.html> <out.png> <width> <height> [dpr]`, or write your own ten lines: Playwright with Chromium is there (`createRequire('/')('playwright')`), never install it.
+
+**What a thing does** is one sentence next to its code: `R.text(run, id)`, or run `bun -e "const R=require('./tests/load.js').Rules; console.log(R.text(null,'stamp'), R.TRINKETS.stamp.flavor)"`. Names and jokes stay as they are.
+
+**Look at your work** at 26, 44 and 160 px, on paper and on night, next to the model, ten times. Whatever looks weaker than the model gets drawn again. Then hand it in.

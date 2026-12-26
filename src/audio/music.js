@@ -1,7 +1,7 @@
-/* BLEEDTHROUGH — the sequencer. A long, friendly version of this page is COMPOSING.md.
+/* TIC TAC GO — the sequencer. A long, friendly version of this page is COMPOSING.md.
  *
  * SONG FORMAT   src/audio/songs/<id>.js   BT.Songs.<id> = {
- *   name, bpm, beats: 4, key: 'D minor'            beats per bar; key also tunes tally ticks and chain sounds
+ *   name, bpm, beats: 4, key: 'D minor'            beats per bar; key also tunes whatever the thumb does
  *   swing: .5–.7, swingUnit: 8|16                  where the offbeat sits inside its pair (.5 straight, .667 triplet)
  *   space: 'tile'|'class'|'hall'|'plate'           the reverb tracks send into with rev
  *   delay: { time: beats, fb, lp, hp }             tempo synced ping-pong that tracks send into with dly
@@ -17,7 +17,7 @@
  *   starts: 'intro hide A2'                        where to begin the first, second, third.. time it is played in a day
  *   rounds: 'intro:A up:X'                         somebody who gets up again: round one begins at intro and repeats from A, round two begins at up and repeats
  *                                                  from X. Each round owns the sections of the form up to where the next one begins. A.stinger('phase') goes on to the next
- *   count: 'harpsi'                                the instrument that counts along when points are added up here. One the song already plays
+ *   count: 'harpsi'                                the instrument that counts along when a GO is added up here. One the song already plays
  *   sting: { score: {...} }                        optional replacements for the default stingers
  *   voice: 'ask tell clar'                         the tracks that sing. They step back while a guest does (A.hum). Without it: every mono track that is no bass
  *   flavour: { track: 'hum', math: 'harpsi' }      that track changes its instrument when A.music is told {flavour: 'math'}. A string, or track fields
@@ -198,10 +198,13 @@
     score: { q: 4, len: 1, play: [['glock', 'x4:6 x5:7 x6:8 .', -10], ['pizz', 'x1:6 x2:6 x3:7 .', -7]] },
     combo: { q: 2, len: 2, play: [['glock', 'x3 x4 x5 x6 x7 . . .', -8], ['stab', 'x:7 . . x:9 - . . .', -7, { reg: ['G3', 'E5'] }], ['pizz', 'x1 x2 x3 x4 x5 . . .', -8], ['mute', '5:8 b5:7 4:7 3:7 R:9@3 .', -8, { reg: 'F4', mono: 1 }]] }, // the trumpet has the end of the title's tune: your strike went up a fifth, this is the way down
     win: { q: 1, len: 4, roman: 'V7 I . .', play: [['brass', '[x:7 . x:7 x:7] x:9@2.4 .', -7, { reg: ['A3', 'E5'] }], ['glock', '. [x4 x5 x6 x7] [x8 . .] .', -9], ['timp', '[R . R R] R@2 .', -5, { reg: 'F2' }], ['orch', '[s? s s s!] c+D . .', -9]] },
-    /* a line of theirs: one short remark, a different one every time. The long face is kept for the end of the page */
+    /* the page is theirs, and the band thinks it is funny: one short remark, a different one every time (go_glass). wah, wah, waaah; a trombone that shrugs; a kazoo that knows the tune every child knows.
+       The long face is kept for the end of the day */
     ouch: { q: 2, len: 2, play: [['mute', '[5 b5]@2 4@3 .@3', -5, { reg: 'F3', mono: 1 }]] },
     ouch2: { q: 2, len: 2, play: [['mute', '[. 3]@2 [b9 b9]@2 R>@3 .', -5, { reg: 'F3', mono: 1 }]] },
-    /* on top of the song's own answer when a blow was enormous: the whole building agrees */
+    ouch3: { q: 2, len: 2, play: [['kazoo', "[5 - 5' 3'] [6 - 5' 3>']", -6, { reg: 'C4', mono: 1 }]] },
+    ouch4: { q: 2, len: 2, play: [['trombone', "[b3' b3'] [2/ -] b2>@2", -5, { reg: 'F3', mono: 1 }]] },
+    /* on top of the song's own answer when a page was enormous: the whole building agrees */
     crown: { q: 1, len: 2, play: [['orch', 'D!+c - . .', -5], ['timp', 'R:9 . . .', -6, { reg: 'D2' }], ['stab', 's0:9+s7:9+s12:9+s19:9 - - .', -5, { reg: 'C3' }]] },
     loss: { q: 1, len: 4, roman: 'I . V7 .', play: [['mute', '[. 5] b5 4 b3~@2 .', -3, { reg: 'F3', mono: 1 }], ['pizz', '. . . . R:5 .', -5, { reg: 'E2' }]] },
     phase: { q: 1, len: 4, roman: 'I bII V7 .', play: [['brass', 'x:9 - x:9 x:9@2 .', -4, { reg: ['G2', 'E4'] }], ['orch', 'G+D! . D [d d d d] D+c!', -3], ['strings', 'x:9 - x:9 - .', -8, { reg: ['G3', 'G5'] }]] },
@@ -388,15 +391,18 @@
   Parts.Deck = Deck; Parts.Track = Track; Parts.STING = STING;
 
   /* ------------------------------------------------------------------ the conductor
-     Nobody plays over anybody. A blow shuts the band up (Graph.hole) until graph.blow.back, which is a beat of the song. What the
-     band has to say about it is said on that beat, together, and once: a chain of ten gets one answer, after the tenth link.
-     graph.cue: the one answer that is waiting. A more important one takes its place, the next link of a chain takes it away. */
+     Nobody plays over anybody. A GO shuts the band up (Graph.hole) until graph.blow.back, which is a beat of the song. What the
+     band has to say about it is said on that beat, together, and once: ten GOs in a row get one answer, after the tenth.
+     graph.cue: the one answer that is waiting. A more important one takes its place, the next GO takes it away.
+     graph.over: the page that ended somebody is still coming down. The fanfare waits for the last word (go_last) */
   const RANK = { score: 1, combo: 1, loss: 3, phase: 5, win: 6 };
   Parts.sting = (S, deck, id, t) => {
     const g = S.graph, b = g.blow && t - g.blow.t < 1.6 && t >= g.blow.t - 0.05 ? g.blow : null; if (!RANK[id] || deck.dead) return deck.sting(id, t); if (deck.fell) return; // the song has already stopped for this
+    if (id === 'win' && /^boss_/.test(deck.C.id)) return Parts.unplug(S, deck, t);
+    if (id === 'win' && g.over && t < g.over.until) { g.cue = { id, at: t + 1.8, deck, asked: t, size: 3 }; return; } // if nobody has a last word, it comes by itself
     if (g.cue && (RANK[g.cue.id] || 0) > RANK[id] && g.cue.deck === deck) return; let at;
     if (RANK[id] === 1) { if (!b) return deck.sting(id, t); at = Math.max(b.back, deck.grid(t + 0.04, 0.5)); }
-    else if (id === 'win') { at = deck.grid(b ? Math.max(t + 0.1, b.t + (b.size > 2 ? 0.7 : 0.35)) : t + 0.1, 1); g.hole(b && b.size > 2 ? 0.06 : 0.3, t, at); }
+    else if (id === 'win') { at = deck.grid(b ? Math.max(t + 0.1, b.t + (b.size > 2 ? 0.7 : 0.35)) : t + 0.1, 1); g.hole(b ? (b.size > 4 ? 0 : 0.06) : 0.3, t, at); }
     else if (id === 'phase') { at = deck.grid(t + 0.55, 1); g.hole(0.05, t, at); if (Parts.turn(S, deck, t, at)) return; }
     else at = deck.grid(t + 0.12, 0.5);
     g.cue = { id, at, deck, asked: t, size: b ? b.size : 1 };
@@ -407,11 +413,12 @@
     const { C, graph } = deck, r = C.rounds[roundOf(C, deck.playing()) + 1]; if (!r || S.deck !== deck) return false;
     graph.cue = null; deck.shut(t, 0.02); deck.fell = true; if (S.old) S.old.push(deck); S.deck = new Deck(graph, C, { intensity: deck.intensity, at, from: r.from, solo: deck.solo, mute: deck.muted, seed: S.offline ? 77 : 0 }); return true;
   };
-  /* the chain goes on: whoever wanted to comment on the last link had better wait */
+  /* a boss takes his song with him: it stops as if somebody had pulled the plug, and not even the hall may answer. Trumpets come later, from whoever is playing by then (endings.js) */
+  Parts.unplug = (S, deck, t) => { const g = S.graph; deck.fell = true; g.cue = null; g.plug = t; deck.shut(t + 0.02, 0.05); g.hole(0.012, t + 0.02, t + 2, 0.15); };
+  /* and GO again: whoever wanted to comment on the last one had better wait */
   Parts.hold = (S, t) => { const q = S.graph.cue, D = S.deck; if (q && RANK[q.id] === 1) S.graph.cue = null; if (D) D.plan = D.plan.filter((e) => !(e.T.answer && e.t > t)); };
   Deck.prototype.conduct = function (now) {
-    const g = this.graph, q = g.cue; if (!q || q.deck !== this || q.at - now > 0.17) return; g.cue = null; let { id } = q;
-    if (id === 'loss' && Math.abs((g.ouch || -9) - q.asked) < 0.15) { const k = (g.ouches = (g.ouches || 0) + 1) % 3; if (k === 0) return; id = k === 1 ? 'ouch' : 'ouch2'; }
+    const g = this.graph, q = g.cue; if (!q || q.deck !== this || q.at - now > 0.17) return; g.cue = null; const { id } = q;
     if (id === 'loss') this.slump(q.at); this.sting(id, now, q); if (q.size > 3 && RANK[id] === 1) this.sting('crown', now, q);
     if ((q.size > 2 || RANK[id] > 4) && this.song.lift) { const [tn, v] = this.song.lift.split(':'); if (this.tracks[tn]) { this.say(this.tracks[tn], q.at, null, 0.85, 1, '', v); this.write(this.ctx.currentTime + 0.3); } }
   };

@@ -1,0 +1,22 @@
+/* Single fights, to find out what something is worth.
+     bun tools/lab.js --have eggTimer:1,stopwatch --marks star,ghost --period 2 --n 40        a bag (grade after the colon, 0..3) against the same fights with an empty one
+     --row 1   which class of that period (0..4), or --boss, --detention      --foe math    who sits there (nobody: without a trick)      --bot careful|casual|hasty      --hearts 30     --candy 10     --kit frog
+     --log     the events of the first fight, one a line        --only  without the empty bag
+   What to look at: ink a page (how much one page takes off them), hearts, pages, how often GO was chosen, how long people held, one blow (fights that were over with a single GO: keep it rare) */
+const BT = require('../tests/load.js'), R = BT.Rules, U = BT.util, argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; }, flag = (k) => argv.includes('--' + k);
+const N = +opt('n', 40), period = +opt('period', 2), row = +opt('row', 1), bot = opt('bot', 'careful'), foe = opt('foe', 'nobody'), list = (s) => (s ? s.split(',') : []);
+R.SUBJECTS.nobody = { id: 'nobody', title: 'Nobody', student: 'Nobody', boss: 'NOBODY', twist: { name: '', text: '' }, say: {} };
+function fights(have, marks) {
+  const o = { n: 0, won: 0, pages: 0, mine: 0, theirs: 0, late: 0, hearts: 0, asked: 0, go: 0, risk: 0, held: 0, goes: 0, again: 0, lines: 0, one: 0, hits: [], turns: 0, dealt: 0 }, t0 = performance.now();
+  for (let s = 0; s < N; s++) {
+    const run = R.newRun({ seed: 1000 + s * 17, kit: opt('kit', 'nothing') }); run.desk = []; run.hearts = run.heartsMax = +opt('hearts', 200); run.candy = +opt('candy', 10); run.period = period; R.unfold(run); run.slots = 9;
+    have.forEach((q) => { const [id, g] = q.split(':'); if (!R.TRINKETS[id]) throw new Error('no knickknack called ' + id); run.trinkets.push(id); run.grades[id] = +(g || 0); run.tv++; }); marks.forEach((k, i) => { if (!R.MARKS[k]) throw new Error('no mark called ' + k); run.marks[i] = k; });
+    const kind = flag('boss') ? 'boss' : flag('detention') ? 'detention' : 'class', node = { id: 'lab', kind, row, lane: 1, foe, to: [], pay: null }; run.map = { period, boss: foe, rows: [[node]] }; run.at = 'lab'; run.door = true; run.way = [{ foe }]; let cur = 0, first = 0;
+    const see = (ev) => ev.forEach((e) => { if (flag('log') && !s && have.length + marks.length) console.log(JSON.stringify(e).slice(0, 230)); if (e.t === 'go') { if (!e.k) { o.goes++; o.held += e.held; o.lines += e.lines.length; cur = 0; first++; } else o.again++; } if (e.t === 'hit') { cur += e.damage; o.dealt += e.damage; } if (e.t === 'page') { o.pages++; if (e.late) o.late++; if (cur) { o.hits.push(cur); cur = 0; } } if (e.t === 'his') o.theirs++; if (e.t === 'hurt') o.hearts += e.hearts; if (e.t === 'turn') o.turns++; if (e.t === 'win') { o.won++; o.hits.push(cur); if (first === 1) o.one++; } });
+    see(R.startFight(run)); let guard = 0; while (run.duel && !run.duel.over && guard++ < 900) { const a = R.bots[bot](run); if (run.duel.choosing && (a.type === 'go' || a.type === 'hold') && !run.duel.below) { o.asked++; if (a.type === 'go') o.go++; o.risk += R.risk(run).p; } const ev = R.bots.apply(run, a); if (!ev.length) { console.log('nothing happened', a); break; } see(ev); } if (guard >= 900) console.log('endless', s); o.n++; o.hp = run.duel.foe.hpMax;
+  }
+  const H = o.hits.sort((a, b) => a - b), q = (p) => U.fmt(H[Math.floor(p * (H.length - 1))] || 0), pc = (a, b) => Math.round(100 * a / (b || 1)) + '%'; o.per = o.dealt / o.pages;
+  console.log(`${(have.concat(marks).join(' ') || 'empty bag').padEnd(34)} ink a page ${U.fmt(o.per).padStart(6)} of ${U.fmt(o.hp)} | ${(o.pages / o.n).toFixed(1)} pages (theirs ${pc(o.theirs, o.pages)}, late ${pc(o.late, o.pages)}), ${(o.turns / o.n).toFixed(1)} turns, ${(o.hearts / o.n).toFixed(1)} hearts | GO chosen ${pc(o.go, o.asked)}, risk ${(o.risk / (o.asked || 1)).toFixed(2)}, held ${(o.held / o.goes).toFixed(1)}, lines ${(o.lines / o.goes).toFixed(1)}, again ${pc(o.again, o.goes)} | GO 10/50/90/99: ${q(.1)} ${q(.5)} ${q(.9)} ${q(.99)} | one blow ${pc(o.one, o.n)} | ${Math.round((performance.now() - t0) / o.n)} ms`);
+  return o;
+}
+const have = list(opt('have')), marks = list(opt('marks')), a = flag('only') ? null : fights([], []); if (have.length + marks.length || flag('only')) { const b = fights(have, marks); if (a) console.log(`=> ${(b.per / a.per).toFixed(2)} times the ink a page, ${(b.hearts / b.n - a.hearts / a.n).toFixed(1)} hearts`); }

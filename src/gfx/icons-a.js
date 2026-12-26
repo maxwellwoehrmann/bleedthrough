@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: icon art, part one. Common and uncommon trinkets and the interface glyphs.
+/* TIC TAC GO: icon art, part one. Common and uncommon trinkets and the interface glyphs.
    How to add a picture is explained at the top of icons.js.
    The hand: one bold silhouette, flat cut planes lit from the upper left, one solid ink shadow on
    the lower right, two or three lines drawn back in, nothing quite straight, a joke if there is room. */

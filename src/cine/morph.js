@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: the metamorphosis, and the ink front it runs on.
+/* TIC TAC GO: the metamorphosis, and the ink front it runs on.
 
    Cine.morph(scene, opts) -> Promise     4.7 s, one way, a tap skips it
      scene   any BT.Scenes entry. Nothing beyond the contract is needed; two extras are used when present:
@@ -52,7 +52,7 @@
       for (let x = 0; x < w; x++) { const i = Math.floor(x / G), u = x / G - i, c = j * cw + i, f = (coarse[c] * (1 - u) + coarse[c + 1] * u) * (1 - v) + (coarse[c + cw] * (1 - u) + coarse[c + cw + 1] * u) * v; field[y * w + x] = f; if (f > far) far = f; }
     }
     const wet = canvas(w, h), dry = canvas(w, h), wg = wet.getContext('2d'), dg = dry.getContext('2d'), wi = wg.createImageData(w, h), di = dg.createImageData(w, h), A = new Uint32Array(wi.data.buffer), B = new Uint32Array(di.data.buffer);
-    const bands = (o.bands || [['#120c14', 0]]).map(([c, lag]) => [rgba(c), lag]), open = o.open === undefined ? 0.3 : o.open, total = 1 + open, n = bands.length;
+    const bands = (o.bands || [['#120e18', 0]]).map(([c, lag]) => [rgba(c), lag]), open = o.open === undefined ? 0.3 : o.open, total = 1 + open, n = bands.length;
     const reach = (p, lag) => { const k = p * total - lag; return k <= 0 ? -1e9 : lerp(-20, far + 12, k); };
     let off = null;
     function cut(p) {

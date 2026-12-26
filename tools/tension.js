@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH — is a day tense? Plays days with the careful bot, stops them on the way, plays the rest again and again with other
+/* TIC TAC GO — is a day tense? Plays days with the careful bot, stops them on the way, plays the rest again and again with other
    luck, and writes one page of text about it. The questions are the ones in DIRECTION.md: is it open until late, does every fight cost
    something, do fights last, where do days end, does every way to play win its share, and are the choices close.
 

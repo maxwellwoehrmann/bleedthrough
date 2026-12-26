@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: finds the first day of a new player. The luck of a day belongs to the rules, so every change to them moves the dice.
+/* TIC TAC GO: finds the first day of a new player. The luck of a day belongs to the rules, so every change to them moves the dice.
 
      bun tools/rookie.js                     looks through 1,500 seeds and prints the best ones, and the one that is in use
      bun tools/rookie.js --n 6000 --from 1 --top 12

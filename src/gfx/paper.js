@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: BT.Paper, everything that is made of paper, and the desk it lies on.
+/* TIC TAC GO: BT.Paper, everything that is made of paper, and the desk it lies on.
 
    Whatever you win, pick, buy or read is a scrap somebody tore, cut, folded or taped. This file knows how such a scrap looks
    and what it does: land, lift, slide, turn over, get crumpled and flicked away, get taped, torn in half, stamped.
@@ -19,21 +19,22 @@
   const Ink = BT.Ink, { blot, brush, feather, canvas, drop, inkEdge, rnd, noise1, noise2, clamp, lerp, smooth, outBack, outCubic, TAU } = Ink;
 
   /* the five colors of the school at night, and the few that only exist as paper */
-  const C = { ink: '#120c14', pale: '#f9ebd0', core: '#fffaf0', deep: '#0d6a72', hot: '#df3d1c', sun: '#ffc914', blue: '#1729b4', red: '#c8201a', kraft: '#d98e3f', mist: '#8fbab2', blush: '#ee9a80', amber: '#f0a400' };
+  const C = { ink: '#120e18', pale: '#f7f1e3', core: '#fffdf6', deep: '#14837a', hot: '#d3231b', sun: '#ffc914', blue: '#1729b4', red: '#d3231b', kraft: '#e58a3c', mist: '#aebcf5', blush: '#f0a08a', amber: '#eda400' };
   const dpr = () => Math.min(2, window.devicePixelRatio || 1), calm = () => !!(BT.Stage && BT.Stage.calm);
   const hash = (s) => (typeof s === 'number' ? Math.abs(s | 0) : BT.util.hash(String(s)) % 900000) + 7;
 
   // ================================================================ outlines
-  /* how a side came to be the way it is. (t along it in px, n(x, k) noise -1..1, i) -> [how far it eats into the sheet, how much of the white inside shows] */
+  /* how a side came to be the way it is. jig: how unevenly its points are spread. (t along it in px, n(x, k) noise -1..1, i) -> [how far it eats into the sheet, how much of the white inside shows] */
   const SIDE = {
-    cut: { step: 9, at: (t, n) => [0.9 * n(t * 0.021, 1) + 0.4 * n(t * 0.11, 2), 0] },
-    torn: { step: 2.2, at: (t, n) => { const bite = Math.max(0, n(t * 0.031, 7) - 0.4) * 15, wide = Math.max(0, n(t * 0.017, 11)) * 7; return [5.4 * n(t * 0.0125, 1) + 2.8 * n(t * 0.057, 2) + 1.5 * n(t * 0.21, 3) + 0.9 * n(t * 0.71, 4) + bite, Math.max(1, 2 + 4.2 * Math.abs(n(t * 0.027, 5)) + 1.7 * n(t * 0.33, 6) + bite * 0.35 + wide)]; } },
+    cut: { step: 1e6, at: () => [0, 0] },
+    /* torn, as somebody draws it with a knife: long teeth and short ones, and the white inside of the paper has teeth of its own */
+    torn: { step: 15, jig: 0.9, at: (t, n, i) => [(i % 2 ? 1 : -1) * 4.6 * Math.pow(Math.abs(n(i * 2.7, 1)), 1.3) + 5 * n(t * 0.012, 2), 1.6 + 5 * Math.abs(n(i * 1.9, 5))] },
     /* out of a spiral notebook: the little tabs between the holes, some of them gone */
     ring: { step: 1.5, at: (t, n) => { const p = 15, i = Math.floor(t / p), u = (t / p - i) * p - p / 2, gone = n(i * 5.3, 8) > 0.1, d = Math.abs(u), hole = d < 4.3 ? Math.sqrt(18.5 - u * u) * 1.05 + 3.4 : 0, tab = 1.2 * n(t * 0.5, 9) + (gone && u > 0 && u < 7 ? 5.4 + n(t * 0.9, 3) : 0); return [Math.max(hole, tab), 0]; } },
     zig: { step: 3.6, at: (t, n, i) => [i % 2 ? 4.6 + 0.6 * n(t, 1) : 0, 0] },
     perf: { step: 1.1, at: (t, n) => { const p = 6.4, u = (t % p) - p / 2; return [Math.abs(u) < 1.9 ? Math.sqrt(3.7 - u * u) : 0, 0]; } },
-    fold: { step: 14, at: (t, n) => [0.5 * n(t * 0.03, 1), 0] },
-    soft: { step: 5, at: (t, n) => [2.2 * n(t * 0.024, 1) + 0.8 * n(t * 0.13, 2), 0] },
+    fold: { step: 1e6, at: () => [0, 0] },
+    soft: { step: 54, at: (t, n, i) => [1.8 * n(i * 3.1, 1), 0] },
   };
   /* corners: points, clockwise. sides: a name for each side, from corner i to the next.
      -> {q: the outline, bands: where the white inside of the paper shows, side: the points of each side} */
@@ -43,7 +44,7 @@
       const a = corners[i], b = corners[(i + 1) % m], S = SIDE[sides[i]] || SIDE.cut, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, N = Math.max(2, Math.round(L / S.step)), o = [], z = [];
       const n = (x, k) => noise1(x + i * 37.7 + (seed % 991) * 0.73, (seed + k * 131 + i * 17) | 0);
       for (let j = 0; j <= N; j++) {
-        const t = j / N * L, e = Math.min(1, Math.min(t, L - t) / 9), [d, r] = S.at(t, n, j), D = d * e, x = a[0] + ux * t - uy * D, y = a[1] + uy * t + ux * D;
+        const t = (j + (S.jig && j && j < N ? S.jig * n(j * 5.3, 9) : 0)) / N * L, e = Math.min(1, Math.min(t, L - t) / 9), [d, r] = S.at(t, n, j), D = d * e, x = a[0] + ux * t - uy * D, y = a[1] + uy * t + ux * D;
         o.push([x, y]); if (r) z.push([x - uy * r * (0.35 + 0.65 * e), y + ux * r * (0.35 + 0.65 * e)]);
       }
       side.push(o); if (z.length) bands.push(o.concat(z.reverse())); for (let j = 0; j < o.length - 1; j++) q.push(o[j]);
@@ -58,18 +59,16 @@
     const n = q.length, sx = Math.cos(shade), sy = Math.sin(shade), out = new Array(n), r = Math.max(1, Math.min(3, n / 5 | 0));
     for (let i = 0; i < n; i++) {
       const a = q[(i + n - r) % n], b = q[(i + r) % n]; let nx = b[1] - a[1], ny = a[0] - b[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-      const d = clamp((nx * sx + ny * sy) * 0.5 + 0.5), s = (q[i][0] + q[i][1]) * 0.021, w = Math.max(0.5, lerp(thin, thick, Math.pow(d, 1.5)) * (1 + 0.34 * noise1(s + i * 0.004, seed + 3) + 0.14 * noise1(i * 0.31, seed + 9)));
+      const d = clamp((nx * sx + ny * sy) * 0.5 + 0.5), s = (q[i][0] + q[i][1]) * 0.021, w = Math.max(0.5, lerp(thin, thick, Math.pow(d, 1.5)) * (1 + 0.16 * noise1(s, seed + 3)));
       out[i] = [q[i][0] + nx * w, q[i][1] + ny * w];
     }
     return out;
   }
 
   // ================================================================ small tools of the trade
-  /* a printed or ruled line that swells a little and is never quite straight */
+  /* a printed or ruled line */
   function rule(g, x0, y0, x1, y1, w, c, seed) {
-    const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, N = Math.max(3, Math.round(L / 16)), a = [], b = [];
-    for (let i = 0; i <= N; i++) { const t = i / N * L, k = w * (0.62 + 0.42 * noise1(t * 0.05, seed)) * 0.5 + 0.15, d = noise1(t * 0.02, seed + 5) * 0.7, x = x0 + ux * t - uy * d, y = y0 + uy * t + ux * d; a.push([x - uy * k, y + ux * k]); b.push([x + uy * k, y - ux * k]); }
-    poly(g, a.concat(b.reverse()), c);
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, k = w * 0.4 + 0.1, ux = (x1 - x0) / L * k, uy = (y1 - y0) / L * k; void seed; poly(g, [[x0 - uy, y0 + ux], [x1 - uy, y1 + ux], [x1 + uy, y1 - ux], [x0 + uy, y0 - ux]], c);
   }
   const line = (g, s, c, o) => brush(s, Object.assign({ step: 2, rough: 0.25 }, o)).fill(g, c);
   const shape = (g, s, c, w = [1.2, 3.4], o) => { const q = Ink.sample(Ink.pts(s), true, (o && o.step) || 2.4), k = (o && o.seed) || 5; if (Ink.area(q) < 0) q.reverse(); poly(g, contour(q, w[0], w[1], k), (o && o.ink) || C.ink); poly(g, q, c); return q; };
@@ -238,7 +237,7 @@
   /* the same, as the background of an element: it keeps the element's exact size, always. Takes everything paint() takes. The element needs padding: Paper.pad(kind) */
   function skin(el, kind, o = {}) {
     if (!BT.Skin) return el; const seed = o.seed === undefined ? (el.textContent || kind) : o.seed;
-    return BT.Skin.attach(el, (g, w, h) => { const D = Math.hypot(g.getTransform().a, g.getTransform().b), x = canvas((w + 28) * D, (h + 28) * D), q = x.getContext('2d'); q.scale(D, D); q.translate(14, 14); paint(q, kind, w, h, Object.assign({ shadow: 3 }, o, { seed })); inkEdge(x, 0.55 * D); g.drawImage(x, -14, -14, w + 28, h + 28); drop(x); }, { bleed: 14, seed });
+    return BT.Skin.attach(el, (g, w, h) => { const D = Math.hypot(g.getTransform().a, g.getTransform().b), x = canvas((w + 28) * D, (h + 28) * D), q = x.getContext('2d'); q.scale(D, D); q.translate(14, 14); paint(q, kind, w, h, Object.assign({ shadow: 3 }, o, { seed })); g.drawImage(x, -14, -14, w + 28, h + 28); drop(x); }, { bleed: 14, seed });
   }
   const pad = (kind, extra = 0) => (KIND[kind] || KIND.corner).pad.map((v) => v + extra + 'px').join(' ');
 
@@ -249,13 +248,27 @@
        finish: 0.6   how rough the wet edge is        tilt   its own small angle, used by the table */
   function make(kind, w, h, o = {}) {
     const D = o.D || dpr(), M = o.margin || M0, W = Math.ceil((w + 2 * M) * D), H = Math.ceil((h + 2 * M) * D), s = { kind, w, h, o, D, m: M, S: null, front: null, rear: null, path: null, ink: null };
-    const side = (back) => { const cv = canvas(W, H), g = cv.getContext('2d'); g.setTransform(D, 0, 0, D, M * D, M * D); const S = paint(g, kind, w, h, Object.assign({}, o, { shadow: 0 }), back); if (o.finish !== 0) inkEdge(cv, (o.finish || 0.6) * D); if (!back && o.paint) o.paint(g, S); if (back && o.backside) { g.translate(w, 0); g.scale(-1, 1); o.backside(g, S); } if (!back) s.S = S; return cv; };
-    s.front = side(false); const K = s.S.K, C1 = contour(s.S.q, (o.w || K.w)[0], (o.w || K.w)[1], s.S.seed); s.ink = C1.map(([x, y]) => [x - w / 2, y - h / 2]); s.path = new Path2D(); trace(s.path, s.ink); s.q = s.S.q.map(([x, y]) => [x - w / 2, y - h / 2]);
+    const amp = 0, home = (g) => { g.setTransform(D, 0, 0, D, M * D, M * D); return g; };
+    const bare = (back) => { const cv = canvas(W, H), S = paint(home(cv.getContext('2d')), kind, w, h, Object.assign({}, o, { shadow: 0 }), back); if (!back) s.S = S; return { cv, S }; }, write = (cv, S, back) => { const g = home(cv.getContext('2d')); if (!back && o.paint) o.paint(g, S); if (back && o.backside) { g.translate(w, 0); g.scale(-1, 1); o.backside(g, S); } };
+    /* The wet edge takes longer than everything else together. If there is somebody who does such things a little at a time (Ink.haste), the sheet is there at once, cut clean, and its edges
+       get rough over the next frames: on a copy, and when that is done it is written on once more, with everything that has been put on it since */
+    const side = (back) => {
+      const { cv, S } = bare(back); if (!amp || !Ink.haste || o.now) { if (amp) inkEdge(cv, amp); write(cv, S, back); return cv; }
+      const rough = canvas(W, H), late = [], R = S.R; rough.getContext('2d').drawImage(cv, 0, 0); S.R = rnd(S.seed); write(cv, S, back); if (!back) s.late = late;
+      Ink.haste.push(() => (cv.width ? Ink.edgeJobs(rough, amp) : null), () => { if (!back) s.late = null; if (cv.width) { S.R = R; const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(rough, 0, 0); g.globalCompositeOperation = 'source-over'; write(cv, S, back); late.forEach((fn) => fn(home(g), S)); stir(); } drop(rough); });
+      return cv;
+    };
+    const done = () => { const K = s.S.K, C1 = contour(s.S.q, (o.w || K.w)[0], (o.w || K.w)[1], s.S.seed); s.ink = C1.map(([x, y]) => [x - w / 2, y - h / 2]); s.path = new Path2D(); trace(s.path, s.ink); s.q = s.S.q.map(([x, y]) => [x - w / 2, y - h / 2]); return s; };
     s.other = () => s.rear || (s.rear = side(true));
     /* paint something more on it, for good: a stamp, a strike through a word. fn(g, S) in the sheet's own coordinates */
-    s.mark = (fn) => { const g = s.front.getContext('2d'); g.setTransform(D, 0, 0, D, M * D, M * D); fn(g, s.S); };
-    s.draw = (g, x, y, q) => drawSheet(g, s, x, y, q); s.free = () => { drop(s.front, s.rear); s.front = s.rear = null; }; return s;
+    s.mark = (fn) => { fn(home(s.front.getContext('2d')), s.S); if (s.late) s.late.push(fn); };
+    s.draw = (g, x, y, q) => drawSheet(g, s, x, y, q); s.free = () => { drop(s.front, s.rear); s.front = s.rear = null; };
+    /* or not at once at all: jobs, for a list of somebody who has time. give(sheet) when it is finished, and then it is */
+    if (o.give) return [() => { const { cv, S } = bare(false); return [...(amp ? Ink.edgeJobs(cv, amp) : []), () => { write(cv, S, false); s.front = cv; o.give(done()); }]; }];
+    s.front = side(false); return done();
   }
+  /* the same sheet in small steps */
+  const order = (kind, w, h, o, give) => make(kind, w, h, Object.assign({}, o, { give }));
   /* how far away the shadow is. Lifted things throw it further, and it is always where the light wants it, whichever way the sheet is turned */
   const shade = (lift) => [2.4 + lift * 8, 3.8 + lift * 12];
   /* rot radians · k size · lift 0..1 off the desk · bend px its ends stand up (negative: its middle) · wave(u) any other height, u -0.5..0.5 along it · along: 'y' bends it the other way
@@ -382,11 +395,14 @@
 
   // ================================================================ bits that lie on paper
   const shelf = Ink.shelf(1.1e6);
+  /* the tables that are open right now, and what they are painted on. stir(): something on them has just become a little better, look again */
+  const tables = new Set(), stir = () => tables.forEach((T) => T.wake()), live = (g) => { for (const T of tables) if (T.g === g) return true; return false; };
   /* a small thing painted once and kept: draw(g) in its own units, box [w, h] round the middle */
   function bit(key, box, draw, rough = 0.5) {
     return (g, x, y, rot = 0, k = 1) => {
       const m = g.getTransform(), z = Math.max(1, Math.min(4, Math.ceil(Math.hypot(m.a, m.b) * k * 2 - 0.05) / 2)), id = key + '|' + z; let e = shelf.get(id);
-      if (!e) { const cv = canvas(box[0] * z, box[1] * z), q = cv.getContext('2d'); q.setTransform(z, 0, 0, z, box[0] * z / 2, box[1] * z / 2); draw(q); if (rough) inkEdge(cv, rough * z); e = shelf.put(id, { cv }); }
+      if (!e) { const cv = canvas(box[0] * z, box[1] * z), q = cv.getContext('2d'); q.setTransform(z, 0, 0, z, box[0] * z / 2, box[1] * z / 2); draw(q); e = { cv, late: null }; if (rough) { const wet = () => { if (!e.late) return; e.late = null; if (cv.width > 1) inkEdge(cv, rough * z); stir(); }; e.late = wet; if (Ink.haste && live(g)) Ink.haste.push(wet); else wet(); } shelf.put(id, e); }      // on a table it is there at once, and its edges come a moment later. In a picture that stays there is no later
+      if (e.late && !live(g)) e.late();
       g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (k !== 1) g.scale(k, k); g.drawImage(e.cv, -box[0] / 2, -box[1] / 2, box[0], box[1]); g.restore();
     };
   }
@@ -468,7 +484,7 @@
     const gap = o.gap || size * 1.2, known = []; let most = 0; lines.forEach((l, j) => {
       const lw = widthOf(l, W); most = Math.max(most, lw); if (o.dry && !o.known) return; let X = o.align === 'center' ? x - lw / 2 : o.align === 'right' ? x - lw : x; const Y = y + j * gap; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
       l.forEach((i) => {
-        const q = o.known && o.known.find((v) => i >= v.from && i <= v.to), x0 = X, end = q && i === q.to ? (/[.,:?!]*$/.exec(words[i])[0]) : '', core = end ? words[i].slice(0, -end.length) : words[i], ink = (k) => (o.marked && k && o.marked(i) ? C.red : q && q.loud ? o.blue || C.blue : k ? o.num || o.color || C.ink : o.color || C.ink), put = (str, c) => parts(str).forEach(([s, k]) => { const a = sizeOf(s, k); if (!o.dry) { g.fillStyle = c || ink(k); g.fillText(s, X, Y); } X += a; });
+        const q = o.known && o.known.find((v) => i >= v.from && i <= v.to), x0 = X, end = q && i === q.to ? (/[.,:?]*$/.exec(words[i])[0]) : '', core = end ? words[i].slice(0, -end.length) : words[i], ink = (k) => (o.marked && k && o.marked(i) ? C.red : q && q.loud ? o.blue || C.blue : k ? o.num || o.color || C.ink : o.color || C.ink), put = (str, c) => parts(str).forEach(([s, k]) => { const a = sizeOf(s, k); if (!o.dry) { g.fillStyle = c || ink(k); g.fillText(s, X, Y); } X += a; });
         put(core); if (q) { const last = known[known.length - 1]; if (last && last.q === q && last.j === j) last.w = X - last.x; else known.push({ q, j, id: q.id, loud: q.loud, x: x0, y: Y - size * 0.8, w: X - x0, h: size }); } if (end) put(end, o.color || C.ink); X += W.sp;
       });
     });
@@ -497,15 +513,15 @@
      o: seed, light (color of the lit wood), pane [x, y, w, h, lean] where the window falls, carved [[text, x, y, size, rot], ...], hole [x, y] the ink well, quiet: no grain in the dark */
   function wood(g, w, h, o = {}) {
     const sd = hash(o.seed === undefined ? 'desk' : o.seed), R = rnd(sd), light = o.light || C.deep, ink = o.ink || C.ink, knots = o.knots || [[w * R.range(0.05, 0.3), h * R.range(0.3, 0.44), 15], [w * R.range(0.72, 0.96), h * R.range(0.72, 0.86), 11]], lines = [];
-    let y = -30; for (let k = 0; y < h + 40; k++) { y += R.range(8, 17); const L = [], fat = R.range(0.7, 1.5) * (R() < 0.16 ? 1.8 : 1), y0 = y; for (let x = -14; x <= w + 26; x += 11) { let Y = y0 + 9 * noise2(x * 0.0042, k * 0.21, sd) + 3.4 * noise1(x * 0.015 + k * 3.1, sd + 1) + x * 0.012; for (const [kx, ky, r] of knots) { const d = Y - ky, e = Math.exp(-((x - kx) * (x - kx)) / (9 * r * r)) * Math.exp(-Math.abs(d) / (r * 2.6)); Y += (d < 0 ? -1 : 1) * r * 1.25 * e; } L.push([x, Y, Math.max(0, (0.9 + 1.5 * noise1(x * 0.011 + k * 7.3, sd + 2) + 0.5 * noise1(x * 0.05 + k, sd + 3)) * fat)]); } lines.push(L); }
+    const grow = () => { let y = -30; for (let k = 0; y < h + 40; k++) { y += R.range(30, 62); const L = [], fat = R.range(0.9, 1.7), y0 = y; for (let x = -14; x <= w + 26; x += 11) { let Y = y0 + 3 * noise1(x * 0.004 + k * 3.1, sd + 1) + x * 0.012; for (const [kx, ky, r] of knots) { const d = Y - ky, e = Math.exp(-((x - kx) * (x - kx)) / (9 * r * r)) * Math.exp(-Math.abs(d) / (r * 2.6)); Y += (d < 0 ? -1 : 1) * r * 1.25 * e; } L.push([x, Y, Math.max(0, (0.9 + 1.5 * noise1(x * 0.011 + k * 7.3, sd + 2) + 0.5 * noise1(x * 0.05 + k, sd + 3)) * fat)]); } lines.push(L); } };
     const grain = (c, k, some) => { g.fillStyle = c; g.beginPath(); lines.forEach((L, i) => { if (some && noise1(i * 1.9, sd + 11) < some) return; let run = []; const flush = () => { if (run.length > 2) { run.forEach(([x, Y, q], j) => { const e = q * k * Math.min(1, j / 2, (run.length - 1 - j) / 2) * 0.5; j ? g.lineTo(x, Y - e) : g.moveTo(x, Y - e); }); for (let j = run.length - 1; j >= 0; j--) { const [x, Y, q] = run[j]; g.lineTo(x, Y + q * k * Math.min(1, j / 2, (run.length - 1 - j) / 2) * 0.5); } g.closePath(); } run = []; }; L.forEach((p) => { if (p[2] > 0.12) run.push(p); else flush(); }); flush(); }); g.fill(); for (const [kx, ky, r] of knots) for (const z of [1.15, 0.78, 0.36]) { g.beginPath(); const N = 22; for (let j = 0; j <= N; j++) { const a = j / N * TAU, q = r * z * (1 + 0.16 * noise1(j * 0.6 + z * 9, sd)); j ? g.lineTo(kx + Math.cos(a) * q * 1.5, ky + Math.sin(a) * q) : g.moveTo(kx + Math.cos(a) * q * 1.5, ky + Math.sin(a) * q); } g.lineWidth = z < 0.5 ? 3 * k : 1.7 * k; g.strokeStyle = c; g.stroke(); } };
-    g.fillStyle = ink; g.fillRect(-20, -20, w + 40, h + 40); if (!o.quiet) grain(light, 0.62, -0.1);
+    const steps = [grow, () => { g.fillStyle = ink; g.fillRect(-20, -20, w + 40, h + 40); if (!o.quiet) grain(light, 0.62, -0.1); }];
     const [px, py, pw, ph, lean] = o.pane || [w * 0.1, h * 0.06, w * 0.86, h * 0.7, -0.3], panes = []; if (o.pane !== null) for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) { const g1 = 13, a = px + c * (pw / 2) + (c ? g1 / 2 : 0), b = px + (c + 1) * (pw / 2) - (c ? 0 : g1 / 2), t = py + r * ph / 3 + (r ? g1 / 2 : 0), d = py + (r + 1) * ph / 3 - (r < 2 ? g1 / 2 : 0), s = (Y) => (Y - py - ph / 2) * lean; panes.push(outline([[a + s(t), t], [b + s(t), t - 5], [b + s(d), d - 5], [a + s(d), d]], ['soft', 'soft', 'soft', 'soft'], sd + r * 7 + c).q); }
     const lit = new Path2D(); panes.forEach((q) => trace(lit, q));
-    g.save(); g.clip(lit); g.fillStyle = light; g.fillRect(-20, -20, w + 40, h + 40); grain(ink, 1.25); g.restore();
-    (o.carved || []).forEach(([s, x, y1, z, rot, more]) => { const q = Object.assign({ rot: rot || 0 }, more); carve(g, s, x, y1, z, Object.assign({}, q, { color: light, dark: ink })); g.save(); g.clip(lit); carve(g, s, x, y1, z, Object.assign({}, q, { color: C.pale, dark: ink, edge: ink })); g.restore(); });
-    if (o.hole) { const [x, y1, r = 21] = o.hole; oval(g, x + 1, y1 + 1.6, r + 5, r * 0.94 + 5, C.pale); oval(g, x - 0.6, y1 - 0.4, r + 4.2, r * 0.94 + 4.4, ink); oval(g, x + 1.4, y1 + 3, r * 0.82, r * 0.72, C.blue); oval(g, x - 1.6, y1 - 1.4, r * 0.8, r * 0.66, ink); }
-    return { lit, panes, knots };
+    steps.push(() => { g.save(); g.clip(lit); g.fillStyle = light; g.fillRect(-20, -20, w + 40, h + 40); grain(ink, 1.25); g.restore(); });
+    (o.carved || []).forEach(([s, x, y1, z, rot, more]) => steps.push(() => { const q = Object.assign({ rot: rot || 0 }, more); carve(g, s, x, y1, z, Object.assign({}, q, { color: light, dark: ink })); g.save(); g.clip(lit); carve(g, s, x, y1, z, Object.assign({}, q, { color: C.pale, dark: ink, edge: ink })); g.restore(); }));
+    if (o.hole) steps.push(() => { const [x, y1, r = 21] = o.hole; oval(g, x + 1, y1 + 1.6, r + 5, r * 0.94 + 5, C.pale); oval(g, x - 0.6, y1 - 0.4, r + 4.2, r * 0.94 + 4.4, ink); oval(g, x + 1.4, y1 + 3, r * 0.82, r * 0.72, C.blue); oval(g, x - 1.6, y1 - 1.4, r * 0.8, r * 0.66, ink); });
+    if (o.jobs) o.jobs.push(...steps); else steps.forEach((f) => f()); return { lit, panes, knots };      // jobs: a list, for somebody who paints it a little at a time
   }
 
   // ================================================================ a table: things that lie on it, move by themselves and can be touched
@@ -546,13 +562,13 @@
       el.append(n); if (!T.buttons.includes(q)) T.buttons.push(q); T.place(); return n;
     };
     T.unbutton = (q) => { if (q.btn) { q.btn.remove(); q.btn = null; } T.buttons = T.buttons.filter((x) => x !== q); };
-    T.free = () => { if (T.dead) return; T.dead = true; if (raf) clock.drop(raf); eye.disconnect(); T.buttons.forEach((q) => { if (q.btn) q.btn.remove(); }); T.things.forEach((q) => { if (q.free) q.free(); }); T.things = []; T.buttons = []; if (o.free) o.free(); drop(cv); cv.remove(); };
-    size(); T.wake(); return T;
+    T.free = () => { if (T.dead) return; T.dead = true; if (raf) clock.drop(raf); eye.disconnect(); T.buttons.forEach((q) => { if (q.btn) q.btn.remove(); }); T.things.forEach((q) => { if (q.free) q.free(); }); T.things = []; T.buttons = []; if (o.free) o.free(); tables.delete(T); drop(cv); cv.remove(); };
+    tables.add(T); size(); T.wake(); return T;
   }
 
   if (BT.Stage && BT.Stage.onResize) BT.Stage.onResize((v, lost) => { if (lost) shelf.sweep(); });      // a phone may hand back every canvas empty
   BT.Paper = { C, dpr, SIDE, KIND, TIME, pose, act, clock,
-    paint, skin, make, pad, outline, contour, rule, crease, poly, print, scrawl, punch, line, shape, at, oval,
+    paint, skin, make, order, pad, outline, contour, rule, crease, poly, print, scrawl, punch, line, shape, at, oval,
     tape, STRAPS, clip: clipOn, staple, ring: ringOf, doodle, DOODLE, pair, stamp, stamper, slap, bit, TAPE,
     sweep: () => shelf.sweep(), hand, handWidth, flow, ruler: () => { ruler = ruler || canvas(1, 1).getContext('2d'); return ruler; }, carve, carveWidth, WRITER, wood, table };
 })(window.BT = window.BT || {});

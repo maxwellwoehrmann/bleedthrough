@@ -1,194 +1,281 @@
-/* BLEEDTHROUGH: BT.Marks, what knickknacks leave on the page: a target in its corner, coins, foil around a line, glue where two of them meet, a mirror along
-   the edge, a page that is perforated all around, chalk where an O was, a star that waits, how many turns a line has waited, the chore.
+/* TIC TAC GO — BT.Marks: the special marks, small signs, covers for squares that are shut, and a frog. The plain X, the O and soaked paper are BT.Look, and so is the X under everything here that has no strokes of its own.
 
-   The page is the calm part of the screen. So: everything keeps to the corner of its square, to the margin or to the string, never on a mark, a stain or an
-   eraser. It lies still. It stirs only when the moment is about it, and never more than three of them at a time (stir()). When its moment has come it is gone in a
-   third of a second.
+   Marks.draw(g, kind, size, state)     an X, its middle at 0,0. size: the side of its square, in the units g is in. kind: a name out of R.MARKS, or null for the plain one
+        state (all of it may be left out): v which hand wrote it      k 0..1 as far as it has been written      up ink it has grown      as: what a copycat would be now
+   Marks.flat(g, kind, size, col, state)  the same in one color, asleep: the light parts let the ground through        Marks.o(g, size, state)   an O: {v, kind: a name out of OKIND, flip}
+   Marks.sign(g, name, size, col)  Marks.cover(g, why, size)  Marks.frog(g, s)       What a mark does on the page, and when, is the board's (src/gfx/board.js)
 
-   Drawn by BT.Board in page units, on the board's clock:
-   Marks.under(g, t)     on the paper, below everything            Marks.string(g, t)   on the loaded lines, below the marks          Marks.over(g, t)   above the marks
-   Marks.look(run)       the truth, whenever the show has caught up with the rules: what you carry, where the target hangs, what is on the list
-   Marks.play(e)         one event of the rules, as it is shown: something lands, something is taken
-   Marks.hit(cell)       the pen has just stopped there: if the target hangs in that corner, that was it
-   Marks.clear()         another page
-   What it reads: duel.mem.target ({r, c} or several), .coins, .chores, .foil (ids of marks), BT.Loaded.lines and .info.waited, and the grades of what you carry.
-   Whatever is not there is not drawn. */
+   HOW TO DRAW A KIND. One entry in KIND, in a square of 100 units, 0,0 in the middle, in three layers: under(g, M), x(g, M) what the pen writes (left out: the plain X) and on(g, M) what lies on it and
+   gets there a moment later. It is painted once and kept, so it may be rich. One idea, big, and the X itself carries it: two strokes, blue, known at 34 pixels in one color (bun tools/soft/marks.mjs out.png all).
+   Yellow is GO, so nothing on a mark is yellow. Hollow means it counts next to nothing.
+        M.x({fat, col: [body, edge, light], hollow})   the plain X        M.pull(['x,y,width ...', ...], {col, hollow, wet, more(stroke, i)})   strokes of its own: they are carved, soaked and fat all by themselves
+        M.lay(form, color, gap)  a form with a gap round it, M.gap(path, width) only the gap        M.F(shape, [thin, thick])  a drawn form        M.white M.dim M.leaf ..  colors that know whether the page above has soaked them
+        M.deep M.old  how hard it is pressed, whether it came through        M.n  its number, if n(state) says it has one: pips, ticks, rings */
 (function (BT) {
   'use strict';
-  const Ink = BT.Ink, Stage = BT.Stage, { TAU, INK, clamp, lerp, noise1, outBack, outCubic, inCubic, form, blot, brush } = Ink, { sin, cos, PI, abs, max, min, hypot } = Math;
-  const LIGHT = '#fffaf0', PENCIL = '#4a423e', RED = '#d3231b', BLUE = '#1729b4', GOLD = '#ffc914', FOIL = '#b9c9ee';
-  const B = () => BT.Board, S = () => BT.Board.state, at = (p) => BT.Board.cell(p.r, p.c), key = (p) => p.r * 20 + p.c, lines = () => (BT.Loaded ? BT.Loaded.lines : NONE), NONE = [];
-  let M = null, now = 0, loud = 0, art = null;
-  const fresh = () => ({ own: {}, first: null, targets: [], coins: [], chalk: [], chores: [], foil: null, edge: null, stars: [], sure: false });
-  /* what hangs on a loaded line moves when the line throbs, and is as still as it is after that: 0..1 */
-  const along = () => (stir() ? BT.Loaded.stir : 0);
-  /* and if one of the erasers stands just there it hangs a little further along */
-  const aside = (p, q) => { const z = S().geo.cell; return !(BT.Eraser && BT.Eraser.near && BT.Eraser.near(p.x, p.y)) ? p : q.dir === 'h' ? { x: p.x, y: p.y - z * 0.2 } : { x: p.x + (q.dir === 'd' ? -0.27 : 0.27) * z, y: p.y + z * 0.27 }; };
-  const stir = () => !Stage.calm && ++loud <= 3, has = (id) => M.own[id] !== undefined, hot = () => (S().pal.world ? S().pal.hot : RED), gold = () => (S().pal.world ? S().pal.accent : GOLD);
+  const Ink = BT.Ink, { TAU, INK, clamp, lerp, noise1, rnd, form, blot, brush, sample, normals, canvas, inkEdge } = Ink;
+  const C = { ink: INK, blue: '#1729b4', blueDeep: '#0b1470', blueLight: '#4058ea', red: '#d3231b', redDeep: '#8d0f10', redLight: '#ff5a41', sheet: '#f7f1e3', cream: '#fffaf0', night: '#120e18', stain: '#a9b4e6', rose: '#ee9a80', grey: '#8f8598' };
+  const N0 = '#120e18', BOX = 144, VX = 5, VO = 4, SHELF = Ink.shelf(5.5e6), lines = new Map(), KIND = {}, PIECE = { ears: { x: (g, M) => M.ears() } }, WAY = {};
+  const hash = (n) => Math.abs(Math.imul((n | 0) + 11, 2654435761) >>> 5), hand = (seed) => hash(seed) % VX;
 
-  // ---------------------------------------------------------------- the things, in a square of 100
-  const ell = (x, y, a, b = a, n = 9) => Array.from({ length: n }, (_, i) => `${(x + cos(i / n * TAU) * a).toFixed(1)},${(y + sin(i / n * TAU) * b).toFixed(1)}`).join(' ');
-  function cut() {
-    const star = []; for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * TAU / 10, r = i % 2 ? 21 : 46; star.push(`${(cos(a) * r).toFixed(1)},${(sin(a) * r).toFixed(1)}!`); }
-    return {
-      disc: form(ell(0, 0, 46), { w: [2.4, 6], rough: 0.5 }), ring: blot(ell(0, 0, 32), { rough: 0.6 }), eye: blot(ell(0, 0, 13), { rough: 0.6 }), dark: blot('44,-14! 47,8 38,30 18,45 -8,47! 12,36 28,20 36,2!', { rough: 0.6 }), gap: blot(ell(0, 0, 22), { rough: 0.6 }),
-      pencil: form('0,0! 11,-8 48,-8! 48,8! 11,8!', { w: [1.6, 3.4] }), wood: blot('1,0! 12,-6.5! 12,6.5!', {}), rub: blot('48,-7! 60,-6 60,6 48,7!', {}), rubE: form('48,-7! 60,-6 60,6 48,7!', { w: [1.6, 3] }),
-      cent: brush('17,-19,5 4,-27,9 -15,-18,12 -21,2,13 -13,20,12 5,25,9 18,17,4', { rough: 0.4 }), slit: brush('0,-37,3 1,0,8 0,36,3', { rough: 0.4 }), glint: brush('-34,-12,1 -28,-28,6 -14,-37,1', {}),
-      star: form(star.join(' '), { w: [3, 7], rough: 0.4 }), starLit: blot('-3,-38! -11,-13! -36,-10! -14,2! 0,0!', {}),
-      puff: form('-46,34! -62,28 -60,6 -42,6! -46,-18 -20,-26 -12,-14! -8,-46 32,-46 31,-16! 50,-24 64,-2 50,8! 66,14 62,34 46,35! 20,31 -16,32', { w: [2.6, 6.4], rough: 0.8 }), grit: blot('70,-26 77,-30 80,-22 74,-19', { rough: 1 }), o: brush('6,-26,3 -13,-20,8 -17,-4,7 -5,8,9 14,6,8 24,-8,8 17,-24,7 4,-27,3', { rough: 0.8 }),
-      glue: form('-46,-8 -38,-30 -20,-32 -8,-48 10,-44 18,-32 38,-34 46,-14 40,2 48,16 38,34 22,34 14,46 12,62 5,62 3,46 -12,44 -28,40 -30,28 -46,18 -40,4', { w: [2, 5], rough: 0.8 }), glueLit: brush('-36,-10,1 -31,-23,5 -17,-28,5 -8,-39,1', {}),
-      tag: form('-40,34! -25,-40! 25,-42! 40,33!', { w: [2, 4], rough: 0.5 }), wide: form('-60,33! -48,-34! 50,-36! 62,31!', { w: [2, 4], rough: 0.5 }),
-      box: brush('-7,-8,1.2 7,-9,2.2 8,6,1.8 -6,8,2 -8,-8,1', { rough: 0.3, step: 2 }), tick: brush('-8,-2,2 -2,7,4.6 13,-14,1', { rough: 0.4, step: 2 }),
-    };
-  }
-  const put = (g, x, y, size, a, fn) => { g.save(); g.translate(x, y); if (a) g.rotate(a); const k = size / 100; g.scale(k, k); fn(k); g.restore(); };
-
-  // ---------------------------------------------------------------- the edge of the page: it never moves, so it is cut once
-  /* a mirror: a strip of it taped along all four sides, with two hard glints here and there. The perforation: short fat stitches on the rim of the grid */
-  function border() {
-    const q = S().geo, w = q.cell * S().cols, h = q.cell * S().rows, x = q.x0, y = q.y0, e = { id: w + '.' + h, mirror: new Path2D(), rim: new Path2D(), lit: new Path2D(), dots: new Path2D(), sides: [[x, y, w, 0, 12.5], [x + w, y, h, PI / 2, 7.6], [x + w, y + h, w, PI, 11.5], [x, y + h, h, -PI / 2, 12.5]] };
-    e.sides.forEach(([X, Y, L, an, D], s) => {
-      const c = cos(an), n = sin(an), P = (u, v) => [X + c * u - n * v, Y + n * u + c * v], poly = (p, l) => { l.forEach(([u, v], i) => p[i ? 'lineTo' : 'moveTo'](...P(u, v))); p.closePath(); }, a = 6 + s, b = L - 7 + s;      // v < 0: outwards
-      poly(e.rim, [[a - 3, 1], [a + 1.5, -D - 1.6], [b + 3.6, -D - 2.4], [b + 0.4, 2.6], [L * 0.4, 1.4]]); poly(e.mirror, [[a, -1.2], [a + 3, -D + 0.6], [b, -D + 0.2], [b - 2, -0.6]]);
-      for (let u = a + 26 + s * 13, i = 0; u < b - 30; u += 96 + 22 * ((i * 5 + s) % 3), i++) { poly(e.lit, [[u, -0.9], [u + D * 0.8, -D + 0.4], [u + D * 0.8 + 11, -D + 0.4], [u + 11, -0.9]]); poly(e.lit, [[u + 15, -0.9], [u + D * 0.8 + 15, -D + 0.4], [u + D * 0.8 + 18.5, -D + 0.4], [u + 18.5, -0.9]]); }
-      const m = max(5, Math.round(L / 23)); for (let i = 0; i < m; i++) { const u = (i + 0.5) / m * L, l = L / m * 0.29, f = 2.1 + 0.5 * noise1(i * 1.7, s + 3), o = noise1(i, s) * 0.6; poly(e.dots, [[u - l, o], [u - l * 0.7, o - f], [u + l * 0.8, o - f * 1.05], [u + l, o + 0.4], [u + l * 0.7, o + f], [u - l * 0.8, o + f * 0.9]]); }
-    }); return e;
-  }
-  /* what stands next to it stands in it too, flat */
-  function twins(g, e) {
-    const a = S(), z = a.geo.cell, w = z * 0.26;
-    for (const who of ['X', 'O']) {
-      g.fillStyle = who === 'X' ? BLUE : RED; g.beginPath();
-      e.sides.forEach(([X, Y, , an, D], s) => { const n = s % 2 ? a.rows : a.cols, c = cos(an), k = sin(an), d = D - 3, P = (u, v, f) => g[f ? 'moveTo' : 'lineTo'](X + c * u + k * v, Y + k * u - c * v);
-        for (let i = 0; i < n; i++) { const o = s < 2 ? i : n - 1 - i, m = a.on.get(((s === 0 ? 0 : s === 2 ? a.rows - 1 : o) + 1) * 20 + (s === 1 ? a.cols - 1 : s === 3 ? 0 : o) + 1), u = (i + 0.5) * z; if (!m || m.who !== who) continue;
-          if (who === 'X') for (const q of [1, -1]) { P(u - w * q - 6, 1.6, 1); P(u - w * q + 7, 1.6); P(u + w * q + 6, d); P(u + w * q - 7, d); g.closePath(); } else for (const [r, h] of [[w, d * 0.5], [w - 8, d * 0.5 - 2.6]]) for (let j = 0; j <= 12; j++) { const t = j / 12 * TAU; P(u + cos(t) * r, d * 0.5 + 1 + sin(t) * h, !j); } } });
-      g.fill(who === 'X' ? 'nonzero' : 'evenodd');
+  // ---------------------------------------------------------------- strokes
+  /* a pull of the brush: its middle line, and its two banks */
+  function ribbon(str, seed, rough = 1) {
+    const q = sample(Ink.pts(str), false, 2), N = normals(q, false), n = q.length, L = new Float32Array(n * 2), R = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const w = q[i][2] * 0.5, e = Math.min(1, w * 0.3) * rough * 0.2, a = w + e * (noise1(i * 0.19, seed) * 1.5 + noise1(i * 0.8, seed + 9) * 0.3), b = w + e * (noise1(i * 0.19, seed + 40) * 1.5 + noise1(i * 0.8, seed + 49) * 0.3);
+      L[i * 2] = q[i][0] + N[i][0] * a; L[i * 2 + 1] = q[i][1] + N[i][1] * a; R[i * 2] = q[i][0] - N[i][0] * b; R[i * 2 + 1] = q[i][1] - N[i][1] * b;
     }
+    return { q, N, n, L, R };
+  }
+  /* the first k of it, with a round wet tip */
+  function trace(g, s, k = 1) {
+    const e = Math.max(1, Math.round(k * (s.n - 1))); g.moveTo(s.L[0], s.L[1]); for (let i = 1; i <= e; i++) g.lineTo(s.L[i * 2], s.L[i * 2 + 1]);
+    if (k < 1) { const p = s.q[e], N = s.N[e], w = p[2] * 0.55; g.quadraticCurveTo(p[0] + N[0] * w - N[1] * w * 1.8, p[1] + N[1] * w + N[0] * w * 1.8, s.R[e * 2], s.R[e * 2 + 1]); }
+    for (let i = e; i >= 0; i--) g.lineTo(s.R[i * 2], s.R[i * 2 + 1]); g.closePath();
+  }
+  /* the X is two pulls, from the upper left and from the upper right. The O is one, and it goes round a little further than it has to */
+  function strokes(who, v, fat = 1, rough = 1) {
+    const id = who + v + '.' + fat + '.' + rough, old = lines.get(id); if (old) return old; const R = rnd(v * 31 + (who === 'X' ? 40 : 60)), j = (a) => R.range(-a, a).toFixed(1), p = (x, y, w, a = 2.5) => `${x + +j(a)},${y + +j(a)},${(w * fat).toFixed(2)} `;
+    const s = who === 'X'
+      ? [ribbon(p(-33, -34, 10) + p(-27, -27, 17.5) + p(-8, -7, 12.5) + p(13, 14, 15) + p(31, 33, 10.5, 3.5) + p(38, 40, 1.5, 3), v * 5 + 1, rough), ribbon(p(34, -36, 6, 3.5) + p(27, -29, 18) + p(4, -2, 13) + p(-17, 20, 16) + p(-33, 35, 10.5) + p(-42, 44, 1.5, 3), v * 5 + 2, rough)]
+      : [ribbon(p(9, -34, 6, 2) + p(-14, -33, 14, 2) + p(-34, -11, 11.5) + p(-31, 18, 15) + p(-8, 34, 11.5) + p(20, 29, 14) + p(35, 6, 11) + p(29, -20, 13) + p(7, -36, 9) + p(-15, -39, 1.5, 3), v * 5 + 3, rough)];
+    lines.set(id, s); return s;
+  }
+  const pathOf = (list) => { const p = new Path2D(); list.forEach((s) => trace(p, s)); return p; };
+  /* a sliver running along a stroke: from a to b, at side -1..1, with a share of its width */
+  function sliver(g, s, a, b, side, share, seed) {
+    const i0 = Math.floor(a * (s.n - 1)), i1 = Math.floor(b * (s.n - 1)), m = i1 - i0; if (m < 2) return;
+    const at = (i, d) => { const w = s.q[i][2] * 0.5, u = (i - i0) / m, k = side * w + d * share * w * Math.sin(Math.PI * clamp(u, 0.03, 0.97)) * (1 + 0.4 * noise1(i * 0.5, seed)); return [s.q[i][0] - s.N[i][0] * k, s.q[i][1] - s.N[i][1] * k]; };
+    g.beginPath(); for (let i = i0; i <= i1; i++) g.lineTo(...at(i, 1)); for (let i = i1; i >= i0; i--) g.lineTo(...at(i, -1)); g.fill();
+  }
+  /* the knife that has cut the people and the plain X (BT.Look): flat colour, a contour that swells away from the light, black where one stroke throws its shadow on the other, one hard gleam */
+  function body(g, list, [col, , light], seed, o = {}) {
+    g.save(); g.lineJoin = 'miter'; g.miterLimit = 3; list.forEach((s, i) => {
+      const one = pathOf([s]); g.fillStyle = g.strokeStyle = N0; g.lineWidth = 3; g.stroke(one); g.save(); g.translate(1.9, 3.1); g.lineWidth = 2.4; g.fill(one); g.stroke(one); g.restore();
+      g.save(); g.clip(one); g.fillStyle = col; g.fill(one); g.fillStyle = N0; sliver(g, s, 0.42, 1, -0.86, 0.34, seed + i + 70); if (!o.wet) { g.fillStyle = light; sliver(g, s, 0.07, 0.44, 0.44, 0.24, seed + i); } if (o.more) o.more(s, i); g.restore();
+    }); g.restore();
+  }
+  const F = (s, w, o) => form(s, Object.assign({ w: w || [1.4, 3.4], step: 3, rough: 0.4 }, o));
+
+  // ---------------------------------------------------------------- how hard it is pressed
+  /* on top it gets fatter and darker, page by page. What came through is soaked in: no groove, no dry hairs, its edge has run into the fibres, and round it lies the stain it came with */
+  const FAT = [1, 1.1, 1.18, 1.26], CORE = [0, 0.4, 0.7, 1];
+  const BLUES = [C.blue, C.blueDeep, '#9fb0ff'], fatOf = (M) => (M.old ? 1.24 : FAT[M.deep]);
+  /* any strokes in the ink of an X. more(stroke, i): what comes on top of each of them, inside its edges */
+  function inked(g, M, list, o = {}) {
+    const col = o.col || BLUES;
+    if (o.hollow) { const p = pathOf(list); g.lineJoin = 'round'; g.save(); g.translate(1.6, 2); g.strokeStyle = C.cream; g.lineWidth = 5; g.stroke(p); g.restore(); g.strokeStyle = M.old || M.deep ? C.night : col[0]; g.lineWidth = 6 + M.deep; g.stroke(p); g.fillStyle = M.old ? C.stain : C.cream; g.fill(p); return; }
+    if (!M.old) return body(g, list, M.deep ? [col[0], C.night, col[2]] : col, M.v, { core: CORE[M.deep], wet: o.wet || M.deep > 0, dig: [0, 3.4, 5.4, 7.4][M.deep], more: o.more });
+    const p = pathOf(list); g.lineJoin = 'round'; g.strokeStyle = C.night; g.lineWidth = 2.4; g.fillStyle = col[1]; g.fill(p); g.stroke(p);
+    list.forEach((q, i) => { g.save(); g.clip(pathOf([q])); g.fillStyle = C.night; sliver(g, q, 0.02, 0.96, -0.1, 0.62, M.v + i + 90); g.fillStyle = col[0]; sliver(g, q, 0.12, 0.44, 0.52, 0.18, M.v + i); if (o.more) o.more(q, i); g.restore(); });
+  }
+  const plainX = (g, M, o = {}) => (BT.Look && !o.hollow && !o.fat && !o.col ? BT.Look.X(g, 100, { v: M.v }) : inked(g, M, strokes('X', M.v, (o.fat || 1) * fatOf(M) * (o.hollow ? 1.1 : 1), M.old && !o.hollow ? 2.6 : 1), o));
+  /* strokes of a kind's own: 'x,y,width x,y,width ...' for every pull of the brush */
+  function pulls(id, strs, fat, rough) {
+    const key = id + '/' + fat.toFixed(2) + '.' + rough; let s = lines.get(key); if (s) return s;
+    s = strs.map((q, i) => ribbon(q.replace(/,([\d.]+)(?= |$)/g, (_, w) => ',' + (w * fat).toFixed(2)), 300 + i * 7, rough)); lines.set(key, s); return s;
+  }
+  /* what a kind is given to draw with */
+  function kit(g, o) {
+    const old = !!o.old, deep = old ? 0 : Math.min(3, o.deep || 0), M = { v: o.v, n: o.n || 0, as: o.as, deep, old, C, F, white: old ? '#ccd5f6' : C.cream, dim: old ? '#8d9adb' : '#a9b4e6', leaf: old ? '#1a5a5c' : '#2f8a45', wood: old ? '#a9a4c0' : '#dcb98c', bread: old ? '#c3bcd6' : '#f0d6a8', crust: old ? '#7f78a8' : '#b57a3e' };
+    const own = (strs, q) => { const id = o.kind + (q.id || ''), W = (WAY[o.kind] = WAY[o.kind] || []); if (!W.some((w) => w[0] === id)) W.push([id, strs, q.fat || 1]); return pulls(id, strs, (q.fat || 1) * (old ? 1.14 : FAT[deep]), old && !q.hollow ? 2.2 : 1); };
+    M.x = (q) => plainX(g, M, q); M.pull = (strs, q = {}) => inked(g, M, own(strs, q), q); M.path = (strs) => pathOf(strs ? own(strs, {}) : strokes('X', M.v, fatOf(M)));
+    /* A gap all round what lies on the strokes, as in a stencil: small and far away it is the gap that tells one dark thing from the other, on paper, in yellow and asleep */
+    M.gap = (p, w = 3) => { g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = g.strokeStyle = '#000'; g.fill(p); if (w) { g.lineJoin = g.lineCap = 'round'; g.lineWidth = w * 2; g.stroke(p); } g.restore(); };
+    M.lay = (f, fill, w = 3, ink = C.night) => { M.gap(f.out.p[0], w); f.draw(g, fill, ink); };
+    /* another kind, small, in the middle of it */
+    M.mini = (k, x, y, s) => at(g, x, y, 0, () => { g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(0, 0, 33, 0, TAU); g.fill(); g.restore(); g.scale(s, s); const q = { who: 'X', kind: k === 'x' ? null : k, v: 0, n: KIND[k] && KIND[k].n ? KIND[k].n({}) : undefined }; compose(g, kit(g, q), q); });
+    M.ears = () => { for (const d of [-1, 1]) { g.save(); g.scale(d, 1); M.lay(F('17,-33! 40,-57! 47,-24! 32,-22', [2, 4], { rough: 0.3 }), old || deep ? C.night : C.blue, 2); quad(g, M.white, 28, -34, 38, -46, 41, -30); g.restore(); } };
+    return M;
+  }
+  /* what the paper drank: it lies round the strokes and has the rim that every puddle leaves. A picture of its own, because it belongs under whatever is lit */
+  function stain(g, v) {
+    const p = pathOf(strokes('X', v, 2.15, 5.5)), R = rnd(v * 17 + 5); g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = '#8d9adb'; g.lineWidth = 3.4; g.stroke(p); for (let i = 0; i < 6; i++) { const a = R.pick([0.8, 2.35, 3.95, 5.5]) + R.range(-0.35, 0.35), r = R.range(52, 60), z = R.range(1, 2.8); g.beginPath(); g.ellipse(Math.cos(a) * r, Math.sin(a) * r, z * 1.5, z, a, 0, TAU); g.fill(); } g.fillStyle = C.stain; g.fill(p);
   }
 
-  // ---------------------------------------------------------------- on the paper
-  /* the outer corner of a corner. At the bottom right the sheet curls up, so there it hangs a little higher */
-  const rim = (p, k = 0.4) => { const q = at(p), z = q.size, a = S(); if (p.r === a.rows - 1 && p.c === a.cols - 1) return { x: q.x + z * k, y: q.y - z * 0.04, z }; return { x: q.x + (p.c === 0 ? -1 : p.c === a.cols - 1 ? 1 : 0) * z * k, y: q.y + (p.r === 0 ? -1 : p.r === a.rows - 1 ? 1 : 0) * z * k, z }; };
-  /* could the pen stop there? Then it is worth looking at */
-  const aimed = (p) => lines().some((q) => q.cells.length > 1 && (q.dir === 'h' ? q.cells[0].r === p.r : q.dir === 'v' ? q.cells[0].c === p.c : q.dir === 'd' ? q.cells[0].r - q.cells[0].c === p.r - p.c : q.dir === 'a' ? q.cells[0].r + q.cells[0].c === p.r + p.c : false));
-  function target(g, q, t) {
-    const u = clamp((t - q.t0) / 0.42), a = q.from && u < 1 ? rim(q.from) : null, b = rim(q); if (q.off && t > q.off + 0.25) return; let x = b.x, y = b.y; const size = clamp(b.z * 0.4, 32, 46) * (q.off ? 1 - inCubic((t - q.off) / 0.25) : 1), hit = (t - q.hit) / 0.34, live = u >= 1 && hit >= 1 && aimed(q) && stir();
-    if (a) { const e = u * u * (3 - 2 * u); x = lerp(a.x, b.x, e); y = lerp(a.y, b.y, e); } const k = (a ? 1 + 0.5 * sin(PI * u) : u < 1 ? outBack(u) : 1) * (hit < 1 ? 1 - 0.3 * sin(PI * hit * 2.5) * (1 - hit) : 1) * (live ? 1 + 0.07 * max(0, sin(t * 7)) : 1); if (k < 0.02 || size < 1) return;
-    put(g, x, y, size * k, a ? u * 6.28 : 0, () => {
-      art.disc.draw(g, LIGHT, INK); art.ring.fill(g, hot()); art.gap.fill(g, LIGHT); art.eye.fill(g, hot()); art.dark.fill(g, INK);
-      if (!a) { g.rotate(Math.atan2(y, x) * 0.35 + (x < 0 ? PI * 0.8 : -PI * 0.2) + (hit < 1 ? 0.3 * sin(hit * 40) * (1 - hit) : live ? 0.06 * sin(t * 7) : 0)); g.scale(0.98, 0.98); art.pencil.draw(g, gold(), INK); art.wood.fill(g, INK); art.rubE.draw(g, LIGHT, INK); }
-    });
-  }
-  function coin(g, q, t, both) {
-    const c = at(q), s = clamp(c.size * 0.38, 26, 40), u = clamp((t - q.t0) / 0.5); if (u <= 0) return; let x = c.x - c.size * 0.3, y = c.y + c.size * 0.31, turn = 1, k = 1;
-    if (q.off) { const v = clamp((t - q.off) / 0.38); if (v >= 1) return; y -= 90 * outCubic(v) - 30 * v * v; turn = cos(v * 15); k = 1.25 * (1 - inCubic(clamp((v - 0.6) / 0.4))); }
-    else if (u < 1) { const w = 1 - u; y -= abs(cos(u * PI * 2.5)) * w * w * c.size * 0.7; x -= w * w * c.size * 0.5; turn = u < 0.7 ? cos(w * 14) : 1; } else if (both) { turn = 1 - both * (1 - cos(t * 14)); y -= c.size * 0.03; }
-    if (abs(turn) < 0.12) turn = 0.12; put(g, x, y, s * k, -0.14, () => { g.scale(turn, 1); art.disc.draw(g, gold(), INK); art.dark.fill(g, INK); art.cent.fill(g, INK); art.glint.fill(g, LIGHT); });
-  }
-  /* an O, clapped out of the paper. It hangs around until the next blow takes it along */
-  function cloud(g, q, t, i) {
-    const c = at(q), u = clamp((t - q.t0) / 0.3), v = q.off ? clamp((t - q.off) / 0.3) : 0; if (u <= 0 || v >= 1) return; const old = M.chalk.length - i > 4 ? 0.74 : 1, s = clamp(c.size * 0.36, 28, 42) * old * (u < 1 ? 2.2 - 1.2 * outCubic(u) : 1) * (1 + 0.6 * v) * (1 - inCubic(v)), w = Stage.calm ? 0 : sin(t * 0.9 + i * 2);
-    put(g, lerp(c.x - c.size * 0.33 + w * 1.2, q.tx || c.x, v * v), lerp(c.y - c.size * 0.33, q.ty === undefined ? c.y : q.ty, v * v), s, (i % 3 - 1) * 0.16 + (Stage.calm ? 0 : v * 3), () => { art.puff.draw(g, LIGHT, INK); art.o.fill(g, '#ef7a6c'); art.grit.fill(g, INK); });
-  }
-  function under(g, t) {
-    now = t; loud = 0; if (!M || !S()) return; art = art || cut();
-    if (has('mirrorTape') || has('pangaea')) { const q = S().geo, id = q.cell * S().cols + '.' + q.cell * S().rows, e = M.edge && M.edge.id === id ? M.edge : (M.edge = border());
-      if (has('mirrorTape')) { g.fillStyle = INK; g.fill(e.rim); g.fillStyle = FOIL; g.fill(e.mirror); twins(g, e); g.fillStyle = LIGHT; g.fill(e.lit); }
-      if (has('pangaea')) { g.strokeStyle = LIGHT; g.lineWidth = 3.4; g.stroke(e.dots); g.fillStyle = S().pal.world ? S().pal.hot : INK; g.fill(e.dots); }
-    }
-    M.targets = M.targets.filter((q) => !q.off || t < q.off + 0.25); M.targets.forEach((q) => target(g, q, t));
-    if (M.chalk.length) { M.chalk = M.chalk.filter((q) => !q.off || t < q.off + 0.3); M.chalk.forEach((q, i) => cloud(g, q, t, i)); }
-    M.chores.forEach((q, i) => chore(g, q, i, t));
-  }
+  // ---------------------------------------------------------------- the kinds
+  /* small tools: a short pull of the brush, a round spot, a place, rounds and spikes as a list of points */
+  const line = (g, str, col, o) => brush(str, Object.assign({ step: 2, rough: 0.35 }, o)).fill(g, col), dot = (g, x, y, r, col, ry = r, a = 0) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, r, ry, a, 0, TAU); g.fill(); }, at = (g, x, y, a, fn) => { g.save(); g.translate(x, y); if (a) g.rotate(a); fn(g); g.restore(); };
+  const round = (r, n = 9, ry = r) => Array.from({ length: n }, (_, i) => `${(Math.cos(i / n * TAU) * r).toFixed(1)},${(Math.sin(i / n * TAU) * ry).toFixed(1)}`).join(' '), starry = (r1, r2, n = 5, a0 = 0.12) => Array.from({ length: n * 2 }, (_, i) => { const a = -Math.PI / 2 + a0 + i * Math.PI / n, r = i % 2 ? r2 : r1; return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}!`; }).join(' ');
+  const quad = (g, col, ...p) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); }, N = C.night;
+  /* only the contour of a form */
+  const edge = (g, f, col) => { g.fillStyle = col; g.beginPath(); for (const q of [...f.out.v[0], ...f.inn.v[0]]) { for (let i = 0; i < q.length; i += 2) i ? g.lineTo(q[i], q[i + 1]) : g.moveTo(q[i], q[i + 1]); g.closePath(); } g.fill('evenodd'); };
+  /* a glint: four thin points */
+  const glint = (r, w = 0.2) => `0,${-r}! ${r * w},${-r * w} ${r},0! ${r * w},${r * w} 0,${r}! ${-r * w},${r * w} ${-r},0! ${-r * w},${-r * w}`;
+  const drop = (r) => `0,${-r * 2.1}! ${r},${r * 0.1} 0,${r * 1.15} ${-r},${r * 0.1}`;
+  Object.assign(KIND, {
+    // ----- common
+    bold: { x(g, M) { M.pull(['-37,-37,30 0,0,27 37,37,30', '37,-37,31 0,0,28 -37,37,30'], { wet: true, more: (s, i) => { g.fillStyle = M.old ? C.blueDeep : C.sheet; sliver(g, s, 0.1, 1, -0.3, 0.05, 4 + i); sliver(g, s, 0.4, 1, 0.1, 0.09, 7 + i); sliver(g, s, 0.56, 1, 0.58, 0.07, 11 + i); sliver(g, s, 0.66, 1, -0.66, 0.06, 15 + i); } }); } },
+    /* an alarm clock: the X is its hands and its feet, and two bells sit on the upper ends. One mark of the dial for every time you held */
+    clock: { n: (s) => Math.min(4, Math.floor((s.up || 0) / 10)),
+      under(g, M) { M.lay(F(round(31, 14), [2.2, 4.8]), M.white); for (let i = 0; i < 4; i++) at(g, 0, 0, i * TAU / 4, () => { g.fillStyle = i < M.n ? N : M.dim; if (i < M.n) g.fillRect(-4.6, -27, 9.2, 13); else g.fillRect(-1.6, -26, 3.2, 8); }); },
+      on(g, M) { M.gap(blot('-3,-30! 3,-30! 5,-46 -5,-46').p[0], 2); line(g, '0,-31,4 0,-42,4', N); dot(g, 0, -43, 5, N, 4.4); for (const d of [-1, 1]) at(g, d * 34, -35, d * 0.8, () => { M.lay(F('-15,3! -13.4,-6 -7.4,-12 0,-14 7.4,-12 13.4,-6 15,3!', [1.8, 3.4]), N, 2.6); line(g, '-9,-2,1 -6,-7.6,3.2 0,-10,1', M.white); }); } },
+    wet: { x(g, M) {
+      const col = M.old ? C.blueDeep : '#2440dc', p = F('-50,44 -40,37 -29,38 -16,41 0,42 16,41 29,38 41,37 50,44 41,50 16,52 -16,52 -41,50', [1.6, 3]); g.save(); g.translate(1.8, 2.3); g.fillStyle = C.cream; g.fill(p.out.p[0]); g.restore(); p.draw(g, col, M.old || M.deep ? N : C.blueDeep);
+      M.pull(['-37,-37,9 -29,-29,24 -5,-5,14 14,14,19 28,29,22 36,42,17', '37,-38,9 29,-29,24 4,-3,14 -14,16,19 -28,30,22 -36,42,17'], { wet: true, col: ['#2440dc', C.blueDeep, '#4d68ff'], more: (s) => { g.fillStyle = M.white; sliver(g, s, 0.07, 0.36, 0.42, 0.36, 3); sliver(g, s, 0.62, 0.74, 0.44, 0.24, 5); } });
+      p.within(g, () => { g.fillStyle = col; g.beginPath(); g.ellipse(0, 47, 48, 7, 0, 0, TAU); g.fill(); line(g, '-20,46.6,1 -4,46,3.4 14,47,1', M.white); line(g, '26,45,1 32,44.6,2.6 38,46,1', M.white); });
+    }, on(g, M) { for (const [x, y, r] of [[-39, 0, 5.4], [38, 7, 5]]) at(g, x, y, 0, () => { M.lay(F(drop(r), [1.4, 2.6]), M.old ? C.blueDeep : '#2440dc', 1.6, M.old || M.deep ? N : C.blueDeep); dot(g, -r * 0.3, r * 0.1, r * 0.24, M.white, r * 0.4); }); } },
+    /* five pips are an X, too */
+    dice: { n: (s) => clamp(Math.round((s.up || 25) / 5), 1, 6), on(g, M) { at(g, 0, 0, 0.22, () => { M.gap(once().die[0].p[0]); die(g, M.n || 5, M.white); }); } },
+    /* one thin line, back and forth, back and forth, without lifting the pen */
+    ball: { x(g, M) {
+      const way = (d, seed) => { const R = rnd(seed), P = [], O = [-9, 6, -2, 11, 2], Q = [-5, -10, 7.6, 1, 9.6]; for (let i = 0; i < 5; i++) { const f = i % 2 ? -1 : 1, a = f > 0 ? O[i] : Q[i], b = f > 0 ? Q[i] : O[i], e = 39 + R.range(-3.4, 3.4), h = 39 + R.range(-3.4, 3.4); for (const [k, w] of [[-e, a * 0.7], [-e * 0.84, a * 1.06], [-e * 0.3, lerp(a, b, 0.35)], [h * 0.3, lerp(a, b, 0.65)], [h * 0.84, b * 1.06], [h, b * 0.7]]) P.push(`${((k * f + w * 0.71) * d).toFixed(1)},${(k * f - w * 0.71 + 1).toFixed(1)}`); } return Ink.sample(Ink.pts(P.join(' ')), false, 2.4); };
+      const col = M.old || M.deep ? N : C.blue; g.lineCap = g.lineJoin = 'round'; [[1, 5], [-1, 8]].forEach(([d, seed]) => { const q = way(d, seed), p = new Path2D(); q.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); if (!M.old) for (const [x, c] of [[1.8, C.cream], [-1.4, 'rgba(20,16,30,.3)']]) { g.save(); g.translate(x, x * 1.2); g.strokeStyle = c; g.lineWidth = 3; g.stroke(p); g.restore(); } g.strokeStyle = col; g.lineWidth = (M.old ? 4.4 : 3) + M.deep * 0.8; g.stroke(p); if (M.old || M.deep) { g.strokeStyle = C.blue; g.lineWidth = 1.4; g.stroke(p); } dot(g, q[q.length - 1][0], q[q.length - 1][1], 5, col); });
+    } },
+    /* a pin stands in the crossing. One ring on it for every page it has come through */
+    tack: { n: (s) => Math.min(3, s.ages || 0),
+      x(g, M) { M.x({ fat: 1 + 0.08 * M.n }); },
+      on(g, M) { at(g, 0, 3, 0.2, () => { M.gap(brush('0,4,2 0,-16,5', { step: 2 }).p[0], 3); line(g, '0,5,1.4 0,-16,5', N); M.lay(F('-15,-18 -7,-23 -5.4,-28 -7,-34 -13,-38 -12,-45 0,-48 12,-45 13,-38 7,-34 5.4,-28 7,-23 15,-18 11,-13 0,-11 -11,-13', [1, 2.6]), N, 3); line(g, '-7,-42,1 -1,-44.4,3.4 5,-43,1', M.white); for (let i = 0; i < M.n; i++) line(g, `-11,${-18 - i * 6.6},2.6 0,${-15.4 - i * 6.6},3.4 11,${-18 - i * 6.6},2.6`, M.white, { rough: 0.2 }); }); } },
+    /* cut like a bar of gold: every arm has a light side and a dark one */
+    gold: { x(g, M) {
+      const h = 11.6, r = 50, e = r - h * 1.05, dark = M.old || M.deep ? N : C.blueDeep, A = [0, 1, 2, 3].map((k) => { const a = -Math.PI * 3 / 4 + k * Math.PI / 2, c = Math.cos(a), d = Math.sin(a), q = (l, w) => [l * c - w * d, l * d + w * c]; return { L: [q(h, -h), q(r, -h)], R: [q(h, h), q(r, h)], tip: q(e, 0) }; });
+      const f = F(A.flatMap((q) => [q.L[0], q.L[1], q.R[1]]).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}!`).join(' '), [2.4, 4.8], { rough: 0.3 }); g.save(); g.translate(2, 2.6); g.fillStyle = C.cream; g.fill(f.out.p[0]); g.restore(); f.draw(g, C.blue, N);
+      f.within(g, () => A.forEach((q, k) => { const up = k === 0 || k === 3; quad(g, up ? dark : M.white, ...q.L[0], ...q.L[1], ...q.tip, 0, 0); quad(g, up ? M.white : dark, ...q.R[0], ...q.R[1], ...q.tip, 0, 0); quad(g, k < 2 ? C.blueLight : C.blue, ...q.L[1], ...q.R[1], ...q.tip); }));
+    }, on(g, M) { at(g, 37, -36, 0.1, () => M.lay(F(glint(17), [1.4, 2.6], { rough: 0.1 }), M.white, 1.6)); } },
+    eraser: { x(g, M) { M.pull(['-34,-35,11 -27,-27,19 -8,-7,14 8,9,13', '35,-37,8 27,-29,19 4,-2,14 -17,20,17 -33,35,12 -42,44,3'], { hollow: true }); g.save(); g.globalAlpha = 1; for (const [a, b, o, w] of [[10, 25, -7, 3.4], [13, 30, 0, 4], [10, 26, 7, 3]]) line(g, `${a + o * 0.7},${a - o * 0.7},1 ${(a + b) / 2 + o * 0.7},${(a + b) / 2 - o * 0.7},${w} ${b + o * 0.7},${b - o * 0.7},1`, M.old ? '#6f7fd0' : '#aab4e2'); g.restore(); },
+      on(g, M) { at(g, 31, 32, 0.79, () => { const f = F('-18,-12! 15,-12 18,-9 18,10 15,12 -18,12! -20,0', [2, 4]); M.lay(f, M.old ? '#b98cb0' : C.rose, 2.6); f.within(g, () => { g.fillStyle = N; g.fillRect(-3, -20, 26, 40); g.fillStyle = M.white; g.fillRect(4, -20, 5, 40); }); }); for (const [x, y, a] of [[4, 34, 0.4], [-6, 45, -0.5], [9, 47, 1.1]]) at(g, x, y, a, () => line(g, '-4,1,1.4 0,-1.4,3.6 4,1,1.4', N)); } },
+    /* its upper half is a smell already */
+    stink: { x(g, M) { M.pull(['-30,-52,2 -40,-43,7 -28,-34,9.6 -38,-24,11.6 -20,-14,13 -3,-1,14 14,16,17 30,32,12 39,40,2', '39,-51,2 30,-42,7 41,-33,9.6 28,-24,11.6 20,-14,12.6 3,1,14 -15,19,17 -32,34,12 -42,42,2']); line(g, '6,-14,2 -5,-23,8 7,-34,8.6 -5,-45,6.6 4,-54,1.4', M.old || M.deep ? N : C.blue); } },
+    /* somebody has stuck his gum on it, and it holds on to everything */
+    sticky: { on(g, M) {
+      const f = F('-33,-35! -18,-17 0,-11 18,-17 34,-36! 19,-16 14,1 18,16 33,35! 19,21 14,22 14.4,30 11,33.6 7.4,30 6.6,23 3,23 3,39 -1.4,48 -6,39 -5.6,23 -10,22 -11,26 -14.6,28.4 -17,25 -18,20 -20,21 -34,35! -19,16 -14,0 -18,-16', [2, 3.8], { rough: 0.4 }); M.lay(f, M.old ? '#8a6bb4' : '#ee7da4', 2.4, M.old ? N : '#7c1a49');
+      f.within(g, () => { for (const [x, y, a, l, w] of [[-9, -6, -0.4, 9, 5], [-25, -26, 0.8, 5, 2.6], [25, -26, -0.8, 5, 2.6], [-3.4, 36, 1.5, 5, 2.4]]) at(g, x, y, a, () => line(g, `${-l},0,1 0,-1,${w} ${l},0,1`, M.white)); });
+    } },
+    // ----- uncommon
+    /* four stumps of a log */
+    short: { x(g, M) { M.pull(['-22,-17,24 22,27,24', '22,-17,24 -22,27,24'], { wet: true }); }, on(g, M) { for (const [x, y, a] of [[-23, -18, -0.78], [23, -18, 0.78], [23, 28, 2.35], [-23, 28, -2.35]]) at(g, x, y, a, () => F(round(12.2 * (M.old ? 1.14 : 1), 12, 4.4), [2, 3.2]).draw(g, M.white, N)); } },
+    /* one arm has taken off, and all there is of the way it came are dashes */
+    plane: { x(g, M) { M.pull(['-25,26,15.6 -15,16,15.6', '-43,44,14 -34,35,15'], { wet: true, id: 'd' }); M.pull(['-33,-34,10 -27,-27,17.5 -8,-7,12.5 13,14,15 31,33,10.5 38,40,1.5']); },
+      on(g, M) { M.gap(blot('48,-48! -4,-31! 13,-14! 8,3! 18,-6! 32,4!', { rough: 0.2 }).p[0], 3); F('48,-48! -4,-31! 14,-14!', [2, 3.6], { rough: 0.3 }).draw(g, M.white, N); F('48,-48! 14,-14! 8,4!', [1.6, 3], { rough: 0.3 }).draw(g, N, N); F('48,-48! 14,-14! 32,5!', [2, 3.6], { rough: 0.3 }).draw(g, M.white, N); } },
+    /* it does not meet itself: there is a gap in the middle, and a small bridge over it */
+    bridge: { drip: [[-33, 24, 34, 6.4], [33, 24, 30, 6], [-39, 34, 20, 5]], x(g, M) { M.pull(['-46,-41,7 -41,-34,16 -30,-15,14 -24,1,12 -30,17,15 -41,36,13 -48,45,2', '47,-42,5 41,-34,16 30,-15,14 24,1,12 30,17,15 41,36,13 48,44,2']); },
+      on(g, M) { const deck = '-31,9,3 -22,-1,8 -11,-8,8.6 0,-10,8.6 11,-8,8.6 22,-1,8 31,9,3', rail = '-24,-15,2 -12,-24,4 0,-27,4 12,-24,4 24,-15,2'; M.gap(brush(deck, { step: 2 }).p[0], 3); M.gap(brush(rail, { step: 2 }).p[0], 2.4); line(g, deck, N); line(g, rail, N); for (const [x, a, b] of [[-19, -18, -5], [-7, -25, -10], [7, -25, -10], [19, -18, -5]]) line(g, `${x},${a},3.6 ${x},${b},3.6`, N); } },
+    twin: { x(g, M) { const s = ['3,-30,7 8,-24,12 21,-5,8.6 33,12,11 43,26,7 47,32,1.5', '45,-33,4 40,-26,12 24,-5,8.6 11,12,11 1,26,7 -4,33,1.5'], L = ['-47,-39,8 -42,-31,13.6 -24,-3,9.6 -10,20,13 4,40,8 8,46,1.5', '9,-41,5 4,-32,14 -17,0,9.6 -31,22,13 -43,41,8 -48,48,1.5']; M.path(L); M.pull(s, { col: M.old ? [C.blue, C.blueDeep, C.blueLight] : ['#8093ee', C.blueDeep, M.white], wet: true, id: 'r' }); M.gap(M.path(L), 3.4); M.pull(L); } },
+    /* punched clean through: you look down on the next page. What was punched out lies beside it */
+    hole: { on(g, M) {
+      M.gap(blot(round(19, 14), { rough: 0.2 }).p[0], 0); g.save(); g.beginPath(); g.arc(0, 0, 20, 0, TAU); g.clip(); g.fillStyle = '#e3dce8'; g.fillRect(-24, -24, 48, 48); g.fillStyle = '#b3abc4'; for (const y of [-2, 9]) g.fillRect(-24, y, 48, 2); g.fillStyle = N; g.beginPath(); g.arc(0, 0, 26, 0, TAU); g.arc(6, 7, 17.6, TAU, 0, true); g.fill(); g.restore();
+      g.strokeStyle = N; g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 20.4, 0, TAU); g.stroke();
+      for (const [x, y, r, a] of [[38, 3, 9, 0.7], [3, 41, 9, -0.9]]) at(g, x, y, a, () => { const f = F(round(r, 11), [1.4, 3]); M.lay(f, M.white, 2); f.within(g, () => { g.fillStyle = M.old ? N : C.blue; g.fillRect(-14, -4.4, 28, 8.8); }); });
+    } },
+    /* it grows both ways: a sprout at the top, a sprout at the bottom */
+    ivy: { on(g, M) {
+      const vine = '1,40,4 -2,31,5.4 -6,24,5.6 -15,17,5.4 -18,5,5.4 -9,-6,5.6 9,-8,5.6 16,-18,5.4 7,-26,5.4 1,-33,5 -1,-40,4', thin = (w) => vine.replace(/,([\d.]+)(?= |$)/g, (_, q) => ',' + (q * w).toFixed(1)); M.gap(brush(vine, { step: 2 }).p[0], 2.6); line(g, thin(1.25), N); line(g, thin(0.62), M.leaf);
+      for (const [x, y, a, k] of [[0, -33, -2.5, 0.84], [1, -34, -0.62, 0.94], [0, 33, 2.55, 0.84], [0, 34, 0.66, 0.94]]) at(g, x, y, a, () => { g.scale(k, k); M.lay(F('0,0! 7,-10 19,-9.6 30,0! 19,9 7,9', [2.2, 4.4], { rough: 0.3 }), M.leaf, 2.6); line(g, '4,0,1 14,0,2.8 25,0,1', M.white); });
+    } },
+    /* the fuse is one of its arms */
+    bomb: { x(g, M) { M.pull(['-33,-34,10 -27,-27,17.5 -8,-7,12.5 13,14,15 31,33,10.5 38,40,1.5', '4,-2,13 -17,20,16 -33,35,10.5 -42,44,1.5']); },
+      on(g, M) { const fuse = '4,-6,8 15,-20,8 27,-22,8 35,-34,7'; M.gap(brush(fuse, { step: 2 }).p[0], 3); line(g, fuse, M.old || M.deep ? N : C.blue); for (const [x, y, a] of [[21, -22, -0.2], [28, -23.6, -0.9], [32.6, -29, -1]]) at(g, x, y, a + 1.2, () => line(g, '-4,0,1.6 4,0,1.6', M.white)); at(g, -6, 8, 0, () => { M.lay(F(round(23, 14), [1, 2]), N, 3.2); line(g, '-15,-4,1.6 -11,-12.6,7 -3,-16.4,1.6', M.white); dot(g, -15.8, 3, 2.4, M.white, 3.4); }); at(g, 10, -12, 0.78, () => M.lay(F('-8,-5! 8,-5! 8,6! -8,6!', [1, 2]), N, 2)); at(g, 38, -38, 0.2, () => M.lay(F(starry(15, 5.6, 7), [1.4, 2.6], { rough: 0.2 }), M.white, 1.6)); } },
+    /* a little plank with the X for a spring. The bar stands open */
+    trap: { under(g, M) { at(g, 0, 1, -0.05, () => { const f = F('-46,-23! 45,-24! 46,23! -45,24!', [2.4, 5.4], { rough: 0.7 }); M.lay(f, M.wood, 0); f.within(g, () => { for (const y of [-11, 13]) line(g, `-52,${y},1.4 -20,${y + 2},2.4 20,${y - 1},2 52,${y + 1},1.4`, M.old ? C.blue : '#a77a4c'); }); }); },
+      on(g, M) { at(g, 0, 1, -0.05, () => { const p = new Path2D(); p.moveTo(-1, -15); p.lineTo(-39, -16); p.lineTo(-40, 17); p.lineTo(-1, 17); g.lineJoin = g.lineCap = 'round'; g.save(); g.globalCompositeOperation = 'destination-out'; g.lineWidth = 8; g.stroke(p); g.restore(); g.strokeStyle = N; g.lineWidth = 5; g.stroke(p); for (let y = -14; y <= 16; y += 6) line(g, `-7,${y + 2},3 7,${y - 2},3.4`, N); }); } },
+    /* holes right through, holes at the rim, and one end is gone: teeth */
+    cheese: { x(g, M) {
+      M.pull(['-36,-37,26 37,37,26', '37,-37,26 -37,38,26'], { wet: true }); const H = [[-26, -27, 7.6], [1, 1, 9.4], [23, 21, 6.4], [-21, 22, 7.4], [20, -19, 5]], rim = [[-11, -31, 6.6], [15, 36, 7], [-26, 5, 6], [38, 27, 5], [-42, 31, 6]], bite = [[47, -27, 8.6], [36, -35, 8.6], [28, -47, 8.6], [49, -47, 15]];
+      const cut = (L, k) => { for (const [x, y, r] of L) { g.beginPath(); g.ellipse(x, y, r + k, r * 0.94 + k, 0, 0, TAU); g.fill(); } }; g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = M.old || M.deep ? N : C.blueDeep; cut(rim, 2.4); cut(bite, 2.4); g.globalCompositeOperation = 'destination-out'; cut(H, 0); cut(rim, 0); cut(bite, 0); g.restore();
+      g.fillStyle = N; for (const [x, y, r] of H) { g.beginPath(); g.ellipse(x, y, r + 0.4, r * 0.94 + 0.4, 0, 0, TAU); g.ellipse(x + r * 0.34, y + r * 0.4, r * 0.88, r * 0.82, 0, TAU, 0, true); g.fill(); }
+    } },
+    /* boo */
+    ghost: { x(g, M) { const f = F('-47,-36 -41,-46 -30,-42 -16,-25 0,-19 16,-25 30,-42 41,-46 47,-36 39,-22 25,-5 23,6 31,20 46,38! 37,35 33,46! 25,36 17,45! 10,29 0,21 -10,29 -17,45! -25,36 -33,46! -37,35 -46,38! -31,20 -23,6 -25,-5 -39,-22', [4, 6.4], { rough: 0.5 }); g.save(); g.translate(1.8, 2.4); g.fillStyle = C.cream; g.fill(f.out.p[0]); g.restore(); f.draw(g, M.white, M.old || M.deep ? N : C.blue); },
+      on(g) { for (const d of [-1, 1]) dot(g, d * 8, -3, 4.6, N, 7.4, d * 0.06); dot(g, 0, 11, 4, N, 5); } },
+    push: { x(g, M) { M.pull(['-19,-19,16 19,19,16', '19,-19,16 -19,19,16'], { hollow: true }); },
+      on(g, M) { const out = M.old || M.deep ? N : C.blue; g.lineJoin = g.lineCap = 'round'; for (let a = 0; a < 4; a++) at(g, 0, 0, a * TAU / 4 - Math.PI * 3 / 4, () => { curve(g, [[29, 0], [32, -9], [36.4, 9], [40.8, -9], [45, 0]], 4, out); F('46,-20! 54,-20! 54,20! 46,20!', [3, 4.4], { rough: 0.2 }).draw(g, M.white, out); }); } },
+    /* the arms curl into the two halves of it, the crossing is its point */
+    heart: { under(g, M) { blot('0,-25! -9,-37 -24,-41 -36,-31 -34,-13 -16,5 0,20! 16,5 34,-13 36,-31 24,-41 9,-37', { rough: 0.3 }).fill(g, M.old ? '#7d1420' : C.red); },
+      x(g, M) { M.pull(['0,-23,9 -9,-37,13 -24,-42,15.6 -37,-31,16.6 -34,-13,15 -16,5,13 2,19,13 22,34,14 36,44,9 42,48,1.5', '0,-23,9 9,-37,13 24,-42,15.6 37,-31,16.6 34,-13,15 16,5,13 -2,19,13 -22,34,14 -36,44,9 -43,49,1.5']); } },
+    /* no X yet */
+    present: { x(g, M) { const f = F('-34,-14! 34,-15! 32,42! -32,43!', [2.4, 5.4]); g.save(); g.translate(2, 2.6); g.fillStyle = C.cream; g.fill(f.out.p[0]); g.restore(); f.draw(g, C.blue, N); f.within(g, () => { g.fillStyle = M.white; g.fillRect(-8, -20, 16, 70); g.fillStyle = N; g.fillRect(-40, -16, 80, 10); g.fillRect(-11, -20, 2.4, 70); g.fillRect(8.6, -20, 2.4, 70); }); },
+      on(g, M) { const l = F('-41,-25! 41,-26! 41,-8! -41,-7!', [2.4, 5]); l.draw(g, C.blue, N); l.within(g, () => { g.fillStyle = M.white; g.fillRect(-9, -30, 18, 30); g.fillStyle = N; g.fillRect(-11.4, -30, 2.4, 30); g.fillRect(9, -30, 2.4, 30); }); for (const d of [-1, 1]) { F(`0,-25! ${d * 7},-41 ${d * 23},-47 ${d * 32},-36 ${d * 19},-25`, [2.2, 4]).draw(g, M.white, N); line(g, `${d * 9},-31,1 ${d * 17},-36,3.4 ${d * 22},-37,1`, N); } dot(g, 0, -27, 6.4, N); } },
+    // ----- rare
+    /* two wires, and they burn at the top */
+    sparkler: { x(g, M) { M.pull(['-28,-29,7 -14,-14,7.4 4,4,5 38,43,4', '30,-31,7 15,-15,7.4 -3,4,5 -38,43,4'], { wet: true }); },
+      on(g, M) { for (const [x, y, a] of [[-29, -30, 0.1], [31, -32, 0.42]]) at(g, x, y, a, () => { M.gap(blot(round(9.6, 10)).p[0], 0); for (let i = 0; i < 10; i++) at(g, 0, 0, i / 10 * TAU, () => { const l = [28, 17][i % 2]; blot(`-2.7,-6.4! 0,${-l}! 2.7,-6.4!`, { rough: 0.1, step: 3 }).fill(g, M.old || M.deep ? N : C.blueDeep); }); }); } },
+    /* a third pull, a level one: it wants three lines */
+    star: { x(g, M) { M.pull(['-27,-46,0.6 -13,-22,11 0,0,20 13,22,11 27,46,0.6', '27,-46,0.6 13,-22,11 0,0,20 -13,22,11 -27,46,0.6', '-52,0,0.6 -25,0,11 0,0,20 25,0,11 52,0,0.6'], { wet: true }); } },
+    /* a blot, folded once */
+    butterfly: { x(g, M) { for (const d of [1, -1]) { g.save(); g.scale(d, 1); const lo = F('5,3! 18,5 33,12 42,25 38,40 26,44 14,33 6,18', [2, 4]), hi = F('5,3! 6,-14 15,-33 31,-46 46,-42 48,-25 37,-6 20,4', [2, 4]); for (const f of [lo, hi]) { g.save(); g.translate(d * 1.8, 2.4); g.fillStyle = C.cream; g.fill(f.out.p[0]); g.restore(); } for (const [f, L] of [[lo, [[27, 27, 6.4, 7.4]]], [hi, [[33, -27, 7.4, 8.4], [17, -10, 3.6, 5]]]]) { M.gap(f.out.p[0], 1.6); f.draw(g, M.old ? C.blueDeep : C.blue, N); for (const [x, y, a, b] of L) dot(g, x, y, a, M.white, b, 0.6); } g.restore(); } },
+      on(g, M) { const b = '0,-17,5 0,-6,9 0,12,7.4 0,30,2'; M.gap(brush(b, { step: 2 }).p[0], 2); line(g, b, N); for (const d of [-1, 1]) line(g, `0,-16,2.4 ${d * 4},-30,2.8 ${d * 10},-41,3 ${d * 5},-46,3.4`, N); } },
+    sandwich: { x(g, M) { M.pull(['-37,-23,9 -28,-17,16 0,0,12 26,17,15 38,24,8', '37,-24,7 28,-17,16 0,1,12 -26,18,15 -38,24,8'], { wet: true }); },
+      on(g, M) { for (const d of [-1, 1]) { g.save(); g.translate(0, d * 37); g.scale(1, d); if (d < 0) { const leaf = '-46,-8,5 -38,-16,7 -28,-8,7 -18,-17,7 -7,-8,7 4,-17,7 15,-8,7 26,-17,7 37,-8,6 46,-13,2'; M.gap(brush(leaf, { step: 2 }).p[0], 2.4); line(g, leaf, N); line(g, leaf.replace(/,([\d.]+)(?= |$)/g, (_, w) => ',' + (w * 0.44).toFixed(1)), M.leaf); } M.lay(F('-44,-8! 44,-8! 47,2 42,10 24,11 -24,11 -42,10 -47,2', [2.4, 4.4]), M.bread, d < 0 ? 0 : 2.4); line(g, '-42,6,1.4 -34,8,3.6 0,8.6,3.6 34,8,3.6 42,6,1.4', M.crust); g.restore(); } } },
+    /* its right side is a mouth */
+    hungry: { x(g, M) { blot('2,0! 42,-44! 32,-22 27,0 32,22 42,44!', { rough: 0.3 }).fill(g, N); M.pull(['-37,-34,8 -30,-26,14 -10,-7,12.6 13,15,20 33,36,19 44,47,6', '45,-47,6 33,-36,20 13,-13,20 -10,9,12.6 -30,29,13 -38,35,9 -46,43,1.5'], { wet: true }); },
+      on(g, M) { for (const d of [-1, 1]) { g.save(); g.scale(1, d); for (const [t, l] of [[0.4, 11], [0.63, 15], [0.88, 17]]) at(g, 43 * t + 6, 46 * t - 5.4, Math.PI + 0.66, () => F(`-6.6,0! 6.6,0! 0.8,${l}!`, [1.2, 2.2], { rough: 0.1 }).draw(g, M.white, N)); g.restore(); } at(g, 0, -27, 0, () => { M.lay(F(round(13.4, 12), [1.8, 3.6]), M.white, 1.6); dot(g, 5, 1.8, 6.2, N); }); } },
+    /* the same one, afterwards. Behind that smile lies an O */
+    full: { on(g, M) { const f = F(round(28, 14), [2.6, 5]); M.lay(f, M.old || M.deep ? C.blueDeep : C.blue, 3); f.within(g, () => { g.strokeStyle = M.old ? C.blue : C.blueLight; g.lineWidth = 6; g.beginPath(); g.ellipse(0, 1, 20, 19.4, 0, 0, TAU); g.stroke(); }); for (const d of [-1, 1]) line(g, `${d * 9 - 6},-3,2 ${d * 9},-9,5.4 ${d * 9 + 6},-3,2`, M.white); line(g, '-13,6,2 -7,13,6 0,15,6.6 7,13,6 13,6,2', M.white); } },
+    /* Not yet anybody: dashes, two ears, whiskers, a tail. In your hand it holds what it would be now (as) */
+    copycat: { x(g, M) { const p = M.path(), out = M.old || M.deep ? N : C.blue; line(g, '30,34,6 45,44,7 53,32,7 46,20,6 51,9,2', out); g.save(); g.lineJoin = 'round'; g.lineCap = 'butt'; g.strokeStyle = out; g.lineWidth = 10; g.setLineDash([10, 6]); g.stroke(p); g.restore(); M.gap(p, 0); g.fillStyle = M.white; g.fill(p); },
+      on(g, M) { M.ears(); if (M.as !== undefined) return M.mini(M.as, 0, 5, 0.6); for (const d of [-1, 1]) { line(g, `${d * 7},-5,1 ${d * 7},0,5 ${d * 7},5,1`, N); for (const y of [4, 11]) line(g, `${d * 15},${y},3 ${d * 40},${y + (y - 7) * 1.4},1`, N); } line(g, '-3,9,2.4 0,11,3 3,9,2.4', N); } },
+    glass: { x(g, M) {
+      const out = M.old || M.deep ? N : C.blueDeep, w = 9.6, f = F(`-52,${-w} 0,${-w} 52,${-w}! 54,0 52,${w}! 0,${w} -52,${w}! -54,0`, [2, 3.2], { rough: 0.3 }), way = [0.79, Math.PI - 0.79];
+      for (const a of way) at(g, 1.4, 2, a, () => f.black(g, C.cream)); for (const a of way) at(g, 0, 0, a, () => M.gap(f.out.p[0], 0));
+      for (const a of way) at(g, 0, 0, a, () => { g.save(); g.globalAlpha = 0.72; g.fillStyle = M.old ? '#8fa0e6' : '#e6ecff'; g.fill(f.out.p[0]); g.restore(); f.within(g, () => { g.fillStyle = M.white; g.fillRect(-46, -w + 2.4, 58, 4.6); g.fillRect(19, -w + 2.4, 10, 4.6); g.fillStyle = C.blueLight; g.fillRect(-50, w - 3.4, 100, 2.6); }); edge(g, f, out); F(`-51.6,${-w} -48.6,0 -51.6,${w} -54.6,0`, [1.4, 2.2]).draw(g, M.white, out); });
+    }, on(g, M) { M.gap(blot('-26,40! -13,33! -18,27! -31,33!', { rough: 0.2 }).p[0], 0); line(g, '-5,21,1.4 -12,13,3.6 -14,20,3.6 -22,12,4 -24,20,3.4 -35,15,1.4', N); line(g, '-14,20,3 -17,29,1', N); } },
+    lastword: { x(g, M) { M.pull(['-33,-34,10 -27,-27,17.5 -8,-7,12.5 13,14,15 31,33,10.5 38,40,1.5', '4,-2,13 -17,20,16 -33,35,10.5 -42,44,1.5']); },
+      on(g, M) { M.lay(F('3,-2! 8,-14 1,-24 2,-39 14,-50 31,-52 47,-46 52,-32 47,-18 33,-10 21,-10', [2.4, 5]), M.white, 3); line(g, '27.6,-45,10.4 26.4,-26,5', N); dot(g, 26, -17.4, 4.4, N); } },
+  });
 
-  // ---------------------------------------------------------------- on the string
-  function string(g, t) {
-    if (!M || !S() || !art) return; const L = lines();
-    if (M.coins.length) { M.coins = M.coins.filter((q) => !q.off || t < q.off + 0.4); const on = (q) => L.some((l) => l.cells.some((c) => c.r === q.r && c.c === q.c)), both = M.coins.length > 1 && M.coins.every((q) => !q.off && on(q)) ? along() : 0; M.coins.forEach((q) => coin(g, q, t, both)); }
-    if (has('gluestick') && L.length > 1) glue(g, L, t);
-  }
-  /* where two of them meet: it has been pressed out on all sides, and one drop of it is on its way down */
-  function glue(g, L, t) {
-    const n = new Map(); L.forEach((q) => q.cells.forEach((c) => { const k = key(c), e = n.get(k) || { c, n: 0, t0: -9 }; e.n++; e.t0 = max(e.t0, q.t0); n.set(k, e); })); let left = 4;      // where most of them meet
-    for (const e of [...n.values()].filter((q) => q.n > 1).sort((a, b) => b.n - a.n)) { if (left-- <= 0) break; const c = at(e.c), u = clamp((t - e.t0 - 0.1) / 0.24); if (u <= 0) continue; put(g, c.x, c.y, c.size * 0.94 * outBack(u), (key(e.c) % 5 - 2) * 0.12, () => { art.glue.draw(g, LIGHT, INK); art.glueLit.fill(g, FOIL); }); }
-  }
-  /* where something can sit on the string without covering anything: half way between two neighbours, and past the last one where it leaves the page. In order */
-  function seats(q) {
-    const z = S().geo.cell, out = []; q.bone.forEach((b) => { const dx = (b[1].x - b[0].x) / b.len, dy = (b[1].y - b[0].y) / b.len, h = z * (abs(dx) > 0.2 && abs(dy) > 0.2 ? 0.707 : 0.5), A = b.at, P = (v) => out.push({ x: b[0].x + dx * v, y: b[0].y + dy * v }); if (!A.length) return; if (b.o0) P(A[0].s * b.len - h); for (let i = 0; i < A.length - 1; i++) { const u = A[i].s * b.len, v = A[i + 1].s * b.len; P(v - u > h * 2.2 ? u + h * 1.25 : (u + v) / 2); } if (b.o1) P(A[A.length - 1].s * b.len + h); }); return out;
-  }
-
-  // ---------------------------------------------------------------- above the marks
-  /* Foil. The line lies in a sleeve that was sealed hot: a hard edge, both ends crimped, the light in two bars. It is empty in the middle, so everything in it is seen */
-  function sleeve(g, q, t) {
-    const z = S().geo.cell, u = clamp((t - q.t0 - 0.08) / 0.22), E = [], n = q.bone.length, d = (b) => [(b[1].x - b[0].x) / b.len, (b[1].y - b[0].y) / b.len], out = z * 0.5; if (u <= 0) return; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
-    if (q.dir === 'blob') { const is = (r, c) => q.cells.some((p) => p.r === r && p.c === c), w = z * 0.46; q.cells.forEach((p) => { const o = at(p); for (const [r, c] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) if (!is(p.r + r, p.c + c)) { const l = is(p.r + c, p.c + r) ? z * 0.5 : w, k = is(p.r - c, p.c - r) ? z * 0.5 : w; g.moveTo(o.x + c * w - r * k, o.y + r * w - c * k); g.lineTo(o.x + c * w + r * l, o.y + r * w + c * l); } }); }      // a heap: once around all of it
-    else q.bone.forEach((b, i) => {
-      const [dx, dy] = d(b), W = z * (abs(dx) > 0.2 && abs(dy) > 0.2 ? 0.42 : 0.455), P = (a, v) => [b[0].x + dx * a - dy * v, b[0].y + dy * a + dx * v], bend = (m) => { const [x, y] = d(m); return x * dy - y * dx; }, k0 = b.j0 ? -Math.sign(bend(q.bone[(i + n - 1) % n])) : 0, k1 = b.j1 ? Math.sign(bend(q.bone[(i + 1) % n])) : 0;      // which way it turns at either end: the inner edge is shorter there
-      const L = b.len * u, a = (v) => (b.j0 ? -k0 * Math.sign(v) * W : b.o0 ? 0 : -out), e = (v) => (b.j1 ? -k1 * Math.sign(v) * W * -1 : b.o1 ? 0 : out) + L; E.push([b, P, W, L]);
-      for (const v of [-W, W]) { g.moveTo(...P(a(v), v)); g.lineTo(...P(e(v), v)); } for (const [on, x, f] of [[!b.j0 && !b.o0, -out, 1], [!b.j1 && !b.o1, L + out, -1]]) if (on) for (let j = 0; j <= 6; j++) g[j ? 'lineTo' : 'moveTo'](...P(x + (j % 2 ? f * z * 0.055 : 0), lerp(-W, W, j / 6)));
-    });
-    g.strokeStyle = INK; g.lineWidth = 6.6; g.stroke(); g.translate(1.7, 2.3); g.stroke(); g.translate(-1.7, -2.3); g.strokeStyle = LIGHT; g.lineWidth = 3.4; g.stroke();      // it lies on the page: heavier below
-    /* the light in it, between every two X's: a broad bar and a thin one, from the edge inwards */
-    for (const pass of [0, 1]) { g.fillStyle = pass ? LIGHT : INK; g.beginPath(); for (const [b, P, W, L] of E) for (let i = 0; i < b.at.length - 1; i++) { const m = lerp(b.at[i].s, b.at[i + 1].s, 0.5) * b.len; if (m > L) continue; for (const [o, f, l] of [[-0.03, 0.06, 0.4], [0.1, 0.022, 0.3]]) { const r = f * z + (pass ? 0 : 1.6), x = m + o * z, y = -W + 2, h = W * l + (pass ? 0 : 1.4); g.moveTo(...P(x + r + h * 0.5, y)); g.lineTo(...P(x + r, y + h)); g.lineTo(...P(x - r, y + h)); g.lineTo(...P(x - r + h * 0.5, y)); g.closePath(); } } g.fill(); }
-  }
-  const foiled = (q) => { const G = M.own.laminator; if (G === undefined || q.gone || q.cut) return false; if (G > 1) return true; const F = M.foil || M.first; return !!F && q.cells.filter((c) => { const m = S().on.get((c.r + 1) * 20 + c.c + 1); return m && F.has(m.id); }).length > 2; };
-  /* Metronome: a weight on the string that swings with the beat. 3, 2, 1, and then it says so */
-  function count(g, L, t) {
-    const I = BT.Loaded.info, w = I && I.waited || 0, last = M.own.metronome > 2, n = 3 - w; if (n < 0 && !last) return; let q = null; L.forEach((l) => { if (l.cells.length > 2 && (!q || l.cells.length > q.cells.length)) q = l; }); if (!q) return;
-    const N = BT.Loaded.number, all = seats(q), free = all.slice(all.length > 1 && has('stickerStar') && slant(q) ? 1 : 0); let p = null, w0 = 1e9; free.forEach((a) => { const d = N ? hypot(a.x - N.x, a.y - N.y) : 0, v = d < 50 ? 500 - d : d; if (v < w0) { w0 = v; p = a; } }); if (!p) return; p = aside(p, q);      // next to the number, and not under it
-    const go = n <= 0, z = S().geo.cell, s = clamp(z * 0.4, 30, 42), live = along(); if (M.beat === undefined || M.beat !== w) { M.beat = w; M.beatT = t; } const u = clamp((t - M.beatT) / 0.22);
-    put(g, p.x, p.y, s * (go ? 1.12 + 0.12 * live : 1) * outBack(u), -0.08 + 0.3 * live * sin(t * (go ? 21 : 13)), () => { (go ? art.wide : art.tag).draw(g, go ? hot() : INK, go ? INK : LIGHT); g.font = `${go ? 54 : 72}px Display`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = go ? LIGHT : gold(); g.fillText(go ? 'HIT' : String(n), 0, go ? 17 : 23); });
-  }
-  /* Sticker Star: every loaded diagonal has one waiting on it */
-  function star(g, x, y, t, i, off) {
-    const z = clamp(S().geo.cell * 0.36, 25, 38), live = off ? 0 : along(), v = off ? clamp((t - off) / 0.36) : 0; if (v >= 1) return; put(g, x, y - 46 * outCubic(v), z * (1 + 0.12 * live + v) * (1 - inCubic(v)), -0.15 + 0.24 * live * sin(t * 15 + i * 2) + v * 7, () => { art.star.draw(g, gold(), INK); art.starLit.fill(g, LIGHT); });
-  }
-  const slant = (q) => q.dir === 'd' || q.dir === 'a' || q.dir === 'z';
-  /* the chore stands at the foot of the page, where his hands never lie, and is crossed out in your ink */
-  function chore(g, q, i, t) {
-    const G = S().geo, u = clamp((t - q.t0) / 0.5), v = q.done ? clamp((t - q.done) / 0.3) : 0, size = max(16.5, 16.2 / (Stage.view.p || 1)), str = (BT.Rules.CHORES || BT.Rules.CHORES)[q.id] || q.text || ''; if (u <= 0) return; if (!i) M.row = 0; g.save(); g.font = `${size}px Hand`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-    const w = g.measureText(str).width, x = M.row, left = 318 - x, k = min(1, left / (w + 34)); M.row += (w + 34) * k; g.translate(G.x0 + 12 + x, G.H / 2 - 9); g.rotate(0.008); g.scale(k, k);
-    if (has('mirrorTape')) { g.fillStyle = INK; g.fillRect(-13.5, -11.5, (w + 36) * u, 22); g.fillStyle = LIGHT; g.fillRect(-12, -10, (w + 33) * u, 18.5); }      // a note, stuck on the glass
-    art.box.fill(g, PENCIL); g.save(); g.beginPath(); g.rect(-12, -20, (w + 34) * u, 40); g.clip(); g.fillStyle = v ? '#8b8175' : PENCIL; g.fillText(str, 14, 5); g.restore();
-    if (v) { g.fillStyle = BLUE; g.beginPath(); g.moveTo(12, 0.5); g.lineTo(12 + (w + 6) * v, -1.6); g.lineTo(12 + (w + 4) * v, 0.6); g.lineTo(13, 3); g.fill(); g.scale(outBack(v), outBack(v)); art.tick.fill(g, BLUE); } g.restore();
-  }
-  function over(g, t) {
-    if (!M || !S() || !art) return; const L = lines();
-    if (L.length) { if (has('laminator')) L.forEach((q) => { if (foiled(q)) sleeve(g, q, t); });
-      if (has('stickerStar')) { M.stars.length = 0; let n = 0; L.forEach((q) => { if (!slant(q) || n > 2) return; const at = seats(q)[0], p = at && aside(at, q); if (p) { star(g, p.x, p.y, t, n++, 0); M.stars.push(p); } }); }
-      if (has('metronome') && !(BT.Strike && BT.Strike.carries)) count(g, L, t); }
-    if (M.gone) { M.gone.l.forEach((p, i) => star(g, p.x, p.y, t, i, M.gone.t0 + i * 0.05)); if (t > M.gone.t0 + 0.6) M.gone = null; }
-  }
-
-  // ---------------------------------------------------------------- what the rules say
-  const list = (v) => (!v ? NONE : Array.isArray(v) ? v : [v]);
-  const cellOf = (v) => (typeof v === 'number' ? { r: Math.floor(v / S().cols), c: v % S().cols } : v && v.r !== undefined ? { r: v.r, c: v.c } : null);
-  function look(run) {
-    if (!S()) return; if (!M) M = fresh(); const R = BT.Rules, D = run && run.duel, t = B().now, own = {}; if (!D || !D.mem) return;
-    (run.trinkets || NONE).concat(D.ghosts || NONE).forEach((id) => { if (typeof id === 'string') try { own[id] = R.grade(run, id) || 0; } catch (e) { own[id] = 0; } }); M.own = own; const m = D.mem, still = !M.sure, t0 = still ? -9 : t; M.sure = true;
-    /* the target: it goes from one corner to the next */
-    hang(own.bullseye === undefined ? NONE : list(m.target), t0, t);
-    toss(own.looseChange === undefined ? NONE : list(m.coins), t0);
-    tell(list(m.chores).map((q) => (typeof q === 'string' ? { id: q } : q)), t0);
-    M.foil = own.laminator === undefined || !m.foil ? null : new Set(m.foil); if (own.chalkDust === undefined || !m.chalk) blow(t);
-  }
-  function hang(l, t0, t) {
-    const T = l.map(cellOf).filter(Boolean), free = M.targets.filter((q) => !q.off && !T.some((p) => key(p) === key(q)));
-    T.forEach((p) => { if (M.targets.some((q) => !q.off && key(q) === key(p))) return; const q = free.shift(); if (q) { q.from = { r: q.r, c: q.c }; q.r = p.r; q.c = p.c; q.hit = t; q.t0 = t + 0.24; } else M.targets.push({ r: p.r, c: p.c, from: null, t0, hit: -9, off: 0 }); }); free.forEach((q) => { q.off = t; });      // hit: it takes the blow, and then it goes on
-  }
-  function toss(l, t0) { const L = l.map(cellOf).filter(Boolean); M.coins.forEach((q) => { if (!q.off && !L.some((p) => key(p) === key(q))) q.off = B().now; }); L.forEach((p, i) => { if (!M.coins.some((q) => !q.off && key(q) === key(p))) M.coins.push({ r: p.r, c: p.c, t0: t0 + i * 0.12, off: 0 }); }); }
-  function tell(l, t0) { if (l.length !== M.chores.length || l.some((q, i) => q.id !== M.chores[i].id)) M.chores = l.map((q, i) => ({ id: q.id, text: q.text, t0: t0 + i * 0.2, done: q.done ? -9 : 0 })); l.forEach((q, i) => { if (q.done && !M.chores[i].done) M.chores[i].done = B().now; }); }
-  function blow(t, to) { M.chalk.forEach((q, i) => { if (!q.off) { q.off = t + i * 0.03; if (to) { q.tx = to.x; q.ty = to.y; } } }); }
-  const PLAY = {
-    trinket(e, t) { if (e.id === 'bullseye' && Array.isArray(e.target)) hang(e.target, t, t); if (e.coins) toss(e.coins, t); if (e.chores) tell(e.chores.map((id) => ({ id })), t); if (e.chore) M.chores.forEach((q) => { if (q.id === e.chore && !q.done) q.done = t; }); },
-    destroy(e, t) { if (!has('chalkDust')) return; let n = 0; e.cells.forEach((c) => { const m = S().marks.get(c.id) || S().on.get((c.r + 1) * 20 + c.c + 1); if ((c.who || (m && m.who)) !== 'O' || c.r < 0 || c.c < 0) return; M.chalk = M.chalk.filter((q) => q.r !== c.r || q.c !== c.c).slice(-6); M.chalk.push({ r: c.r, c: c.c, t0: t + 0.12 + 0.05 * n++, off: 0 }); }); },
-    loaded(e) { if (!M.first && has('laminator') && e.n && !e.was) M.first = new Set([].concat(...e.lines.map((l) => l.cells.map((c) => { const m = S().on.get((c.r + 1) * 20 + c.c + 1); return m ? m.id : -1; })))); },
-    score(e, t) { if ((e.step || 1) > 1) return; if (M.stars.length) { M.gone = { l: M.stars.splice(0), t0: t }; } if (!(M.own.chalkDust > 2)) blow(t, BT.Loaded && BT.Loaded.number); },
+  // ---------------------------------------------------------------- what other people put on the page: things of a fixed size, painted once. SIGN: signs, COVER: what lies on a square nobody can write on, both in a square of 100. They are drawn in src/gfx/signs.js
+  const SIGN = {}, COVER = {
+    /* boarded up: whatever it is that has no picture of its own */
+    any(g) { for (const [s, x] of [['-46,-34! -34,-46! 46,34! 34,46!', 0], ['34,-46! 46,-34! -34,46! -46,34!', 0]]) { const f = form(s, { w: [3, 7], shade: 1, step: 3 }); f.draw(g, '#e58a3c', N0); } for (const [x, y] of [[-32, -32], [32, -32], [32, 32], [-32, 32]]) dot(g, x, y, 3.6, N0); },
   };
-  function play(e) { if (!M || !S() || !PLAY[e.t]) return; try { PLAY[e.t](e, B().now); } catch (err) { console.error('BT.Marks: ' + e.t, err); } }
 
-  /* long before the rules say so. Then it only has to go on to the next corner */
-  function hit(c) { if (!M || !S()) return; const q = M.targets.find((n) => !n.off && key(n) === key(c)); if (!q) return; q.hit = B().now; const p = rim(q); if (BT.Fx) { BT.Fx.burst(p.x, p.y, { n: 8, color: hot(), speed: 300, size: 6 }); BT.Fx.burst(p.x, p.y, { n: 4, color: INK, speed: 240, size: 5 }); } if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx('taut', { vol: 0.8, pitch: 9 }); }
+  // ---------------------------------------------------------------- a live frog. It is alive, so it is drawn in every frame. 0,0 is where it sits, one unit is one of its own (it is about 80 wide)
+  let frogs = null; const SKIN = '#0d6a72';
+  function frogKit() {
+    const flip = (q, k) => q.split(' ').map((v) => { const [x, y] = v.split(','); return x * k + ',' + y; }).join(' '), two = (q, o) => [1, -1].map((k) => form(flip(q, k), o)), J = '16,8 26,2 34,9 35,20 31,28 18,30', T = '17,28! 24,25 30,27 38,26 35,30 40,32 34,34 36,37 28,35 19,35!', A = '11,14! 19,13! 19,27 23,33 18,32 16,36 13,32 8,34 11,27', B = '0,-15 12,-17 24,-11 28,-1 22,10 20,25 9,32 -9,32 -20,25 -22,10 -28,-1 -24,-11 -12,-17', E = Array.from({ length: 9 }, (_, i) => `${(14 + Math.cos(i / 9 * TAU) * 11.4).toFixed(1)},${(-20 + Math.sin(i / 9 * TAU) * 11).toFixed(1)}`).join(' '), rim = { w: [5, 6.4], rough: 0.4 };
+    Ink.seed(3950); return { rim: [...two(J, rim), ...two(T, rim), form(B, rim), ...two(A, rim), ...two(E, rim)], back: [...two(J, { w: [1.4, 3] }), ...two(T, { w: [1.2, 2.2] })], body: form(B, { w: [1.6, 3.2] }), arms: two(A, { w: [1.2, 2.4] }), lids: two(E, { w: [1.6, 2.8] }), dark: blot('22,-14! 34,-14! 34,36! 8,36! 17,24 17,10 25,1', {}), belly: blot('0,5 10,6 14,14 12,26 6,34 -6,34 -13,26 -15,14 -10,6', {}), smirk: brush('-25,-3,1 -20,1,2.6 -6,4,3 8,3,3 20,-2,2.8 25,-7,1', {}) };
+  }
+  /* s: {k: size of a unit, sx, sy, rot, ex, ey: where it looks, -1..1, lid: 0..1 how sleepy} */
+  function frog(g, s) {
+    const K = (frogs = frogs || frogKit()), lid = s.lid || 0; g.save(); g.rotate(s.rot || 0); g.scale(s.k * (s.sx || 1), s.k * (s.sy || 1)); g.translate(0, -36); K.rim.forEach((f) => f.black(g, C.cream)); K.back.forEach((f) => f.draw(g, SKIN, INK)); K.body.draw(g, SKIN, INK); K.body.within(g, () => { K.dark.fill(g, INK); K.belly.fill(g, C.cream); }); K.arms.forEach((f) => f.draw(g, SKIN, INK));
+    [1, -1].forEach((d, i) => { const x = d * 14; K.lids[i].draw(g, SKIN, INK); g.save(); g.beginPath(); g.arc(x, -20.2, 8.2, 0, TAU); g.clip(); g.fillStyle = C.cream; g.fillRect(x - 9, -29, 18, 18); dot(g, x + (s.ex || 0) * 3.4, -19.8 + (s.ey || 0) * 3.2, 4.5, INK); if (lid) { g.fillStyle = SKIN; g.fillRect(x - 9, -30, 18, 1.6 + 17 * lid); g.fillStyle = INK; g.fillRect(x - 9, -29.6 + 17 * lid, 18, 2.6); } g.restore(); }); K.smirk.fill(g, INK); g.restore();
+  }
 
-  BT.Marks = { under, string, over, look, play, hit, clear() { M = null; }, get all() { return M; } };
+  /* the O's of people who bring them up differently: OKIND[kind](g, M), a square of 100 units. M.o(scale, x, y): the O itself, M.red M.dark: its colors, M.flip: it stands in the right half of the page. They are drawn in src/gfx/signs.js */
+  const OKIND = {};
+  function plainO(g, o) { if (!o.pale && BT.Look) BT.Look.O(g, 100, { v: o.v }); else if (o.pale) { g.fillStyle = C.redDeep; g.save(); g.translate(-1.6, -2); g.fill(pathOf(strokes('O', o.v))); g.restore(); g.fillStyle = C.cream; g.fill(pathOf(strokes('O', o.v))); } else body(g, strokes('O', o.v), [C.red, C.redDeep, C.redLight], o.v); }
+  function otherO(g, o) { const M = { v: o.v, flip: !!o.flip, pale: !!o.pale, red: o.pale ? C.cream : C.red, dark: C.redDeep, C, F, o(k = 1, x = 0, y = 0) { g.save(); g.translate(x, y); g.scale(k, k); plainO(g, o); g.restore(); } }; g.save(); try { OKIND[o.kind](g, M); } catch (e) { console.error('BT.Marks O ' + o.kind, e); } g.restore(); }
+
+  // ---------------------------------------------------------------- pictures
+  /* o: { who, kind, v, deep, old, n, as, part, flat }, px: how many device pixels a square is wide. A picture is a little larger than its square, because ink does not know where the square ends */
+  const nameOf = (o, px) => (o.sign || o.cover || '') + (o.col || '') + (o.flat || '') + o.who + (o.kind || '') + (o.n === undefined ? '' : o.n) + (o.as || '') + (o.part || '') + '.' + o.v + '.' + (o.old ? 'o' : '') + (o.pale ? 'p' : '') + (o.flip ? 'f' : '') + (o.deep || 0) + '@' + (BT.LOOK || 1) + '.' + px;
+  /* in one color: what is dark on it takes that color, what is light lets the ground through */
+  function fade(cv, col) { const g = cv.getContext('2d'), im = g.getImageData(0, 0, cv.width, cv.height), d = im.data, c = Ink.code(col); for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; d[i + 3] *= clamp((0.8 - (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 2550) / 0.58); d[i] = c & 255; d[i + 1] = c >> 8 & 255; d[i + 2] = c >> 16 & 255; } g.putImageData(im, 0, 0); }
+  function compose(g, M, o) { const K = KIND[o.kind] || PIECE[o.kind] || {}; if (o.part !== 'on') { if (K.under) K.under(g, M); if (K.x) K.x(g, M); else M.x(); } if (o.part !== 'body' && K.on) K.on(g, M); }
+  function paint(o, px) {
+    const n = Math.ceil(BOX * px / 100), cv = canvas(n, n), g = cv.getContext('2d'), keep = Ink.boil; Ink.boil = 0; Ink.seed(3000 + o.v * 40 + (o.kind ? 7 : 0)); g.scale(px / 100, px / 100); g.translate(BOX / 2, BOX / 2);
+    if (o.sign) { if (SIGN[o.sign]) SIGN[o.sign](g, o.col); } else if (o.cover) (COVER[o.cover] || COVER.any)(g); else if (o.who === 'S') stain(g, o.v); else if (o.who === 'O') (OKIND[o.kind] ? otherO : plainO)(g, o);
+    else { const M = kit(g, o); try { compose(g, M, o); } catch (e) { console.error('BT.Marks ' + o.kind, e); } if (!M.old && !M.deep && !o.kind) Ink.spatter(-36, 40, 2.4, 1.4, 14, 4, 2, o.v + 3).fill(g, C.blue); }
+    Ink.boil = keep; const q = Ink.inkCut(cv, clamp(px / 180, 0.4, 1.2)); if (o.flat) fade(q.cv, o.flat); q.n = n; return q;
+  }
+  function picture(o, px) { const id = nameOf(o, px); return SHELF.get(id) || SHELF.put(id, paint(o, px)); }
+  /* device pixels for one unit of g, in steps, so that something that grows does not have itself painted anew in every frame */
+  const scaleOf = (g) => { const m = g.getTransform(); return Math.hypot(m.a, m.b); }, step = (px) => (px < 1 ? 1 : Math.round(Math.pow(1.13, Math.ceil(Math.log(px * 0.97) / Math.log(1.13)))));
+  const lay = (g, q, full) => { const k = full / q.n; g.drawImage(q.cv, q.x * k - full / 2, q.y * k - full / 2, q.cv.width * k, q.cv.height * k); };
+  function show(g, o, size, k) {
+    if (k <= 0) return; const px = o.px || step(size * scaleOf(g)); if (k === undefined || k >= 1) { lay(g, picture(o, px), size * BOX / 100); return; } const mine = o.who === 'X' && o.kind; if (mine && late(mine)) o.part = 'body';
+    /* as far as it has been written: the same picture, seen through strokes that are a little wider than its own */
+    const pic = picture(o, px), own = mine && WAY[mine], fat = o.old ? 1.3 : FAT[Math.min(3, o.deep || 0)], list = own ? own.flatMap(([id, strs, f]) => pulls(id, strs, f * fat * 1.3, 1)) : strokes(o.who, o.v, o.who === 'O' ? 1 : fat * 1.12), s = size / 100; g.save(); g.scale(s, s); g.beginPath(); list.forEach((q, i) => { const e = clamp(k * list.length - i); if (e > 0) trace(g, q, e); }); g.clip(); lay(g, pic, BOX); g.restore();
+  }
+  /* a die, from one to six */
+  const once = (() => { let bits = null; return () => (bits = bits || { die: [blot('-23,-23! 23,-23! 30,-15! 30,30! -15,30! -23,23!', { rough: 0.2 }), F('-22,-18 -18,-22 18,-22 22,-18 22,18 18,22 -18,22 -22,18', [1.6, 3])] }); })();
+  const PIPS = { 1: [[0, 0]], 2: [[-11, -11], [11, 11]], 3: [[-12, -12], [0, 0], [12, 12]], 4: [[-11, -11], [11, -11], [-11, 11], [11, 11]], 5: [[-12, -12], [12, -12], [0, 0], [-12, 12], [12, 12]], 6: [[-11, -13], [11, -13], [-11, 0], [11, 0], [-11, 13], [11, 13]] };
+  function die(g, n, white) { const [a, b] = once().die; a.fill(g, N); b.draw(g, white, N); for (const [x, y] of PIPS[n]) dot(g, x, y, n === 1 ? 7 : 5, N); }
+  const curve = (g, P, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+  /* does something lie on its strokes? It arrives after them */
+  const late = (k) => !!(KIND[k] && KIND[k].on) && k !== 'glass';
+  /* a kind of its own has one picture for every hand. n: its number, if it shows one (pips, ticks, rings) */
+  function whole(kind, s = {}) { const K = kind && kind !== 'x' ? KIND[kind] : null; return { who: 'X', kind: K ? kind : null, v: K ? 0 : (s.v || 0) % VX, n: K && K.n ? K.n(s) : undefined, as: K && s.as ? s.as : undefined, deep: s.deep, old: s.old, px: s.px }; }
+  KIND.glue = KIND.sticky;
+  const Marks = (BT.Marks = { KIND, OKIND, C, BOX, FAT, hand, strokes, trace, scaleOf, step,
+    draw(g, kind, size, s = {}) { show(g, whole(kind, s), size, s.k); }, flat(g, kind, size, col, s = {}) { show(g, Object.assign(whole(kind, s), { flat: col }), size, 1); },
+    o(g, size, s = {}) { show(g, { who: 'O', kind: OKIND[s.kind] ? s.kind : null, v: (s.v || 0) % VO, pale: s.pale, flip: s.flip, px: s.px }, size, s.k); },
+    /* a sign in one color, and what lies on a square that is shut (why: the name of what it is) */
+    sign(g, name, size, col) { show(g, { who: '!', sign: name, col, v: 0 }, size, 1); }, cover(g, why, size) { show(g, { who: '#', cover: COVER[why] ? why : 'any', v: 0 }, size, 1); }, SIGN, COVER,
+    stain(g, size, s = {}) { show(g, { who: 'S', v: (s.v || 0) % VX, px: s.px }, size, 1); },
+    frog,
+    sweep: () => SHELF.sweep(), get held() { return SHELF.held; },
+  });
+  Marks.VX = VX; Marks.VO = VO;
 })(window.BT = window.BT || {});

@@ -8,7 +8,7 @@
  *   node tools/audio/render.mjs song title --stings 4:score,9:win             seconds:id
  *   node tools/audio/render.mjs song map --guests 6:myth,30:off               the boss of this map through the wall (A.hum)
  *   node tools/audio/render.mjs song class --calls 10:tap,12-24:lethal        effects on top of it. 12-24 means once a second
- *   node tools/audio/render.mjs song map --calls 4:walk/5,8:cross_out/secs=1.1/boss --holds 12:rub/2.5      with a step and other options; loops of A.hold, for so many seconds
+ *   node tools/audio/render.mjs song map --calls 4:walk/5,8:cross_out/secs=1.1/boss --holds 12:hum/2.5      with a step and other options; loops of A.hold, for so many seconds
  *   node tools/audio/render.mjs song boss_gym --stings 20:phase --phases      the next round begins where it would in the game
  *   node tools/audio/render.mjs sfx hit_l atk_myth ...   (or "all")           one WAV each, with everything the game adds to them. For the bare takes: bench.mjs
  *   node tools/audio/render.mjs sfx tally --steps 16 --gap .12                a run of steps in one WAV
@@ -33,7 +33,7 @@ export async function openPage() {
   const browser = await chromium.launch(), page = await browser.newPage(); let errors = 0;
   page.on('console', (m) => { if (['warning', 'error'].includes(m.type())) { errors++; console.log('  [' + m.type() + '] ' + m.text()); } }); page.on('pageerror', (e) => { errors++; console.log('  [pageerror] ' + e); });
   await page.setContent('<title>render</title>'); const songs = fs.readdirSync(path.join(SRC, 'songs')).filter((f) => f.endsWith('.js')).map((f) => 'songs/' + f);
-  for (const f of ['engine.js', 'instruments.js', 'music.js', 'sfx.js', '../gfx/strike-sound.js', ...songs]) if (fs.existsSync(path.join(SRC, f))) await page.addScriptTag({ path: path.join(SRC, f) });
+  for (const f of ['engine.js', 'instruments.js', 'music.js', 'sfx.js', ...songs]) if (fs.existsSync(path.join(SRC, f))) await page.addScriptTag({ path: path.join(SRC, f) });
   return { browser, page, seen: await remember(page, SRC), errors: () => errors };
 }
 const { browser, page, seen } = await openPage();

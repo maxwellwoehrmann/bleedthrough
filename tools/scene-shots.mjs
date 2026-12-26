@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: photographs one subject in every state and measures it.
+/* TIC TAC GO: photographs one subject in every state and measures it.
 
      node tools/scene-shots.mjs <id> [--out dir] [--quick]
 

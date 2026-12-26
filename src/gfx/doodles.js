@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: BT.Doodles, what a bored kid with a leaking pen does to a portrait.
+/* TIC TAC GO: BT.Doodles, what a bored kid with a leaking pen does to a portrait.
 
    Every big hit leaves one drawing on the opponent's face, in the player's blue: glasses, a moustache, a tooth, horns, pox, an X.
    They stay for the whole notebook, on the student and then on the boss.
@@ -18,7 +18,7 @@
      k      optional: how fat the pen is. 1 suits eyes that are 78 units apart, and that is how the default is found
      only   optional: ['glasses', ...] when a hat or a wall comes between two of them: call draw twice, once for each side.
                                     The second call gets one eye, so that nobody takes it for the face
-     echo   optional: true when this is the same face once more, in a mirror or a magnifying glass. For whoever listens in on draw()
+     echo   optional: true when this is the same face once more, in a mirror or a magnifying glass, or only its hat. For whoever listens in on draw(), and so is away: the mouth is behind something
      own    optional: {glasses: [group, ...], ...}. A drawing that suits this one character better than the standard. Keep it in a constant
 
    A drawing is a list of groups {on, s, drip}. `on` says what the numbers are measured from: 'l' 'r' the eyes, 'eyes' between them,

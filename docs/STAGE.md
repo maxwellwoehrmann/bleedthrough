@@ -1,0 +1,104 @@
+# How a fight is shown
+
+The rules hand over events (docs/CONTRACTS.md). These files turn them into something to see and hear, and each does one thing.
+
+```
+src/game.js        BT.Game   the director: order, timing, the thumb, the faces, music. Splits what the rules return into scenes and lets one thing happen at a time
+src/gfx/board.js   BT.Board  the page: paper, squares, marks, soaked squares, what is lit, red pencils, signs
+src/ui/hud.js      BT.Hud    the head (their name, their health) and the panel under the page (INK x PRESS, GO!, HOLD, heart, five slots, two pockets, the mark in your hand)
+src/gfx/go.js      BT.Go     the big moments: GO! being counted and landing, three O's hitting you, the end of a boss's round, the final blow
+src/gfx/stage.js   BT.Stage  the glass, and where everything is on it (layout)
+src/gfx/light.js   BT.Light  how bright the page is
+src/gfx/looks.js   BT.Look   X, O, soaked paper, what lies under a lit line. Nobody draws a mark any other way. BT.LOOK 1, 2, 3: three artists, the owner chooses. Everything has to work with all three
+src/gfx/marks.js   BT.Marks  the special marks, signs and covers (what lies on a shut square)
+```
+
+## The look
+Everything on the screen is drawn by the hand that has drawn the people: flat colour, one hard black shadow, a knife-sharp contour that swells, one small hard gleam. `BT.Ink.form/blot/brush` are the knife everywhere now. No gradients, no blur, no texture, no drips, no brush hair. Big words and all numbers: 'Display' (League Spartan 900, straight, never tilted by more than a degree or two). What people say: 'Fell'.
+The picture to build is `../look/c` (`1.png` .. `4.png`, `index.html?s=1..6`, `screen.js`, `notes.md`): head, page and panel as they are there. Three things are different: X, O and soaked paper come from `BT.Look`; HOLD has no odds on it; and squares soak in two layers, not three.
+- **Whoever sits there is in full colour, always.** Nobody is put in the dark to make something else loud (only Go! may, for the length of a blow).
+- **Nothing lit:** white page, the panel asleep in black. The eye goes to the page. **Something lit:** the page gets its evening (multiply `Look.C.dusk`), the yellow lies under the line, and the same yellow slides in under INK x PRESS and GO!. Yellow is GO! and nothing else.
+- Blue is you and INK. PRESS is black with white figures. Red is them, and danger. A red pencil on the page is the only red thing that may move.
+- One thing at a time moves. What does not matter stands still.
+- 390x844 is the phone to draw for, 360x640 has to work, everything up to a tablet must not break. A square is never smaller than 40 px to the thumb. Safe areas at the top and the bottom.
+- Reduced motion (`Stage.calm`): the same pictures, no shaking, no flashes.
+- 60 pictures a second on a middling phone: what stands still is painted once.
+
+## Where things are
+`Stage.view`, all of it in CSS pixels of the stage, worked out once for every phone (`Stage.layout`, pure): `W H` · `top` the bar with their name ends here · `desk` the far edge of the desk, the paper begins · `grid` how wide all the squares together are, `x0 y0` their upper left corner: the same whatever lies there, 3x3 to 7x7 · `stripY` the panel begins, `strip` how high it is (safe area included, `safe.top` `safe.bottom`) · `tall` a phone with room to spare · `z` 1 on every phone, up to 1.6 on a tablet: the head and the panel are drawn in units of W / z.
+A frame, from the bottom up: the room, whoever sits there, `Board.draw`, their hand, `Board.over`, `Hud.draw`, `Go.draw`, whoever explains. While `Go.covers` the film paints all but the panel itself (it calls `Board.draw` too), and it writes their mood straight into `stage.act.s`; the director goes on from there.
+
+## Light
+`Light.set(moment)`: 'write' 'choose' 'go' 'hit' 'them' 'theirs' 'boss' 'flat'. `Light.lit` (the board says so): the page keeps its evening in 'write' and 'them' as well. `Light.step(dt)` once a frame (the director does it). `Light.page` 0 white paper .. 1 evening .. `Light.marks` how far marks that do not matter now step back. `Light.on(name, ..)`, `Light.since`, `Light.C`, `Light.shade(what, k)` as before; 'room' and 'foe' are always in full light.
+
+## Board
+```
+Board.open(run | null)        the page of run.duel lies on the desk as it stands. null: an empty desk          Board.sync()  snap to the truth          Board.wrong() -> []  strings: what on the paper disagrees with the rules
+Board.play(event) -> Promise | undefined      everything on the paper: page turn plan mark more kind lit hold clear soak reel his full rub flip move shut unshut shatter signs omen special frog, spark and pop with r and c.
+                                              Resolves when the next may begin, the picture keeps moving. A mark takes 0.12 s until the next may begin, a hand that writes 0.2
+Board.rest({r,c} | null)      a finger rests there: your mark pale at once, a moment later the lines it would light and what GO! would do then (R.whatif)
+Board.threat(on)              a finger rests on HOLD: the red pencils jump
+Board.queued({r,c} | null)    tapped too early, kept          Board.deny(r, c)  a tap that cannot count: the mark that is there shakes its head
+Board.targets(list | null, {id})  Board.pick(x0, y0, x1, y1)      where a gadget may go, and which of these a tap or a swipe means
+Board.at(r, c) -> {x, y, size}   stage pixels, the middle of the square          Board.hit(x, y) -> {r, c} | null          Board.where() -> {x, y, w, h, tilt}   the paper, x and y its middle
+Board.count(part)             one part of a GO! is being counted (go.parts): that X answers          Board.hide(cells)  these X's are in the air: Go draws them          Board.photo() -> canvas  the page as it stands
+Board.glyph(g, kind, x, y, size, {col, v})       a mark as it looks on the page, for the panel, the case, the shop
+Board.draw(g, t, dt)  Board.over(g, t)   under and over their hand          Board.busy  Board.speed  Board.sound
+Board.grab  a thing that moves something from here to there takes two taps, and that was the first          Board.free()  between two fights: every canvas goes          Board.warm() -> bool  paints one picture ahead, while nothing happens
+```
+The page is square and as large as the width allows, from 3x3 (squares of 120) to 7x7 (51). The first page of a new size is unfolded: a boss brings it (`page` with a size the last fight did not have). A full page is turned over, and the soaked squares come through from the back, a layer lighter: that is a small moment of its own.
+
+## Hud
+```
+Hud.sync(run, soft)  Hud.play(event) -> Promise | undefined      all events are safe
+Hud.count({ink, press, damage, stage: 'ink'|'press'|'slam'|'gone', part, k})      Go counts, the two boxes show it: INK climbs with every X, PRESS jumps with every line, a knickknack that adds something hops in its slot and its number flies into the box it adds to,
+                              what multiplies lands on PRESS with a bang. At 'slam' both boxes crash into one number, and in that frame it belongs to Go. Until the `hit` what has been counted hangs in yellow on their health
+Hud.ask = true                a decision is waiting: HOLD and GO! are awake. GO! is awake before you write as well, as long as something is lit          Hud.armed = id | null   that gadget is being aimed
+Hud.weigh()                   something has changed the page and no event has said so: the numbers count again (R.worth)
+Hud.resting  Hud.tell(that) -> {name, text}      what the finger is on, and what it is about to do, in whole sentences. The screen reader reads the same
+Hud.press(x, y) -> bool, Hud.drag(x, y), Hud.release(x, y) -> action | null      false: nothing is there, the tap is yours ("hurry")
+   {kind:'go'} {kind:'hold'} {kind:'mark'} {kind:'knack',id} {kind:'use',id[,x,y]} {kind:'pocket',id[,x,y]} {kind:'hearts'} {kind:'foe'} {kind:'menu'} {kind:'sum'} (a tap on INK x PRESS: what the number is made of)
+Hud.say(line, {mouth}) -> Promise      what they say: a small paper bubble beside their head. null: they stop          Hud.band(small, big) -> Promise   an announcement across the picture; `omen` does it by itself
+Hud.spot(what) -> {x, y, w, h}   'go' 'hold' 'ink' 'press' 'hearts' 'hp' 'mark' 'foe' 'menu' or the name of a thing          Hud.draw(g, t, dt)  Hud.busy  Hud.speed  Hud.nudge()  Hud.thump()  Hud.wrong() -> [] like Board.wrong          Hud.zones() what a keyboard and a screen reader can touch
+```
+What the panel says without a word: the yellow on their health is what GO! would take; all of it, and GO! turns into KO!. A boss shows the round he is in and a small mark for every round to come. HOLD says nothing as long as it costs nothing; if a red pencil is still open it says what it costs, in red: `-3` and a heart, because then they hit you before you strike. With few hearts left the heart beats, and nothing else does. Your mark stands beside the panel only when there is something special in your pencil case: what you write now, and small beside it what comes next. A knickknack sleeps in its slot until it does something; a gadget that can be used now lies on paper, its number of uses on it. A tap on a thing shows its small card (`UI.peek`, src/ui/card.js).
+Under their name: their trick, one short line (`twist.short`), and when a boss has announced something, that, in ink on a strip of paper.
+
+## Go
+```
+Go.play(events, stage) -> Promise     GO!: from `go` to `reel` or the last event before `turn`, `choose`, `mark` of theirs, `phase` or `win`: count, cut, land, what comes back, the next link. A `hit` without a `go` (a cushion, a metronome) as well. stage: { run, act, face, boss, hurry() -> bool, sfx, shake, say(event), play(event), then }
+                                      play(e): this happens now (page, panel, their health, their face, the buzz): call it for every event of the list in its moment
+Go.theirs(events, stage) -> Promise   `his`, `hurt`, `clear`: three O's hit you. It comes out of the page at the glass and at your heart, 0.9 s
+Go.down(events, stage) -> Promise     the blow that ends a round of a boss: he gets up again, bigger, 1.6 s          Go.out(events, stage) -> Promise   the final blow, 3 s at most: `win`
+Go.draw(g, t, dt)                     on top of everything          Go.busy  Go.rush()   a tap: faster; a second one: straight to the end, nothing lost
+Go.hand                               true: their hand is in the film, nobody else draws it          Go.clear()   when the page is out of sight
+```
+**An attack** is "one cut": `../strike/a` (`strike.js`, `notes.md`, the clips). Counted on the page and in the panel, a breath, a blink of dark, one stroke of blue ink across the face in the direction the line had on the page, everything stands still, then what follows. A chain goes on without a pause, faster and closer.
+**The final blow** is the idea of `../strike/b` (`final` there): close on the face; the first stroke says TIC, the second TAC, half a second of nothing, and then the picture falls apart along the X and GO! stands behind it, while they leave in their own way (`dying`). The two strokes are the X of the game (`BT.Look`: the same cut, the same shadow), huge. The player may give each stroke with a tap; otherwise they come by themselves. Whatever `../strike/a` does better in it (the silence, the cut to the eyes) is welcome.
+Rhythm, from the thumb to the next turn: a small GO! 1.2 s, a big one 2.6, every link of a chain 0.6 and shorter, the final blow 3. Never more than three flashes a second.
+
+## Whoever explains
+`UI.tutor.draw(g, dt, run, on)` (src/ui/coach.js), once a frame after everything else; `on`: it is your turn, nothing moves and no finger is down. One strip of paper, eight words at most, and a crayon arrow beside the thing. Each idea comes once in a lifetime, in the moment it matters: write an X · three in a row: GO! · INK x PRESS · a red pencil: write there first · HOLD for a second line · soaked squares hit harder. Any touch puts it away. What somebody has been told is in `UI.meta` as `notes`; `notes: ['all']` keeps it quiet for good.
+Kindergarten is a fight like any other against a run of its own (`UI.kinder()`, `run.toy`), against Timmy, on 3x3. That the ideas come up one after the other is his doing (src/rules/detention.js).
+
+## A turn, seen by the director
+1. `turn`: the mark is dealt, the red pencils appear. `Light.set('write')`.
+2. A tap on a square: `R.place`. Your X is there at once. Tapping while things move is kept and played as soon as it can be. If something is still lit from before, GO! is awake as well: pressing it now costs no mark.
+3. Nothing lit: they write, 0.35 s, back to 1. Something lit: `choose`, `Light.set('choose')`: GO! or HOLD.
+4. GO!: `Go.play`; they are reeling and lose their turn (`reel`): dizzy, no O, back to 1. HOLD: they write, and they look at your line while they do.
+5. Three O's: `Go.theirs`. Their health is gone: `Go.out`.
+A turn without a decision is over in 0.6 s after the tap. As soon as everything has come to rest the director asks `Board.wrong()` and `Hud.wrong()`; what comes back is trouble (`BT.Game.trouble`, read by the test players) and is put right with `Board.sync()`.
+Taps: a tap writes. A finger that stays longer than 0.5 s only looks. On a computer: arrows and Enter, G, H, Escape for the menu. Nobody ever drags anything through marks.
+
+## The poster
+The title is not on the canvas. It stands in index.html as a drawing, it is there in the very first frame, and it writes itself while everything else is still on its way. Three files share it:
+```
+index.html          BT.poster    the drawing, where things go on this phone (lay), the writing, the discs and the thumb on them. Whatever moves is set from one place: paint() reads S and nothing else.
+                                 S.k how much is written, 0..1 (1.3 s) · S.gap how far the discs are apart, 1 at rest · S.iris how much the black has swallowed. wish: what was pressed before the game was there
+src/cine/title.js   Cine.title   what it needs the game for: the beat, the line under GO!, go() the way out (0.25 s, then nothing is left but night), enter() the way back. ask({line, does, names}) says what the words do
+src/ui/menus.js     UI.title     what they mean, and what is worth a line. One line, never two: the rest stands on the sheet behind its word
+```
+Under it the canvas is night, and whatever GO! leads to is painted already (`title()` in src/game.js). `go()` resolves when it is dark; the next scene calls `Cine.title.leave()` as soon as there is something to see, and may be touched within 0.6 s. A sheet that opens takes the night away as well.
+The scripts are sent for at once and read one by one, at most one a picture while it writes (the end of index.html). `BT.late.first`: Kindergarten can begin, and for somebody new GO! is good. `BT.late.here`: everything is there. What has to be there for Kindergarten stands above src/game.js in the list.
+With less motion it stands from the first frame, and GO! is a cut. Sounds: `clock_tic` and `clock_tac` for the strokes, `blocked` when the discs meet, `go_press` and `go_fly` for GO!.
+A tool is in when `BT.poster.answer` is set. `BT.poster.go.click()` presses GO!, `BT.Cine.title.up` says whether the poster is still there.

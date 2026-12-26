@@ -1,0 +1,27 @@
+/* who plays. Each one: act(run, rnd) does one thing. heart: what a heart is worth to him, as a share of their whole health */
+const BT = globalThis.BT, R = BT.Rules, U = BT.util;
+/* the squares worth thinking about: near something, or on a red pencil */
+function near(run) { const D = run.duel, G = R.geo(D.size.rows, D.size.cols), open = D.cells.filter((c) => !c.m && !c.shut); if (open.length < 14) return open; const hot = open.filter((c) => D.plan.includes(c.i) || G.near[c.i].some((j) => D.cells[j].m === 'X') || c.soak); return hot.length > 3 ? hot : open; }
+/* what may still become of the X's that stand there: every three without an O in it, more for every X and for soaked paper */
+function hope(D) { const C = D.cells; let v = 0; for (const t of R.geo(D.size.rows, D.size.cols).threes) { let x = 0, ink = 0, wet = 0, bad = false; for (const j of t) { const q = C[j]; if (q.m === 'O' || q.shut) { bad = true; break; } if (q.m === 'X') x++; ink += 10 + q.soak * R.TUNING.soakInk; if (q.soak >= R.TUNING.soakMax) wet++; } if (!bad && x) v += ink * (1 + wet * (R.TUNING.soakPress || 0)) * (x === 1 ? 0.06 : x === 2 ? 0.3 : 0.55); } return v; }
+function fear(run) { const D = run.duel, S = new R.Step(run, 'sure'); let n = 0; for (const c of D.cells) if (!c.m && !c.shut && S.wins(c)) n++; return n; }
+/* best thing that one more X could make of it: the best and the second best */
+function soon(run) { const D = run.duel, out = []; if (D.over) return [0, 0]; const now = near(run); for (const c of now) { const S = R.imagine(run); S.D.hand = ['x']; S.D.left = 1; S.D.choosing = false; if (!S.tap(S.D.cells[c.i], 0)) continue; if (S.D.lit.length) out.push(R.worth(S.run).total); } out.sort((a, b) => b - a); return [out[0] || 0, out[1] || 0]; }
+const P = {
+  /* looks at everything one step ahead */
+  careful: { heart: 0.035, act(run, rnd, q = this) {
+    const D = run.duel, hp = D.foe.hpMax, heart = hp * q.heart; if (R.canHold(run) || (D.lit.length && !D.choosing)) { const w = R.worth(run), go = w.total; if (go >= D.foe.hp) return R.go(run); if (D.choosing) { const r = R.risk(run), [a, b] = soon(run); const later = 0.6 * a + 0.4 * b, fresh = go + Math.min(hp * 0.05, 30 * (1 + D.cells.reduce((n, c) => n + c.soak, 0) / D.cells.length)); return later - r.hearts * heart * 0.8 > fresh * (q.bold || 1) ? R.hold(run) : R.go(run); } }
+    let best = null, top = -1e9; for (const c of near(run)) { const S = R.imagine(run); if (!S.tap(S.D.cells[c.i], S.D.hand.findIndex((x) => x))) continue; const r = S.D, w = r.lit.length ? R.worth(S.run).total : 0, left = r.plan.length ? r.foe.bite : 0; let v = Math.min(w, r.foe.hp) + hope(r) - left * heart - fear(S.run) * heart * r.foe.bite * 0.22 + rnd() * hp * 0.002; if (w >= r.foe.hp) v += hp; if (v > top) { top = v; best = c; } }
+    if (!best) return D.lit.length ? R.go(run) : null; return R.place(run, best.r, best.c); } },
+  /* the same, but his hearts are dear to him, or not at all */
+  shy: { heart: 0.12, act(run, rnd) { return P.careful.act.call(this, run, rnd, this); } },
+  brave: { heart: 0.012, act(run, rnd) { return P.careful.act.call(this, run, rnd, this); } },
+  /* GO the moment it lights */
+  quick: { heart: 0.035, act(run, rnd) { return run.duel.lit.length ? R.go(run) : P.careful.act.call(this, run, rnd); } },
+  /* never lets go before it kills, or before a red pencil he can not reach */
+  greedy: { heart: 0.035, act(run, rnd) { const D = run.duel; if (D.choosing) { const w = R.worth(run); return w.total >= D.foe.hp || (R.risk(run).hearts && rnd() < 0.5) || D.held >= 6 ? R.go(run) : R.hold(run); } return P.careful.act.call(this, run, rnd); } },
+  /* somebody who has just been shown the game: takes a line when he sees it, stops a red pencil most of the time, holds now and then */
+  newcomer: { act(run, rnd) { const D = run.duel; if (D.choosing) return rnd() < 0.7 || R.worth(run).total >= D.foe.hp ? R.go(run) : R.hold(run); const open = D.cells.filter((c) => !c.m && !c.shut); if (D.plan.length && rnd() < 0.75) { const c = D.cells[D.plan[0]]; return R.place(run, c.r, c.c); } let best = null, top = -1; for (const c of open) { let v = rnd() * 3; for (const t of R.geo(D.size.rows, D.size.cols).thru[c.i]) { const x = t.filter((j) => D.cells[j].m === 'X').length, o = t.some((j) => D.cells[j].m === 'O'); if (!o) v += x === 2 ? 6 : x === 1 ? 1.2 : 0.2; } if (v > top) { top = v; best = c; } } return best ? R.place(run, best.r, best.c) : D.lit.length ? R.go(run) : null; } },
+};
+function fight(run, who, rnd, log) { const p = P[who], m = { turns: 0, choose: 0, hold: 0, go: [], lines: {}, len: {}, links: 0, full: 0, bites: 0, over: 0, steps: 0 }; const see = (ev) => { for (const e of ev || []) { if (e.t === 'turn') m.turns = e.n; if (e.t === 'choose') m.choose++; if (e.t === 'hold') m.hold++; if (e.t === 'go') { if (!e.k) m.go.push(0); m.go[m.go.length - 1] += e.damage; if (e.k) m.links++; const n = Math.min(4, e.lines.length); m.lines[n] = (m.lines[n] || 0) + 1; for (const l of e.lines) m.len[l.len] = (m.len[l.len] || 0) + 1; } if (e.t === 'full') m.full++; if (e.t === 'his') m.bites++; if (e.t === 'mark' && e.over) m.over++; if (log) log(e); } }; see(R.startFight(run)); while (!run.duel.over && m.steps++ < 400) { const ev = p.act(run, rnd); if (!ev || !ev.length) { m.stuck = true; break; } see(ev); } m.won = run.duel.over === 'win'; m.lost = 30 - run.hearts; return m; }
+module.exports = { P, fight, soon, hope };

@@ -1,17 +1,17 @@
-/* BLEEDTHROUGH: BT.Stage, one vertical canvas and the four coordinate spaces drawn on it.
+/* TIC TAC GO: BT.Stage, one vertical canvas and the four coordinate spaces drawn on it.
    The game is a phone held upright. On a wide window the same upright stage sits in the middle.
 
    screen  CSS pixels, 0,0 top left of the stage
    scene   the opponent and their world. 0,0 is the middle of the desk's far edge, y up is negative.
            The hero lives in x -210..210, y -372..0. Art must cover x -400..400, y -440..80.
-   page    the notebook. 0,0 is the middle of the page, which is 400 wide and view.pageH tall.
+   page    the paper on the desk. 0,0 is its middle, it is 400 wide and view.pageH tall. The squares on it are laid out on the glass (view.grid, x0, y0), because every phone has another size of them.
 
    How fine the picture is depends on the phone. Stage.fine(level) changes the number of pixels and nothing else: every stored
    picture is stretched until somebody has had time to paint it again. Stage.governor decides when, src/game.js carries it out. */
 (function (BT) {
   'use strict';
   const Ink = BT.Ink, { clamp, noise1, canvas, drop } = Ink;
-  const MAX_DPR = 2, MAX_AREA = 2.6e6, TOP = 54, STRIP = 122, TILT = -0.02;      // a tablet at full density would need 17 MB for every layer, and there are twenty
+  const MAX_DPR = 2, MAX_AREA = 2.6e6, TILT = 0;      // a tablet at full density would need 17 MB for every layer, and there are twenty
 
   /* What is given up, in this order. Pixels first: at arm's length the first step is hard to see, the last one is not. Then the spray
      of loose drops is thinned, and the room and whoever sits in it are drawn on twos, the way cartoons are, while the page, the
@@ -33,18 +33,19 @@
     return { top: px('--safe-top'), bottom: px('--safe-bottom') };
   }
 
-  /* pure, so previews and tests can ask for any phone. pageH: page height in page units */
-  function layout(winW, winH, pageH = 400, safe = { top: 0, bottom: 0 }) {
-    const H = Math.max(480, winH), wide = winW > H * 0.62;
-    const W = Math.round(wide ? Math.min(winW, H * 0.5625) : winW);
-    const top = TOP + safe.top, strip = STRIP + safe.bottom;
-    const room = H - top - strip;
-    const pw = Math.min(W - 18, (room * 0.62) * 400 / pageH, 470), p = pw / 400;
-    const ph = pageH * p, desk = top + room - ph - 4;
-    const s = Math.max((desk - top + 14) / 372, W / 780);
+  /* Pure, so previews and tests can ask for any phone. The page is square and as wide as the glass, whatever lies on it (3x3 to 7x7), and whoever sits there gets a third of what is left:
+       top      the bar with their name ends here (the room runs on behind it)      desk     the far edge of the desk: the paper begins      grid, x0, y0   the squares: how wide all of them are, and their upper left corner
+       stripY   the panel begins, strip: how high it is, safe area included         tall     a phone with room to spare: the panel is 172 high, otherwise 138
+       z        on a tablet everything is drawn so much larger (1 on every phone): the head and the panel work in units of W / z */
+  function layout(winW, winH, safe = { top: 0, bottom: 0 }) {
+    const H = Math.max(440, winH), wide = winW > H * 0.62 && winW > 480;      // a phone is as wide as it is, however much of its height an address bar or somebody else's page has taken
+    const W = Math.round(wide ? Math.min(winW, H * 0.5625) : winW), z = clamp(Math.min(W / 430, H / 860), 1, 1.6), tall = H / z >= 740;
+    const top = Math.round((tall ? 48 : 42) * z + safe.top), strip = Math.round((tall ? 172 : 138) * z + safe.bottom), above = Math.round((tall ? 24 : 18) * z), below = Math.round(9 * z), stripY = H - strip;
+    const room = stripY - top - above - below, grid = Math.round(Math.min(W - 26 * z, Math.max(room - clamp(room * 0.34, 146 * z, 232 * z), Math.min(244 * z, room - 102 * z)))), desk = stripY - below - grid - above;      // on a very short phone they give way, down to the eyes, before the squares get too small for a thumb
+    const s = Math.max((desk - top + 16) / 372, W / 780), p = (W - 12) / 400;
     return {
-      W, H, left: Math.round((winW - W) / 2), wide, top, strip, desk, s, p, pageH,
-      cx: W / 2, pageY: desk + ph / 2, stripY: H - strip, safe,
+      W, H, left: Math.round((winW - W) / 2), wide, tall, z, top, strip, stripY, desk, grid, x0: Math.round((W - grid) / 2), y0: desk + above, s, p, pageH: (stripY - desk) / p,
+      cx: W / 2, pageY: (stripY + desk) / 2, safe,
       l: -W / 2 / s, r: W / 2 / s, t: (top - desk) / s, b: (H - desk) / s,   // visible scene rect
       dpr: density(W, H),
     };
@@ -52,7 +53,7 @@
 
   const size = () => { const w = Math.round(view.W * view.dpr), h = Math.round(view.H * view.dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };      // setting it wipes it, even to the same size
   function resize() {
-    view = layout(window.innerWidth, window.innerHeight, view ? view.pageH : 400, insets()); size();
+    view = layout(window.innerWidth, window.innerHeight, insets()); size();
     Object.assign(cv.style, { width: view.W + 'px', height: view.H + 'px', left: view.left + 'px', top: '0px' });
     const r = document.documentElement.style;
     r.setProperty('--stage-w', view.W + 'px'); r.setProperty('--stage-h', view.H + 'px'); r.setProperty('--stage-left', view.left + 'px'); r.setProperty('--strip-top', view.stripY + 'px');
@@ -66,13 +67,28 @@
     cv = el; g = cv.getContext('2d', { alpha: false });
     resize();
     /* an iPhone announces a turn before it knows its new size, and slides its address bar without announcing anything */
-    let q = 0, W = window.innerWidth, H = window.innerHeight, D = window.devicePixelRatio;
-    const check = () => { if (window.innerWidth === W && window.innerHeight === H && window.devicePixelRatio === D) return; W = window.innerWidth; H = window.innerHeight; D = window.devicePixelRatio; resize(); };
+    const glass = () => { const s = insets(); return [window.innerWidth, window.innerHeight, window.devicePixelRatio, s.top, s.bottom].join(); }; let q = 0, was = glass();
+    const check = () => { const k = glass(); if (k !== was) { was = k; resize(); } };
     const soon = () => { clearTimeout(q); q = setTimeout(() => { check(); q = setTimeout(check, 500); }, 120); };
     window.addEventListener('resize', soon); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon); if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
+    /* the safe areas can come later than the page and nobody says so. Somebody as tall as they are stands in a corner and is watched */
+    if (window.ResizeObserver) { const b = document.createElement('i'); b.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;height:calc(var(--safe-top) * 3 + var(--safe-bottom))'; document.body.append(b); new ResizeObserver(soon).observe(b); }
     /* a phone that was away for a while may come back with every canvas wiped. All pictures count as old then */
-    cv.addEventListener('contextrestored', () => { epoch++; onSize.forEach((f) => f(view, true)); });
+    cv.addEventListener('contextrestored', lost); if (!('oncontextrestored' in window)) spy();
     return Stage;
+  }
+
+  function lost() { epoch++; onSize.forEach((f) => f(view, true)); }
+  /* WebKit does it without a word: while the page is away its pictures live with somebody else, and that one may be thrown out. So there is a picture here that nobody looks at. If it comes back
+     empty all of them are. Coming in again is the surest way to get everything back, if the day is in the drawer and this address still leads here. Otherwise everything is painted again */
+  function spy() {
+    const c = canvas(300, 300), q = c.getContext('2d'), ink = () => { q.fillStyle = '#000'; q.fillRect(0, 0, 300, 300); }, there = () => q.getImageData(150, 150, 1, 1).data[3] > 0, store = BT.util && BT.util.store; ink(); if (!there()) return;
+    const back = async () => {
+      if (document.hidden || there()) return; ink(); const t = Date.now(), before = store ? store.get('wiped', 0) : t;
+      try { if (t - before > 60000 && store.set('wiped', t) && /id="stage"/.test(await (await fetch(location.href, { cache: 'no-store' })).text())) return location.reload(); } catch (e) { /* no way in from here */ }
+      lost();
+    };
+    document.addEventListener('visibilitychange', () => setTimeout(back, 30)); window.addEventListener('pageshow', () => setTimeout(back, 30));
   }
 
   // ---- spaces: each sets the full transform on the given context
@@ -100,7 +116,7 @@
       raw() { const c = canvas(Math.round(view.W * view.dpr), Math.round(view.H * view.dpr)), q = c.getContext('2d'), k = shakeAmt; shakeAmt = 0; scene(q); try { draw(q, view); } finally { shakeAmt = k; } return { c, key: key(), amp: edge * view.dpr }; },
       hang(p) { const old = l.cv, w = p.c.width, h = p.c.height, q = Ink.crop(p.c); Object.assign(l, q, { w, h, key: p.key, asked: false }); drop(old); },
       now() { const p = l.raw(); if (edge) Ink.inkEdge(p.c, p.amp); l.hang(p); },
-      soon() { const p = l.raw(), me = l.life, c = canvas(p.c.width, p.c.height); c.getContext('2d').drawImage(p.c, 0, 0); l.hang({ c, key: p.key }); l.asked = true; Ink.haste.push(...Ink.edgeJobs(p.c, p.amp), () => { if (me === l.life && l.key === p.key) l.hang(p); else drop(p.c); }); },
+      soon() { const p = l.raw(), me = l.life; Object.assign(l, { cv: p.c, x: 0, y: 0, w: p.c.width, h: p.c.height, key: p.key, asked: true }); Ink.haste.push(() => (me === l.life ? Ink.edgeJobs(p.c, p.amp) : null), () => { if (me !== l.life || l.cv !== p.c) { drop(p.c); return; } l.cv = null; l.hang(p); }); },      // it gets rough and loses its margins while it hangs there
       jobs() { if (!l.asked || l.key === key()) { l.asked = false; return null; } const p = l.raw(), me = l.life; return (edge ? Ink.edgeJobs(p.c, p.amp) : []).concat(() => { if (me === l.life) l.hang(p); else drop(p.c); }); },      // freed meanwhile?
       paint() { if (l.key === key()) return; if (!Ink.queue) return l.now(); if (!l.asked) { l.asked = true; Ink.queue.push(l.jobs); } },
       draw(c = g, dx = 0, dy = 0) {
@@ -160,7 +176,8 @@
         if (kind === 'blank') { idle.push(gap); if (idle.length > 9) { const s = idle.slice(2).sort((a, b) => a - b); G.period = clamp(s[s.length >> 2], 4, 60); known = t; idle = []; if (G.ask) { G.ask = false; asked = 0; } } return; }
         idle = []; if (kind !== 'work' || t - since < 800) return;
         list.push(gap); sum += gap; if (sum < 1500 || list.length < 12) return;
-        const s = list.sort((a, b) => a - b), lim = G.budget * 1.4, late = G.late = s.filter((x) => x > lim).length / s.length, core = s.slice(0, Math.ceil(s.length * 0.9)), mean = core.reduce((a, b) => a + b, 0) / core.length; list = [];
+        const s = list.sort((a, b) => a - b); if (s[s.length >> 2] < G.period * 0.7) G.period = 0;      // the glass was slower when it was measured. WebKit shows a page inside a page 30 frames a second until it is touched
+        const lim = G.budget * 1.4, late = G.late = s.filter((x) => x > lim).length / s.length, core = s.slice(0, Math.ceil(s.length * 0.9)), mean = core.reduce((a, b) => a + b, 0) / core.length; list = [];
         const span = sum; sum = 0;                          // a hitch or two never make a third of a window
         if (late > 0.3) { if (!bad++) sick = t - span; good = 0; } else { bad = 0; good = late < 0.05 ? good + span : good / 2; if (G.want > G.level) G.want = G.level; G.ask = false; asked = 0; }
         if (bad && G.level < top && (bad > 1 || mean > 2 * G.budget || (since && t - since < 20000))) {
@@ -172,18 +189,19 @@
   }
 
   const Stage = {
-    TILT, layout, init, resize, run, stop, layer, screen, scene, page, fine, governor, LEVELS,
+    TILT, layout, init, resize, run, stop, layer, crisp: (draw, edge, flat) => layer(draw, 0, flat),      // crisp: no wet edge, for whatever is cut with the scalpel (Ink.knife)
+    screen, scene, page, fine, governor, LEVELS,
     /* free every picture on a list that nobody has looked at for so many milliseconds. It comes back when it is drawn or asked for */
     prune(list, age) { list.forEach((q) => { if (q.seen && last - q.seen > age) q.free(); }); }, get now() { return last; },
     get level() { return level; }, get epoch() { return epoch; }, get extras() { return LEVELS[level]; },
     /* hand the loop a governor and it is fed. blank(n): paint nothing for n frames. rest(ms): at least this long between two frames, 0 for as fast as the glass */
     watch(G) { gov = G; }, blank(n) { blanks = n; }, spent(ms) { extra += ms; }, rest(ms) { rest = ms; },
+    /* every picture counts as old */
+    lost,
     /* what comes next is not the phone's fault */
     excuse() { awake = stamp; }, get stamp() { return stamp; },
     pageToScreen, screenToPage, pageToScene, sceneToScreen,
     get view() { return view; }, get g() { return g; }, get canvas() { return cv; },
-    /* physics pages are taller; call before a page starts */
-    setPageHeight(h) { if (view && view.pageH !== h) { view.pageH = h; resize(); } },
     /* 0..1; bigger wins, decays by itself. Honours reduced motion */
     shake(k) { if (!Stage.calm) shakeAmt = Math.max(shakeAmt, k); },
     calm: false,

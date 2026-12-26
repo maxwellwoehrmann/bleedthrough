@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: how much health should they have? Plays days with the careful bot, keeps every bag as it was at the door of a fight, and then plays that
+/* TIC TAC GO: how much health should they have? Plays days with the careful bot, keeps every bag as it was at the door of a fight, and then plays that
    fight again and again with less and with more health. So it knows for every place of the day how long a fight lasts and what it costs, and which health
    gives the length one wants.
 

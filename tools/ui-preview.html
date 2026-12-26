@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- BLEEDTHROUGH, dev only: every HUD state and every sheet with realistic data, at phone sizes.
+<!-- TIC TAC GO, dev only: every HUD state and every sheet with realistic data, at phone sizes.
      Open it for the wall of phones. ?screen=pick-owned shows one, filling the window (what the screenshots use).
      Works from disk. Subjects without a scene file yet get a plain backdrop. play-first-lesson and play-boss are real pages you can play. -->
 <head>
@@ -126,8 +126,6 @@
   S['hud-lethal'] = () => { show(boss('myth')); H.forecast({ ink: 4249, press: 120, damage: 509880, total: 509880, chainMin: 1, lethal: true }); };
   if (UI.pick) {
     const pickRun = () => { const run = early(); run.duel.finished = true; run.duel.over = 'win'; return run; };
-    S.title = () => { titleBack(); UI.title({ canContinue: true, run: early() }); };
-    S['title-new'] = () => { titleBack(); UI.title({ canContinue: false }); };
     S.office = () => { titleBack(); UI.office(); };
     S.locker = () => UI.locker({ meta: META });
     S['locker-new'] = () => UI.locker({ meta: { feats: [], honors: 0 } });
@@ -158,7 +156,7 @@
     S.toast = () => { show(early()); UI.star('chain4'); };
     [1, 2, 3, 4].forEach((n) => { S['coach-' + n] = () => { const run = show(early()); setTimeout(() => UI.coach({ id: n, cells: [run.duel.plan.places[0]] }), 60); }; });
   }
-  const titleBack = () => { H.clear(); BT.Cine.title.enter({}); page.back = (g, t, dt) => BT.Cine.title(g, t, dt); };
+  const titleBack = () => { H.clear(); page.back = (g) => BT.Cine.title(g); };      // the poster itself stands in index.html
   const stallRun = (candy) => { const run = boss('myth'); run.duel.finished = true; run.duel.over = 'win'; run.candy = candy; run.stall.open = false; run.stall.visits = 0; run.page = 2; run.trinkets.push('laminator'); run.tv++; BT.Cine.stall.enter({ stock: ['fork', 'stamp', 'magnet', 'apple'], door: false }); BT.Cine.skip(); page.back = (g, t, dt) => BT.Cine.stall.draw(g, t, dt); return run; };
   const META = { feats: ['firstPage', 'firstBoss', 'combo2', 'chain4', 'hit1k', 'soaked', 'rattler', 'expelled', 'hoarder'], honors: 2, wins: 3, runs: 17, seenTrinkets: Object.keys(R.TRINKETS).filter((_, i) => i % 3), seenFoes: ['myth', 'art', 'history', 'gym', 'lunch', 'principal'], beatenFoes: ['myth', 'art', 'gym'],
     best: { hit: 1.24e15, chain: 14, combo: 5, pages: 13, fastest: 143, candy: 128 }, daily: { '2026-12-22': { grade: 'B-', pages: 7 }, '2026-12-21': { grade: 'S', pages: 13 }, '2026-12-19': { grade: 'D', pages: 2 } },

@@ -10,7 +10,7 @@ import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'
 
 export async function remember(page, SRC) {
   if (process.env.ZONES === 'off') return () => 'zones: nothing kept'; const DIR = process.env.ZONES || path.join(os.tmpdir(), 'bleedthrough-zones'), print = (...f) => crypto.createHash('md5').update(f.map((x) => path.join(SRC, x)).filter((x) => fs.existsSync(x)).map((x) => fs.readFileSync(x)).join('')).digest('hex').slice(0, 10); let hit = 0, made = 0;
-  const ink = print('instruments.js'), all = print('instruments.js', 'sfx.js', '../gfx/strike-sound.js'); for (const k of [ink, all]) fs.mkdirSync(path.join(DIR, k), { recursive: true });
+  const ink = print('instruments.js'), all = print('instruments.js', 'sfx.js'); for (const k of [ink, all]) fs.mkdirSync(path.join(DIR, k), { recursive: true });
   const file = (k) => path.join(DIR, /^(sfx|tick|chainhit)\|/.test(k) ? all : ink, encodeURIComponent(k)), open = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   await page.route('http://zones.local/**', (r) => {
     const q = r.request(), f = file(new URL(q.url()).searchParams.get('k')); if (q.method() === 'POST') { made++; const t = f + '.' + process.pid; fs.writeFileSync(t, q.postDataBuffer()); fs.renameSync(t, f); return r.fulfill({ status: 200, headers: open, body: '' }); } // written aside first: others may be reading

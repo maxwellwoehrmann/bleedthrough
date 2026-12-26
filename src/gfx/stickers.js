@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: BT.Stickers. Eight stickers that belong to somebody who is eleven and slightly unwell.
+/* TIC TAC GO: BT.Stickers. Eight stickers that belong to somebody who is eleven and slightly unwell.
 
    They are things, not drawings: printed at a factory, so their line does not boil like everything done by hand; die-cut with
    a white edge; glossy; and one corner never quite sticks. Whoever glues one down makes the page their own.

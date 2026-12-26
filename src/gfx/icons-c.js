@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH: icon art, part three. What a kid brings to school instead of a normal bag: kit_<id> for
+/* TIC TAC GO: icon art, part three. What a kid brings to school instead of a normal bag: kit_<id> for
    every id in BT.Rules.KITS. Registered for BT.Icons (see src/gfx/icons.js): 64 unit box, centred.
 
    They lie on the bed up to 200 px tall and sit at the edge of the map at 24, so each is one shape and one

@@ -1,4 +1,4 @@
-/* BLEEDTHROUGH — small shared helpers: seeded random, easing, noise, formatting, safe storage. */
+/* TIC TAC GO — small shared helpers: seeded random, easing, noise, formatting, safe storage. */
 (function (BT) {
   'use strict';
 
@@ -83,19 +83,27 @@
     return s + (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)).replace(/\.0+$/, '') + units[u];
   }
 
+  /* 33,988, all of it: for the one moment in which there is nothing else to look at */
+  const whole = (n) => (Math.abs(n) < 1e9 ? (n < 0 ? '-' : '') + String(Math.abs(Math.floor(n))).replace(/\B(?=(\d{3})+$)/g, ',') : fmt(n));
+  /* what something is multiplied with. 5.5 is 5.5: whoever checks the sum has to get the same */
+  const factor = (n) => (n >= 1e4 ? fmt(n) : n >= 1e3 ? whole(Math.round(n)) : String(Math.round(n * 100) / 100));
+
+  /* A page inside somebody else's page may not be allowed to keep anything, and a full drawer takes nothing more. Then it is kept in the hand until the page is closed. -> false: it will not outlive that */
+  const hand = new Map();
+  /* the drawer still carries the name the game had once, so that nobody loses his stars */
   const store = {
     get(key, fallback) {
-      try { const v = localStorage.getItem('bleedthrough.' + key); return v === null ? fallback : JSON.parse(v); }
+      try { const v = hand.has(key) ? hand.get(key) : localStorage.getItem('bleedthrough.' + key); return v === null ? fallback : JSON.parse(v); }
       catch (e) { return fallback; }
     },
     set(key, val) {
-      try { localStorage.setItem('bleedthrough.' + key, JSON.stringify(val)); return true; }
-      catch (e) { return false; }
+      let s; try { s = JSON.stringify(val); localStorage.setItem('bleedthrough.' + key, s); hand.delete(key); return true; }
+      catch (e) { if (s !== undefined && !(e instanceof ReferenceError)) hand.set(key, s); return false; }
     },
   };
 
-  BT.util = { TAU, clamp, lerp, invlerp, remap, smooth, rng, hash, ease, noise1, noise2, fmt, store };
+  BT.util = { TAU, clamp, lerp, invlerp, remap, smooth, rng, hash, ease, noise1, noise2, fmt, whole, factor, store };
   /* What the game is called. Everything that says it, says this: the title, the report card, a dare, the tab. Only index.html has to know it by heart,
      because whoever is sent the address sees that before any of this runs */
-  BT.NAME = 'Bleedthrough';
+  BT.NAME = 'Tic Tac GO';
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

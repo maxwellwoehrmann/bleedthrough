@@ -14,7 +14,7 @@
 </style>
 </head>
 <body>
-<!-- Dev only. Click a scene, or open with #title, #hall:art,gym  #stall  #page  #crumple  #boss  #expelled  #victory.
+<!-- Dev only. Click a scene, or open with #hall:art,gym  #stall  #page  #crumple  #boss  #expelled  #victory.
      Add ?bare to hide the buttons. The H key toggles them. Audio starts with the first click. -->
 <canvas id="stage"></canvas>
 <div id="bar"></div>
@@ -60,14 +60,12 @@
   }
   const stand = { ink: '#120c14', deep: '#0d6a72', hot: '#df3d1c', accent: '#ffc914', pale: '#f9ebd0' };
   function world(g, t) { const v = Stage.view; Stage.screen(g); g.fillStyle = '#f3ecdc'; g.fillRect(0, 0, v.W, v.H); g.fillStyle = '#14100f'; g.fillRect(0, v.desk, v.W, v.H); g.fillRect(0, 0, v.W, v.top); }
-  const stub = { palette: stand, build() {}, free() {}, classroom: world, student(g, t) { Cine.art && Cine.art.kidBust ? Cine.art.kidBust(g, t) : 0; }, studentHand() {},
+  const stub = { palette: stand, build() {}, free() {}, classroom: world, student() {}, studentHand() {},
     world(g) { const v = Stage.view; Stage.screen(g); g.fillStyle = stand.deep; g.fillRect(0, 0, v.W, v.H); g.fillStyle = stand.ink; g.fillRect(0, v.desk, v.W, v.H); Stage.scene(g); },
     boss(g, t) { g.fillStyle = stand.ink; g.beginPath(); g.ellipse(0, -150, 190, 170, 0, 0, 7); g.fill(); g.fillStyle = stand.hot; g.beginPath(); g.ellipse(0, -160, 150, 140, 0, 0, 7); g.fill(); g.fillStyle = stand.accent; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 60, -190, 30, 0, 7); g.fill(); } g.fillStyle = stand.ink; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 60, -186, 8, 0, 7); g.fill(); } g.fillRect(-80, -110, 160, 30); }, bossHand() {} };
   let built = 0; const scene = () => { const S = (BT.Scenes && BT.Scenes.myth) || stub; if (!built) { built = 1; S.build(); } return S; };
 
   const go = {
-    title: () => { Cine.title.enter({ intro: true }); mode = 'title'; },
-    titleNow: () => { Cine.title.enter({ intro: false }); mode = 'title'; },
     hall: (a) => { const s = (a || 'myth,art').split(','), b = ['candy', 'rare', 'grade', 'copy', 'stall']; return Cine.hallway({ doors: s.map((x, i) => ({ subject: x, bonus: x === 'principal' ? null : b[(x.length + i) % 5] })), run: { period: 2 } }); },
     stall: async () => { mode = 'stall'; await Cine.stall.enter({}); Cine.stall.say(BT.Rules.EDDIE.greet[0]); },
     buy: () => Cine.stall.react('buy'), broke: () => Cine.stall.react('broke'), reroll: () => Cine.stall.react('reroll'), regrade: () => Cine.stall.react('regrade'),
@@ -81,8 +79,7 @@
   function frame(g, t, dt) {
     if (!Cine.frame(g, t, dt)) {
       Stage.screen(g);
-      if (mode === 'title') Cine.title(g, t, dt);
-      else if (mode === 'stall') Cine.stall.draw(g, t, dt);
+      if (mode === 'stall') Cine.stall.draw(g, t, dt);
       else { world(g, t); Stage.page(g); page(g); }
     }
     Cine.over(g, t, dt);
