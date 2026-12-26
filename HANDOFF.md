@@ -35,10 +35,11 @@ Pictures of the current look: `docs/handoff/images/`. The X and O comparison the
 
 ## Decided
 - X and O: number 1 (`src/gfx/look-1.js`). The other two are deleted; drafts stay in `docs/handoff/looks/`.
+- Eddie's lines from inside the stall ("Close the door. No, with you INSIDE it.", `src/rules/voices.js`) stay as they are.
 
 ## Waiting for the owner
 - The public link https://claude.ai/artifact/Krok74NGSPtB9fR6snFet9 still has the old game. Ask before replacing it. The owner plays the new one on a private page of their own.
-- Before many people see it: Eddie's lines from inside the stall ("Close the door. No, with you INSIDE it.", `src/rules/voices.js`) can be read badly by somebody who does not know the game, and a few names are brands (Band-Aid, White-Out).
+- Before many people see it: a few names are brands (Band-Aid, White-Out).
 - Two rules no document settles: may Molly finish her line on a flask (it explodes, does the line still bite?), and does the square under Bridge X give 10 INK (today it does not)?
 
 ## House rules
