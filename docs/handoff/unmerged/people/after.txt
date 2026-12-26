@@ -1,0 +1,61 @@
+--n 3 --foes brick,twins,gwen,grout --games 24 --who weigh,go
+--n 4 --foes brick,twins,gwen,grout --games 14 --sight sees
+--n 4 --foes brick,twins,gwen,grout --games 14 --sight blind
+--n 3 --foes kyle,nibbles,percy,moe --games 24 --who weigh,go
+--n 4 --foes kyle,nibbles,percy,moe --games 14 --sight sees
+--n 4 --foes kyle,nibbles,percy,moe --games 14 --sight blind
+--n 3 --foes literature,drama,computers --games 24 --who weigh,go
+--n 4 --foes literature,drama,computers --games 14 --sight sees
+--n 4 --foes literature,drama,computers --games 14 --sight blind
+--n 3 --foes gym,lunch,geography,astronomy --games 24 --who weigh,go
+--n 4 --foes gym,lunch,geography,astronomy --games 14 --sight sees
+--n 4 --foes gym,lunch,geography,astronomy --games 14 --sight blind
+--n 3 --foes chemistry,math,art,music --games 24 --who weigh,go
+--n 4 --foes chemistry,math,art,music --games 14 --sight sees
+--n 4 --foes chemistry,math,art,music --games 14 --sight blind
+--n 3 --foes history,myth,biology,physics --games 24 --who weigh,go
+--n 4 --foes history,myth,biology,physics --games 14 --sight sees
+--n 4 --foes history,myth,biology,physics --games 14 --sight blind
+--boss --n 5 --foes history,myth,biology,physics --games 12 --sight sees
+--boss --n 5 --foes history,myth,biology,physics --games 12 --sight blind
+--boss --n 5 --foes chemistry,math,art,music --games 12 --sight sees
+--boss --n 5 --foes chemistry,math,art,music --games 12 --sight blind
+--boss --n 5 --foes gym,lunch,geography,astronomy --games 12 --sight sees
+--boss --n 5 --foes gym,lunch,geography,astronomy --games 12 --sight blind
+--boss --n 5 --foes literature,drama,computers --games 12 --sight sees
+--boss --n 5 --foes literature,drama,computers --games 12 --sight blind
+--n 5 --foes brick,twins,gwen,grout --games 12 --sight sees
+--n 5 --foes brick,twins,gwen,grout --games 12 --sight blind
+--n 5 --foes kyle,nibbles,percy,moe --games 12 --sight sees
+--n 5 --foes kyle,nibbles,percy,moe --games 12 --sight blind
+--n 5 --foes literature,drama,computers --games 12 --sight sees
+--n 5 --foes literature,drama,computers --games 12 --sight blind
+--n 5 --foes gym,lunch,geography,astronomy --games 12 --sight sees
+--n 5 --foes gym,lunch,geography,astronomy --games 12 --sight blind
+--n 5 --foes chemistry,math,art,music --games 12 --sight sees
+--n 5 --foes chemistry,math,art,music --games 12 --sight blind
+--n 5 --foes history,myth,biology,physics --games 12 --sight sees
+--n 5 --foes history,myth,biology,physics --games 12 --sight blind
+--boss --n 7 --foes history,myth,biology,physics --games 12 --who weigh,go
+--boss --n 7 --foes chemistry,math,art,music --games 12 --who weigh,go
+--boss --n 7 --foes gym,lunch,geography,astronomy --games 12 --who weigh,go
+--boss --n 7 --foes literature,drama,computers --games 12 --who weigh,go
+--boss --n 7 --foes principal --games 12 --who weigh,go
+--n 6 --foes brick,twins,gwen,grout --games 12 --who weigh,go
+--n 6 --foes kyle,nibbles,percy,moe --games 12 --who weigh,go
+--n 6 --foes literature,drama,computers --games 12 --who weigh,go
+--n 6 --foes gym,lunch,geography,astronomy --games 12 --who weigh,go
+--n 6 --foes chemistry,math,art,music --games 12 --who weigh,go
+--n 6 --foes history,myth,biology,physics --games 12 --who weigh,go
+--boss --n 6 --foes history,myth,biology,physics --games 12 --who weigh,go
+--boss --n 6 --foes chemistry,math,art,music --games 12 --who weigh,go
+--boss --n 6 --foes gym,lunch,geography,astronomy --games 12 --who weigh,go
+--boss --n 6 --foes literature,drama,computers --games 12 --who weigh,go
+--boss --n 4 --foes history,myth,biology,physics --games 14 --sight sees
+--boss --n 4 --foes history,myth,biology,physics --games 14 --sight blind
+--boss --n 4 --foes chemistry,math,art,music --games 14 --sight sees
+--boss --n 4 --foes chemistry,math,art,music --games 14 --sight blind
+--boss --n 4 --foes gym,lunch,geography,astronomy --games 14 --sight sees
+--boss --n 4 --foes gym,lunch,geography,astronomy --games 14 --sight blind
+--boss --n 4 --foes literature,drama,computers --games 14 --sight sees
+--boss --n 4 --foes literature,drama,computers --games 14 --sight blind

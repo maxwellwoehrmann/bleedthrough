@@ -1,0 +1,29 @@
+wipe:1                             5x5  x 2.33 weigh hearts 6.3/8.6  candy 0  weigh 1328  wait 1204   {"goes":1.6,"links":0,"holds":1.9,"bites":1.5,"used":1} 28s
+wipe:3                             5x5  x 2.79 weigh hearts 5.3/8.6  candy 0  weigh 1592  wait 1548   {"goes":1.5,"links":0,"holds":1.8,"bites":1.3,"used":1} 17.6s
+dripSome:0{first=99,every=2}       5x5  x 1.58 weigh hearts 7.0/8.6  candy 0  weigh 905  wait 841   {"goes":1.9,"links":0,"holds":2.3,"bites":1.7,"used":0} 5.5s
+inkPage:3                          5x5  x 1.71 go    hearts 6.7/8.6  candy 0  weigh 881  go 977  wait 956   {"goes":3,"links":0,"holds":0,"bites":1.6,"used":0} 5.9s
+stopwatch:0{n=14}                  5x5  x 3.99 weigh hearts 4.2/8.6  candy 0  go 1976  weigh 2280   {"goes":2,"links":0,"holds":0,"bites":1,"used":0} 3.6s
+pomPoms:0{n=4}                     5x5  x 1.52 weigh hearts 6.9/8.6  candy 0  weigh 868  wait 809   {"goes":2.1,"links":0.53,"holds":1.9,"bites":1.6,"used":0} 5.8s
+eraser:3{uses=2,wide=1}            5x5  x 1.31 weigh hearts 4.1/8.6  candy 0  weigh 751   {"goes":1.7,"links":0,"holds":3.9,"bites":1,"used":2} 6s
+eraser:1                           5x5  x 1.14 weigh hearts 6.3/8.6  candy 0  weigh 652   {"goes":1.9,"links":0,"holds":4,"bites":1.5,"used":2} 5.4s
+boxingGlove:1{uses=3}              5x5  x 1.21 weigh hearts 5.4/8.6  candy 0  weigh 688   {"goes":2,"links":0,"holds":3.9,"bites":1.3,"used":3} 10.9s
+LEFT nurse:0@5/weigh
+LEFT nurse:2@5/weigh
+LEFT nothing@5/weigh
+wipe:2                             5x5  x 2.49 weigh hearts 6.0/8.6  candy 0  weigh 1425  wait 1347   {"goes":1.7,"links":0,"holds":1.6,"bites":1.4,"used":1} 29.5s
+dripSome:0{first=4}                5x5  x 1.79 weigh hearts 7.2/8.6  candy 0  weigh 1020  wait 822   {"goes":1.9,"links":0,"holds":2.3,"bites":1.8,"used":0} 7.5s
+inkPage:0                          5x5  x 1.15 weigh hearts 7.7/8.6  candy 0  weigh 655  go 522  wait 601   {"goes":2.3,"links":0,"holds":2.5,"bites":1.8,"used":0} 7.4s
+stopwatch:0{n=4}                   5x5  x 1.52 weigh hearts 6.6/8.6  candy 0  go 833  weigh 867   {"goes":3,"links":0,"holds":0,"bites":1.6,"used":0} 3.8s
+sneakers:3{n=3}                    5x5  x 2.65 go    hearts 1.9/8.6  candy 0  go 1514   {"goes":3.4,"links":0,"holds":0,"bites":0.5,"used":0} 4.4s
+eraser:3{uses=4,wide=0}            5x5  x 0.94 weigh hearts 3.4/8.6  candy 0  weigh 538   {"goes":2.4,"links":0,"holds":3.5,"bites":0.8,"used":4} 12.7s
+eraser:0                           5x5  x 0.99 weigh hearts 6.8/8.6  candy 0  weigh 567   {"goes":2.6,"links":0,"holds":2.6,"bites":1.6,"used":1} 8.3s
+boxingGlove:0                      5x5  x 1.12 weigh hearts 6.2/8.6  candy 0  weigh 639   {"goes":2.1,"links":0,"holds":3.6,"bites":1.5,"used":2} 9.3s
+boxingGlove:3{uses=3}              5x5  x 1.18 weigh hearts 2.1/8.6  candy 0  weigh 673   {"goes":2.3,"links":0,"holds":3.1,"bites":0.5,"used":3} 10.6s
+LEFT nurse:1@5/weigh
+LEFT nurse:3@5/weigh
+nurse:0                            5x5  x 1.12 weigh hearts 6.0/8.6  candy 0  weigh 637   {"goes":2.4,"links":0,"holds":2.6,"bites":2,"used":0} 5.4s
+nurse:2                            5x5  x 1.12 weigh hearts 2.0/8.6  candy 0  weigh 637   {"goes":2.4,"links":0,"holds":2.6,"bites":2,"used":0} 4.3s
+nothing                            5x5  x 1.12 weigh hearts 8.3/8.6  candy 0  weigh 637   {"goes":2.4,"links":0,"holds":2.6,"bites":2,"used":0} 2.2s
+nurse:1                            5x5  x 1.12 weigh hearts 4.0/8.6  candy 0  weigh 637   {"goes":2.4,"links":0,"holds":2.6,"bites":2,"used":0} 5.6s
+nurse:3                            5x5  x 1.12 weigh hearts 0.0/8.6  candy 0  weigh 637   {"goes":2.4,"links":0,"holds":2.6,"bites":2,"used":0} 2.5s
+all done 00:36:06

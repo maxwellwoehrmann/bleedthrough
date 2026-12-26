@@ -1,0 +1,41 @@
+/* the real rules, the real board, a clock that only moves when it is told to, and a sheet of what was to be seen */
+(function () {
+  const { Stage, Light, Board, Rules: R, util: U } = BT; const P = (window.P = {}); let t = 0; const wait = [], sleep = (s) => (s <= 0 ? Promise.resolve() : new Promise((ok) => wait.push({ t: t + s, ok })));
+  P.ready = Promise.all(['20px Display', '20px Fell'].map((f) => document.fonts.load(f, 'AZ7'))).then(() => { Stage.init(document.getElementById('stage')); BT.Ink.boil = 0; });
+  const bell = new MessageChannel(), due = []; bell.port1.onmessage = () => { const f = due.shift(); if (f) f(); }; const soon = () => new Promise((ok) => { due.push(ok); bell.port2.postMessage(0); });
+  P.scene = (id) => new Promise((ok) => { if (BT.Scenes && BT.Scenes[id]) return ok(); const e = document.createElement('script'); e.src = '/src/subjects/' + id + '.js'; e.onload = () => { try { BT.Scenes[id].build(); } catch (x) { console.log('build ' + id + ' ' + x.message); } ok(); }; e.onerror = ok; document.body.append(e); });
+  const spec0 = R.pageSpec, here0 = R.here, phase0 = R.phase;
+  P.run = (o) => {
+    const id = o.foe, boss = !!o.boss, n = o.n || 4, subj = R.SUBJECTS[id], q = (subj && subj.page) || {}; R.here = () => ({ foe: id, id: 1, kind: boss ? 'boss' : subj.solo ? 'detention' : 'class', row: 1 }); R.phase = () => 'page';
+    R.pageSpec = () => { const s = { rows: n, cols: n, hp: o.hp || [0, 0, 0, 160, 700, 2500, 5000, 9000][n], bite: o.bite || 3, os: (o.os || 1) + (q.os || 0), lead: o.lead === undefined ? n - 3 : o.lead, wit: Math.min(1, (o.wit === undefined ? 0.55 : o.wit) + (q.wit || 0)), sees: (o.sees === undefined ? 0.5 : o.sees) + (q.sees || 0), boss, solo: !!subj.solo && !boss, mind: q.mind }; return s; };
+    const run = R.newRun({ seed: o.seed || 's1' }); run.period = o.period || Math.max(1, Math.min(5, n - 2)); run.hearts = run.heartsMax = o.hearts || 200; run.candy = o.candy === undefined ? 30 : o.candy; run.trinkets = (o.give || []).slice(); run.trinkets.forEach((k) => { run.grades[k] = o.grade || 0; }); (o.marks || []).forEach((k, j) => { run.marks[j] = k; }); run.beaten = o.beaten || run.beaten; run.tv++; return run;
+  };
+  const copy = (run) => R.copyDuel(run.duel);
+  /* play until want(e, run, list) is true for one of the events of a step. It returns the page before that step, and the step */
+  P.find = (o) => {
+    const want = new Function('e', 'run', 'list', 'D', 'return (' + o.want + ')'), seeds = o.seeds || 40; for (let s = 0; s < seeds; s++) {
+      const run = P.run(Object.assign({}, o, { seed: (o.seed || 'q') + s })); let ev = R.startFight(run), n = 0, last = null; const rnd = U.rng(U.hash('b' + s)); while (run.duel && !run.duel.over && n++ < (o.most || 160)) {
+        const D = run.duel, pre = copy(run), was = { hearts: run.hearts, candy: run.candy }; let a = R.pilot[o.who || 'careful'](run); if (!a) break; const k = a.do || a.type; if (o.always && D.choosing) { ev = R[o.always](run); } else if (k === 'go') ev = R.go(run); else if (k === 'hold') ev = R.hold(run); else if (k === 'gadget') ev = R.gadget(run, a.id, a.target); else if (k === 'pocket') ev = R.usePocket ? R.usePocket(run, a.id, a.target) : []; else ev = R.place(run, a.r, a.c);
+        if (!ev || !ev.length) { ev = R.go(run); if (!ev.length) break; } if ((o.from || 0) <= run.duel.turn && ev.some((e) => want(e, run, ev, run.duel))) return (P.got = { run, pre, ev, o, seed: s, turn: run.duel.turn }); last = ev; }
+    } return null;
+  };
+  /* the director, in short */
+  P.draw = (dt) => { t += dt; for (let i = wait.length - 1; i >= 0; i--) if (wait[i].t <= t) wait.splice(i, 1)[0].ok(); const g = Stage.g, v = Stage.view; BT.Ink.boil = 0; Light.step(dt); Stage.screen(g); g.fillStyle = '#5b5470'; g.fillRect(0, 0, v.W, v.H); g.fillStyle = '#120e18'; g.fillRect(0, v.stripY, v.W, v.H); Board.draw(g, t, dt); Board.over(g, t); };
+  P.go = async (s) => { for (let n = Math.max(1, Math.round(s * 60)); n > 0; n--) { P.draw(1 / 60); await soon(); } };
+  const shots = []; P.clip = null;
+  P.snap = (label) => { const v = Stage.view, D = v.dpr, y = Math.max(0, v.desk - 14), h = v.stripY + 10 - y, c = document.createElement('canvas'); c.width = Math.round(v.W * D); c.height = Math.round(h * D); c.getContext('2d').drawImage(Stage.canvas, 0, -y * D); shots.push([label, c]); };
+  const MOOD = { mark: (e) => (e.src === 'foe' ? 'them' : null), go: () => 'go', hit: () => 'hit', his: () => 'theirs', turn: () => 'write', choose: () => 'choose', omen: () => 'boss', special: () => 'boss' };
+  P.play = async (ev, each) => { for (const e of ev) { const m = MOOD[e.t] && MOOD[e.t](e); if (m) Light.set(m); if (each) each(e, t); if (e.t === 'go') { const w = Board.play(e); if (w) await w; await sleep(0.15); continue; } const p = Board.play(e); if (e.t === 'hit') { await sleep(0.25); continue; } if (/^(lit|plan|reel|pop|spark|candy|heart|more|kind|signs|twist)$/.test(e.t)) continue; if (p) await p; if (e.t === 'his') await sleep(0.3); } };
+  P.open = (got, look) => { if (look) { BT.LOOK = look; BT.Look.clear(); } const { run, pre } = got; got.post = got.post || run.duel; run.duel = pre; Board.open(run); Light.set(pre.choosing ? 'choose' : 'write'); Light.snap(); run.duel = got.post; };
+  /* the page at rest, with its signs */
+  P.still = async (got, label, look) => { const { run } = got; got.post = got.post || run.duel; run.duel = got.post; if (look) { BT.LOOK = look; BT.Look.clear(); } Board.open(run); Light.set(run.duel.choosing ? 'choose' : 'write'); Light.snap(); await P.go(0.7); P.snap(label); };
+  /* one step, a picture whenever `at` says so: a list of seconds after the event `on` was told */
+  P.film = async (got, label, on, at, look) => {
+    P.open(got, look); await P.go(0.4); let t0 = null, done = false; const test = new Function('e', 'return (' + on + ')'); let L = at.slice(); const p = P.play(got.ev, (e, now) => { if (t0 === null && test(e)) t0 = now; }).then(() => { done = true; });
+    if (L[0] < 0) { P.snap(label + ' before'); L = L.filter((x) => x >= 0); } for (let i = 0; i < 900 && L.length; i++) { P.draw(1 / 60); await soon(); if (t0 !== null) while (L.length && t - t0 >= L[0] - 1e-6) P.snap(label + ' ' + L.shift().toFixed(2)); if (done && t0 === null) break; } for (let i = 0; i < 400 && !done; i++) { P.draw(1 / 60); await soon(); } const w = Board.wrong(); if (w.length) console.log('WRONG ' + label + ': ' + w.join(' | '));
+  };
+  /* any page I like: rows of . X O, with signs, an omen, covers. For the sheet */
+  P.make = (o) => { R.SUBJECTS.nobody = R.SUBJECTS.nobody || { id: 'nobody', student: 'Nobody', boss: 'Nobody', say: {}, twist: null, special: null }; const run = P.run(Object.assign({ foe: 'nobody' }, o)); run.duel = null; R.startFight(run); const D = run.duel, n = D.size.cols; if (o.page) D.cells.forEach((c) => { const m = o.page[c.r][c.c]; const up = m.toUpperCase(); c.m = up === 'X' || up === 'O' ? up : null; c.k = m === 'o' ? o.kind || null : null; c.id = c.m ? D.nextId++ : 0; c.at = c.m ? ++D.seq : 0; c.shut = 0; c.why = null; c.soak = o.soak ? +o.soak[c.r][c.c] : 0; }); D.signs = o.signs || []; D.omen = o.omen || null; (o.shut || []).forEach(([r, c, why]) => { D.cells[r * n + c].shut = 3; D.cells[r * n + c].why = why; }); D.plan = (o.plan || []).map(([r, c]) => r * n + c); D.lit = []; if (o.lit) D.lit = R.step(run).rows('X').map((l) => l.key); return { run, pre: D, post: D, ev: [] }; };
+  P.add = (label, c) => shots.push([label, c]); P.reset = () => { shots.length = 0; }; P.count = () => shots.length;
+  P.sheet = (cols, w) => { const k = w / shots[0][1].width, H = Math.max(...shots.map((s) => Math.round(s[1].height * k))) + 16, rows = Math.ceil(shots.length / cols), c = document.createElement('canvas'); c.width = Math.min(cols, shots.length) * (w + 6); c.height = rows * (H + 6); const g = c.getContext('2d'); g.fillStyle = '#464646'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; shots.forEach(([l, q], i) => { const x = (i % cols) * (w + 6), y = Math.floor(i / cols) * (H + 6); g.fillStyle = '#000'; g.fillRect(x, y, w, H); g.fillStyle = '#ffdc3c'; g.font = '12px sans-serif'; g.fillText(l, x + 4, y + 12); g.drawImage(q, x, y + 16, w, q.height * k); }); return c.toDataURL('image/png'); };
+})();

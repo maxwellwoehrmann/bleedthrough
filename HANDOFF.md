@@ -26,6 +26,15 @@ Most red knickknack tests look like old expected numbers: values were being retu
 - **Pictures**: `src/gfx/things-0.js` done; 1, 2, 3 and 5 partly; 4, 6 and 7 empty. Missing ones fall back to the old art in `icons-*.js`. Model: `docs/handoff/looks/things-model.png`, brief: `BRIEF-things.md`.
 - **Signs of the tricks, words, sound**: started, no final report. Review them.
 
+**Unmerged drafts of all this are in `docs/handoff/unmerged/`** (see its README): among them new day bots and tools, and the missing `things-4.js`. Look there before redoing anything.
+
+## Small things nobody has done yet
+- Knickknacks can not be reordered by the player, and the Photocopier needs it: `R.shift(run, id, to)` exists, no screen calls it.
+- HOLD does not show it when it costs candy (`R.risk(run).candy`, Brick).
+- The map has scribbles ("if lost", "mom says hi"): idea of the last director, to calm it down. Not asked for by the owner.
+
+Pictures of the current look: `docs/handoff/images/`. The X and O comparison there is what the owner was shown.
+
 ## Next, in this order
 1. Make the tests green. 2. Finish the numbers, then the day (targets are in `docs/handoff/briefs/the-numbers-*.js`). 3. Pictures, signs, sound. 4. Fresh players look at it, and a real phone with sound: neither has ever been tried. 5. Release.
 

@@ -1,0 +1,35 @@
+drip:3                             5x5  x 4.47 weigh hearts 4.1/8.6  candy 0  weigh 2552  wait 2460   {"goes":1.4,"links":0,"holds":0.9,"bites":1,"used":0} 12.7s
+carbon:0{p=90}                     5x5  x 4.59 go    hearts 3.9/8.6  candy 0  go 2621  weigh 1950   {"goes":2.9,"links":0.64,"holds":0,"bites":0.9,"used":0} 7s
+carbon:3{p=60}                     5x5  x 3.88 go    hearts 3.4/8.6  candy 0  go 2216   {"goes":3,"links":0.43,"holds":0,"bites":0.9,"used":0} 3.3s
+inkAny:0{ink=60}                   5x5  x 1.72 weigh hearts 7.5/8.6  candy 0  weigh 980  go 842  wait 856   {"goes":2,"links":0,"holds":2.6,"bites":1.8,"used":0} 8.6s
+ballpoint:0{n=3}                   5x5  x 2.90 wait  hearts 5.4/8.6  candy 0  weigh 1575  wait 1655   {"goes":1.4,"links":0,"holds":2.4,"bites":1.3,"used":0} 6.9s
+watch:0{n=10}                      5x5  x 1.09 go    hearts 7.6/8.6  candy 0  go 623   {"goes":3.5,"links":0,"holds":0,"bites":1.9,"used":0} 3.1s
+jumpRope:0{n=9}                    5x5  x 1.98 go    hearts 5.1/8.6  candy 0  go 1132   {"goes":2.6,"links":0,"holds":0,"bites":1.2,"used":0} 3.2s
+hotPotato:0{x=2.5}                 5x5  x 1.92 weigh hearts 6.9/8.6  candy 0  weigh 1096  wait 1085   {"goes":1.8,"links":0,"holds":1.9,"bites":1.2,"used":0} 8.5s
+sneakers:3{n=2}                    5x5  x 1.77 go    hearts 4.1/8.6  candy 0  go 1011   {"goes":3.5,"links":0,"holds":0,"bites":1,"used":0} 5.5s
+sponge:0{uses=4}                   5x5  x 4.86 wait  hearts 2.1/8.6  candy 0  wait 2774   {"goes":1,"links":0,"holds":0.8,"bites":0.5,"used":3} 23.1s
+drip:2                             5x5  x 4.38 wait  hearts 4.3/8.6  candy 0  weigh 2447  wait 2500   {"goes":1.1,"links":0,"holds":1.6,"bites":1,"used":0} 8.5s
+LEFT boom:0{n=99,wait=2,all=1,o=1}@5/two,wait,weigh
+LEFT piggyBank:0{per=1}@5/weigh,wait
+LEFT aid:3{wet=0}@5/weigh,wait
+drip:0                             5x5  x 2.08 weigh hearts 6.0/8.6  candy 0  weigh 1185  wait 1075   {"goes":1.6,"links":0,"holds":2.3,"bites":1.4,"used":0} 11.2s
+carbon:0{p=60}                     5x5  x 1.81 go    hearts 4.5/8.6  candy 0  go 1034  weigh 891   {"goes":3.3,"links":0.29,"holds":0,"bites":1.1,"used":0} 6.9s
+carbon:3{p=35}                     5x5  x 1.68 go    hearts 5.5/8.6  candy 0  go 958  weigh 945   {"goes":3.3,"links":0.14,"holds":0,"bites":1.4,"used":0} 5.9s
+inkAny:0{ink=20}                   5x5  x 1.32 weigh hearts 7.5/8.6  candy 0  weigh 751  go 599   {"goes":2.1,"links":0,"holds":2.6,"bites":1.8,"used":0} 5.3s
+ballpoint:0{n=9}                   5x5  x 1.51 wait  hearts 8.3/8.6  candy 0  weigh 806  wait 863   {"goes":1.8,"links":0,"holds":3.5,"bites":2,"used":0} 7.1s
+dominoes:3{n=1}                    5x5  x 6.73 weigh hearts 3.7/8.6  candy 0  weigh 3841  wait 3776   {"goes":1.4,"links":1.36,"holds":1.5,"bites":0.9,"used":0} 17.4s
+watch:0{n=40}                      5x5  x 1.53 go    hearts 6.1/8.6  candy 0  go 875   {"goes":3,"links":0,"holds":0,"bites":1.5,"used":0} 2.6s
+jumpRope:0{n=16}                   5x5  x 2.31 go    hearts 3.9/8.6  candy 0  go 1319   {"goes":2,"links":0,"holds":0,"bites":0.9,"used":0} 2.9s
+hotPotato:0{x=4.5}                 5x5  x 3.75 weigh hearts 6.0/8.6  candy 0  weigh 2144  wait 1944   {"goes":1.6,"links":0,"holds":1.6,"bites":1.1,"used":0} 8.8s
+sponge:0{uses=2}                   5x5  x 4.16 wait  hearts 2.7/8.6  candy 0  wait 2377  weigh 1697   {"goes":1.1,"links":0,"holds":0.9,"bites":0.6,"used":2} 16.5s
+drip:1                             5x5  x 4.01 weigh hearts 3.9/8.6  candy 0  weigh 2287  wait 1767   {"goes":1.5,"links":0,"holds":0.9,"bites":0.9,"used":0} 8.3s
+LEFT boom:0{n=1,wait=3}@5/wait,weigh
+LEFT piggyBank:0{per=4}@5/weigh,wait
+LEFT aid:3{wet=1}@5/weigh,wait
+boom:0{n=1,wait=3}                 5x5  x 1.53 weigh hearts 7.8/8.6  candy 0  wait 820  weigh 874   {"goes":1.9,"links":0,"holds":2.7,"bites":1.9,"used":0} 14.7s
+piggyBank:0{per=4}                 5x5  x 1.75 weigh hearts 6.2/8.6  candy 0  weigh 999  wait 994   {"goes":1.9,"links":0,"holds":1.8,"bites":1.5,"used":0} 8.7s
+aid:3{wet=1}                       5x5  x 4.79 wait  hearts 4.6/8.6  candy 0  weigh 2525  wait 2733   {"goes":1.1,"links":0,"holds":1.7,"bites":1.1,"used":0} 16.2s
+boom:0{n=99,wait=2,all=1,o=1}      5x5  x 3.44 weigh hearts 6.6/8.6  candy 0  two 1357  wait 1585  weigh 1963   {"goes":1.7,"links":0,"holds":2.6,"bites":1.6,"used":0} 20.1s
+piggyBank:0{per=1}                 5x5  x 4.87 weigh hearts 1.4/8.6  candy 0  weigh 2783  wait 2536   {"goes":1,"links":0,"holds":0,"bites":0.4,"used":0} 9.7s
+aid:3{wet=0}                       5x5  x 3.56 wait  hearts 5.4/8.6  candy 0  weigh 1920  wait 2033   {"goes":1.2,"links":0,"holds":2.3,"bites":1.3,"used":0} 14.4s
+all done 00:33:35

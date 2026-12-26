@@ -1,0 +1,24 @@
+5 knacks=newtonsApple:2 who=go	newtonsApple A                     5x5    5.24 (go   )  hearts   1.7 of 8.6  beats    2993   go 2993
+5 knacks=newtonsApple:3 who=go	newtonsApple A+                    5x5    7.61 (go   )  hearts   1.5 of 8.6  beats    4343   go 4343
+6 knacks=newtonsApple:1 who=go	newtonsApple B                     6x6    2.89 (go   )  hearts   5.7 of 13.7  beats    1883   go 1883
+6 knacks=newtonsApple:2 who=go	newtonsApple A                     6x6    5.38 (go   )  hearts   4.4 of 13.7  beats    3505   go 3505
+6 knacks=newtonsApple:3 who=go	newtonsApple A+                    6x6    7.64 (go   )  hearts   4.0 of 13.7  beats    4978   go 4978
+5 knacks=dodgeball:0 who=wait,weigh	dodgeball C                        5x5    2.23 (weigh)  hearts   0.7 of 8.6  beats    1271   weigh 1271  wait 1256
+5 knacks=dodgeball:1 who=wait,weigh	dodgeball B                        5x5    3.07 (weigh)  hearts   0.0 of 8.6  beats    1753   wait 1715  weigh 1753
+5 knacks=twoFaces:0 who=dear	twoFaces C                         5x5    2.63 (dear )  hearts   2.3 of 8.6  beats    1504   dear 1504
+5 knacks=twoFaces:1 who=dear	twoFaces B                         5x5    2.46 (dear )  hearts   1.5 of 8.6  beats    1405   dear 1405
+5 knacks=twoFaces:2 who=dear	twoFaces A                         5x5    4.50 (dear )  hearts   0.8 of 8.6  beats    2568   dear 2568
+5 knacks=twoFaces:3 who=dear	twoFaces A+                        5x5    7.05 (dear )  hearts   0.7 of 8.6  beats    4025   dear 4025
+5 knacks=flask:0 who=weigh,wait	flask C                            5x5    2.34 (weigh)  hearts   6.1 of 8.6  beats    1337   weigh 1337  wait 1141
+5 knacks=flask:1 who=weigh,wait	flask B                            5x5    3.06 (weigh)  hearts   6.0 of 8.6  beats    1750   weigh 1750  wait 1523
+5 knacks=flask:2 who=weigh,wait	flask A                            5x5    4.12 (weigh)  hearts   5.3 of 8.6  beats    2350   weigh 2350  wait 1883
+5 knacks=ravenQuill:1 who=weigh	ravenQuill B                       5x5    2.92 (weigh)  hearts   6.3 of 8.6  beats    1668   weigh 1668
+5 knacks=ravenQuill:2 who=weigh	ravenQuill A                       5x5    4.08 (weigh)  hearts   6.2 of 8.6  beats    2332   weigh 2332
+5 knacks=ravenQuill:3 who=weigh	ravenQuill A+                      5x5    6.63 (weigh)  hearts   5.3 of 8.6  beats    3784   weigh 3784
+5 knacks=ctrlV:2 who=wait,weigh	ctrlV A                            5x5    5.20 (wait )  hearts   4.2 of 8.6  beats    2969   wait 2969  weigh 2387
+5 knacks=ctrlV:3 who=wait,weigh	ctrlV A+                           5x5    6.27 (wait )  hearts   4.2 of 8.6  beats    3580   wait 3580  weigh 3029
+5 knacks=stolenThunder:1 who=weigh,keep	stolenThunder B                    5x5    3.24 (keep )  hearts   3.0 of 8.6  beats    1851   keep 1851  weigh 1736
+5 knacks=mastersBrush:1 who=weigh	mastersBrush B                     5x5    3.01 (weigh)  hearts   1.8 of 8.6  beats    1721   weigh 1721
+5 knacks=mastersBrush:2 who=weigh	mastersBrush A                     5x5    3.95 (weigh)  hearts   0.0 of 8.6  beats    2254   weigh 2254
+5 knacks=pocketVoid:2 who=weigh,go	pocketVoid A                       5x5    3.94 (weigh)  hearts   3.3 of 8.6  beats    2251   weigh 2251  go 2164
+6 knacks=bicorneHat:3 who=weigh,wait	bicorneHat A+                      6x6   15.90 (wait )  hearts   0.0 of 13.7  beats   10365   wait 10365

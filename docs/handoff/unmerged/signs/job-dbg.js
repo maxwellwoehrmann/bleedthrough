@@ -1,0 +1,1 @@
+const run = P.run({ foe: 'history', boss: true, n: 4, seed: 'q0' }); const ev = BT.Rules.startFight(run); const a = BT.Rules.bots && BT.Rules.bots.careful ? BT.Rules.bots.careful(run) : Object.keys(BT.Rules.bots || {}); return { n: ev.length, a, phase: BT.Rules.phase(run), over: run.duel && run.duel.over, turn: run.duel && run.duel.turn, keys: Object.keys(BT.Rules.pilot || {}) };
