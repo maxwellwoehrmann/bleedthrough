@@ -23,7 +23,35 @@
        trinket  [t at C, t at A+, and so much more if you GO! at once, and if you wait, and for every two sizes the page is bigger than 5x5, shield: how much less a turn hurts]
        mark     for one of them among eight: [t, GO!, wait, shield]
        candy, heal     what it gives: [every time three O's hit you, at C, at A+, every fight, at C, at A+] */
-  const BOOK = /*BOOK*/{}/*END*/;
+  const BOOK = /*BOOK*/{
+    page: {
+      3: [114, [5.6, 5.8, 5.1], [11, 11, 12], 0.5, 1], 4: [520, [7.4, 10, 7.2], [17, 14, 16], 0.55, 1], 5: [571, [6.7, 9.4, 6.7], [21, 18, 22], 0.6, 1], 6: [652, [6.6, 9.5, 6.5], [28, 25, 29], 0.65, 1.25],
+      7: [715, [11.4, 12.2, 10.7], [31, 28, 34], 0.7, 1.25],
+    },
+    steep: [0.586, 0.633, 0.595],
+    pair: { hold: 2, long: 1, cross: 4, soak: 1, stamp: -4, thief: -6, quick: 2, sweet: -2, sore: 1 },
+    trinket: {
+      hallPass: [33, 78, -26, 3, 4, 12], eggTimer: [22, 41, -30, -2, -6, -2], marbleJar: [15, 34, -18, -3, -1, -3], laminator: [2, 7, -10, 0, 0, 25], gum: [-2, 11, -5, 0, 2, 33], volcano: [19, 59, -40, 7, -7, 4],
+      puzzlePiece: [26, 70, -27, 0, -32, 2], thermos: [25, 39, -34, 0, -1, -2], ruler: [22, 54, -21, 2, -4, -3], highFive: [44, 71, -43, 1, -15, -1], straightedge: [27, 65, 12, 16, 38, 4], fountainPen: [42, 83, -4, -5, 1, 20],
+      skippingStone: [19, 51, -3, -3, 10, 4], bookends: [15, 50, 45, -8, -1, 13], rubberBand: [53, 114, 2, 10, -20, 7], stamp: [26, 79, -5, -4, 12, 11], mirrorTape: [30, 76, -4, -1, -7, 16], snowball: [59, 127, -27, -2, -25, 12],
+      inkblot: [62, 139, -13, 3, -12, 26], gluestick: [14, 41, 27, -5, -2, 13], magnet: [0, 1, 6, 3, 3, 81], cornerTabs: [9, 43, -8, 0, -20, -3], fourSquare: [40, 84, -32, 13, -24, -2], connectDots: [45, 79, -35, 5, -7, -3],
+      megaphone: [9, 36, -18, 2, -8, -4], paperclip: [19, 42, -29, 6, 1, 0], bullseye: [42, 64, -34, 3, -4, -4], extraCredit: [25, 43, -30, 22, -5, 2], goldChart: [23, 72, 22, -2, -25, 7], photocopier: [11, 33, -10, -5, 5, 2],
+      carbon: [11, 55, 39, -8, 2, 12], inkwell: [23, 47, 6, -14, 3, 3], ballpoint: [13, 46, -3, -1, -9, 1], bleeder: [22, 70, -2, 5, -21, 0], warmup: [16, 45, 11, -4, -13, 1], dominoes: [53, 107, -12, 1, 10, 14],
+      permanentMarker: [25, 62, -1, 3, 5, 2], sponge: [36, 57, 1, -2, -10, -2], boomerang: [15, 30, 23, -4, 8, 12], stopwatch: [13, 49, 30, -22, -7, 6], sneakers: [10, 31, 42, -18, -4, 8], pomPoms: [6, 56, 30, -18, -3, 4],
+      jumpRope: [3, 25, 33, -14, 5, 2], hotPotato: [36, 80, 0, -11, -1, 0], eraser: [11, 15, 1, 1, -7, 72], firecracker: [14, 53, -3, 6, -5, 32], chalkDust: [24, 57, 3, 4, 2, 2], trickPencil: [26, 40, -12, -3, -2, 71],
+      loveLetter: [37, 68, -18, 3, -10, 21], boxingGlove: [10, 10, 6, 3, -2, 75], bandaid: [23, 51, -14, 6, 19, 2], whoopee: [11, 26, 6, 4, 18, -3], ribbon: [21, 43, -9, 3, 7, -5], lastStraw: [16, 31, -1, 1, 1, -1],
+      nurseNote: [1, 3, 2, -3, -4, -4], looseChange: [2, 3, -3, -3, -4, -3], toothFairy: [1, 4, -1, -4, 4, 0], piggyBank: [24, 78, 24, 2, -9, 6], vendingKey: [39, 75, -17, 1, -6, 12], sharpener: [20, 62, -10, 1, -3, 1],
+      apple: [4, 6, -2, -10, 1, -1], bicorneHat: [103, 184, -17, -3, 14, 48], stolenThunder: [66, 163, 0, 2, 15, 35], mastersBrush: [57, 97, -34, 7, -12, 122], dodgeball: [52, 79, -4, 7, -28, 172], twoFaces: [19, 62, 3, -4, -13, 45],
+      ctrlV: [36, 59, 22, -6, -1, 16], beanstalk: [33, 51, -38, -1, 21, 0], metronome: [12, 36, -24, 25, 14, 31], newtonsApple: [28, 57, 59, -13, -4, 29], flask: [43, 88, -18, 6, -18, 36], infinitySign: [44, 117, 1, 1, 7, 6],
+      mysteryMeat: [23, 90, -6, 3, 14, 9], pangaea: [28, 58, -23, 3, -29, 4], pocketVoid: [30, 83, 27, -4, -7, 45], ravenQuill: [29, 68, 24, -6, -7, 23], skeletonKey: [13, 24, 0, -4, 5, 3],
+    },
+    mark: {
+      bold: [6, -2, 1, 0], wet: [9, -1, 1, 0], dice: [6, -1, 1, 1], gold: [0, 1, -1, 0], trap: [0, 0, 0, 9], bomb: [2, -2, -2, 23], ghost: [2, -1, 2, 10], star: [6, -6, 1, 0], glue: [6, 6, -1, 4], twin: [17, 0, 1, 7],
+      bridge: [13, -2, 1, 5], ivy: [10, -8, -1, 0], glass: [21, -9, 1, 1], copycat: [3, -1, -2, 0],
+    },
+    candy: { looseChange: [-0.2, -0.4, 1.3, 6.3], toothFairy: [1.7, 5.6, 0.1, -0.1], vendingKey: [0.1, -0.2, -2.2, -6.1], gold: [0.3, 0, 1.1, 0] },
+    heal: { nurseNote: [0.8, 2.8, 0.9, -0.4], apple: [0, 0, 2.1, 4.8] },
+  }/*END*/;
   const RAR = { plain: 0, common: 12, uncommon: 17, rare: 24, mythical: 34 }, LEFT = [1, 0.8, 0.55, 0.3, 0.1], PILOT = ['careful', 'hasty', 'miser'], NONE = [0, 0, 0, 0, 0, 0];
   let who = 'careful';
   const table = (kind) => (kind === 'mark' ? 'mark' : 'trinket'), defs = (kind) => (kind === 'mark' ? R.MARKS : R.TRINKETS), entry = (kind, id) => ((BOOK[kind] || {})[id] || NONE);
@@ -64,7 +92,7 @@
     const k = table(kind), M = pens(run), L = shelf(run); if (k === 'mark') { const rest = not === undefined ? M : (() => { const i = M.indexOf(not); return M.filter((_, j) => j !== i); })(); return taste(run, id, k, price(run, L, rest.concat(id)) - price(run, L, rest)); }
     const rest = L.filter(([q]) => q !== id && q !== not); let at = L.findIndex(([q]) => q === (not === undefined ? id : not)); if (at < 0) at = rest.length; const own = rest.slice(0, at).concat([[id, g === undefined ? 0 : g]], rest.slice(at)); return taste(run, id, k, price(run, own, M) - price(run, rest, M));
   }
-  const has = (run, id) => worth(run, 'trinket', id, R.grade(run, id)), better = (run, id) => (R.grade(run, id) > 2 ? 0 : who === 'learner' ? 8 + 14 * luck(run, id + '+') : worth(run, 'trinket', id, R.grade(run, id) + 1) - has(run, id));
+  const has = (run, id) => worth(run, 'trinket', id, R.grade(run, id)), better = (run, id) => (R.grade(run, id) > 2 ? 0 : who === 'learner' ? 8 + 14 * luck(run, id + '+') : Math.max(RAR[R.TRINKETS[id].rarity] * 0.35, worth(run, 'trinket', id, R.grade(run, id) + 1) - has(run, id)));      // a better grade is always worth something, whatever he reckons
   /* what goes for it, if all slots are full, and what he gains by that: { out, gain }. What is taped or in the box stays */
   function swap(run, id, dear = 0.5) { let best = null; for (const out of run.trinkets) { if (!R.canSell(run, out) || R.pairOf(run, out)) continue; const gain = worth(run, 'trinket', id, 0, out) - has(run, out) + R.priceOf(run, out) * dear; if (!best || gain > best.gain) best = { out, gain }; } return best; }
   const poorest = (run) => top([...new Set(run.marks)], (x) => (x === 'x' ? 0 : -worth(run, 'mark', x, 0, x)));
@@ -84,7 +112,7 @@
   }
   /* Eddie: whatever is worth most more than it costs. Money that lies around is worth less, and in the last hallway everything has to go */
   function stall(run) {
-    const v = R.stall.view(run), end = run.period >= R.TUNING.periods, full = R.room(run, 'gum', 'trinket') === 'full', dear = end ? 0.05 : who === 'learner' ? 0.7 : Math.min(1, 40 / Math.max(20, run.candy)), tape = full && strip(run); if (tape) return tape; let best = null; const offer = (w, cost, act) => { const gain = (w - cost * dear) / Math.sqrt(cost); if (gain > 0 && (!best || gain > best.gain)) best = { gain, act }; };
+    const v = R.stall.view(run), end = run.period >= R.TUNING.periods, full = R.room(run, 'gum', 'trinket') === 'full', dear = end ? 0.05 : who === 'learner' ? 0.7 : Math.min(1, Math.pow(20 / Math.max(20, run.candy), 1.4)), tape = full && strip(run); if (tape) return tape; let best = null; const offer = (w, cost, act) => { const gain = (w - cost * dear) / Math.sqrt(cost); if (gain > 0 && (!best || gain > best.gain)) best = { gain, act }; };
     v.wares.forEach((q) => {
       if (!q || q.sold || !q.can) return; const k = q.kind, buy = { type: 'stall', op: 'buy', slot: q.slot };
       if (k === 'trinket') { if (q.room !== 'full') return offer(q.room === 'better' ? better(run, q.id) : worth(run, k, q.id, 0), q.price, buy); const s = swap(run, q.id, dear); if (s && run.candy + R.priceOf(run, s.out) >= q.price) offer(s.gain, q.price, Object.assign(buy, { out: s.out })); }

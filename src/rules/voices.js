@@ -1796,7 +1796,7 @@
       "Turn around. Count to three. Don't look in the coat.",
     ],
     shakeAgain: ["Again? There's only so much coat, kid.", "Okay. But the coat is startin' to talk.", "That's the bottom. That's my lunch."],
-    once: ["One a visit. This wrist's an antique.", 'I only got one signature in me. You watched it leave.'],
+    once: ["Two a visit. This wrist's an antique.", 'I only got two signatures in me. You watched them leave.'],
     short: ["{n} short. Try standin' on somethin'.", "{n} more and we're friends.", "Missin' {n}. Check your shoes. I always check shoes."],
     best: ["Yours is perfect. I'd only be sellin' you a sad twin."],
     box: ["I ain't touchin' the box. The box blinked.", 'My cousin had a box like that. HAD a cousin.'],

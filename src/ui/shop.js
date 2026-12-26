@@ -12,7 +12,7 @@
 (function (BT) {
   'use strict';
   const UI = BT.UI, R = BT.Rules, { sfx, calm } = UI.fx, { clamp, outBack, outCubic, inCubic } = BT.Ink, W = () => R.WORDS || {}, put = (s, v) => (W().put ? W().put(s, v) : String(s)), curly = (s) => (W().curly ? W().curly(s) : s), buzz = (n) => { if (navigator.vibrate && !calm()) navigator.vibrate(n); };
-  const SAY = { buy: 'BUY', swap: 'SWAP', better: 'UP TO {grade}', short: '{n} SHORT', best: 'IT IS PERFECT', out: 'FLUSH', outSub: 'and out', trade: 'SELL IT', keep: 'KEEP IT', shake: 'SHAKE IT', once: 'ONE A VISIT', top: 'IT IS AN A+', shakeName: 'Shake the coat' }, word = (k, v) => put((W().counter || {})[k] || SAY[k], v || {});
+  const SAY = { buy: 'BUY', swap: 'SWAP', better: 'UP TO {grade}', short: '{n} SHORT', best: 'IT IS PERFECT', out: 'FLUSH', outSub: 'and out', trade: 'SELL IT', keep: 'KEEP IT', shake: 'SHAKE IT', once: 'TWO A VISIT', top: 'IT IS AN A+', shakeName: 'Shake the coat' }, word = (k, v) => put((W().counter || {})[k] || SAY[k], v || {});
   UI.css(`.sheet.stall .panel { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; background: none; border: 0; transform: none; animation: none; overflow: hidden; touch-action: none; } .stall .panel > .skin { display: none; } .stall .panel > .ptable, .stall .panel > .pbtn { position: absolute !important; margin: 0; } .stall.leaving { animation: none; opacity: 0; }`);
 
   // ================================================================ his voice

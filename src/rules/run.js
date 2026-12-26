@@ -550,6 +550,7 @@
     return Math.max(1, back, p);
   }
   const step = (list, i) => list[Math.min(i, list.length - 1)];
+  const tired = (run) => +run.stall.up >= T().upgrades;      // Eddie has enough of it for this visit
   const upgradePrice = (run) => step(T().upgrade, run.upgrades) + mods(run).price, shakePrice = (run) => step(T().shake, run.stall.rolls);
   /* what hangs in the coat is settled by the seed, the room and how often it was shaken. Always seven hooks: 0 1 2 knickknacks, 3 4 marks,
      5 contraband, 6 tape. What he has not got is null */
@@ -559,7 +560,7 @@
     run.stall.wares = [0, 1, 2].map((i) => hook('trinket', things[i])).concat(drawMarks(run, luck, 2).map((id) => hook('mark', id)), hook('contraband', drawContraband(run, luck, 1)[0]), tape);
   }
   R.stall = {
-    open(run) { run.stall = { open: true, at: run.at, rolls: 0, up: false, wares: null }; run.stats.stallVisits++; stock(run); },
+    open(run) { run.stall = { open: true, at: run.at, rolls: 0, up: 0, wares: null }; run.stats.stallVisits++; stock(run); },
     view(run) {
       if (!run.stall.open) return null;
       /* the best price anything of yours would bring: with it in the other hand you may be able to pay */
@@ -573,7 +574,7 @@
       });
       const up = upgradePrice(run), sh = shakePrice(run), seen = new Set();
       return {
-        wares, upgrade: { price: up, used: run.stall.up, can: !run.stall.up && run.candy >= up && list.length > 0, list: list.map((id) => ({ id, from: grade(run, id), to: grade(run, id) + 1, same: !changes(run, id) })) },
+        wares, upgrade: { price: up, used: tired(run), can: !tired(run) && run.candy >= up && list.length > 0, list: list.map((id) => ({ id, from: grade(run, id), to: grade(run, id) + 1, same: !changes(run, id) })) },
         shake: { price: sh, can: run.candy >= sh },
         sells: run.trinkets.filter((id) => canSell(run, id) && !seen.has(id)).map((id) => { const ids = (pairOf(run, id) || [id]).slice(); ids.forEach((q) => seen.add(q)); return { id, ids, price: priceOf(run, id) }; }),
       };
@@ -591,11 +592,11 @@
       run.stats.bought++; if (last(run)) last(run).bought = (last(run).bought || 0) + 1;
       const ev = S.close(); ev.feats = checkFeats(run); return ev;
     },
-    /* one a visit, dear, and dearer every time that day */
+    /* so many a visit (tuning.js, upgrades), dear, and dearer every time that day */
     upgrade(run, id) {
       const p = upgradePrice(run);
-      if (phase(run) !== 'stall' || run.stall.up || !copies(run, id) || grade(run, id) > 2 || run.candy < p) return [];
-      const S = R.step(run); S.candy(-p, 'stall'); run.stall = Object.assign({}, run.stall, { up: true }); run.upgrades++; run.stats.regrades++;
+      if (phase(run) !== 'stall' || tired(run) || !copies(run, id) || grade(run, id) > 2 || run.candy < p) return [];
+      const S = R.step(run); S.candy(-p, 'stall'); run.stall = Object.assign({}, run.stall, { up: +run.stall.up + 1 }); run.upgrades++; run.stats.regrades++;
       setGrade(run, id, grade(run, id) + 1); S.emit({ t: 'trinket', id, got: 'better', grade: grade(run, id) });
       const ev = S.close(); ev.feats = checkFeats(run); return ev;
     },
