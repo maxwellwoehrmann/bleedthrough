@@ -38,13 +38,13 @@
   /* folded twice: every X is there once more on the right, below, and below on the right */
   const quarters = (S, c) => { const { rows, cols } = S.D.size, r = rows - 1 - c.r, k = cols - 1 - c.c; return [S.at({ r: c.r, c: k }), S.at({ r, c: c.c }), S.at({ r, c: k })]; };
   const prints = (S, t) => { const out = new Map(); for (const c of S.D.cells.filter(isX)) for (const q of quarters(S, c)) if (!out.has(q) && (free(q) || (t.v.over && q.m === 'O'))) out.set(q, c.k); return [...out]; };
-  mythical({ id: 'inkblot', name: 'Inkblot', styles: ['stamp', 'cross'], values: { uses: up(1, 1, 1, 2), over: up(0, 1, 1, 1), wet: up(0, 0, 1, 1) }, text: (v) => `${R.often(v.uses)}: fold the page twice. Every X is there four times${v.wet ? ', soaked' : ''}${v.over ? ", over O's too" : ''}.`, flavor: 'What do you see? There are no wrong answers. Except that.',
+  mythical({ id: 'inkblot', name: 'Inkblot', styles: ['stamp', 'cross'], values: { uses: up(1, 1, 1, 2), over: up(0, 1, 1, 1), wet: up(0, 0, 1, 1) }, text: (v) => `${R.often(v.uses)}: fold the page twice. Four of every X${v.wet ? ', soaked' : ''}${v.over ? ", O's or not" : ''}.`, flavor: 'What do you see? There are no wrong answers. Except that.',
     aim: (S, t) => (prints(S, t).length ? [{}] : []), use(S, t) { const L = prints(S, t); S.rub(L.map(([q]) => q), t.id); L.forEach(([q, k]) => S.put(q, k || 'x', t.id)); if (t.v.wet) S.soak(L.map(([q]) => q), 1, t.id); } });
 
   /* ============================================================ X's that stay, X's that move */
   /* would this X stay on the page if it went off? */
   const holds = (S, c, x) => !!(c.m === 'X' && c.k && R.MARKS[c.k].stays) || S.fire('stays', c, x);
-  uncommon({ id: 'gluestick', name: 'Glue Stick', styles: ['stamp', 'soak'], values: { n: up(1, 1, 1, 2), ink: up(0, 10, 25, 0) }, text: (v) => `The first ${v.n === 1 ? 'X you write in a fight is glued: it stays' : v.n + " X's you write in a fight are glued: they stay"}, GO! after GO!${v.ink ? `, with ${v.ink} more INK.` : ''}`, flavor: 'Somebody has bitten this.',
+  uncommon({ id: 'gluestick', name: 'Glue Stick', styles: ['stamp', 'soak'], values: { n: up(1, 1, 1, 2), ink: up(0, 10, 25, 0) }, text: (v) => `The first ${v.n === 1 ? 'X of a fight is glued: it stays' : v.n + " X's of a fight are glued: they stay"}, GO! after GO!${v.ink ? `, with ${v.ink} more INK.` : ''}`, flavor: 'Somebody has bitten this.',
     tag: (run, v) => (live(run) ? v.n - (run.duel.mem.gluestick || []).length : null), page(S, t) { S.D.mem[t.id] = []; },
     wrote(S, t, c, src) { const L = S.D.mem[t.id] || []; if (src !== 'hand' || L.length >= t.v.n || holds(S, c, { k: 0, lines: [], cells: [] })) return; S.D.mem[t.id] = L.concat(c.id); c.up += t.v.ink; S.pop(t.id, 'stuck', at(c)); },
     /* a line in which nobody would leave goes off a second time, and then the glue gives: nothing goes off for ever */

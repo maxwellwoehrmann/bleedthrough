@@ -50,7 +50,7 @@
 
   /* ============================================================ SORE */
   /* from the middle outwards. They stand there before your turn begins: three of them are lit at once */
-  rare({ id: 'bandaid', name: 'Dinosaur Band-Aid', styles: ['sore', 'stamp'], values: { n: up(1, 2, 3, 3), wet: up(0, 0, 0, 1) }, text: (v) => `When three O's hit you, ${v.n < 2 ? 'an X grows' : `${v.n} X's grow`} where they stood${v.wet ? ', fully soaked' : ''}.`, flavor: 'The dinosaur has seen worse.',
+  rare({ id: 'bandaid', name: 'Dinosaur Band-Aid', styles: ['sore', 'stamp'], values: { n: up(1, 2, 3, 3), wet: up(0, 0, 0, 1) }, text: (v) => `When three O's hit you, ${v.n < 2 ? 'an X grows' : `${v.n} X's grow`} where they stood${v.wet ? ', and the squares soak' : ''}.`, flavor: 'The dinosaur has seen worse.',
     bitten(S, t, x) { const L = x.lines[0].i.map((i) => S.D.cells[i]), m = L.length >> 1; S.pop(t.id, 'all better'); if (t.v.wet) S.soak(L, 1, t.id); L.slice().sort((a, b) => Math.abs(L.indexOf(a) - m) - Math.abs(L.indexOf(b) - m)).slice(0, t.v.n).forEach((c) => S.put(c, 'x', t.id)); } });
   common({ id: 'whoopee', name: 'Whoopee Cushion', styles: ['sore'], values: { p: up(15, 22, 30, 40) }, text: (v) => `When three O's hit you, they lose ${v.p}% of their health.`, flavor: 'Classic. Undefeated.',
     bitten(S, t) { S.pop(t.id, 'pffft'); S.hit(S.D.foe.hpMax * t.v.p / 100, 0, t.id); } });
