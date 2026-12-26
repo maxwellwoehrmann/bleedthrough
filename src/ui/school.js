@@ -194,7 +194,7 @@
     try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* refused, or an old phone */ }
     return ask({ label: 'Copy it yourself', back: false, cls: 'copyit' }, (p, done) => {
       const t = h('textarea', { readonly: true, rows: 7, 'aria-label': 'Your result' }); t.value = text; t.addEventListener('contextmenu', (e) => e.stopPropagation()); const box = h('div.slip.leaf', t); leaf(box, 'index', { seed: 'copyit', line: 999 });
-      const all = () => { t.focus({ preventScroll: true }); t.select(); t.setSelectionRange(0, 9999); }; t.addEventListener('click', all);
+      const all = () => { t.focus({ preventScroll: true }); t.select(); t.setSelectionRange(0, text.length); }; t.addEventListener('click', all);
       const sub = h('p.sub', 'Hold your finger on it, then copy.'), top = head('Copy it', { size: 34, close: () => done(false) }); top.querySelector('.ttl').append(sub); p.append(top, box, h('div.foot', button('Done', () => done(false), { first: true, kind: 'plain' })));
       requestAnimationFrame(() => { all(); try { if (document.execCommand('copy')) sub.textContent = 'Copied, probably. If not, hold your finger on it.'; } catch (e) { /* the finger it is */ } });
     });

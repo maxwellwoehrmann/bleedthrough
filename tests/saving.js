@@ -1,0 +1,15 @@
+/* The save as a word to copy (BT.util.store): what comes out of it is what went in, and what is not whole is not taken */
+'use strict';
+const drawer = new Map(); globalThis.localStorage = { getItem: (k) => (drawer.has(k) ? drawer.get(k) : null), setItem(k, v) { if (this.shut) throw new Error('nothing is kept here'); drawer.set(k, String(v)); }, removeItem: (k) => drawer.delete(k) };
+const fs = require('fs'), path = require('path'), { BT, R, test, eq, ok, done } = require('./lab.js'), S = BT.util.store, old = JSON.parse(fs.readFileSync(path.join(__dirname, 'saves/v5.json'), 'utf8')), META = { v: 5, feats: ['Zoë', '✏️'], beatenFoes: ['timmy'] };
+(async () => {
+  const wipe = () => { drawer.clear(); localStorage.shut = false; }, words = {}; for (const k in old) { wipe(); S.set('run', old[k]); S.set('meta', META); S.set('face.gym', { v: 4, src: 'big' }); words[k] = await S.code(); } const w = words.duel || Object.values(words)[1], back = await S.read(w), plain = JSON.stringify(back.run);
+  for (const k in old) { const q = await S.read(words[k]); test(`a day comes through whole: ${k}`, () => { eq(q.run, old[k]); eq(q.meta, META); eq(Object.keys(q), ['meta', 'run'], 'no photos, nothing that was not there'); ok(R.mend(JSON.parse(JSON.stringify(q.run))), 'and it can go on'); }); }
+  const messy = await S.read('Sent from my phone:\n ' + w.replace(/(.{60})/g, '$1\n  ') + '\n\nBye'), short = await S.read(w.slice(0, -9)), dotless = await S.read(w.slice(0, -1)), bent = await S.read(w.slice(0, 60) + (w[60] === 'A' ? 'B' : 'A') + w.slice(61)), junk = await Promise.all(['', null, 'hello', 'TTG1.abc.def.', 'TTG9.1.1.'].map((q) => S.read(q)));
+  test('line breaks and small talk do no harm', () => eq(JSON.stringify(messy.run), plain)); test('half a save is no save', () => eq([short, dotless, bent], [null, null, null])); test('and neither is anything else', () => eq(junk, [null, null, null, null, null]));
+  test('it is short enough to paste', () => { const n = Math.max(...Object.values(words).map((q) => q.length)); ok(n < 12000, n + ' letters'); });
+  const press = globalThis.CompressionStream; globalThis.CompressionStream = undefined; const flat = await S.code(); globalThis.CompressionStream = press; const q0 = await S.read(flat); test('a browser that can not press it writes it out', () => { ok(flat.startsWith('TTG0.')); eq(q0.meta, META); });
+  test('it takes the place of what is there', () => { wipe(); S.set('kinder', { a: 1 }); S.set('said', { b: 1 }); S.put(back); eq([S.get('run', null), S.get('meta', null), S.get('kinder', null), S.get('said', null)], [back.run, META, null, {}]); });
+  wipe(); localStorage.shut = true; test('where nothing is kept it says so, and the hand still has it', () => { eq(S.keeps, false); S.put(back); eq(S.get('meta', null), META); }); const hand = await S.read(await S.code()); test('and the word can be copied from the hand', () => eq(hand.meta, META)); localStorage.shut = false; test('where something is kept it says that', () => { eq(S.keeps, true); eq(drawer.has('bleedthrough.try'), false); });
+  done();
+})();

@@ -786,7 +786,7 @@
 
   async function title() {
     const old = saved(); if (old && old.over && old.filed !== old.over) { run = old; booted = true; while (!Cine.title.still) await pause(0.02); await Cine.title.go(); return false; }      // a day that ended while nobody was looking still gets its report card
-    Cine.title.enter({ first: !booted }); mode = 'title'; booted = true; music('title');
+    Cine.title.enter({ first: !booted }); mode = 'title'; if (!booted && !U.store.keeps) UI.toast('Before you close it, copy your save in Settings.', { title: 'This window forgets', ms: 7000 }); booted = true; music('title');
     /* The poster needs nobody. Behind it whatever GO! leads to gets ready: the room that was left, the map, or for somebody new the one in Kindergarten */
     pause(0.3).then(() => {
       if (mode !== 'title' || (old && old.over)) return; let day = old && old.duel && !old.duel.finished ? old : null; if (!old && UI.kinder && !UI.meta.get().coached) { day = UI.kinder.day(); R.startFight(day); }
@@ -795,7 +795,7 @@
     /* somebody sent them here, with a whole day in the link. The disc says so, and then they are asked */
     const d = UI.dare && UI.dare.read(); if (d) { Cine.title.say('somebody dares you'); for (let i = 0; i < 20 && !(Cine.title.wish && Cine.title.still); i++) await pause(0.05); Cine.title.forget(); if (await UI.dare.ask(d)) { await Cine.title.go(); begin(UI.dare.begin(d)); return true; } }
     for (;;) {
-      const a = await UI.title({ canContinue: !!old, run: old, bygone }); bygone = false; if (a.action === 'continue') { run = old; return false; } if (a.action === 'kindergarten') { run = null; await kinder(); return title(); }
+      const a = await UI.title({ canContinue: !!old, run: old, bygone }); bygone = false; if (a.action === 'continue') { run = old; return false; } if (a.action === 'kindergarten') { run = null; await kinder(); return title(); } if (a.action === 'brought') { while (BT.late && !BT.late.here) await pause(0.05); return title(); }      // somebody has brought his game along (UI.bring1): the poster again, and everything it says is about that one
       /* what do you bring? Somebody who has never been here brings what everybody brings */
       if (a.action === 'new' && !a.kit) { const k = !UI.meta.get().coached || !UI.choices() ? {} : await UI.bring({ meta: UI.meta.get() }); if (!k) continue; Object.assign(a, k); }
       begin(a); return true;
@@ -834,7 +834,7 @@
   }
 
   BT.Game = {
-    trouble, leave(how) { drop(); if (finish) finish(how || 'home'); }, go, hold, act, get run() { return run; }, get face() { return face; }, get choosing() { return alive() && !seq && R.turnOf(run) === 'choose'; },
+    trouble, save() { if (run) save(); }, leave(how) { drop(); if (finish) finish(how || 'home'); }, go, hold, act, get run() { return run; }, get face() { return face; }, get choosing() { return alive() && !seq && R.turnOf(run) === 'choose'; },
     /* for tools: where everything stands, and where a square is on the glass */
     debug() {
       const D = run && run.duel, n = Math.min(600, stats.n), pct = (a, p) => { const s = Array.from(a.subarray(0, n)).sort((x, y) => x - y); return +(s[Math.floor(n * p)] || 0).toFixed(1); };

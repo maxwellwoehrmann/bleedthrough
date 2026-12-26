@@ -1,6 +1,6 @@
 /* TIC TAC GO: the front door, and everything you can open in the middle of class.
 
-   UI.title({canContinue, run, bygone})   -> {action:'continue'} | {action:'new', kit, honors} | {action:'daily', daily, seed, practice} | {action:'kindergarten'}
+   UI.title({canContinue, run, bygone})   -> {action:'continue'} | {action:'new', kit, honors} | {action:'daily', daily, seed, practice} | {action:'kindergarten'} | {action:'brought'}, another game has taken the place of this one
                                      what its words on the poster (src/cine/title.js) mean. What you bring, homework, records and settings open on top of it and come back
    UI.kindOf(run)                 -> 'Homework' | 'Second try' | 'A dare' | '' for a day of your own      UI.whereabouts(run) -> 'period 2, 21 hearts', in Summer School 'July, 26 hearts'
    UI.fate(run)                   -> what becomes of the day that is running when another one begins, one sentence, or '' if nothing is lost.   UI.leave(run, question, yes) asks, and is true if it may go
@@ -8,7 +8,8 @@
    UI.choices()                   -> is there anything to choose from yet? Before that a new day goes straight to class
    UI.pause(run, {on})            -> 'resume' | 'home' (saved, back to the title) | 'quit' (day thrown away, already confirmed).  The hall pass: in a fight and on the map
                                      on(events): somebody who writes down what is sold or taped in the bag (src/ui/card.js). Without it the bag is only looked at
-   UI.rules() UI.settings()       -> null
+   UI.rules()                     -> null
+   UI.settings({door})            -> null | 'brought'      with the save as a word to copy. door: from the poster, where no day is running, another one can be brought in as well (BT.util.store)
    UI.sum(go event)               -> null      how a number comes about, for a tap on INK x PRESS: what is lit now, or else the last one that went off (UI.lastSum)
    UI.handle(action, run)         -> what a tap on the HUD comes to: {kind:'use' | 'pocket', id}, {leave:'home' | 'quit'} or null
    UI.el.kit(id, size, locked)    -> the picture of something you bring to school */
@@ -40,6 +41,8 @@
     .how h3 { font: 24px/1.1 Display; color: var(--paper); padding: 17px 2px 9px; } .wds { display: flex; flex-wrap: wrap; gap: 7px; } .wd { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 5px 13px 6px; color: #fffaf0; font: 19px/1 Display; } .wd > :not(.skin) { position: relative; z-index: 1; } .wd:active { transform: scale(.95); }
     /* the form for it */
     .settings .form { padding: 12px 18px 10px 20px; display: grid; gap: 2px; margin: 0 0 4px; } .settings .form .set { grid-template-columns: 78px minmax(0, 1fr) auto; } .settings .form .set .v { color: var(--blue); } .settings .form .slide::after { background: var(--blue); } .settings .form .slide input::-webkit-slider-thumb { background: #fffaf0; } .settings .form .slide input::-moz-range-thumb { background: #fffaf0; }
+    .settings .keep { display: flex; gap: 10px; margin-top: 6px; } .settings .keep > .btn { flex: 1; min-height: 56px; } .settings .forgets { font: 17px/1.2 Fell; color: var(--paper); margin: 8px 4px 0; }
+    .copyit textarea { min-height: 120px; }
     .settings .form .seg button { color: var(--ink); } .settings .form .seg button[aria-checked=true] { color: var(--paper); }
     @media (max-height: 700px) { .filed { min-height: 126px; padding-bottom: 14px; } .filed .art { top: 7px; } .own1 { padding-block: 12px; gap: 5px; } .own1 .tx { font-size: 18px; line-height: 1.16; } .own1 .half { padding-top: 4px; } .own1 .half .tx { font-size: 16.5px; line-height: 1.12; } .own1 .half .nm { font-size: 20px; } .thing .strip { padding-block: 3px 6px; } .thing .panel { gap: 6px; } .notes { gap: 9px; } .notes .tx { font-size: 17px; } }
     @media (max-width: 374px) { .filed .art { zoom: .84; } .pausing .btn.plain { font-size: 20px; padding-inline: 8px 17px; } }
@@ -88,7 +91,7 @@
       const pick = UI.choices() && UI.bring ? await UI.bring({ meta: UI.meta.get() }) : { kit: 'backpack', honors: 0 }; if (pick) done(Object.assign({ action: 'new' }, pick)); else { T.enter(); ask1(); }
     };
     const daily = async () => { const d = await UI.daily({ going: canContinue ? run : null }); if (d === 'on') await old(); else if (d) await go(Object.assign({ action: 'daily', honors: 0 }, d)); }, office = async () => { if ((await UI.office()) === 'kindergarten') await go({ action: 'kindergarten' }); };
-    const ask1 = () => T.ask({ line: line && line.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, "'"), does: { go: canContinue ? old : fresh, 'new day': canContinue ? fresh : null, homework: daily, records: office, settings: () => UI.settings() }, names: { go: `GO! ${live ? 'Back to class' : canContinue ? 'On with it' : 'Start a day'}${line ? ', ' + line : ''}` } }); ask1();
+    const ask1 = () => T.ask({ line: line && line.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, "'"), does: { go: canContinue ? old : fresh, 'new day': canContinue ? fresh : null, homework: daily, records: office, settings: async () => { if ((await UI.settings({ door: true })) === 'brought') await go({ action: 'brought' }); } }, names: { go: `GO! ${live ? 'Back to class' : canContinue ? 'On with it' : 'Start a day'}${line ? ', ' + line : ''}` } }); ask1();
   });
   /* what the school keeps about you. Whatever does not fit on the poster stands under it */
   UI.office = () => ask({ label: 'Records', back: null, cls: 'office' }, (p, done) => {
@@ -140,7 +143,7 @@
     p.append(head('Hall pass', { size: 36, sub: [sort, honor && honor.name].filter(Boolean).map((q) => q + '. ').join('') + lines[((run.seed || 0) + run.period * 3 + (run.taps || 0)) % lines.length] }),
       h('div.menu', button('Back to it', () => done('resume'), { first: true, cls: 'huge' }), night('Your bag', () => UI.bag(run, fight || !o.on ? { look: true } : { on: o.on })), night('Settings', () => UI.settings()), night('How you play', () => UI.rules(), fight ? null : 'last'), fight ? night('How they play', () => UI.foe(run)) : null),
       /* the two ways out never move, whatever else is on here: home at the bottom left, out at the bottom right. Somebody has lost a day because they did */
-      h('div.row', button('Go home', () => done('home'), { kind: 'quiet', sub: 'it is saved' }), button('Drop out', async () => {
+      h('div.row', button('Go home', () => done('home'), { kind: 'quiet', sub: BT.util.store.keeps ? 'it is saved' : 'until you close this' }), button('Drop out', async () => {
         if (!(await UI.confirm(`Drop out? ${beaten(run) ? `Your ${earnedOn(run)} stays. Only July is over.` : `${sort === 'Homework' ? 'Your homework is handed in as it is' : 'This day is over if you do'}, and nothing in your bag comes home with you.`}`, 'Drop out', 'Stay'))) return;
         if (!run.taps && !(run.trail || []).length) UI.meta.handIn(run); done('quit');      // a day on which nothing has happened yet gets no card, but homework is homework
       }, { kind: 'quiet' })));
@@ -149,7 +152,22 @@
   UI.el.heart = (size) => (art('heart') ? pic('heart', size) : heartSign(size));
 
   // ================================================================ settings
-  UI.settings = () => ask({ label: 'Settings', back: null, cls: 'settings' }, (p, done) => {
+  /* The whole game as one word. It is ready before anybody asks for it: a phone only lets somebody copy in the same moment in which he has tapped */
+  function saveButton() {
+    let word = null; if (BT.Game && BT.Game.save) BT.Game.save(); const ready = BT.util.store.code().then((s) => { word = s; return s; }), b = button('Copy my save', async () => { const ok = await UI.copy(word || (await ready)); if (!ok) return; sfx('stamp'); b.querySelector('.t').textContent = 'Copied'; b.querySelector('.s').textContent = 'keep it in a note'; UI.live('Copied. Keep it in a note.'); }, { kind: 'plain', seed: 'savecopy', sub: 'one long word', id: 'copysave' }); return b;
+  }
+  /* what is in it, in one line */
+  const contents = (q) => { const m = q.meta || {}, n = (m.beatenFoes || []).length, s = (m.feats || []).length, day = q.run && !q.run.over && q.run.v === R.EDITION ? UI.whereabouts(q.run) : null; return [day ? `A day in ${day}` : 'No day running', `${n} beaten`, `${s} ${s === 1 ? 'star' : 'stars'}`].join(', ') + '.'; };
+  UI.bring1 = () => ask({ label: 'Bring a save', back: null, cls: 'copyit' }, (p, done) => {
+    const t = h('textarea', { rows: 6, 'aria-label': 'Your save', placeholder: 'Hold your finger here, then paste.', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' }); t.addEventListener('contextmenu', (e) => e.stopPropagation()); const box = h('div.slip.leaf', t); leaf(box, 'index', { seed: 'bringit', line: 999 });
+    const say = h('p.sub', 'The long word that begins with TTG.'), top = head('Bring a save', { size: 34, close: () => done(null) }); top.querySelector('.ttl').append(say);
+    const go = async () => {
+      const q = await BT.util.store.read(t.value); if (!q) { sfx('deny'); say.textContent = t.value.trim() ? 'Something is missing. Copy all of it, up to the last dot.' : 'There is nothing in here yet.'; UI.live(say.textContent); return; }
+      if (!(await UI.confirm(`${contents(q)} It takes the place of the game in this window.`, 'Bring it in', 'Not now'))) return; BT.util.store.put(q); for (const k in q.settings || {}) if (k in UI.prefs) UI.setPref(k, q.settings[k]); sfx('stamp'); done('brought');
+    };
+    p.append(top, box, h('div.foot', button('Bring it in', go, { first: true, id: 'bringin' })));
+  });
+  UI.settings = ({ door } = {}) => ask({ label: 'Settings', back: null, cls: 'settings' }, (p, done) => {
     const P = UI.prefs;
     const slider = (label, key, test) => { const v = h('span.v'), i = h('input', { type: 'range', min: 0, max: 10, step: 1, 'aria-label': label, value: Math.round(P[key] * 10), oninput: () => { UI.setPref(key, i.value / 10); show(); }, onchange: () => sfx(test) }), show = () => { v.textContent = +i.value ? i.value : 'off'; wrap.style.setProperty('--v', i.value / 10); }, wrap = h('span.slide', i); const row = h('label.set', h('span.lb', label), wrap, v); K.attach(wrap, (g, w, hh, s) => { brush(`2,${hh / 2},4 ${w * 0.4},${hh / 2 - 1},8 ${w - 2},${hh / 2},5`, { rough: 1.2, seed: s }).fill(g, C.ink); }, { bleed: 0 }); show(); return row; };
     const choice = (label, list, get, set) => { const box = h('span.seg', { role: 'radiogroup', 'aria-label': label }), paint = () => [...box.children].forEach((b, i) => { const on = list[i][1] === get(); b.setAttribute('aria-checked', on); const s = b.querySelector('.skin'); if (s) s.remove(); if (on) K.slab(b, C.ink, { seed: label + i, frames: 1 }); }); list.forEach(([t, v]) => box.append(h('button', { role: 'radio', onclick: () => { sfx('tap'); set(v); paint(); } }, h('span', t)))); paint(); return h('div.set', h('span.lb', label), box); };
@@ -157,7 +175,7 @@
       choice('Speed', [['1\u00d7', 1], ['1.5\u00d7', 1.5], ['2\u00d7', 2]], () => P.speed, (v) => UI.setPref('speed', v)),
       choice('Motion', [['Auto', null], ['Full', false], ['Calm', true]], () => P.calm, (v) => UI.setPref('calm', v)),
       choice('Thumb', [['Right', false], ['Left', true]], () => P.lefty, (v) => UI.setPref('lefty', v))); leaf(sheet, 'index', { seed: 'form7b', line: 999, side: ['cut', 'cut', 'cut', 'cut'], fill: '#f7f1e3' });
-    p.append(head('Settings', { close: () => done(null) }), sheet);
+    p.append(head('Settings', { close: () => done(null) }), sheet, h('div.keep', saveButton(), door ? button('Bring a save', async () => { if (await UI.bring1()) done('brought'); }, { kind: 'plain', seed: 'savebring', sub: 'from somewhere else', id: 'bringsave' }) : null), BT.util.store.keeps ? null : h('p.forgets', 'This window keeps nothing once it is closed. Copy your save first.'));
   });
 
   // ================================================================ a tap on the HUD

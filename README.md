@@ -19,7 +19,7 @@ Open `index.html`. That is all: nothing to build, nothing to install, no network
 - **A day** is a note with a floor plan for every period: classes, Detention, things that happen in the hallway, Eddie in stall three, Study Hall, and a boss at the top. Four periods, then the principal. Beat him, and there is summer school.
 - **Five slots** for knickknacks, two pockets for contraband, eight marks in your pencil case. Nine ways to play (Wait for It, Long Lines, Crossword, Soaking Wet, Print Shop, Thief, Quick Draw, Sweet Tooth, Sore Loser), and tape to join two things for good.
 
-Any tap hurries what is moving. On a computer: arrows and Enter on the page, G for GO!, H to hold, Escape for the menu. The day is saved after every move. Reduced motion and no sound are fine.
+Any tap hurries what is moving. On a computer: arrows and Enter on the page, G for GO!, H to hold, Escape for the menu. The day is saved after every move. Settings has the whole save as one word to copy, and from the title it can be brought in on another phone or in a newer version; where a window may not keep anything (the preview of a file), the game says so. Reduced motion and no sound are fine.
 
 ## How it is built
 

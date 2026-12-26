@@ -100,7 +100,27 @@
       let s; try { s = JSON.stringify(val); localStorage.setItem('bleedthrough.' + key, s); hand.delete(key); return true; }
       catch (e) { if (s !== undefined && !(e instanceof ReferenceError)) hand.set(key, s); return false; }
     },
+    /* may this window keep anything at all? The preview of a file often may not */
+    get keeps() { try { localStorage.setItem('bleedthrough.try', '1'); localStorage.removeItem('bleedthrough.try'); return true; } catch (e) { return false; } },
+    /* Everything somebody has got here, as one word to copy: TTG1 . a sum of it . the drawer, pressed flat . (the last dot says that nothing is missing). TTG0 is the same, not pressed, for a browser that can not.
+       The photos stay behind, they are taken again. It goes into another window, another phone or the next version of the game, whatever that one may keep */
+    async code() {
+      const all = {}; for (const k of DRAWER) { const v = store.get(k, null); if (v !== null) all[k] = v; } const raw = new TextEncoder().encode(JSON.stringify(all)); let out = raw, v = 0;
+      try { out = await through(raw, new CompressionStream('deflate-raw')); v = 1; } catch (e) { out = raw; v = 0; }
+      let s = ''; for (let i = 0; i < out.length; i += 4096) s += String.fromCharCode(...out.subarray(i, i + 4096)); s = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return `TTG${v}.${hash(s).toString(36)}.${s}.`;
+    },
+    /* what lies in such a word: { meta, run ... }, or null if it is not one or not all of it. Spaces, line ends and whatever stands around it do no harm */
+    async read(text) {
+      const m = String(text || '').replace(/\s+/g, '').match(/TTG([01])\.([0-9a-z]+)\.([\w-]+)\./); if (!m || hash(m[3]).toString(36) !== m[2]) return null;
+      try {
+        const b = atob(m[3].replace(/-/g, '+').replace(/_/g, '/')); let raw = Uint8Array.from(b, (c) => c.charCodeAt(0)); if (m[1] === '1') raw = await through(raw, new DecompressionStream('deflate-raw')); const q = JSON.parse(new TextDecoder().decode(raw)), out = {};
+        if (!q || typeof q !== 'object') return null; for (const k of DRAWER) if (q[k] && typeof q[k] === 'object') out[k] = q[k]; return out;
+      } catch (e) { return null; }
+    },
+    /* and it takes the place of what is here */
+    put(all) { DRAWER.forEach((k) => store.set(k, all[k] || (k === 'run' || k === 'kinder' ? null : {}))); },
   };
+  const DRAWER = ['meta', 'run', 'kinder', 'said', 'settings'], through = async (bytes, pipe) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(pipe)).arrayBuffer());
 
   BT.util = { TAU, clamp, lerp, invlerp, remap, smooth, rng, hash, ease, noise1, noise2, fmt, whole, factor, store };
   /* What the game is called. Everything that says it, says this: the title, the report card, a dare, the tab. Only index.html has to know it by heart,

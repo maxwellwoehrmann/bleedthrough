@@ -12,10 +12,10 @@ One X a turn, then their O. The page stays. 3x3, and every boss brings a bigger 
 Decided last: every X counts once for INK; the stroke of a GO! soaks the whole row; soaked squares give +20 INK and +2 PRESS. Reason: before, "HOLD until it kills" beat everything from 4x4 on. `docs/handoff/tools/upto.js` measured it (its require paths need adjusting).
 
 ## Run it
-Open `index.html`, or `python3 -m http.server`. `bun tools/one-file.js OUT.html` puts the whole game into one file to send around. No build, no dependencies. Tests: `tests/all.sh` (needs bun). Browser tools need Playwright: `tools/play.mjs` (whole days), `tools/film.mjs` (film strips). `tools/ten.js` is the yardstick for knickknacks.
+Open `index.html`, or `python3 -m http.server`. `bun tools/one-file.js OUT.html` puts the whole game into one file to send around. The preview of a file in an app forgets everything when it is closed: Settings, "Copy my save" and "Bring a save" (`BT.util.store.code`, `tests/saving.js`) carry a game over. No build, no dependencies. Tests: `tests/all.sh` (needs bun). Browser tools need Playwright: `tools/play.mjs` (whole days), `tools/film.mjs` (film strips). `tools/ten.js` is the yardstick for knickknacks.
 
 ## Where it stands
-- **Tests**: `tests/all.sh` is green, all 18 files, nothing left open. Whole days in a real browser (`tools/play.mjs`) without an error.
+- **Tests**: `tests/all.sh` is green, all 19 files, nothing left open. Whole days in a real browser (`tools/play.mjs`) without an error.
 - **Knickknacks**: in their bands on 5x5 (`tools/ten.js`), with small exceptions. What saves hearts (Gum, Laminator, Magnet, Boxing Glove ...) or pays over a day is measured differently. In mixed bags Snowball, Bicorne Hat, Stolen Thunder and Inkblot grow very strong at A+: look at them again. 4x4, 6x6 and sets of three have not been measured again.
 - **The day** (`src/rules/tuning.js`, measured with `tools/sim.js`): the bot "human" comes past boss 1 to 4 on about 99, 85, 70 and 48 % of its days and wins about 35 % (wanted: 90-95, 78-84, 62-68, 48-55, 35-42).
   Not as wanted: the careful bot wins too seldom (about 40 %, wanted 60-70) and the casual one too often (about 40 %, wanted 13-18), so playing well counts for too little. In periods 3 and 4 about 40 % of the Classes end with a single GO! (wanted: under 10 %). Hearts at the door are about 80 % (wanted 45-75). Somebody's first day hardly ever gets past period 3.
