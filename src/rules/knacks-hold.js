@@ -46,7 +46,7 @@
     } });
 
   /* What flies is an X like any other. Next to a lit line first; when there is no room left there, anywhere */
-  rare({ id: 'volcano', name: 'Homemade Volcano', styles: ['hold', 'stamp'], first: 4, values: { every: up(3, 3, 2, 1), n: up(3, 5, 3, 2) }, text: (v) => `${v.every > 1 ? `The ${v.every > 2 ? 'third' : 'second'} HOLD in a row` : 'Every HOLD'} erupts: ${v.n} X's fly onto squares next to your lines.`, flavor: 'Second place. The judges need new eyebrows.', plain: "Keep some room around your lines. It will rain X's.",
+  rare({ id: 'volcano', name: 'Homemade Volcano', styles: ['hold', 'stamp'], first: 4, values: { every: up(3, 3, 2, 1), n: up(3, 5, 3, 2) }, text: (v) => `${v.every > 1 ? `The ${v.every > 2 ? 'third' : 'second'} HOLD in a row` : 'Every HOLD'} erupts: ${v.n} extra X's land next to your lines.`, flavor: 'Second place. The judges need new eyebrows.', plain: "Keep some room around your lines. It will rain X's.",
     tag: (run, v) => { const D = now(run), k = D ? D.held % v.every : 0; return k ? (v.every - k > 1 ? v.every - k : 'NOW') : null; },
     held(S, t, n) { if (n % t.v.every) { S.pop(t.id, 'rumble'); return; } S.pop(t.id, 'BOOM'); const on = new Set(S.rows('X').flatMap((l) => l.i)), by = (c) => S.G.near[c.i].some((i) => on.has(i)); for (let j = 0; j < t.v.n; j++) { const all = S.open('X'), L = all.filter(by); if (!all.length) break; S.put(S.rng.pick(L.length ? L : all), 'x', t.id); } } });
   const full = (D) => R.geo(D.size.rows, D.size.cols).rays.some((q) => (q.dir === 'h' || q.dir === 'v') && q.i.every((i) => D.cells[i].m));
@@ -66,7 +66,7 @@
     aim: (S, t) => [...new Set(S.rows('X').flatMap((l) => path(S, t, l)))].map(at), use(S, t, q) { const c = S.at(q); for (const l of S.rows('X').map((k) => path(S, t, k)).filter((p) => p.includes(c))) l.forEach((k) => { if (k.m === 'O') S.flip([k], 'X', t.id); else S.put(k, 'x', t.id); }); } });
 
   /* It answers to an X that has just been written, by you or by anything else, and to nothing that was there before: two X's that a GO! has left standing are not enough, or it would go off for ever. With one drop left it takes the gap that makes the longest line */
-  rare({ id: 'fountainPen', name: 'Fountain Pen', styles: ['long', 'quick'], order: 9, values: { n: up(1, 2, 3, 99) }, text: (v) => `Leave one square free between two X's: it fills itself. ${v.n < 99 ? (v.n > 1 ? (v.n > 2 ? v.n + ' times' : 'Twice') : 'Once') + ' before every GO!' : 'Every time.'}`, flavor: 'It writes by itself. Mostly into your shirt.', plain: "Two X's are enough for three in a row.", tag: left('fountainPen'),
+  rare({ id: 'fountainPen', name: 'Fountain Pen', styles: ['long', 'quick'], order: 9, values: { n: up(1, 2, 3, 99) }, text: (v) => `One free square between two X's: an extra X fills it. ${v.n < 99 ? (v.n > 1 ? (v.n > 2 ? v.n + ' times' : 'Twice') : 'Once') + ' before every GO!' : 'Every time.'}`, flavor: 'It writes by itself. Mostly into your shirt.', plain: "Two X's are enough for three in a row.", tag: left('fountainPen'),
     wrote(S, t, c) {
       const go = from(S), run = (q, w, k) => { let n = 0; for (let p = q; n < 9 && p && S.mine(p); p = go(q, w, k * n)) n++; return n; };
       while (has(S, t, 'n') < t.v.n) {

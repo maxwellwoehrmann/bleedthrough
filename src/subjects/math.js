@@ -497,7 +497,7 @@
   }
   /* he does not see stars */
   function dizzy(g, t, k) {
-    const N = ['1', '2', '3', '5', '8', '13']; N.forEach((n, i) => { const a = t * 3.4 + i / N.length * TAU, z = Math.sin(a), s = 0.8 + 0.3 * z; g.font = `${(30 * s * (0.6 + 0.4 * k)).toFixed(1)}px Display`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const x = Math.cos(a) * 112, y = -74 + z * 22 + Math.cos(t * 3 + i) * 3; g.lineWidth = 7; g.strokeStyle = PAPER; g.strokeText(n, x, y); g.fillStyle = INK; g.fillText(n, x, y); });
+    const N = ['1', '2', '3', '5', '8', '13']; N.forEach((n, i) => { const a = t * 3.4 + i / N.length * TAU, z = Math.sin(a), s = 0.8 + 0.3 * z; g.font = `${(30 * s * (0.6 + 0.4 * k)).toFixed(1)}px Thick`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const x = Math.cos(a) * 112, y = -74 + z * 22 + Math.cos(t * 3 + i) * 3; g.lineWidth = 7; g.strokeStyle = PAPER; g.strokeText(n, x, y); g.fillStyle = INK; g.fillText(n, x, y); });
   }
   /* a very small vampire with a very large problem */
   function batCal(g, t, x, y, z, ink, rim, face = K.tiny) {

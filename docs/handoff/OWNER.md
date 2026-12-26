@@ -25,3 +25,13 @@ We want the X and O art style on the page to be the same ink art style as the ch
 - "make the characters a little less creepy without losing their cartoonistic edge", "sharp and edgy, just cleaner and more specific, like the new cover", but details like eye bags stay
 - "I like the left-hand image with the X's feeling more like inky, but it feels painterly, not inky." Now decided: the same ink style as the characters
 - Vertical, for phones. When there is a combo it needs to feel epic. Fun is the most important thing.
+
+## After the first playtest on a phone, 26 December. Word for word where it matters
+- "not sure the 'things with the same picture help each other' is necessary. I think play styles will emerge as players learn the game and the knick knacks. Remove that." No play style is shown to a player any more; `styles` in the rules is only for bots and tests
+- "make key words such as 'press' or 'ink' or 'soak' each have a special or unique font to distinguish them as important mechanics to look out for"
+- Tape is rare: "Tape should not be offered in the shop ... By the end of a run to the principal, a player should only have a maximum of 2-3x taped knickknacks"
+- "two knick knacks that have synergy (as in they have the same key word) should get an added effect and have a visual indicator for such. These should be discovered by the player and be given a animation for when they discover a new one", and all of it "uncovered in the guide or homework book ... a glossary for unlocked items"
+- Mr. Nibbles: "his mark should move one square each other turn, and then in phase two move one square per turn"
+- "I want the scraps of paper things are written on to be a little more rough on the edges, like someone ripped pieces off a page", and the options that were not picked "crumpled up and tossed offscreen"
+- "I want the font to be more written like with a pencil ... a handwritten-looking font that is still legible"
+- Study Hall says only "recover __ hearts"

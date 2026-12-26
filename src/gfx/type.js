@@ -10,7 +10,7 @@
   /* the advance of one letter. Asked far more often than letters are drawn */
   function advance(ch, size) {
     const k = ch + size; let w = wide.get(k); if (w !== undefined) return w; if (wide.size > 4000) wide.clear();
-    ruler = ruler || canvas(1, 1).getContext('2d'); ruler.font = `${size}px Display`; wide.set(k, w = ruler.measureText(ch).width); return w;
+    ruler = ruler || canvas(1, 1).getContext('2d'); ruler.font = `${size}px Thick`; wide.set(k, w = ruler.measureText(ch).width); return w;
   }
   function glyph(ch, size, col, dry) {
     const k = ch + '|' + size + '|' + col + '|' + dry;
@@ -19,7 +19,7 @@
     if (s) { if (s.D >= D) return s; const t = performance.now(); if (t - asked > 12) { asked = t; fresh = 3; } if (stage && fresh <= 0) return s; fresh--; }
     const w = advance(ch, size), pad = size * 0.2, cv = canvas((w + pad * 2) * D, size * 1.5 * D), g = cv.getContext('2d');
     const R = rnd(ch.charCodeAt(0) * 7 + size);
-    g.scale(D, D); g.font = `${size}px Display`; g.textBaseline = 'alphabetic'; g.fillStyle = col;
+    g.scale(D, D); g.font = `${size}px Thick`; g.textBaseline = 'alphabetic'; g.fillStyle = col;
     g.translate(pad + w / 2, size * 0.75);
     g.fillText(ch, -w / 2, size * 0.36);
     if (false) {
@@ -54,11 +54,21 @@
     }
     return w;
   }
-  function small(g, str, x, y, size, col, align = 'left', font = 'Fell') {
+  function small(g, str, x, y, size, col, align = 'left', font = 'Pencil') {
     g.font = `${size}px ${font}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(str, x, y);
   }
-  /* call and await once before the first frame. The 7 has a file of its own (css/fonts.css), and nobody fetches it who does not ask for a 7 */
-  const load = () => Promise.all([['Display'], ['Display', '7'], ['Fell'], ['FellSC'], ['Hand']].map(([f, what]) => document.fonts.load('20px ' + f, what).catch(() => { /* one that never came must not keep the others waiting */ }))).then(() => wide.clear());
+  /* call and await once before the first frame */
+  const load = () => Promise.all(['Thick', 'Pencil', 'Hand'].concat(Object.values(KEYS).map((k) => k.font)).map((f) => document.fonts.load('20px ' + f, 'GO').catch(() => { /* one that never came must not keep the others waiting */ }))).then(() => wide.clear());
 
-  BT.Type = { text, width, small, load, sweep: () => cache.sweep(), get held() { return cache.held; } };
+  /* The words a knickknack can be about (R.WORDS.glossary, key), each lettered in a way of its own, wherever it stands: whoever looks for another knickknack that says HOLD finds it before he has read a word.
+     font, z: its size next to the pencil it stands in, c: its color on paper, n: at night, on: what lies under it (a chip as wide as the word, the stripe of a marker, or a puddle), w: how much room it needs beside it, tape: the color of the strip round two knickknacks that share it */
+  const KEYS = {
+    ink: { tape: '#6f86ff', font: 'KeyInk', z: 0.98, c: '#1729b4', n: '#8fa2ff' }, press: { tape: '#b7a6c6', font: 'KeyPress', z: 0.84, c: '#120e18', n: '#fffaf0' }, hold: { tape: '#ff8a3d', font: 'KeyHold', z: 0.94, c: '#b3470d', n: '#ff9a4d' }, go: { tape: '#ffc914', font: 'KeyGo', z: 0.98, c: '#ffc914', n: '#ffc914', on: 'chip', chip: '#120e18', night: '#d3231b', w: 0.24 },
+    soak: { tape: '#56c8e6', font: 'KeySoak', z: 0.9, c: '#075e78', n: '#063746', on: 'puddle', chip: '#b4e6f4', night: '#6fd3ea', w: 0.2 }, line: { tape: '#a8d84e', font: 'KeyLine', z: 0.94, c: '#120e18', n: '#120e18', on: 'marker', chip: '#ffd84a', night: '#ffc914', w: 0.1 }, extra: { tape: '#b48bff', font: 'KeyExtra', z: 0.98, c: '#6a2fc4', n: '#c9a6ff' }, theirs: { tape: '#ff5a45', font: 'KeyTheirs', z: 0.84, c: '#d3231b', n: '#ff6a55' },
+    candy: { tape: '#ff7fc0', font: 'KeyCandy', z: 1.06, c: '#c9217d', n: '#ff8cc6' }, hearts: { tape: '#ff6f7d', font: 'KeyHearts', z: 1.08, c: '#c1121f', n: '#ff7a7a' },
+  };
+  /* what lies under a word: x its left edge, y the line it stands on */
+  function under(g, key, x, y, w, size, night) { const k = KEYS[key]; if (!k || !k.on) return; if (k.on === 'puddle') { const e = size * k.w, h = size * 0.56, m = y - size * 0.3, X0 = x - e, W1 = w + 2 * e; g.fillStyle = night ? k.night : k.chip; g.beginPath(); g.moveTo(X0 + h * 0.7, m - h); g.bezierCurveTo(X0 + W1 * 0.35, m - h * 1.12, X0 + W1 * 0.6, m - h * 0.86, X0 + W1 - h * 0.6, m - h * 0.98); g.bezierCurveTo(X0 + W1 + h * 0.34, m - h * 0.8, X0 + W1 + h * 0.2, m + h * 0.96, X0 + W1 - h * 0.8, m + h * 0.96); g.bezierCurveTo(X0 + W1 * 0.6, m + h * 1.1, X0 + W1 * 0.3, m + h * 0.84, X0 + h * 0.5, m + h); g.bezierCurveTo(X0 - h * 0.3, m + h * 0.9, X0 - h * 0.2, m - h * 0.9, X0 + h * 0.7, m - h); g.fill(); return; }
+    const e = size * (k.w || 0) * 0.92, t = y - size * (k.on === 'chip' ? 0.86 : 0.62), b = y + size * (k.on === 'chip' ? 0.2 : 0.12), s = size * 0.05; g.fillStyle = night ? k.night : k.chip; g.beginPath(); g.moveTo(x - e, t + s); g.lineTo(x + w + e * 0.8, t - s); g.lineTo(x + w + e, b - s * 0.6); g.lineTo(x - e * 0.8, b + s); g.closePath(); g.fill(); }
+  BT.Type = { KEYS, under, text, width, small, load, sweep: () => cache.sweep(), get held() { return cache.held; } };
 })(window.BT = window.BT || {});

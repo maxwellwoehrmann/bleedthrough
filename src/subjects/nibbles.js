@@ -221,7 +221,7 @@
       bar(g, [[-54, -38], [0, -35], [54, -38]]); g.lineWidth = 10; g.strokeStyle = C.ink; g.beginPath(); g.arc(0, -82, 7, 0, TAU); g.stroke(); g.lineWidth = 4.6; g.strokeStyle = C.pale; g.stroke();
     };
     G.cage = bake((g) => { wires(g); form('-66,-13! 66,-13! 61,9! -61,9!', { w: [3, 7], rough: 0.5, seed: 251040 }).draw(g, C.accent, C.ink); }, [-80, -102, 80, 28], { still: true, zoom: 1.7 });
-    G.home = bake((g) => { wires(g); form('-66,-13! 66,-13! 59,14! -59,14!', { w: [3, 7], rough: 0.5, seed: 251040 }).draw(g, C.accent, C.ink); BT.Type.small(g, 'KEEP SHUT', 6, 4, 16.6, C.ink, 'center', 'Display');        // clear of the door, which hangs open on the left
+    G.home = bake((g) => { wires(g); form('-66,-13! 66,-13! 59,14! -59,14!', { w: [3, 7], rough: 0.5, seed: 251040 }).draw(g, C.accent, C.ink); BT.Type.small(g, 'KEEP SHUT', 6, 4, 16.6, C.ink, 'center', 'Thick');        // clear of the door, which hangs open on the left
     }, [-80, -102, 80, 28], { still: true, zoom: 1.7 });
     G.door = bake((g) => { g.fillStyle = C.ink; g.fillRect(0, -36, 36, 38); for (const w of [10, 4.6]) { const c = w > 5 ? C.ink : C.pale; for (const q of [[[0, 0], [36, 4], [36, -34], [0, -36], [0, 0]], [[12, 0], [12, -36]], [[24, 2], [24, -35]]]) { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.beginPath(); q.forEach((a) => g.lineTo(a[0], a[1])); g.stroke(); } } }, [-10, -46, 48, 14], { still: true, zoom: 1.7 });
     G.dusk = coat('-300,-150! -300,30 -214,40 -150,34 -108,64 -60,34 -24,16 16,34 60,40 98,68 150,44 230,50 330,40! 330,-150!', { seed: 251028, gap: 50, len: 30, flow: () => [0.1, 1] });

@@ -68,7 +68,7 @@
   /* round a hole the fat side of the contour is the upper left one: there the thing turns away from the light */
   function hole(g, str, w = W) { const f = keep(['hole', str, r2(tilt), r2(zoom), w].join('|'), () => { const q = knife.form(str, { w: [w[0] / zoom, w[1] / zoom], shade: LIGHT - tilt + Math.PI, step: 2 }); return { inn: q.inn.p[0], out: q.out.p[0] }; }); g.save(); g.fillStyle = C.ink; g.fill(f.out); g.globalCompositeOperation = 'destination-out'; g.fill(f.inn); g.restore(); }
   const mark = (kind) => (g, x, y, size, o = {}) => { g.save(); g.translate(x, y); if (o.turn) g.rotate(o.turn); if (o.col) { g.scale(size / 100, size / 100); BT.Marx[kind](g, { v: o.v || 0, col: o.col, ink: o.ink || o.col, gleam: null, thin: o.thin, thick: o.thick }); } else BT.Look[kind](g, size, { v: o.v || 0 }); g.restore(); }, X = mark('X'), O = mark('O');
-  function word(g, s, x, y, size, color = C.ink, turn = 0) { g.save(); g.translate(x, y); g.rotate(turn); g.font = `${size}px Display`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = color; g.fillText(s, 0, size * 0.36); g.restore(); }
+  function word(g, s, x, y, size, color = C.ink, turn = 0) { g.save(); g.translate(x, y); g.rotate(turn); g.font = `${size}px Thick`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = color; g.fillText(s, 0, size * 0.36); g.restore(); }
   BT.Cut = { C, body, flat, line, gleam, dot, cord, hole, oval, box, move, flip, at, X, O, word };
 
   // ---------------------------------------------------------------- the nine

@@ -191,43 +191,37 @@
   // ================================================================ a scrap of paper, and what stands on it
   /* everything the player reads about one thing. how: 'free' 'better' 'best' 'full', what R.room says about it */
   function about(run, id, of, grade) {
-    const t = thingOf(id, of), how = of === 'tape' ? 'free' : R.room(run, id, of), kind = of === 'trophy' ? 'trinket' : of, F = of !== 'tape' && R.fits ? R.fits(run, id, kind) : { styles: [], with: [] }, g = kind === 'trinket' ? (grade === undefined ? R.grade(run, id) : grade) : 0, s = { id, of: kind, how, name: curly(t.name), styles: F.styles || [], with: F.with || [], from: null, to: null }; s.mine = !!s.styles[0] && some(run, s.styles[0], id);
+    const t = thingOf(id, of), how = of === 'tape' ? 'free' : R.room(run, id, of), kind = of === 'trophy' ? 'trinket' : of, g = kind === 'trinket' ? (grade === undefined ? R.grade(run, id) : grade) : 0, s = { id, of: kind, how, name: curly(t.name), from: null, to: null };
     if (kind === 'trinket' && how === 'better' && grade === undefined) { s.from = GRADES()[g]; s.to = GRADES()[g + 1]; s.text = textOf(run, id, kind, g + 1); } else { s.text = kind === 'trinket' ? textOf(run, id, kind, g) : textOf(run, id, kind); if (kind === 'trinket' && g) s.at = GRADES()[g]; } s.known = W().known ? W().known(s.text) : []; return s;
   }
-  /* do you carry anything that is played the same way? */
-  const some = (run, st, id) => [[run.trinkets, 'trinket'], [run.marks, 'mark']].some(([l, k]) => l.some((q) => q !== id && q !== 'x' && R.stylesOf(q, k).includes(st)));
-  /* picture on the left, name and sentence on the right, nothing else but one small sign in the corner with its word: how it plays, and what of yours it goes with. In your blue when you have something of that kind already */
+  /* picture on the left, name and sentence on the right, and nothing else. The words that matter are lettered in their own way (BT.Type.KEYS): what goes with what, everybody finds out for himself. In the corner only what grade it is going to be */
   function plan(s, w, o = {}) {
     const ps = o.ps || 104, x0 = 13 + ps + 13, tw = w - x0 - 15, g0 = P.ruler(); let nz = o.nz || 24, names = [s.name]; const one = wide(s.name, nz); if (one > tw) { if (nz * tw / one >= 19.5 || !/ /.test(s.name)) nz *= tw / one; else { const q = s.name.split(' '); let best = 1e9; for (let j = 1; j < q.length; j++) { const l = [q.slice(0, j).join(' '), q.slice(j).join(' ')], m = Math.max(wide(l[0], nz), wide(l[1], nz)); if (m < best) { best = m; names = l; } } nz = Math.min(nz, nz * tw / best) * 0.96; } }
-    const f = P.flow(g0, s.text, 0, 0, tw, { size: o.size || 17, dry: true, lines: o.lines || 5, min: 16 }); f.gap = f.size * 1.17; const sign = s.styles.length || s.to || s.foot ? 21 : 0, tall = names.length * nz * 1.02 + 5 + f.n * f.gap + sign; return { ps, x0, tw, nz, names, f, sign, tall, need: Math.max(tall + 20, ps * 0.86 + 14) };
+    const f = P.flow(g0, s.text, 0, 0, tw, { size: o.size || 17, dry: true, known: s.known, lines: o.lines || 5, min: 15 }); f.gap = f.size * 1.17; const sign = s.to || s.foot ? 21 : 0, tall = names.length * nz * 1.02 + 5 + f.n * f.gap + sign; return { ps, x0, tw, nz, names, f, sign, tall, need: Math.max(tall + 20, ps * 0.86 + 14) };
   }
-  const MINE = { ink: '#0b1470', deep: '#1729b4', hot: '#1729b4', accent: '#8f9be8', pale: '#f7f1e3' }, palsOf = (s) => s.with.filter((id) => R.TRINKETS[id] || (R.MARKS[id] && id !== 'x')).slice(0, 2);
-  /* where the sign and its word lie, when their right end is x */
-  const signAt = (s, x, y) => { const st = s.styles[0], name = String(((R.STYLES || {})[st] || {}).name || st), g = P.ruler(); g.font = '18px FellSC'; const w = g.measureText(name).width + (drawn('style_' + st) ? 28 : 0); return { x: x - w, y: y - 18, w, h: 22, name }; };
   function sign(g, s, x, y) {      // written from the right edge
     if (s.foot) { text(g, s.foot, x, y - 5, 16, '#7b7083', 'right'); return; }
     if (s.to) { const c = N.blue; text(g, s.to, x, y - 6, 24, c, 'right'); x -= wide(s.to, 24) + 8; P.line(g, `${x - 16},${y - 5},2 ${x - 6},${y - 6},3.4 ${x},${y - 5.4},2`, N.ink); P.line(g, `${x - 6},${y - 11},1.6 ${x},${y - 5.4},3.6 ${x - 6},${y},1.6`, N.ink); x -= 22; text(g, s.from, x, y - 6, 19, '#7b7083', 'right'); return; }
-    const pals = palsOf(s); pals.forEach((id) => { if (R.TRINKETS[id]) fit(g, id, x - 11, y - 7, 21, 21, { palette: FAINT }); else BT.Board.glyph(g, id, x - 11, y - 7, 20, { col: '#7b7083' }); x -= 26; }); const st = s.styles[0]; if (!st) return;
-    const at = signAt(s, x, y); if (drawn('style_' + st)) icon(g, 'style_' + st, at.x + 11, y - 7, 22, { palette: s.mine ? MINE : FAINT }); g.font = '18px FellSC'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = s.mine ? N.blue : '#6b6072'; g.fillText(at.name, at.x + (drawn('style_' + st) ? 28 : 0), y);
   }
-  const SIDES = [['torn', 'cut', 'torn', 'torn'], ['cut', 'torn', 'torn', 'cut'], ['torn', 'torn', 'cut', 'torn']];
+  const SIDES = [['torn', 'torn', 'torn', 'torn'], ['torn', 'torn', 'torn', 'ring'], ['torn', 'torn', 'torn', 'torn']];
   /* s: about(...), m: plan(...), h: how high. -> how to make the sheet, and where the picture belongs, from the middle of it */
   function card(s, m, w, h, i = 0) {
     const y0 = (h - m.tall) / 2 + m.nz * 0.78, ty = y0 + (m.names.length - 1) * m.nz * 1.02 + 5 + m.f.size * 1.02, fl = { size: m.f.size, gap: m.f.gap, lines: m.f.n, known: s.known, blue: N.blue }, spots = P.flow(P.ruler(), s.text, m.x0, ty, m.tw + 1, Object.assign({ dry: true }, fl)).known.map((q) => ({ word: q.id, x: q.x, y: q.y, w: q.w, h: q.h }));
-    if (s.styles[0] && !s.to && !s.foot) spots.push(Object.assign({ word: '~' + s.styles[0] }, signAt(s, w - 14 - palsOf(s).length * 26, h - 11)));      // it can be touched like a blue word
-    return { kind: 'corner', o: { seed: s.id + s.of, from: 1, side: SIDES[i % 3], holes: false, curl: false, margin: 24, wild: 3, line: Math.round(ty + 4.5), gap: m.f.gap, paint: (g) => { m.names.forEach((q, j) => P.print(g, q, m.x0, y0 + j * m.nz * 1.02, m.nz, N.ink)); P.flow(g, s.text, m.x0, ty, m.tw + 1, Object.assign({}, fl, { known: [], color: N.ink, num: s.to ? N.blue : N.ink })); if (m.sign) sign(g, s, w - 14, h - 11); } },
-      px: 13 + m.ps / 2 - w / 2, py: 0, ps: m.ps, spots, words: (g) => P.flow(g, s.text, m.x0, ty, m.tw + 1, Object.assign({}, fl, { color: N.ink, num: s.to ? N.blue : N.ink })) };
+    return { kind: 'corner', o: { seed: s.id + s.of, from: 1, side: SIDES[i % 3], holes: false, curl: false, margin: 24, wild: 3, line: Math.round(ty + 4.5), gap: m.f.gap, paint: (g) => { m.names.forEach((q, j) => P.print(g, q, m.x0, y0 + j * m.nz * 1.02, m.nz, N.ink)); P.flow(g, s.text, m.x0, ty, m.tw + 1, Object.assign({}, fl, { color: N.ink, num: s.to ? N.blue : undefined })); if (m.sign) sign(g, s, w - 14, h - 11); } },
+      px: 13 + m.ps / 2 - w / 2, py: 0, ps: m.ps, spots };
   }
   /* it lies on the table. dark 0..1: night. q.show: seconds into what it does, or null */
   function scrap(D, s, c, sheet, x, y, o = {}) {
     const T = D.T, film = s.of === 'mark' ? UI.tiny(s.id) : null, secs = film ? film.secs : BT.Acts && BT.Acts.has(s.id) ? BT.Acts.secs(s.id) : 0;
     const q = T.add(Object.assign({ s, c, sheet, x, y, w: sheet && sheet.w, h: sheet && sheet.h, z: 10, rot: 0, k: 1, lift: 0, dark: 0, show: null, empty: false, draw(g, q) {
-      const f = q.sheet && q.sheet.front; if (!f) return; const how = { rot: q.rot, k: q.k, lift: q.lift }; if (q.dark < 1) { q.sheet.draw(g, q.x, q.y, how); top(g, q); } if (q.dark <= 0) return; if (!q.night) q.night = nightOf(q);
+      const f = q.sheet && q.sheet.front; if (!f) return; if (q.fling) { P.act.flick(g, q.sheet, q.x, q.y, q.far || 0, { rot: q.rot, to: q.fling }); return; } if (q.ball !== undefined) { P.act.crumple(g, q.sheet, q.x, q.y, q.ball, { rot: q.rot }); return; } const how = { rot: q.rot, k: q.k, lift: q.lift }; if (q.dark < 1) { q.sheet.draw(g, q.x, q.y, how); top(g, q); } if (q.dark <= 0) return; if (!q.night) q.night = nightOf(q);
       g.globalAlpha = q.dark; q.sheet.front = q.night; q.sheet.draw(g, q.x, q.y, Object.assign(how, { shadow: q.dark >= 1 ? undefined : false })); q.sheet.front = f; g.globalAlpha = 1;
     }, free() { drop(q.night); if (q.sheet) q.sheet.free(); } }, o));
     const top = (g, q) => { if (q.empty) return; const k = q.k * (1 + q.lift * 0.035); g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.scale(k, k); g.translate(c.px, c.py); face(g, q); g.restore(); }, face = (g, q) => { if (film && q.show !== null) { g.rotate(-0.03); film.draw(g, c.ps, q.show); } else pic(g, s.id, s.of, 0, 0, c.ps * (s.of === 'mark' ? 0.86 : 0.94), { act: q.show !== null && secs ? q.show / secs : undefined, pair: s.pair }); };
     const nightOf = (q) => { const f = q.sheet.front, m = q.sheet.m, d = q.sheet.D, cv = canvas(f.width, f.height), g = cv.getContext('2d'); g.drawImage(f, 0, 0); if (!q.empty) { g.setTransform(d, 0, 0, d, (m + q.w / 2 + c.px) * d, (m + q.h / 2 + c.py) * d); face(g, q); } g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#aba0c0'; g.fillRect(0, 0, f.width, f.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(f, 0, 0); return cv; };
     q.dusk = () => { q.night = nightOf(q); };
+    /* from now on its picture belongs to the paper: whatever happens to one happens to the other */
+    q.crush = () => { if (!q.empty) q.sheet.mark((g) => { g.translate(q.w / 2 + c.px, q.h / 2 + c.py); face(g, q); }); q.empty = true; q.dark = 0; q.ball = 0; };
     /* it does what it does, once */
     q.play = () => { if (!secs) return Promise.resolve(); const me = q.tok = {}; drop(q.night); q.night = null; sfx(film ? 'pencil_line' : 'card_hover', { secs: 0.2, vol: 0.6 });
       /* whoever wants nothing to move gets it as six still pictures, one after the other */
@@ -257,12 +251,12 @@
     D.say = (s) => { D.title = curly(s); T.wake(); UI.live(D.title); };
     /* one slip for everything that explains itself: what a word means, what something of yours does. It comes out of the strip and goes with the next touch */
     D.tell = (q) => {
-      const old = D.note, w = T.W - 14, px = q.of ? 62 : 0, x0 = 18 + px + (px ? 8 : 0), f = P.flow(P.ruler(), curly(q.text), 0, 0, w - x0 - 16, { size: 17, gap: 19.5, dry: true, lines: 4 }), h = Math.round(Math.max(px ? 78 : 0, 34 + f.n * 19.5 + 13)); D.hush(); if (old && old.of === (q.key || q.name)) return;
-      const sheet = P.make('corner', w, h, { seed: 'tell', from: 1, side: ['torn', 'cut', 'cut', 'cut'], holes: false, curl: false, line: 40, gap: 19.5, now: true, paint: (g) => { P.print(g, curly(q.name), x0, 28, 21, N.ink); if (q.at) P.print(g, q.at, w - 18, 29, 23, N.blue, { align: 'right' }); P.flow(g, curly(q.text), x0, 28 + 20.5, w - x0 - 16, { size: f.size, gap: 19.5, lines: 4 }); } });
+      const old = D.note, w = T.W - 14, px = q.of ? 62 : 0, x0 = 18 + px + (px ? 8 : 0), known = W().known ? W().known(q.text) : [], f = P.flow(P.ruler(), curly(q.text), 0, 0, w - x0 - 16, { size: 17, gap: 19.5, dry: true, known, lines: 4 }), h = Math.round(Math.max(px ? 78 : 0, 34 + f.n * 19.5 + 13)); D.hush(); if (old && old.of === (q.key || q.name)) return;
+      const sheet = P.make('corner', w, h, { seed: 'tell', from: 1, side: ['torn', 'torn', 'cut', 'torn'], holes: false, curl: false, line: 40, gap: 19.5, now: true, paint: (g) => { P.print(g, curly(q.name), x0, 28, 21, N.ink); if (q.at) P.print(g, q.at, w - 18, 29, 23, N.blue, { align: 'right' }); P.flow(g, curly(q.text), x0, 28 + 20.5, w - x0 - 16, { size: f.size, gap: 19.5, known, lines: 4 }); } });
       const n = D.note = T.add({ of: q.key || q.name, x: T.W / 2, y: B.y0 + h, z: 39, rot: -0.006, draw(g, n) { sheet.draw(g, n.x, n.y, { rot: n.rot, shadow: true }); if (q.of) { g.translate(n.x, n.y); g.rotate(n.rot); pic(g, q.id, q.of, 18 + px / 2 - w / 2, 0, px, { pair: q.pair }); } }, free: () => sheet.free() }); T.move(n, { y: B.y0 - h / 2 - 1 }, 130, outBack); sfx('paper_slide', { pitch: 3 }); UI.live(`${q.name}. ${q.text}`); T.button(n, { id: 'words', label: q.text, w, h, tap: () => D.hush() });
     };
     D.hush = () => { const n = D.note; if (!n) return; D.note = null; T.unbutton(n); T.move(n, { y: B.y0 + 80 }, 100, inCubic).then(() => { T.remove(n); n.free(); }); };
-    D.explain = (z) => { const G = z.word[0] === '~' ? (W().styles || {})[z.word.slice(1)] : (W().glossary || {})[z.word]; if (!G) return; sfx('card_hover'); buzz(5); if (UI.meta) { const tips = UI.meta.get().tips || []; if (!tips.includes('words')) UI.meta.set({ tips: tips.concat('words') }); } D.tell({ name: G.name, text: G.say || G.text }); };
+    D.explain = (z) => { const G = (W().glossary || {})[z.word]; if (!G) return; sfx('card_hover'); buzz(5); if (UI.meta) { const tips = UI.meta.get().tips || []; if (!tips.includes('words')) UI.meta.set({ tips: tips.concat('words') }); } D.tell({ name: G.name, text: G.say || G.text }); };
     /* small jobs, for whenever nothing moves: a picture that has been inked before anybody asks for it is there at once */
     D.soon = (jobs) => { const go = () => { if (D.over || !jobs.length) return; if (!T.moving) Ink.toil(jobs, 9); setTimeout(go, 24); }; setTimeout(go, 60); }; D.ink = (id, of, size) => [() => { const q = pid(id, of), E = extent(q); return BT.Icons.order(q, Math.min(size / E.w, size / E.h) * T.D, { palette: 'color' }); }];
     D.shake = (s) => D.B.slots.filter((z) => z.ids && z.of === s.of).forEach((v, i) => T.wait(i * 25).then(() => B.jump(v, 8)));
@@ -292,7 +286,7 @@
   function aim(D, s, out, choose, mine) {
     const { B, run } = D, S = B.slots, same = (z) => z.ids && z.of === s.of, marks = s.of === 'mark'; S.forEach((z) => { Object.assign(z, { open: false, out: false, tag: null, awake: false, hop: 0, lifted: false }); });
     if (s.how === 'full') { S.forEach((z, i) => { if (!same(z)) return; z.awake = true; if (s.of === 'trinket') z.tag = R.priceOf(run, z.ids[0]) || null; if (out === i) { z.out = z.lifted = true; z.hop = 8; } }); B.buttons((v, i) => (same(v) && out !== i ? choose(i) : mine(v, i)), (v) => (same(v) ? 'out:' : D.own) + v.ids[0]); D.T.wake(); return out === null ? null : S[out]; }
-    B.buttons(mine, (v) => D.own + v.ids[0]); S.forEach((z) => { if (z.ids && z.ids.some((id) => s.with.includes(id) || (id === s.id && s.of === 'trinket'))) z.awake = true; }); D.T.wake(); if (s.how === 'best' || s.of === 'tape') return null;
+    B.buttons(mine, (v) => D.own + v.ids[0]); S.forEach((z) => { if (z.ids && z.ids.some((id) => id === s.id && s.of === 'trinket')) z.awake = true; }); D.T.wake(); if (s.how === 'best' || s.of === 'tape') return null;
     const i = s.how === 'better' ? S.findIndex((z) => z.ids && z.ids.includes(s.id)) : marks ? S.findIndex((z) => z.ids[0] === 'x') : S.findIndex((z) => z.of === s.of && !z.ids && !z.gum); if (i >= 0) { S[i].open = s.how !== 'better'; if (marks || s.how === 'better') B.jump(S[i], 9); } return null;
   }
   /* one of these. Touched, it is lit and shows what it does, the others go to night, and below one sees where it is going to be. The yellow button takes it */
@@ -308,7 +302,7 @@
 
     function lift(q, e) {
       if (busy) return; const z = cur === q ? q.under(e) : null; if (z) { D.explain(z); return; } D.hush(); if (cur === q) { q.play(); if (B.Y.on) B.nudge(); return; }
-      cur = q; out = null; sfx('paper_lift'); buzz(5); if (!q.told) { q.told = 1; q.sheet.mark(q.c.words); }
+      cur = q; out = null; sfx('paper_lift'); buzz(5);
       scraps.forEach((v) => { const on = v === q; v.z = on ? 25 : 10; if (v.btn) v.btn.setAttribute('aria-pressed', on); if (!on) v.still(); glide(T, v, { k: on ? 1.025 : 0.97, lift: on ? 1 : 0, rot: on ? 0 : v.home.rot, dark: on ? 0 : 1, y: v.home.y + (v.i < q.i ? -4 : v.i > q.i ? 5 : 0) }, on ? 150 : 140, on ? outBack : outCubic); }); offer(); q.play(); UI.live(`${q.s.name}. ${q.s.text}`);
     }
     /* no room, and a roll of tape in the bag: two of yours can share a slot */
@@ -317,7 +311,12 @@
       const s = cur.s; B.also(s.how === 'full' && s.of === 'trinket' && canTape(run) ? word('tapeTwo') : null, { id: 'tape', tap: join }); B.no(word('no'), { n: lot.pass || 1, id: 'pass', tap: leave }); const z = aim(D, s, out, (i) => { if (busy) return; out = i; sfx('card_hover'); buzz(5); offer(); D.mine(B.slots[i]); }, (v) => { if (!busy) D.mine(v); }); if (s.how === 'best') { B.yes(word('trade'), { n: Math.max(1, R.priceOf(run, s.id)), plus: true, tap: take }); return; }
       if (s.how === 'full' && !z) B.yes(word('which'), { on: false, asleep: true, id: 'which', tap: () => D.shake(s) }); else if (z) B.yes(word('swap'), { n: z.tag, plus: true, tap: take }); else B.yes(word(s.how === 'better' ? 'better' : 'yes', { grade: s.to }), { tap: take });
     }
-    const away = (list) => list.map((v, j) => { T.unbutton(v); const d = v.i % 2 ? 1 : -1; return glide(T, v, { x: v.x + d * T.W * 1.1, rot: d * 0.25 }, 170 + j * 30, inCubic).then(() => { T.remove(v); v.free(); }); });
+    /* what nobody wants is crumpled up, picture and all, and flicked off the desk: one to this side, the next to the other */
+    const away = (list) => list.map((v, j) => {
+      T.unbutton(v); v.still(); const d = (v.i + (cur ? cur.i : 0)) % 2 ? 1 : -1, end = () => { T.remove(v); v.free(); }; if (!v.sheet || !v.sheet.front || calm()) return glide(T, v, { x: v.x + d * T.W * 1.1, rot: d * 0.25 }, 170 + j * 30, inCubic).then(end);
+      return glide(T, v, { dark: 0, k: 1, lift: 0.4 }, 60 + j * 90).then(() => { v.crush(); sfx('crumple', { vol: 0.75, pitch: d * 2, pan: d * 0.3 }); buzz(8); return T.play(P.TIME.crumple * 1.15, (p) => { v.ball = p; }); })
+        .then(() => T.wait(50)).then(() => { sfx('paper_flick', { pan: d * 0.5, pitch: d }); v.fling = [d * (T.W * 0.5 + 90 + 40 * v.i), -150 - 60 * v.i]; return T.play(P.TIME.flick * 1.3, (p) => { v.far = p; }); }).then(end);
+    });
     async function take() {
       if (busy || !cur || performance.now() - born < 450) return; const q = cur, s = q.s, S = B.slots, full = s.how === 'full', z = full && out !== null ? S[out] : null, i0 = out; if (full && !z) return; const had = run.marks.slice(), a = q.spot(), from = z ? B.place(i0, z.ids[0]) : null;
       const ev = R.take(run, s.id, z ? { out: s.of === 'contraband' ? i0 - B.pocket : z.ids[0] } : undefined); if (R.lot(run) === lot) { sfx('deny'); return; } busy = true; T.rate = 1; D.on(ev); sfx('card_pick'); buzz([10, 40, 10]); D.hush(); B.also(null); B.yes(null); B.no(null); S.forEach((v) => T.unbutton(v));
@@ -343,7 +342,7 @@
     const D = lay(run, o.on), { T, B } = D, sum = (k) => run.desk.filter((q) => q.kind === k).reduce((n, q) => n + q.n, 0), nC = sum('candy'), nH = sum('hearts'), top = { x: T.W / 2, y: D.st + 40 }; B.candy = Math.max(0, run.candy - nC); B.hearts = Math.max(0, run.hearts - nH); B.sync((run.desk.find((q) => q.kind === 'pick') || {}).of === 'mark' ? 'marks' : 'case');
     /* everything of this is booked already or is booked by R.take. Candy and hearts fall in by themselves while the paper lands. If there is nothing else, they are what there is */
     const loose = () => { while (!D.over && R.phase(run) === 'desk' && /candy|hearts/.test(R.lot(run).kind)) D.on(R.take(run)); }, more = run.desk.some((q) => !/candy|hearts/.test(q.kind)), rain = () => Promise.all([nC && more ? B.sweets(nC, top) : null, nH ? B.heal(nH, { x: T.W / 2, y: D.st + 60 }) : null]); loose(); let falling = T.wait(more ? 160 : 0).then(rain);
-    if (!more && nC) { const w = (W().desk || {}).candy || ['{n} candy', ['']], s = { id: 'candy', of: 'candy', name: put(w[0], { n: nC }), text: curly(w[1][(run.seed + run.period + nC) % w[1].length]), styles: [], with: [], known: [] }; await only(D, s, (ok, q) => B.yes(word('yes'), { tap: () => { falling = falling.then(() => B.sweets(nC, q.spot())); q.empty = true; ok(); } })); }
+    if (!more && nC) { const w = (W().desk || {}).candy || ['{n} candy', ['']], s = { id: 'candy', of: 'candy', name: put(w[0], { n: nC }), text: curly(w[1][(run.seed + run.period + nC) % w[1].length]), known: [] }; await only(D, s, (ok, q) => B.yes(word('yes'), { tap: () => { falling = falling.then(() => B.sweets(nC, q.spot())); q.empty = true; ok(); } })); }
     while (!D.over && R.phase(run) === 'desk') {
       const lot = R.lot(run); if (lot.kind === 'pick') { await pick(D, lot); continue; } if (lot.kind !== 'tape') { D.on(R.take(run)); continue; }
       const can = canTape(run), s = about(run, 'tape', 'tape'), v = await only(D, s, (ok) => { if (can) B.no(word('later'), { id: 'ok', tap: () => ok('later') }); B.yes(word(can ? 'tapeTwo' : 'yes'), { id: can ? 'tape' : 'ok', tap: () => ok(can ? 'now' : 'later') }); }); D.on(R.take(run)); if (v === 'now') { await UI.case(run, { on: D.on, tape: true }); B.sync('case'); }

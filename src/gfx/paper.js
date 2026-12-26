@@ -27,8 +27,8 @@
   /* how a side came to be the way it is. jig: how unevenly its points are spread. (t along it in px, n(x, k) noise -1..1, i) -> [how far it eats into the sheet, how much of the white inside shows] */
   const SIDE = {
     cut: { step: 1e6, at: () => [0, 0] },
-    /* torn, as somebody draws it with a knife: long teeth and short ones, and the white inside of the paper has teeth of its own */
-    torn: { step: 15, jig: 0.9, at: (t, n, i) => [(i % 2 ? 1 : -1) * 4.6 * Math.pow(Math.abs(n(i * 2.7, 1)), 1.3) + 5 * n(t * 0.012, 2), 1.6 + 5 * Math.abs(n(i * 1.9, 5))] },
+    /* ripped off by hand: it never goes where it should (long waves), it stops and starts again (short ones), every few inches it runs into the page (a notch), and the edge is all fibers. The white inside of the paper shows more on one stretch than on the next */
+    torn: { step: 5.5, jig: 0.95, at: (t, n, i) => { const rip = n(t * 0.024 + 9, 6); return [(i % 2 ? 1 : -1) * 2.3 * Math.pow(Math.abs(n(i * 2.7, 1)), 1.1) + 4.6 * n(t * 0.012, 2) + 3 * n(t * 0.05, 3) + (rip > 0.45 ? 11 * (rip - 0.45) : 0), 1.3 + 5.4 * Math.abs(n(t * 0.035, 5)) + 1.8 * Math.abs(n(i * 1.9, 7))]; } },
     /* out of a spiral notebook: the little tabs between the holes, some of them gone */
     ring: { step: 1.5, at: (t, n) => { const p = 15, i = Math.floor(t / p), u = (t / p - i) * p - p / 2, gone = n(i * 5.3, 8) > 0.1, d = Math.abs(u), hole = d < 4.3 ? Math.sqrt(18.5 - u * u) * 1.05 + 3.4 : 0, tab = 1.2 * n(t * 0.5, 9) + (gone && u > 0 && u < 7 ? 5.4 + n(t * 0.9, 3) : 0); return [Math.max(hole, tab), 0]; } },
     zig: { step: 3.6, at: (t, n, i) => [i % 2 ? 4.6 + 0.6 * n(t, 1) : 0, 0] },
@@ -77,7 +77,7 @@
   /* a hole somebody punched: you look at the black desk through it, and its lit rim */
   function punch(g, x, y, r) { oval(g, x + 0.9, y + 1.1, r + 1, r + 1.2, C.core); oval(g, x, y, r, r * 1.04, C.ink); }
   /* lettering that was printed at a factory: sits still, no boil */
-  const print = (g, s, x, y, size, c, o = {}) => { g.font = `${o.italic ? 'italic ' : ''}${size}px ${o.font || 'Display'}`; g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = c; if (o.max) { const w = g.measureText(s).width; if (w > o.max) { size *= o.max / w; g.font = `${size}px ${o.font || 'Display'}`; } } g.fillText(s, x, y); };
+  const print = (g, s, x, y, size, c, o = {}) => { g.font = `${o.italic ? 'italic ' : ''}${size}px ${o.font || 'Thick'}`; g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = c; if (o.max) { const w = g.measureText(s).width; if (w > o.max) { size *= o.max / w; g.font = `${size}px ${o.font || 'Thick'}`; } } g.fillText(s, x, y); };
   /* a pen that only pretends to write: from far enough away it is somebody's homework */
   function scrawl(g, x, y, w, size, c, seed) {
     const R = rnd(seed); let X = x; const end = x + w; g.save(); g.strokeStyle = c; g.lineWidth = size * 0.17; g.lineCap = g.lineJoin = 'round'; g.beginPath();
@@ -99,7 +99,7 @@
     /* a piece of a notebook page. o.from: which piece. 0 upper left corner, 1 upper right, 2 lower right, 3 lower left, 4 out of the middle, 5 the edge with the holes
        o.line, o.gap: where the first line is and how far apart they are */
     corner: {
-      side: (o) => [['cut', 'torn', 'torn', 'cut'], ['cut', 'cut', 'torn', 'torn'], ['torn', 'cut', 'cut', 'torn'], ['torn', 'torn', 'cut', 'cut'], ['torn', 'torn', 'torn', 'torn'], ['torn', 'torn', 'torn', 'ring']][o.from || 0],
+      side: (o) => ['torn', 'torn', 'torn', o.from === 5 ? 'ring' : 'torn'],      // nobody in this school has scissors
       fill: C.pale, back: C.pale, two: true, w: [1.2, 6], wild: 6, pad: [12, 14, 12, 16],
       print(g, w, h, S) {
         const R = S.R, f = S.o.from || 0, gap = S.o.gap || 21, y0 = S.o.line || 27, t = R.range(-0.008, 0.008) * w; S.lines = { y: y0, gap, t };
@@ -177,7 +177,7 @@
     /* waxed paper that stickers come on, and a brand nobody remembers. o.title, o.small */
     backing: {
       side: ['cut', 'perf', 'cut', 'perf'], fill: '#d7e4e4', back: '#eef6f5', w: [1.4, 5.5], wild: 2, pad: [36, 12, 12, 12],
-      print(g, w, h, S) { for (const [x, b] of [[0.02, 0.12], [0.2, 0.03], [0.56, 0.2], [0.84, 0.035]]) poly(g, [[w * x + 60, 20], [w * (x + b) + 60, 20], [w * (x + b) - 60, h + 4], [w * x - 60, h + 4]], '#eef6f5'); poly(g, [[-5, -5], [w + 5, -5], [w + 5, 25], [-5, 25]], '#ff4f9a'); rule(g, -5, 26, w + 5, 26, 2.8, C.ink, S.seed); print(g, S.o.title || 'DO NOT LICK', 12, 20, 17, '#ffe14a', { max: w * 0.6 }); print(g, S.o.small || 'ages 6 to 11', w - 12, 19, 16, C.ink, { align: 'right', font: 'Fell', max: w * 0.36 }); },
+      print(g, w, h, S) { for (const [x, b] of [[0.02, 0.12], [0.2, 0.03], [0.56, 0.2], [0.84, 0.035]]) poly(g, [[w * x + 60, 20], [w * (x + b) + 60, 20], [w * (x + b) - 60, h + 4], [w * x - 60, h + 4]], '#eef6f5'); poly(g, [[-5, -5], [w + 5, -5], [w + 5, 25], [-5, 25]], '#ff4f9a'); rule(g, -5, 26, w + 5, 26, 2.8, C.ink, S.seed); print(g, S.o.title || 'DO NOT LICK', 12, 20, 17, '#ffe14a', { max: w * 0.6 }); print(g, S.o.small || 'ages 6 to 11', w - 12, 19, 16, C.ink, { align: 'right', font: 'Pencil', max: w * 0.36 }); },
     },
     /* a corner of a comic. Somebody was reading that */
     comic: {
@@ -437,8 +437,11 @@
   /* two knickknacks that are one thing now: strapped together with crossed tape. For the case, the strip in a fight, the shop. size: how big one would be. o: what Icons.draw takes, and wet 0..1 */
   function pair(g, a, b, x, y, size, o = {}) {
     if (!BT.Icons) return; const s = size * 0.78, d = size * 0.24, w = Math.max(6, size * 0.15); BT.Icons.draw(g, a, x - d, y - d * 0.66, s, o); BT.Icons.draw(g, b, x + d, y + d * 0.66, s, o); if (o.tape === false) return;
-    STRAPS.forEach(([len, rot, seed]) => tape(g, x, y, size * len, rot, { w, seed }));
+    const key = o.syn === undefined ? (BT.Rules && BT.Rules.bondOf ? BT.Rules.bondOf(a, b) : null) : o.syn, night = o.palette && o.palette !== 'color', q = key && !night && BT.Type.KEYS[key];
+    STRAPS.forEach(([len, rot, seed]) => tape(g, x, y, size * len, rot, { w, seed, color: q ? q.tape : undefined })); if (q) spark(g, x + size * 0.4, y - size * 0.38, Math.max(4.5, size * 0.17));
   }
+  /* two that have something in common: their tape has the color of the word they share, and in the corner there is a spark */
+  function spark(g, x, y, r) { bit('spark', [52, 52], (g) => { const q = (R, k) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i / 8 * TAU - Math.PI / 2, d = i % 2 ? R * k : R; return [Math.cos(a) * d, Math.sin(a) * d]; }); poly(g, q(25, 0.5), C.ink); poly(g, q(18.5, 0.42), C.sun); poly(g, q(8, 0.42), C.core); }, 0)(g, x, y, 0.12, r / 19); }
 
   /* a rubber stamp on its handle, seen from where you sit. x, y: the middle of the mark it leaves, w how wide that is */
   function stamper(g, x, y, w, lift) {
@@ -474,18 +477,25 @@
   const NUM = /([+\u00d7]?\d[\d,.]*\d(?:e\d+)?[KMBT%]?|[+\u00d7]?\d[KMBT%]?)/;
   /* a sentence in book type, numbers fat, broken over lines so that they are about equally long. y: the line the first one stands on. o.marked(i): the numbers of word i are written in red
      o: size (17), gap between lines, color, num (color of the numbers), align, lines: the most it may take, then it gets smaller down to o.min (16). o.dry: only measure. -> {n lines, w, h, size, gap}
-     o.known: words that can be touched (R.WORDS.known): the loud ones are written and underlined in o.blue, and .known in what comes back says where all of them stand: [{id, x, y, w, h}] */
+     o.known: words that can be touched (R.WORDS.known): those with a key are lettered in their own way (BT.Type.KEYS, o.night: on something dark), the loud ones are written and underlined in o.blue, and .known in what comes back says where all of them stand: [{id, x, y, w, h}] */
   function flow(g, text, x, y, w, o = {}) {
-    const words = String(text).split(/\s+/).filter(Boolean), font = o.font || 'Fell'; let size = o.size || 17, lines;
-    const parts = (q) => q.split(NUM).map((s, i) => [s, i % 2]).filter((s) => s[0]), sizeOf = (s, num) => { g.font = num ? `${size * 0.95}px Display` : `${o.italic ? 'italic ' : ''}${size}px ${font}`; return g.measureText(s).width; };
+    const words = String(text).split(/\s+/).filter(Boolean), font = o.font || 'Pencil', KEYS = (BT.Type || {}).KEYS || {}; let size = o.size || 17, lines;
+    /* a word that is lettered in a way of its own: what of it, and what stands behind it */
+    const own = words.map((q, i) => { const v = o.known && o.known.find((k) => k.key && KEYS[k.key] && i >= k.from && i <= k.to); return v ? { q: v, k: KEYS[v.key], end: i === v.to ? /[.,:?]*$/.exec(q)[0] : '' } : null; });
+    const parts = (q) => q.split(NUM).map((s, i) => [s, i % 2]).filter((s) => s[0]), sizeOf = (s, num) => { g.font = num ? `${size * 0.95}px Thick` : `${o.italic ? 'italic ' : ''}${size}px ${font}`; return g.measureText(s).width; }, keyOf = (s, k) => { g.font = `${size * k.z}px ${k.font}`; return g.measureText(s).width; };
+    const plain = (q) => parts(q).reduce((n, [s, k]) => n + sizeOf(s, k), 0), bare = (i) => (own[i].end ? words[i].slice(0, -own[i].end.length) : words[i]), pad = (i) => size * (own[i].k.w || 0);
     const wrapAt = (max, W) => { const out = []; let cur = [], len = 0; const sp = W.sp; words.forEach((q, i) => { const a = W[i]; if (cur.length && len + sp + a > max) { out.push(cur); cur = []; len = 0; } len += (cur.length ? sp : 0) + a; cur.push(i); }); if (cur.length) out.push(cur); return out; }, widthOf = (l, W) => l.reduce((n, i) => n + W[i], 0) + (l.length - 1) * W.sp;
-    g.save(); let W; for (;; size -= 0.5) { W = words.map((q) => parts(q).reduce((n, [s, k]) => n + sizeOf(s, k), 0)); W.sp = sizeOf(' ', 0); lines = wrapAt(w, W); if (!o.lines || lines.length <= o.lines || size <= (o.min || 16)) break; }
+    g.save(); let W; for (;; size -= 0.5) { W = words.map((q, i) => (own[i] ? keyOf(bare(i), own[i].k) + plain(own[i].end) + ((i === own[i].q.from ? 1 : 0) + (i === own[i].q.to ? 1 : 0)) * pad(i) : plain(q))); W.sp = sizeOf(' ', 0); lines = wrapAt(w, W); if (!o.lines || lines.length <= o.lines || size <= (o.min || 16)) break; }
     if (lines.length > 1 && o.balance !== false) { let a = w * 0.4, b = w; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (wrapAt(m, W).length > lines.length) a = m; else b = m; } lines = wrapAt(b, W); }
     const gap = o.gap || size * 1.2, known = []; let most = 0; lines.forEach((l, j) => {
       const lw = widthOf(l, W); most = Math.max(most, lw); if (o.dry && !o.known) return; let X = o.align === 'center' ? x - lw / 2 : o.align === 'right' ? x - lw : x; const Y = y + j * gap; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      /* what lies under the words first: a marker runs through from the first to the last of them */
+      if (!o.dry) { let Z = X; for (let n = 0; n < l.length; n++) { const i = l[n], v = own[i]; if (v && v.k.on) { let m = n, z = W[i]; while (m + 1 < l.length && own[l[m + 1]] && own[l[m + 1]].q === v.q) { m++; z += W.sp + W[l[m]]; } const last = own[l[m]], x0 = Z + (i === v.q.from ? pad(i) : 0); BT.Type.under(g, v.q.key, x0, Y, z - (x0 - Z) - (l[m] === v.q.to ? pad(i) + plain(last.end) : 0), size, o.night); for (; n < m; n++) Z += W[l[n]] + W.sp; Z += W[l[m]] + W.sp; } else Z += W[i] + W.sp; } }
       l.forEach((i) => {
-        const q = o.known && o.known.find((v) => i >= v.from && i <= v.to), x0 = X, end = q && i === q.to ? (/[.,:?]*$/.exec(words[i])[0]) : '', core = end ? words[i].slice(0, -end.length) : words[i], ink = (k) => (o.marked && k && o.marked(i) ? C.red : q && q.loud ? o.blue || C.blue : k ? o.num || o.color || C.ink : o.color || C.ink), put = (str, c) => parts(str).forEach(([s, k]) => { const a = sizeOf(s, k); if (!o.dry) { g.fillStyle = c || ink(k); g.fillText(s, X, Y); } X += a; });
-        put(core); if (q) { const last = known[known.length - 1]; if (last && last.q === q && last.j === j) last.w = X - last.x; else known.push({ q, j, id: q.id, loud: q.loud, x: x0, y: Y - size * 0.8, w: X - x0, h: size }); } if (end) put(end, o.color || C.ink); X += W.sp;
+        const q = o.known && o.known.find((v) => i >= v.from && i <= v.to), v = own[i], x0 = X, end = v ? v.end : q && i === q.to ? (/[.,:?]*$/.exec(words[i])[0]) : '', core = end ? words[i].slice(0, -end.length) : words[i], num = o.known && !o.num && o.known.find((k) => k.num === i), tint = num && KEYS[num.key] && !KEYS[num.key].on ? KEYS[num.key][o.night ? 'n' : 'c'] : null;
+        const ink = (k) => (o.marked && k && o.marked(i) ? C.red : q && q.loud ? o.blue || C.blue : k ? tint || o.num || o.color || C.ink : o.color || C.ink), put = (str, c) => parts(str).forEach(([s, k]) => { const a = sizeOf(s, k); if (!o.dry) { g.fillStyle = c || ink(k); g.fillText(s, X, Y); } X += a; });
+        if (v) { if (i === q.from) X += pad(i); const a = keyOf(core, v.k); if (!o.dry) { g.fillStyle = v.k[o.night ? 'n' : 'c']; g.fillText(core, X, Y); } X += a + (i === q.to ? pad(i) : 0); } else put(core);
+        if (q) { const last = known[known.length - 1]; if (last && last.q === q && last.j === j) last.w = X - last.x; else known.push({ q, j, id: q.id, loud: q.loud, x: x0, y: Y - size * 0.8, w: X - x0, h: size }); } if (end) put(end, o.color || C.ink); X += W.sp;
       });
     });
     if (!o.dry) known.forEach((q) => { if (q.loud) line(g, `${q.x - 1},${q.y + size * 0.99},.7 ${q.x + q.w * 0.4},${q.y + size * 1.02},2 ${q.x + q.w + 1},${q.y + size * 0.98},.8`, o.blue || C.blue, { seed: q.x | 0, rough: 0.5 }); });
@@ -569,6 +579,6 @@
   if (BT.Stage && BT.Stage.onResize) BT.Stage.onResize((v, lost) => { if (lost) shelf.sweep(); });      // a phone may hand back every canvas empty
   BT.Paper = { C, dpr, SIDE, KIND, TIME, pose, act, clock,
     paint, skin, make, order, pad, outline, contour, rule, crease, poly, print, scrawl, punch, line, shape, at, oval,
-    tape, STRAPS, clip: clipOn, staple, ring: ringOf, doodle, DOODLE, pair, stamp, stamper, slap, bit, TAPE,
+    tape, STRAPS, spark, clip: clipOn, staple, ring: ringOf, doodle, DOODLE, pair, stamp, stamper, slap, bit, TAPE,
     sweep: () => shelf.sweep(), hand, handWidth, flow, ruler: () => { ruler = ruler || canvas(1, 1).getContext('2d'); return ruler; }, carve, carveWidth, WRITER, wood, table };
 })(window.BT = window.BT || {});

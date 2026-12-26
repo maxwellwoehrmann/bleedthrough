@@ -73,7 +73,7 @@
     d.within(g, (g) => {
       blot(`120,${-H - 4}! 210,${-H - 4}! 210,10! 146,10! 136,-200 150,-420 134,-600`, { rough: 2.4 }).fill(g, NIGHT); blot(`-210,${-H - 4}! 210,${-H - 4}! 210,${-H + 22} 60,${-H + 14} -90,${-H + 24} -210,${-H + 16}!`, { rough: 1.6 }).fill(g, NIGHT); brush(`-184,-20,2 -186,${-H / 2},4 -184,${-H + 40},1.4`).fill(g, BONE);
       const T = (s, x, y, z, r, c, f) => scrawl(g, s, x, y, z, c, r, f), m = -H * 0.5;
-      T('3', 0, m - H * 0.2, 150, -0.03, NIGHT, 'Display'); T('3', -5, m - H * 0.2 - 6, 150, -0.03, SUN, 'Display');
+      T('3', 0, m - H * 0.2, 150, -0.03, NIGHT, 'Thick'); T('3', -5, m - H * 0.2 - 6, 150, -0.03, SUN, 'Thick');
       T('OCCUPIED since 1987', -36, m - 34, 25, -0.05, BONE); T('call Eddie', -92, m + 14, 27, 0.05, SUN); T('do NOT call Eddie', -46, m + 48, 24, -0.03, BONE); T('he answers', 26, m + 78, 21, 0.06, NIGHT);
       T('here I sit', -118, m + 128, 21, -0.08, NIGHT); T('behind on my math', -88, m + 152, 21, -0.05, NIGHT); T('zeus was here', 26, m + 194, 25, 0.08, BONE);
       // an old game, never finished
@@ -194,7 +194,7 @@
     const c = sprite(key, w + 12, h + 12, D, (g) => {
       const f = form(`${-w / 2 + 6},${-h / 2}! ${w / 2},${-h / 2 - 1}! ${w / 2 + 1},${h / 2}! ${-w / 2 + 5},${h / 2 + 1}! ${-w / 2 - 2},0!`, { w: [1.3, 3.4], rough: 0.4, step: 3 }), dark = how === 'dear'; f.draw(g, dark ? NIGHT : how === 'on' ? SUN : BONE, dark ? BONE : NIGHT);
       if (rar && RAR[rar]) f.within(g, (g) => quad(g, [-w / 2 - 4, -h, -w / 2 + 8, -h, -w / 2 + 9, h, -w / 2 - 4, h], how === 'on' && rar === 'mythical' ? NIGHT : RAR[rar]));
-      g.font = `${z}px Display`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = dark ? BONE : sold ? HOT : NIGHT; const tw = g.measureText(str).width, x = rar && RAR[rar] ? 4 : 0; if (sold) { g.textAlign = 'center'; g.fillText(str, x * 0.5 + 1, 1); return; }
+      g.font = `${z}px Thick`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = dark ? BONE : sold ? HOT : NIGHT; const tw = g.measureText(str).width, x = rar && RAR[rar] ? 4 : 0; if (sold) { g.textAlign = 'center'; g.fillText(str, x * 0.5 + 1, 1); return; }
       const all = tw + cz * 1.2, l = -all / 2 + x * 0.8 + 1; g.fillText(str, l, 1); g.drawImage(candy(Math.round(cz)), l + tw, -cz / 2, cz * 1.25, cz);
     });
     return { c, w: w + 12, h: h + 12 };
@@ -204,7 +204,7 @@
     const D = Stage.view.dpr, w = Math.round(62 * big), h = Math.round(50 * big);
     return { c: sprite(['slip', price, how, big, D].join(), w + 14, h + 14, D, (g) => {
       const dark = how === 'dear', f = form(`${-w / 2},${-h / 2 + 2}! ${w / 2 - 3},${-h / 2}! ${w / 2},${h / 2 - 3}! ${w * 0.2},${h / 2}! ${w * 0.1},${h / 2 - 3}! 0,${h / 2 + 1}! ${-w / 2 + 2},${h / 2 - 1}!`, { w: [1.4, 4], rough: 0.6, step: 3 }); f.draw(g, dark ? NIGHT : how === 'on' ? SUN : BONE, dark ? BONE : NIGHT);
-      const z = 20 * big, cz = 17 * big, c = dark ? BONE : NIGHT; scrawl(g, 'Shake it', 0, -h * 0.21, 17 * big, c, -0.04); g.font = `${z}px Display`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c; const s = String(price), tw = g.measureText(s).width, l = -(tw + cz * 1.18) / 2; g.fillText(s, l, h * 0.23); g.drawImage(candy(Math.round(cz)), l + tw, h * 0.23 - cz / 2 - 1, cz * 1.25, cz);
+      const z = 20 * big, cz = 17 * big, c = dark ? BONE : NIGHT; scrawl(g, 'Shake it', 0, -h * 0.21, 17 * big, c, -0.04); g.font = `${z}px Thick`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c; const s = String(price), tw = g.measureText(s).width, l = -(tw + cz * 1.18) / 2; g.fillText(s, l, h * 0.23); g.drawImage(candy(Math.round(cz)), l + tw, h * 0.23 - cz / 2 - 1, cz * 1.25, cz);
     }), w: w + 14, h: h + 14 };
   }
 
@@ -351,7 +351,7 @@
     }
     // neck and forged credentials
     g.save(); g.translate(0, SUNK + br * -1.6); Q.neck.draw(g, BONE, NIGHT); Q.neck.within(g, (g) => { Q.neckSh.fill(g, NIGHT); }); g.save(); g.translate(0, -o.gulp * 9); Q.apple.fill(g, NIGHT); g.restore();
-    if (c > 0.3) { dline(g, [[-26, 140, 2.6], [-14, 190, 2.6], [-4, 222, 2.6]], SUN); dline(g, [[30, 140, 2.6], [16, 190, 2.6], [4, 222, 2.6]], SUN); g.save(); g.translate(0, 222); g.rotate(Math.sin(t * 1.4) * 0.07 + o.jerk * 0.3 + o.bob * 0.4); Q.pass.draw(g, BONE, NIGHT); scrawl(g, 'HALL', 1, 13, 16, HOT, 0, 'Display'); scrawl(g, 'PASS', 1, 28, 15, HOT, 0, 'Display'); g.restore(); }
+    if (c > 0.3) { dline(g, [[-26, 140, 2.6], [-14, 190, 2.6], [-4, 222, 2.6]], SUN); dline(g, [[30, 140, 2.6], [16, 190, 2.6], [4, 222, 2.6]], SUN); g.save(); g.translate(0, 222); g.rotate(Math.sin(t * 1.4) * 0.07 + o.jerk * 0.3 + o.bob * 0.4); Q.pass.draw(g, BONE, NIGHT); scrawl(g, 'HALL', 1, 13, 16, HOT, 0, 'Thick'); scrawl(g, 'PASS', 1, 28, 15, HOT, 0, 'Thick'); g.restore(); }
     if (c > 0.8) lodger(g, t, o); if (c <= 0.06) { Q.shut.draw(g, NIGHT, NIGHT); Q.shutLn.fill(g, TEAL); Q.shutHi.fill(g, BONE); }
     g.restore();
     const near = (s) => H[s].busy > 0.1 && H[s].pose !== 'grip'; for (const s of [-1, 1]) if (!near(s)) arm(g, s, H[s], t);       // a hand that is busy comes to the front
@@ -459,7 +459,7 @@
   /* what he says, in the dark above the partitions, on a scrap of that dark */
   let bub = null;
   function bubble() {
-    const px = Math.max(17, Math.round(17.5 * L.U)), max = L.W - 62, g = Stage.g; g.save(); g.font = `italic ${px}px Fell`; const rows = []; let line = ''; for (const q of S.line.split(' ')) { const m = line ? line + ' ' + q : q; if (line && g.measureText(m).width > max) { rows.push(line); line = q; } else line = m; } rows.push(line);
+    const px = Math.max(17, Math.round(17.5 * L.U)), max = L.W - 62, g = Stage.g; g.save(); g.font = `italic ${px}px Pencil`; const rows = []; let line = ''; for (const q of S.line.split(' ')) { const m = line ? line + ' ' + q : q; if (line && g.measureText(m).width > max) { rows.push(line); line = q; } else line = m; } rows.push(line);
     if (rows.length > 1) { let lo = 0, hi = max; const fit = (w) => { let n = 1, l = ''; for (const q of S.line.split(' ')) { const m = l ? l + ' ' + q : q; if (l && g.measureText(m).width > w) { n++; l = q; } else l = m; } return n; }; for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (fit(mid) <= rows.length) hi = mid; else lo = mid; } rows.length = 0; line = ''; for (const q of S.line.split(' ')) { const m = line ? line + ' ' + q : q; if (line && g.measureText(m).width > hi) { rows.push(line); line = q; } else line = m; } rows.push(line); }      // rows of one length, never a word on its own
     const w = Math.max(...rows.map((r) => g.measureText(r).width)) / 2 + 17, lh = Math.round(px * 1.14), h = rows.length * lh + 13; g.restore(); I.seed(77000); const cut = (e, k) => `${-w - e},${-e + k}! 0,${-e - 2} ${w + e + 1},${-e}! ${w + e - 1},${h + e}! ${w * 0.3 + 11 + e * 0.4},${h + e + 1}! ${w * 0.3 - 4},${h + e * 1.9 + 13}! ${w * 0.3 - 9 - e * 0.4},${h + e}! ${-w - e + 2},${h + e - 1}!`;
     return { line: S.line, rows, px, lh, w, h, back: blot(cut(4.6, 1), { rough: 1.4, step: 5 }), front: blot(cut(0, 0), { rough: 1, step: 5 }), wide: Stage.view.W };
@@ -467,7 +467,7 @@
   function words(g, t) {
     if (!S.line) return; const hold = Math.max(S.sayFor + 2.4, 3.4), a = S.said; if (a > hold) return; if (!bub || bub.line !== S.line || bub.wide !== Stage.view.W) bub = bubble(); const b = bub, inn = Stage.calm ? 1 : outBack(clamp(a / 0.13)), out = Stage.calm ? 1 : 1 - inCubic(clamp((a - hold + 0.16) / 0.16)); let left = Math.ceil(S.line.length * clamp(a / Math.max(0.3, S.sayFor * 0.8)));
     const hop = S.bump < 0.42 ? Math.sin(S.bump / 0.42 * Math.PI * 2) * Math.pow(1 - S.bump / 0.42, 1.4) : 0; Stage.screen(g); g.translate(L.W / 2, L.st + 9 + b.h / 2 - hop * 9); g.rotate(Math.sin(t * 1.7) * 0.006 - 0.006 - hop * 0.035); g.scale(1, Math.max(0.02, inn * out)); g.translate(0, -b.h / 2); b.back.fill(g, BONE); b.front.fill(g, NIGHT);
-    g.font = `italic ${b.px}px Fell`; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = BONE; b.rows.forEach((l, i) => { const s = l.slice(0, Math.max(0, left)); left -= l.length + 1; g.fillText(s, -g.measureText(l).width / 2, 6 + b.px * 0.86 + i * b.lh); });
+    g.font = `italic ${b.px}px Pencil`; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = BONE; b.rows.forEach((l, i) => { const s = l.slice(0, Math.max(0, left)); left -= l.length + 1; g.fillText(s, -g.measureText(l).width / 2, 6 + b.px * 0.86 + i * b.lh); });
   }
   /* the exit. he has done this before */
   function flushed(g, t, face) {

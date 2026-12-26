@@ -138,7 +138,7 @@
 
   /* book text in a column. returns the height it took */
   function wrap(g, str, x, y, w, size, col, o = {}) {
-    g.font = `${o.italic ? 'italic ' : ''}${size}px ${o.font || 'Fell'}`; g.fillStyle = col; g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic';
+    g.font = `${o.italic ? 'italic ' : ''}${size}px ${o.font || 'Pencil'}`; g.fillStyle = col; g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic';
     const lines = []; let line = '';
     for (const word of String(str).split(' ')) { const n = line ? line + ' ' + word : word; if (line && g.measureText(n).width > w) { lines.push(line); line = word; } else line = n; }
     lines.push(line);
@@ -269,7 +269,7 @@
   };
   function palette(id) { const s = BT.Scenes && BT.Scenes[id]; if (s && s.palette) return s.palette; const [ink, deep, hot, accent, pale] = (PAL[id] || PAL.myth).split(' '); return { ink, deep, hot, accent, pale }; }
 
-  if (typeof document !== 'undefined' && document.fonts) document.fonts.load('italic 20px Fell');     // Eddie whispers in it
+  if (typeof document !== 'undefined' && document.fonts) document.fonts.load('italic 20px Pencil');     // Eddie whispers in it
 
   Cine.kit = { palette, get colors() { const { principal, ...rest } = PAL; return rest; }, sfx, beat, tube, tubeShade, dline, quad, oval, wrap, layer, cutout, hinge, bleed, paper, smooth, wear,
     NIGHT: '#120e18', TEAL: '#0d6a72', HOT: '#df3d1c', SUN: '#ffc914', BONE: '#f9ebd0', BLUE: '#1729b4', BLUED: '#0b1470', RED: '#d3231b' };

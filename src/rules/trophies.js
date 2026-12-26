@@ -37,7 +37,7 @@
   }
   trophy('history', {
     id: 'bicorneHat', name: 'Bicorne Hat', styles: ['long', 'stamp'], target: 'line', values: { uses: up(1, 1, 1, 1), n: up(4, 9, 9, 9), over: up(0, 0, 1, 1), ink: up(0, 0, 15, 35) }, flavor: 'Left, right, left, and be back for lunch.',
-    text: (v) => `${R.often(v.uses)}: ${v.n < 9 ? v.n + " X's ride into" : v.ink ? `X's with ${10 + v.ink} INK fill` : "X's fill"} a ${v.n < 9 ? '' : 'whole '}row or column you choose${v.over ? ", right over all O's" : ''}.`,
+    text: (v) => `${R.often(v.uses)}: ${v.n < 9 ? v.n + " extra X's ride into" : v.ink ? `extra X's with ${10 + v.ink} INK fill` : "extra X's fill"} a ${v.n < 9 ? '' : 'whole '}row or column you choose${v.over ? ", O's or not" : ''}.`,
     aim(S, t) { const { rows, cols } = S.D.size, L = []; for (let row = 0; row < rows; row++) L.push({ row }); for (let col = 0; col < cols; col++) L.push({ col }); return L.filter((q) => field(S, q).some((c) => room(c, t.v.over))); }, use(S, t, q) { riders(S, t, q).forEach((c) => { if (write(S, c, t.id) && c.m === 'X') c.up += t.v.ink; }); },
   });
 
@@ -49,7 +49,7 @@
   }
   trophy('myth', {
     id: 'stolenThunder', name: 'Stolen Thunder', styles: ['cross', 'stamp'], values: { uses: up(1, 1, 1, 1), n: up(3, 4, 4, 4), over: up(0, 0, 0, 1), far: up(1, 1, 9, 9), ink: up(0, 0, 0, 10) }, order: 60, flavor: 'Zeus is still looking for it.',
-    text: (v) => `${R.often(v.uses)}: your next X strikes ${v.far > 1 ? `X's${v.ink ? ` with ${10 + v.ink} INK` : ''} along both slanted lines` : `${v.n} more, slanted next to it`}${v.over ? ", O's or not" : ''}.`,
+    text: (v) => `${R.often(v.uses)}: your next X strikes ${v.far > 1 ? `extra X's${v.ink ? ` with ${10 + v.ink} INK` : ''} on both slanted lines` : `${v.n} extra X's, slanted next to it`}${v.over ? ", O's or not" : ''}.`,
     aim: (S) => (S.D.mem.stolenThunder || S.D.choosing || !S.open('X').length ? [] : [{}]), use(S) { S.D.mem.stolenThunder = 1; }, tag: (run) => (run.duel && run.duel.mem.stolenThunder ? '!' : null),
     wrote(S, t, c, src) { if (src !== 'hand' || !S.D.mem.stolenThunder) return; S.D.mem.stolenThunder = 0; const L = bolts(S, t, c); S.pop(t.id, undefined, at(c)); L.forEach((q) => { if (write(S, q, t.id) && q.m === 'X') q.up += t.v.ink; }); },
   });
@@ -81,7 +81,7 @@
   /* A copy of your last attack, chain and all: [square, kind] */
   trophy('computers', {
     id: 'ctrlV', name: 'CTRL+V', styles: ['soak', 'quick'], values: { uses: up(1, 1, 1, 1), all: up(0, 1, 1, 1), ink: up(0, 0, 20, 50) }, flavor: 'Technically a citation.',
-    text: (v) => `${R.often(v.uses)}: the ${v.all ? "X's of your last GO! are" : 'longest line of your last GO! is'} back where there is room${v.ink ? `, with ${v.ink} more INK` : ''}.`,
+    text: (v) => `${R.often(v.uses)}: ${v.all ? 'all lines of your last GO! are' : 'the longest line of your last GO! is'} back where there is room${v.ink ? `, with ${v.ink} more INK` : ''}.`,
     cleared(S, t, x) { const m = S.D.mem; if (!x.k || !m.ctrlV) m.ctrlV = []; else if (!t.v.all) return; const l = t.v.all ? null : x.lines.reduce((a, b) => (b.i.length > a.i.length ? b : a)); x.went.forEach((q) => { if (l && !l.i.includes(q.c.i)) return; if (!m.ctrlV.some((a) => a[0] === q.c.i)) m.ctrlV.push([q.c.i, q.k]); }); },
     aim: (S) => ((S.D.mem.ctrlV || []).some((a) => free(S.D.cells[a[0]])) ? [{}] : []),
     use(S, t) { S.D.mem.ctrlV.forEach(([i, k]) => { const c = S.D.cells[i]; if (free(c) && S.put(c, (R.MARKS[k] || {}).rarity ? k : 'x', t.id) && c.m === 'X') c.up += t.v.ink; }); },
@@ -92,7 +92,7 @@
   function ends(S, l) { const w = WAY[l.dir], { rows, cols } = S.D.size, C = S.D.cells, wrap = S.shapes('X').wrap, m = (x, k) => ((x % k) + k) % k, go = (c, n) => S.at(wrap ? { r: m(c.r + w[0] * n, rows), c: m(c.c + w[1] * n, cols) } : { r: c.r + w[0] * n, c: c.c + w[1] * n }); return w ? [go(C[l.i[0]], -1), go(C[l.i[l.i.length - 1]], 1)] : []; }
   trophy('biology', {
     id: 'beanstalk', name: 'Beanstalk', styles: ['hold', 'long'], values: { both: up(0, 1, 1, 1), over: up(0, 0, 1, 1), far: up(1, 1, 1, 9) }, order: 40, flavor: 'Traded the family cow for it. Worth it.',
-    text: (v) => (v.far > 1 ? "Every HOLD: your lit lines grow from edge to edge, right over all O's." : `Every HOLD: each lit line grows an X${v.both ? ' at both ends' : ''}${v.over ? ", right over O's" : ''}.`),
+    text: (v) => (v.far > 1 ? "Every HOLD: each lit line grows extra X's from edge to edge, right over O's." : `Every HOLD: each lit line grows an extra X${v.both ? ' at both ends' : ''}${v.over ? ", right over O's" : ''}.`),
     held(S, t) { let n = 0; for (let k = 0; k < t.v.far; k++) { let grew = 0; for (const l of S.rows('X')) { let E = ends(S, l).filter((c) => room(c, t.v.over)); if (!t.v.both && E.length > 1) E = [best(S, E)]; E.forEach((c) => { if (!room(c, t.v.over)) return; if (!n++) S.pop(t.id); if (write(S, c, t.id)) grew++; }); } if (!grew) break; } },
   });
 
@@ -108,7 +108,7 @@
   function lands(S, col) { let to = null; for (let r = 0; r < S.D.size.rows; r++) { const c = S.at({ r, c: col }); if (c.shut || c.m === 'X') break; to = c; if (c.m === 'O') break; } return to; }
   trophy('physics', {
     id: 'newtonsApple', name: "Newton's Apple", styles: ['quick', 'stamp'], values: { n: up(3, 4, 5, 5), ink: up(0, 0, 0, 10) }, order: 50, flavor: 'It was aiming.',
-    text: (v) => `After every GO! ${v.n} X's${v.ink ? ` with ${10 + v.ink} INK` : ''} fall from the top and squash the O's they land on.`,
+    text: (v) => `After every GO! ${v.n} extra X's${v.ink ? ` with ${10 + v.ink} INK` : ''} fall from the top and squash the O's they land on.`,
     cleared(S, t, x) { if (x.k) return; const used = new Set(), cols = S.D.size.cols; for (let n = 0; n < t.v.n && n < cols; n++) { const L = []; for (let k = 0; k < cols; k++) if (!used.has(k)) L.push(lands(S, k)); const c = best(S, L.filter((q) => q), (q) => (q.m === 'O' ? 12 : 0)); if (!c) return; used.add(c.c); if (!n) S.pop(t.id, 'bonk'); if (write(S, c, t.id) && c.m === 'X') c.up += t.v.ink; } },
   });
 

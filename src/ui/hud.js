@@ -67,8 +67,8 @@
 
   // ---------------------------------------------------------------- letters
   const known = new Map(); let ruler = null; if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { ruler = null; known.clear(); if (said) said.W = 0; });      // whatever was measured before the letters were there was measured wrong
-  const wide = (s, z, font = 'Display') => { const k = font + s; let w = known.get(k); if (w === undefined) { ruler = ruler || Ink.canvas(1, 1).getContext('2d'); ruler.font = `100px ${font}`; if (known.size > 3000) known.clear(); known.set(k, w = ruler.measureText(s).width); } return w * z / 100; };
-  const text = (g, s, x, y, z, col, align = 'left') => { g.font = `${z}px Display`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, fell = (g, s, x, y, z, col, align = 'left') => { g.font = `${z}px Fell`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.29); };
+  const wide = (s, z, font = 'Thick') => { const k = font + s; let w = known.get(k); if (w === undefined) { ruler = ruler || Ink.canvas(1, 1).getContext('2d'); ruler.font = `100px ${font}`; if (known.size > 3000) known.clear(); known.set(k, w = ruler.measureText(s).width); } return w * z / 100; };
+  const text = (g, s, x, y, z, col, align = 'left', font = 'Thick') => { g.font = `${z}px ${font}`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, fell = (g, s, x, y, z, col, align = 'left') => { g.font = `${z}px Pencil`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.29); };
   const fit = (s, z, room, font) => min(z, floor2(room / max(0.01, wide(s, 1, font)))), floor2 = (z) => Math.floor(z * 2) / 2;
   const brief = (n) => (n >= 1000 ? fmt(round(n)) : String(round(n * 100) / 100)), broad = (n) => brief(n).replace(/\d/g, '0');      // as wide as it can get while it rolls
 
@@ -125,7 +125,7 @@
   /* a stretch of the bar, both ends cut on the slant */
   const slice = (g, b, w, a, c) => { const l = a > 0 ? b.x + w * a : b.x - 20, r = b.x + w * c, k = 5; trace(g, [[l + (a > 0 ? k : 0), b.y - 4], [r + k, b.y - 4], [r - k, b.y + b.h + 4], [l - (a > 0 ? k : 0), b.y + b.h + 4]]); };
   function tab(g, L, q) {
-    const y = L.top - 1, h = q.paper ? 25 : 21, z = 17, a = q.a ? wide(q.a, z) + (q.b ? 8 : 0) : 0, room = L.W - 34 - a; let s = curly(q.b), k = q.paper ? 17 : 16; const wideOf = () => wide(s, k, 'Fell'); while (k > 14 && wideOf() > room) k -= 0.5; if (wideOf() > room) { while (s.includes(' ') && wide(s + '\u2026', k, 'Fell') > room) s = s.replace(/[\s,]*\s\S*$/, ''); s += '\u2026'; }
+    const y = L.top - 1, h = q.paper ? 25 : 21, z = 17, a = q.a ? wide(q.a, z) + (q.b ? 8 : 0) : 0, room = L.W - 34 - a; let s = curly(q.b), k = q.paper ? 17 : 16; const wideOf = () => wide(s, k, 'Pencil'); while (k > 14 && wideOf() > room) k -= 0.5; if (wideOf() > room) { while (s.includes(' ') && wide(s + '\u2026', k, 'Pencil') > room) s = s.replace(/[\s,]*\s\S*$/, ''); s += '\u2026'; }
     const w = 11 + a + (s ? wideOf() : 0) + 13, X = (x) => (L.flip ? L.W - x : x), P = [[X(-4), y], [X(w + 5), y], [X(w - 2), y + h], [X(-4), y + h + 0.6]]; if (L.flip) P.reverse(); area(g, [[X(-4), y - 5], [X(w + 6.4), y - 5], [X(w + 4), y + 3], [X(-4), y + 3]], C.ink); if (q.paper) card(g, P, C.card, 1, 4.6); else area(g, P, C.ink); const x0 = L.flip ? L.W - w + 2 : 11, m = y + h / 2 - (q.paper ? 0 : 1.4);
     if (q.a) text(g, q.a, x0, m, z, C.red); if (s) fell(g, s, x0 + a, m, k, q.paper ? C.ink : q.loud ? C.card : C.bone);
   }
@@ -141,8 +141,8 @@
     for (const k of ['ink', 'press', 'go']) { const q = num[k]; q.x = C0 || abs(q.to - q.x) <= 1 || calm() ? q.to : lerp(q.x, q.to, 1 - exp(-dt * 34)); q.pop.step(dt); q.y.step(dt); q.turned = max(0, q.turned - dt); } go.breath = lerp(S.ask && !few && !calm() ? 0.5 - 0.5 * cos(now * TAU * 1.1) : 0.3, go.breath, exp(-dt * 12)); go.size.step(dt); go.sent = max(0, go.sent - dt); go.push.to = pressed('go') || S.flying || go.sent > 0 ? 1 : 0; go.push.step(dt); slip.push.to = pressed('hold') ? 1 : 0; slip.push.step(dt); slip.size.step(dt);
     const ground = [[-3, L.py + 1], [L.W * 0.3, L.py - 2], [L.W * 0.62, L.py + 1.5], [L.W + 3, L.py - 3], [L.W + 3, L.H + 3], [-3, L.H + 3]];
     if (open < 1) keep(g, 'night', [L.flip, L.tall].join(), L.py - 8, L.H - L.py + 8, (q) => {
-      q.save(); q.translate(0, -3); area(q, ground, C.ink); q.restore(); const z = L.tall ? 17 : 15, word = (b, k, s) => { const m = mid(b); area(q, cut(b, k), C.sleep); text(q, s, m.x, m.y, z, C.dream, 'center'); };
-      word(L.ink, 0, SAY.ink); word(L.press, 1, SAY.press); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, 0.95, C.sleep); word(L.hold, 2, SAY.hold); disc(q, L.gx, L.gy, L.r * 0.97, 0, C.sleep); shout(q, L.gx, L.gy, L.r * 1.36, C.ink);
+      q.save(); q.translate(0, -3); area(q, ground, C.ink); q.restore(); const z = L.tall ? 17 : 15, word = (b, k, s, f, n = 1) => { const m = mid(b); area(q, cut(b, k), C.sleep); text(q, s, m.x, m.y, z * n, C.dream, 'center', f); };      // the three words have the same letters here as on every card (BT.Type.KEYS)
+      word(L.ink, 0, SAY.ink, 'KeyInk', 1.12); word(L.press, 1, SAY.press, 'KeyPress', 0.92); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, 0.95, C.sleep); word(L.hold, 2, SAY.hold, 'KeyHold', 1.04); disc(q, L.gx, L.gy, L.r * 0.97, 0, C.sleep); shout(q, L.gx, L.gy, L.r * 1.36, C.ink);
     });
     if (open > 0) {
       g.save(); const e = open * open * (3 - 2 * open), k = 22;
@@ -154,11 +154,11 @@
   }
   function counter(g, L) {
     const [A, B] = boxes(L), u = grow, z0 = L.tall ? 47 : 37, z1 = L.tall ? 92 : 74, count = !!C0 || tail || !lit();
-    const one = (b, k, word, q, own) => {
-      const flip = q.turned > 0, col = flip ? C.card : own, over = flip ? C.ink : C.card, m = mid(b), p = 1 + (q.pop.x - 1) * lerp(0.35, 0.22, u), s = count && !q.any ? '' : brief(abs(q.to - q.x) < 1 ? q.to : round(q.x)); g.save(); g.translate(m.x, m.y + q.y.x); g.scale(p, p); g.translate(-m.x, -m.y); card(g, cut(b, k), col, 1.4, lerp(5, 7, u)); text(g, word, b.x + lerp(9, 11, u), b.y + lerp(L.tall ? 12.5 : 10, L.tall ? 17 : 14, u), lerp(L.tall ? 13 : 11.5, L.tall ? 19 : 16, u), over);
+    const one = (b, k, word, q, own, f, n) => {
+      const flip = q.turned > 0, col = flip ? C.card : own, over = flip ? C.ink : C.card, m = mid(b), p = 1 + (q.pop.x - 1) * lerp(0.35, 0.22, u), s = count && !q.any ? '' : brief(abs(q.to - q.x) < 1 ? q.to : round(q.x)); g.save(); g.translate(m.x, m.y + q.y.x); g.scale(p, p); g.translate(-m.x, -m.y); card(g, cut(b, k), col, 1.4, lerp(5, 7, u)); text(g, word, b.x + lerp(9, 11, u), b.y + lerp(L.tall ? 12.5 : 10, L.tall ? 17 : 14, u), lerp(L.tall ? 13 : 11.5, L.tall ? 19 : 16, u) * n, over, 'left', f);
       if (s) { const z = fit(broad(q.to), lerp(z0, z1, u), b.w - lerp(14, 18, u)), w = wide(s, z), x = lerp(b.x + b.w - 8 - w / 2, m.x, u), y = b.y + b.h - lerp(z0 * 0.355 + (L.tall ? 7 : 5.5), (b.h - 18) / 2 + 3, u); g.translate(x, y); g.scale(q.pop.x, q.pop.x); text(g, s, 0, 0, z, over, 'center'); } g.restore();
     };
-    one(A, 0, SAY.ink, num.ink, C.blue); one(B, 1, SAY.press, num.press, C.ink); times(g, (A.x + A.w + B.x) / 2 + lerp(1.4, 2.2, u), mid(A).y + 1, lerp(0.92, 1.38, u), C.ink);
+    one(A, 0, SAY.ink, num.ink, C.blue, 'KeyInk', 1.2); one(B, 1, SAY.press, num.press, C.ink, 'KeyPress', 0.92); times(g, (A.x + A.w + B.x) / 2 + lerp(1.4, 2.2, u), mid(A).y + 1, lerp(0.92, 1.38, u), C.ink);
   }
   /* the poster's two discs, and black where they lie over each other. gap: how far they are apart. While it waits they breathe, unless somebody's heart has something more important to say */
   function drawGo(g, L) {
@@ -169,9 +169,9 @@
   /* HOLD, and what it costs for sure. If the next mark is a special one it lies there as well: that is what waiting is good for. As long as there is nothing to decide its place belongs to the mark in your hand, if there is anything special in your case */
   const showsMark = () => S.special && !S.ask && !S.over && !S.flying;
   function drawHold(g, L) {
-    const b = L.hold, m = mid(b), z = L.tall ? 24 : 21; if (!S.ask) { area(g, cut(b, 2), C.ochre); text(g, SAY.hold, m.x, m.y, z - 5, '#b98700', 'center'); return; }
+    const b = L.hold, m = mid(b), z = L.tall ? 24 : 21; if (!S.ask) { area(g, cut(b, 2), C.ochre); text(g, SAY.hold, m.x, m.y, z - 4, '#b98700', 'center', 'KeyHold'); return; }
     const lost = S.risk ? S.risk.hearts : 0, dead = lost >= S.hearts && lost > 0, pay = !lost && S.risk ? S.risk.candy || 0 : 0, n = lost || pay, p = slip.push.x, k = slip.size.x; g.save(); g.translate(m.x, m.y + 3 * p); g.scale(k, k); g.translate(-m.x, -m.y); card(g, cut(b, 2), dead ? C.red : C.card, 1.4, 5 - 3 * p); const ink = dead ? C.card : C.ink, red = dead ? C.card : C.red, next = S.next && S.next !== 'x' && !dead ? (L.tall ? 28 : 24) : 0; if (next) glyph(g, S.next, b.x + b.w - 8 - next / 2, m.y, next);
-    if (!n) text(g, SAY.hold, m.x - next / 2, m.y, z + 2, ink, 'center'); else { const s = '\u2212' + n, zn = z + (next ? -3 : 1); text(g, SAY.hold, b.x + (next ? 9 : 12), m.y, next ? z - 4 : z, ink); const x = b.x + b.w - 12 - zn * 0.86 - (next && next + 2); if (pay) BT.Icons.draw(g, 'candy', x + zn * 0.43, m.y + 0.5, zn * 1.25); else small(g, x + zn * 0.43, m.y + 0.5, zn * 0.98, red); text(g, s, x - (pay ? 10 : 4), m.y, zn, pay ? ink : red, 'right'); } g.restore();
+    if (!n) text(g, SAY.hold, m.x - next / 2, m.y, z + 3, ink, 'center', 'KeyHold'); else { const s = '\u2212' + n, zn = z + (next ? -3 : 1); text(g, SAY.hold, b.x + (next ? 9 : 12), m.y, (next ? z - 4 : z) * 0.96, ink, 'left', 'KeyHold'); const x = b.x + b.w - 12 - zn * 0.86 - (next && next + 2); if (pay) BT.Icons.draw(g, 'candy', x + zn * 0.43, m.y + 0.5, zn * 1.25); else small(g, x + zn * 0.43, m.y + 0.5, zn * 0.98, red); text(g, s, x - (pay ? 10 : 4), m.y, zn, pay ? ink : red, 'right'); } g.restore();
   }
   /* on the left what you write now, on the right, small, what comes next. When your turn begins that one moves over. Only a special one lies on white paper and says its name */
   let dealt = 9;
@@ -243,7 +243,7 @@
     const slot = (q, b, e, up, i) => {
       const ids = e.ids || NONE, m = mid(b), can = ids.some(usable), out = ids.length && ids.every((id) => S.disabled.includes(id)), t = up ? min(...ids.map((id) => (id === aim ? 0.2 : thing(id).pop))) : 9, hop = up && !calm() ? 9 * exp(-t * 7) * abs(cos(t * 13)) + (ids.includes(aim) ? 4 + 1.5 * sin(now * 9) : 0) : 0, k = up && !calm() ? 1 + 0.3 * exp(-t * 12) : ids.some(touched) ? 1.08 : 1; q.save(); q.translate(m.x, m.y - hop); q.scale(k, k); q.translate(-m.x, -m.y);
       if (up || can) card(q, cut(b, 3), C.card, 0.8, up ? 3.4 : 2.4); else area(q, cut(b, 3), C.sleep); if (e.gum) area(q, [[m.x - 9, m.y + 4], [m.x - 4, m.y - 8], [m.x + 6, m.y - 7], [m.x + 9, m.y + 3], [m.x + 2, m.y + 9]], '#c9647a');
-      const z = min(b.h, b.w * 1.06); q.globalAlpha = up || can ? 1 : 0.62; if (e.taped) { icon(q, ids[0], m.x - z * 0.17, m.y - z * 0.15, z * 0.8); icon(q, ids[1], m.x + z * 0.17, m.y + z * 0.17, z * 0.8); } else if (ids[0]) icon(q, ids[0], m.x, m.y, z, up || can ? C.ink : C.bone); q.globalAlpha = 1; if (e.taped) area(q, [[m.x - z * 0.5, m.y + z * 0.16], [m.x + z * 0.4, m.y - z * 0.34], [m.x + z * 0.5, m.y - z * 0.16], [m.x - z * 0.4, m.y + z * 0.34]], up || can ? '#e9d9a8' : '#8d8371');
+      const z = min(b.h, b.w * 1.06); q.globalAlpha = up || can ? 1 : 0.62; if (e.taped) { icon(q, ids[0], m.x - z * 0.17, m.y - z * 0.15, z * 0.8); icon(q, ids[1], m.x + z * 0.17, m.y + z * 0.17, z * 0.8); } else if (ids[0]) icon(q, ids[0], m.x, m.y, z, up || can ? C.ink : C.bone); q.globalAlpha = 1; if (e.taped) { const syn = BT.Type.KEYS[R().bondOf ? R().bondOf(ids[0], ids[1]) : '']; area(q, [[m.x - z * 0.5, m.y + z * 0.16], [m.x + z * 0.4, m.y - z * 0.34], [m.x + z * 0.5, m.y - z * 0.16], [m.x - z * 0.4, m.y + z * 0.34]], syn ? syn.tape : up || can ? '#e9d9a8' : '#8d8371'); if (syn && BT.Paper.spark) BT.Paper.spark(q, b.x + b.w - 3, b.y + 4, 7.5); }
       if (out) area(q, [[b.x - 1, b.y + b.h - 5], [b.x + b.w - 4, b.y - 1], [b.x + b.w + 1, b.y + 4], [b.x + 4, b.y + b.h + 1]], C.red);
       const uses = ids.filter((id) => left(id) !== undefined).reduce((a, id) => a + left(id), 0), g1 = ids.map((id) => things.get(id)).find((o) => o && o.tag !== null), badge = (s, x, y, col, bg) => { const w = max(13, wide(s, 13) + 7); area(q, [[x - w, y - 7], [x + 1, y - 7.6], [x + 1.6, y + 6.6], [x - w + 1, y + 7]], bg); text(q, s, x - w / 2 + 0.6, y - 0.2, 13, col, 'center'); };
       if (can && uses > 0) badge(String(uses), b.x + b.w + 2, b.y + b.h - 4, C.card, C.ink); else if (g1) { const r = calm() ? 1 : 1 + 0.6 * exp(-g1.grew * 8); q.translate(b.x + b.w, b.y + b.h - 5); q.scale(r, r); q.translate(-b.x - b.w, -b.y - b.h + 5); badge(g1.tag, b.x + b.w + 1, b.y + b.h - 5, up ? C.card : C.bone, C.ink); } q.restore();
@@ -264,7 +264,7 @@
     const f = s.face, u = 1 / L.z, M = s.mouth || (f && f.mouth) || { x: L.W * L.z / 2, y: lerp(L.top, L.desk, 0.62) * L.z }, m = (s.M = { x: M.x * u, y: M.y * u }), H = L.desk - L.top, k = f ? { x: f.x * u, y: f.y * u, w: f.w * u, h: (f.h || f.w * 1.2) * u } : { x: m.x, y: m.y - H * 0.22, w: H * 0.5, h: H * 0.75 }, spots = ((f && f.eyes) || [{ x: (m.x - H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }, { x: (m.x + H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }]).map((e) => [e.x * u, e.y * u, max(14, (e.r || 10) * u * 1.4), 9]).concat([[m.x, m.y, 15, 6]]);
     const over = (x, y, w, h, a, b, c, d) => max(0, min(x + w, a + c) - max(x, a)) * max(0, min(y + h, b + d) - max(y, b)); let best = 1e9;
     for (const most of [148, 130, 112, 96, 172, 200]) {
-      const out = []; let cur = ''; s.line.split(' ').flatMap((q) => (wide(q, z, 'Fell') > most - 20 ? q.split('\u00a0') : [q])).forEach((q) => { const n = cur ? cur + ' ' + q : q; if (cur && wide(n, z, 'Fell') > most - 20) { out.push(cur); cur = q; } else cur = n; }); out.push(cur); const w = max(...out.map((q) => wide(q, z, 'Fell'))) + 20, h = out.length * row + 13;
+      const out = []; let cur = ''; s.line.split(' ').flatMap((q) => (wide(q, z, 'Pencil') > most - 20 ? q.split('\u00a0') : [q])).forEach((q) => { const n = cur ? cur + ' ' + q : q; if (cur && wide(n, z, 'Pencil') > most - 20) { out.push(cur); cur = q; } else cur = n; }); out.push(cur); const w = max(...out.map((q) => wide(q, z, 'Pencil'))) + 20, h = out.length * row + 13;
       for (const y of [L.top + 30, L.desk - h - 7]) for (const right of [true, false]) {
         const x = right ? min(L.W - 8 - w, max(L.W * 0.5, k.x + k.w / 2 + 12)) : max(8, min(L.W * 0.5, k.x - k.w / 2 - 12) - w), cost = over(x, y, w, h, k.x - k.w / 2, k.y - k.h / 2, k.w, k.h) * 0.3 + spots.reduce((a, [a1, b1, r, c]) => a + c * over(x, y, w, h, a1 - r, b1 - r, r * 2, r * 2), 0) + (y > L.top + 31 ? 700 : 0) + (y < L.top + 29 || y + h > L.desk - 4 ? 4000 : 0) + abs(out.length - 3) * 60;
         if (cost < best) { best = cost; Object.assign(s, { x, y, w, h, lines: out }); }
@@ -297,7 +297,7 @@
 
   // ---------------------------------------------------------------- telling it things
   function carry(run) {
-    const Q = R(), D = run.duel; S.slots = Q.spots(run).map((q) => (q && q.ids ? { ids: q.ids, taped: !!q.taped } : { gum: !!(q && q.gum) })); if (D) (D.ghosts || NONE).forEach((id) => { if (slotOf(id) < 0) S.slots.push({ ids: [id] }); });
+    const Q = R(), D = run.duel; if (Q.synergies) Q.synergies(run); S.slots = Q.spots(run).map((q) => (q && q.ids ? { ids: q.ids, taped: !!q.taped } : { gum: !!(q && q.gum) })); if (D) (D.ghosts || NONE).forEach((id) => { if (slotOf(id) < 0) S.slots.push({ ids: [id] }); });
     S.pockets = Array.from({ length: max(run.pocketMax === undefined ? 2 : run.pocketMax, run.pockets.length) }, (_, i) => run.pockets[i] || null); if (run.first || run.toy) S.pockets = S.pockets.filter(Boolean);      /* nobody has a pocket before there is something in it */ S.charges = D ? Object.assign({}, D.charges) : {}; S.disabled = D ? D.disabled.slice() : [];
     const ids = S.slots.flatMap((e) => e.ids || NONE); ids.forEach(thing); tags(ids, true); if (BT.Icons && Ink.haste) { const d = Stage.view.dpr, key = ids.join() + S.pockets.join() + d; if (key !== inked) { inked = key; ids.concat(S.pockets.filter(Boolean).map((id) => 'pocket_' + id)).forEach((id) => { if (BT.IconArt && BT.IconArt[id]) Ink.haste.push(...BT.Icons.order(id, 36 * d, { palette: 'color' })); }); } }
   }

@@ -15,7 +15,7 @@
 
   const C = { ink: '#05070f', deep: '#0a3cff', hot: '#ff2f6a', accent: '#35f28a', pale: '#eef4ff' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
-  const words = (g, str, x, y, size, color, font = 'Display', align = 'center') => { g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; g.font = `${size}px ${font}`; g.fillText(str, x, y); };
+  const words = (g, str, x, y, size, color, font = 'Thick', align = 'center') => { g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; g.font = `${size}px ${font}`; g.fillText(str, x, y); };
   /* force()(mood seconds, s): how hard the blow was, 0 a scratch .. 1. s.hurt falls by itself, so its top is remembered until the next one */
   function force() { let top = 0, last = 9; return (mt, s) => { if (mt < last) top = 0; last = mt; top = Math.max(top, s.hurt); return clamp((top - 0.35) / 0.6); }; }
   const kidHit = force(), blueHit = force();

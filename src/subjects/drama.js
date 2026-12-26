@@ -209,7 +209,7 @@
   function buildHall() {
     seed(131500); R = { sprites: [], tinted: [], dust: 0, hoist: 0 };
     const both = (box, draw, zoom = 1) => [0, 1].map((col) => { const s = F.sprite((g) => { seed(131600); draw(g, col); }, box, { still: true, zoom }); (col ? R.tinted : R.sprites).push(s); return s; });
-    R.sign = [0, 1].map((on) => both([-76, -34, 76, 34], (g, col) => { const lit = col ? C.accent : PAPER, wood = col ? C.deep : INK; form('-68,-25! 68,-26! 69,24! -67,26!', { w: [2, 4], rough: 0.6 }).draw(g, wood, on ? lit : col ? C.hot : PAPER); if (on) form('-61,-19! 61,-20! 62,18! -60,20!', { w: [0, 0], rough: 0.5 }).draw(g, lit, lit); write(g, 'APPLAUSE', 0, 1, 20, on ? (col ? C.ink : INK) : col ? C.hot : PAPER, 0, 'Display'); }));
+    R.sign = [0, 1].map((on) => both([-76, -34, 76, 34], (g, col) => { const lit = col ? C.accent : PAPER, wood = col ? C.deep : INK; form('-68,-25! 68,-26! 69,24! -67,26!', { w: [2, 4], rough: 0.6 }).draw(g, wood, on ? lit : col ? C.hot : PAPER); if (on) form('-61,-19! 61,-20! 62,18! -60,20!', { w: [0, 0], rough: 0.5 }).draw(g, lit, lit); write(g, 'APPLAUSE', 0, 1, 20, on ? (col ? C.ink : INK) : col ? C.hot : PAPER, 0, 'Thick'); }));
     // her understudy. it knows the part, and it only comes on when things get serious
     R.mop = both([-48, -72, 48, 172], (g, col) => {
       const ink = col ? C.ink : INK, face = col ? C.pale : PAPER, a = col ? C.hot : PAPER, b = col ? C.deep : INK; brush('0,20,12 3,260,12', { rough: 0.6 }).fill(g, ink); brush('0,20,7.6 3,260,7.6', { rough: 0.4 }).fill(g, col ? C.accent : INK); if (!col) brush('2,30,2 5,250,2', { rough: 0.4 }).fill(g, PAPER);
@@ -496,7 +496,7 @@
     const p = k.p, hem = to(S, E, 0.3), l = Math.hypot(H[0] - E[0], H[1] - E[1]) || 1; dot(g, hem[0], hem[1] - 2, 36, 36, INK);       // the dress goes down to the cuff, and no lamp shines between them
     const a = sleeve(g, S, E, H, [54, 46, 31 * z], c.arm); dot(g, S[0], S[1] - 3, 40, 40, INK);
     band(g, a.up, 0, 0.3, INK, 4.6, 0); band(g, a.up, 0.27, 0.45, INK, 3, 7); band(g, a.up, 0.31, 0.41, c.lit, 0, 7);
-    if (d > 0 && p.card > 0.4) at(g, H[0] - 6, H[1] - 50, -0.06 + Math.sin(t * 2) * 0.02, outBack(clamp((p.card - 0.4) / 0.6)), () => { g.translate(0, -40); T.card.draw(g, c.lit, INK); write(g, 'CRY', 0, -6, 30, INK, -0.02, 'Display'); });
+    if (d > 0 && p.card > 0.4) at(g, H[0] - 6, H[1] - 50, -0.06 + Math.sin(t * 2) * 0.02, outBack(clamp((p.card - 0.4) / 0.6)), () => { g.translate(0, -40); T.card.draw(g, c.lit, INK); write(g, 'CRY', 0, -6, 30, INK, -0.02, 'Thick'); });
     wrist(g, E, H, w, z, c.glove); if (c.arm.fill === INK) flesh(g, hull([[...to(H, E, Math.min(0.5, 27 / l)), 31 * z], [...to(H, E, 3 / l), 30 * z]], { end: 0 }), INK);       // black on black: where the line of the wrist runs inside the sleeve it is nobody's edge
     glove(g, H[0], H[1], w, z, d * (2 * f.front - 1), f, c.glove, { limp: d > 0 ? k.limp : 0 });
   }
@@ -704,7 +704,7 @@
     P.crown = form('-86,-116! -98,-300! 98,-300! 86,-116! 0,-104', { w: [2, 5], shade: 0.8, rough: 0.8 }); P.band = blot('-88,-122! 0,-110 88,-122! 90,-154! 0,-142 -90,-154!', { rough: 0.8 }); P.rim = brush('-150,-124,2 -112,-108,6 0,-98,5 112,-108,6 150,-124,2', { rough: 0.8 });
     P.brim = form('-160,-134 -140,-142 -90,-128 0,-120 90,-128 140,-142 160,-134 130,-106 60,-94 0,-91 -60,-94 -130,-106', { w: [2, 5], shade: -1.4, rough: 0.8 });
     P.ruff = form('-58,96! -78,120 -60,136! -74,160 -46,166! -40,190 -10,176! 10,192 30,174! 58,176 54,152! 76,142 60,124! 72,104 52,94! 0,120', { w: [2, 5.4], shade: -1.2, rough: 0.8 }); P.ruffLn = all(['-30,120,1 -40,140,4 -46,160,.8', '0,126,1 -2,150,4.4 2,176,.8', '30,120,1 40,140,4 48,164,.8'], brush, { rough: 0.5 });
-    P.prompt = F.sprite((g) => { form('-66,-32! 65,-34! 67,31! -65,33!', { w: [1.8, 4.4], rough: 0.6 }).draw(g, C.pale, C.ink); write(g, 'LAUGH', 0, -6, 29, C.deep, -0.02, 'Display'); }, [-74, -42, 76, 42], { still: true }); P.sprites.push(P.prompt);
+    P.prompt = F.sprite((g) => { form('-66,-32! 65,-34! 67,31! -65,33!', { w: [1.8, 4.4], rough: 0.6 }).draw(g, C.pale, C.ink); write(g, 'LAUGH', 0, -6, 29, C.deep, -0.02, 'Thick'); }, [-74, -42, 76, 42], { still: true }); P.sprites.push(P.prompt);
     buildDemon();
   }
   const SATIN = { satin: true, fill: C.hot, ink: C.ink, seam: C.ink, hi: C.pale, w: [1.8, 4.6], shade: -1.1, long: 1.2, fat: 0.98, tip: 0.42 }, LEFTOVER = { ...SATIN, empty: true, long: 1.1 }, TAIL = { fill: C.ink, ink: C.hot, w: [-2, 5.4], shade: 1.1 };

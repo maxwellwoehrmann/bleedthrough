@@ -484,7 +484,7 @@
   }
   /* six and a half. The swoon was good, the tears were a bit much */
   function judge(g, t, s, k) {
-    const y = 52 - 84 * k, a = -0.06 + Math.sin(t * 3) * 0.03; at(g, 172, y - 62 - 42 * k, a, 0.6 + 0.4 * clamp(k), () => { line(g, [[0, 20, 6], [2, 74, 6]], INK); card(g, INK, 43, 33); card(g, PAPER, 38, 28); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '46px Display'; g.fillText('6.5', 0, 3); });
+    const y = 52 - 84 * k, a = -0.06 + Math.sin(t * 3) * 0.03; at(g, 172, y - 62 - 42 * k, a, 0.6 + 0.4 * clamp(k), () => { line(g, [[0, 20, 6], [2, 74, 6]], INK); card(g, INK, 43, 33); card(g, PAPER, 38, 28); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '46px Thick'; g.fillText('6.5', 0, 3); });
     bird(g, t, s, 172, y, 1.6, 0, 0, { x: -0.7, y: -0.3 }, 0);
   }
   const bird = (g, t, s, x, y, size, rot, alarm, look, cross) => tint(g, 'gold', () => owl(g, t, Z.owl, x, y, size, { iris: tone.gold, ink: INK, pale: tone.cloth }, { rot, alarm, cross, look: look || { x: clamp((s.look.x - x) / 200, -1, 1), y: clamp((s.look.y - y) / 200, -1, 1) } }));
@@ -819,7 +819,7 @@
       g.lineCap = 'round'; for (const [w, c] of [[15, C.ink], [7, C.pale]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(22, -14); g.bezierCurveTo(50, -20, 52, 18, 22, 14); g.stroke(); }
       form('-30,-27! 26,-27! 24,26 18,31 -22,31 -28,26!', { w: [2.6, 6.5], shade: 0.9, rough: 0.5 }).draw(g, C.pale, C.ink); blot('12,-26! 27,-26! 25,26 18,32 11,32!', { rough: 0.5 }).fill(g, C.ink);
       dot(g, -2, -27, 30.5, 8, C.ink); dot(g, -2, -27.2, 27, 5.6, C.pale); dot(g, -2, -26.8, 21.5, 2.8, C.ink);
-      g.fillStyle = C.hot; g.textAlign = 'center'; g.font = '21px Display'; g.fillText('#1', -9, 4); g.font = '16px Display'; g.fillText('DAD', -9, 22);
+      g.fillStyle = C.hot; g.textAlign = 'center'; g.font = '21px Thick'; g.fillText('#1', -9, 4); g.font = '16px Thick'; g.fillText('DAD', -9, 22);
     }, [-38, -40, 58, 42], { still: true, zoom: 2.6 });              // baked for the day it has to be a shield
     G.sprites.push(G.mug);
   }

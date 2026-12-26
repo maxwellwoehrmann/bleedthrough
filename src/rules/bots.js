@@ -100,13 +100,18 @@
   const fear = (h) => (h <= 0 ? -20 : h + 25 * (1 - Math.exp(-h / 6))), heals = (run, n) => HEART * (fear(Math.min(run.heartsMax, run.hearts + n)) - fear(run.hearts));
 
   /* ============================================================ from one fight to the next */
-  /* no slot left, and a strip of tape in the pocket: the two best ones share one from now on */
-  function strip(run) { if (!run.tape || run.trinkets.length - run.taped.length + (run.gum ? 1 : 0) < run.slots) return null; const L = run.trinkets.filter((id) => !R.pairOf(run, id) && !(run.box && run.box.id === id)).map((id) => [id, has(run, id)]).sort((a, b) => b[1] - a[1]); return L.length > 1 && R.canTape(run, L[0][0], L[1][0]) ? { type: 'tape', a: L[0][0], b: L[1][0] } : null; }
+  /* a strip of tape in the pocket. Two that share a word go together as soon as they lie next to each other: that is worth something by itself. Otherwise he waits until there is no slot left, and then the two best ones share one.
+     Whoever plays on a bus does not look for words */
+  const BOND = 26;
+  function strip(run) {
+    if (!run.tape) return null; const L = run.trinkets.filter((id) => !R.pairOf(run, id) && !(run.box && run.box.id === id)).map((id) => [id, has(run, id)]), full = run.trinkets.length - run.taped.length + (run.gum ? 1 : 0) >= run.slots; let best = null;
+    L.forEach(([a, x], i) => L.slice(i + 1).forEach(([b, y]) => { const syn = who !== 'casual' && who !== 'learner' && R.synergyOf(a, b, run); if ((!syn && !full) || !R.canTape(run, a, b)) return; const v = x + y + (syn ? BOND * (1 + Math.min(R.grade(run, a), R.grade(run, b)) / 2) : 0); if (!best || v > best.v) best = { v, a, b }; })); return best ? { type: 'tape', a: best.a, b: best.b } : null;
+  }
   const pocket = (run, id) => (id === 'juiceBox' ? Math.max(8, heals(run, 8)) : 8 + 4 * luck(run, id));
   function desk(run) {
     const q = R.lot(run); if (q.kind !== 'pick') return { type: 'take' }; const kind = table(q.of); if (q.of === 'contraband') return run.pockets.length < run.pocketMax ? { type: 'take', id: top(q.ids, (x) => pocket(run, x)) } : { type: 'pass' };
     if (kind === 'mark') { const full = R.room(run, 'bold', 'mark') === 'full', out = full ? poorest(run) : undefined, id = top(q.ids, (x) => worth(run, 'mark', x, 0, out)), gain = worth(run, 'mark', id, 0, out) - (full ? worth(run, 'mark', out, 0, out) : 0); return gain > q.pass ? { type: 'take', id, out } : { type: 'pass' }; }
-    const full = q.ids.some((x) => R.room(run, x, kind) === 'full'), tape = full && strip(run); if (tape) return tape;
+    const tape = strip(run); if (tape) return tape;
     const L = q.ids.map((id) => { const how = R.room(run, id, kind); if (how === 'best') return { id, gain: 0 }; if (how === 'better') return { id, gain: better(run, id) }; if (how !== 'full') return { id, gain: worth(run, kind, id, 0) }; const s = swap(run, id); return s ? { id, out: s.out, gain: s.gain } : { id, gain: -1 }; }), b = top(L, (x) => x.gain);
     return b.gain > q.pass ? Object.assign({ type: 'take', id: b.id }, b.out ? { out: b.out } : null) : { type: 'pass' };
   }

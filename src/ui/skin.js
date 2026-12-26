@@ -62,7 +62,7 @@
 
   // ---------------------------------------------------------------- lettering
   let pen;
-  function measure(str) { pen = pen || canvas(1, 1).getContext('2d'); pen.font = '100px Display'; let w = 0; for (const ch of String(str)) w += pen.measureText(ch).width / 100 + 0.012; return w; }
+  function measure(str) { pen = pen || canvas(1, 1).getContext('2d'); pen.font = '100px Thick'; let w = 0; for (const ch of String(str)) w += pen.measureText(ch).width / 100 + 0.012; return w; }
   /* brush lettering as an element that reads as plain text. max: widest it may get */
   function word(str, o = {}) {
     str = String(str); const size = Math.max(16, Math.floor(Math.min(o.size || 40, (o.max || 340) / measure(str)))), el = document.createElement(o.tag || 'span'), D = dpr();
@@ -123,33 +123,35 @@
   }
 
   // ---------------------------------------------------------------- words that explain themselves
-  /* Every word of the glossary (R.WORDS.glossary) in el can be touched after this, and so can everything with data-style on it: a note says in one sentence what it is. Not inside of buttons, those
+  /* Every word of the glossary (R.WORDS.glossary) in el can be touched after this: a note says in one sentence what it is. The ones a knickknack can be about have a lettering of their own (BT.Type.KEYS). Not inside of buttons, those
      have something else to do. The sentences stand in rules/words.js and nowhere else */
   let ready = false, note = null, noteBy = null;
   const W = () => (BT.Rules && BT.Rules.WORDS) || {}, node = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; return e; };
-  function gloss(el) {
+  /* quiet: only the lettering, nothing to touch */
+  function gloss(el, quiet) {
     if (!el || !W().known) return el; listen(); if (el.closest('button')) return el; const walk = document.createTreeWalker(el, 4), nodes = [], at = []; for (let n; (n = walk.nextNode());) nodes.push([n, n.data.length]);
     const all = nodes.map(([n]) => n.data).join(''), re = /\S+/g; for (let m; (m = re.exec(all));) at.push([m.index, m[0]]); let s = 0; nodes.forEach((n) => { n.push(s); s += n[1]; });
     W().known(all).reverse().forEach((q) => {
       const a = at[q.from][0] + /^[^\w+]*/.exec(at[q.from][1])[0].length, z = at[q.to], b = z[0] + z[1].length - /[^\w%!]*$/.exec(z[1])[0].length; let first = true;
-      nodes.forEach(([n, len, s0]) => { const x = Math.max(a, s0) - s0, y = Math.min(b, s0 + len) - s0; if (y <= x || x >= n.data.length) return; const r = x ? n.splitText(x) : n, k = document.createElement('span'); if (y - x < r.data.length) r.splitText(y - x); k.className = 'kw' + (q.loud ? ' loud' : ''); k.dataset.w = q.id; if (first) { k.tabIndex = 0; k.setAttribute('role', 'button'); } first = false; r.replaceWith(k); k.append(r); });
+      nodes.forEach(([n, len, s0]) => { const x = Math.max(a, s0) - s0, y = Math.min(b, s0 + len) - s0; if (y <= x || x >= n.data.length) return; const r = x ? n.splitText(x) : n, k = document.createElement('span'); if (y - x < r.data.length) r.splitText(y - x); k.className = (quiet ? '' : 'kw') + (q.key ? ' key k-' + q.key : q.loud && !quiet ? ' loud' : ''); if (!quiet) k.dataset.w = q.id; if (first && !quiet) { k.tabIndex = 0; k.setAttribute('role', 'button'); } first = false; r.replaceWith(k); k.append(r); });
     });
     return el;
   }
   function listen() {
     if (ready) return; ready = true; const c = canvas(120, 7), g = c.getContext('2d'); brush('1,3,1 40,2.6,3 84,3.4,2.4 119,2.8,1', { rough: 0.6, seed: 6120, step: 3 }).fill(g, C.blue); document.documentElement.style.setProperty('--kw', `url(${c.toDataURL()})`);
-    const said = (e) => { const k = e.target.closest && (e.target.closest('.kw, [data-style]') || e.target.closest('[data-plain]')); if (!k || k.closest('button') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.stopPropagation(); e.preventDefault(); if (noteBy === k) { hush(); return; } const G = (W().glossary || {})[k.dataset.w], t = (BT.Rules.STYLES || {})[k.dataset.style]; if (t) tell({ sign: k.dataset.style, head: t.name, text: t.text, small: (W().desk || {}).same }, k); else if (G) tell({ head: G.name, text: G.say }, k); else if (k.dataset.plain) { const [kind, id] = k.dataset.plain.split(':'), q = BT.Rules.thing(id, kind) || {}; tell({ text: W().plainOf(id, kind), joke: q.flavor }, k); } };
-    document.addEventListener('click', said, true); document.addEventListener('keydown', said, true); document.addEventListener('pointerdown', (e) => { if (note && !(e.target.closest && e.target.closest('.kw, [data-style], [data-plain]') === noteBy)) hush(); }, true);
+    const T = (BT.Type || {}).KEYS || {}, st = document.createElement('style'); st.textContent = '.key { white-space: nowrap; line-height: 0; }' + Object.keys(T).map((k) => { const q = T[k], on = q.on ? (c) => `background: linear-gradient(${c}, ${c}) center ${q.on === 'marker' ? '60%' : '52%'} / 100% ${q.on === 'marker' ? '.76em' : q.on === 'puddle' ? '1.3em' : '1.12em'} no-repeat;${q.on === 'puddle' ? ' border-radius: .62em .5em .66em .46em;' : ''} padding-left: ${q.w}em; padding-right: ${q.w}em; margin-left: 0; margin-right: 0;` : () => ''; return `.k-${k} { font-family: ${q.font}; font-size: ${q.z}em; color: ${q.c}; ${on(q.chip)} } .dusk .k-${k} { color: ${q.n}; ${q.on ? on(q.night) : ''} }`; }).join('\n'); document.head.append(st);
+    const said = (e) => { const k = e.target.closest && (e.target.closest('.kw') || e.target.closest('[data-plain]')); if (!k || k.closest('button') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.stopPropagation(); e.preventDefault(); if (noteBy === k) { hush(); return; } const G = (W().glossary || {})[k.dataset.w]; if (G) tell({ head: G.name, text: G.say }, k); else if (k.dataset.plain) { const [kind, id] = k.dataset.plain.split(':'), q = BT.Rules.thing(id, kind) || {}; tell({ text: W().plainOf(id, kind), joke: q.flavor }, k); } };
+    document.addEventListener('click', said, true); document.addEventListener('keydown', said, true); document.addEventListener('pointerdown', (e) => { if (note && !(e.target.closest && e.target.closest('.kw, [data-plain]') === noteBy)) hush(); }, true);
   }
   const hush = () => { const n = note; note = noteBy = null; if (!n) return; n.classList.add('gone'); setTimeout(() => n.remove(), 160); };
-  /* a note held up over the paper that was touched, until the next touch. o: {sign: a style, head, text, small, joke} */
+  /* a note held up over the paper that was touched, until the next touch. o: {head, text, small, joke} */
   function tell(o, by) {
     hush(); listen(); const host = (by && by.closest('.layer')) || document.getElementById('ui'); if (!host) return; const el = node('tellme'), line = (s) => (W().curly ? W().curly(s) : s); noteBy = by || null; note = el; el.setAttribute('role', 'status');
-    if (o.head) { const hd = node('hd'); if (o.sign && BT.Icons && BT.Icons.has('style_' + o.sign)) hd.append(BT.Icons.img('style_' + o.sign, 27, { palette: 'color' })); hd.append(node('', line(o.head))); el.append(hd); } el.append(node('tx', line(o.text))); if (o.small) el.append(node('sm', line(o.small))); if (o.joke) el.append(node('jk', line(o.joke)));
+    if (o.head) { const hd = node('hd'); hd.append(node('', line(o.head))); el.append(hd); } el.append(node('tx', line(o.text))); if (o.small) el.append(node('sm', line(o.small))); if (o.joke) el.append(node('jk', line(o.joke)));
     host.append(el); paper(el, { fill: '#e9dfe6', seed: o.text, jitter: 3 }); const r0 = host.getBoundingClientRect(), box = by && (by.closest('.scrap, .slip, .leaf, .tell, .story') || by), r = box && box.getBoundingClientRect(), hh = el.offsetHeight, top = r ? r.top - r0.top - hh - 9 : 6; el.style.top = (top > 3 ? top : r && r.bottom - r0.top + hh + 12 < r0.height ? r.bottom - r0.top + 9 : 6) + 'px'; if (BT.UI && BT.UI.live) BT.UI.live((o.head ? o.head + '. ' : '') + o.text); if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx('card_hover');
   }
 
   /* a mark out of your pencil case, the way it is written on the page */
   function mark(id, size, o) { const D = dpr(), c = canvas(size * D, size * D), g = c.getContext('2d'); g.scale(D, D); BT.Board.glyph(g, id, size / 2, size / 2, size * 0.94, o || {}); c.className = 'sketch'; c.style.width = c.style.height = size + 'px'; c.setAttribute('aria-hidden', 'true'); return c; }
-  BT.Skin = { mark, gloss, tell, hush, C, RARITY, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr };
+  BT.Skin = { mark, gloss, letters: listen, tell, hush, C, RARITY, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr };
 })(window.BT = window.BT || {});

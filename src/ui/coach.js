@@ -64,7 +64,7 @@
     const up = sq ? now.at.r > 0 : now.at !== 'hold', [tx, ty, dx, dy] = [q.x, sq ? q.y + (up ? -0.3 : 0.3) * q.size : q.y + (up ? 8 * z - q.h / 2 : q.h / 2 - 7 * z), clamp(v.cx - q.x, -40, 40) * 0.5, up ? -70 : 70], a = Math.atan2(dy, dx);
     if (u > 0.05) arrow(g, tx + Math.cos(a) * beat, ty + Math.sin(a) * beat, a - Math.PI / 2, z); if (!now.text) return;
     const key = Math.round(w) + 'x' + Math.round(h); let f = sheets.get(key); if (!f) sheets.set(key, (f = form(`1,1! ${w * 0.5},-1 ${w - 2},0! ${w},${h - 2}! ${w * 0.45},${h + 1} -1,${h}!`, { w: [1.6, 5], shade: 0.9, seed: 47311, step: 6 })));
-    g.save(); g.beginPath(); g.rect(0, 0, v.W, v.desk + 5 * z); g.clip(); g.translate(x, y + (1 - u) * (h + 12)); f.draw(g, C.cream, C.ink); let s = 23 * z; g.font = `${s}px Display`; const m = g.measureText(now.text).width; if (m > w - 26 * z) g.font = `${(s *= (w - 26 * z) / m)}px Display`;
+    g.save(); g.beginPath(); g.rect(0, 0, v.W, v.desk + 5 * z); g.clip(); g.translate(x, y + (1 - u) * (h + 12)); f.draw(g, C.cream, C.ink); let s = 23 * z; g.font = `${s}px Thick`; const m = g.measureText(now.text).width; if (m > w - 26 * z) g.font = `${(s *= (w - 26 * z) / m)}px Thick`;
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = C.ink; g.fillText(now.text, w / 2, h / 2 + s * 0.35); g.restore();
   }
 

@@ -55,7 +55,7 @@
 
   /* Everything that works right now, in shelf order, with values worked out, indexed by hook. Cached until something changes. Next to what you
      carry lie, without a slot: your kit and contraband that is armed. */
-  const shelves = new WeakMap();
+  const shelves = new WeakMap(), synergies = (run) => (R.synergies ? R.synergies(run) : []);
   function loadout(run) {
     const D = run.duel, live = D && !D.over;
     const key = run.tv + '/' + run.trinkets.length + '/' + (live ? D.disabled.join() + '/' + D.ghosts.join() : '-');
@@ -67,10 +67,14 @@
     const extra = [];
     if (has(R.KITS, run.kit)) extra.push({ id: 'kit_' + run.kit, n: 1, def: kit(run), v: {} });
     for (const id in R.CONTRABAND || {}) if (R.CONTRABAND[id].armed) extra.push({ id: 'pocket_' + id, n: 1, def: R.CONTRABAND[id], v: {} });
-    const sorted = list.slice().sort((a, c) => a.def.order - c.def.order).concat(extra);
+    /* what is taped together and talks about the same thing (synergy.js). Somebody who has taken one of the two has taken that as well */
+    synergies(run).forEach((q) => { if (q.pair.every((id) => list.some((t) => t.id === id))) extra.push({ id: 'syn_' + q.id, key: q.id, pair: q.pair, n: 1, def: R.SYNERGIES[q.id], v: q.v }); });
+    /* a knickknack may bring more with it than itself: the Photocopier */
+    const more = list.flatMap((t) => (t.def.also ? t.def.also(run, t, list) : []));
+    const sorted = list.concat(more).sort((a, c) => a.def.order - c.def.order).concat(extra);
     const hooks = {}, byId = {};
     sorted.forEach((t) => {
-      byId[t.id] = t;
+      if (!t.copy) byId[t.id] = t;
       for (const k in t.def) if (!PLAIN[k] && typeof t.def[k] === 'function') (hooks[k] = hooks[k] || []).push(t);
     });
     const shelf = { key, list, hooks, byId };
@@ -78,7 +82,7 @@
     return shelf;
   }
   /* functions on a thing that are not hooks: they are asked for by name */
-  const PLAIN = { price: 1, tag: 1, text: 1, aim: 1, use: 1, ready: 1, armed: 1, start: 1, afterWin: 1, bossDown: 1, earned: 1 };
+  const PLAIN = { price: 1, tag: 1, text: 1, aim: 1, use: 1, ready: 1, armed: 1, start: 1, afterWin: 1, bossDown: 1, earned: 1, also: 1 };
   /* ============================================================ slots, tape, selling */
   const pairOf = (run, id) => run.taped.find((p) => p.includes(id)) || null;
   const used = (run) => run.trinkets.length - run.taped.length + (run.gum ? 1 : 0);
@@ -300,7 +304,7 @@
       trinkets: [], grades: {}, taped: [], slots: k.slots || K.slots, gum: 0, tv: 1,
       marks: Array(k.marks || K.marks).fill('x'), pockets: [], pocketMax: k.pockets || K.pockets,
       met: [], beaten: [], shown: [], events: [], dealt: [],
-      desk: [], stall: { open: false, at: null, rolls: 0, up: false, wares: null }, study: null, event: null, upgrades: 0, tapeSold: false, excuses: k.excuses || 0, box: null,
+      desk: [], stall: { open: false, at: null, rolls: 0, up: false, wares: null }, study: null, event: null, upgrades: 0, excuses: k.excuses || 0, box: null,
       mark: 0, buried: null, capsule: null, lost: o.lost && has(R.TRINKETS, o.lost.id) ? { id: o.lost.id, grade: 0 } : null,
       taps: 0, mem: {}, said: {}, usedPeriod: {}, flawless: true,
       talk: 1, heard: [], dry: 0, over: null, summer: false, death: null, feats: [], duel: null, last: null, best: null, stats: Object.assign({}, STATS),
@@ -328,6 +332,7 @@
       run.taped = run.taped.filter((p) => p.length === 2 && p.every((id) => run.trinkets.includes(id))); if (run.box && !run.trinkets.includes(run.box.id)) run.box = null;
       for (const key in plain.stats) if (typeof run.stats[key] !== 'number') run.stats[key] = 0;
       for (const key in plain.stall) if (run.stall[key] === undefined) run.stall[key] = plain.stall[key];
+      if (run.stall.wares) run.stall.wares = run.stall.wares.map((q) => (q && q.kind === 'tape' ? null : q));      // he used to sell it
       if (!run.trinkets.every((id) => has(R.TRINKETS, id)) || !run.pockets.every((id) => has(R.CONTRABAND, id)) || !Array.isArray(run.marks) || !run.marks.length || !run.marks.every((id) => has(R.MARKS, id))) return null;
       /* the floor plan has gone missing: it is drawn again, and you stand where you stood */
       if (!run.map || run.map.period !== run.period) {
@@ -413,7 +418,6 @@
     if (kind === 'trinket' || kind === 'trophy') return gain(S, id, out);
     if (kind === 'contraband') return pocket(S, id, out);
     if (kind === 'mark') return addMark(S, id, out);
-    if (kind === 'tape') { gainTape(S, 1, 'stall'); return true; }
     return false;
   }
   function take(run, id, o) {
@@ -553,11 +557,11 @@
   const tired = (run) => +run.stall.up >= T().upgrades;      // Eddie has enough of it for this visit
   const upgradePrice = (run) => step(T().upgrade, run.upgrades) + mods(run).price, shakePrice = (run) => step(T().shake, run.stall.rolls);
   /* what hangs in the coat is settled by the seed, the room and how often it was shaken. Always seven hooks: 0 1 2 knickknacks, 3 4 marks,
-     5 contraband, 6 tape. What he has not got is null */
+     5 6 contraband. No tape: that is only for whoever has beaten a boss, or climbs up to it. What he has not got is null */
   function stock(run) {
     const luck = R.luck(run, 'stall', run.period, run.stall.at, run.stall.rolls), hook = (kind, id) => (id ? { kind, id, sold: false } : null);
-    const things = draw(run, luck, 3), tape = run.stall.wares ? run.stall.wares[6] : hook('tape', run.tapeSold ? null : 'tape');
-    run.stall.wares = [0, 1, 2].map((i) => hook('trinket', things[i])).concat(drawMarks(run, luck, 2).map((id) => hook('mark', id)), hook('contraband', drawContraband(run, luck, 1)[0]), tape);
+    const things = draw(run, luck, 3), pens = drawMarks(run, luck, 2), bag = drawContraband(run, luck, 2);
+    run.stall.wares = [0, 1, 2].map((i) => hook('trinket', things[i])).concat([0, 1].map((i) => hook('mark', pens[i])), [0, 1].map((i) => hook('contraband', bag[i])));
   }
   R.stall = {
     open(run) { run.stall = { open: true, at: run.at, rolls: 0, up: 0, wares: null }; run.stats.stallVisits++; stock(run); },
@@ -588,7 +592,7 @@
       if (swap) letGo(S, out, 'sell');
       const at = S.ev.length; if (!get(S, q.kind, q.id, out)) return [];
       const got = S.ev.splice(at); S.candy(-price, 'stall'); S.ev.push(...got);          // first the money, then the thing
-      run.stall.wares = run.stall.wares.map((x) => (x === q ? Object.assign({}, x, { sold: true }) : x)); if (q.kind === 'tape') run.tapeSold = true;
+      run.stall.wares = run.stall.wares.map((x) => (x === q ? Object.assign({}, x, { sold: true }) : x));
       run.stats.bought++; if (last(run)) last(run).bought = (last(run).bought || 0) + 1;
       const ev = S.close(); ev.feats = checkFeats(run); return ev;
     },
@@ -641,6 +645,7 @@
 
   /* ============================================================ the report card */
   function summary(run) {
+    if (R.synergies) R.synergies(run);      // so that the pairs are drawn with the right tape
     const st = run.stats, win = won(run), K = T(), total = K.fights.reduce((n, p) => n + p.length + 1, 0) + 3, done = run.way.filter((q) => q.end && q.end !== 'lost').length, f = Math.min(1, done / total);
     const letters = [[0.88, 'A'], [0.8, 'A-'], [0.72, 'B+'], [0.62, 'B'], [0.53, 'B-'], [0.44, 'C+'], [0.34, 'C'], [0.25, 'C-'], [0.16, 'D+'], [0.09, 'D'], [0.01, 'D-']];
     const letter = win ? (st.flawless >= 4 ? 'S+' : st.flawless >= 2 || run.honors >= 4 ? 'S' : 'A+') : (letters.find(([x]) => f >= x) || [0, 'F'])[1];

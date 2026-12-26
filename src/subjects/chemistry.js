@@ -347,7 +347,7 @@
       const nx = hx + 122 + j, ny = hy + 58 + j * 0.6; line(g, [[166, -236, 12], [140, -276, 12], [106 + hx * 0.2, -232, 12], [nx + 26, ny - 30, 12], [nx, ny, 12]], INK);
       at(g, nx, ny, 2.98 + j * 0.02, 1, () => { dot(g, 49, 0, 9, 34, PAPER); M.horn.fill(g, INK); M.hornHi.fill(g, PAPER); dot(g, 47, 0, 6.5, 27, tint(ROOM, PAPER, C.hot)); dot(g, 48.5, 0, 5, 24, INK); });
       at(g, 168 + j * 0.5, -140, 0.1, 1.04, () => { M.ext.draw(g, INK, INK); line(g, [[-25, -46, 1], [-26, -56, 7], [-14, -68, 1.4]], PAPER); M.extTop.fill(g, INK); dot(g, -2, -88, 8.5, 8.5, INK); dot(g, -2, -88, 6.6, 6.6, PAPER); line(g, [[-2, -87, 1.8], [-6, -91, 1.8]], INK);
-        g.save(); M.ext.inn.clip(g); g.fillStyle = tint(ROOM, PAPER, C.hot); g.fillRect(-60, -40, 120, 46); g.restore(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '19px Display'; g.fillText('EMPTY', 0, -16); });
+        g.save(); M.ext.inn.clip(g); g.fillStyle = tint(ROOM, PAPER, C.hot); g.fillRect(-60, -40, 120, 46); g.restore(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '19px Thick'; g.fillText('EMPTY', 0, -16); });
     });
   }
   /* the pose, and what it does not know: how much is loaded, what is broken, and that a hand stays on what it holds */

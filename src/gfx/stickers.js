@@ -63,7 +63,7 @@
       flat(g, '-41,20! -25,16! -25,33! -41,36! -35,28!', '#a3121f'); flat(g, '41,16! 25,13! 25,29! 41,32! 35,24.6!', '#a3121f');
       line(g, '-41,20,1.2 -25,16,1.4'); line(g, '-41,36,1.4 -35,28,1.4! -41,20,1.2'); line(g, '-41,36,1.6 -25,33,1.8'); line(g, '41,16,1 25,13,1'); line(g, '41,32,1.8 35,24.6,1.4! 41,16,1.2'); line(g, '41,32,1.8 25,29,2');
       const b = shape(g, '-30,15.5! 0,12 30,12.6! 31,30.4! 0,29.6 -29,34!', '#ec2f35', [1.3, 3]); on(g, b, (g) => flat(g, '-32,29! 0,25 34,26! 34,40! -32,40!', '#a3121f'));
-      at(g, 0.6, 21.8, -0.05, 1, (g) => { g.font = '15.5px Display'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = K; g.fillText('FINE.', 0.9, 1.9); g.fillStyle = W; g.fillText('FINE.', 0, 0.7); });
+      at(g, 0.6, 21.8, -0.05, 1, (g) => { g.font = '15.5px Thick'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = K; g.fillText('FINE.', 0.9, 1.9); g.fillStyle = W; g.fillText('FINE.', 0, 0.7); });
     },
 
     /* has seen things */

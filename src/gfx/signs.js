@@ -38,7 +38,7 @@
   /* the same knife for what depends on how large the page is: any path, in the units g is in. a: how far g is turned, because the light is not */
   const SX = 0.47, SY = 0.88; function slab(g, p, col, z, a = 0) { const thin = clamp(z * 0.02, 1.1, 2.6), d = clamp(z * 0.034, 1.6, 4), x = (SX * cos(a) + SY * sin(a)) * d, y = (SY * cos(a) - SX * sin(a)) * d; g.lineJoin = 'miter'; g.miterLimit = 3; g.strokeStyle = g.fillStyle = N; g.lineWidth = thin * 2; g.save(); g.translate(x, y); g.fill(p); g.stroke(p); g.restore(); g.stroke(p); g.fillStyle = col; g.fill(p); }
   const poly = (...q) => { const p = new Path2D(); q.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; };
-  const word = (g, s, x, y, z, col) => { g.font = z + 'px Display'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, wide = (g, s, z) => { g.font = z + 'px Display'; return g.measureText(s).width; };
+  const word = (g, s, x, y, z, col) => { g.font = z + 'px Thick'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, wide = (g, s, z) => { g.font = z + 'px Thick'; return g.measureText(s).width; };
 
   // ================================================================ pictures of a fixed size, in a square of 100
   for (const k in Marks.SIGN) delete Marks.SIGN[k]; for (const k in Marks.COVER) if (k !== 'any') delete Marks.COVER[k];

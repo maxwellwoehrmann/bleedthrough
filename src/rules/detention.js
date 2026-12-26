@@ -45,15 +45,16 @@
 
   /* ================================================================ IDA AND ADA
      asks: from which side do I break that pair, so that the X is of some use to me as well? What they are going to write is on the page before you write, always two of it, with a thread between them.
-     Whatever stands in the middle column is its own twin. After two at once they have to catch their breath, but not every time */
+     Whatever stands in the middle column is its own twin. After two at once they have to catch their breath, but not every time.
+     Nobody breaks them up twice in a row: the turn after that each of them writes for herself, where she likes, and there is no thread to be cut. From half health on that is two O's instead of one */
   const face = (S, i) => { const n = S.D.size.cols, c = i % n; return i - c + n - 1 - c; }, pair = (S, i) => [...new Set([i, face(S, i)])].sort((a, b) => a - b);
   add('twins', 'Ida and Ada', { sees: 0.3, wit: 0.15 }, {
-    name: 'Both or Neither', text: "They write two O's at once. Write on one square, and neither comes.", short: "Two O's at once. Stop one, stop both.", more: "They write two O's every turn.",
-    start(S, tw) { tw.pairs = []; tw.tired = 0; },
-    turn(S, tw) { tw.pairs = []; tw.rest = tw.tired; tw.tired = 0; },
-    extraOs: (S, tw) => (tw.rest ? -9 : 0),
+    name: 'Both or Neither', text: "Two O's at once. Write on one, neither comes. Not twice in a row.", short: "Two O's at once. Stop one, stop both.", more: "No rest. Stopped, they write two O's the turn after.",
+    start(S, tw) { tw.pairs = []; tw.tired = tw.cut = 0; },
+    turn(S, tw) { tw.pairs = []; tw.rest = tw.tired; tw.alone = tw.cut; tw.tired = tw.cut = 0; },
+    extraOs: (S, tw) => (tw.rest ? -9 : tw.alone ? mad(S, 1, 2) - R.pencils(S.D.foe.os, S.D.turn) : 0),
     looked(S, tw) {
-      const D = S.D, C = D.cells, seen = new Set(), all = []; tw.red = D.plan.length > 0; if (D.takes) {
+      const D = S.D, C = D.cells, seen = new Set(), all = []; tw.red = D.plan.length > 0; if (tw.alone) { show(S, []); return; } if (D.takes) {
         /* a red pencil: that one, and its twin. Stopping the twin will do as well */
         const add1 = (p, L) => { if (!seen.has(p.join())) { seen.add(p.join()); L.push(p); } }; D.plan.forEach((i) => add1(pair(S, i).filter((j) => free(C[j])), tw.pairs));
         /* or else the best two there are. Never two that would be a line only together: nobody could see that coming. And not where you are going to write anyway */
@@ -66,13 +67,14 @@
     },
     tell(S, tw) { const D = S.D, cells = tw.pairs.flat().map((i) => pos(D.cells[i])); D.takes = Math.max(0, ...tw.pairs.map((p) => p.length)); show(S, cells.length ? [{ kind: 'cells', cells, tone: 'bad', text: 'o' }, { kind: 'cells', cells, tone: 'bad', icon: 'twins', pairs: true }] : []); },
     wrote(S, tw, c) {
-      const D = S.D, p = tw.pairs.find((q) => q.includes(c.i)); if (!p) return; tw.pairs = tw.pairs.filter((q) => q !== p); const L = D.plan.filter((i) => !p.includes(i)); if (L.length < D.plan.length) { D.plan = L; S.emit({ t: 'plan', plan: L.map((i) => pos(D.cells[i])) }); }
+      const D = S.D, p = tw.pairs.find((q) => q.includes(c.i)); if (!p) return; tw.pairs = tw.pairs.filter((q) => q !== p); tw.cut = 1; const L = D.plan.filter((i) => !p.includes(i)); if (L.length < D.plan.length) { D.plan = L; S.emit({ t: 'plan', plan: L.map((i) => pos(D.cells[i])) }); }
       S.twist('snap', { cells: p.map((i) => pos(D.cells[i])), r: c.r, c: c.c }); this.tell(S, tw); talk(S, tw, 'rattled');
     },
     /* you have struck first: what was red does not come, and that goes for both */
     went(S, tw) { if (tw.red) { tw.pairs = []; this.tell(S, tw); } },
     /* red, and c finishes nothing: something else than a GO! has knocked the pencil out of their hand (a metronome, say) */
     pen(S, tw, c) {
+      if (tw.alone) { const q = S.scrawl(c, 'twin', 'foe'); return q ? [q] : []; }
       const p = tw.pairs.find((q) => q.includes(c.i)) || tw.pairs[0], L = (p || []).map((i) => S.D.cells[i]).filter(free); tw.pairs = []; if (!L.length || (!(tw.red && S.wins(c)) && three(S, L.map((q) => q.i)))) return []; if (L.length > 1) tw.tired = mad(S, S.D.turn % 2, 0);
       S.twist('fire', { cells: L.map(pos) }); L.forEach((q) => S.scrawl(q, 'twin', 'foe')); talk(S, tw, 'twist', 0.1); return L;
     },
@@ -138,21 +140,26 @@
   });
 
   /* ================================================================ MR. NIBBLES
-     asks: what do I let him eat, and where do I want it back? He is one of the O's, and goes wherever he has eaten something. What he has in his cheeks is marked on the page: there it will be again, and wet. Three in a row, one after the other, right in front of him: that is a line he keeps for you. He holds as many as the page has rows */
+     asks: what do I let him eat, and where do I want it back? He is one of the O's, and he is on his feet: one square every other turn, and one square every turn from half health on. If there is an X next to him he goes there and eats it, otherwise he runs to where the next one is.
+     The paws show where he is going, before you write. What he has in his cheeks is marked on the page: there it will be again, and wet. Three in a row, one after the other, right in front of him: that is a line he keeps for you. He holds as many as the page has rows */
   const pet = (S) => S.D.cells.find((c) => c.m === 'O' && c.k === 'hamster');
   add('nibbles', 'Mr. Nibbles', { hp: 0.95 }, {
-    name: 'Cheeks', text: "He eats X's next to him. GO! next to him, and they are all back.", short: "He eats X's. GO! next to him: all back.", more: 'He eats two at once.',
-    start(S, tw) { tw.cheeks = []; tw.path = []; tw.seat = -1; },
+    name: 'Cheeks', text: "He eats X's next to him. GO! next to him, and they are all back.", short: "He eats X's. GO! next to him: all back.", more: 'He runs every turn now, not every other.',
+    start(S, tw) { tw.cheeks = []; tw.path = []; tw.seat = -1; tw.nap = 0; },
     /* the first O that lies there is him, and so is the next one after he has run away */
     oKind: (S) => (pet(S) ? null : 'hamster'),
-    /* whatever is next to him, and of that the one that was written last, until his cheeks are full. Never where he would be the third in a row */
+    /* One square. Of the X's next to him the one that was written last, until his cheeks are full; if there is none, the free square that brings him nearest to one. Never where he would be the third in a row */
     aim(S, tw) {
-      const C = S.D.cells, p = pet(S), out = []; tw.seat = p ? p.i : -1; for (let at = p, k = mad(S, 1, 2); k > 0 && at && tw.cheeks.length + out.length < S.D.size.rows; k--) { const L = S.G.near[at.i].map((i) => C[i]).filter((c) => c.m === 'X' && !out.includes(c) && !three(S, [c.i], [p.i])); if (!L.length) break; at = L.reduce((a, b) => (b.at > a.at ? b : a)); out.push(at); }
-      tw.path = out.map((c) => c.i); show(S, (tw.cheeks.length ? [{ kind: 'cells', cells: tw.cheeks.map((q) => pos(C[q.i])), text: 'x', tone: 'good' }] : []).concat(out.map((c, k) => ({ kind: 'arrow', from: pos(k ? out[k - 1] : p), to: pos(c), icon: 'paws' }))));
+      const C = S.D.cells, p = pet(S), full = tw.cheeks.length >= S.D.size.rows; tw.seat = p ? p.i : -1; let to = null; if (p && !tw.nap) {
+        const next = S.G.near[p.i].map((i) => C[i]).filter((c) => !three(S, [c.i], [p.i])), X = next.filter((c) => c.m === 'X'), far = (a, b) => Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c)) + (Math.abs(a.r - b.r) + Math.abs(a.c - b.c)) / 100, mid = { r: (S.D.size.rows - 1) / 2, c: (S.D.size.cols - 1) / 2 };
+        if (X.length && !full) to = X.reduce((a, b) => (b.at > a.at ? b : a)); else { const all = C.filter((c) => c.m === 'X' && !full), way = (c) => (all.length ? Math.min(...all.map((q) => far(c, q) - q.at / 1e5)) : far(c, mid)), L = next.filter(free); if (L.length) to = L.reduce((a, b) => (way(b) < way(a) ? b : a)); }
+      }
+      tw.path = to ? [to.i] : []; show(S, (tw.cheeks.length ? [{ kind: 'cells', cells: tw.cheeks.map((q) => pos(C[q.i])), text: 'x', tone: 'good' }] : []).concat(to ? [{ kind: 'arrow', from: pos(p), to: pos(to), icon: 'paws' }] : []));
     },
-    turn(S, tw) { this.aim(S, tw); }, wrote(S, tw) { this.aim(S, tw); },
+    turn(S, tw) { tw.nap = tw.ran && !S.D.foe.enraged ? 1 : 0; tw.ran = 0; this.aim(S, tw); }, wrote(S, tw) { this.aim(S, tw); },
     tick(S, tw) {
-      const L = dizzy(S) ? [] : tw.path; tw.path = []; for (const i of L) { const p = pet(S), c = S.D.cells[i]; if (!p || c.m !== 'X' || !S.G.near[p.i].includes(i) || three(S, [i], [p.i])) return; tw.cheeks.push({ i, k: c.k }); tw.seat = i; S.twist('fire', { from: pos(p), cells: [pos(c)], n: tw.cheeks.length }); S.rub([c], 'nibbles'); S.move([{ from: p, to: c }], 'nibbles'); talk(S, tw); }
+      const i = dizzy(S) ? -1 : tw.path.length ? tw.path[0] : -1, p = pet(S), c = S.D.cells[i]; tw.path = []; if (i < 0 || !p || c.shut || c.m === 'O' || three(S, [i], [p.i])) return;
+      const ate = c.m === 'X'; tw.seat = i; tw.ran = 1; if (ate) { tw.cheeks.push({ i, k: c.k }); S.twist('fire', { from: pos(p), cells: [pos(c)], n: tw.cheeks.length }); S.rub([c], 'nibbles'); } S.move([{ from: p, to: c }], 'nibbles'); if (ate) talk(S, tw);
     },
     /* the stroke has gone over him, or past him: he is off, and everything falls out where he found it. What lies there now may be lit again */
     cleared(S, tw, x) {

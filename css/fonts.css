@@ -1,6 +1,15 @@
-/* All four families are OFL; licences sit beside the files. */
-@font-face { font-family: 'Display'; src: url('../assets/fonts/league-spartan-latin-900-normal.woff2') format('woff2'); font-display: block; }
-@font-face { font-family: 'Fell'; src: url('../assets/fonts/im-fell-double-pica-latin-400-normal.woff2') format('woff2'); font-display: block; }
-@font-face { font-family: 'Fell'; font-style: italic; src: url('../assets/fonts/im-fell-double-pica-latin-400-italic.woff2') format('woff2'); font-display: block; }
-@font-face { font-family: 'FellSC'; src: url('../assets/fonts/im-fell-english-sc-latin-400-normal.woff2') format('woff2'); font-display: block; }
+/* Everything in this school has been written by somebody. Two pencils (tools/pencil.py makes them out of Schoolbell, Apache 2.0): Pencil for sentences, Thick for whatever was gone over a few times: names, buttons, numbers.
+   Hand is how other people write (Mansalva, OFL). Key... are the words a knickknack can be about, each lettered in a way of its own (tools/keys.py, BT.Type.KEYS). Licences sit beside the files. */
+@font-face { font-family: 'Pencil'; src: url('../assets/fonts/pencil.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Thick'; src: url('../assets/fonts/pencil-thick.woff2') format('woff2'); font-display: block; }
 @font-face { font-family: 'Hand'; src: url('../assets/fonts/mansalva-latin-400-normal.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'KeyInk'; src: url('../assets/fonts/key-ink.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'KeyPress'; src: url('../assets/fonts/key-press.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'KeyHold'; src: url('../assets/fonts/key-hold.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'KeyGo'; src: url('../assets/fonts/key-go.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'KeySoak'; src: url('../assets/fonts/key-soak.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'KeyLine'; src: url('../assets/fonts/key-line.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'KeyExtra'; src: url('../assets/fonts/key-extra.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'KeyTheirs'; src: url('../assets/fonts/key-theirs.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'KeyCandy'; src: url('../assets/fonts/key-candy.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'KeyHearts'; src: url('../assets/fonts/key-hearts.woff2') format('woff2'); font-display: block; }

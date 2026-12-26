@@ -502,7 +502,7 @@
   const cry = { t: -9, mt: 0, b: 0 };
   function owch(g, t, mt, b, k) { const size = 34 + 8 * b; shout(g, 'OW', -33, -112 + shiver(t * 27) * 1.2, -0.1, size, k * pops(mt - CONK, 1)); shout(g, 'CH', 30, -109 + shiver(t * 23 + 1) * 1.2, 0.07, size, k * pops(mt - CONK - 0.24, 1)); }
   /* a word in brush letters, white on a black edge */
-  function shout(g, str, x, y, a, size, k) { if (k < 0.05) return; at(g, x, y, a, k, () => { g.font = `${size}px Display`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = C.ink; g.strokeText(str, 0, 0); g.fillStyle = C.pale; g.fillText(str, 0, 0); }); }
+  function shout(g, str, x, y, a, size, k) { if (k < 0.05) return; at(g, x, y, a, k, () => { g.font = `${size}px Thick`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = C.ink; g.strokeText(str, 0, 0); g.fillStyle = C.pale; g.fillText(str, 0, 0); }); }
   const pops = (u, len) => (u < 0 ? 0 : u < 0.07 ? lerp(0.3, 1.25, u / 0.07) : lerp(1.25, 1, clamp((u - 0.07) / 0.1))) * (1 - smooth(len, len + 0.14, u));
   function spray(g, x, y, u, n) { if (u <= 0 || u > 0.5) return; for (let i = 0; i < n; i++) { const a = 0.2 + i / (n - 1) * 2.7, v = 170 + 70 * F.hash(i * 7), X = x + Math.cos(a) * v * u, Y = y + Math.sin(a) * v * u * 0.8 + 190 * u * u; F.drop(g, X, Y, (7.6 - (i % 3) * 1.5) * (1 - u * 1.6), a, C.pale, C.ink); } }
   function bless(g, t, A) {

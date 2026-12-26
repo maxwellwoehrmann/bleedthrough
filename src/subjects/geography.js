@@ -98,7 +98,7 @@
     for (let i = 0; i <= n; i++) { const u = i / n; top.push([X(u), -128 + wave(u)]); low.push([X(u) + 3 * u * d, -77 + wave(u - 0.04) + 3 * u]); }
     const path = (x, y) => { g.beginPath(); for (const q of top) g.lineTo(q[0] + x, q[1] + y); g.lineTo((top[n][0] + low[n][0]) / 2 - 15 * k * d + x, (top[n][1] + low[n][1]) / 2 + y); for (let i = n; i >= 0; i--) g.lineTo(low[i][0] + x, low[i][1] + y); g.closePath(); };
     g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = ink; path(0.9, 1.6); g.lineWidth = 8; g.fill(); g.stroke(); path(0, 0); g.fillStyle = fill; g.fill();
-    if (k > 0.7) { const s = d * Math.atan2(wave(0.62) - wave(0.32), w * 0.3); g.save(); g.clip(); at(g, X(0.46), -102 + wave(0.46), s, k, () => say(g, 'MINE', 0, 0, 28, 0, ink, 'Display'), 1); g.restore(); }
+    if (k > 0.7) { const s = d * Math.atan2(wave(0.62) - wave(0.32), w * 0.3); g.save(); g.clip(); at(g, X(0.46), -102 + wave(0.46), s, k, () => say(g, 'MINE', 0, 0, 28, 0, ink, 'Thick'), 1); g.restore(); }
   }
   function sweat(g, t, k, fill, ink, x, y) {
     if (k < 0.35) return;

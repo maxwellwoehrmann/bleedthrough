@@ -17,7 +17,7 @@
   const C = { ink: '#0c0c0c', deep: '#5d6f68', hot: '#d3231b', accent: '#e7c58a', pale: '#f0eee2' };
   const RED = '#d3231b';                                              // the pen. the only color he allows in the building
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
-  const say = (g, str, x, y, size, color, turn = 0, font = 'Display', align = 'center') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
+  const say = (g, str, x, y, size, color, turn = 0, font = 'Thick', align = 'center') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
   const quad = (g, color, ...p) => { g.fillStyle = color; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
 
   /* two sets of paint for one man */

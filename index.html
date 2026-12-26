@@ -27,9 +27,9 @@
   #poster button { position: absolute; margin: 0; padding: 0; border: 0; background: none; -webkit-appearance: none; appearance: none; outline: none; cursor: pointer; touch-action: none; } #poster .go { border-radius: 50%; }
   /* the words are drawn, and these are what is pressed. Under a thumb, and for whoever comes with the keyboard, one more bar shoots out */
   #poster nav i { position: absolute; background: #120e18; transform: scaleX(0); transform-origin: 0 0; transition: transform .07s linear; pointer-events: none; } #poster nav button:active i { transform: none; } #poster.keys nav button:focus-visible i { transform: none; } #poster.keys .go:focus-visible { outline: 3px solid #ffc914; outline-offset: -24px; }
-  #poster p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 20px calc(18px + var(--safe-bottom)); background: #ffc914; text-align: center; font: 18px/1.35 Fell, Georgia, serif; } #poster p button { position: static; display: block; margin: 8px auto 0; padding: 0 22px; min-height: 48px; font: inherit; color: #ffc914; background: #120e18; }
+  #poster p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 20px calc(18px + var(--safe-bottom)); background: #ffc914; text-align: center; font: 18px/1.35 Pencil, Georgia, serif; } #poster p button { position: static; display: block; margin: 8px auto 0; padding: 0 22px; min-height: 48px; font: inherit; color: #ffc914; background: #120e18; }
   /* a phone on its side has no room for a notebook */
-  #upright { display: none; position: fixed; inset: 0; z-index: 8; place-content: center; justify-items: center; gap: 16px; background: #120e18; color: #ffc914; text-align: center; font: 30px/1.2 Display, Georgia, serif; }
+  #upright { display: none; position: fixed; inset: 0; z-index: 8; place-content: center; justify-items: center; gap: 16px; background: #120e18; color: #ffc914; text-align: center; font: 30px/1.2 Thick, Georgia, serif; }
   #upright svg { width: 120px; height: 120px; overflow: visible; animation: upright 2.6s cubic-bezier(.5, 0, .1, 1) infinite; }
   #upright path { fill: none; stroke: #f9ebd0; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; } #upright path + path { stroke: #ffc914; stroke-width: 9; }
   @keyframes upright { 0%, 18% { transform: rotate(-90deg); } 46% { transform: rotate(7deg); } 54%, 100% { transform: rotate(-3deg); } }
@@ -150,6 +150,7 @@
 <script type="text/late" src="src/rules/knacks-soak.js"></script>
 <script type="text/late" src="src/rules/knacks-them.js"></script>
 <script type="text/late" src="src/rules/trophies.js"></script>
+<script type="text/late" src="src/rules/synergy.js"></script>
 <script type="text/late" src="src/rules/voices.js"></script>
 <script type="text/late" src="src/rules/subjects.js"></script>
 <script type="text/late" src="src/rules/subjects-b.js"></script>
@@ -251,6 +252,7 @@
 <script type="text/late" src="src/ui/desk.js"></script>
 <script type="text/late" src="src/ui/shop.js"></script>
 <script type="text/late" src="src/ui/rooms.js"></script>
+<script type="text/late" src="src/ui/found.js"></script>
 <!-- the report card, and the records -->
 <script type="text/late" src="src/ui/report.js"></script>
 <script type="text/late" src="src/audio/songs/map.js"></script>
@@ -290,7 +292,7 @@
   (function (BT, P) {
     const list = [...document.querySelectorAll('script[type="text/late"]')].map((s) => s.getAttribute('src')), n = list.indexOf('src/game.js') + 1, song = list.indexOf('src/audio/songs/kinder.js') + 1, wait = (f, ms) => { let on = true; const g = () => { if (on) { on = false; f(); } }; requestAnimationFrame(g); setTimeout(g, ms); };      // nobody makes pictures of a page that lies in the background
     const late = (BT.late = { here: false, first: false, fresh: !P.read('run') && !P.read('meta') && location.hash.length < 2, dressed: Promise.all([...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => new Promise((ok) => { const look = () => (l.media === 'all' ? ok() : setTimeout(look, 12)); look(); }))) }); BT.Audio = {};      // everybody holds on to BT.Audio, so it is there before there is anything in it
-    late.dressed.then(() => { if (document.fonts) for (const [f, what] of [['Display'], ['Display', '7'], ['Fell'], ['FellSC'], ['Hand']]) document.fonts.load('20px ' + f, what).catch(() => {}); });      // the letters can come at the same time as the scripts
+    late.dressed.then(() => { if (document.fonts) for (const f of ['Thick', 'Pencil', 'Hand']) document.fonts.load('20px ' + f).catch(() => {}); });      // the letters can come at the same time as the scripts
     /* sent for: so many are on their way at a time. A phone that has kept them all would hand them over in one heap, and that is a stumble as well */
     let sent = 0, away = 0; const send = () => { while (sent < list.length && away < (P.slow && P.S.k < 1 ? 2 : 8)) { const l = document.createElement('link'); away++; l.rel = 'preload'; l.as = 'script'; l.fetchPriority = 'low'; l.onload = l.onerror = () => { away--; if (P.S.k < 1 && P.slow) wait(send, 60); else send(); }; l.href = list[sent++]; document.head.append(l); } }; send();
     const loud = () => { const A = BT.Audio; if (P.S.k < 1) return setTimeout(loud, 60); if (BT.UI && BT.UI.applyPrefs) BT.UI.applyPrefs(); if (A.init) { setTimeout(A.warm, 300); setTimeout(A.init, 800); } };

@@ -494,7 +494,7 @@
       at(g, -102, -45, -0.72, 1.16, () => { form('-6,8! -18,-12! 18,-12! 6,8!', { w: [2.4, 4.5] }).draw(g, C.pale, C.ink); dot(g, 0, -12, 18, 6, C.ink); for (const x of [-10, 0, 10]) dot(g, x, -12, 2, 1.5, C.pale); });
       brush('-45,-26,13 -47,-46,13 -30,-63,12 0,-68,12 30,-63,12 47,-46,13 45,-26,13', { rough: 0.5 }).fill(g, C.ink); brush('-45,-26,6 -47,-46,6 -30,-63,5 0,-68,5 30,-63,5 47,-46,6 45,-26,6', { rough: 0.4 }).fill(g, C.pale);
       const b = form('-50,-30! 50,-30! 57,34! 38,45 0,50 -38,45 -57,34!', { w: [3, 7], rough: 0.7 }); b.draw(g, C.pale, C.ink); b.within(g, () => { blot('42,-40! 41,0 47,60! 80,60! 80,-40!').fill(g, C.ink); });
-      dot(g, 0, -30, 54, 12, C.ink); dot(g, 0, -30.5, 49, 8, C.pale); dot(g, 1, -29.5, 42, 4.8, C.ink); g.textAlign = 'center'; g.fillStyle = C.hot; g.font = '31px Display'; g.fillText('MOM', -5, 28); g.restore();
+      dot(g, 0, -30, 54, 12, C.ink); dot(g, 0, -30.5, 49, 8, C.pale); dot(g, 1, -29.5, 42, 4.8, C.ink); g.textAlign = 'center'; g.fillStyle = C.hot; g.font = '31px Thick'; g.fillText('MOM', -5, 28); g.restore();
     }, [-134, -28, 72, 110], { still: true });
     // ---- a gardening glove, half price. fingers are drawn live, this is the rest of it
     const DAISY = (g, x, y, r) => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + x; dot(g, x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.72, r * 0.72, C.accent); } dot(g, x, y, r * 0.62, r * 0.62, C.hot); };

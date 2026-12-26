@@ -16,7 +16,7 @@
 
   const C = { ink: '#0c1216', deep: '#35606e', hot: '#c9a227', accent: '#8fd0c7', pale: '#e9efe6' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
-  const word = (g, str, x, y, size, turn, color, font = 'Display') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
+  const word = (g, str, x, y, size, turn, color, font = 'Thick') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
   const poly = (g, q, c) => { g.beginPath(); for (const p of q) g.lineTo(p[0], p[1]); g.closePath(); g.fillStyle = c; g.fill(); };
 
   let R = null, G = null, L = null;                                    // the room, the man, the layers

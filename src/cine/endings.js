@@ -19,7 +19,7 @@
   const cue = () => { let hit = {}; return (k, u, at, fn) => { if (u > at && !hit[k]) { hit[k] = 1; fn(); } }; };
   const rays = (g, x, y, r0, r1, n, w, rot, col) => { g.fillStyle = col; for (let i = 0; i < n; i++) { const a = rot + i / n * TAU; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a - w) * r1, y + Math.sin(a - w) * r1); g.lineTo(x + Math.cos(a + w) * r1, y + Math.sin(a + w) * r1); g.fill(); } };
   /* letters, cut and not brushed. x, y is their middle, in the same place as BT.Type puts it */
-  const word = (g, str, x, y, size, col) => { g.fillStyle = col; g.font = `${size}px Display`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(str, x, y + size * 0.36); };
+  const word = (g, str, x, y, size, col) => { g.fillStyle = col; g.font = `${size}px Thick`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(str, x, y + size * 0.36); };
   const cut = (g, f, fill, inside, ink = NIGHT) => { f.draw(g, fill, ink); f.within(g, inside); if (!f.rim) { f.rim = new Path2D(); f.rim.addPath(f.out.p[0]); f.rim.addPath(f.inn.p[0]); } g.fillStyle = ink; g.fill(f.rim, 'evenodd'); };      // the contour goes on once more, or what is clipped leaves a breath of its color in it
   /* a bar with two round ends */
   const bar = (g, x0, x1, y, h, col) => { g.fillStyle = col; g.fillRect(x0, y - h / 2, x1 - x0, h); oval(g, x0, y, h / 2, h / 2, col); oval(g, x1, y, h / 2, h / 2, col); };
@@ -58,7 +58,7 @@
       walls('-66,-112! 0,-152! 66,-112! 66,-106! -66,-106!', HOT, [4, -160, 80, -112, 80, -100, 24, -100]);
       oval(g, -2, -122, 10, 10, NIGHT); oval(g, -2, -122, 7.4, 7.4, BONE); dline(g, [[-6, -126, 3], [2, -118, 3]], BLUE); dline(g, [[2, -126, 3], [-6, -118, 3]], BLUE);
       // name board
-      wall('-42,-93! 42,-94! 42,-77! -42,-76!', NIGHT, [0.6, 1.2]); g.fillStyle = BONE; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '15px Display'; g.fillText('P.S. 9', 0, -84.5);
+      wall('-42,-93! 42,-94! 42,-77! -42,-76!', NIGHT, [0.6, 1.2]); g.fillStyle = BONE; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '15px Thick'; g.fillText('P.S. 9', 0, -84.5);
       // the door: a mouth of light
       wall('-27,6! -27,-46! -18,-62 0,-68 18,-62 27,-46! 27,6!', BONE, [1.4, 4]); blot('-21,6! -21,-45! -13,-57 0,-61 13,-57 21,-45! 21,6!').fill(g, SUN);
       wall('-21,4! -21,-45! -12,-38! -12,9!', HOT, [1, 3]); wall('21,4! 21,-45! 12,-38! 12,9!', HOT, [1, 3]);
@@ -390,10 +390,10 @@
           if (q < 0.1) { g.save(); const c = q / 0.1; g.lineWidth = 16 * (1 - c); g.strokeStyle = NIGHT; g.beginPath(); g.ellipse(0, L.h * 0.4, 120 + 260 * c, 110 + 260 * c, 0, 0, TAU); g.stroke(); g.restore(); } }
         at('stamp', u, stamp + 0.1, () => { sfx('stamp'); sfx('death'); Stage.shake(0.8); });
         if (u > stamp) { const q = clamp((u - stamp) / 0.11), s = lerp(3.2, 1, q * q); if (q > 0.2) { g.save(); g.translate(0, L.h * 0.3); g.rotate(-0.13); g.scale(s, s); quad(g, [-174, -52, 172, -58, 178, 50, -170, 56], NIGHT); quad(g, [-166, -45, 165, -50, 170, 43, -163, 48], HOT); quad(g, [-158, -38, 158, -43, 162, 36, -155, 41], NIGHT); quad(g, [-153, -33, 153, -38, 157, 31, -150, 36], HOT); word(g, 'EXPELLED', 0, 1, Math.min(56, 56 * 286 / BT.Type.width('EXPELLED', 56)), BONE); g.restore(); } }
-        if (u > stamp + 0.35) { const e = outCubic(clamp((u - stamp - 0.35) / 0.25)); g.save(); g.translate(0, L.h * 0.3 + 78 + (1 - e) * 20); g.rotate(-0.13); g.globalAlpha = e; g.font = '21px Fell'; const w = Math.min(340, g.measureText(line).width) / 2 + 14; quad(g, [-w, -17, w + 3, -19, w, 17, -w - 2, 18], NIGHT); K.wrap(g, line, 0, -9, 360, w > 176 ? 17 : 21, BONE, { align: 'center' }); g.restore(); }
+        if (u > stamp + 0.35) { const e = outCubic(clamp((u - stamp - 0.35) / 0.25)); g.save(); g.translate(0, L.h * 0.3 + 78 + (1 - e) * 20); g.rotate(-0.13); g.globalAlpha = e; g.font = '21px Pencil'; const w = Math.min(340, g.measureText(line).width) / 2 + 14; quad(g, [-w, -17, w + 3, -19, w, 17, -w - 2, 18], NIGHT); K.wrap(g, line, 0, -9, 360, w > 176 ? 17 : 21, BONE, { align: 'center' }); g.restore(); }
         if (u > stamp + 0.75) {
           const z = Math.min(25, 25 * 322 / BT.Type.width(last, 25)), w = Math.max(148, BT.Type.width(last, z) / 2 + 18); g.globalAlpha = clamp((u - stamp - 0.75) / 0.2); g.save(); g.translate(0, L.h - 48); g.rotate(0.02); quad(g, [-w - 2, -24, w, -27, w + 5, 22, -w + 2, 25], NIGHT); word(g, last, 0, 0, z, BONE);
-          if (spoken) { g.font = '17px FellSC'; const n = g.measureText(who).width; quad(g, [-w + 6, -45, -w + n + 24, -47, -w + n + 27, -22, -w + 6, -20], NIGHT); g.fillStyle = SUN; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(who, -w + 15, -29); }
+          if (spoken) { g.font = '17px Pencil'; const n = g.measureText(who).width; quad(g, [-w + 6, -45, -w + n + 24, -47, -w + n + 27, -22, -w + 6, -20], NIGHT); g.fillStyle = SUN; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(who, -w + 15, -29); }
           g.restore(); g.globalAlpha = 1;
         }
         if (u < 0.1) { Stage.screen(g); g.fillStyle = NIGHT; const k = 1 - u / 0.1; g.fillRect(0, 0, Stage.view.W, Stage.view.H * k); }

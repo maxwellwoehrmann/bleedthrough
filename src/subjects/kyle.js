@@ -13,7 +13,7 @@
   const C = { ink: '#14101a', deep: '#5b4bd6', hot: '#ff6b3d', accent: '#d8e04a', pale: '#f5efe4' };
   const SKIN = { fill: C.hot, ink: C.ink, nail: C.pale, hi: C.pale };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
-  const say = (g, str, x, y, size, turn, color, font = 'Display') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
+  const say = (g, str, x, y, size, turn, color, font = 'Thick') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
 
   let K = null, L = null;                                             // Kyle, layers
 

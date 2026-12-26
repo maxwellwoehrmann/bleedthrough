@@ -420,18 +420,18 @@
     const cover = (cloth, line1, title, page) => (g) => {
       for (const [q, x] of [['0,-60! -82,-74! -86,50! 0,64!', -1], ['0,-60! 84,-76! 88,48! 0,64!', 1]]) { const f = form(q, { w: [2.4, 3.4], rough: 0.7 }); f.draw(g, cloth, cloth === INK ? page : INK); if (cloth !== INK) f.within(g, () => { blot(x < 0 ? '-26,-80! -20,-20 -30,30 -22,80! 4,80! 4,-80!' : '74,-90! 70,-20 76,60! 100,60! 100,-90!', { rough: 1 }).fill(g, INK); }); }
       form('0,-62! -40,-72 -80,-76! -80,-83! -40,-80 0,-70! 40,-82 82,-86! 82,-78! 40,-74', { w: [1.4, 2.4], rough: 0.5 }).draw(g, page, INK); brush('0,-58,3 1,0,4.4 0,62,3', { rough: 0.5 }).fill(g, cloth === INK ? page : INK);
-      g.save(); g.transform(1, -0.16, 0, 1, 0, 0); g.strokeStyle = line1; g.lineWidth = 2.6; g.strokeRect(9, -50, 68, 96); g.fillStyle = cloth; g.fillRect(6, -33, 74, 62); at(g, 43, -1, 0, 1.06, () => say(g, 'YOU', 0, 0, 35, 0, title, 'Display'), 1.6); g.restore();
+      g.save(); g.transform(1, -0.16, 0, 1, 0, 0); g.strokeStyle = line1; g.lineWidth = 2.6; g.strokeRect(9, -50, 68, 96); g.fillStyle = cloth; g.fillRect(6, -33, 74, 62); at(g, 43, -1, 0, 1.06, () => say(g, 'YOU', 0, 0, 35, 0, title, 'Thick'), 1.6); g.restore();
     };
     const spread = (page, stone) => (g) => {                             // and this is how it ends
       form('0,-60! -84,-74! -88,50! 0,64!', { w: [3, 6], rough: 0.7 }).draw(g, page, INK); form('0,-60! 86,-76! 90,48! 0,64!', { w: [3, 6], rough: 0.7 }).draw(g, page, INK); blot('0,-60! 10,-62! 5,0 10,63! 0,64!').fill(g, INK);
       g.save(); g.transform(1, 0.15, 0, 1, 0, 0); for (let i = 0; i < 3; i++) scrawl(g, -72, -12, -36 + i * 34, 15, INK, 320 + i); g.restore();
       g.save(); g.transform(1, -0.16, 0, 1, 0, 0);                    // a small X, in a small grave. The only blue thing in the whole book
-      blot('10,42! 16,30 28,25 62,25 78,31 84,44!', { rough: 0.8 }).fill(g, INK); form('21,28! 21,-26 31,-46 48,-51 65,-44 74,-25 73,28!', { w: [2, 5], rough: 0.5 }).draw(g, stone, INK); say(g, 'RIP', 47, -27, 21, 0, INK, 'Display');
+      blot('10,42! 16,30 28,25 62,25 78,31 84,44!', { rough: 0.8 }).fill(g, INK); form('21,28! 21,-26 31,-46 48,-51 65,-44 74,-25 73,28!', { w: [2, 5], rough: 0.5 }).draw(g, stone, INK); say(g, 'RIP', 47, -27, 21, 0, INK, 'Thick');
       for (const q of ['33,-10,5 47,4,8 61,19,5', '61,-11,5 47,4,8 33,20,5']) brush(q, { rough: 0.4 }).fill(g, '#1729b4'); g.restore();
     };
     const finis = (page, under) => (g) => {                              // she knows. she looked
       form('0,-62! -88,-78! -94,54! 0,68!', { w: [4, 8], rough: 0.7 }).draw(g, page, INK); form('0,-62! 90,-80! 96,52! 0,68!', { w: [4, 8], rough: 0.7 }).draw(g, page, INK); blot('0,-62! 10,-64! 5,0 10,67! 0,68!').fill(g, INK);
-      g.save(); g.transform(1, 0.15, 0, 1, 0, 0); say(g, 'THE', -48, -6, 37, 0, INK, 'Display'); brush('-80,26,1 -46,24,4 -12,26,1').fill(g, under); g.restore(); g.save(); g.transform(1, -0.16, 0, 1, 0, 0); say(g, 'END', 53, -6, 37, 0, INK, 'Display'); brush('16,26,1 50,24,4 84,26,1').fill(g, under); g.restore();
+      g.save(); g.transform(1, 0.15, 0, 1, 0, 0); say(g, 'THE', -48, -6, 37, 0, INK, 'Thick'); brush('-80,26,1 -46,24,4 -12,26,1').fill(g, under); g.restore(); g.save(); g.transform(1, -0.16, 0, 1, 0, 0); say(g, 'END', 53, -6, 37, 0, INK, 'Thick'); brush('16,26,1 50,24,4 84,26,1').fill(g, under); g.restore();
     };
     const [A, B, D] = [[-96, -96, 98, 74], [-96, -88, 100, 76], [-104, -90, 106, 80]], still = { still: true }, later = { still: true, late: true };
     P.cover = [bake(cover(INK, PAPER, PAPER, PAPER), A, still), bake(cover(C.deep, C.accent, C.pale, C.pale), A, later)]; P.spread = [bake(spread(PAPER, PAPER), B, { late: true }), bake(spread(C.pale, C.accent), B, { late: true })]; P.finis = [bake(finis(PAPER, INK), D, later), bake(finis(C.pale, C.hot), D, later)];
@@ -753,7 +753,7 @@
     V.palmLit = all(['-20,14,1 -24,-4,7 -20,-26,1', '-5,14,1 -4,-8,9 -1,-38,1', '12,13,1 15,-6,8 19,-29,1'], brush);
     V.great = bake((g) => { form('-10,10! -20,-60 -25,-118! -19,-112! -24,-160 -14,-230! -6,-222! 2,-262! 14,-210 21,-150! 15,-144! 20,-120 15,-50 8,10!', { w: [1.6, 4], rough: 0.9 }).draw(g, C.ink, C.ink); blot('-9,-2! -16,-60 -19,-106! -14,-104! -18,-160 -10,-222! -3,-160 -3,-70 -1,-2!', { rough: 0.8 }).fill(g, C.deep); for (const [y, l] of [[-34, 1], [-88, 0.6], [-134, 1], [-196, 0.7]]) line(g, [[-20, y + 12 * l, 3], [-11, y - 4 * l, 2.2], [-3, y - 30 * l, 0.4]], C.ink); }, [-32, -270, 30, 18], { late: true });
     V.note = bake((g) => {
-      form('-98,-16! -30,-10 40,-18 100,-12! 94,50 102,112! 62,106 42,120! 10,110 -22,124! -50,112 -96,118! -102,50', { w: [3, 7], shade: 0.7, rough: 1 }).draw(g, C.pale, C.ink); say(g, 'NEVER', 0, 40, 45, -0.02, C.ink, 'Display'); say(g, 'MIND', 0, 82, 45, 0.02, C.hot, 'Display');
+      form('-98,-16! -30,-10 40,-18 100,-12! 94,50 102,112! 62,106 42,120! 10,110 -22,124! -50,112 -96,118! -102,50', { w: [3, 7], shade: 0.7, rough: 1 }).draw(g, C.pale, C.ink); say(g, 'NEVER', 0, 40, 45, -0.02, C.ink, 'Thick'); say(g, 'MIND', 0, 82, 45, 0.02, C.hot, 'Thick');
     }, [-112, -28, 112, 134], { still: true, late: true });
     // where the flock hangs on once it has stopped pretending to be one bird
     const ring = (str, every, k) => { const q = sample(pts(str), true, 6), N2 = normals(q, true), out = []; for (let i = 0; i < q.length; i += every) out.push([q[i][0], q[i][1], N2[i][0] * k, N2[i][1] * k]); return out; };

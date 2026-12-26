@@ -221,7 +221,7 @@
       if (q !== part) continue;
       const box = `${x0},${y0}! ${x1},${y0 + 0.6}! ${x1 + 1},${y1}! ${x0 - 1},${y1 - 0.6}!`, bar = (x, w) => g.fillRect(x, y0 + 2.4, w, y1 - y0 - 4.8);
       if (dark) { const f = form(box, { w: [2.2, 4.2], shade: 1.3, rough: 0.8 }); cut(g, () => f.out.fill(g, INK)); f.inn.fill(g, INK); } else { const f = form(box, { w: [2.4, 5], shade: 1.3, rough: 0.8 }); f.out.fill(g, INK); cut(g, () => f.inn.fill(g, INK)); }
-      const ends = () => { g.fillStyle = INK; if (q === 1) { bar(x0 + 5, 5); bar(x1 - 10, 5); letters(g, title, tx, ty, size, 0, INK, 'Display'); } else { const d = q ? 1 : -1, a = q ? x0 : x1; bar(a + d * 26 - 5, 10); bar(a + d * 128 - 5, 10); } };
+      const ends = () => { g.fillStyle = INK; if (q === 1) { bar(x0 + 5, 5); bar(x1 - 10, 5); letters(g, title, tx, ty, size, 0, INK, 'Thick'); } else { const d = q ? 1 : -1, a = q ? x0 : x1; bar(a + d * 26 - 5, 10); bar(a + d * 128 - 5, 10); } };
       if (dark) cut(g, ends); else ends();
     }
   }
@@ -313,7 +313,7 @@
     at(g, x + 46 * gone, y - 60 * gone + 420 * gone * gone, 0.16 + Math.sin(t * 9) * 0.04 + gone * 1.6, 0.94, () => {
       g.fillStyle = INK; g.beginPath(); g.moveTo(-24, -38); g.lineTo(98, -46); g.lineTo(102, 40); g.lineTo(-24, 38); g.fill();
       g.fillStyle = PAPER; g.beginPath(); g.moveTo(-21, -34); g.lineTo(-9, -35); g.lineTo(-9, 34); g.lineTo(-21, 34); g.fill(); g.fillStyle = INK; for (let i = 0; i < 4; i++) g.fillRect(-21, -23 + i * 14, 12, 3.4);
-      g.fillStyle = T.gilt; g.fillRect(2, -35, 88, 4); g.fillRect(2, 29, 88, 4); letters(g, 'THE', 46, -14, 27, -0.04, T.gilt, 'Display'); letters(g, 'END', 46, 13, 31, -0.04, T.gilt, 'Display');
+      g.fillStyle = T.gilt; g.fillRect(2, -35, 88, 4); g.fillRect(2, 29, 88, 4); letters(g, 'THE', 46, -14, 27, -0.04, T.gilt, 'Thick'); letters(g, 'END', 46, 13, 31, -0.04, T.gilt, 'Thick');
     });
     if (!gone && snap) for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const u = (t * 1.7 + i / 3 + (d > 0 ? 0.2 : 0)) % 1; F.drop(g, d * (52 + u * 44), -4 - Math.sin(u * 2.8) * 34 + u * 26, 6.4 * (1 - u * 0.4), d > 0 ? -0.6 + u * 2 : Math.PI + 0.6 - u * 2, PAPER, INK); }
   }
@@ -440,7 +440,7 @@
         if (!over && p.helm < 0.5) nose(g, na, nk, T);
       });
       if (p.nip > 0.02 && pinch <= 0 ? p.nip < 0.98 : pinch > 0) theEnd(g, t, na, nk, p.nip, wet[SHELF] > 0.5 ? RICH : DRY);
-      paint(g, TOYS, -20, -140, 20, -60, (T) => at(g, 4 + dx * 0.05, -106 - 22 * p.helm, clamp(wag * 0.012, -0.5, 0.5) + Math.sin(t * 1.2) * 0.04, 1, () => { at(g, 0, 0, clamp(wag * 0.02, -0.7, 0.7), 1, () => { N.badge[4].fill(g, INK); N.badge[2].draw(g, T.tail, INK); N.badge[3].draw(g, T.tail, INK); }); N.badge[0].draw(g, T.rose[0], INK); N.badge[1].fill(g, lit > 0.3 ? s.glow || INK : T.rose[1]); letters(g, '1', 0, 1, 28, -0.08, lit > 0.3 ? INK : T.rose[2], 'Display'); }));
+      paint(g, TOYS, -20, -140, 20, -60, (T) => at(g, 4 + dx * 0.05, -106 - 22 * p.helm, clamp(wag * 0.012, -0.5, 0.5) + Math.sin(t * 1.2) * 0.04, 1, () => { at(g, 0, 0, clamp(wag * 0.02, -0.7, 0.7), 1, () => { N.badge[4].fill(g, INK); N.badge[2].draw(g, T.tail, INK); N.badge[3].draw(g, T.tail, INK); }); N.badge[0].draw(g, T.rose[0], INK); N.badge[1].fill(g, lit > 0.3 ? s.glow || INK : T.rose[1]); letters(g, '1', 0, 1, 28, -0.08, lit > 0.3 ? INK : T.rose[2], 'Thick'); }));
       if (p.helm > 0.02) paint(g, TOYS, 0, -90, 0, 130, (T) => helmet(g, p.helm, look, p.pupil, T));
       if (p.drip > 0.4 && p.helm < 0.5) { const u = (t / lerp(2.6, 1.5, p.drip)) % 1; if (u < 0.8) F.drop(g, -54 - Math.sin(u * 3) * 7, lerp(-42, 44, u * u * 1.3), 8.4 * smooth(0.4, 0.7, p.drip) * smooth(0, 0.1, u), 1.57, PAPER, INK); }
       if (p.sweat > 0.1) for (let i = 0; i < 4; i++) { const d = i % 2 ? 1 : -1, u = (t * 1.6 + i * 0.27) % 1; F.drop(g, d * (92 + u * 60), -10 - i * 7 - Math.sin(u * 2.6) * 26 + u * u * 60, 7.6 * p.sweat * (1 - u * 0.5), d > 0 ? 0.5 + u : Math.PI - 0.5 - u, PAPER, INK); }
@@ -715,7 +715,7 @@
   }
   function atlases(g) {
     seed(15600);
-    const book = (x0, x1, y0, y1, fill, title, col) => { form(`${x0},${y0}! ${x1},${y0 + 1}! ${x1 + 2},${y1}! ${x0 - 1},${y1 - 1}!`, { w: [2, 4.6], shade: 1.2, rough: 0.7 }).draw(g, fill, C.ink); g.fillStyle = C.ink; g.fillRect(x1 - 26, y0, 9, y1 - y0); g.fillRect(x0 + 12, y0, 5, y1 - y0); g.fillStyle = col; g.font = '17px Display'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(title, (x0 + x1) / 2 - 6, (y0 + y1) / 2 + 1); };
+    const book = (x0, x1, y0, y1, fill, title, col) => { form(`${x0},${y0}! ${x1},${y0 + 1}! ${x1 + 2},${y1}! ${x0 - 1},${y1 - 1}!`, { w: [2, 4.6], shade: 1.2, rough: 0.7 }).draw(g, fill, C.ink); g.fillStyle = C.ink; g.fillRect(x1 - 26, y0, 9, y1 - y0); g.fillRect(x0 + 12, y0, 5, y1 - y0); g.fillStyle = col; g.font = '17px Thick'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(title, (x0 + x1) / 2 - 6, (y0 + y1) / 2 + 1); };
     book(-122, 114, -26, -1, C.hot, 'EUROPE (MINE)', C.pale); book(-138, 134, 0, 28, C.deep, 'RUSSIA (LATER)', C.accent);
   }
 

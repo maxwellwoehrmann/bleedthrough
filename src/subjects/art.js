@@ -706,7 +706,7 @@
       M.part.fill(g, C.ink); M.waves.fill(g, C.deep); M.veil.fill(g, C.hot);
       stare(g, -44, 0, 1, { open: p.lid[0] * (1 - shut), ang: p.ang, iris: p.iris, look: toNose(1) }); stare(g, 44, 0, -1, { open: p.lid[1] * (1 - shut), ang: p.ang, iris: p.iris, look: toNose(-1) });
       // what she would fetch
-      at(g, 26, -76, 0.16 + Math.sin(t * 1.4) * 0.015, 1, () => { M.tag.draw(g, C.accent, C.ink); say(g, ctx.tag[0], 0, 0, ctx.tag[1], -0.03, C.ink, 'Display'); });
+      at(g, 26, -76, 0.16 + Math.sin(t * 1.4) * 0.015, 1, () => { M.tag.draw(g, C.accent, C.ink); say(g, ctx.tag[0], 0, 0, ctx.tag[1], -0.03, C.ink, 'Thick'); });
       smirk(g, p, grinNow, t, { hot: C.hot, teeth: C.pale, ink: C.ink }); bead(g, t, p, 80, -36);
       return;
     }
@@ -766,7 +766,7 @@
     at(g, -46, -14 - u, -0.14, 1.12, () => stare(g, 0, 0, 1, w, { lid: C.accent, iris: C.hot }));
     at(g, -2, -8 - u * 0.7, 0, 1.12, () => { M.profile.draw(g, C.pale, C.ink); dot(g, -33, 46, 4.4, 3, C.ink, 0.5); });       // seen from the side, whichever way she looks
     if (p.off[0]) smirk(g, p, ctx.grinNow, t, { hot: C.hot, teeth: C.pale, ink: C.ink }); else at(g, p.slide[0] - 7 * p.slit, 68 - u + p.slide[1] - 11 * p.slit, -0.05 + p.slide[2], 1, () => grin(g, { ...ctx.grinNow, w: ctx.grinNow.w * 1.06, open: Math.max(20, ctx.grinNow.open * 1.15), lift: ctx.grinNow.lift * 1.12 }, t, { hot: C.hot, teeth: C.pale, ink: C.ink, to: 0.05 }));
-    bead(g, t, p, 68, -40); at(g, 34, -88, 0.3 + Math.sin(t * 2) * 0.05, 1, () => { M.tag.draw(g, C.accent, C.ink); say(g, ctx.tag[0], 0, 0, ctx.tag[1] + 1, -0.03, C.ink, 'Display'); });
+    bead(g, t, p, 68, -40); at(g, 34, -88, 0.3 + Math.sin(t * 2) * 0.05, 1, () => { M.tag.draw(g, C.accent, C.ink); say(g, ctx.tag[0], 0, 0, ctx.tag[1] + 1, -0.03, C.ink, 'Thick'); });
   }
 
   /* the back of a hand: the lines between the fingers run on into it and thin out, as sinews do. (F.hand stops them at the knuckles) */
@@ -786,7 +786,7 @@
   }
   function plaque(g) {
     M.plaque.draw(g, C.accent, C.ink); M.plaqueIn.fill(g, C.ink); for (const [x, y] of [[-63, -136], [63, -136], [-63, -7], [63, -7]]) { dot(g, x, y, 5, 5, C.ink); dot(g, x - 1, y - 1, 2.4, 2.4, C.pale); }
-    say(g, 'DO NOT', 0, -104, 28, -0.02, C.accent, 'Display'); say(g, 'TOUCH', 0, -70, 32, 0.02, C.pale, 'Display');
+    say(g, 'DO NOT', 0, -104, 28, -0.02, C.accent, 'Thick'); say(g, 'TOUCH', 0, -70, 32, 0.02, C.pale, 'Thick');
   }
   /* a stiff gold band across a sleeve's end */
   function cuff(g, x, y, a, w) {

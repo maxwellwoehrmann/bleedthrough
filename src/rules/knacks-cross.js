@@ -20,25 +20,25 @@
   }
   /* X's to go, the stamp itself included. When you get it, somebody has used it already: half of the way is done */
   const done = (run, v) => (run.mem.stamp === undefined ? v.n >> 1 : run.mem.stamp), due = (run, v) => Math.max(1, v.n - done(run, v));
-  rare({ id: 'stamp', name: 'Rubber Stamp', styles: ['stamp', 'cross'], values: { n: up(12, 9, 6, 10), size: up(2, 2, 2, 3) }, text: (v) => `Every ${v.n}th X you write is a ${v.size}×${v.size} block of X's.`, flavor: 'APPROVED. APPROVED. APPROVED.',
+  rare({ id: 'stamp', name: 'Rubber Stamp', styles: ['stamp', 'cross'], values: { n: up(12, 9, 6, 10), size: up(2, 2, 2, 3) }, text: (v) => `Every ${v.n}th X you write brings ${v.size * v.size - 1} extra X's: a ${v.size}×${v.size} block.`, flavor: 'APPROVED. APPROVED. APPROVED.',
     tag: (run, v) => (due(run, v) < 2 ? 'NOW' : due(run, v)),
     /* nowhere to put it: it waits for the next X */
     wrote(S, t, c, src) { if (src !== 'hand') return; const L = due(S.run, t.v) < 2 ? block(S, c, t.v.size) : null; S.run.mem.stamp = L ? 0 : done(S.run, t.v) + 1; if (!L) return; S.pop(t.id, 'approved', at(c)); L.forEach((q) => S.put(q, 'x', t.id)); } });
 
   /* what came with your X is in the mirror too: a whole block, if it was the stamp. In the middle column there is nothing to see in it, and it waits */
   const across = (S, c) => S.at({ r: c.r, c: S.D.size.cols - 1 - c.c });
-  common({ id: 'mirrorTape', name: 'Mirror Tape', styles: ['stamp', 'cross'], order: 20, values: { n: up(1, 2, 3, 4) }, text: (v) => `The first ${v.n === 1 ? 'X you write in a fight is' : v.n + " X's you write in a fight are"} on the other side too, as in a mirror.`, flavor: 'Seven years of bad luck, and some tape.',
+  common({ id: 'mirrorTape', name: 'Mirror Tape', styles: ['stamp', 'cross'], order: 20, values: { n: up(1, 2, 3, 4) }, text: (v) => `Your first ${v.n === 1 ? 'X in a fight has an extra X' : v.n + " X's in a fight have extra X's"} on the other side, as in a mirror.`, flavor: 'Seven years of bad luck, and some tape.',
     tag: (run, v) => (live(run) ? v.n - (run.duel.mem.mirrorTape || 0) : null),
     wrote(S, t, c, src) { const n = S.D.mem[t.id] || 0; if (src !== 'hand' || n >= t.v.n) return; const L = S.D.cells.filter((q) => isX(q) && q.at >= c.at && free(across(S, q))).map((q) => [across(S, q), q.k]); if (!L.length) return; S.D.mem[t.id] = n + 1; S.pop(t.id, undefined, at(c)); L.forEach(([q, k]) => S.put(q, k || 'x', t.id)); } });
 
-  uncommon({ id: 'snowball', name: 'Snowball', styles: ['stamp', 'soak'], first: 4, values: { ink: up(35, 35, 60, 60), n: up(1, 2, 2, 3) }, text: (v) => `The first ${v.n === 1 ? 'X of a fight writes itself' : v.n + " X's of a fight write themselves"}. Every X that does: +${v.ink} INK.`, flavor: 'It was small when it left your hand.',
+  uncommon({ id: 'snowball', name: 'Snowball', styles: ['stamp', 'soak'], first: 4, values: { ink: up(35, 35, 60, 60), n: up(1, 2, 2, 3) }, text: (v) => `A fight begins with ${v.n === 1 ? 'an extra X' : v.n + " extra X's"}. Every extra X: +${v.ink} INK.`, flavor: 'It was small when it left your hand.',
     page(S, t) { if (S.D.page > 1) return; S.pop(t.id); for (let j = 0; j < t.v.n; j++) { const L = S.open('X'); if (L.length) S.put(S.rng.pick(L), 'x', t.id); } },
     wrote(S, t, c, src) { if (src !== 'hand') c.up += t.v.ink; } });
 
   /* folded twice: every X is there once more on the right, below, and below on the right */
   const quarters = (S, c) => { const { rows, cols } = S.D.size, r = rows - 1 - c.r, k = cols - 1 - c.c; return [S.at({ r: c.r, c: k }), S.at({ r, c: c.c }), S.at({ r, c: k })]; };
   const prints = (S, t) => { const out = new Map(); for (const c of S.D.cells.filter(isX)) for (const q of quarters(S, c)) if (!out.has(q) && (free(q) || (t.v.over && q.m === 'O'))) out.set(q, c.k); return [...out]; };
-  mythical({ id: 'inkblot', name: 'Inkblot', styles: ['stamp', 'cross'], values: { uses: up(1, 1, 1, 2), over: up(0, 1, 1, 1), wet: up(0, 0, 1, 1) }, text: (v) => `${R.often(v.uses)}: fold the page twice. Four of every X${v.wet ? ', soaked' : ''}${v.over ? ", O's or not" : ''}.`, flavor: 'What do you see? There are no wrong answers. Except that.',
+  mythical({ id: 'inkblot', name: 'Inkblot', styles: ['stamp', 'cross'], values: { uses: up(1, 1, 1, 2), over: up(0, 1, 1, 1), wet: up(0, 0, 1, 1) }, text: (v) => `${R.often(v.uses)}: fold the page twice. Three extra X's for every X${v.wet ? ', soaked' : ''}${v.over ? ", O's or not" : ''}.`, flavor: 'What do you see? There are no wrong answers. Except that.',
     aim: (S, t) => (prints(S, t).length ? [{}] : []), use(S, t) { const L = prints(S, t); S.rub(L.map(([q]) => q), t.id); L.forEach(([q, k]) => S.put(q, k || 'x', t.id)); if (t.v.wet) S.soak(L.map(([q]) => q), 1, t.id); } });
 
   /* ============================================================ X's that stay, X's that move */
@@ -69,7 +69,7 @@
   /* ============================================================ many lines in one GO! */
   common({ id: 'megaphone', name: 'Megaphone', styles: ['cross'], values: { n: up(2, 4, 8, 16) }, text: (v) => `Two lines or more in one GO!: +${v.n} PRESS.`, flavor: 'IS THIS ON. IT IS ON.', press: (S, t, x) => (x.n > 1 ? t.v.n : 0) });
   common({ id: 'paperclip', name: 'Paper Clip', styles: ['cross'], values: { ink: up(25, 40, 60, 110) }, text: (v) => `An X in two lines at once: +${v.ink} INK.`, flavor: 'It looks like you are trying to win a game.', ink: (S, t, c, q) => (q.x.lines.filter((l) => l.i.includes(c.i)).length > 1 ? t.v.ink : 0) });
-  uncommon({ id: 'bullseye', name: 'Bullseye', styles: ['cross', 'stamp'], first: 4, values: { ink: up(10, 30, 70, 140) }, text: (v) => `An X with X's on three sides gets one on the fourth too, and +${v.ink} INK.`, flavor: 'The pencil was already in it. You only drew the rest.',
+  uncommon({ id: 'bullseye', name: 'Bullseye', styles: ['cross', 'stamp'], first: 4, values: { ink: up(10, 30, 70, 140) }, text: (v) => `An X with X's on three sides gets an extra X on the fourth, and +${v.ink} INK.`, flavor: 'The pencil was already in it. You only drew the rest.',
     wrote(S, t, c) { for (const q of [c, ...S.G.side[c.i].map((i) => S.D.cells[i])]) { const by = S.G.side[q.i], rest = by.filter((i) => !S.mine(S.D.cells[i])), last = S.D.cells[rest[0]]; if (by.length > 3 && rest.length === 1 && free(last) && S.mine(q)) { S.pop(t.id, undefined, at(q)); S.put(last, 'x', t.id); } } },
     ink: (S, t, c) => { const by = S.G.side[c.i]; return by.length > 3 && by.every((i) => S.mine(S.D.cells[i])) ? t.v.ink : 0; } });
   /* S.tapped: the X you have just written, and how many lines were lit until then. It is the second one that counts, not the third. And once a turn: five X's are two lines again, and with GO! in between that would never end */
@@ -80,24 +80,30 @@
   rare({ id: 'goldChart', name: 'Gold Star Chart', styles: ['cross'], values: { n: up(1, 2, 3, 5) }, text: (v) => `GO! with two lines or more: +${v.n} PRESS for every GO!, all day.`, flavor: 'Your name is on it. In pencil, but still.',
     tag: (run) => (run.mem.goldChart ? '+' + run.mem.goldChart : null), going(S, t, x) { if (x.lines.length < 2) return; S.run.mem.goldChart = (S.run.mem.goldChart || 0) + t.v.n; S.pop(t.id, '+' + t.v.n); }, press: (S) => S.run.mem.goldChart || 0 });
 
-  /* ============================================================ the copier: a second one of whatever lies on its right (at the end of the row: of the first one), with a memory of its own.
-     A gadget works that much more often. A new hook in trinkets.js has to be written into the list at the end */
-  const beside = (shelf) => { if (shelf.copied === undefined) { const L = shelf.list, i = L.findIndex((q) => q.id === 'photocopier'); shelf.copied = i >= 0 && L.length > 1 ? L[(i + 1) % L.length] : null; } return shelf.copied; };
+  /* ============================================================ the copier: a second one of whatever lies in the slot to its right (behind the last one: in the first), with a memory of its own. If two things are taped together there, it copies
+     both; if it is taped to something itself, that is what lies on the glass. What two taped things do together is not on the paper.
+     A gadget works that much more often. The copies lie on the shelf beside the copier (run.js, loadout), and it is the copier that hops */
+  const onGlass = (run, list) => {
+    const I = list.map((t) => t.id), i = I.indexOf('photocopier'); if (i < 0 || I.length < 2) return []; const mate = R.pairOf(run, 'photocopier'); if (mate) return list.filter((t) => t.id !== 'photocopier' && mate.includes(t.id));
+    const q = I[(i + 1) % I.length], both = R.pairOf(run, q) || [q]; return list.filter((t) => both.includes(t.id));
+  };
   const kept = {}, values = (id, g) => { const key = id + g, def = R.TRINKETS[id]; if (!kept[key]) { kept[key] = {}; for (const k in def.values) kept[key][k] = def.values[k].v[g]; } return kept[key]; };
-  /* What the copy sees is real, only what it remembers is its own (S.D.mem, S.run.mem), and it is the copier that hops. Whatever it does is done by the real step: so whoever is asked meanwhile sees the real thing */
+  /* What the copy sees is real, only what it remembers is its own (S.D.mem, S.run.mem). Whatever it does is done by the real step: so whoever is asked meanwhile sees the real thing */
   const views = new WeakMap(), look = (o, own) => new Proxy(o, { get: (q, k) => (own[k] ? own[k](q) : typeof q[k] === 'function' && !Object.prototype.hasOwnProperty.call(q, k) ? q[k].bind(q) : q[k]) });
   const mine = (run) => { const day = {}; for (const k in run.mem) if (k.startsWith('copy/')) day[k.slice(5)] = run.mem[k]; return day; };
-  function view(S) {
-    let q = views.get(S); if (q) return q; const day = new Proxy(mine(S.run), { set(o, k, v) { o[k] = S.run.mem['copy/' + k] = v; return true; } }), run = look(S.run, { mem: () => day }), D = S.D && look(S.D, { mem: (o) => (o.mem.photocopier = o.mem.photocopier || {}) });
-    q = look(S, { D: () => D, run: () => run, pop: (o) => (id, text, e) => o.pop(id === (beside(S.shelf) || {}).id ? 'photocopier' : id, text, e) }); views.set(S, q); return q;
+  function view(S, id) {
+    const all = views.get(S) || {}; if (all[id]) return all[id]; const day = new Proxy(mine(S.run), { set(o, k, v) { o[k] = S.run.mem['copy/' + k] = v; return true; } }), run = look(S.run, { mem: () => day }), D = S.D && look(S.D, { mem: (o) => (o.mem.photocopier = o.mem.photocopier || {}) });
+    all[id] = look(S, { D: () => D, run: () => run, pop: (o) => (q, text, e) => o.pop(q === id ? 'photocopier' : q, text, e) }); views.set(S, all); return all[id];
   }
-  const copier = { id: 'photocopier', name: 'Photocopier', styles: [], order: -1, values: { g: up(0, 1, 2, 3) }, flavor: 'Please do not sit on it. Somebody always does.',
-    text: (v, run) => { const q = run && run.trinkets.includes('photocopier') ? beside(R.loadout(run)) : null; return `Does what the knickknack to its right does, at grade ${R.GRADES[v.g]}.${q ? ` Now: ${q.def.name}.` : ''}`; },
-    tag(run, v) { const q = beside(R.loadout(run)); return q && q.def.tag && !q.def.use ? q.def.tag(Object.assign({}, run, { mem: mine(run), duel: run.duel && Object.assign({}, run.duel, { mem: run.duel.mem.photocopier || {} }) }), values(q.id, v.g)) : null; } };
-  for (const h of 'fightStart page turn dealt wrote stopped robbed lit held his going cleared went bitten used fightWon bossWon periodStart ink lineInk moreInk linePress press link xpress soaks deeper shapes counts stays over again coat shuns fewer saves hurt wounded dying'.split(' ')) copier[h] = function (S, t, a, b) {
-    const q = beside(S.shelf); if (!q) return undefined; const v = values(q.id, t.v.g); if (h === 'fightStart' && q.def.use) S.D.charges[q.id] = (S.D.charges[q.id] || 0) + (v.uses || 1);
-    return q.def[h] ? q.def[h](view(S), { id: q.id, n: 1, def: q.def, v }, a, b) : undefined; };
-  rare(copier);
+  /* the same hooks, only through the glass */
+  const copies = {}, print = (id) => {
+    if (copies[id]) return copies[id]; const def = R.TRINKETS[id], out = { order: -1 }; for (const h in def) if (typeof def[h] === 'function' && !['price', 'tag', 'text', 'aim', 'use', 'ready', 'also'].includes(h)) out[h] = (S, t, a, b) => def[h](view(S, id), { id, n: 1, def, v: t.v }, a, b);
+    if (def.use) { const start = out.fightStart; out.fightStart = (S, t) => { S.D.charges[id] = (S.D.charges[id] || 0) + (t.v.uses || 1); if (start) start(S, t); }; } return (copies[id] = out);
+  };
+  rare({ id: 'photocopier', name: 'Photocopier', styles: [], order: -1, values: { g: up(0, 1, 2, 3) }, flavor: 'Please do not sit on it. Somebody always does.',
+    also: (run, t, list) => onGlass(run, list).map((q) => ({ id: 'photocopier', copy: q.id, n: 1, def: print(q.id), v: values(q.id, t.v.g) })),
+    text: (v, run) => { const L = run && run.trinkets.includes('photocopier') ? onGlass(run, R.loadout(run).list) : []; return `Does what the knickknack to its right does, at grade ${R.GRADES[v.g]}. A taped pair: both.${L.length ? ` Now: ${L.map((q) => q.def.name).join(' and ')}.` : ''}`; },
+    tag(run, v) { for (const q of onGlass(run, R.loadout(run).list)) if (q.def.tag && !q.def.use) { const n = q.def.tag(Object.assign({}, run, { mem: mine(run), duel: run.duel && Object.assign({}, run.duel, { mem: run.duel.mem.photocopier || {} }) }), values(q.id, v.g)); if (n !== null && n !== undefined) return n; } return null; } });
 
   R.EASY.push('gluestick', 'mirrorTape', 'magnet', 'megaphone');
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

@@ -25,6 +25,6 @@
     if (view === 'live') ids.forEach((id, i) => S.draw(g, id, 90 + i % 4 * 180, 100 + Math.floor(i / 4) * 190, 160, { t }));
   }
   document.documentElement.dataset.wait = 1;
-  document.fonts.load('20px Display').then(() => { const T = performance.now(); paint(0); console.log('painted in', Math.round(performance.now() - T)); document.documentElement.dataset.ready = '1'; if (view === 'live') requestAnimationFrame(function f(ms) { requestAnimationFrame(f); paint(ms / 1000); }); });
+  document.fonts.load('20px Thick').then(() => { const T = performance.now(); paint(0); console.log('painted in', Math.round(performance.now() - T)); document.documentElement.dataset.ready = '1'; if (view === 'live') requestAnimationFrame(function f(ms) { requestAnimationFrame(f); paint(ms / 1000); }); });
 </script>
 </html>

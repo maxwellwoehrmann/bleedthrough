@@ -17,7 +17,7 @@ Open `index.html`. That is all: nothing to build, nothing to install, no network
 - **Nothing hits you that you could not see.** A red pencil shows where they can finish three in a row next: write there first, or GO!
 - **The page grows.** 3×3 in the morning, and every boss unfolds a bigger one, up to 7×7.
 - **A day** is a note with a floor plan for every period: classes, Detention, things that happen in the hallway, Eddie in stall three, Study Hall, and a boss at the top. Four periods, then the principal. Beat him, and there is summer school.
-- **Five slots** for knickknacks, two pockets for contraband, eight marks in your pencil case. Nine ways to play (Wait for It, Long Lines, Crossword, Soaking Wet, Print Shop, Thief, Quick Draw, Sweet Tooth, Sore Loser), and tape to join two things for good.
+- **Five slots** for knickknacks, two pockets for contraband, eight marks in your pencil case. Tape joins two things for good, and two that share a key word (INK, PRESS, HOLD ...) do something extra together: ten synergies, found by trying, kept in the Glossary.
 
 Any tap hurries what is moving. On a computer: arrows and Enter on the page, G for GO!, H to hold, Escape for the menu. The day is saved after every move. Settings has the whole save as one word to copy, and from the title it can be brought in on another phone or in a newer version; where a window may not keep anything (the preview of a file), the game says so. Reduced motion and no sound are fine.
 
@@ -35,7 +35,7 @@ src/subjects/<id>.js  BT.Scenes  a person each: their room, them, what they turn
 src/cine/             BT.Cine    the way out of the poster and back, the note with the floor plan, the stall, how somebody becomes a boss, endings
 src/ui/               BT.Hud the head and the panel, BT.UI every sheet of paper: desk, stall, hallway, yearbook, report card
 src/audio/            BT.Audio   the instruments and the noises. songs/<id>.js are the scores
-css/ assets/fonts/    how the sheets are laid out, and four typefaces with their licences
+css/ assets/fonts/    how the sheets are laid out, and the pencil, the hand and the lettering of the key words, with their licences
 ```
 
 ## Working on it

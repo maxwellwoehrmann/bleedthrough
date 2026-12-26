@@ -95,13 +95,13 @@
     better: [[0, 84, 16, 0], [0, 62, 34, 4], [0, 42, 48, 10], [0, 26, 58, 16]],  // Detention, by period: the later, the harder it bites and the better the drawer
     lean: 0.4,                                  // how often one of the things you may pick from goes with what you carry. After two picks in a row where nothing did: always
     /* one wish a visit: a period brings about 38, so a rare thing or a grade and something small, and you always leave wanting the rest */
-    price: { common: 9, uncommon: 14, rare: 22, mythical: 32, mark_common: 8, mark_uncommon: 12, mark_rare: 17, contraband: 7, tape: 20 },
+    price: { common: 9, uncommon: 14, rare: 22, mythical: 32, mark_common: 8, mark_uncommon: 12, mark_rare: 17, contraband: 7 },
     gradeWorth: [0, 6, 14, 24],                 // what a grade adds to what a knickknack is worth
     sell: 0.5,                                  // share of its worth that you get for it
     upgrade: [11, 14, 18, 23, 29, 36, 44, 53],  // the first, second ... upgrade of the day
     upgrades: 2,                                // and so many in one visit
     shake: [2, 3, 4, 6, 8],                     // shaking his coat, again and again in one visit
-    tapeFrom: [2, 3],                           // the bosses who leave a strip of tape behind
+    tapeFrom: [2, 3],                           // the bosses who leave a strip of tape behind. Eddie sells none, and one lies behind the bleach: three a day, and no more
     retired: [],
   };
   R.ROOKIE = { seed: R.TUNING.rookie };

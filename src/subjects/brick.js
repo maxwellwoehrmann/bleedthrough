@@ -107,8 +107,8 @@
     if (out <= 0.02) { limb(g, [[-58, 14, 34], [-58, 44, 37], [-12, 50, 32]], { ...PEN, shade: 1.3 }); nail(g, -7, 49, 1.5, 31); }
     if (up > 0.02) dot(g, -44, 28, 24, 19, C.accent);       // without the first finger on it one would see how the thumb is made
     [[-47, 33], [-15.5, 35], [16, 34.5], [46, 30]].forEach(([x, w], i) => {
-      const y = i === 3 ? 4 : i ? 0 : 2; if (!i && up > 0.02) { limb(g, [[x, 6, w], [x - 1, lerp(-30, -66, up), w * 1.02], [x + 1, lerp(-20, -108, up), w * 0.88]], { ...PEN, root: 34 }); if (up > 0.6) nail(g, x + 1, -109, 0, w); say(g, word[i], x, lerp(-13, -10, up), 26, 0, C.ink, 'Display'); return; }
-      tube(g, [[x, -36 + y, w], [x, -8 + y, w * 1.06], [x, 20 + y, w * 0.98]], C.accent, { ...PEN, round: 1 }); say(g, word[i], x, -11 + y, 27, 0, C.ink, 'Display');
+      const y = i === 3 ? 4 : i ? 0 : 2; if (!i && up > 0.02) { limb(g, [[x, 6, w], [x - 1, lerp(-30, -66, up), w * 1.02], [x + 1, lerp(-20, -108, up), w * 0.88]], { ...PEN, root: 34 }); if (up > 0.6) nail(g, x + 1, -109, 0, w); say(g, word[i], x, lerp(-13, -10, up), 26, 0, C.ink, 'Thick'); return; }
+      tube(g, [[x, -36 + y, w], [x, -8 + y, w * 1.06], [x, 20 + y, w * 0.98]], C.accent, { ...PEN, round: 1 }); say(g, word[i], x, -11 + y, 27, 0, C.ink, 'Thick');
     });
     if (out > 0.02) nail(g, -136, lerp(48, 0, out), -1.57, 32);
   }
@@ -124,7 +124,7 @@
   /* four fingers over an edge, which is y 0. back 0..1: and the rest of the hand behind it */
   function hook(g, t, word, back, between) {
     if (back > 0.05) { H.grab.black(g, C.ink); if (between) between(); H.grab.inn.fill(g, C.accent); for (const [x, y] of [[-31, -40], [0, -45], [30, -40]]) line(g, [[x - 3, y - 26, 0.8], [x - 1, y - 10, 4.4], [x, y + 4, 0.8]], C.ink); }
-    [[-46, 32], [-15.5, 34], [15.5, 33], [45, 29]].forEach(([x, w], i) => { const q = Math.sin(t * 23 + i * 1.3) * 0.6, l = i === 3 ? 15 : i ? 21 : 18; tube(g, [[x, -26, w], [x, -4 + q, w * 1.06], [x + 1, l - 4 + q, w * 0.94]], C.accent, { ...PEN, round: 1 }); if (word) say(g, word[i], x, -19 + q, 19, 0, C.ink, 'Display'); nail(g, x + 1, l + 1 + q, 0, w); });
+    [[-46, 32], [-15.5, 34], [15.5, 33], [45, 29]].forEach(([x, w], i) => { const q = Math.sin(t * 23 + i * 1.3) * 0.6, l = i === 3 ? 15 : i ? 21 : 18; tube(g, [[x, -26, w], [x, -4 + q, w * 1.06], [x + 1, l - 4 + q, w * 0.94]], C.accent, { ...PEN, round: 1 }); if (word) say(g, word[i], x, -19 + q, 19, 0, C.ink, 'Thick'); nail(g, x + 1, l + 1 + q, 0, w); });
   }
   /* ================================================================ BRICK
      Sitting, his head hangs at scene HEAD; standing, at TALL. Head space: 0,0 is between his eyes.

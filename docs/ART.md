@@ -95,9 +95,14 @@ Must hold at 360×640, 390×664 (iPhone Safari with its bars), 390×844 and 430�
 upright stage centred on black.
 
 ## Type
-`Display` (Potta One) names, numbers, titles, through the dry-brush text helper on canvas. `Fell` rules
-text and dialogue, never under 16 px on a phone. `FellSC` small labels. `Hand` (Mansalva) things students
-wrote. No emoji, no icon fonts: every symbol is drawn.
+Everything is written with a pencil, by hand, and can still be read. `Thick` names, numbers, titles: a soft pencil
+pressed hard, with its grain. `Pencil` rules text and dialogue, never under 16 px on a phone. Both are made out of
+Schoolbell by `tools/pencil.py`. `Hand` (Mansalva) things students wrote. No emoji, no icon fonts: every symbol is drawn.
+
+The ten words a knickknack can be about (INK, PRESS, HOLD, GO!, soaked, line, extra X, O's, candy, hearts) each have
+a lettering and a color of their own, everywhere they stand: `BT.Type.KEYS` in `src/gfx/type.js`, cut out by
+`tools/keys.py`. On paper `c`, on the dark `n` (class `dusk`). Two taped things that share a word have tape in its color
+and a spark. Paper is ripped, not cut: nobody in this school has scissors.
 
 ## Drawing with BT.Ink
 Shapes are strings of on-curve points `"x,y x,y! x,y"` (`!` = sharp corner). `form(str,{w:[thin,thick],shade})`

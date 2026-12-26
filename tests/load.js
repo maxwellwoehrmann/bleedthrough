@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), name = (f) => 'src/rules/' + f + '.js';
-const order = 'words tuning page marks trinkets knacks-hold knacks-cross knacks-soak knacks-them trophies voices subjects subjects-b detention styles kits map events run fight pilot bots'.split(' ');
+const order = 'words tuning page marks trinkets knacks-hold knacks-cross knacks-soak knacks-them trophies synergy voices subjects subjects-b detention styles kits map events run fight pilot bots'.split(' ');
 const disk = fs.readdirSync(path.join(root, 'src/rules')).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)).sort();
 const files = order.filter((f) => disk.includes(f)), more = disk.filter((f) => !order.includes(f));
 files.splice(files.indexOf('run') + 1, 0, ...more);

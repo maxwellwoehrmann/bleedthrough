@@ -652,7 +652,7 @@
   // ---------------------------------------------------------------- the map
   /* Where to? 'home' or 'quit' if somebody went home from there */
   async function mapStop() {
-    let gone = null;
+    let gone = null; if (UI.found) await UI.found(run);      // something has become better since it was taped, and says a word more than before
     const open = async (what, id) => {
       if (what === 'menu') { const v = await UI.pause(run, { on: booked }); if (v === 'home' || v === 'quit') { gone = v; Cine.skip(); } } else if (what === 'case') await UI.case(run, { on: booked, at: id }); else if (what === 'who') await UI.who(run, id); save(); return gone;
     };

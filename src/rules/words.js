@@ -11,7 +11,7 @@
      gain                   R.WORDS.gain(old sentence, new sentence): what one more grade changes, for the card
      help                   "how you play", five lines
      hud calls fight tips   the few words of a fight: in the panel under the page, in the big moments, beside a finger, on the strip that explains something
-     styles bring           nine ways to play; what do you bring? (the things themselves are in kits.js, and so is what fits in a pocket)
+     bring                  what do you bring? (the things themselves are in kits.js, and so is what fits in a pocket)
      stops pays map margins people         the note in your hand: where you can go, what it pays, how big the pages are, what somebody has written in the margin, who sits there
      events why             the hallway: every choice and every way it can end
      desk tape shop study   what lies on your desk, Eddie's stall, Study Hall
@@ -44,21 +44,24 @@
 
   /* ============================================================ the glossary
      say: one or two sentences for somebody who is ten. words: how it stands on a card, up to four words in a row, in small letters unless it is always written large (PRESS is PRESS, and "press" is only a word).
-     What comes first here needs explaining most: on a card the first two of them are written in blue, unless they are quiet. The others can be touched as well */
+     All of them can be touched. key: what a knickknack can be about. Each of those is lettered in a way of its own, wherever it stands (BT.Keys), so that somebody who looks for more of the same finds it at a glance, and two knickknacks
+     that share one do something together under a strip of tape (synergy.js). quiet: it looks like any other word. The rest is underlined */
   W.glossary = {
-    fully: { name: 'Fully soaked', words: ['fully soaked', 'fully soaks', 'fully soak'], say: 'As wet as paper gets. An X here has 30 INK, and it adds 2 PRESS.' },
-    damp: { name: 'Damp', words: ['damp'], say: 'Soaked once. An X here has 20 INK. Once more, and the square is fully soaked.' },
-    soaked: { name: 'Soaked', words: ['soaked', 'soaks', 'soak'], say: 'An X on wet paper hits harder. Soaked once is damp, soaked twice is fully soaked. More does not go in.' },
-    press: { name: 'PRESS', words: ['PRESS'], say: 'What your INK is multiplied by. Three in a row is 1, four 3, five 6, six 10, seven 15. All your lines are added up.' },
-    ink: { name: 'INK', words: ['INK', 'ink'], say: 'Ten for every X that goes off, and it counts once, however many lines it is in. More on soaked paper.' },
+    fully: { name: 'Fully soaked', key: 'soak', words: ['fully soaked', 'fully soaks', 'fully soak'], say: 'As wet as paper gets. An X here has 30 INK, and it adds 2 PRESS.' },
+    damp: { name: 'Damp', key: 'soak', words: ['damp'], say: 'Soaked once. An X here has 20 INK. Once more, and the square is fully soaked.' },
+    soaked: { name: 'Soaked', key: 'soak', words: ['soaked', 'soaks', 'soak'], say: 'An X on wet paper hits harder. Soaked once is damp, soaked twice is fully soaked. More does not go in.' },
+    press: { name: 'PRESS', key: 'press', words: ['PRESS'], say: 'What your INK is multiplied by. Three in a row is 1, four 3, five 6, six 10, seven 15. All your lines are added up.' },
+    ink: { name: 'INK', key: 'ink', words: ['INK', 'ink'], say: 'Ten for every X that goes off, and it counts once, however many lines it is in. More on soaked paper.' },
     lit: { name: 'Lit', words: ['lit', 'light', 'lights'], say: "Three X's in a row light up. What is lit waits until you press GO!" },
-    hold: { name: 'HOLD', words: ['HOLD', 'HOLDs', 'holding'], say: 'What is lit stays lit, but now it is their turn, and they pay attention. After that you write one more X.' },
-    go: { name: 'GO!', words: ['GO'], say: 'Everything lit goes off at once: INK × PRESS. They are too dizzy to write in that turn. It never costs you your X.' },
+    hold: { name: 'HOLD', key: 'hold', words: ['HOLD', 'HOLDs', 'holding'], say: 'What is lit stays lit, but now it is their turn, and they pay attention. After that you write one more X.' },
+    go: { name: 'GO!', key: 'go', words: ['GO'], say: 'Everything lit goes off at once: INK × PRESS. They are too dizzy to write in that turn. It never costs you your X.' },
     chain: { name: 'Chain', words: ['chain', 'chains'], say: 'What comes back and is three in a row goes off again by itself. Every time with 1 PRESS more.' },
     stroke: { name: 'Stroke', words: ['stroke', 'strokes'], say: "GO! runs along the whole row, from edge to edge. It washes their O's away, and it soaks every square." },
     dizzy: { name: 'Dizzy', words: ['dizzy', 'reeling'], say: 'Whoever you hit writes nothing in that turn. Never twice in a row: the second time only the red pencil falls.' },
     red: { name: 'Red pencil', words: ['red pencil', 'red pencils'], say: 'Here they make it three in a row next. Write there first, or GO! If there is no red pencil, nobody hits you.' },
-    theirs: { name: "Three O's", words: ["three o's"], say: "Three O's in a row hit you, and that costs hearts. A red pencil shows you the square a turn before." },
+    theirs: { name: "Three O's", key: 'theirs', words: ["three o's"], say: "Three O's in a row hit you, and that costs hearts. A red pencil shows you the square a turn before." },
+    os: { name: 'O', key: 'theirs', words: ['o', "o's"], say: "Theirs. Three in a row hit you. The stroke of a GO! washes away every O in its way." },
+    extra: { name: 'Extra X', key: 'extra', words: ['extra x', "extra x's"], say: 'An X that writes itself. The one a turn that is yours, you still have.' },
     surprise: { name: 'Surprise mark', words: ['surprise mark'], say: 'A special mark. Which one? You will see when you have it.' },
     special: { name: 'Special mark', words: ['special mark', 'special marks'], say: 'An X that can do something. It lies in your pencil case between the plain ones, and you see it coming.' },
     plain: { name: 'Plain X', words: ['plain x', "plain x's"], say: '10 INK. That is all it does, and it does it well.' },
@@ -68,22 +71,23 @@
     slanted: { name: 'Slanted', words: ['slanted'], say: 'From corner to corner, like a slide.' },
     beside: { name: 'Next to', quiet: true, words: ['next to'], say: 'All eight squares around it, the slanted ones too.' },
     knickknack: { name: 'Knickknack', quiet: true, words: ['knickknack', 'knickknacks'], say: 'A thing for your bag. It works in every fight, all day.' },
-    line: { name: 'Line', quiet: true, words: ['line', 'lines'], say: "Three X's in a row or more: across, down or slanted. However long it is, it is one line." },
+    line: { name: 'Line', key: 'line', words: ['line', 'lines'], say: "Three X's in a row or more: across, down or slanted. However long it is, it is one line." },
     page: { name: 'Page', quiet: true, words: ['page'], say: 'It stays until the fight is over. When every square is full and nothing is lit it is turned, and that costs hearts.' },
     grade: { name: 'Grade', quiet: true, words: ['grade'], say: 'C, B, A, A+. The better the grade, the more it does. Two of the same thing melt into one, a grade better.' },
-    hearts: { name: W.hearts.name, quiet: true, words: ['heart', 'hearts'], say: W.hearts.text },
-    candy: { name: W.candy.name, quiet: true, words: ['candy'], say: W.candy.text },
+    hearts: { name: W.hearts.name, key: 'hearts', words: ['heart', 'hearts'], say: W.hearts.text },
+    candy: { name: W.candy.name, key: 'candy', words: ['candy'], say: W.candy.text },
   };
-  /* The words of a sentence that can be touched: [{id, from, to, loud}], counted in words between blanks. The longest one wins, what belongs together is one piece, nothing comes twice.
-     loud: written in blue. Not more than two, or a card looks like a ransom note */
+  /* The words of a sentence that can be touched: [{id, key, from, to, loud}], counted in words between blanks. The longest one wins, what belongs together is one piece. A word that is lettered in its own way is that every time it
+     stands there, any other only once. key: how it is lettered. loud: it is not lettered, but underlined */
   const WORD = {}, rank = Object.keys(W.glossary); rank.forEach((id) => W.glossary[id].words.forEach((w) => { WORD[w] = id; }));
   W.known = (text) => {
     const list = String(text).replace(/[\u2018\u2019]/g, "'").split(/\s+/).filter(Boolean), bare = list.map((w) => w.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '')), ends = (i) => /[.:?!,]$/.test(list[i]), out = [];
     for (let i = 0; i < list.length; i++) for (let n = 4; n; n--) {
       const to = i + n - 1; if (to >= list.length || bare.slice(i, to).some((_, k) => ends(i + k))) continue; const s = bare.slice(i, to + 1).join(' '), id = WORD[s] || WORD[s.toLowerCase()]; if (!id) continue;
-      const old = out.find((q) => q.id === id); if (!old) out.push({ id, from: i, to }); else if (i - old.to < 3 && !list.slice(old.to, i).some((w) => /[.:?!]$/.test(w))) old.to = to; i = to; break;
+      const key = W.glossary[id].key || null, old = out.filter((q) => q.id === id).pop(); if (!old || (key && i - old.to > 1)) out.push({ id, key, from: i, to }); else if (i - old.to < 3 && !list.slice(old.to, i).some((w) => /[.:?!]$/.test(w))) old.to = to; i = to; break;
     }
-    out.filter((q) => !W.glossary[q.id].quiet).sort((a, b) => rank.indexOf(a.id) - rank.indexOf(b.id)).forEach((q, i) => { q.loud = i < 2; }); out.forEach((q) => { q.loud = !!q.loud; }); return out;
+    /* num: the word right before it is a number of it, +20 INK: that one has its color */
+    out.forEach((q) => { q.loud = !q.key && !W.glossary[q.id].quiet; if (q.key && q.from && /^[+\u00d7]?\d+$/.test(list[q.from - 1])) q.num = q.from - 1; }); return out;
   };
 
   /* ============================================================ the second sentence on a card: how you use it. The rule above it says what it does, so this one never says it again. One thing, at most 70 letters.
@@ -136,7 +140,7 @@
       ['soak', 'GO! runs along the whole row.', "It washes their O's away and soaks the paper. An X on soaked paper hits much harder."],
       ['red', "Three O's in a row hit you.", 'That costs hearts. A red pencil shows you where: write there, or GO! first.'],
     ],
-    marks: 'In your pencil case', styles: 'Nine ways to play',
+    marks: 'In your pencil case',
   };
 
   /* ============================================================ a fight. In the panel and the head (src/ui/hud.js) */
@@ -165,18 +169,24 @@
     last: { class: ['PENCILS DOWN', 'NEXT', 'THIS SEAT IS FREE', 'MARKED ABSENT', 'CROSSED OUT', 'OUT OF PENCIL', 'GONE HOME SICK', 'EXCUSED'], boss: ['CLASS DISMISSED', 'POSITION NOW OPEN', 'EARLY RETIREMENT', 'YOUR CLASS NOW', 'SCHOOL IS OUT'] },
   };
 
-  /* ============================================================ the nine ways to play. A name has room for 11 letters */
-  W.styles = {
-    hold: { name: 'Wait for It', text: 'HOLD, and HOLD again. Then everything goes off at once.', flavor: 'Good things come to those who wait and then hit somebody.' },
-    long: { name: 'Long Lines', text: 'Four, five, six in a row. The longer the line, the more PRESS.', flavor: 'You never know when to stop. Good.' },
-    cross: { name: 'Crossword', text: 'Many lines with one GO!: crossings, squares, corners.', flavor: 'Never do one thing at a time.' },
-    soak: { name: 'Soaking Wet', text: "The same squares again and again, and X's that come back.", flavor: 'The desk has it too now.' },
-    stamp: { name: 'Print Shop', text: "Things that write X's for you, more than one at a time.", flavor: 'Why write when you can print?' },
-    thief: { name: 'Thief', text: "Their O's work for you, or they are gone.", flavor: 'You are only borrowing them. In front of everybody.' },
-    quick: { name: 'Quick Draw', text: 'GO! the moment it lights up, again and again.', flavor: 'You have never finished a sandwich sitting down.' },
-    sweet: { name: 'Sweet Tooth', text: 'Candy is good for more than Eddie. Save it, spend it, find it on the page.', flavor: 'Your dentist has your picture on the wall.' },
-    sore: { name: 'Sore Loser', text: 'Let them hit you. Then it is your turn.', flavor: 'You are not crying. You are getting ready.' },
+  /* ============================================================ what two taped knickknacks do together that talk about the same thing (synergy.js has what it is). A name has room for 18 letters */
+  W.synergies = {
+    candy: { name: 'Allowance', flavor: 'For chores nobody saw you do.' },
+    hearts: { name: 'Get Well Card', flavor: 'Everybody signed it. Even them.' },
+    soak: { name: 'Spilled Water', flavor: 'It was like that when you sat down.' },
+    extra: { name: 'Group Project', flavor: 'For once somebody else has done something.' },
+    hold: { name: 'The Quiet Game', flavor: 'Whoever writes first, loses.' },
+    theirs: { name: 'Finders Keepers', flavor: 'It was lying on the page. Anybody could have.' },
+    ink: { name: 'Double Dip', flavor: 'Twice into the ink. Do not tell the art teacher.' },
+    press: { name: 'Heavy Hand', flavor: 'You can read it three pages down.' },
+    line: { name: 'Long Division', flavor: 'It goes on, and on, and on.' },
+    go: { name: 'Slammed Door', flavor: 'Things fall off the wall.' },
   };
+  /* on a card, in the bag, and when it is found. {word}: what both are about */
+  W.synergy = { name: 'Synergy', found: 'New synergy!', again: 'Synergy', none: 'They have nothing in common. Both still work.', yes: 'Got it', book: 'Synergies', locked: 'Tape two knickknacks together that share this word.', unknown: 'Not found yet', about: 'Both are about', count: '{n} of {all} found', kept: 'It is in your Glossary now.',
+    words: { candy: 'candy', hearts: 'hearts', soak: 'soaked', extra: 'extra X', hold: 'HOLD', theirs: "O's", ink: 'INK', press: 'PRESS', line: 'line', go: 'GO!' } };
+  /* everything you have had in your hands, and what came of it */
+  W.glossaryBook = { title: 'Glossary', things: 'Things', synergies: 'Synergies', words: 'Words', not: 'Not yet', where: 'It is in somebody\'s desk. Nobody is saying whose.', sort: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', mythical: 'Taken from bosses' }, marks: 'Marks', bags: 'Contraband' };
 
   /* ============================================================ what do you bring? The things themselves are in kits.js (R.KITS), and so is contraband (R.CONTRABAND): their words come from there, also into R.WORDS.kits and R.WORDS.contraband */
   W.bring = { title: 'What do you bring?', sub: 'It is 7:41. The bus left at 7:40.', go: 'Take it', locked: 'Finish a day, however it ends.', honors: 'Honors', none: 'A normal day. Allegedly.' };
@@ -368,7 +378,6 @@
     mark: ['Pick a mark', ['It takes the place of a plain X.']],
     candy: ['{n} candy', ['The bag has been opened, counted and closed again.', 'Not from a stranger. From somebody you beat.', 'Do not eat it all at once. Do not eat it at all. It is money.']],
     /* a little picture has been touched */
-    same: 'Things with the same picture help each other.',
   };
 
   /* ============================================================ tape: on its card, and what the hallway asks when something has to go. And the coat, when it is shaken */

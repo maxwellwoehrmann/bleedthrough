@@ -91,16 +91,16 @@
   }
 
   // ================================================================ words and numbers: the letters of the cover, cut out
-  let ruler = null; const wide = (s, size) => { ruler = ruler || canvas(1, 1).getContext('2d'); ruler.font = '100px Display'; return ruler.measureText(String(s)).width * size / 100; };
+  let ruler = null; const wide = (s, size) => { ruler = ruler || canvas(1, 1).getContext('2d'); ruler.font = '100px Thick'; return ruler.measureText(String(s)).width * size / 100; };
   /* x, y: its middle. o: { rot, kx, ky: stretched, fat: how much ink is round it (a block, as if it had been cut out of thick card) }. Those with a block are pictures: painted once, moved often */
   const cards = Ink.shelf(3e6);
   function card(s, size, col, e) {
     const d = Math.min(2, V().dpr), key = [s, size, col, e.toFixed(1), d].join('|'), old = cards.get(key); if (old) return old; const w = wide(s, size), m = e * 1.4 + 2, dx = e * 0.72, dy = e * 0.96, W = w + m * 2 + dx, h = size * 1.04 + m * 2 + dy, c = canvas(Math.ceil(W * d), Math.ceil(h * d)), q = c.getContext('2d'), px = m + w / 2, py = m + size * 0.52, n = Math.max(2, Math.ceil(Math.hypot(dx, dy) / 1.2));
-    q.scale(d, d); q.translate(px, py + size * 0.355); q.font = `${size}px Display`; q.textAlign = 'center'; q.textBaseline = 'alphabetic'; q.lineJoin = 'miter'; q.miterLimit = 3; q.fillStyle = q.strokeStyle = C.ink; q.lineWidth = e * 1.3; for (let i = 0; i <= n; i++) q.strokeText(s, dx * i / n, dy * i / n); q.fillText(s, dx, dy); q.fillStyle = col; q.fillText(s, 0, 0); return cards.put(key, { cv: c, px, py, d });
+    q.scale(d, d); q.translate(px, py + size * 0.355); q.font = `${size}px Thick`; q.textAlign = 'center'; q.textBaseline = 'alphabetic'; q.lineJoin = 'miter'; q.miterLimit = 3; q.fillStyle = q.strokeStyle = C.ink; q.lineWidth = e * 1.3; for (let i = 0; i <= n; i++) q.strokeText(s, dx * i / n, dy * i / n); q.fillText(s, dx, dy); q.fillStyle = col; q.fillText(s, 0, 0); return cards.put(key, { cv: c, px, py, d });
   }
   function word(g, s, x, y, size, col = C.cream, o = {}) {
     s = String(s); size = Math.round(size); const kx = o.kx === undefined ? 1 : o.kx, ky = o.ky === undefined ? 1 : o.ky, e = size * (o.fat === undefined ? 0.1 : o.fat); if (kx <= 0.01 || ky <= 0.01 || size < 2) return; g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); g.scale(kx, ky);
-    if (e) { const p = card(s, size, col, e); g.drawImage(p.cv, -p.px, -p.py, p.cv.width / p.d, p.cv.height / p.d); } else { g.font = `${size}px Display`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, 0, size * 0.355); } g.restore();
+    if (e) { const p = card(s, size, col, e); g.drawImage(p.cv, -p.px, -p.py, p.cv.width / p.d, p.cv.height / p.d); } else { g.font = `${size}px Thick`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, 0, size * 0.355); } g.restore();
   }
   /* an X or an O that is thrown about: a picture, painted once. (BT.Look paints a new one for every size it is seen in) */
   function token(g, what, size, v = 0) {

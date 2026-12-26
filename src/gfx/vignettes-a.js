@@ -140,7 +140,7 @@
         const base = [-218, -157, -96], X = [-88, -47, -6, 36];
         for (const y of base) blot(LP(-118, y, 66, y - 1, 66, y + 6, -118, y + 7)).fill(g, NIGHT);
         SNACKS.forEach(([x, y, f]) => at(g, loom(x, y), y, 0, 1, f));
-        for (const y of base) X.forEach((x0, i) => { const x = loom(x0, y); if (y > -157 || i < 3) for (const j of y === -157 ? [-1.5, -0.5, 0.5, 1.5] : [-1, 0, 1]) ring(g, x + j * 7.2, y - 6.6, 5.8, 7.6, 3, NIGHT, 0.16); quad(g, [x - 9, y - 1, x + 9, y - 2, x + 9, y + 9.6, x - 9, y + 10], NIGHT); quad(g, [x - 7.2, y + 0.4, x + 7.2, y - 0.2, x + 7.2, y + 7.8, x - 7.2, y + 8.2], BONE); pen(g, 'ABC'[base.indexOf(y)] + (i + 1), x, y + 4.4, 9, 0, NIGHT, 'Display'); });
+        for (const y of base) X.forEach((x0, i) => { const x = loom(x0, y); if (y > -157 || i < 3) for (const j of y === -157 ? [-1.5, -0.5, 0.5, 1.5] : [-1, 0, 1]) ring(g, x + j * 7.2, y - 6.6, 5.8, 7.6, 3, NIGHT, 0.16); quad(g, [x - 9, y - 1, x + 9, y - 2, x + 9, y + 9.6, x - 9, y + 10], NIGHT); quad(g, [x - 7.2, y + 0.4, x + 7.2, y - 0.2, x + 7.2, y + 7.8, x - 7.2, y + 8.2], BONE); pen(g, 'ABC'[base.indexOf(y)] + (i + 1), x, y + 4.4, 9, 0, NIGHT, 'Thick'); });
         // days, in fives, scratched from the inside
         for (const [x, y, n] of [[-96, -211, 5], [-66, -209, 5], [-36, -212, 5], [-96, -191, 5], [-66, -189, 5], [-36, -190, 3]]) { for (let i = 0; i < Math.min(4, n); i++) line(g, [[x + i * 5.6, y - 1, 2], [x + i * 5.6 - 1.4, y + 15, 3.2]], NIGHT); if (n > 4) line(g, [[x - 6, y + 12, 2], [x + 22, y + 2, 3.2]], NIGHT); }
       }, [-124, -290, 76, -76]);
@@ -149,11 +149,11 @@
         const f = form(LP(-120, 2, -119, -304, 0, -307, 124, -304, 124, 2), { w: [3.4, 10] }); f.draw(g, HOT, NIGHT);
         f.within(g, (g) => { quad(g, [109, -320, 170, -320, 170, 20, 97, 20], NIGHT); quad(g, [-130, -13, 130, -17, 130, 20, -130, 20], NIGHT); brush(`${loom(-114, -262)},-262,1 ${loom(-114, -140)},-140,3.6 ${loom(-114, -30)},-30,1`).fill(g, BONE); });
         // the sign on top
-        form(LP(-112, -299, 114, -299, 114, -267, -112, -266), { w: [2.4, 5] }).draw(g, LIME, NIGHT); pen(g, 'SNACKS', -2, -283, 31, 0, NIGHT, 'Display');
+        form(LP(-112, -299, 114, -299, 114, -267, -112, -266), { w: [2.4, 5] }).draw(g, LIME, NIGHT); pen(g, 'SNACKS', -2, -283, 31, 0, NIGHT, 'Thick');
         // frame of the window
         form(LP(-115, -263, 60, -264, 60, -83, -115, -82), { w: [3, 5.4] }).draw(g, BONE, NIGHT); blot(LP(52, -263, 66, -265, 66, -79, -118, -79, -118, -88, 52, -89)).fill(g, NIGHT);
         // the numbers, the buttons, the slot
-        form(LP(68, -262, 118, -262, 118, -238, 68, -238), { w: [2, 4] }).draw(g, NIGHT, NIGHT); quad(g, [70, -261, 119, -261, 118, -239, 70, -239], TEAL); quad(g, [72.6, -258.6, 119, -258.6, 118, -239, 72.6, -239], NIGHT); pen(g, 'B4', 95, -249, 21, 0, LIME, 'Display');
+        form(LP(68, -262, 118, -262, 118, -238, 68, -238), { w: [2, 4] }).draw(g, NIGHT, NIGHT); quad(g, [70, -261, 119, -261, 118, -239, 70, -239], TEAL); quad(g, [72.6, -258.6, 119, -258.6, 118, -239, 72.6, -239], NIGHT); pen(g, 'B4', 95, -249, 21, 0, LIME, 'Thick');
         for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) form(`${71 + c * 14.6},${-231 + r * 12.6}! ${81.6 + c * 14.6},${-231 + r * 12.6}! ${81.6 + c * 14.6},${-222 + r * 12.6}! ${71 + c * 14.6},${-222 + r * 12.6}!`, { w: [1.4, 3] }).draw(g, r === 1 && c === 1 ? LIME : BONE, NIGHT);
         form('70,-188! 113,-188! 113,-161! 70,-161!', { w: [1.8, 4.4] }).draw(g, BONE, NIGHT); quad(g, [87, -184, 95.6, -184, 95.6, -165, 87, -165], NIGHT); quad(g, [75, -175, 83, -178.6, 83, -171.4], HOT); quad(g, [108, -175, 100, -178.6, 100, -171.4], HOT);
         // what the insurance made them put up
@@ -196,7 +196,7 @@
       Q.body.draw(g);
       // the tray
       const land = pay ? 0.64 : 0.58, open = pay || (shake && q.won) ? spring(u, land, 0.2, 3) * (u > land ? 1 : 0) : 0; quad(g, [-98, -67, 35, -68, 34, -27, -96, -26], NIGHT);
-      g.save(); g.translate(0, -68); g.scale(1, 1 - open * 0.62); g.translate(0, 68); Q.flap.draw(g, TEAL, NIGHT); if (open < 0.5) pen(g, 'PUSH', -31, -46.4, 25, 0.01, BONE, 'Display'); g.restore();
+      g.save(); g.translate(0, -68); g.scale(1, 1 - open * 0.62); g.translate(0, 68); Q.flap.draw(g, TEAL, NIGHT); if (open < 0.5) pen(g, 'PUSH', -31, -46.4, 25, 0.01, BONE, 'Thick'); g.restore();
       if (open > 0.3) { const k = spring(u, land, 0.26, 2.6); parcel(g, -38, -32 - k * 9, -0.16 + 0.2 * (1 - k), 1.32 * k); if (shake && u > 0.74) parcel(g, 4, -30 - spring(u, 0.74, 0.24, 2.6) * 7, 0.34, 1.24); if (u < land + 0.16) for (let i = 0; i < 6; i++) { const a = -2.9 + i * 0.52, d = 44 + (u - land) * 160; line(g, [[-32 + Math.cos(a) * d, -42 + Math.sin(a) * d * 0.7, 5], [-32 + Math.cos(a) * (d + 22), -42 + Math.sin(a) * (d + 22) * 0.7, 1]], BONE); } }
       if (pay && u < 0.22) { const k = u / 0.22; sweet(g, lerp(-150, 91, outCubic(k)), lerp(-10, -175, k) - Math.sin(k * Math.PI) * 60, 13 - k * 6, u * 26); }
       g.restore();
@@ -283,7 +283,7 @@
         // flaps, then the front
         pile('-150,252! -204,262! -226,296! -168,290!', SUN, { w: [2.4, 6] }).within(g, (g) => { blot('-240,280! -150,268! -150,310! -240,310!').fill(g, NIGHT); }); pile('150,252! 206,266! 224,300! 166,290!', SUN, { w: [2.4, 6] }).within(g, (g) => { blot('176,240! 240,240! 240,320! 190,320!').fill(g, NIGHT); });
         const f = form('-152,252! 0,255 152,251! 146,360! -146,360!', { w: [3, 8] }); cut(g, f, SUN, (g) => quad(g, [106, 240, 170, 240, 170, 370, 88, 370], NIGHT));
-        pen(g, 'LOST', -58, 296, 41, -0.025, NIGHT, 'Display'); line(g, [[-112, 317, 2], [-60, 314, 5], [-2, 315, 1.6]], HOT);
+        pen(g, 'LOST', -58, 296, 41, -0.025, NIGHT, 'Thick'); line(g, [[-112, 317, 2], [-60, 314, 5], [-2, 315, 1.6]], HOT);
       }, [-232, 222, 232, 344]);
       Q.teethT = form('-17,2! -18,-10 -8,-17 8,-17 18,-10 17,2!', { w: [1.8, 4.4] }); Q.teethB = form('-17,-1! 17,-1! 16,10 8,15 -8,15 -16,10', { w: [1.8, 4.4] });
     },
@@ -343,7 +343,7 @@
     const k = i % 5;
     if (k === 0) { quad(g, [-15, -10, 6, -13, 8, 2, 22, 4, 22, 16, -13, 16], NIGHT); quad(g, [-12, -7, 3, -10, 5, 5, 19, 7, 19, 13, -10, 13], TEAL); quad(g, [-12.4, -7, 3, -10, 3.4, -4, -12, -1], BONE); }
     else if (k === 1) { dot(g, 0, 0, 14, 14, NIGHT); dot(g, -0.6, -0.6, 11, 11, SUN); dot(g, 9, -10, 9, 9, NIGHT); dot(g, 9, -10, 6.6, 6.6, SUN); quad(g, [14, -11, 23, -9, 14, -5], NIGHT); dot(g, 10.6, -12, 1.6, 1.6, NIGHT); }
-    else if (k === 2) { quad(g, [-17, -11, 15, -13, 17, 11, -16, 13], NIGHT); quad(g, [-14, -8, 12, -10, 14, 8, -13, 10], BONE); line(g, [[-9, -3, 3], [7, -4, 3]], NIGHT); pen(g, 'F', 6, 4, 14, 0, HOT, 'Display'); }
+    else if (k === 2) { quad(g, [-17, -11, 15, -13, 17, 11, -16, 13], NIGHT); quad(g, [-14, -8, 12, -10, 14, 8, -13, 10], BONE); line(g, [[-9, -3, 3], [7, -4, 3]], NIGHT); pen(g, 'F', 6, 4, 14, 0, HOT, 'Thick'); }
     else if (k === 3) { ring(g, 0, 0, 10, 12, 9, NIGHT); ring(g, 0, 0, 10, 12, 4.6, HOT); }
     else { quad(g, [-13, -12, 13, -12, 13, 9, 9, 15, 4, 9, 0, 15, -4, 9, -9, 15, -13, 9], NIGHT); quad(g, [-10, -9, 10, -9, 10, 7, -10, 7], ROSE); quad(g, [-10, -3, 10, -3, 10, 1, -10, 1], BONE); }
   }
@@ -612,7 +612,7 @@
       /* what is in the bags is nobody's business. One of them moves */
       const show = (i, x, y, z) => {
         const o = open(i), Y = y + sink(i); if (o >= 0) { const l = spring(o, 0, 0.28, 2.6); at(g, x, Y - 4, t * 0.3 * (i % 2 ? 1 : -1), 1, () => bang(g, 0, 0, (o < 0.12 ? 50 : 38) * (0.6 + 0.4 * l), 21 + i, i === 1 ? SUN : BONE)); thing(g, items[i % items.length], x, Y - 4 - 16 * Math.sin(clamp(o / 0.28) * Math.PI), z * l, t, Math.sin(t * 1.5 + i * 2) * 0.08); return; }
-        const near = deal ? smooth(-0.14, 0, o) : 0, hop = i === 2 ? Math.max(0, Math.sin(t * 11)) * ((q.pick < 0 && c > 2 && c < 2.6) || near > 0 ? 1 : 0) : near * Math.abs(Math.sin(t * 24)); at(g, x, Y + 26 - hop * 5, Math.sin(t * 1.1 + i * 2) * 0.03 + (hop ? Math.sin(t * 31) * 0.07 : 0), z / 58, () => { g.scale(1 + near * 0.12, 1 - near * 0.12); g.translate(0, -26); cut(g, Q.bag2, BONE, (g) => Q.bagSh2.fill(g, NIGHT)); pen(g, '?', -5, 5, 31, -0.06, HOT, 'Display'); });
+        const near = deal ? smooth(-0.14, 0, o) : 0, hop = i === 2 ? Math.max(0, Math.sin(t * 11)) * ((q.pick < 0 && c > 2 && c < 2.6) || near > 0 ? 1 : 0) : near * Math.abs(Math.sin(t * 24)); at(g, x, Y + 26 - hop * 5, Math.sin(t * 1.1 + i * 2) * 0.03 + (hop ? Math.sin(t * 31) * 0.07 : 0), z / 58, () => { g.scale(1 + near * 0.12, 1 - near * 0.12); g.translate(0, -26); cut(g, Q.bag2, BONE, (g) => Q.bagSh2.fill(g, NIGHT)); pen(g, '?', -5, 5, 31, -0.06, HOT, 'Thick'); });
       };
       // the thin one, the nervous one, and the one you talk to
       const y0 = 118 + nod(0) + sink(0), y2 = 140 + nod(2) + sink(2), jit = Math.sin(t * 27) * 0.5, by = 112 + nod(1) + sink(1) + bite * 26, wink = q.pick < 0 && c > 5.9 && c < 6.3 ? 1 : 0, shy = q.pick < 0 && c > 2 && c < 2.6;
@@ -660,7 +660,7 @@
         for (let r = 0; r < 8; r++) { const y = r * 40 + 12; quad(g, [-250, y - 1.6, 250, y - 1.6, 250, y + 1.6, -250, y + 1.6], TEAL); for (let c = -5; c < 4; c++) { const x = c * 58 + (r % 2) * 29; quad(g, [x - 1.6, y, x + 1.6, y, x + 1.6, y + 40, x - 1.6, y + 40], TEAL); } }
         quad(g, [104, -60, 260, -60, 260, 360, 64, 360], NIGHT); quad(g, [-250, 299, 250, 299, 250, 360, -250, 360], NIGHT);
         // read the smallest line you can
-        g.save(); g.translate(-34, -2); form('-72,14! 10,12! 12,106! -74,107!', { w: [2.4, 6] }).draw(g, BONE, NIGHT); pen(g, 'YOU', -31, 34, 31, 0, NIGHT, 'Display'); pen(g, 'LOOK', -31, 60, 20, 0, NIGHT, 'Display'); pen(g, 'TASTY', -31, 81, 14.6, 0, HOT, 'Display'); for (let i = 0; i < 5; i++) dot(g, -51 + i * 10, 97, 2, 2.6, NIGHT);
+        g.save(); g.translate(-34, -2); form('-72,14! 10,12! 12,106! -74,107!', { w: [2.4, 6] }).draw(g, BONE, NIGHT); pen(g, 'YOU', -31, 34, 31, 0, NIGHT, 'Thick'); pen(g, 'LOOK', -31, 60, 20, 0, NIGHT, 'Thick'); pen(g, 'TASTY', -31, 81, 14.6, 0, HOT, 'Thick'); for (let i = 0; i < 5; i++) dot(g, -51 + i * 10, 97, 2, 2.6, NIGHT);
         g.restore();
         // the shelf
         g.save(); g.translate(-36, 0); quad(g, [-240, 82, -96, 82, -96, 93, -240, 93], NIGHT); for (const x of [-206, -118]) quad(g, [x, 90, x + 9, 90, x, 114], NIGHT);
@@ -767,7 +767,7 @@
       Q.left = form('-104,26 -92,12 -64,10 -36,16 -8,8 26,13 60,8 94,14 104,28 90,40 66,38 56,50 48,40 22,42 14,86 6,92 0,84 -2,44 -30,42 -40,62 -46,64 -52,44 -76,42 -94,40', { w: [2.6, 7] }); Q.leftHi = brush('-84,22,1 -50,24,5 -10,22,1.4');
       Q.blob = form('0,-92 -44,-84 -74,-52 -88,-6 -84,40 -58,74 -18,92 24,90 62,70 84,36 88,-8 74,-52 44,-84', { w: [3, 9], shade: 0.8, step: 5 }); Q.blobSh = blot('46,-120! 74,-50 74,20 44,70 -24,112! 140,130! 140,-120!'); Q.blobHi = merge(brush('-52,-66,1.4 -72,-34,9 -76,6,2'), brush('-34,-78,1 -26,-82,6 -14,-84,1.4'));
       // what is stuck in it: a coin, a clip, somebody's hair
-      Q.coin = bake((g) => { dot(g, 1, 1, 16, 16, NIGHT); dot(g, 0, 0, 13, 13, SUN); pen(g, '5', 0, 0, 19, 0.2, NIGHT, 'Display'); }, [-20, -20, 20, 20]);
+      Q.coin = bake((g) => { dot(g, 1, 1, 16, 16, NIGHT); dot(g, 0, 0, 13, 13, SUN); pen(g, '5', 0, 0, 19, 0.2, NIGHT, 'Thick'); }, [-20, -20, 20, 20]);
       Q.shoe = form('-17,-26! 17,-27! 18,0 24,22 25,39! -54,40! -59,28 -50,16 -30,7 -19,-6', { w: [2.6, 7] });
       Q.gums = form('-36,-12 -20,-20 0,-17 20,-20 36,-12 38,4 24,17 0,20 -24,17 -38,4', { w: [2, 5] });
       // ---- one hand, very polite. 0,0 is what it has between thumb and finger
@@ -864,7 +864,7 @@
       Q.desk = bake((g) => {
         cut(g, form('-190,250! 190,246! 206,372! -206,372!', { w: [3, 8] }), HOT, (g) => quad(g, [168, 240, 240, 240, 240, 380, 184, 380], NIGHT));
         form('-204,238! 203,234! 206,252! -207,256!', { w: [2.6, 6] }).draw(g, BONE, NIGHT);
-        form('-62,264! 58,261! 60,305! -60,308!', { w: [2.4, 6] }).draw(g, BONE, NIGHT); pen(g, 'SHHH', -1, 285, 33, -0.02, NIGHT, 'Display');
+        form('-62,264! 58,261! 60,305! -60,308!', { w: [2.4, 6] }).draw(g, BONE, NIGHT); pen(g, 'SHHH', -1, 285, 33, -0.02, NIGHT, 'Thick');
       }, [-214, 226, 214, 346]);
       // ---- a lamp
       Q.lamp = bake((g) => { quad(g, [-7, -60, 7, -60, 7, -6, -7, -6], NIGHT); quad(g, [-3, -60, 3, -60, 3, -6, -3, -6], SUN); form('-26,0! 26,0! 20,-10! -20,-10!', { w: [2, 5] }).draw(g, SUN, NIGHT); cut(g, form('-44,-52! -36,-78 -20,-88 20,-88 36,-78 44,-52!', { w: [2.6, 6.4] }), TEAL, (g) => { quad(g, [16, -100, 60, -100, 60, -40, 22, -40], NIGHT); brush('-32,-60,1 -27,-74,5 -16,-81,1').fill(g, BONE); }); }, [-52, -96, 52, 6]);
@@ -922,7 +922,7 @@
       const fl = u < 0.72 ? (u * 5) % 1 : -1; if (fl >= 0 && u > 0.14) { const a = fl * Math.PI, x = Math.cos(a) * 94, y = -Math.sin(a) * 60; for (const [k, c] of [[5, NIGHT], [0, BONE]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-k, 8 - k); g.quadraticCurveTo(x * 0.5, y * 1.2 - 14 - k, x + Math.sign(x) * k, y - k); g.lineTo(x * 1.1 + Math.sign(x) * k, y + 44 + k); g.quadraticCurveTo(x * 0.5, y * 0.9 + 22 + k, k, 50 + k); g.closePath(); g.fill(); } } });
     // what gets out
     for (let i = 0; i < n; i++) { const a = (u - 0.26) * 0.9 - i * 0.07, w = a <= 0 ? 0 : u >= 1.4 ? (t * 0.2 + i / n + 0.1) % 1 : Math.min(1, a), s = i % 2 ? 1 : -1, x = s * (26 + w * (70 + (i % 3) * 46)) + Math.sin(w * 7 + i) * 6, y = b - 14 - w * 236, z = Math.sin(Math.min(1, w * 1.05) * Math.PI) * 1.45, m = [0, 2, 1, 3, 4, 0, 3, 2, 4][i]; if (z < 0.55) continue;
-      at(g, x, y, Math.sin(w * 6 + i * 2) * 0.42, z, () => { if (m === 0) for (const [d, c] of [[8.4, NIGHT], [4.4, '#4d63ff']]) { line(g, [[-8, -8, d], [8, 8, d]], c); line(g, [[8, -8, d], [-8, 8, d]], c); } else if (m === 1) { ring(g, 0, 0, 9, 9, 9, NIGHT); ring(g, 0, 0, 9, 9, 4.6, HOT); } else { const ch = 'A7?'[m - 2]; g.font = '27px Display'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = NIGHT; g.lineJoin = 'round'; g.strokeText(ch, 0, 0); g.fillStyle = m === 2 ? BONE : m === 3 ? SUN : DUSK; g.fillText(ch, 0, 0); } }); }
+      at(g, x, y, Math.sin(w * 6 + i * 2) * 0.42, z, () => { if (m === 0) for (const [d, c] of [[8.4, NIGHT], [4.4, '#4d63ff']]) { line(g, [[-8, -8, d], [8, 8, d]], c); line(g, [[8, -8, d], [-8, 8, d]], c); } else if (m === 1) { ring(g, 0, 0, 9, 9, 9, NIGHT); ring(g, 0, 0, 9, 9, 4.6, HOT); } else { const ch = 'A7?'[m - 2]; g.font = '27px Thick'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = NIGHT; g.lineJoin = 'round'; g.strokeText(ch, 0, 0); g.fillStyle = m === 2 ? BONE : m === 3 ? SUN : DUSK; g.fillText(ch, 0, 0); } }); }
     // one of his eyes comes off duty
     if (u > 0.62) { const k = Math.min(1, (u - 0.62) / 0.62); stare(g, -22 - Math.sin(k * 7) * 26 - k * 44, lerp(96, 262, inCubic(k)), Math.sin(k * 7 + 1) * 0.7 * (1 - k * 0.6), 0, -1, Q); }
   }

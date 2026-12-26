@@ -11,7 +11,7 @@ module.exports = ({ test, eq, ok }) => {
   const same = (what, a, b) => eq(Object.keys(a).sort().join(), Object.keys(b).sort().join(), what), all = (o, f) => Object.keys(o).forEach((id) => f(id, o[id])), card = (id) => [0, 1, 2, 3].map((g) => R.text(null, id, { grade: g })), foes = Object.keys(R.SUBJECTS).filter((id) => id !== 'nobody');
 
   test('every table has what the rules have, and nothing else', () => {
-    same('kits', W.kits, R.KITS); same('contraband', W.contraband, R.CONTRABAND); same('styles', W.styles, R.STYLES); same('events', W.events, R.EVENTS); same('feats', W.feats, R.FEATS); eq(Object.keys(W.honors).join(), R.HONORS.map((h) => h.key).join(), 'honors');
+    same('kits', W.kits, R.KITS); same('contraband', W.contraband, R.CONTRABAND); same('synergies', W.synergies, R.SYNERGIES); same('the words of the synergies', W.synergy.words, R.SYNERGIES); same('events', W.events, R.EVENTS); same('feats', W.feats, R.FEATS); eq(Object.keys(W.honors).join(), R.HONORS.map((h) => h.key).join(), 'honors');
     foes.forEach((id) => ok(W.people[id], 'who is ' + id + '?')); all(W.people, (id) => ok(R.SUBJECTS[id], 'nobody is called ' + id));
   });
   test('knickknacks: the rule in 96 letters, how to use it in 70, and one joke', () => all(mine(R.TRINKETS), (id, t) => {
@@ -29,7 +29,7 @@ module.exports = ({ test, eq, ok }) => {
   }));
   test('what you bring, what is in your pocket, how you play', () => {
     all(R.KITS, (id, k) => { read('kit ' + id, k.text, 110); read(id, k.flavor, 90); if (id !== 'backpack') read(id + ', how', k.how, 90); ok(k.short.length <= 18, k.short); }); all(R.CONTRABAND, (id, k) => { read('contraband ' + id, k.text, 84); read(id, k.flavor, 90); read(id, k.shout, 30); });
-    all(R.STYLES, (id, s) => { read('style ' + id, s.text, 84); read(id, s.flavor, 66); ok(s.name.length < 12, s.name); ok(!W.known(s.name).some((q) => q.id === id), s.name + ' is a word that means something else'); }); eq(W.help.rows.length, 5); W.help.rows.forEach((r) => { read('how you play', r[1], 36); read('how you play', r[2], 120); });
+    all(R.SYNERGIES, (id, s) => { const L = [0, 1, 2, 3].map((g) => R.synergyText(id, g)); L.forEach((t) => read('synergy ' + id, t, 84)); eq(new Set(L).size, 4, id + ' says something else at every grade'); read(id, s.flavor, 66); read(id, s.name, 18); ok(!W.known(s.name).length, s.name + ' is a word that means something else'); }); eq(W.help.rows.length, 5); W.help.rows.forEach((r) => { read('how you play', r[1], 36); read('how you play', r[2], 120); });
   });
   test('the hallway: a word for every choice and every way it can end', () => all(R.EVENTS, (id, e) => {
     const run = R.newRun({ seed: 3 }); run.marks[0] = 'wet'; run.lost = { id: 'ruler', grade: 0 }; const all1 = e.choices(run, { id: 'ruler' }), w = W.events[id]; same(id, w.choices, all1); read(id, e.title); read(id, e.text);
@@ -44,8 +44,8 @@ module.exports = ({ test, eq, ok }) => {
     [[3, 'in a row is'], [4, 'four'], [5, 'five'], [6, 'six'], [7, 'seven']].forEach(([n, w]) => has('press', `${w} ${R.presses(n)}`)); eq(T.marks, 8, 'eight of them'); const row = W.help.rows[1][2]; ok(row.includes(`${T.ink} INK`) && [[3, 'three'], [4, 'four'], [5, 'five']].every(([n, w]) => row.includes(`${w} are ${R.presses(n)}`)), row); ok(W.hud.tell.how.includes(`three in a row are ${R.presses(3)}, four are ${R.presses(4)}, five are ${R.presses(5)}`), W.hud.tell.how);
   });
   test('the glossary knows its words', () => {
-    all(W.glossary, (id, g) => { read(id, g.say, 130); g.words.forEach((q) => eq((W.known(q)[0] || {}).id, id, q)); }); const known = (s) => W.known(s).map((q) => q.id + (q.loud ? '!' : '') + ':' + q.from + '-' + q.to).join(' ');
-    eq(known('GO! without a HOLD: +1 PRESS.'), 'go:0-0 hold!:3-3 press!:5-5'); eq(known('They go home and press flowers.'), ''); eq(known('An O next to a line: 10 more INK for your next GO!'), 'beside:2-3 line:5-5 ink!:8-8 go!:12-12'); eq(known('GO!: every fully soaked square has a 40% chance.'), 'go!:0-0 fully!:2-3');
+    all(W.glossary, (id, g) => { read(id, g.say, 130); g.words.forEach((q) => eq((W.known(q)[0] || {}).id, id, q)); }); const known = (s) => W.known(s).map((q) => q.id + (q.loud ? '!' : q.key ? '#' : '') + ':' + q.from + '-' + q.to).join(' ');
+    eq(known('GO! without a HOLD: +1 PRESS.'), 'go#:0-0 hold#:3-3 press#:5-5'); eq(known('They go home and press flowers.'), ''); eq(known('An O next to a line: 10 more INK for your next GO!'), 'os#:1-1 beside:2-3 line#:5-5 ink#:8-8 go#:12-12'); eq(known('GO!: every fully soaked square has a 40% chance.'), 'go#:0-0 fully#:2-3');
   });
   test('nobody explains anything in more than eight words', () => all(W.tips, (id, s) => { read('tip ' + id, W.put(s, { who: 'them' })); ok(s.split(' ').length < 9, id + ': ' + s); }));
   test('what a finger on HOLD and GO! is told', () => all(W.hud.tell, (id, s) => read('tell ' + id, W.put(s, { n: 12, all: 90, ink: 30, press: 2, mark: 'Wet X' }))));

@@ -67,7 +67,7 @@
   const foot = (g, n) => tag(g, '+' + n, 0, S.z * 0.4, Math.max(11, S.z * 0.17), C.cream, C.blue);
 
   // ================================================================ letters
-  const word = (g, s, x, y, z, col) => { g.font = z + 'px Display'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, wide = (g, s, z) => { g.font = z + 'px Display'; return g.measureText(s).width; };
+  const word = (g, s, x, y, z, col) => { g.font = z + 'px Thick'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, wide = (g, s, z) => { g.font = z + 'px Thick'; return g.measureText(s).width; };
   /* a word on a piece of card */
   function tag(g, s, x, y, z, back, col, k = 1) {
     s = String(s); const w = wide(g, s, z) + z * 0.6, h = z * 1.2, a = w / 2, b = h / 2, thin = z * 0.07, thick = z * 0.2, m = a + thick + 3; if (k <= 0.02) return; g.save(); g.translate(clamp(x, m, S.W - m), y); if (x < a) g.translate(x - clamp(x, m, S.W - m), 0); g.scale(k, k);

@@ -54,7 +54,7 @@
   // ---------------------------------------------------------------- painting one
   const missing = new Set();
   /* nobody has drawn it: a tag with a question on it, so that a gap is seen and never a crash */
-  function unknown(g, id) { if (!missing.has(id)) { missing.add(id); console.warn('BT.Icons: no picture of "' + id + '"'); } g.fillStyle = INK; g.fillRect(-26, -24, 57, 57); g.fillStyle = color.light; g.fillRect(-23, -23, 48, 48); g.fillStyle = INK; g.font = '44px Display'; g.textAlign = 'center'; g.fillText('?', 1, 17); }
+  function unknown(g, id) { if (!missing.has(id)) { missing.add(id); console.warn('BT.Icons: no picture of "' + id + '"'); } g.fillStyle = INK; g.fillRect(-26, -24, 57, 57); g.fillStyle = color.light; g.fillRect(-23, -23, 48, 48); g.fillStyle = INK; g.font = '44px Thick'; g.textAlign = 'center'; g.fillText('?', 1, 17); }
   /* an old one: it has no contour of its own, so its silhouette is laid down in ink behind it, a little to the lower right */
   function old(g, id, n, k) {
     const raw = canvas(n, n), q = raw.getContext('2d'), keep = Ink.boil; q.translate(n / 2, n / 2); q.scale(k, k); q.lineCap = q.lineJoin = 'round'; Ink.seed(20000 + hash(id) % 60000); Ink.boil = 0; q.save();
