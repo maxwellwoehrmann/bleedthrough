@@ -38,8 +38,10 @@ Pictures of the current look: `docs/handoff/images/`. The X and O comparison the
 ## Next, in this order
 1. Make the tests green. 2. Finish the numbers, then the day (targets are in `docs/handoff/briefs/the-numbers-*.js`). 3. Pictures, signs, sound. 4. Fresh players look at it, and a real phone with sound: neither has ever been tried. 5. Release.
 
+## Decided
+- X and O: number 1 (`src/gfx/look-1.js`). The other two are deleted; drafts stay in `docs/handoff/looks/`.
+
 ## Waiting for the owner
-- Which X and O: 1, 2 or 3 (`BT.LOOK`, default 1; `src/gfx/look-1..3.js`). When chosen, delete the other two.
 - The public link https://claude.ai/artifact/Krok74NGSPtB9fR6snFet9 still has the old game. Ask before replacing it.
 
 ## House rules

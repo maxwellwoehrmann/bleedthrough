@@ -104,7 +104,7 @@
   }
   /* an X or an O that is thrown about: a picture, painted once. (BT.Look paints a new one for every size it is seen in) */
   function token(g, what, size, v = 0) {
-    const d = Math.min(2, V().dpr), key = [what, v, Math.round(size), d, BT.LOOK].join('|'); let p = cards.get(key); if (!p) { const c = canvas(Math.ceil(size * 1.5 * d), Math.ceil(size * 1.5 * d)), q = c.getContext('2d'); q.translate(c.width / 2, c.height / 2); q.scale(d, d); BT.Look[what](q, size, { v }); p = cards.put(key, { cv: c }); }
+    const d = Math.min(2, V().dpr), key = [what, v, Math.round(size), d].join('|'); let p = cards.get(key); if (!p) { const c = canvas(Math.ceil(size * 1.5 * d), Math.ceil(size * 1.5 * d)), q = c.getContext('2d'); q.translate(c.width / 2, c.height / 2); q.scale(d, d); BT.Look[what](q, size, { v }); p = cards.put(key, { cv: c }); }
     const W = p.cv.width / d; g.drawImage(p.cv, -W / 2, -W / 2, W, W);
   }
   const letters = (g, str, x, y, size, col = C.cream) => { word(g, str, x, y, size, col, { fat: 0.14 }); return wide(str, size); };
@@ -210,7 +210,7 @@
   /* the page as it lies there. dark 0..1: the light is out, but for what lies in the holes (strokes that are about to go) */
   function page(g, F, t, dark, holes, hand) {
     const v = V(); if (B().draw) soft(() => B().draw(g, t, owe)); owe = 0; Stage.screen(g); if (B().over) soft(() => B().over(g, t)); Stage.screen(g);
-    if (dark > 0) { g.save(); for (const s of holes || []) for (const [a, b] of s.page) { const l = Math.hypot(b.x - a.x, b.y - a.y), q = SIGN[s.dir], w = Math.hypot(...q), x = l ? (b.x - a.x) / l : q[0] / w, y = l ? (b.y - a.y) / l : q[1] / w, slant = Math.abs(x * y) > 0.1, e = a.size * (slant ? 0.62 : 0.5), h = a.size * (slant && BT.LOOK !== 2 ? 0.37 : 0.49), p = (c, k, m) => [c.x + x * e * k - y * h * m, c.y + y * e * k + x * h * m]; g.beginPath(); g.rect(-60, 0, v.W + 120, v.H + 60); [p(a, -1, -1), p(b, 1, -1), p(b, 1, 1), p(a, -1, 1)].forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); g.closePath(); g.clip('evenodd'); } g.globalCompositeOperation = 'multiply'; g.fillStyle = shade(dark); g.fillRect(-60, v.desk - 2, v.W + 120, v.stripY - v.desk + 30); g.restore(); }
+    if (dark > 0) { g.save(); for (const s of holes || []) for (const [a, b] of s.page) { const l = Math.hypot(b.x - a.x, b.y - a.y), q = SIGN[s.dir], w = Math.hypot(...q), x = l ? (b.x - a.x) / l : q[0] / w, y = l ? (b.y - a.y) / l : q[1] / w, slant = Math.abs(x * y) > 0.1, e = a.size * (slant ? 0.62 : 0.5), h = a.size * (slant ? 0.37 : 0.49), p = (c, k, m) => [c.x + x * e * k - y * h * m, c.y + y * e * k + x * h * m]; g.beginPath(); g.rect(-60, 0, v.W + 120, v.H + 60); [p(a, -1, -1), p(b, 1, -1), p(b, 1, 1), p(a, -1, 1)].forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); g.closePath(); g.clip('evenodd'); } g.globalCompositeOperation = 'multiply'; g.fillStyle = shade(dark); g.fillRect(-60, v.desk - 2, v.W + 120, v.stripY - v.desk + 30); g.restore(); }
     if (hand) part(g, F, 'hand', t - lag(F, F.t));
   }
   /* The X's lie down and are one stroke. It draws back, and holds its breath. What it leaves behind is a cut through the whole row, and through everything of theirs that stood on it: that is the page's (`clear`) */
@@ -302,11 +302,11 @@
 
   // ================================================================ three O's: they hit you
   /* One after the other they jump, run together and are one. It ducks, it comes out of the page straight at the glass, and for a moment you see nothing but it, and through its hole whoever has done that to you. Then it falls on your heart */
-  const HOLE = { 1: 0.19, 2: 0.13, 3: 0.17 };      // how wide the hole of an O is (half of it), by who has drawn it
+  const HOLE = 0.19;      // how wide the hole of an O is (half of it)
   function theirs(events, stage = {}) {
     const F = new Film(stage, 'theirs'), his = events.find((e) => e.t === 'his') || { lines: [], hearts: 0 }, gone = events.find((e) => e.t === 'clear' && e.who === 'O'), seenAt = new Set(), all = (gone ? gone.cells : [].concat(...his.lines.map((l) => l.cells))).filter((c) => { const k = c.r + ',' + c.c, n = !seenAt.has(k); seenAt.add(k); return n; }).map((c) => Object.assign({ r: c.r, c: c.c, id: c.id, v: BT.Look.v(c.id || 0) }, cell(F, c.r, c.c)));
     if (!all.length) { events.forEach((e) => F.tell(e)); return Promise.resolve(); } const v = V(), n = all.length, step = Math.min(0.06, 0.24 / n), run = 0.05 + n * step + 0.06, one = run + 0.09, up = one + 0.07, hit = up + 0.1, off = hit + 0.1, home = off + 0.14, size = all[0].size;
-    const mid = { x: all.reduce((a, c) => a + c.x / n, 0), y: all.reduce((a, c) => a + c.y / n, 0) }, z = v.W / 390, zoom = Math.min(2.2 * v.W, 116 * z / HOLE[BT.LOOK || 1]), heart = () => { const q = H().spot && soft(() => H().spot('hearts')); return q ? { x: q.x, y: q.y, w: q.w || 50 } : { x: 36 * v.z, y: v.stripY + 104 * v.z, w: 50 }; };
+    const mid = { x: all.reduce((a, c) => a + c.x / n, 0), y: all.reduce((a, c) => a + c.y / n, 0) }, z = v.W / 390, zoom = Math.min(2.2 * v.W, 116 * z / HOLE), heart = () => { const q = H().spot && soft(() => H().spot('hearts')); return q ? { x: q.x, y: q.y, w: q.w || 50 } : { x: 36 * v.z, y: v.stripY + 104 * v.z, w: 50 }; };
     lamp('theirs'); F.at(0, () => F.tell(his)).at(0.03, () => { if (B().hide) B().hide(all); }); all.forEach((c, i) => F.sound(0.05 + i * step, 'go_o', { step: i, of: n })); F.sound(up, 'go_fly', { tier: 2 }).sound(hit, 'go_glass').at(hit, () => { if (stage.buzz) stage.buzz(40); });
     F.at(one, () => { if (gone) F.tell(gone); }); let w = home + 0.02; events.forEach((e) => { if (e === his || e === gone) return; if (e.t === 'hurt') F.at(home, () => F.tell(e)); else F.at((w += 0.02), () => F.tell(e)); }); F.open = Math.max(home + 0.2, w + 0.04); F.covers = () => false;
     /* the big one is painted once, as large as it will be */
@@ -342,12 +342,12 @@
   // ================================================================ the final blow
   /* Everything stops. Close by, in the dark: they see it coming. TIC. TAC. The X of the game, right across their face. Then nothing at all for half a second. And the X was a cut: the picture falls into four pieces, GO! stands behind it, and they leave the way only they do.
      Two taps give the two strokes, a third one breaks the silence. Without them all of it comes by itself */
-  const HALF = { 1: 0.5, 2: 0.438, 3: 0.49 }, HAND = { 1: 0, 2: 0, 3: 1 };      // where the first stroke of an X is finished, and which of the five X's it is, by who has drawn it
+  const HALF = 0.5, HAND = 0;      // where the first stroke of an X is finished, and which of the five X's it is, by who has drawn it
   function out(events, stage = {}) {
-    const was = films[0], F = new Film(stage, 'out'), v = V(), z = v.W / 390, f = was && was.rest ? was.rest : faceOf(seen), struck = was && was.links && last(was.links).f ? last(was.links).f : f, look = BT.LOOK || 1; F.own = true; F.covers = () => true; F.rest = f;
+    const was = films[0], F = new Film(stage, 'out'), v = V(), z = v.W / 390, f = was && was.rest ? was.rest : faceOf(seen), struck = was && was.links && last(was.links).f ? last(was.links).f : f; F.own = true; F.covers = () => true; F.rest = f;
     const cx = v.W * 0.5, cy = v.H * 0.43, close = Math.min(v.W * 0.96 / f.w, v.H * 0.56 / f.h), S = Math.min(v.W * 1.36, v.H * 0.8), T = (F.T = { one: 0.6, two: 1.05, cut: 1.74 }), hold = 0.12, HUSH = 0.1, D1 = { a: PI / 4, x: 0.707, y: 0.707, cx, cy, dir: 'd', seed: 4, w: S * 0.22 }, D2 = { a: PI * 0.75, x: -0.707, y: 0.707, cx, cy, dir: 'a', seed: 3, w: S * 0.22 }; T.end = T.cut + 1.05; F.open = 60;
     /* the two pictures of the X: one stroke, both strokes */
-    const mark = (n) => { const id = 'x' + n, c = F.sheets && F.sheets[id]; if (c) return c; const d = v.dpr, W = S * 1.3, g = F.sheet(id, W, W); g.translate(W / 2, W / 2); g.scale(S / 100, S / 100); BT.Look.art.X(g, { v: HAND[look], k: n > 1 ? 1 : HALF[look], wet: look === 3 ? 0 : 1, px: S }); return F.sheets[id]; };
+    const mark = (n) => { const id = 'x' + n, c = F.sheets && F.sheets[id]; if (c) return c; const d = v.dpr, W = S * 1.3, g = F.sheet(id, W, W); g.translate(W / 2, W / 2); g.scale(S / 100, S / 100); BT.Look.art.X(g, { v: HAND, k: n > 1 ? 1 : HALF, wet: 1, px: S }); return F.sheets[id]; };
     const put = (g, n, k, D) => { const W = S * 1.3; g.save(); if (k < 1) { const l = lerp(-0.6, 0.62, k) * S * 1.1; g.translate(cx, cy); g.rotate(D.a); g.beginPath(); g.moveTo(-S * 2, -S); g.lineTo(l + S * 0.12, -S); g.lineTo(l - S * 0.12, S); g.lineTo(-S * 2, S); g.closePath(); g.clip(); g.rotate(-D.a); g.translate(-cx, -cy); } lay(g, mark(n), cx - W / 2, cy - W / 2); g.restore(); };
     const strike = (i) => { if (stage.sfx) stage.sfx(i ? 'go_tac' : 'go_tic'); if (stage.buzz) stage.buzz(i ? 60 : 40); }, done = [false, false, false];
     F.at(0, () => { lamp('hit'); if (stage.sfx) stage.sfx('hush', { secs: 0.6, tier: 5 }); }).at(0.02, () => mark(1)).at(0.06, () => mark(2)); events.forEach((e) => { if (e.t !== 'win') F.at(0.01, () => F.tell(e)); }); const wins = events.filter((e) => e.t === 'win');

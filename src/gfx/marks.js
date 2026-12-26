@@ -239,7 +239,7 @@
 
   // ---------------------------------------------------------------- pictures
   /* o: { who, kind, v, deep, old, n, as, part, flat }, px: how many device pixels a square is wide. A picture is a little larger than its square, because ink does not know where the square ends */
-  const nameOf = (o, px) => (o.sign || o.cover || '') + (o.col || '') + (o.flat || '') + o.who + (o.kind || '') + (o.n === undefined ? '' : o.n) + (o.as || '') + (o.part || '') + '.' + o.v + '.' + (o.old ? 'o' : '') + (o.pale ? 'p' : '') + (o.flip ? 'f' : '') + (o.deep || 0) + '@' + (BT.LOOK || 1) + '.' + px;
+  const nameOf = (o, px) => (o.sign || o.cover || '') + (o.col || '') + (o.flat || '') + o.who + (o.kind || '') + (o.n === undefined ? '' : o.n) + (o.as || '') + (o.part || '') + '.' + o.v + '.' + (o.old ? 'o' : '') + (o.pale ? 'p' : '') + (o.flip ? 'f' : '') + (o.deep || 0) + '@' + px;
   /* in one color: what is dark on it takes that color, what is light lets the ground through */
   function fade(cv, col) { const g = cv.getContext('2d'), im = g.getImageData(0, 0, cv.width, cv.height), d = im.data, c = Ink.code(col); for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; d[i + 3] *= clamp((0.8 - (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 2550) / 0.58); d[i] = c & 255; d[i + 1] = c >> 8 & 255; d[i + 2] = c >> 16 & 255; } g.putImageData(im, 0, 0); }
   function compose(g, M, o) { const K = KIND[o.kind] || PIECE[o.kind] || {}; if (o.part !== 'on') { if (K.under) K.under(g, M); if (K.x) K.x(g, M); else M.x(); } if (o.part !== 'body' && K.on) K.on(g, M); }

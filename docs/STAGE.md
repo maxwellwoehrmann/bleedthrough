@@ -9,7 +9,7 @@ src/ui/hud.js      BT.Hud    the head (their name, their health) and the panel u
 src/gfx/go.js      BT.Go     the big moments: GO! being counted and landing, three O's hitting you, the end of a boss's round, the final blow
 src/gfx/stage.js   BT.Stage  the glass, and where everything is on it (layout)
 src/gfx/light.js   BT.Light  how bright the page is
-src/gfx/looks.js   BT.Look   X, O, soaked paper, what lies under a lit line. Nobody draws a mark any other way. BT.LOOK 1, 2, 3: three artists, the owner chooses. Everything has to work with all three
+src/gfx/looks.js   BT.Look   X, O, soaked paper, what lies under a lit line. Nobody draws a mark any other way. The drawing itself is in look-1.js
 src/gfx/marks.js   BT.Marks  the special marks, signs and covers (what lies on a shut square)
 ```
 
