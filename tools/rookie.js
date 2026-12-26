@@ -1,56 +1,38 @@
-/* TIC TAC GO: finds the first day of a new player. The luck of a day belongs to the rules, so every change to them moves the dice.
+/* TIC TAC GO: finds the first day of a new player. The luck of a day belongs to the rules, so whenever people, maps or knickknacks have changed this has to be done again.
 
-     bun tools/rookie.js                     looks through 1,500 seeds and prints the best ones, and the one that is in use
-     bun tools/rookie.js --n 6000 --from 1 --top 12
-     bun tools/rookie.js --seed 57           one seed, room by room
+     bun tools/rookie.js [--n 300] [--from 1] [--top 4] [--jobs 2]       looks through so many seeds and prints the best ones, and the one that is in use
+     bun tools/rookie.js --seed 431                                      one seed, room by room
 
-   Put the best one into R.TUNING.rookie (src/rules/tuning.js). What is wanted:
-     a clear first pick     one of the three things on the desk works by itself and is worth plainly more than the other two
-     a gentle first class   whichever door they take: a beginner wins there and loses next to nothing
-     a chain                and in most of those fights struck ink comes back up and strikes again by itself, without anybody having planned it */
-'use strict';
-const BT = require('../tests/load.js'), R = BT.Rules, U = BT.util;
-const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0), same = (a, b) => a.r === b.r && a.c === b.c;
+   Put the best one into `rookie` in src/rules/tuning.js. Nothing lies on the desk that morning (game.js), Timmy has just shown how it goes, and in the first period there are only plain things to be had (R.TUNING.easy). What is wanted:
+     gentle        whichever door they take first: a beginner wins there and loses next to nothing
+     something     and in most of these fights there is a GO! he will tell somebody about: two lines at once, or half of their health in one blow
+     a present     behind one of the first doors there is a knickknack, and on the way to the boss there is more than Classes
+     a whole one   most of them get through the first period, but not with all their hearts
+   The beginner is R.pilot.learner. The same seed is played again and again with other dice for the one across the desk, and other doors. */
+const { opt, flag, rules, pool, serve, mean, pc, pad, fit, fight, see } = require('./crew.js');
 
-const morning = (seed) => R.newRun({ seed, first: true });
-/* the three on the desk, the best first. clear: how much better than the next one, and 0 if it is something that has to be pressed */
-function pick(run) {
-  const lot = run.desk.find((q) => q.kind === 'pick' && q.of === 'trinket'); if (!lot) return { ids: [], clear: 0 };
-  const l = lot.ids.map((id) => ({ id, v: R.bots.thing(run, id, 0, 1) })).sort((a, b) => b.v - a.v);
-  return { ids: l.map((q) => q.id), clear: R.TRINKETS[l[0].id].kind === 'gadget' ? 0 : l[0].v - (l[1] ? l[1].v : 0) };
-}
-/* Somebody who has just been to Kindergarten: finishes a line if there is one, mostly sees theirs, otherwise puts it anywhere. Slashes at once, or waits a
-   turn every third time, because Timmy said so */
-function beginner(run, rng) {
-  const out = { chain: 0, lost: 0, won: 0, turns: 0 }, see = (ev) => ev.forEach((e) => { if (e.t === 'score') out.chain = Math.max(out.chain, e.step || 0); if (e.t === 'hit') out.lost += e.hearts; });
-  see(R.startPage(run));
-  for (let i = 0; i < 60 && !run.duel.over; i++) {
-    if (R.canStrike(run) && (!R.canHold(run) || rng() < 0.67)) { const w = R.stroke(run, []).ways; see(R.strike(run, w.length ? [rng.pick(w).id] : undefined)); continue; }
-    if (R.canHold(run)) { see(R.hold(run)); continue; }
-    const m = R.moves(run).filter((c) => R.canPlace(run, c.r, c.c)); if (!m.length) break;
-    const mine = m.filter((c) => (R.preview(run, c.r, c.c).loads || []).length), told = R.threats(run).lines, theirs = m.filter((c) => told.some((ln) => ln.some((q) => same(q, c))));
-    const at = mine.length && rng() < 0.9 ? rng.pick(mine) : theirs.length && rng() < 0.7 ? rng.pick(theirs) : rng.pick(m); see(R.place(run, at.r, at.c));
+function worker() {
+  const BT = rules(), R = BT.Rules, U = BT.util;
+  function look(seed, N) {
+    const run = R.newRun({ seed, first: true }); run.desk = []; const text = JSON.stringify(run), rooms = run.map.rows[0].map((n) => ({ id: n.id, foe: n.foe, pay: n.pay })), days = [], more = new Set(run.map.rows.slice(1).flat().filter((n) => n.kind !== 'class' && n.kind !== 'boss').map((n) => n.kind));
+    rooms.forEach((q, j) => { const L = []; for (let i = 0; i < N; i++) {
+      const day = JSON.parse(text), x = U.rng(U.hash('rookie' + seed + q.id + i)); let f = null, a, n = 0, door = null; R.walk(day, q.id);
+      while ((a = R.bots.learner(day)) && n++ < 3000 && day.period === 1) {
+        if (a.type === 'walk') a = { type: 'walk', id: x.pick(R.ways(day)).id }; const start = a.type === 'start'; if (start) { f = fight(day, R); if (f.kind === 'boss') door = day.hearts; } const ev = R.bots.apply(day, a); if (start) day.rng = U.hash(x() + '/' + day.rng);
+        if (f && day.duel) { see(f, ev); ev.forEach((e) => { if (e.t === 'go' && !e.k && e.lines.length > 1) f.two = 1; }); f.turns = day.duel.turn; f.over = day.duel.over; } if (a.type === 'finish' && !L[i]) L[i] = f;
+      }
+      if (!L[i]) L[i] = f; days.push({ through: day.period > 1 ? 1 : 0, door: door === null ? 0 : door / day.heartsMax });
+    } q.won = mean(L, (f) => (f.over === 'win' ? 1 : 0)); q.lost = mean(L, (f) => f.lost); q.turns = mean(L, (f) => f.turns); q.wow = mean(L, (f) => (f.two || Math.max(0, ...f.hits) > 0.5 ? 1 : 0)); });
+    const worst = (k) => Math.min(...rooms.map((q) => q[k])), o = { seed, boss: run.map.boss, rooms, more: [...more], through: mean(days, (d) => d.through), door: mean(days.filter((d) => d.door), (d) => d.door) };
+    o.v = 60 * worst('won') - 5 * Math.max(...rooms.map((q) => q.lost)) + 15 * worst('wow') + 15 * mean(rooms, (q) => q.wow) + 40 * Math.min(0.9, o.through) - 20 * Math.max(0, o.door - 0.7) - 20 * Math.max(0, 0.4 - o.door) + (rooms.some((q) => q.pay === 'trinket') ? 6 : 0) + 2 * new Set(rooms.map((q) => q.pay)).size + 2 * o.more.length; return o;
   }
-  out.won = run.duel.over === 'win' ? 1 : 0; out.turns = run.duel.turn; return out;
+  serve((m) => ({ L: m.seeds.map((s) => look(s, m.N)) }));
 }
-function look(seed, tries) {
-  const run = morning(seed), three = pick(run), rooms = run.map.rows[0].map((n) => ({ id: n.id, foe: n.foe, pay: n.pay })), pays = new Set(rooms.map((q) => q.pay));
-  const o = { seed, boss: run.map.boss, three, rooms, v: 0 }; if (tries && (three.clear < 0.012 || !pays.has('trinket') || rooms.some((q) => !q.foe))) return o;
-  while (R.phase(run) === 'desk') R.take(run, run.desk[0].kind === 'pick' && three.ids.includes(run.desk[0].ids[0]) ? three.ids[0] : undefined);
-  const kept = JSON.stringify(run);
-  rooms.forEach((q) => { const l = []; for (let i = 0; i < (tries || 40); i++) { const day = JSON.parse(kept); R.walk(day, q.id); l.push(beginner(day, U.rng(U.hash('rookie' + seed + q.id + i)))); } q.won = mean(l.map((x) => x.won)); q.lost = mean(l.map((x) => x.lost)); q.turns = mean(l.map((x) => x.turns)); q.chain = mean(l.map((x) => (x.chain > 1 ? 1 : 0))); });
-  const worst = (f) => Math.min(...rooms.map(f)); o.v = 40 * worst((q) => q.chain) + 20 * mean(rooms.map((q) => q.chain)) + 40 * worst((q) => q.won) - 1.5 * Math.max(...rooms.map((q) => q.lost)) + 60 * Math.min(0.15, three.clear) + 3 * pays.size;
-  return o;
+const tell = (o) => `${pad(o.v.toFixed(1), 6)}  seed ${fit(o.seed, 7)} ${o.boss} at the top, on the way: ${o.more.join(', ') || 'nothing but Classes'}. ${pc(o.through)} get through the first period, with ${pc(o.door)} of their hearts at the boss's door\n` + o.rooms.map((q) => `          ${q.id} ${fit(q.foe + ', ' + q.pay, 22)} won ${pc(q.won)}   ${q.lost.toFixed(1)} hearts   ${q.turns.toFixed(1)} turns   something to tell in ${pc(q.wow)}`).join('\n');
+async function main() {
+  const R = rules().Rules, ask = async (seeds, N, size) => { const out = []; let i = 0; await pool(() => { if (i >= seeds.length) return null; const part = seeds.slice(i, i + size); i += size; return { seeds: part, N }; }, (r) => out.push(...r.L)); return out; };
+  if (opt('seed')) { console.log(tell((await ask([+opt('seed')], 40, 1))[0])); process.exit(0); }
+  const n = +opt('n', 300), from = +opt('from', 1), top = +opt('top', 4), first = (await ask(Array.from({ length: n }, (_, i) => from + i), 5, 10)).sort((a, b) => b.v - a.v).slice(0, top * 4).map((o) => o.seed), sure = (await ask(first.concat(R.ROOKIE.seed), 30, 2)).sort((a, b) => b.v - a.v);      // five fights are a rumour, thirty are a fact
+  console.log(`${n} seeds\n` + sure.filter((o) => first.includes(o.seed)).slice(0, top).map(tell).join('\n') + `\n\nin use:\n${tell(sure.find((o) => o.seed === R.ROOKIE.seed))}`); process.exit(0);
 }
-module.exports = { look, beginner, pick, morning };
-
-if (require.main === module) {
-  const args = {}; process.argv.slice(2).forEach((a, i, all) => { if (a.startsWith('--')) args[a.slice(2)] = all[i + 1] && !all[i + 1].startsWith('--') ? +all[i + 1] : true; });
-  const pc = (x) => Math.round(100 * x) + '%', tell = (o) => `${o.v.toFixed(1).padStart(6)}  seed ${String(o.seed).padEnd(6)} ${o.three.ids.join(' > ')} (+${o.three.clear.toFixed(2)}), ${o.boss} at the top\n` + o.rooms.map((q) => `          ${q.id} ${(q.foe + ', ' + q.pay).padEnd(20)} won ${pc(q.won)}  ${q.lost.toFixed(1)} hearts  ${q.turns.toFixed(1)} turns  a chain in ${pc(q.chain)}`).join('\n');
-  if (args.seed) console.log(tell(look(args.seed)));
-  else {
-    const best = [], n = args.n || 1500, from = args.from || 1; for (let s = from; s < from + n; s++) { const o = look(s, 6); if (o.v) best.push(o); }
-    const top = best.sort((a, b) => b.v - a.v).slice(0, (args.top || 4) * 3).map((o) => look(o.seed)).sort((a, b) => b.v - a.v).slice(0, args.top || 4);      // six fights are a rumour, forty are a fact
-    console.log(`${n} seeds, ${best.length} with a clear first pick\n` + top.map(tell).join('\n') + `\n\nin use:\n${tell(look(R.ROOKIE.seed))}`);
-  }
-}
+if (flag('worker')) worker(); else main();

@@ -59,10 +59,10 @@
     his(S, t, c) { if (stuck(S, t) !== c) return; S.pop(t.id, 'clack', at(c)); off(S, t); }, wrote(S, t, c) { if (stuck(S, t) === c) off(S, t); }, page(S, t) { S.D.mem[t.id] = 0; } });
 
   /* ============================================================ what is a line. Whoever bends the same rule twice (the copier) bends it further */
-  common({ id: 'cornerTabs', name: 'Corner Tabs', styles: ['cross'], first: 4, values: { ink: up(10, 20, 35, 60) }, text: (v) => `X's in the corners: +${v.ink} INK. All four together count as a whole row.`, flavor: 'For the four places nobody ever looks.',
+  common({ id: 'cornerTabs', name: 'Corner Tabs', styles: ['cross'], first: 4, values: { ink: up(15, 45, 90, 160) }, text: (v) => `X's in the corners: +${v.ink} INK. All four together count as a whole row.`, flavor: 'For the four places nobody ever looks.',
     shapes(S, t, o) { o.corners = o.corners ? o.corners + 1 : S.D.size.cols; }, ink: (S, t, c) => (S.G.corner[c.i] ? t.v.ink : 0) });
-  rare({ id: 'fourSquare', name: 'Four Square', styles: ['cross', 'stamp'], first: 4, values: { n: up(4, 5, 6, 7) }, text: (v) => `Four X's in a square are a line too. It counts as a line of ${v.n}.`, flavor: 'House rules. Always house rules.',
-    shapes(S, t, o) { o.square = o.square ? Math.max(o.square, t.v.n) + 1 : t.v.n; } });
+  rare({ id: 'fourSquare', name: 'Four Square', styles: ['cross', 'stamp'], first: 4, values: { n: up(5, 5, 6, 7), ink: up(10, 20, 40, 60) }, text: (v) => `Four X's in a square are a line too, as good as ${v.n} in a row: +${v.ink} INK each.`, flavor: 'House rules. Always house rules.',
+    shapes(S, t, o) { o.square = o.square ? Math.max(o.square, t.v.n) + 1 : t.v.n; }, ink: (S, t, c, q) => (q.x.lines.some((l) => l.dir === 'square' && l.i.includes(c.i)) ? t.v.ink : 0) });
   mythical({ id: 'connectDots', name: 'Connect-the-Dots', styles: ['cross', 'stamp'], first: 4, values: { n: up(6, 5, 4, 3), ink: up(0, 0, 0, 10) }, text: (v) => `${v.n} or more X's that touch are a line that long, whatever the shape${v.ink ? `: +${v.ink} INK each` : ''}.`, flavor: 'It was a duck the whole time.',
     shapes(S, t, o) { o.dots = o.dots ? Math.max(3, Math.min(o.dots, t.v.n) - 1) : t.v.n; }, ink: (S, t, c, q) => (t.v.ink && q.x.lines.some((l) => l.dir === 'dots' && l.i.includes(c.i)) ? t.v.ink : 0) });
 

@@ -38,7 +38,7 @@
 
   /* past a row of O's: is there an X of yours at its end? */
   const WAYS = [[0, 1], [1, 0], [1, 1], [1, -1]], past = (S, c, a, b, n) => { let q = c; for (let k = 0; k < n && isO(q); k++) q = S.at({ r: q.r + a, c: q.c + b }); return !!q && q.m === 'X' && !((R.MARKS[q.k] || {}).dud); };
-  rare({ id: 'loveLetter', name: 'Love Letter', styles: ['thief', 'long'], values: { ink: up(10, 40, 80, 150), all: up(0, 0, 1, 1) }, text: (v) => (v.all ? `All O's between two X's count as X's with ${v.ink} INK.` : `An O between two X's counts as an X${v.ink > 10 ? ` with ${v.ink} INK` : ''}.`), flavor: 'XOXO. Nobody signed it.',
+  rare({ id: 'loveLetter', name: 'Love Letter', styles: ['thief', 'long'], values: { ink: up(10, 40, 55, 90), all: up(0, 0, 1, 1) }, text: (v) => (v.all ? `All O's between two X's count as X's with ${v.ink} INK.` : `An O between two X's counts as an X${v.ink > 10 ? ` with ${v.ink} INK` : ''}.`), flavor: 'XOXO. Nobody signed it.',
     counts(S, t, c) { if (!isO(c)) return false; const n = t.v.all ? 9 : 1; if (!WAYS.some(([a, b]) => past(S, c, a, b, n) && past(S, c, -a, -b, n))) return false; return true; },
     ink: (S, t, c) => (isO(c) ? t.v.ink : 0), lit(S, t, lines) { const c = lines.flatMap((l) => l.i).map((i) => S.D.cells[i]).find(isO); if (c) S.pop(t.id, 'xoxo', at(c)); } });
 

@@ -52,7 +52,7 @@
   const full = (D) => R.geo(D.size.rows, D.size.cols).rays.some((q) => (q.dir === 'h' || q.dir === 'v') && q.i.every((i) => D.cells[i].m));
   uncommon({ id: 'puzzlePiece', name: 'Last Puzzle Piece', styles: ['hold', 'long'], values: { x: up(2, 3, 5, 8) }, text: (v) => `GO! with a full row or column on the page: PRESS ×${v.x}.`, flavor: 'Everybody was looking for it. You had it.', plain: "Their O's help you fill it.", tag: (run, v) => (now(run) && full(run.duel) ? '×' + v.x : null), xpress: (S, t) => (full(S.D) ? t.v.x : 1) });
   /* by mark, not by square: it may move, and it stays hot */
-  rare({ id: 'thermos', name: 'Thermos', styles: ['hold'], values: { ink: up(20, 30, 45, 75) }, text: (v) => `An X that has waited through two HOLDs is hot: +${v.ink} INK.`, flavor: 'The soup is from Tuesday. It is still too hot.', plain: 'Two HOLDs, and nearly the whole page is hot.',
+  rare({ id: 'thermos', name: 'Thermos', styles: ['hold'], values: { ink: up(15, 20, 28, 42) }, text: (v) => `An X that has waited through two HOLDs is hot: +${v.ink} INK.`, flavor: 'The soup is from Tuesday. It is still too hot.', plain: 'Two HOLDs, and nearly the whole page is hot.',
     held(S, t) { const was = S.D.mem[t.id] || {}, is = {}, hot = []; for (const c of S.D.cells) if (c.m === 'X') { is[c.id] = (was[c.id] || 0) + 1; if (is[c.id] === 2) hot.push(c); } S.D.mem[t.id] = is; if (!hot.length) return; S.pop(t.id, 'hot'); hot.forEach((c) => { c.up += t.v.ink; S.spark(c, '+' + t.v.ink); }); } });
 
   /* ============================================================ LONG LINES */
