@@ -32,7 +32,7 @@
   /* the special marks in your case, each kind once */
   const pens = (run) => R.penCase(run).map((q) => q.id).filter((id) => id !== 'x');
   /* something rare that you do not have yet, and you see what it is before you say yes */
-  const rareDeal = (run, luck) => ({ id: luck.shuffle(R.pool('rare').filter((id) => !run.trinkets.includes(id)))[0] });
+  const rareDeal = (run, luck) => ({ id: R.shoebox(run, luck) });      // nothing that needs a bigger page than he will see soon
 
   R.EVENTS = {
     vending: {

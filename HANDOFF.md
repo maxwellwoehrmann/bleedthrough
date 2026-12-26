@@ -1,6 +1,6 @@
 # Handoff: Tic Tac GO (formerly Bleedthrough)
 
-State of December 26, 2026. **Runs from title to report card, but unfinished: numbers are half tuned and tests are partly red.**
+State of December 26, 2026. **Playable from title to report card, balanced by bots, all tests green. No person has tested it yet.**
 
 ## Read first
 1. `docs/handoff/OWNER.md`: the owner's direction in their own words. It is the law. They rejected twelve redesigned cores: do not reinvent the core.
@@ -14,29 +14,23 @@ Decided last: every X counts once for INK; the stroke of a GO! soaks the whole r
 ## Run it
 Open `index.html`, or `python3 -m http.server`. No build, no dependencies. Tests: `tests/all.sh` (needs bun). Browser tools need Playwright: `tools/play.mjs` (whole days), `tools/film.mjs` (film strips). `tools/ten.js` is the yardstick for knickknacks.
 
-## Checked at handoff
-All scripts parse. A 90 second bot run in a browser went through without a reported problem.
-Green: page, fight, day, items, trophies, marks, kits, subjects, subjects-b, detention.
-Red: knacks-hold 7, knacks-cross 9, knacks-soak 19, knacks-them 6, run 1 (Stopwatch now needs a bigger page but is still in `R.LOCKER`) plus 1 known open. `tests/words.js` gave no result within 55 seconds. Not run: `sounds.js`, `blind.js`.
-Most red knickknack tests look like old expected numbers: values were being retuned when work stopped. Check each: is it the number, or a real fault?
+## Where it stands
+- **Tests**: `tests/all.sh` is green, all 18 files, nothing left open. Whole days in a real browser (`tools/play.mjs`) without an error.
+- **Knickknacks**: in their bands on 5x5 (`tools/ten.js`), with small exceptions. What saves hearts (Gum, Laminator, Magnet, Boxing Glove ...) or pays over a day is measured differently. In mixed bags Snowball, Bicorne Hat, Stolen Thunder and Inkblot grow very strong at A+: look at them again. 4x4, 6x6 and sets of three have not been measured again.
+- **The day** (`src/rules/tuning.js`, measured with `tools/sim.js`): the bot "human" comes past boss 1 to 4 on about 99, 85, 70 and 48 % of its days and wins about 35 % (wanted: 90-95, 78-84, 62-68, 48-55, 35-42).
+  Not as wanted: the careful bot wins too seldom (about 40 %, wanted 60-70) and the casual one too often (about 40 %, wanted 13-18), so playing well counts for too little. In periods 3 and 4 about 40 % of the Classes end with a single GO! (wanted: under 10 %). Hearts at the door are about 80 % (wanted 45-75). Somebody's first day hardly ever gets past period 3.
+- **Pictures**: every knickknack and everything for the pocket is drawn in the new style (`things-0.js` to `things-6.js`). Kits and the small signs for styles and pay still use the old art (`things-7.js` is empty).
+- **Sound**: the drafts are in the game (`tests/sounds.js`). Nobody has listened to it on a phone.
 
-## Stopped halfway (helper agents hit a usage limit)
-- **Knickknack numbers** (`src/rules/knacks-*.js`): partly retuned. Target bands are in `docs/handoff/briefs/BRIEF-numbers.md`.
-- **Whole day**: `src/rules/tuning.js` still has first guesses for health and money. `tools/sim.js` and the value table in `src/rules/bots.js` belong to the old rules. No bot has been seen to win a day fairly.
-- **Pictures**: `src/gfx/things-0.js` done; 1, 2, 3 and 5 partly; 4, 6 and 7 empty. Missing ones fall back to the old art in `icons-*.js`. Model: `docs/handoff/looks/things-model.png`, brief: `BRIEF-things.md`.
-- **Signs of the tricks, words, sound**: started, no final report. Review them.
-
-**Unmerged drafts of all this are in `docs/handoff/unmerged/`** (see its README): among them new day bots and tools, and the missing `things-4.js`. Look there before redoing anything.
+`docs/handoff/unmerged/`: the day tools, the pictures and the sound from there are in the game now. The knickknack drafts are older than the game, do not merge them. `people/` and `signs/` have not been looked at.
 
 ## Small things nobody has done yet
-- Knickknacks can not be reordered by the player, and the Photocopier needs it: `R.shift(run, id, to)` exists, no screen calls it.
-- HOLD does not show it when it costs candy (`R.risk(run).candy`, Brick).
 - The map has scribbles ("if lost", "mom says hi"): idea of the last director, to calm it down. Not asked for by the owner.
 
 Pictures of the current look: `docs/handoff/images/`. The X and O comparison there is what the owner was shown.
 
 ## Next, in this order
-1. Make the tests green. 2. Finish the numbers, then the day (targets are in `docs/handoff/briefs/the-numbers-*.js`). 3. Pictures, signs, sound. 4. Fresh players look at it, and a real phone with sound: neither has ever been tried. 5. Release.
+1. Fresh players, and a real phone with sound: neither has ever been tried. 2. Make playing well count for more, fewer one-blow Classes in periods 3 and 4. 3. Kits and small signs in the new style. 4. Release.
 
 ## Decided
 - X and O: number 1 (`src/gfx/look-1.js`). The other two are deleted; drafts stay in `docs/handoff/looks/`.
