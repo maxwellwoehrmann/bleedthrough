@@ -784,8 +784,16 @@
     run = R.newRun(UI.meta.start ? UI.meta.start(want) : want); UI.lastSum = null; run.said = U.store.get('said', {}); run.past = UI.meta.get().past || {}; if (rookie) run.desk = []; { const m = UI.meta.get(); run.kinder = !!UI.kinder && !m.notes && !o.daily && !o.dare && o.seed === undefined && (rookie || Object.keys(m.past).length > 0); } save();      // nobody has been to this Kindergarten who only knows the school from before      // nobody can choose between three things before he has seen a page
   };
 
+  /* Whoever has an account to keep it in may have come further somewhere else. Before anybody can press anything it has had its say (BT.keep) */
+  async function fetched() {
+    const K = BT.keep; if (!K || K.state === 'none') return; let on = true; const slow = pause(1.6).then(() => { if (on && Cine.title.up) Cine.title.say('looking for your save'); }); void slow; await K.wait(); on = false; Cine.title.say(null);
+    if (await K.meet(async (here, there) => { while (!Cine.title.still) await pause(0.02); return UI.which(here, there); })) { for (const [k, v] of Object.entries(U.store.get('settings', {}))) if (k in UI.prefs) UI.setPref(k, v); if (BT.late) BT.late.fresh = false; while (!Cine.title.ready) await pause(0.02); }
+  }
+
+  if (BT.keep) BT.keep.onApart = () => { if (mode === 'title') { if (UI.anew) UI.anew(); } else UI.toast('Go home and you can pick it up.', { title: 'Your account has another game', ms: 7000 }); };
+
   async function title() {
-    const old = saved(); if (old && old.over && old.filed !== old.over) { run = old; booted = true; while (!Cine.title.still) await pause(0.02); await Cine.title.go(); return false; }      // a day that ended while nobody was looking still gets its report card
+    await fetched(); const old = saved(); if (old && old.over && old.filed !== old.over) { run = old; booted = true; while (!Cine.title.still) await pause(0.02); await Cine.title.go(); return false; }      // a day that ended while nobody was looking still gets its report card
     Cine.title.enter({ first: !booted }); mode = 'title'; if (!booted && !U.store.keeps) UI.toast('Before you close it, copy your save in Settings.', { title: 'This window forgets', ms: 7000 }); booted = true; music('title');
     /* The poster needs nobody. Behind it whatever GO! leads to gets ready: the room that was left, the map, or for somebody new the one in Kindergarten */
     pause(0.3).then(() => {

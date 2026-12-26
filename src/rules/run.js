@@ -230,7 +230,7 @@
     if (solo) { const d = K.detention[Math.min(p, K.detention.length) - 1]; s.hp *= d.hp; s.bite += d.bite; s.wit += d.wit; s.sees += d.sees; s.lead += d.lead; }
     if (run.period > K.periods) { const k = run.period - K.periods - 1, u = K.summer; s.hp *= u.hp * R.power(u.growth, k) * R.power(u.accel, k * (k - 1) / 2); if (!k && !n.row && !boss) s.hp /= 2; s.bite += 1 + Math.floor(k / u.biteEvery); s.os += Math.floor((k + 1) / u.osEvery) * 0.5; }
     if (m.rough && n.kind === 'class' && n.row < K.rough.fights) s.hp *= K.rough.hp;
-    const q = (R.person(n.foe) || {}).page || {}; if (q.hp) s.hp *= q.hp; for (const k of ['bite', 'os', 'lead', 'wit', 'sees']) if (q[k]) s[k] += q[k]; if (q.mind) s.mind = q.mind;      // somebody who is quicker, meaner or sleepier than the others on his floor
+    const own = (R.person(n.foe) || {}).page || {}, q = Object.assign({}, own, s.cols < 4 ? own.small : null); if (q.hp) s.hp *= q.hp; for (const k of ['bite', 'os', 'lead', 'wit', 'sees']) if (q[k]) s[k] += q[k]; if (q.mind) s.mind = q.mind;      // somebody who is quicker, meaner or sleepier than the others on his floor
     s.hp = Math.min(K.cap, Math.round(s.hp * m.hp * (run.talk || 1) / 5) * 5); s.bite = Math.max(1, s.bite + m.bite); s.wit = at01(s.wit + m.wit); s.sees = at01(s.sees + m.sees); s.lead += m.lead;
     s.boss = boss; s.solo = solo; s.usual = Math.max(1, Math.round(run.heartsMax * K.usual[n.kind][Math.min(run.period, K.usual[n.kind].length) - 1])); return s;
   }

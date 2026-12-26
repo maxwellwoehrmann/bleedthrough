@@ -99,13 +99,16 @@
     set(key, val) {
       let s; try { s = JSON.stringify(val); localStorage.setItem('bleedthrough.' + key, s); hand.delete(key); return true; }
       catch (e) { if (s !== undefined && !(e instanceof ReferenceError)) hand.set(key, s); return false; }
+      finally { if (store.onset) store.onset(key); }
     },
-    /* may this window keep anything at all? The preview of a file often may not */
-    get keeps() { try { localStorage.setItem('bleedthrough.try', '1'); localStorage.removeItem('bleedthrough.try'); return true; } catch (e) { return false; } },
+    /* may this window keep anything at all? The preview of a file often may not. An account that keeps it is as good (BT.keep) */
+    get keeps() { if (BT.keep && BT.keep.safe) return true; try { localStorage.setItem('bleedthrough.try', '1'); localStorage.removeItem('bleedthrough.try'); return true; } catch (e) { return false; } },
+    /* what belongs to somebody's game, and nothing else that lies in there. onset(key): somebody wants to know when something is put in (BT.keep) */
+    all() { const all = {}; for (const k of DRAWER) { const v = store.get(k, null); if (v !== null) all[k] = v; } return all; }, get DRAWER() { return DRAWER; }, onset: null,
     /* Everything somebody has got here, as one word to copy: TTG1 . a sum of it . the drawer, pressed flat . (the last dot says that nothing is missing). TTG0 is the same, not pressed, for a browser that can not.
        The photos stay behind, they are taken again. It goes into another window, another phone or the next version of the game, whatever that one may keep */
-    async code() {
-      const all = {}; for (const k of DRAWER) { const v = store.get(k, null); if (v !== null) all[k] = v; } const raw = new TextEncoder().encode(JSON.stringify(all)); let out = raw, v = 0;
+    async code(all = store.all()) {
+      const raw = new TextEncoder().encode(JSON.stringify(all)); let out = raw, v = 0;
       try { out = await through(raw, new CompressionStream('deflate-raw')); v = 1; } catch (e) { out = raw; v = 0; }
       let s = ''; for (let i = 0; i < out.length; i += 4096) s += String.fromCharCode(...out.subarray(i, i + 4096)); s = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return `TTG${v}.${hash(s).toString(36)}.${s}.`;
     },

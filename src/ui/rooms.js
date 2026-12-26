@@ -238,7 +238,7 @@
     return Q.screen({ label: S.title || 'Study Hall', cls: 'desk study' }, (p, done, lay) => {
       const D = lay(run, null, { alpha: true, back(g) { const y = high - 6; g.save(); g.translate(0, y); g.scale(D ? D.T.W / 400 : 1, 1); edge().fill(g, N.ink); g.restore(); g.fillStyle = N.ink; g.fillRect(0, y + 10, 9999, 9999); } }), { T, B } = D, high = Math.round(T.H * (D.low ? 0.27 : 0.36)), lids = eyelids(), pic = vignette('study', (g, t, w, hh) => lids.draw(g, t, w, hh)).watch(p); p.querySelectorAll('.seen').forEach((q) => q.remove()); p.prepend(h('div.seen', { style: `height:${high}px` }, pic)); B.sync('case'); D.title = S.title || 'Study Hall'; let busy = false;
       const w = Math.min(T.W - 26, 440), x = T.W / 2, walk = () => { A(0.2); tell(R.study.leave(run)); done(true); };
-      if (end) { D.title = ''; result(true); return; }
+      if (end) { D.title = ''; result(true); return; } now = null;      // the phone was turned: whatever you pointed at lies there untouched again
 
       // ---- your head on your arms
       const sleepy = { id: 'rest', of: 'hearts', name: 'Sleep', text: why || `Recover ${gain} ${gain === 1 ? 'heart' : 'hearts'}.`, from: null, to: null }, size = D.low ? { ps: 62, size: 17, nz: 23 } : { ps: 84, size: 20, nz: 28 }, m1 = Q.plan(sleepy, w, size), h1 = Math.max(m1.need, D.low ? 80 : 106), c1 = Q.card(sleepy, m1, w, h1, 0), y1 = high + 8 + h1 / 2, rest = Q.scrap(D, sleepy, c1, Q.paperOf(c1, w, h1), x, T.H + h1, { rot: -0.006 });

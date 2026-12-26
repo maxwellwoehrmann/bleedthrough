@@ -85,7 +85,7 @@
     const c = canvas(300, 300), q = c.getContext('2d'), ink = () => { q.fillStyle = '#000'; q.fillRect(0, 0, 300, 300); }, there = () => q.getImageData(150, 150, 1, 1).data[3] > 0, store = BT.util && BT.util.store; ink(); if (!there()) return;
     const back = async () => {
       if (document.hidden || there()) return; ink(); const t = Date.now(), before = store ? store.get('wiped', 0) : t;
-      try { if (t - before > 60000 && store.set('wiped', t) && /id="stage"/.test(await (await fetch(location.href, { cache: 'no-store' })).text())) return location.reload(); } catch (e) { /* no way in from here */ }
+      try { if (!window.claude && t - before > 60000 && store.set('wiped', t) && /id="stage"/.test(await (await fetch(location.href, { cache: 'no-store' })).text())) return location.reload(); } catch (e) { /* no way in from here */ }
       lost();
     };
     document.addEventListener('visibilitychange', () => setTimeout(back, 30)); window.addEventListener('pageshow', () => setTimeout(back, 30));

@@ -72,7 +72,7 @@
     // ---------------------------------------------------------------- where things go on this phone
     /* In units of the picture: 390 is as wide as the phone, whatever it is. The stage is that of BT.Stage.layout. TIC and TAC run from edge to edge. When there is less height the margins and the disc give way, and the disc keeps its distance from the C;
        what a long phone has too much of goes above the T and under the disc. Only a phone that is shorter than any gets smaller letters */
-    const NAMES = [['new day', 70.99], ['homework', 88.09], ['records', 60.73], ['settings', 63.86]], HOME = [22.13, 113.83, 222.63, 304.06]; { const r = read('run'); P.first = r && r.v === 4 && (!r.over || r.over === 'victory') ? 0 : 1; }      // 'new day' only when there is one that has been put down
+    const NAMES = [['new day', 70.99], ['homework', 88.09], ['records', 60.73], ['settings', 63.86]], HOME = [22.13, 113.83, 222.63, 304.06]; { const r = read('run'); P.first = r && r.v === 5 && (!r.over || r.over === 'victory') ? 0 : 1; }      // 'new day' only when there is one that has been put down
     function lay() {
       const iw = innerWidth, ih = innerHeight, H = max(440, ih), w = round(iw > H * 0.62 && iw > 480 ? min(iw, H * 0.5625) : iw), U = w / 390, h = H / U, left = round((iw - w) / 2), css = getComputedStyle(root), safe = (k, more) => { const v = parseFloat(css.getPropertyValue(k)) || 0; return v ? v / U + more : 0; }, sT = safe('--safe-top', 8), sB = safe('--safe-bottom', 14);
       const plan = (d) => { const q = part(d, 0.66, 1), top = max(lerp(11, 26.42, q), sT), foot = max(lerp(23, 30, q), sB), air = lerp(22.5, 42, q), y = 295.27 + sqrt(pow(186 * d + 85.492, 2) - pow(105.19 + 9 * d, 2)) + 9 * d; return { d, top, foot, air, y, need: top + y + 195 * d + air + foot }; };
@@ -139,6 +139,7 @@
 
 <!-- No browser touches a script of this type: the lines at the end fetch them, all at once, and they run in this order -->
 <script type="text/late" src="src/core/util.js"></script>
+<script type="text/late" src="src/core/keep.js"></script>
 <!-- rules, same order as tests/load.js. words.js is everything there is to read, and everybody reads from it -->
 <script type="text/late" src="src/rules/words.js"></script>
 <script type="text/late" src="src/rules/tuning.js"></script>

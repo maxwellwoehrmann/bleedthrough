@@ -141,7 +141,7 @@
     B.wake = (fn) => { B.slots.forEach((q) => { q.awake = !!fn(q); }); T.wake(); };
     B.place = (i, id) => { const p = B.at(i), of = B.slots[i].of; return { x: p.x, y: p.y - (of === 'contraband' ? 7 : 0), size: of === 'mark' ? Math.min(p.w - 5, 38) : of === 'contraband' ? 34 : Math.min(p.w, 44) * 0.96 }; };      // where it is going to lie, as pic() wants it
     /* the names of what lies there, for a thumb and for a screen reader */
-    B.buttons = (tap, id = (q) => 'mine:' + q.ids[0]) => B.slots.forEach((q, i) => { if (!q.ids) { T.unbutton(q); return; } const p = B.at(i); q.x = p.x; q.y = p.y; q.z = 52; T.button(q, { id: id(q), label: q.ids.map((a) => thingOf(a, q.of).name).join(' and ') + (q.tag ? `, ${q.tag} candy` : ''), w: p.w, h: L.C, tap: () => tap(q, i) }); });
+    B.buttons = (tap, id = (q) => 'mine:' + q.ids[0]) => B.slots.forEach((q, i) => { if (!q.ids) { T.unbutton(q); return; } const p = B.at(i); q.x = p.x; q.y = p.y; q.z = 52; T.button(q, { id: id(q), label: (q.shut ? BT.Hud.tell('box').name : q.ids.map((a) => thingOf(a, q.of).name).join(' and ')) + (q.tag ? `, ${q.tag} candy` : ''), w: p.w, h: L.C, tap: () => tap(q, i) }); });
     function slot(g, q, i) {
       const p = B.at(i), x = p.x + q.dx, up = q.awake || q.out, y = p.y - q.hop; if (q.away) { if (!q.pocket && q.of !== 'mark') { g.save(); g.translate(p.x, p.y); thread().fill(g, q.open ? N.cream : N.asleep); g.restore(); } if (!q.pocket) return; }
       if (q.of === 'mark') { const plain = q.ids[0] === 'x', w = Math.min(p.w - 5, 38), h = Math.min(L.C - 6, 42); g.save(); g.translate(x, y); g.rotate(q.rot + (i % 2 ? 0.03 : -0.03)); g.scale(q.k, q.k); if (q.open) { g.save(); g.scale(w / 38, h / 38); thread().fill(g, N.cream); g.restore(); if (!q.ghost) g.globalAlpha = 0.35; } cardOf(g, q.ids[0], 0, 0, w, h, i, up ? N.cream : plain ? N.grey : '#c9becb', up ? '#b3a68f' : null, plain && !up ? N.ink : null); g.restore(); if (q.out) struck(g, x, y, w); return; }
@@ -259,9 +259,9 @@
     D.explain = (z) => { const G = (W().glossary || {})[z.word]; if (!G) return; sfx('card_hover'); buzz(5); if (UI.meta) { const tips = UI.meta.get().tips || []; if (!tips.includes('words')) UI.meta.set({ tips: tips.concat('words') }); } D.tell({ name: G.name, text: G.say || G.text }); };
     /* small jobs, for whenever nothing moves: a picture that has been inked before anybody asks for it is there at once */
     D.soon = (jobs) => { const go = () => { if (D.over || !jobs.length) return; if (!T.moving) Ink.toil(jobs, 9); setTimeout(go, 24); }; setTimeout(go, 60); }; D.ink = (id, of, size) => [() => { const q = pid(id, of), E = extent(q); return BT.Icons.order(q, Math.min(size / E.w, size / E.h) * T.D, { palette: 'color' }); }];
-    D.shake = (s) => D.B.slots.filter((z) => z.ids && z.of === s.of).forEach((v, i) => T.wait(i * 25).then(() => B.jump(v, 8)));
+    D.shake = (s) => D.B.slots.filter((z) => z.ids && z.of === s.of && z.awake).forEach((v, i) => T.wait(i * 25).then(() => B.jump(v, 8)));
     /* something of yours is touched, and nothing else is going on */
-    D.mine = (q) => { const s = q.ids.map((id) => about(run, id, q.of, q.of === 'trinket' ? R.grade(run, id) : undefined)); if (q.shut) { D.tell({ name: 'A shoebox', text: 'Something is in there. It opens when a boss is down.' }); return; } B.jump(q, 7); const n = q.of === 'mark' ? run.marks.filter((k) => k === q.ids[0]).length : 1; D.tell({ key: q.of + q.i, id: s[0].id, of: q.of, pair: q.ids[1], at: s.length < 2 && s[0].at, name: s.map((a) => a.name).join(' and '), text: s.map((a) => a.text).join(' ') + (n > 1 && q.ids[0] !== 'x' ? ' ' + word('ntimes', { n }) : '') }); };
+    D.mine = (q) => { const s = q.ids.map((id) => about(run, id, q.of, q.of === 'trinket' ? R.grade(run, id) : undefined)); if (q.shut) { D.tell(BT.Hud.tell('box')); return; } B.jump(q, 7); const n = q.of === 'mark' ? run.marks.filter((k) => k === q.ids[0]).length : 1; D.tell({ key: q.of + q.i, id: s[0].id, of: q.of, pair: q.ids[1], at: s.length < 2 && s[0].at, name: s.map((a) => a.name).join(' and '), text: s.map((a) => a.text).join(' ') + (n > 1 && q.ids[0] !== 'x' ? ' ' + word('ntimes', { n }) : '') }); };
     /* a tap on nothing hurries whatever is still moving */
     p.addEventListener('pointerdown', (e) => { if (D.over || (e.target.closest('button') && !T.moving)) return; const me = D.haste = {}; T.rate = 3; T.wait(1500).then(() => { if (D.haste === me) T.rate = 1; }); });
     D.done = () => { D.over = true; T.free(); }; return D;
@@ -275,16 +275,17 @@
   const glide = (T, q, to, ms, ease = outCubic) => { const me = q.way = {}, a = {}; for (const k in to) a[k] = q[k]; return T.play(ms, (p) => { if (q.way !== me) return; const e = ease(p); for (const k in to) q[k] = k === 'dark' ? clamp(lerp(a[k], to[k], Math.min(1, p * 1.4))) : lerp(a[k], to[k], e); }); };
   /* where three of them lie, all of the same height, for a desk of this size. As large as there is room */
   function layOut(D, run, lot, list) {
-    const n = list.length, w = Math.min(D.T.W - 30, 440), gap = D.low ? 8 : 13, room = D.floor - D.top, most = Math.floor((room - gap * (n - 1)) / n); let m, h;
-    for (const o of D.low ? [{ ps: 100, size: 17, nz: 23 }, { ps: 88, size: 16.5, nz: 21 }, { ps: 78, size: 16, nz: 20 }] : [{ ps: 132, size: 19, nz: 27 }, { ps: 118, size: 18, nz: 25 }, { ps: 100, size: 17, nz: 23 }, { ps: 86, size: 16, nz: 21 }]) { m = list.map((s) => plan(s, w, o)); h = Math.max(...m.map((q) => q.need)); if (h <= most) break; }
-    h = Math.round(clamp(h, 0, Math.max(most, 0))); h = Math.min(most, Math.max(h, D.low ? 0 : 158)); const top = D.top + (room - n * h - gap * (n - 1)) * 0.42; return { w, h, m, ys: list.map((_, i) => top + h / 2 + i * (h + gap)) };
+    const n = list.length, w = Math.min(D.T.W - 30, 440), gap = D.low ? 8 : 13, room = D.floor - D.top, most = Math.floor((room - gap * (n - 1)) / n); let m, h, o;
+    for (o of D.low ? [{ ps: 100, size: 17, nz: 23 }, { ps: 88, size: 16.5, nz: 21 }, { ps: 78, size: 16, nz: 20 }] : [{ ps: 132, size: 19, nz: 27 }, { ps: 118, size: 18, nz: 25 }, { ps: 100, size: 17, nz: 23 }, { ps: 86, size: 16, nz: 21 }]) { m = list.map((s) => plan(s, w, o)); h = Math.max(...m.map((q) => q.need)); if (h <= most) break; }
+    h = Math.round(clamp(h, 0, Math.max(most, 0))); h = Math.min(most, Math.max(h, D.low ? 0 : 158)); const top = D.top + (room - n * h - gap * (n - 1)) * 0.42; return { w, h, m, o, ys: list.map((_, i) => top + h / 2 + i * (h + gap)) };
   }
   const paperOf = (c, w, h) => P.make(c.kind, w, h, c.o), titles = (lot) => { const d = W().desk || {}, k = lot.why === 'timmy' ? 'timmy' : lot.why === 'kit' ? 'kit' : lot.ids.length < 2 ? 'one' : lot.of; return (d[k] || ['Pick one'])[0]; };
 
   /* The strip answers: the place something is going to opens, and what it goes with wakes up. If there is no room, everything in there has a price, and one of them goes: choose(i). out: the one that has been chosen.
+     Only what came in the shoebox has none, and stays asleep: it is never for sale, whether the lid is on or not
      mine(q): somebody touches one of his own */
   function aim(D, s, out, choose, mine) {
-    const { B, run } = D, S = B.slots, same = (z) => z.ids && z.of === s.of, marks = s.of === 'mark'; S.forEach((z) => { Object.assign(z, { open: false, out: false, tag: null, awake: false, hop: 0, lifted: false }); });
+    const { B, run } = D, S = B.slots, same = (z) => z.ids && z.of === s.of && (s.of !== 'trinket' || R.canSell(run, z.ids[0])), marks = s.of === 'mark'; S.forEach((z) => { Object.assign(z, { open: false, out: false, tag: null, awake: false, hop: 0, lifted: false }); });
     if (s.how === 'full') { S.forEach((z, i) => { if (!same(z)) return; z.awake = true; if (s.of === 'trinket') z.tag = R.priceOf(run, z.ids[0]) || null; if (out === i) { z.out = z.lifted = true; z.hop = 8; } }); B.buttons((v, i) => (same(v) && out !== i ? choose(i) : mine(v, i)), (v) => (same(v) ? 'out:' : D.own) + v.ids[0]); D.T.wake(); return out === null ? null : S[out]; }
     B.buttons(mine, (v) => D.own + v.ids[0]); S.forEach((z) => { if (z.ids && z.ids.some((id) => id === s.id && s.of === 'trinket')) z.awake = true; }); D.T.wake(); if (s.how === 'best' || s.of === 'tape') return null;
     const i = s.how === 'better' ? S.findIndex((z) => z.ids && z.ids.includes(s.id)) : marks ? S.findIndex((z) => z.ids[0] === 'x') : S.findIndex((z) => z.of === s.of && !z.ids && !z.gum); if (i >= 0) { S[i].open = s.how !== 'better'; if (marks || s.how === 'better') B.jump(S[i], 9); } return null;
@@ -306,7 +307,12 @@
       scraps.forEach((v) => { const on = v === q; v.z = on ? 25 : 10; if (v.btn) v.btn.setAttribute('aria-pressed', on); if (!on) v.still(); glide(T, v, { k: on ? 1.025 : 0.97, lift: on ? 1 : 0, rot: on ? 0 : v.home.rot, dark: on ? 0 : 1, y: v.home.y + (v.i < q.i ? -4 : v.i > q.i ? 5 : 0) }, on ? 150 : 140, on ? outBack : outCubic); }); offer(); q.play(); UI.live(`${q.s.name}. ${q.s.text}`);
     }
     /* no room, and a roll of tape in the bag: two of yours can share a slot */
-    async function join() { if (busy) return; busy = true; D.hush(); await UI.case(run, { on: D.on, tape: true }); busy = false; if (D.over) return; out = null; scraps.forEach((q) => { q.s.how = R.room(run, q.s.id, of); }); B.sync('case'); offer(); }
+    async function join() { if (busy) return; busy = true; D.hush(); await taping(D); busy = false; if (D.over) return; out = null; scraps.forEach(anew); offer(); }
+    /* somebody has sold in there what this one was going to make better: then it is one more like any other, and its paper says so. It keeps its size, the others lie where they lie */
+    function anew(q) {
+      const s = about(run, q.s.id, of), other = s.text !== q.s.text || s.to !== q.s.to; Object.assign(q.s, { at: undefined }, s); if (!other) return;
+      Object.assign(q.c, card(q.s, plan(q.s, G.w, G.o), G.w, G.h, q.i)); if (q.sheet) q.sheet.free(); q.sheet = paperOf(q.c, G.w, G.h); drop(q.night); q.night = null; if (q.btn) q.btn.setAttribute('aria-label', `${q.s.name}. ${q.s.text}`);
+    }
     function offer() {
       const s = cur.s; B.also(s.how === 'full' && s.of === 'trinket' && canTape(run) ? word('tapeTwo') : null, { id: 'tape', tap: join }); B.no(word('no'), { n: lot.pass || 1, id: 'pass', tap: leave }); const z = aim(D, s, out, (i) => { if (busy) return; out = i; sfx('card_hover'); buzz(5); offer(); D.mine(B.slots[i]); }, (v) => { if (!busy) D.mine(v); }); if (s.how === 'best') { B.yes(word('trade'), { n: Math.max(1, R.priceOf(run, s.id)), plus: true, tap: take }); return; }
       if (s.how === 'full' && !z) B.yes(word('which'), { on: false, asleep: true, id: 'which', tap: () => D.shake(s) }); else if (z) B.yes(word('swap'), { n: z.tag, plus: true, tap: take }); else B.yes(word(s.how === 'better' ? 'better' : 'yes', { grade: s.to }), { tap: take });
@@ -336,6 +342,8 @@
     const { T } = D, w = Math.min(T.W - 22, 440), m = plan(s, w, D.low ? { ps: 118, size: 18, nz: 26 } : { ps: 144, size: 20, nz: 31 }), h = Math.max(m.need, D.low ? 140 : 176), c = card(s, m, w, h, 1), q = scrap(D, s, c, paperOf(c, w, h), T.W / 2, T.H + h, { rot: -0.008 }); let ok; const end = new Promise((r) => { ok = r; }); T.button(q, { id: s.id, label: `${s.name}. ${s.text}`, w, h, tap: () => D.B.nudge() });
     buttons(ok, q); await glide(T, q, { y: lerp(D.top + h / 2, D.floor - h / 2, 0.36) }, 200, outBack); sfx('paper_land'); const v = await end; D.B.yes(null); D.B.no(null); T.unbutton(q); await glide(T, q, { y: T.H + h, rot: 0.1 }, 190, inCubic); T.remove(q); q.free(); return v;
   }
+  /* the bag, with the roll in your hand. One can sell and eat in there as well, and the strip only knows what it is told: so it is told */
+  async function taping(D) { const { B, run } = D, candy = run.candy, hearts = run.hearts; await UI.case(run, { on: D.on, tape: true }); B.candy += run.candy - candy; B.hearts += run.hearts - hearts; B.sync('case'); }
   const canTape = (run) => { const l = R.spots(run).filter((q) => q && q.ids && q.ids.length === 1 && !(q.box && q.shut)).map((q) => q.ids[0]); return run.tape > 0 && l.some((a) => l.some((b) => a !== b && R.canTape(run, a, b))); };
 
   UI.desk = (run, o = {}) => screen({ label: 'Your desk' }, async (p, done, lay) => {
@@ -345,7 +353,7 @@
     if (!more && nC) { const w = (W().desk || {}).candy || ['{n} candy', ['']], s = { id: 'candy', of: 'candy', name: put(w[0], { n: nC }), text: curly(w[1][(run.seed + run.period + nC) % w[1].length]), known: [] }; await only(D, s, (ok, q) => B.yes(word('yes'), { tap: () => { falling = falling.then(() => B.sweets(nC, q.spot())); q.empty = true; ok(); } })); }
     while (!D.over && R.phase(run) === 'desk') {
       const lot = R.lot(run); if (lot.kind === 'pick') { await pick(D, lot); continue; } if (lot.kind !== 'tape') { D.on(R.take(run)); continue; }
-      const can = canTape(run), s = about(run, 'tape', 'tape'), v = await only(D, s, (ok) => { if (can) B.no(word('later'), { id: 'ok', tap: () => ok('later') }); B.yes(word(can ? 'tapeTwo' : 'yes'), { id: can ? 'tape' : 'ok', tap: () => ok(can ? 'now' : 'later') }); }); D.on(R.take(run)); if (v === 'now') { await UI.case(run, { on: D.on, tape: true }); B.sync('case'); }
+      const can = canTape(run), s = about(run, 'tape', 'tape'), v = await only(D, s, (ok) => { if (can) B.no(word('later'), { id: 'ok', tap: () => ok('later') }); B.yes(word(can ? 'tapeTwo' : 'yes'), { id: can ? 'tape' : 'ok', tap: () => ok(can ? 'now' : 'later') }); }); D.on(R.take(run)); if (v === 'now') await taping(D);
     }
     await falling; await T.wait(60); done(true);
   });

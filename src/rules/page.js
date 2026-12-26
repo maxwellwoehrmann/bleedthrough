@@ -36,8 +36,10 @@
   R.lines = function (G, has, free, o = NONE) {
     const min = o.min || 3, skip = o.skip || 0, more = o.longer || 0, out = [], seen = new Set();
     const add = (i, dir, len, gaps) => { const key = dir + i.slice().sort((a, b) => a - b).join('.'); if (seen.has(key)) return; seen.add(key); out.push({ i, dir, len: len + more, gaps, key }); };
+    /* a loop is read from behind a square where every line ends. One that is only skipped is not the end of anything: the line would be cut in two there. If all of it hangs together any hole will do */
+    const ends = (L, j) => { if (has(L[j])) return false; if (!o.over && !free(L[j])) return true; for (let k = 1; k <= skip; k++) if (has(L[(j - k + L.length) % L.length])) return false; return true; };
     for (const q of o.wrap ? G.loops : G.rays) {
-      const n = q.i.length; let s = 0; if (q.loop) { s = q.i.findIndex((i) => !has(i)); if (s < 0) { add(q.i.slice(), q.dir, n, 0); continue; } s++; }
+      const n = q.i.length; let s = 0; if (q.loop) { const any = q.i.findIndex((i) => !has(i)), end = q.i.findIndex((_, j) => ends(q.i, j)); if (any < 0) { add(q.i.slice(), q.dir, n, 0); continue; } s = (end < 0 ? any : end) + 1; }
       let run = [], gaps = 0, hole = 0; const close = () => { if (run.length >= min) add(run, q.dir, run.length, gaps); run = []; gaps = 0; hole = 0; };
       for (let j = 0; j < n; j++) { const i = q.i[(s + j) % n]; if (has(i)) { if (hole) gaps++; hole = 0; run.push(i); } else if (run.length && hole < skip && (o.over || free(i))) hole++; else close(); }
       close();

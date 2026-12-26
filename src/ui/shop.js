@@ -31,7 +31,7 @@
 
   // ================================================================ the counter
   UI.stall = (run, o = {}) => {
-    const Q = UI.night, V = voice(run), S = BT.Cine.stall, { N } = Q, on = (kind, id, events) => { if (o.on) o.on({ kind, id, events: events || [] }); }; let deals = 0, look = null, seen = {}, told = false;
+    const Q = UI.night, V = voice(run), S = BT.Cine.stall, { N } = Q, on = (kind, id, events) => { if (o.on) o.on({ kind, id, events: events || [] }); }; let deals = 0, look = null, seen = {}, told = false, anew = null;      // anew: from the bag to the counter that stands there now. The phone may have been turned in the meantime
     /* what he would hold out to you: of everything you can pay for, what goes with what you have, and then what is rare */
     const best = (v) => { let top = null, most = -1; v.wares.forEach((w, i) => { if (!w || w.sold || !w.can || w.room === 'full') return; const n = (R.fits ? R.fits(run, w.id, w.kind).score * 6 : 0) + w.price + (w.kind === 'contraband' ? -4 : 0); if (n > most) { most = n; top = i; } }); return top; };
     return Q.screen({ full: false, hatch: false, label: "Eddie's stall", cls: 'stall' }, (p, done, lay) => {
@@ -57,9 +57,10 @@
       }
       const about = (w) => { const s = Q.about(run, w.id, w.kind); return s; }, broke = (n) => { S.act('broke'); V.say('short', { n }); sfx('deny'); };
 
+      anew = () => { if (gone) return; B.candy = run.candy; B.hearts = run.hearts; B.sync(); busy = false; out = null; draw(); };
       function draw() {
         if (gone) return; v = R.stall.view(run); D.hush(); const w = look && look.ware !== undefined ? v.wares[look.ware] : null; if (w && w.sold) look = null; S.pick(look ? (look.shake ? 7 : look.ware === undefined ? null : look.ware) : null); const kind = w && !w.sold && w.kind === 'mark' ? 'marks' : 'case'; if (B.kind !== kind) B.sync(kind);
-        const leave = () => B.no(word('out'), { id: 'leave', sub: word('outSub'), tap: bye }), tapes = (s) => B.also(s && s.how === 'full' && s.of === 'trinket' && Q.canTape(run) ? Q.word('tapeTwo') : null, { id: 'tape', tap: async () => { if (busy) return; busy = true; await UI.case(run, { on: (e) => on('tape', null, e), tape: true }); B.sync(); busy = false; out = null; draw(); } });
+        const leave = () => B.no(word('out'), { id: 'leave', sub: word('outSub'), tap: bye }), tapes = (s) => B.also(s && s.how === 'full' && s.of === 'trinket' && Q.canTape(run) ? Q.word('tapeTwo') : null, { id: 'tape', tap: async () => { if (busy) return; busy = true; await UI.case(run, { on: (e) => on('tape', null, e), tape: true }); anew(); } });
         if (!(look && look.ware !== undefined)) tapes(null);
         if (look && look.ware !== undefined) {
           const s = about(w), z = Q.aim(D, s, out, (i) => { if (busy) return; out = i; sfx('card_hover'); buzz(5); draw(); }, mine), back = z && w.kind === 'trinket' ? priceOf(z.ids[0]) || 0 : 0, pay = w.price - back, short = pay - run.candy; tapes(w.can || w.room === 'full' ? s : null); leave(); put1(s, 'w' + look.ware + w.id);
@@ -101,7 +102,7 @@
 
       // what he says first
       if (deals || seen.hello) return; seen.hello = 1; const E = R.EDDIE || {}, spots = () => R.spots(run), cheap = Math.min(...v.wares.filter((q) => q && !q.sold).map((q) => q.price).concat(99)), kit = E.kit && E.kit[run.kit], met = (run.way || []).filter((q) => q.period === run.period && q.foe && E.about && E.about[q.foe] && !V.knows('about ' + q.foe)).map((q) => q.foe).pop();
-      const hi = kit && V.first('kit') ? [kit] : run.period === (R.TUNING.periods || 4) + 1 && E.last ? 'last' : met && Math.random() < 0.6 && V.first('about ' + met) ? [E.about[met]] : E.full && spots().every(Boolean) ? 'full' : run.candy >= 30 ? 'rich' : run.candy < cheap && E.poor ? 'poor' : (run.stats || {}).stallVisits > 1 && E.again && Math.random() < 0.5 ? 'again' : 'greet'; setTimeout(() => { if (layer.isConnected && !gone) V.say(hi); }, calm() ? 0 : 160);
+      const hi = kit && V.first('kit') ? [kit] : run.period === R.TUNING.periods && E.last ? 'last' : met && Math.random() < 0.6 && V.first('about ' + met) ? [E.about[met]] : E.full && spots().every(Boolean) ? 'full' : run.candy >= 30 ? 'rich' : run.candy < cheap && E.poor ? 'poor' : (run.stats || {}).stallVisits > 1 && E.again && Math.random() < 0.5 ? 'again' : 'greet'; setTimeout(() => { if (layer.isConnected && !gone) V.say(hi); }, calm() ? 0 : 160);
     }).then(async (how) => { const s = V.say(how); if (!s) return; await new Promise((ok) => { const go = () => { clearTimeout(t); window.removeEventListener('pointerup', go, true); window.removeEventListener('keydown', go, true); ok(); }, t = setTimeout(go, Math.min(2200, 600 + s.length * 30)); window.addEventListener('pointerup', go, true); window.addEventListener('keydown', go, true); }); });      // a tap flushes at once
   };
 })(window.BT = window.BT || {});

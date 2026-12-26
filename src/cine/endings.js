@@ -124,7 +124,7 @@
   const trumpets = () => { if (BT.Audio && BT.Audio.stinger) BT.Audio.stinger('win'); };
   Cine.bossDown = function (S, o = {}) {
     const P = S.palette, sub = BT.Rules && BT.Rules.SUBJECTS && BT.Rules.SUBJECTS[o.subject], gift = o.trinket || (sub && sub.signature), item = gift && BT.Rules.TRINKETS && BT.Rules.TRINKETS[gift], wear = K.wear;
-    const page = o.page || ((g, t, dt) => { if (BT.Board && BT.Board.draw) BT.Board.draw(g, t, dt); }), at = cue(), age = (o.s && o.s.moodT) || 0;
+    const page = o.page || ((g, t, dt) => { if (BT.Board && BT.Board.draw) BT.Board.draw(g, t, dt); }), at = cue(), room1 = () => { const f = o.onRoom; o = Object.assign({}, o, { onRoom: null }); if (f) f(); }, age = (o.s && o.s.moodT) || 0;
     /* seconds. M: the acting is over and the melting begins, sooner when the page has shown most of it already */
     const M = clamp(1.35 - age, 0.5, 0.95), RUN = 1.3, LUMP = M + 0.86, DRAIN = M + 1.4, SLURP = M + 1.98, KID = M + 2.3, GIFT = M + 2.98, dur = GIFT + 1.6, COLD = 0.36;
     let him, hole, puddle, cols, tops, gem = [], hung = null, taken = false; const base = Object.assign({ mood: 'dying', moodT: 0, enraged: 0, hp: 0, hurt: 1, talk: 0, look: { x: 0, y: 20 }, lift: 0, beat: 0, calm: Stage.calm }, o.s || {});
@@ -149,7 +149,7 @@
         /* their time stands still once the acting is over: most of them go on to sink behind the desk by themselves, and then there is nobody left to melt */
         // ---- their world, and then the room it was standing in front of
         if (drain <= 0) world(g); else { if (!taken) { taken = true; world(clear(him)); } room(g); if (drain < 1) pour(g, t, drain, 0); }
-        at('melt', u, M, () => { sfx('transform_burst', { pitch: -7 }); Stage.shake(0.35); }); at('drain', u, DRAIN + 0.02, () => { sfx('stain'); sfx('slide', { pitch: -4 }); sfx('transform_rumble', { vol: 0.6 }); }); at('room', u, KID + 0.2, () => { if (o.onRoom) o.onRoom(); });
+        at('melt', u, M, () => { sfx('transform_burst', { pitch: -7 }); Stage.shake(0.35); }); at('drain', u, DRAIN + 0.02, () => { sfx('stain'); sfx('slide', { pitch: -4 }); sfx('transform_rumble', { vol: 0.6 }); }); at('room', u, KID + 0.2, () => { room1(); });
         // ---- the kid was in there all along
         const back = clamp((u - KID) / 0.35);
         if (back > 0) {
@@ -167,7 +167,7 @@
         if (gift && u > GIFT) spit(g, t, u - GIFT, P);
         Stage.screen(g);
       },
-      end() { if (!him) return; I.drop(him, ...gem); gem = []; him = null; },
+      end() { room1(); if (!him) return; I.drop(him, ...gem); gem = []; him = null; },      // skipped: the music still has to change
     });
     /* Nobody has ever interrupted him. The last stroke goes on past his face to both edges of the glass, he has time to not believe it, and then the
        picture comes apart along it. Behind it is every color he ever confiscated */
@@ -192,7 +192,7 @@
           }
           const part = u - PART, home = clamp((u - HOME) / 1), e = home * home * (3 - 2 * home), all = (c) => blaze(c, t, Math.max(0, part)), room = (c) => { Stage.scene(c); S.classroom(c, t, kid); Stage.scene(c); S.student(c, t, kid); Stage.page(c); page(c, t, dt); Stage.scene(c); S.studentHand(c, t, kid); };
           if (part > 0) { if (e <= 0) all(g); else { room(g); if (e < 1) front.paint(g, 1 - e, all); } }
-          at('cut', u, CUT, () => { sfx('go_cut', { tier: 5, ends: true }); }); at('slip', u, SLIP, () => sfx('slide', { pitch: -5 })); at('part', u, PART, () => { sfx('win_boss'); sfx('transform_burst'); Stage.shake(1); }); at('home', u, HOME, () => { sfx('transform_rumble'); if (o.onRoom) o.onRoom(); });
+          at('cut', u, CUT, () => { sfx('go_cut', { tier: 5, ends: true }); }); at('slip', u, SLIP, () => sfx('slide', { pitch: -5 })); at('part', u, PART, () => { sfx('win_boss'); sfx('transform_burst'); Stage.shake(1); }); at('home', u, HOME, () => { sfx('transform_rumble'); room1(); });
           if (part > 0) { Stage.screen(g); g.translate(C.x, C.y); litter(g, bits, part, 900); }
           if (gift && part > 0.05) key(g, t, u, part);
           // ---- the two halves of him
@@ -205,7 +205,7 @@
           if (u < PART) { const k = outCubic(clamp((u - CUT) / 0.24)), w = 7 * (1 + 0.6 * smooth(SLIP, PART, u)); Stage.screen(g); g.translate(C.x, C.y); g.rotate(C.a); for (const s of [-1, 1]) { const q = []; for (let i = 0; i <= 14; i++) { const x = lerp(C.l * 0.7, lerp(C.l * 0.7, C.far, k), i / 14); q.push([s * x, rag(30 + s * x / C.far * 30), (i === 14 && k < 1 ? 0.6 : w)]); } dline(g, q.map((a) => [a[0], a[1], a[2] + 7]), NIGHT); dline(g, q, BLUE); } if (u > SLIP) { const q = []; for (let i = 0; i <= 30; i++) q.push([lerp(-C.far, C.far, i / 30), rag(i * 2), 5 * smooth(SLIP, PART, u)]); dline(g, q, BONE); } }
           Stage.screen(g);
         },
-        end() { if (!him) return; I.drop(him, ...gem); gem = []; him = null; front.free(); const run = BT.Game && BT.Game.run; if (run && run.over === 'victory') ahead(run); },      // while he says his last words, everybody else is getting ready for the picture
+        end() { room1(); if (!him) return; I.drop(him, ...gem); gem = []; him = null; front.free(); const run = BT.Game && BT.Game.run; if (run && run.over === 'victory') ahead(run); },      // while he says his last words, everybody else is getting ready for the picture
       });
       function rag(i) { return noise1(i * 1.3, 21) * 6 + noise1(i * 0.31, 22) * 9; }
       /* fifteen subjects, two colors each, let out all at once */

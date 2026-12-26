@@ -97,7 +97,7 @@
       const pick = UI.choices() && UI.bring ? await UI.bring({ meta: UI.meta.get() }) : { kit: 'backpack', honors: 0 }; if (pick) done(Object.assign({ action: 'new' }, pick)); else { T.enter(); ask1(); }
     };
     const daily = async () => { const d = await UI.daily({ going: canContinue ? run : null }); if (d === 'on') await old(); else if (d) await go(Object.assign({ action: 'daily', honors: 0 }, d)); }, office = async () => { if ((await UI.office()) === 'kindergarten') await go({ action: 'kindergarten' }); };
-    const ask1 = () => T.ask({ line: line && line.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, "'"), does: { go: canContinue ? old : fresh, 'new day': canContinue ? fresh : null, homework: daily, records: office, settings: async () => { if ((await UI.settings({ door: true })) === 'brought') await go({ action: 'brought' }); } }, names: { go: `GO! ${live ? 'Back to class' : canContinue ? 'On with it' : 'Start a day'}${line ? ', ' + line : ''}` } }); ask1();
+    const ask1 = () => T.ask({ line: line && line.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, "'"), does: { go: canContinue ? old : fresh, 'new day': canContinue ? fresh : null, homework: daily, records: office, settings: async () => { if ((await UI.settings({ door: true })) === 'brought') await go({ action: 'brought' }); } }, names: { go: `GO! ${live ? 'Back to class' : canContinue ? 'On with it' : 'Start a day'}${line ? ', ' + line : ''}` } }); ask1(); UI.anew = () => { if (T.still && T.up && !UI.open) done({ action: 'brought' }); };      // the poster once more, because of what lies in the drawer now
   });
   /* what the school keeps about you. Whatever does not fit on the poster stands under it */
   UI.office = () => ask({ label: 'Records', back: null, cls: 'office' }, (p, done) => {
@@ -114,7 +114,7 @@
   /* e: the last `go`. Everything in the order it was counted */
   UI.sum = (e) => ask({ label: 'Show your work', back: null, cls: 'sum' }, (p, done) => {
     const T = R.TRINKETS, fmt = BT.util.fmt, num = (n) => (n >= 1e3 ? fmt(n) : String(Math.round(n * 100) / 100)), box = h('div.scroll.work', { tabindex: 0 }), row = (pc, label, v, cls = '') => h('div.wk' + cls, h('span.pc', pc || ''), h('span', label), h('b', v));
-    const SYN = (id) => (String(id).startsWith('syn_') ? (W.synergies || {})[String(id).slice(4)] : null), who = (q) => (q.foe ? 'Their trick' : SYN(q.id) ? SYN(q.id).name : q.k ? R.MARKS[q.k].name : T[q.id] ? T[q.id].name : R.KITS[String(q.id).replace('kit_', '')] ? R.KITS[String(q.id).replace('kit_', '')].name : 'Something'), pic = (q) => (SYN(q.id) && UI.keyword ? UI.keyword(q.id.slice(4), { size: 17 }) : q.k ? K.mark(q.k, 28) : T[q.id] ? K.pic(q.id, 28) : null), P = e.parts || [], many = (n, s) => `${n} ${n === 1 ? s : s === 'X' ? 'X\u2019s' : s + 's'}`;
+    const SYN = (id) => (String(id).startsWith('syn_') ? (W.synergies || {})[String(id).slice(4)] : null), lid = ((BT.Game && BT.Game.run) || {}).box, dark = (q) => !!lid && lid.shut && q.id === lid.id, who = (q) => (q.foe ? 'Their trick' : dark(q) ? BT.Hud.tell('box').name : SYN(q.id) ? SYN(q.id).name : q.k ? R.MARKS[q.k].name : T[q.id] ? T[q.id].name : R.KITS[String(q.id).replace('kit_', '')] ? R.KITS[String(q.id).replace('kit_', '')].name : 'Something'), pic = (q) => (SYN(q.id) && UI.keyword ? UI.keyword(q.id.slice(4), { size: 17 }) : q.k ? K.mark(q.k, 28) : T[q.id] ? K.pic(dark(q) ? 'kit_shoebox' : q.id, 28) : null), P = e.parts || [], many = (n, s) => `${n} ${n === 1 ? s : s === 'X' ? 'X\u2019s' : s + 's'}`;
     const plus = (q, n) => row(pic(q), who(q) + (n > 1 ? `, ${n} times` : ''), '+' + num(q.press || q.ink)), grouped = (key) => { const all = new Map(); P.filter((q) => q[key] && (q.id || q.foe || (q.k && !q.line))).forEach((q) => { const k = q.id || q.k || 'foe', o = all.get(k); if (o) { o[key] += q[key]; o.n++; } else all.set(k, Object.assign({}, q, { n: 1 })); }); return [...all.values()].map((q) => plus(q, q.n)); };
     const squares = P.filter((q) => q.r !== undefined && q.ink && !q.id && !q.k && !q.foe), lens = new Map(), wet = P.filter((q) => q.soaked).reduce((n, q) => n + q.press, 0), link = P.find((q) => q.link); P.filter((q) => q.len).forEach((q) => { const o = lens.get(q.len) || { n: 0, press: 0 }; o.n++; o.press += q.press; lens.set(q.len, o); });
     box.append(row(null, `${many(squares.length, 'X')} in ${many(e.lines.length, 'line')}`, fmt(squares.reduce((n, q) => n + q.ink, 0))), ...grouped('ink'), row(null, 'INK', fmt(e.ink), '.to'), ...[...lens].sort((a, b) => b[0] - a[0]).map(([len, o]) => row(null, `${o.n > 1 ? o.n + ' lines' : 'a line'} of ${len}`, num(o.press))), wet ? row(null, 'fully soaked', '+' + num(wet)) : '', link ? row(null, `a chain of ${link.link + 1}`, '+' + num(link.press)) : '', ...grouped('press'), ...P.filter((q) => q.xpress).map((q) => row(pic(q), who(q), '\u00d7' + num(q.xpress))), row(null, 'PRESS', num(e.press), '.to'), h('div.eq', `${fmt(e.ink)} \u00d7 ${num(e.press)} = ${fmt(e.damage)}`));
@@ -165,6 +165,8 @@
   }
   /* what is in it, in one line */
   const contents = (q) => { const m = q.meta || {}, n = (m.beatenFoes || []).length, s = (m.feats || []).length, day = q.run && !q.run.over && q.run.v === R.EDITION ? UI.whereabouts(q.run) : null; return [day ? `A day in ${day}` : 'No day running', `${n} beaten`, `${s} ${s === 1 ? 'star' : 'stars'}`].join(', ') + '.'; };
+  /* two games that have both gone on, one here and one in the account: only one of them can. BT.keep keeps the other for a rainy day. -> 'here' | 'there' */
+  UI.which = async (here, there) => ((await UI.confirm(`You have two games. In your account: ${contents(there)} On this phone: ${contents(here)} Which one goes on?`, 'The account', 'This phone')) ? 'there' : 'here');
   UI.bring1 = () => ask({ label: 'Bring a save', back: null, cls: 'copyit' }, (p, done) => {
     const t = h('textarea', { rows: 6, 'aria-label': 'Your save', placeholder: 'Hold your finger here, then paste.', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' }); t.addEventListener('contextmenu', (e) => e.stopPropagation()); const box = h('div.slip.leaf', t); leaf(box, 'index', { seed: 'bringit', line: 999 });
     const say = h('p.sub', 'The long word that begins with TTG.'), top = head('Bring a save', { size: 34, close: () => done(null) }); top.querySelector('.ttl').append(say);
@@ -174,6 +176,8 @@
     };
     p.append(top, box, h('div.foot', button('Bring it in', go, { first: true, id: 'bringin' })));
   });
+  /* where all of this is kept, if there is anything to say about it */
+  const kept = () => { const s = BT.keep ? BT.keep.state : 'none', here = BT.util.store.keeps; return s === 'kept' ? 'Your game is kept in your Claude account.' : s === 'apart' ? 'Your account has another game. Go home and you can pick one.' : !here ? 'This window keeps nothing once it is closed. Copy your save first.' : s === 'none' ? null : 'Your account does not answer. Your game is kept on this phone.'; };
   UI.settings = ({ door } = {}) => ask({ label: 'Settings', back: null, cls: 'settings' }, (p, done) => {
     const P = UI.prefs;
     const slider = (label, key, test) => { const v = h('span.v'), i = h('input', { type: 'range', min: 0, max: 10, step: 1, 'aria-label': label, value: Math.round(P[key] * 10), oninput: () => { UI.setPref(key, i.value / 10); show(); }, onchange: () => sfx(test) }), show = () => { v.textContent = +i.value ? i.value : 'off'; wrap.style.setProperty('--v', i.value / 10); }, wrap = h('span.slide', i); const row = h('label.set', h('span.lb', label), wrap, v); K.attach(wrap, (g, w, hh, s) => { brush(`2,${hh / 2},4 ${w * 0.4},${hh / 2 - 1},8 ${w - 2},${hh / 2},5`, { rough: 1.2, seed: s }).fill(g, C.ink); }, { bleed: 0 }); show(); return row; };
@@ -182,12 +186,12 @@
       choice('Speed', [['1\u00d7', 1], ['1.5\u00d7', 1.5], ['2\u00d7', 2]], () => P.speed, (v) => UI.setPref('speed', v)),
       choice('Motion', [['Auto', null], ['Full', false], ['Calm', true]], () => P.calm, (v) => UI.setPref('calm', v)),
       choice('Thumb', [['Right', false], ['Left', true]], () => P.lefty, (v) => UI.setPref('lefty', v))); leaf(sheet, 'index', { seed: 'form7b', line: 999, side: ['torn', 'torn', 'torn', 'torn'], fill: '#f7f1e3' });
-    p.append(head('Settings', { close: () => done(null) }), sheet, h('div.keep', saveButton(), door ? button('Bring a save', async () => { if (await UI.bring1()) done('brought'); }, { kind: 'plain', seed: 'savebring', sub: 'from somewhere else', id: 'bringsave' }) : null), BT.util.store.keeps ? null : h('p.forgets', 'This window keeps nothing once it is closed. Copy your save first.'));
+    p.append(head('Settings', { close: () => done(null) }), sheet, h('div.keep', saveButton(), door ? button('Bring a save', async () => { if (await UI.bring1()) done('brought'); }, { kind: 'plain', seed: 'savebring', sub: 'from somewhere else', id: 'bringsave' }) : null), kept() ? h('p.forgets', kept()) : null);
   });
 
   // ================================================================ a tap on the HUD
   UI.handle = async (a, run) => {
-    if (!a) return null; const D = run.duel, slip = (name, text) => { sfx('tap'); UI.peek(run, { name, text }); return null; };
+    if (!a) return null; const D = run.duel, slip = (name, text) => { sfx('tap'); UI.peek(run, { name, text }); return null; }; if (a.kind === 'box') { const t = BT.Hud.tell('box'); return slip(t.name, t.text); }
     if (a.kind === 'use') return a;
     /* a thing is looked at without stopping anything; the big card is one more tap away (UI.peek.more) */
     if (a.kind === 'knack') { UI.peek(run, { trinket: a.id }); return null; } if (a.kind === 'mark') { UI.peek(run, { mark: a.id }); return null; } if (a.kind === 'marks') { UI.peek(run, { marks: a.ids }); return null; } if (a.kind === 'pocket') { UI.peek(run, { pocket: a.id }); return null; }

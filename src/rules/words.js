@@ -123,8 +123,9 @@
   };
   W.plainOf = (id, kind) => (W.plain[kind === 'trophy' ? 'trinket' : kind] || {})[id] || '';
   /* What one more grade changes: whatever part of the sentence is new, whole, so that it can be read by itself ("4 times a fight, +3 PRESS for each"). A part ends at a colon, a comma or a full stop.
-     A few words behind a comma that mean nothing by themselves ("O's or not") bring the part before them along. Nothing is new, only something is not there any more ("Once a fight, when ..")? Then it works every time */
-  const parts = (s) => String(s).split(/(?<=[:,.])\s+/), bare1 = (s) => s.replace(/[:,.]+$/, '');
+     A few words behind a comma that mean nothing by themselves ("O's or not") bring the part before them along. Nothing is new, only something is not there any more ("Once a fight, when ..")? Then it works every time.
+     No looking behind in a pattern: Safari before 16.4 can not read a file with one in it */
+  const parts = (s) => String(s).replace(/([:,.])\s+/g, '$1\n').split('\n'), bare1 = (s) => s.replace(/[:,.]+$/, '');
   W.gain = (a, b) => {
     if (a === b) return ''; const P = parts(b), old = new Set(parts(a).map((s) => bare1(s).toLowerCase())), fresh = P.map((s) => !old.has(bare1(s).toLowerCase())), few = (i) => i > 0 && fresh[i] && bare1(P[i]).length < 17 && !/\d/.test(P[i]) && /,$/.test(P[i - 1]);
     const L = P.map((s, i) => ({ s, i })).filter(({ i }) => fresh[i] || few(i + 1)), gap = (k) => L[k + 1] && L[k + 1].i - L[k].i > 1;

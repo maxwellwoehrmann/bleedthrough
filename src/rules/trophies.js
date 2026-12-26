@@ -137,8 +137,8 @@
     },
   });
 
-  /* does this line leave the page and come in again? */
-  const across = (S, l) => l.i.some((i, j) => { if (!j) return false; const a = S.D.cells[i], b = S.D.cells[l.i[j - 1]]; return Math.abs(a.r - b.r) > 1 || Math.abs(a.c - b.c) > 1; });
+  /* does this line leave the page and come in again? Then it goes back somewhere. A long step alone is only a square that was skipped, and a shape goes nowhere */
+  const across = (S, l) => { const w = WAY[l.dir]; return !!w && l.i.some((i, j) => { if (!j) return false; const a = S.D.cells[i], b = S.D.cells[l.i[j - 1]]; return (a.r - b.r) * w[0] < 0 || (a.c - b.c) * w[1] < 0; }); };
   trophy('geography', {
     id: 'pangaea', name: 'Pangaea', styles: ['long', 'cross'], first: 5, values: { press: up(4, 8, 15, 25) }, flavor: 'It was all one desk once.',
     text: (v) => `Lines run off the page and come in on the other side: +${v.press} PRESS for each.`,

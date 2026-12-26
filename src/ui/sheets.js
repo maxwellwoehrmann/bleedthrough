@@ -183,7 +183,7 @@
      book         how much of the current day is already in `past`: { seed, n, wrote } */
   const FRESH = { v: 5, kits: [], owed: [], lost: null, capsule: null, deeper: [], feats: [], honors: 0, wins: 0, runs: 0, coached: false, seenTrinkets: [], seenPockets: [], seenMarks: [], seenFoes: [], beatenFoes: [], best: { hit: 0, page: null, hold: 0, chain: 0, fights: 0 }, daily: {}, history: [], last: { kit: 'backpack', honors: 0, early: false }, past: {}, patches: {}, unread: [], book: null };
   const WRITES = [1, 3, 5];                                                  // the wins after which they pick up a pen
-  const DAY = 4, own = (run) => !run.daily && !run.dare && !run.practice;             // a day of your own: not one that everybody gets
+  const own = (run) => !run.daily && !run.dare && !run.practice;             // a day of your own: not one that everybody gets
   const counts = (run) => !!run.daily && !run.practice, same = (a, b) => !!a && !!b && a.id === b.id && a.grade === b.grade;      // homework, and the one try that is handed in
   const union = (a, b) => [...new Set((a || []).concat(b || []))], FIGHT = /^(class|detention|boss)$/;
   /* every stop of the day. Before there was a map there were only the bosses you had beaten */
@@ -232,13 +232,13 @@
        knows nothing about you; a dare brings along whatever it was for them. A day that was thrown away before its first stop gives the capsule back. Whatever begins comes
        through here while the day before it is still written down: homework somebody walks away from is handed in now */
     start(o = {}) {
-      const was = U.store.get('run', null), left = UI.meta.handIn(was), m = UI.meta.get(), mine = own(o), again = was && was.v === DAY && !was.over && own(was) && wayOf(was).length < 2 ? thing(was.capsule) : null, kit = o.daily ? UI.kitOf ? UI.kitOf(o.daily) : 'backpack' : (BT.Rules.KITS || { backpack: 1 })[o.kit] ? o.kit : 'backpack', down = [same(again, m.capsule) ? null : again, m.capsule].concat(m.deeper.map(thing)).filter(Boolean), cap = mine ? down.shift() || null : null;      // what lies in the ground, the top one first
+      const was = U.store.get('run', null), left = UI.meta.handIn(was), m = UI.meta.get(), mine = own(o), again = was && was.v === BT.Rules.EDITION && !was.over && own(was) && wayOf(was).length < 2 ? thing(was.capsule) : null, kit = o.daily ? UI.kitOf ? UI.kitOf(o.daily) : 'backpack' : (BT.Rules.KITS || { backpack: 1 })[o.kit] ? o.kit : 'backpack', down = [same(again, m.capsule) ? null : again, m.capsule].concat(m.deeper.map(thing)).filter(Boolean), cap = mine ? down.shift() || null : null;      // what lies in the ground, the top one first
       UI.meta.set(Object.assign({ capsule: down[0] || null, deeper: down.slice(1) }, mine ? { last: { kit, honors: o.honors || 0, early: false } } : null)); if (left && root) UI.toast(`Homework handed in: ${left}.`);
       return Object.assign({ honors: 0, daily: null, practice: false, dare: null }, o, { kit, first: mine ? !m.coached && !m.runs : !!o.first, rough: mine ? !!m.last.early && m.runs > 0 : !!o.rough, capsule: mine ? cap : thing(o.capsule), lost: mine ? m.lost : null });
     },
     /* the first "Do it" is the try. Homework that is still open is handed in as it is, and its grade comes back. Anything else: null, and nothing happens */
     handIn(run) {
-      const m = UI.meta.get(), q = run && m.daily[run.daily]; if (!run || run.v !== DAY || !counts(run) || run.over || run.filed || (q && !q.old)) return null;
+      const m = UI.meta.get(), q = run && m.daily[run.daily]; if (!run || run.v !== BT.Rules.EDITION || !counts(run) || run.over || run.filed || (q && !q.old)) return null;
       try { const R = BT.Rules, r = (R.mend && R.mend(run)) || run, sum = R.summary(r); UI.meta.finish(r, sum, UI.today ? UI.today() : r.daily, null); return sum.grade; } catch (e) { console.error('homework nobody can read: ' + e.message); return null; }
     },
     /* one more between you and them. True if that makes them write in your yearbook */

@@ -185,7 +185,7 @@
   };
 
   function buildHam() {
-    seed(251000); G = { pose: steady(HAM, HAM_SPEED), look: F.gaze(300), sprites: [], spin: 0, now: null, free: 0, eager: 0, gl: 0, lag: { cx: spring(230, 11), cy: spring(280, 12), hat: spring(190, 9), hatY: spring(260, 11), door: spring(90, 5) } };
+    seed(251000); G = { pose: steady(HAM, HAM_SPEED), look: F.gaze(300), sprites: [], spin: 0, now: null, free: 0, eager: 0, munch: 0, gl: 0, lag: { cx: spring(230, 11), cy: spring(280, 12), hat: spring(190, 9), hatY: spring(260, 11), door: spring(90, 5) } };
     const soft = { rough: 0.7 }, bake = (draw, box, o) => { const s = F.sprite(draw, box, o); G.sprites.push(s); return s; };
     // ears: the near one has been in a fight
     G.earF = coat('-34,20! -48,-30 -36,-74 -4,-86 28,-66 36,-22 28,20!', { seed: 251010, gap: 44, len: 13, w: [3.4, 7], flow: (x, y) => [x, -60], skip: (x, y) => y < -40 });

@@ -114,6 +114,30 @@ test('nobody hits you with anything you could not see', () => {
     }
   }
 });
+/* something you have brought along, and used: ev is what the page hears of it */
+const have = (run, ...ids) => { run.trinkets = ids.slice(); ids.forEach((id) => { run.grades[id] = 0; run.duel.charges[id] = 9; }); run.tv++; return run; }, use = (run, id, q) => { const T = R.targets(run, id), t = q ? T.find((p) => p.r === q[0] && p.c === q[1]) : T[0]; ok(t, `${id}: not there`); return (run.ev = R.gadget(run, id, t)); };
+test('an eraser, a brush, anything out of a pocket: what a boss has marked is looked at again, told once, and that is what he hits', () => {
+  const told = (run, cells, why) => { eq(of(run, 'omen').map((e) => [e.again, squares(e)]), cells === null ? [] : [[true, cells]], why + ', told'); };
+  const newt = have(draw(sit('physics', 4, { boss: true }), '....', '.O..', '.X..', '.O.X'), 'eraser'); newt.duel.omen = { id: 'physics', in: 1, col: 1, up: 0, cells: [{ r: 1, c: 1 }] }; use(newt, 'eraser', [1, 1]); told(newt, '2,1', 'the O on top is gone'); eq(squares(newt.duel.omen), '2,1', 'the X below it'); fire(newt); eq([at(newt, 2, 1).m, at(newt, 2, 1).k], ['O', 'apple'], 'where the apple comes down');
+  const zeus = have(draw(sit('myth', 4, { boss: true }), '.O..', '....', '.X..', 'X..X'), 'mastersBrush', 'eraser'); plan(zeus); eq(squares(zeus.duel.omen), '2,1', 'the highest X'); use(zeus, 'mastersBrush', [0, 1]); told(zeus, '0,1', 'an X painted above it'); fire(zeus); eq(show(zeus), ['....', '....', '.X..', 'X..X'], 'what the lightning takes');
+  const far = have(draw(sit('myth', 4, { boss: true }), '....', '....', '.X.O', 'X..X'), 'eraser'); plan(far); use(far, 'eraser', [2, 3]); told(far, null, 'nothing that is marked has changed');
+  const cal = have(draw(sit('math', 4, { boss: true }), 'OOX.', '....', 'X.X.', '...X'), 'eraser'); plan(cal); eq(cal.duel.omen.cells[0].r, 0, 'the fullest row'); use(cal, 'eraser', [0, 0]); told(cal, '2,0 2,1 2,2 2,3', 'another row is the fullest now'); fire(cal); eq(show(cal)[2], '....', 'the row that goes');
+});
+test('his own three in a row takes the marked O away: the page says who is next before it hits', () => {
+  const run = draw(sit('physics', 4, { boss: true, os: 2, wit: 1 }), '....', 'OO..', 'XXOO', 'XOXX'), D = run.duel; D.omen = { id: 'physics', in: 1, col: 0, up: 0, cells: [{ r: 1, c: 0 }] }; D.plan = [6]; D.takes = 1; x(run, 0, 3); eq(of(run, 'his').length, 1, 'bites'); const i = run.ev.findIndex((e) => e.t === 'special'), said = run.ev.slice(0, i).filter((e) => e.t === 'omen').pop(); ok(i > 0 && said, 'nobody has said a word'); eq([squares(said), squares(run.ev[i]), squares(run.ev.slice(i).find((e) => e.t === 'rub'))], ['2,0', '2,0', '2,0'], 'said, done, gone');
+});
+test('what is supposed to stay where it was announced stays there', () => {
+  const run = have(draw(sit('biology', 4, { boss: true }), 'O...', '....', '.X..', 'X..X'), 'eraser', 'mastersBrush'); plan(run); const was = squares(run.duel.omen); use(run, 'eraser', [0, 0]); eq([squares(run.duel.omen), of(run, 'omen').length], [was, 0], 'holes');
+  const acid = have(draw(sit('chemistry', 4, { boss: true }), 'XO..', '.X..', '....', '...X'), 'eraser'); plan(acid); const L = squares(acid.duel.omen); use(acid, 'eraser', [0, 1]); eq([squares(acid.duel.omen), of(acid, 'omen').length], [L, 0], 'acid');
+});
+test('Thunderbolt: two are as high as each other, and it stays with the one that is marked', () => {
+  const run = draw(sit('myth', 5, { boss: true }), '.....', 'X...X', '.....', '.....', '.X...'); plan(run); const was = squares(run.duel.omen), other = was === '1,0' ? [[0, 0], [0, 1], [2, 0]] : [[0, 4], [0, 3], [2, 4]]; ok(/^1,[04]$/.test(was), 'one of the two');
+  const S = new R.Step(run); for (const [r, c] of other) S.scrawl(at(run, r, c), null, 'foe'); S.refresh(); run.ev = S.close(); eq([squares(run.duel.omen), of(run, 'omen').length], [was, 0], "O's all around it");
+});
+test('Stink Bomb: they write nothing for three turns, not even for a HOLD', () => {
+  const night = (bomb) => { const run = draw(sit('biology', 5, { boss: true }), 'XX...', '.....', '..O..', '.....', '.....'); run.duel.foe.enraged = true; run.duel.mem.calm = 9; look(run); ok(run.duel.signs.some((s) => /HOLD/.test(s.text)), 'nobody says what HOLD brings'); if (bomb) { run.pockets = ['stinkBomb']; ok(R.usePocket(run, 'stinkBomb', {}).length, 'it does not go off'); } x(run, 0, 2); return [run, () => of(run, 'mark', (e) => e.who === 'O').length]; };
+  const [a, os] = night(false); hold(a); eq(os() > 1, true, 'without it: a mouse as well'); const [b, none] = night(true); hold(b); eq([none(), of(b, 'twist', (e) => e.stage === 'fire').length], [0, 0], 'with it');
+});
 test('a special knows nothing but its omen: somebody else can borrow it', () => {
   R.SUBJECTS.thief = { id: 'thief', student: 'T', boss: 'T', say: {}, twist: null, special: { aim: (S) => { const q = R.SUBJECTS[S.run.of].special.aim(S); return q && Object.assign(q, { id: S.run.of }); }, fire: (S, o) => R.SUBJECTS[o.id].special.fire(S, o) } }; let n = 0;
   for (const id of EIGHT) for (let s = 0; s < 6; s++) { const run = sit('thief', 5, { boss: true, lead: 2, wit: 0.5 }, s), dice = U.rng(s); run.of = id; for (let k = 0; k < 14 && !run.duel.over; k++) { if (run.duel.choosing) { dice() < 0.5 ? go(run) : hold(run); continue; } const q = dice.pick(R.moves(run)); x(run, q.r, q.c); n += of(run, 'special').length; if (k === 7) run.duel.foe.enraged = true; } } delete R.SUBJECTS.thief; ok(n > 60, 'only ' + n + ' specials in all these fights');

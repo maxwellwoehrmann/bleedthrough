@@ -121,9 +121,9 @@
       const D = this.D, free = (i) => !D.cells[i].m && !D.cells[i].shut; if (who === 'O') return R.lines(this.G, (i) => D.cells[i].m === 'O', free, this.shapes('O'));
       const L = R.lines(this.G, (i) => this.mine(D.cells[i]), free, this.shapes('X')); for (const c of D.cells) if (c.k && c.m === 'X' && R.MARKS[c.k].lights) for (const l of R.MARKS[c.k].lights(this, c, L) || []) if (!L.some((q) => q.key === l.key)) L.push(l); return L;
     }
-    /* what is lit now? Told whenever it changes */
-    refresh() {
-      const D = this.D; if (D.over) return; if (D.plan.length) { const q = D.plan.filter((i) => !D.cells[i].m && !D.cells[i].shut && this.wins(D.cells[i])); if (q.length !== D.plan.length) { D.plan = q; this.emit({ t: 'plan', plan: q.map((i) => pos(D.cells[i])) }); } }
+    /* what is lit now? Told whenever it changes. And whatever they have announced is looked at again (moved): somebody may have rubbed out, turned or moved something. quiet: not now. Between two links of a chain they hear of it when it is over (went), and after their own turn the next one begins with it */
+    refresh(quiet) {
+      const D = this.D; if (D.over) return; if (!quiet) this.foe('moved'); if (D.plan.length) { const q = D.plan.filter((i) => !D.cells[i].m && !D.cells[i].shut && this.wins(D.cells[i])); if (q.length !== D.plan.length) { D.plan = q; this.emit({ t: 'plan', plan: q.map((i) => pos(D.cells[i])) }); } }
       const L = this.rows('X'); if (!L.length && !D.lit.length) return; const keys = L.map((l) => l.key), fresh = L.filter((l) => !D.lit.includes(l.key)), same = !fresh.length && keys.length === D.lit.length; D.lit = keys; if (same) return;
       if (fresh.length) this.fire('lit', fresh); if (!this.sim) this.emit({ t: 'lit', lines: L.map((l) => this.told(l)), fresh: fresh.map((l) => l.key), worth: worth(this.run) });
     }
@@ -158,12 +158,12 @@
       const D = this.D, held = D.held, st = this.run.stats, gone = {}, face = (l) => l.key + '/' + l.i.map((i) => D.cells[i].id).join('.'); let k = 0, last = null; D.sum = 0;
       for (;;) {
         const x = { k, held, how, lines: this.rows('X').filter((l) => (gone[face(l)] || 0) < 2) }; if (!x.lines.length || D.over || k > T().links) break; if (!k) { D.goes++; this.fire('going', x); this.marks('going', x); x.lines = this.rows('X'); if (!x.lines.length) break; }
-        x.lines.forEach((l) => { gone[face(l)] = (gone[face(l)] || 0) + 1; }); this.count(x); last = x; if (!this.sim) { this.emit({ t: 'go', how, k, held, lines: x.lines.map((l) => Object.assign(this.told(l), { ink: l.ink, press: l.press })), parts: x.parts, ink: x.ink, press: x.press, damage: x.damage }); this.photo(x); }
+        x.lines.forEach((l) => { gone[face(l)] = (gone[face(l)] || 0) + 1; }); this.count(x); last = x; if (!this.sim) { this.emit({ t: 'go', how, k, held, lines: x.lines.map((l) => Object.assign(this.told(l), { ink: l.ink, press: l.press })), parts: x.parts, ink: x.ink, press: x.press, damage: x.damage }); this.photo(x); st.linesMax = Math.max(st.linesMax || 0, x.lines.length); }
         for (const c of x.cells) if (c.m === 'X' && c.k && R.MARKS[c.k].off) R.MARKS[c.k].off(this, c, x);
-        D.sum += x.damage; this.clear(x); this.hit(x.damage, k++); if (D.over) break; this.marks('went', x); this.fire('cleared', x); this.foe('cleared', x); if (D.over) break; D.lit = []; this.refresh();
+        D.sum += x.damage; this.clear(x); this.hit(x.damage, k++); if (D.over) break; this.marks('went', x); this.fire('cleared', x); this.foe('cleared', x); if (D.over) break; D.lit = []; this.refresh(true);
       }
       if (!last) return false; D.held = 0; D.links = k; last.links = k; last.sum = D.sum;
-      if (!this.sim) { if (D.sum > st.bestHit && D.mem.top) this.run.best = Object.assign({}, D.mem.top, { sum: D.sum, links: k, foe: D.foe.subject, boss: !!D.foe.boss, period: this.run.period }); st.bestHit = Math.max(st.bestHit, D.sum); st.damage = Math.min(T().cap, st.damage + D.sum); st.linesMax = Math.max(st.linesMax || 0, last.lines.length); st.heldMax = Math.max(st.heldMax || 0, held); st.goes = (st.goes || 0) + 1; st.chainMax = Math.max(st.chainMax || 0, k); if (k > 1) this.emit({ t: 'chain', n: k, sum: D.sum }); }
+      if (!this.sim) { if (D.sum > st.bestHit && D.mem.top) this.run.best = Object.assign({}, D.mem.top, { sum: D.sum, links: k, foe: D.foe.subject, boss: !!D.foe.boss, period: this.run.period }); st.bestHit = Math.max(st.bestHit, D.sum); st.damage = Math.min(T().cap, st.damage + D.sum); st.heldMax = Math.max(st.heldMax || 0, held); st.goes = (st.goes || 0) + 1; st.chainMax = Math.max(st.chainMax || 0, k); if (k > 1) this.emit({ t: 'chain', n: k, sum: D.sum }); }
       if (D.over) return true; this.fire('went', last); this.foe('went', last); const big = this.tier(D.sum) > 1; this.say(k > 1 ? 'again' : big ? 'bigScore' : 'score', k > 1 || big ? 0.8 : 0.4, { n: k }); return true;
     }
     /* The X's of the lines leave the page: they are the attack. The stroke runs over the whole row, column or slanted line: every O in its way is washed off, and every square soaks, one layer for every stroke */
@@ -230,7 +230,7 @@
           const got = this.foe('pen', c) || [this.scrawl(c, this.foe('oKind'), 'foe')]; got.forEach((q) => { if (q) { this.marks('his', q); this.fire('his', q); } }); this.refresh(); if (D.over) return;
         }
       }
-      D.plan = []; this.bite(); if (D.over) return; this.foe('tick'); this.special('fire'); if (D.over) return; this.bite(); if (D.over) return; this.refresh();
+      D.plan = []; this.bite(); if (D.over) return; this.foe('tick'); this.special('fire'); if (D.over) return; this.bite(); if (D.over) return; this.refresh(true);
       if (!this.open('X').length && !this.open('O').length && !D.lit.length) this.page((D.fulls = (D.fulls || 0) + 1)); else this.turn();
     }
     /* three O's in a row: it bites, and they are used up */

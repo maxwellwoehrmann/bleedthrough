@@ -74,15 +74,17 @@
     hire() {
       try {
         if (!this.script) { const src = `'use strict';const run=(${Parts.renderer})((${Parts.toolkit}),(${Parts.instruments}),${Parts.effects ? `(${Parts.effects})` : 'null'});onmessage=(e)=>{const j=e.data,t=performance.now();let z,err=null;try{z=run(j);}catch(x){err=String(x&&x.stack||x);}if(err||!z)postMessage({key:j.key,err:err||'empty'});else{z.key=j.key;z.ms=performance.now()-t;postMessage(z,z.ch.map((c)=>c.buffer));}};`; this.src = src; this.script = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); }
-        const w = new Worker(this.script); w.job = null;
+        const w = new Worker(this.script); w.job = null; w.data = !!this.asData;
         w.onmessage = (e) => { const j = w.job; w.job = null; w.fine = this.worked = true; this.done(j, e.data); this.pump(); };
-        w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); this.fire(w); const j = w.job; w.job = null; if (!w.fine) this.misfire(); if (j) { if (w.fine) this.done(j, { err: e.message || 'worker stopped' }); else { j.z.busy = false; j.z.queued = true; this.queue.unshift(j); } } this.pump(); };
+        w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); this.fire(w); const j = w.job; if (w.fine && j) { w.job = null; this.done(j, { err: e.message || 'worker stopped' }); } else this.spare(w); if (!w.fine) this.misfire(w); this.pump(); };
         this.workers.push(w); return w;
       } catch (e) { this.misfire(); return null; }
     }
     fire(w) { this.workers = this.workers.filter((x) => x !== w); try { w.terminate(); } catch (e) { /* gone already */ } }
-    /* a blocked blob: worker may still be allowed as a data: address; after that, no workers */
-    misfire() { if (this.worked) return; if (this.src && !this.asData) { this.asData = true; this.script = 'data:text/javascript;base64,' + btoa(unescape(encodeURIComponent(this.src))); } else { this.alone = true; for (const w of this.workers) this.fire(w); warnOnce('workers', 'no workers here, rendering between frames'); } }
+    /* what somebody was working on when he was sent away is done by somebody else */
+    spare(w) { const j = w.job; w.job = null; if (j) { j.z.busy = false; j.z.queued = true; this.queue.unshift(j); this.dirty = true; } }
+    /* a blocked blob: worker may still be allowed as a data: address; after that, no workers. Several are hired at a time, and each of them says no: only the first no of a kind counts */
+    misfire(w) { if (this.worked || (w && !w.data && this.asData)) return; if (this.src && !this.asData) { this.asData = true; this.script = 'data:text/javascript;base64,' + btoa(unescape(encodeURIComponent(this.src))); } else { this.alone = true; for (const x of this.workers) { this.spare(x); this.fire(x); } warnOnce('workers', 'no workers here, rendering between frames'); } }
 
     /* job: {key, kind:'zone'|'ir'|'sfx', id, note, vi, rr, need: seconds the longest note takes}. soft: only in case, for a place somebody may go to next. It is the first
        thing to be thrown out again, and it is not even made when there is no room */

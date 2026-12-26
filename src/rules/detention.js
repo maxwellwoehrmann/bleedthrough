@@ -13,8 +13,8 @@
   'use strict';
   const R = (BT.Rules = BT.Rules || {});
   const pos = (c) => ({ r: c.r, c: c.c }), free = (c) => !!c && !c.m && !c.shut, mad = (S, calm, worse) => (S.D.foe.enraged ? worse : calm), dizzy = (S) => S.D.away === S.D.turn;
-  /* the signs on the page, told only when they are other ones. What they say when the trick bites: the first time for certain */
-  const show = (S, list) => { if (JSON.stringify(list) !== JSON.stringify(S.D.signs)) S.signs(list); };
+  /* the signs on the page, told only when they are other ones. What you have put there yourself (by) stays. What they say when the trick bites: the first time for certain */
+  const show = (S, list) => { const all = list.concat(S.D.signs.filter((q) => q.by)); if (JSON.stringify(all) !== JSON.stringify(S.D.signs)) S.signs(all); };
   const talk = (S, tw, key = 'twist', again = 0.2) => { const old = (tw.said = tw.said || {}); if (S.say(key, old[key] ? again : 1, { as: 'twist' })) old[key] = 1; };
   /* would they have a line if O's stood on these squares as well, and on those no longer? */
   const three = (S, more, gone = []) => { const C = S.D.cells, o = (i) => more.includes(i) || (C[i].m === 'O' && !gone.includes(i)); return R.lines(S.G, o, (i) => !o(i) && free(C[i]), S.shapes('O')).length > 0; };
@@ -37,7 +37,7 @@
     /* something is lit: from here on the HOLD button has to know what he will do (R.risk). A GO! has nothing to do with it */
     wrote(S, tw) { S.D.takes = !S.rows('X').length ? tw.takes : this.pays(S, tw) ? 0 : tw.takes + 1; }, went(S, tw) { S.D.takes = tw.takes; },
     his(S, tw) {
-      const D = S.D, n = this.price(S, tw), held = D.held > tw.held; tw.held = D.held; if (!held) { D.takes = tw.takes; return false; } if (!this.pays(S, tw)) { D.takes = tw.takes + 1; talk(S, tw, 'broke', 0.4); return false; }
+      const D = S.D, n = this.price(S, tw), held = D.held > tw.held && !dizzy(S); tw.held = D.held; if (!held) { D.takes = tw.takes; return false; } if (!this.pays(S, tw)) { D.takes = tw.takes + 1; talk(S, tw, 'broke', 0.4); return false; }
       tw.heap += n; tw.n++; S.twist('fire', { n, candy: n, hearts: 0, heap: tw.heap }); S.candy(-n, 'brick'); talk(S, tw); return true;
     },
     won(S, tw) { if (tw.heap) S.pay(tw.heap, 'brick'); },
@@ -171,10 +171,10 @@
   /* ================================================================ PERCY
      asks: where do I want his O? What you build here he builds over there, and he has it when you have it: then the one who strikes first is the better pupil. In the middle of the page there is nothing across, and he has to think for himself: that takes him a while */
   const across = (S, i) => S.D.cells[S.D.cells.length - 1 - i];
-  add('percy', 'Percy', { os: 0.25, sees: 0.3 }, {
+  add('percy', 'Percy', { os: 0.25, sees: 0.3, small: { os: 0 } }, {
     name: 'Ooh! Me! Me!', text: 'He writes an O straight across from your X. GO!, and both are gone.', short: 'His O goes straight across from your X.', more: 'One O more, every fourth turn.',
     likes: (S, tw, c) => (across(S, c.i).m === 'X' ? 2 : 0),                                                       // whatever you did, only over there
-    start(S, tw) { tw.last = -1; if (S.D.size.cols < 4) S.D.foe.os -= 0.25; }, phase(S) { S.D.foe.os += 0.25; },
+    start(S, tw) { tw.last = -1; }, phase(S) { S.D.foe.os += 0.25; },
     wrote(S, tw, c, src) { if (src === 'hand') tw.last = c.i; },
     /* three in a row he does not get by copying: his arm goes up, and that is all. From the next turn on it is pencilled in like any other */
     pen(S, tw, c) {

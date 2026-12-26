@@ -57,6 +57,10 @@ test('one link is no chain', () => ok(!one(go(page('XXX ... ...')), 'chain')));
 test('a chain has an end, whatever comes back', () => eq(of(go(page('XXX ... ...', { have: { [back(999)]: 0 } })), 'go').length, T.links + 1));
 test('a line in which every X stays goes off twice, and that is it', () => { const run = page('XXX ... ...', { have: { [thing({ stays: () => true })]: 0 } }); eq(hits(go(run)).length, 2); eq(pic(run), 'XXX ... ...'); eq(run.duel.lit.length, 1, 'it is still lit, for the next GO!'); });
 test('whoever falls over in the middle of it is not hit again', () => { const run = page('XXX ... ...', { hp: 100, have: { [back(9)]: 0 } }), ev = go(run); eq([hits(ev), run.duel.over, run.duel.foe.hp, os(ev).length], [[30, 120], 'win', 0, 0]); eq([one(ev, 'chain').n, run.stats.chainMax], [2, 2], 'and the last link counts as well'); });
+test('two lines, and then one of them comes back: it was a GO! with two lines all the same', () => {
+  const some = (first, then) => thing({ cleared(S, t, x) { if (!x.k) S.D.cells.filter((c) => !c.m && then.includes(c.r)).forEach((c) => S.put(c, 'x', t.id)); }, order: first }), most = (p, then) => { const run = page(p, { have: { [some(0, then)]: 0 } }), ev = go(run); return [of(ev, 'go').map((e) => e.lines.length), run.stats.linesMax, R.FEATS.combo2.test(run)]; };
+  eq(most('XXX.... ....... XXX.... ....... ....... ....... .......', [0]), [[2, 1], 2, true], 'the one you have pressed'); eq(most('XXX.... ....... ....... ....... ....... ....... .......', [2, 4]), [[1, 2], 2, true], 'and a later one counts as well'); eq(most('XXX.... ....... ....... ....... ....... ....... .......', [2]), [[1, 1], 1, false], 'one and one is not two at once');
+});
 
 /* ================================================================ HOLD */
 test('nothing goes off, they write, and it is your turn on the same page with everything still lit', () => { const run = page('XX.. .... .... ....'); write(run, 0, 2); const ev = hold(run); eq([of(ev, 'go').length, of(ev, 'hit').length, os(ev).length, run.duel.turn, run.duel.held, run.duel.lit.length, R.turnOf(run)], [0, 0, 1, 2, 1, 1, 'write']); eq(pic(run).slice(0, 3), 'XXX'); });

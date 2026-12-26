@@ -743,5 +743,4 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); R = V = W = G = L = null; }
   BT.Scenes = BT.Scenes || {};
   BT.Scenes.music = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
-  BT._m = { glove, pianist, keys, baton, get V() { return V; }, get G() { return G; }, get W() { return W; }, get R() { return R; }, get L() { return L; }, x: (e) => eval(e) };
 })(window.BT = window.BT || {});

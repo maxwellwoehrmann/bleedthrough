@@ -13,7 +13,7 @@
    A trick is ONE rule, the same in every turn, on every page from 3x3 to 7x7. It gives you something as well as it takes something, it lies on the page before it does anything (docs/CONTRACTS.md, Signs), and it leaves GO! and HOLD alone.
    Whoever adds or moves an O asks S.wins(c) first: only a red pencil or an announced special ever finishes a line of theirs.
    text, short: what stands on their card and under their name. boss: what is different once he is one, for the card
-   page: { hp, bite, os, lead, wit, sees, mind } makes somebody different in the numbers: added to what the floor says, hp multiplied. mind above 1: goes for his own lines, below 1: is there to stop you
+   page: { hp, bite, os, lead, wit, sees, mind } makes somebody different in the numbers: added to what the floor says, hp multiplied. mind above 1: goes for his own lines, below 1: is there to stop you. small: { os: 0 } what is different about that on 3x3
 
    Hooks get (S, tw, ...): S the running step (fight.js), tw a small bag that lives in the fight and in every copy of it. Plain numbers in there, no squares
      start  page  turn       the fight, a page, your turn begins                          looked      the red pencils are out (S.D.plan): change them
@@ -23,6 +23,7 @@
      cleared(x)  went(x)     a link of your attack has hit, the whole attack is over      ink(x) press(x) xpress(x)
      bites(x)  took(x)       three O's are about to cost x.hearts, have done it           tick        they have written (or were reeling)
      yourShapes theirShapes  what counts as a line (page.js)                              phase(n)    a boss gets up again (S.D.foe.enraged from now on)
+     moved                   the page may be another one now, whoever has done it: a mark, an eraser, a brush, something out of your pocket. Only there to tell again what lies on it
    A special: aim(S) says what would come now, { cells, row?, col?, ... }, or nothing. Then it is on the table for one turn (S.D.omen), and fire(S, omen) does it. Whoever is reeling can not: a GO! puts it off by a turn
      follow(S, omen)         the squares it would hit as things stand. Asked again after everything you do, so that what is marked is what will be hit. The principal borrows specials: they know nothing but the omen
      from  rest  busy        so many X's have to be on the page before it is worth his while · so many turns more until the next one · so many O's fewer in the turn it comes (1 if it does not say: nobody has three hands)
@@ -61,9 +62,9 @@
     const T = s.twist, p = s.special, { wrote, went, extraOs, tick } = T, { aim, fire } = p, busy = p.busy === undefined ? 1 : p.busy, old = (f, ...a) => (f ? f.apply(T, a) : undefined);
     p.aim = (S) => { if (xs(S).length < (p.from || 0)) return null; const q = aim.call(p, S); if (q) S.D.takes = Math.max(0, S.D.takes - busy); return q; };
     p.fire = (S, o) => { if (S.D.foe.subject === s.id) S.D.mem.calm += (p.rest || 0) + (p.from && S.D.size.cols > 5 ? 1 : 0); fire.call(p, S, o); };      // on a big page it takes you longer to build something, and him as well
-    T.wrote = (S, tw, c, src) => { old(wrote, S, tw, c, src); retell(S); }; T.went = (S, tw, x) => { old(went, S, tw, x); retell(S); };
+    T.wrote = (S, tw, c, src) => { old(wrote, S, tw, c, src); retell(S); }; T.went = (S, tw, x) => { old(went, S, tw, x); retell(S); }; T.moved = retell;
     /* whoever is reeling can not do it either: a GO! puts it off by a turn. And in the turn it comes nobody has a third hand to write with */
-    T.tick = (S, tw) => { old(tick, S, tw); const { D } = S; if (D.omen && D.away === D.turn) { D.omen = Object.assign({}, D.omen, { in: 2 }); S.twist('stuck'); } };
+    T.tick = (S, tw) => { old(tick, S, tw); const { D } = S; if (D.omen && D.away === D.turn) { D.omen = Object.assign({}, D.omen, { in: 2 }); S.twist('stuck'); } else retell(S); };
     T.extraOs = (S, tw) => { const { D } = S; if (D.omen && D.omen.in > 1) D.omen = Object.assign({}, D.omen, { in: 1 }); return (old(extraOs, S, tw) || 0) - (D.omen ? busy : 0); };
     return R.addPerson(s);
   };
@@ -127,10 +128,11 @@
     },
     special: {
       name: 'Thunderbolt', from: 3, rest: 1, text: 'Lightning hits your highest X. Write one above it, or GO!', short: 'Lightning hits your highest X.', worse: "It leaves O's slanted next to it.",
-      high: (S) => xs(S).map((c) => ({ c, v: dear(S, c) })).sort((a, b) => a.c.r - b.c.r || b.v - a.v || a.c.i - b.c.i).map((q) => q.c)[0],
+      /* of two that are as high as each other the marked one (was): an O that comes flying is no reason to hit somebody else */
+      high: (S, was) => xs(S).map((c) => ({ c, on: same(at(c), was), v: dear(S, c) })).sort((a, b) => a.c.r - b.c.r || b.on - a.on || b.v - a.v || a.c.i - b.c.i).map((q) => q.c)[0],
       sparks: (S, c) => near(S, c).filter((q) => q.r !== c.r && q.c !== c.c && free(q)),
       aim(S) { const c = this.high(S); return c ? { fork: S.D.foe.enraged, cells: [c].concat(mad(S, [], this.sparks(S, c))).map(at) } : null; },
-      follow(S, o) { const c = this.high(S); return c ? [c].concat(o.fork ? this.sparks(S, c) : []) : []; },
+      follow(S, o) { const c = this.high(S, o.cells[0]); return c ? [c].concat(o.fork ? this.sparks(S, c) : []) : []; },
       fire(S, o) { const [c, ...more] = this.follow(S, o); if (!c) return; S.rub([c], 'special'); drop(S, more, null); },
     },
   });
@@ -146,9 +148,9 @@
       name: 'Mice', text: "Her O's are mice. Write next to one and it runs away.", short: 'An X next to a mouse, and it runs.', boss: 'They run two squares.',
       oKind: () => 'mouse',
       likes: (S, tw, c) => (near(S, c).some((q) => q.m === 'X') ? 3 : 0),                                        // there are crumbs where you sit
-      /* second round: whoever holds gives them time */
+      /* second round: whoever holds gives them time. Not if she is too dizzy to write, or out of the room */
       turn(S, tw) { show(S, toll(S, tw, 'HOLD: 1 mouse')); },
-      his(S, tw) { if (!holding(S) || !tw.toll) return; const L = S.D.cells.filter((c) => free(c) && !S.wins(c) && near(S, c).some((q) => q.m === 'O')), c = best(S, L, (q) => S.likes(q)); if (c) { S.twist('fire', { cells: [at(c)] }); S.scrawl(c, 'mouse', 'biology'); } },
+      his(S, tw) { if (!holding(S) || !tw.toll || S.D.away === S.D.turn) return; const L = S.D.cells.filter((c) => free(c) && !S.wins(c) && near(S, c).some((q) => q.m === 'O')), c = best(S, L, (q) => S.likes(q)); if (c) { S.twist('fire', { cells: [at(c)] }); S.scrawl(c, 'mouse', 'biology'); } },
       wrote(S, tw, c) {
         const list = [], less = [], plus = []; for (const q of near(S, c)) if (q.m === 'O') for (const [y, x] of WAYS(q.r - c.r, q.c - c.c)) { const room = (k) => { const to = S.at({ r: q.r + y * k, c: q.c + x * k }); return free(to) && !plus.includes(to.i) ? to : null; }, ok = (to) => to && !third(S, to.i, plus, less.concat(q.i)), one = room(1), two = lord(S, 1, 2) > 1 && one && room(2), to = ok(two) ? two : ok(one) ? one : null; if (!to) continue; list.push({ from: q, to }); less.push(q.i); plus.push(to.i); break; }
         if (list.length) { S.twist('run', { cells: list.map((k) => at(k.to)) }); S.move(list, 'biology'); talk(S, tw); }

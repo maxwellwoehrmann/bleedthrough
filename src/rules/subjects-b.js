@@ -55,7 +55,7 @@
     const signs = (S, tw) => { const o = S.D.omen, sp = special(o); show(S, o ? (sp.signs ? sp.signs(S, o) : []) : T.sign ? T.sign(S, tw) : []); };
     T.looked = (S, tw) => { if (!S.D.omen && looked) looked.call(T, S, tw); signs(S, tw); };
     T.wrote = (S, tw, c, src) => { if (S.D.omen) follow(S); else if (wrote) wrote.call(T, S, tw, c, src); air(S); signs(S, tw); };
-    T.went = (S, tw, x) => { if (went) went.call(T, S, tw, x); if (S.D.omen) follow(S); signs(S, tw); };
+    T.went = (S, tw, x) => { if (went) went.call(T, S, tw, x); if (S.D.omen) follow(S); signs(S, tw); }; T.moved = (S, tw) => { if (S.D.omen) follow(S); signs(S, tw); };
     T.tick = (S, tw) => { const { D } = S; if (!D.omen) { if (tick) tick.call(T, S, tw); } else if (D.away === D.turn) putOff(S); else follow(S); air(S); };
     /* and in the turn it comes nobody has a third hand to write with */
     T.extraOs = (S) => (S.D.omen ? -busy(special(S.D.omen)) : 0);
