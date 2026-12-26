@@ -12,7 +12,7 @@ One X a turn, then their O. The page stays. 3x3, and every boss brings a bigger 
 Decided last: every X counts once for INK; the stroke of a GO! soaks the whole row; soaked squares give +20 INK and +2 PRESS. Reason: before, "HOLD until it kills" beat everything from 4x4 on. `docs/handoff/tools/upto.js` measured it (its require paths need adjusting).
 
 ## Run it
-Open `index.html`, or `python3 -m http.server`. No build, no dependencies. Tests: `tests/all.sh` (needs bun). Browser tools need Playwright: `tools/play.mjs` (whole days), `tools/film.mjs` (film strips). `tools/ten.js` is the yardstick for knickknacks.
+Open `index.html`, or `python3 -m http.server`. `bun tools/one-file.js OUT.html` puts the whole game into one file to send around. No build, no dependencies. Tests: `tests/all.sh` (needs bun). Browser tools need Playwright: `tools/play.mjs` (whole days), `tools/film.mjs` (film strips). `tools/ten.js` is the yardstick for knickknacks.
 
 ## Where it stands
 - **Tests**: `tests/all.sh` is green, all 18 files, nothing left open. Whole days in a real browser (`tools/play.mjs`) without an error.
