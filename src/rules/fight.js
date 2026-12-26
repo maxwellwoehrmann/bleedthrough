@@ -123,7 +123,7 @@
     }
     /* what is lit now? Told whenever it changes */
     refresh() {
-      const D = this.D; if (D.plan.length) { const q = D.plan.filter((i) => !D.cells[i].m && !D.cells[i].shut && this.wins(D.cells[i])); if (q.length !== D.plan.length) { D.plan = q; this.emit({ t: 'plan', plan: q.map((i) => pos(D.cells[i])) }); } }
+      const D = this.D; if (D.over) return; if (D.plan.length) { const q = D.plan.filter((i) => !D.cells[i].m && !D.cells[i].shut && this.wins(D.cells[i])); if (q.length !== D.plan.length) { D.plan = q; this.emit({ t: 'plan', plan: q.map((i) => pos(D.cells[i])) }); } }
       const L = this.rows('X'); if (!L.length && !D.lit.length) return; const keys = L.map((l) => l.key), fresh = L.filter((l) => !D.lit.includes(l.key)), same = !fresh.length && keys.length === D.lit.length; D.lit = keys; if (same) return;
       if (fresh.length) this.fire('lit', fresh); if (!this.sim) this.emit({ t: 'lit', lines: L.map((l) => this.told(l)), fresh: fresh.map((l) => l.key), worth: worth(this.run) });
     }
@@ -221,7 +221,7 @@
     /* you have struck first: they lose this turn, but not if they have just lost the one before. Then at least what they had pencilled in red does not come */
     daze() { const D = this.D, K = T(); if (K.reel && (D.reeled === undefined || D.turn - D.reeled > K.reel)) { D.reeled = D.away = D.turn; this.emit({ t: 'reel' }); } if (!D.plan.length) return; D.plan = []; this.emit({ t: 'plan', plan: [], src: 'hit' }); }
     /* GO, pressed by you: as long as there is something to write your turn goes on, afterwards it is theirs */
-    send() { const D = this.D; if (!this.blow('go') || D.over) return; this.daze(); D.choosing = false; if (D.left > 0 && this.open('X').length) { this.after(); return; } this.theirs(); }
+    send() { const D = this.D; if (!this.blow('go') || D.over) return; this.daze(); D.choosing = false; if (D.left > 0 && this.open('X').length) { this.refresh(); this.after(); return; } this.theirs(); }
     keep() { const D = this.D; D.held++; D.choosing = false; this.emit({ t: 'hold', n: D.held }); if (D.held > 1) this.say('hold', 0.5); this.marks('held', D.held); this.fire('held', D.held); if (!this.sim) this.run.stats.holds = (this.run.stats.holds || 0) + 1; if (D.over) return; this.refresh(); if (D.over) return; if (D.left > 0 && this.open('X').length) return; this.theirs(); }
     theirs() {
       const D = this.D; D.choosing = false; if (this.foe('his') !== true) {

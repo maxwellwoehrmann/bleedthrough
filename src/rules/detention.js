@@ -71,8 +71,9 @@
     },
     /* you have struck first: what was red does not come, and that goes for both */
     went(S, tw) { if (tw.red) { tw.pairs = []; this.tell(S, tw); } },
+    /* red, and c finishes nothing: something else than a GO! has knocked the pencil out of their hand (a metronome, say) */
     pen(S, tw, c) {
-      const p = tw.pairs.find((q) => q.includes(c.i)) || tw.pairs[0], L = (p || []).map((i) => S.D.cells[i]).filter(free); tw.pairs = []; if (!L.length || (!tw.red && three(S, L.map((q) => q.i)))) return []; if (L.length > 1) tw.tired = mad(S, S.D.turn % 2, 0);
+      const p = tw.pairs.find((q) => q.includes(c.i)) || tw.pairs[0], L = (p || []).map((i) => S.D.cells[i]).filter(free); tw.pairs = []; if (!L.length || (!(tw.red && S.wins(c)) && three(S, L.map((q) => q.i)))) return []; if (L.length > 1) tw.tired = mad(S, S.D.turn % 2, 0);
       S.twist('fire', { cells: L.map(pos) }); L.forEach((q) => S.scrawl(q, 'twin', 'foe')); talk(S, tw, 'twist', 0.1); return L;
     },
   });
@@ -223,7 +224,7 @@
   function draw(S, tw, kind) {
     const C = S.D.cells, X = who(S, 'X'), O = who(S, 'O'); let best = null, top = -1e9; for (const q of DRAWS[kind](S)) {
       const x = [...new Set(X.concat(q.x))], at = kind === 'hold' ? holes(S, x, []) : q.at; if (q.o.concat(kind === 'hold' ? [] : at).some((i) => C[i].m === 'X') || q.x.concat(q.o, at).some((i) => C[i].shut) || S.G.threes.some((t) => t.every((i) => x.includes(i)))) continue;
-      let o = O.filter((i) => !q.x.includes(i) && !at.includes(i)).concat(q.o.filter((i) => !O.includes(i))); if (kind === 'red') { if (holes(S, o, x).length !== 1) o = q.o; if (holes(S, o, x).join() !== at.join()) continue; }      // one red pencil, and not two
+      let o = O.filter((i) => !q.x.includes(i) && !at.includes(i)).concat(q.o.filter((i) => !O.includes(i))); if (kind === 'red') { if (holes(S, o, x).length !== 1 || S.G.threes.some((t) => t.every((i) => o.includes(i)))) o = q.o; if (holes(S, o, x).join() !== at.join()) continue; }      // one red pencil, and not two
       if (kind === 'hold' && (at.length < 3 || at.some((i) => makes(S, i, x) > 1))) continue;                                                                                                                                          // no X may do two things at once
       const v = q.v - q.x.filter((i) => !X.includes(i)).length - 0.6 * O.filter((i) => !o.includes(i)).length + (kind === 'red' ? 0.15 * yours(S, o, x.concat(at)) : 0); if (v > top) { top = v; best = Object.assign({}, q, { o, at }); }
     }

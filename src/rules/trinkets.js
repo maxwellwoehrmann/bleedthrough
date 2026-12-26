@@ -50,5 +50,5 @@
   /* what somebody may be offered on the first day of his life: plain ones that explain themselves */
   R.EASY = R.EASY || [];
   /* one of these lies on the desk in the morning, by how it is played: each of them does something on the first page already */
-  R.LOCKER = { hold: ['hallPass', 'eggTimer', 'marbleJar'], stamp: ['stamp', 'mirrorTape'], soak: ['carbon', 'ballpoint', 'warmup'], cross: ['megaphone', 'paperclip'], quick: ['stopwatch', 'sneakers'], thief: ['firecracker', 'chalkDust'], sore: ['whoopee', 'ribbon'] };
+  R.LOCKER = { hold: ['hallPass', 'eggTimer', 'marbleJar'], stamp: ['stamp', 'mirrorTape'], soak: ['carbon', 'ballpoint', 'warmup'], cross: ['megaphone', 'paperclip'], quick: ['pomPoms', 'sneakers'], thief: ['firecracker', 'chalkDust'], sore: ['whoopee', 'ribbon'] };
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));
