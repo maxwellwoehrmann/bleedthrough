@@ -344,6 +344,25 @@
   /* he has gone. one shoe has not */
   function shoeLeft(g, t, drop) { const k = clamp((drop - 40) / 200), a = Math.sin(t * 2.3) * 0.3; at(g, -70, -420, a * k, 1, () => { line(g, [[2, -20, 3.4], [6, 120, 3], [0, 196, 3]], INK); for (const d of [-1, 1]) line(g, [[0, 200, 3], [d * 20, 186, 3.4], [d * 22, 204, 3], [2, 204, 2]], INK); at(g, 2, 226, 0.34, 1.05, () => { K.shoe.draw(g, PAPER, INK); K.shoeIn.fill(g, INK); K.sole.fill(g, INK); }); }); }
 
+  /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.
+     One small canvas, there from the first rehearsal on. Whoever has bent the brush (the map by night, a head cut off its body) gets the drawing itself */
+  function hold(list) {
+    let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
+    const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!near(on, k)) {
+        const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
+        if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
+        if (!near(was, k) || g.canvas.width < 16 || !cv || cv.width < w || cv.height < d) { was = k; paint(g); return; }
+        const q = cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cv.width, cv.height); q.setTransform(m.a, m.b, m.c, m.d, m.e - l, m.f - t); q.save(); paint(q); q.restore(); on = k; x = l; y = t; e = m.e; f = m.f;
+      }
+      was = k; g.save(); g.setTransform(1, 0, 0, 1, x + Math.round(m.e - e), y + Math.round(m.f - f)); g.drawImage(cv, 0, 0); g.restore();
+    } };
+    list.push(h); return h;
+  }
+  /* what does not bend is painted once, and then it is a picture */
+  const print = (list, draw, box, zoom = 1) => { const q = F.sprite(draw, box, { still: true, zoom }); list.push(q); return q; };
+
   /* A hand that has hold of the page, seen from this side: the arm comes from above, four fingers are bent over the edge, the thumb is on the other side of the paper.
      0,0 is on the edge under the knuckles. lean: how far the wrist lies over to the right. c {fill, ink, nail, nails}. o: long, drum(i) lifts finger i (3 is the index), grab 0..1 clings, free: it is in the air, and the thumb shows */
   const OVER = [[-35, -45, 0, -47, 23, 20.5], [-12, -17, 2, -18, 34, 24], [12.5, 12.5, 3, 12.5, 39, 25], [36, 40, 1, 43, 31, 23]];       // along the knuckles, the joint on the edge, the tip, how thick
@@ -523,11 +542,16 @@
     N.mass = blot('-224,-290! 60,-290! 40,-190 24,-136! -10,-110 -34,-60 -48,-10 -46,60 -40,130 -34,280! -230,300! -238,0', { rough: 1.4, step: 8 });
     // coat, badge. scene space
     N.coat = blot('-262,-20 -204,-60 -120,-74! 40,-50! 104,-30 140,20! 140,80! -280,80!', { rough: 1.4 });
+    N.paw = hold(N.sprites);
     // lace round a wrist: a shallow frill of many small scallops with a hole in each, so that nobody takes it for a glove
     N.ruff = form('-45,13! -52,2 -51,-10! -47,-22 -38,-15! -33,-28 -24,-19! -17,-32 -8,-22! 0,-34 8,-22! 17,-32 24,-19! 33,-28 38,-15! 47,-22 51,-10! 52,2 45,13! 0,20', { w: [1.6, 4], shade: LEFT, rough: 0.4 });
     N.ruffLn = merge(...[[-42, -10], [-29, -16], [-14, -20], [0, -21.5], [14, -20], [29, -16], [42, -10]].map(([x, y]) => blot(`${x - 2.6},${y} ${x},${y - 3.4} ${x + 2.6},${y} ${x},${y + 3.4}`, { rough: 0 })), brush('-46,2,1.4 -22,-4,3 0,-6,3.4 22,-4,3 46,2,1.4'));
     N.slate = form('-74,-56! 0,-59 75,-55! 77,0 74,54! 0,57 -75,55! -77,0', { w: [2.4, 6], shade: LEFT, rough: 0.6 }); N.slateIn = blot('-64,-45! 64,-44! 63,43! -65,44!', { rough: 0.8 });
     N.cuff = form('-62,20! -58,-14 -40,-30! 40,-32! 60,-16 66,20! 30,34 -26,34', { w: [2, 6], shade: LEFT }); N.cuffSh = blot('-70,-40! -20,-40! -28,0 -18,40! -70,40!', { rough: 1 });
+    N.lace = print(N.sprites, (g) => { N.ruff.draw(g, C.pale, C.ink); N.ruffLn.fill(g, C.ink); g.translate(0, 40); N.cuff.draw(g, C.deep, C.ink); N.cuff.within(g, () => N.cuffSh.fill(g, C.ink)); }, [-76, -46, 78, 86]);
+    N.apples = [0, 1].map((neg) => print(N.sprites, (g) => fresh(g, neg), [-74, -98, 74, 72]));
+    N.chin = print(N.sprites, (g) => { N.jaw.draw(g, C.accent, C.ink); N.jaw.within(g, () => N.jawSh.fill(g, C.ink)); }, [-104, 18, 160, 230]); N.cheek = print(N.sprites, (g) => N.face.draw(g, C.accent, C.ink), [-108, -152, 180, 140]);
+    N.knob = print(N.sprites, (g) => { N.bump.draw(g, C.hot, C.ink); g.translate(0, -8); plaster(g); }, [-42, -48, 42, 36], 1.1);
   }
   /* phase two. All this time he has been standing side-on. Now he has turned to look at you, from the ceiling,
      and it is Newt's face from this morning: the round lens, the plaster, the wrong way up. 0,0 is between the eyes */
@@ -564,10 +588,12 @@
   function apple(g, x, y, r, turn, o = {}) {
     const k = r / 60, sq = o.sq || 0;
     at(g, x, y, turn, k * (1 + sq * 0.14) * (o.thin || 1) * (o.neg ? -1 : 1), () => {
-      A.stem.fill(g, C.ink); A.leaf.draw(g, o.neg ? C.deep : C.accent, C.ink); if (!o.neg) A.vein.fill(g, C.ink);      // upside down and purple, a leaf with a line in it is a pair of lips
-      A.body.draw(g, o.neg ? NEG.apple : C.hot, C.ink); A.body.within(g, () => A.dark.fill(g, C.ink));
-      A.dip.fill(g, C.ink); A.shine.fill(g, C.pale);
+      if (o.print) N.apples[o.neg ? 1 : 0].draw(g); else fresh(g, o.neg);
     }, k * (1 - sq * 0.14));
+  }
+  function fresh(g, neg) {
+    A.stem.fill(g, C.ink); A.leaf.draw(g, neg ? C.deep : C.accent, C.ink); if (!neg) A.vein.fill(g, C.ink);      // upside down and purple, a leaf with a line in it is a pair of lips
+    A.body.draw(g, neg ? NEG.apple : C.hot, C.ink); A.body.within(g, () => A.dark.fill(g, C.ink)); A.dip.fill(g, C.ink); A.shine.fill(g, C.pale);
   }
 
   function boss(g, t, s) {
@@ -590,13 +616,13 @@
     if (p.lens[0] > 0.05) { const o = clamp(p.lens[0]), x = lerp(2, p.lens[1], o), y = lerp(-6, p.lens[2], o); line(g, [[x - 38, y + 18, 3.6], [lerp(x, 10, 0.5) - 8, lerp(y, -20, 0.5) + 36 + Math.sin(T * 1.9 + 0.5) * 5, 3.4], [10, -20, 3.4]], C.pale); }
     // ---- behind the wig there is a man
     const jaw = p.jaw + s.talk * 0.4 * Math.abs(Math.sin(t * 11)) + still * 0.16, a = jaw * 0.44, J = (x, y) => [-60 + (x + 60) * Math.cos(a) - (y - 70) * Math.sin(a), 70 + (x + 60) * Math.sin(a) + (y - 70) * Math.cos(a)];
-    at(g, -60, 70, a, 1, () => { g.translate(60, -70); N.jaw.draw(g, skin, C.ink); N.jaw.within(g, () => N.jawSh.fill(g, C.ink)); });
+    at(g, -60, 70, a, 1, () => { g.translate(60, -70); N.chin.draw(g); });
     if (Math.abs(p.wig[1]) > 3 || p.wig[2]) { N.hairs.fill(g, C.ink); N.skull.draw(g, skin, C.ink); at(g, -92, -150, -0.6, 0.9, () => plaster(g)); }
     const cr = p.crump, fold = cr < 0.02 ? undefined : (x, y, o) => { const d = smooth(-24, 4, y) * smooth(120, 104, y); o[0] = x > 60 ? lerp(x, 60 + (x - 60) * 0.12, d) : x; o[1] = y; };
-    N.face.draw(g, skin, C.ink, fold); if (Math.abs(p.wig[1]) > 3 || p.wig[2]) N.bald.fill(g, skin);
+    if (fold) N.face.draw(g, skin, C.ink, fold); else N.cheek.draw(g); if (Math.abs(p.wig[1]) > 3 || p.wig[2]) N.bald.fill(g, skin);
     mouth(g, t, p, J, jaw, skin, still, mark);
     N.face.within(g, () => { g.translate(Math.min(0, p.wig[2]) * 170, 0); N.shadow.fill(g, C.ink); });
-    const throb = 1 + Math.max(0, Math.sin(T * 5.4)) * 0.07 + p.stars * 0.2, bump = () => at(g, 44, -100 - clamp(p.brow[0] - 12, 0, 40) * 0.9, 0.72, throb, () => { N.bump.draw(g, C.hot, C.ink); g.translate(0, -8); plaster(g); }); if (p.brow[0] <= 16) bump();
+    const throb = 1 + Math.max(0, Math.sin(T * 5.4)) * 0.07 + p.stars * 0.2, bump = () => at(g, 44, -100 - clamp(p.brow[0] - 12, 0, 40) * 0.9, 0.72, throb, () => N.knob.draw(g)); if (p.brow[0] <= 16) bump();
     N.wrinkles.fill(g, mark, fold); if (!fold) { N.nostril.fill(g, C.ink); N.noseHi.fill(g, C.pale); } else bellows(g, t, cr, skin);
     eye(g, t, T, s, p, hx, hy, skin, still, blow, mark); if (p.brow[0] > 16) bump();      // a high brow would lie right across it, and red, white and a black line is a mouth
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[2, -6, 38 + 14 * p.pop]], mouth: [66 - 20 * cr, 112 + jaw * 6, 34], chin: J(104, 160), brow: [6, -92, 50], top: [-60, -190, 80, 60], k: 1.15, own: SIDE });
@@ -732,13 +758,13 @@
 
     const held = p.clutch > 0.5, fruit = () => {
       const spin = T * 7 * p.whirl;
-      apple(g, hx, hy, r, Math.sin(T * 1.9 + 2) * 0.12 * p.hold + (1 - p.hold) * Math.sin(T * 1.3) * 0.5, { thin: 1 - 0.3 * p.whirl * Math.abs(Math.sin(spin)), neg: dark, sq: p.heavy * 0.5 * Math.sin(t * 40) * 0.3 });
+      apple(g, hx, hy, r, Math.sin(T * 1.9 + 2) * 0.12 * p.hold + (1 - p.hold) * Math.sin(T * 1.3) * 0.5, { print: true, thin: 1 - 0.3 * p.whirl * Math.abs(Math.sin(spin)), neg: dark, sq: p.heavy * 0.5 * Math.sin(t * 40) * 0.3 });
       if (p.whirl > 0.5) for (const side of hx + r + 46 > Stage.view.r ? [Math.PI] : [0, Math.PI]) for (const [out, wide, w] of [[17, 0.62, 6.5], [33, 0.36, 5]]) { const b = side + 0.16 * Math.sin(spin), q = (k) => [hx + Math.cos(b + k * wide) * (r + out), hy + Math.sin(b + k * wide) * (r + out)]; line(g, [[...q(-1), 0.8], [...q(-0.4), w], [...q(0.4), w], [...q(1), 0.8]], C.pale); }        // two arcs on each side of whatever spins, if there is room for them
     };
     at(g, ax, ay, p.wrist, 0.94, () => {
       F.hand(g, p.fingers, skin, { long: p.slate > 0.1 ? 1.2 : 1.55, slim: 0.8, shade: false, prop: p.slate > 0.05 ? () => at(g, 2, -104 + (1 - p.slate) * 60, -0.05, clamp(p.slate, 0.1, 1.2), () => slate(g, dark), clamp(p.slate, 0.1, 1.2) * (dark ? -1 : 1)) : held ? () => at(g, 0, 0, -p.wrist, 1 / 0.94, () => { g.translate(-ax, -ay); fruit(); }) : null });
       if (p.fingers.curl[0] < 0.4) for (const [y, w] of [[-84, 9], [-116, 7]]) line(g, [[-20 - w, y - 2, 0.6], [-20, y + 3, 2.6], [-20 + w, y - 2, 0.6]], C.ink);
-      at(g, 0, 26, 0, 1, () => { N.ruff.draw(g, C.pale, C.ink); N.ruffLn.fill(g, C.ink); at(g, 0, 40, 0, 1, () => { N.cuff.draw(g, C.deep, C.ink); N.cuff.within(g, () => N.cuffSh.fill(g, C.ink)); }); });
+      at(g, 0, 26, 0, 1, () => N.lace.draw(g));
     });
     if (p.fat > 0.05 && !held) fruit();
   }
@@ -750,8 +776,10 @@
     if (lift < 0.985) {
       const x = q.x - up * 150, y = q.y - up * 250 + p.sink * 0.4 + s.hurt * 4, [wx, wy] = wristOf(x, y, k, lean), c = Math.cos(lean), d = Math.sin(lean), back = (n) => [wx + d * n, wy - c * n], [ax, ay] = back(92), [bx, by] = back(40);
       tube(g, [[ax - 90, ay - 150, 150], [ax - 20, ay - 20, 128], [bx, by, 88]], C.ink, { w: [0, 0], blunt: 0.3 });
-      holds(g, x, y, k, lean, skin, { long: 1.16, grab: grip, free: lift > 0.1, drum: (i) => Math.max(0, Math.sin(T * TAU / 1.35 - (3 - i) * 0.7) - 0.7) * 2.4 * (1 - grip) });
-      at(g, wx, wy, Math.PI + lean, 0.94, () => at(g, 0, 16, 0, 1, () => { N.ruff.draw(g, C.pale, C.ink); N.ruffLn.fill(g, C.ink); at(g, 0, 40, 0, 1, () => { N.cuff.draw(g, C.deep, C.ink); N.cuff.within(g, () => N.cuffSh.fill(g, C.ink)); }); }));
+      const drum = (i) => Math.max(0, Math.sin(T * TAU / 1.35 - (3 - i) * 0.7) - 0.7) * 2.4 * (1 - grip);
+      N.paw.draw(g, up > 0 ? null : [x, y, grip, dark ? 1 : 0, drum(0), drum(1), drum(2), drum(3)], [x - 130, y - 200, x + 100, y + 76], (h) => {
+        holds(h, x, y, k, lean, skin, { long: 1.16, grab: grip, free: lift > 0.1, drum }); at(h, wx, wy, Math.PI + lean, 0.94, () => at(h, 0, 16, 0, 1, () => N.lace.draw(h)));
+      });
     }
     if (p.over >= 0.5) { g.save(); g.translate(0, p.sink); flip(g, tipped(s, p), () => arm(g, t, T, s, p)); g.restore(); }
   }

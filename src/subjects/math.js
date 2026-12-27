@@ -26,6 +26,24 @@
   let R = null, K = null, W = null, D = null, L = null, colour = false;       // room, kid, world, Dracula, layers; colour: whose page it is
 
   /* ================================================================ TOOLS */
+  /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.
+     One small canvas, there from the first rehearsal on. Whoever has bent the brush (the map by night, a head cut off its body) gets the drawing itself */
+  function hold(list) {
+    let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
+    const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!near(on, k)) {
+        const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
+        if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
+        if (!near(was, k) || g.canvas.width < 16 || !cv || cv.width < w || cv.height < d) { was = k; paint(g); return; }
+        const q = cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cv.width, cv.height); q.setTransform(m.a, m.b, m.c, m.d, m.e - l, m.f - t); q.save(); paint(q); q.restore(); on = k; x = l; y = t; e = m.e; f = m.f;
+      }
+      was = k; g.save(); g.setTransform(1, 0, 0, 1, x + Math.round(m.e - e), y + Math.round(m.f - f)); g.drawImage(cv, 0, 0); g.restore();
+    } };
+    list.push(h); return h;
+  }
+  /* what does not bend is painted once, and then it is a picture */
+  const print = (list, draw, box, zoom = 1) => { const q = F.sprite(draw, box, { still: true, zoom }); list.push(q); return q; };
   /* n: the beat we are on. k: 0..1 how far into it. e: the same, but all the movement is over in the first `snap` seconds */
   function tick(t, every, snap = 0.16) { const u = t / every, n = Math.floor(u), k = u - n; return { n, k, e: 1 - Math.pow(1 - clamp(k * every / snap), 3) }; }
   const bounce = (n, m) => { n = ((n % (2 * m)) + 2 * m) % (2 * m); return n > m ? 2 * m - n : n; };      // 0 1 .. m .. 1 0 1
@@ -698,7 +716,12 @@
       form('-46,-36! 46,-36! 46,36! -46,36!', { w: [2.4, 6], rough: 0.4 }).draw(g, C.accent, C.ink); g.fillStyle = C.ink; g.fillRect(-39, -29, 78, 34);
       for (let i = 0; i < 10; i++) { g.fillStyle = i === 9 ? C.deep : C.ink; g.fillRect(-38 + (i % 5) * 16, 11 + ((i / 5) | 0) * 12, 12, 8); }
     }, [-54, -44, 56, 46], { still: true, zoom: 1.2 });
-    D.tiny = tinyFace(C.hot, C.ink); D.sprites.push(D.watch, D.tiny);
+    D.tiny = tinyFace(C.hot, C.ink); D.sprites.push(D.watch, D.tiny); D.claw = hold(D.sprites);
+    // his skull is a solid. as long as his jaw is shut it is one picture, and what is over the line always is
+    const flat = (x, y, o) => { o[0] = x; o[1] = y; }; D.solid = [0, 1].map((two) => print(D.sprites, (g) => { solid(g, flat, two, two); D.socket.fill(g, C.ink); }, [-112, -208, 112, 186], 1.06));
+    D.ears = [[D.earL, D.earLSh, C.deep, [-94, -114, 12, 52]], [D.earR, D.earRSh, C.ink, [-12, -124, 90, 52]]].map(([f, sh, c, box]) => print(D.sprites, (g) => { f.draw(g, C.hot, C.ink); sh.fill(g, c); }, box, 1.06));
+    D.beak = [0, 1].map((hole) => print(D.sprites, (g) => { D.nose.draw(g, C.hot, C.ink); D.nose.within(g, () => D.noseSh.fill(g, C.ink)); if (hole) D.noseHole.fill(g, C.ink); }, [-30, -28, 42, 94], 1.06));
+    D.front = print(D.sprites, (g) => D.shirt.draw(g, C.pale, C.ink), [-124, 140, 124, 344]); D.ties = [C.accent, C.hot].map((c) => print(D.sprites, (g) => { D.tie.draw(g, c, C.ink); D.knot.draw(g, c, C.ink); }, [-70, 164, 72, 254]));
   }
   function orb(g, x, y, r, look, pupil, top, bot, ang) {               // the lid is a straight edge, so only what is under it gets painted
     dot(g, x, y, r + 3, r + 3, C.ink); if (top > 0.97) { line(g, [[x - r, y + 4, 1], [x, y + 7, 3.4], [x + r, y + 4, 1]], C.hot); return; }
@@ -802,6 +825,12 @@
   const SLEEVE = () => ({ ink: C.ink, edge: 5 });       // black in front of black: a cuff and a hand are enough
   /* the line he is divided by. head space */
   const CUT = 44, SKULL = [[-88, -92], [-70, -160], [-33, -193], [37, -193], [72, -162], [87, -92], [81, -22], [97, 26], [77, 75], [44, 138], [21, 173], [-20, 173]];       // all round his dark side, over the top and down to the chin
+  /* his skull, all of it that is not a hole. burn: half of him is dark */
+  function solid(g, jaw, two, burn) {
+    D.head.draw(g, C.hot, C.ink, jaw);
+    D.head.within(g, () => { D.headDk.fill(g, C.deep, jaw); D.headHi.fill(g, C.pale, jaw); D.headSh.fill(g, C.ink, jaw); D.headDk.fill(g, C.deep, jaw); if (burn) D.burn.fill(g, C.ink, jaw); D.cap.fill(g, C.ink); }, jaw);
+    if (two) { D.rim.fill(g, C.hot, jaw); line(g, SKULL.map(([x, y]) => { const o = []; jaw(x, y, o); return [o[0], o[1], 3.4, 1]; }), C.hot); } else D.shine.fill(g, C.hot);
+  }
   function boss(g, t, s) {
     const p = lordNow(s, t), e = s.enraged, two = e > 0.5, cut = smooth(0.52, 0.7, e), jig = s.calm ? 0 : 1, blow = s.hurt * s.hurt, still = p.still > 0.5 || p.bats > 0, W4 = D.swing;
     const q = tick(t, 0.6), sway = still ? 0 : lerp(F.hash(q.n), F.hash(q.n + 1), q.e) * 0.035, nod = still ? 0 : lerp(F.hash(q.n * 3), F.hash(q.n * 3 + 3), q.e) * 4, big = turning(p.look90, s, t), quiet = 1 - big.k, breath = still ? 0 : Math.sin(t * 1.2);
@@ -820,7 +849,7 @@
     }
     D.wingLn.fill(g, C.ink);
     if (big.k > 0.02 && !two) arcMark(g, big);
-    D.shirt.draw(g, C.pale, C.ink); at(g, 0, 206, (W4.tie(turn, t) - turn) * 0.9, 1, () => { g.translate(0, -206); D.tie.draw(g, two ? C.hot : C.accent, C.ink); D.knot.draw(g, two ? C.hot : C.accent, C.ink); });
+    D.front.draw(g); at(g, 0, 206, (W4.tie(turn, t) - turn) * 0.9, 1, () => { g.translate(0, -206); D.ties[two ? 1 : 0].draw(g); });
 
     // ---- head
     const drop = W4.jaw(Math.max(0, p.mouth.open - 18) * 0.86, t) + (s.talk > 0.05 ? s.talk * 16 * (Math.floor(t * 11) % 2) : 0), m = { ...p.mouth, open: p.mouth.open + (drop - Math.max(0, p.mouth.open - 18) * 0.86) }; if (big.k) { m.w = lerp(m.w, 70, big.k); m.l = lerp(m.l, -34, big.k); m.r = lerp(m.r, -34, big.k); }
@@ -832,19 +861,16 @@
       const shut = big.k > 0.05 || p.cross > 0.1 || s.mood === 'dread' || s.mood === 'hurt' ? 0 : Math.max(F.blink(t, 4.7) * (still ? 0 : 1), p.wink, blow > 0.4 && s.mood !== 'dying' ? 0.8 : 0), twitch = (F.beat(t, 5.3, 0.3) + F.beat(t, 7.9, 0.24)) * 0.16 * (still ? 0 : 1);
       /* part 0: all of him. 1: what is under the line. 2: what is over it. When that half lies on its side the lower ear folds away behind the head, or it hangs over his teeth */
       const skull = (part) => {
-        if (part !== 1) for (const [d, f, sh, w] of [[-1, D.earL, D.earLSh, W4.earL(turn + high[2], t) - turn - high[2]], [1, D.earR, D.earRSh, W4.earR(turn + high[2], t) - turn - high[2]]]) {
+        if (part !== 1) for (const [d, ear, w] of [[-1, D.ears[0], W4.earL(turn + high[2], t) - turn - high[2]], [1, D.ears[1], W4.earR(turn + high[2], t) - turn - high[2]]]) {
           let r = d * (p.ears * -0.3 + (d > 0 ? twitch : 0)) + w * 0.9 - (two && d > 0 ? 1.05 * big.k : 0), k = 1; if (d > 0 && p.tug > 0.02) { const c = Math.cos(p.rot), n = Math.sin(p.rot), fx = p.wrist[0] + n * 76 * p.size2 - (p.x + 86 * Math.cos(lean + turn)), fy = p.wrist[1] - c * 76 * p.size2 - (-206 + p.y - high[1] * -1 + 86 * Math.sin(lean + turn)); r = lerp(r, Math.atan2(fy, fx) - (lean + turn) + 0.959, p.tug); k = lerp(1, clamp(Math.hypot(fx, fy) / 139, 0.7, 1.35), p.tug); }
-          at(g, d * 86, 2, r, k, () => { f.draw(g, C.hot, C.ink); sh.fill(g, d < 0 ? C.deep : C.ink); });
+          at(g, d * 86, 2, r, k, () => ear.draw(g));
         }
-        D.head.draw(g, C.hot, C.ink, jaw);
-        D.head.within(g, () => { D.headDk.fill(g, C.deep, jaw); D.headHi.fill(g, C.pale, jaw); D.headSh.fill(g, C.ink, jaw); D.headDk.fill(g, C.deep, jaw); if (e > 0.42) D.burn.fill(g, C.ink, jaw); D.cap.fill(g, C.ink); }, jaw);
-        if (two) { D.rim.fill(g, C.hot, jaw); line(g, SKULL.map(([x, y]) => { const o = []; jaw(x, y, o); return [o[0], o[1], 3.4, 1]; }), C.hot); }
+        const whole = (part === 2 || Math.abs(drop) < 0.05) && e > 0.42 === two; if (whole) D.solid[two ? 1 : 0].draw(g); else solid(g, jaw, two, e > 0.42);
         if (part !== 1) {
-          if (!two) D.shine.fill(g, C.hot);
           // his forehead agrees with him, usually. first it says equal, then about equal, then not at all
           const wy = -62 - Math.max(0, p.brow[0][0]) * 0.3, about = p.nerve.stiff > 0.4 && p.wrinkle < 0.5; g.fillStyle = C.ink;
           if (about) for (const y of [-6, 4]) line(g, [[-19, wy + y + 2, 2], [-9, wy + y - 3, 4.6], [6, wy + y + 3, 4.6], [19, wy + y - 2, 2]], C.ink); else if (!two || p.wrinkle > 0.5) { g.fillRect(-19, wy - 6, 38, 4.4); g.fillRect(-17, wy + 3, 34, 4.4); } if (p.wrinkle > 0.5) { g.save(); g.translate(0, wy); g.rotate(-0.95); g.fillRect(-18, -2.4, 36, 4.8); g.restore(); }
-          D.socket.fill(g, C.ink);
+          if (!whole) D.socket.fill(g, C.ink);
           if (p.wince > 0.1) for (const d of p.wince > 0.5 ? [-1, 1] : [-1]) { g.lineJoin = 'miter'; for (const [w, c] of [[17, C.ink], [8, two ? C.accent : C.pale]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(d * 74, -24); g.lineTo(d * 28, -2); g.lineTo(d * 74, 20); g.stroke(); } }       // greater than, less than
           const to = (d) => ({ x: lerp(look.x, -d * 0.98, p.cross), y: lerp(look.y, 0.5, p.cross) });
           if (p.wince > 0.5) ; else if (p.wince > 0.1) orb(g, 50, -6, 33, look, p.pupil, p.top[1], 0, 0);
@@ -852,7 +878,7 @@
           else { const top = (i) => Math.max(lerp(p.top[i], 0.06, big.k), shut), pu = p.pupil * (1 - big.k * 0.45); orb(g, -48, -2, 27, to(-1), pu, top(0), p.bot[0], p.slant * (1 - big.k)); orb(g, 50, -4, 27, to(1), pu, top(1), p.bot[1], -p.slant * (1 - big.k)); }
           for (const [i, d] of [[0, -1], [1, 1]]) at(g, d * 14, -36 - p.brow[i][0] - s.talk * 3 * (Math.floor(t * 5) % 2), p.brow[i][1] * d, 1, () => { if (two) shape(g, [[-10 * d, 11], [-4 * d, -16], [102 * d, -46], [78 * d, -16]], C.hot); shape(g, [[-6 * d, 8], [0, -12], [94 * d, -40], [72 * d, -18]], C.ink); });
         }
-        D.nose.draw(g, C.hot, C.ink); D.nose.within(g, () => D.noseSh.fill(g, C.ink)); if (part !== 1) D.noseHole.fill(g, C.ink);
+        D.beak[part !== 1 ? 1 : 0].draw(g);
         if (part !== 2) {
           g.save(); g.translate(0, 120); grin(g, m, two ? C.deep : C.ink); g.restore();
           if (m.open > 30) line(g, [[-m.w * 0.66, 112 + m.open, 1], [-m.w * 0.52, 130 + m.open, 4], [-m.w * 0.34, 148 + m.open, 1]], C.ink);
@@ -929,7 +955,8 @@
       g.save(); g.translate(0, p.sink * 0.4); if (G.behind) { const y0 = edgeY(-300), y1 = edgeY(300); g.beginPath(); g.moveTo(-700, -900); g.lineTo(700, -900); g.lineTo(700, y1 - 1); g.lineTo(300, y1 - 1); g.lineTo(-300, y0 - 1); g.lineTo(-700, y0 - 1); g.closePath(); g.clip(); }
       if (G.c <= 0.04) pageArm(g, G, s.enraged > 0.5);
       const tap = (i) => (p.nerve.stiff > 0.5 ? 0 : roll(i));
-      at(g, G.x, G.y, G.rot, G.z, () => claw(g, VAMP, { tap, dig: p.grip * 0.6 + blow + p.nerve.away, off: G.off * (1 - clamp(G.c * 1.4 - 0.4)), shadow: clamp(1 - G.c * 8) * (1 - G.away * 3) }, G.c > 0.2 ? 2 : 3)); g.restore();
+      const o = { tap, dig: p.grip * 0.6 + blow + p.nerve.away, off: G.off * (1 - clamp(G.c * 1.4 - 0.4)), shadow: clamp(1 - G.c * 8) * (1 - G.away * 3) };
+      D.claw.draw(g, G.c > 0.04 || G.away > 0 ? null : [G.x, G.y, G.rot, o.dig, o.off, tap(0), tap(1), tap(2), tap(3)], [G.x - 128, G.y - 104, G.x + 84, G.y + 84], (c) => at(c, G.x, G.y, G.rot, G.z, () => claw(c, VAMP, o, G.c > 0.2 ? 2 : 3))); g.restore();
     }
     if (p.over > 0.5) arm(g, t, s, p, lean);
   }

@@ -145,6 +145,22 @@
     if (o.knit) slab(g, CUFF, o.knit, ink, { w: [1.6, 4.4], shade: sh, deep: 7, inside: () => { for (let i = -2; i < 3; i++) line(g, [[i * 7, 0, 1], [i * 7.7, 18, 3], [i * 8.6, 40, 1.4]], ink); } });
     g.restore();
   }
+  /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.
+     One small canvas, there from the first rehearsal on. Whoever has bent the brush (the map by night, a head cut off its body) gets the drawing itself */
+  function resting(list) {
+    let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
+    const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!near(on, k)) {
+        const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
+        if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
+        if (!near(was, k) || g.canvas.width < 16 || !cv || cv.width < w || cv.height < d) { was = k; paint(g); return; }
+        const q = cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cv.width, cv.height); q.setTransform(m.a, m.b, m.c, m.d, m.e - l, m.f - t); q.save(); paint(q); q.restore(); on = k; x = l; y = t; e = m.e; f = m.f;
+      }
+      was = k; g.save(); g.setTransform(1, 0, 0, 1, x + Math.round(m.e - e), y + Math.round(m.f - f)); g.drawImage(cv, 0, 0); g.restore();
+    } };
+    list.push(h); return h;
+  }
   /* a hand that has hold of an edge: the knuckles are on this side of it, the last two joints of every finger go over it, 44 units at most. The edge is y 0 and
      the wrist on the left. o: s, side, a: the edge turned (0 a table, -1.57 the left side of a book), drum(i) 0..1 lifts finger i (0 is the little one), press 0..1 digs in,
      claws, knit, off 0..1 it lets go, top 1 the wrist is not on the left but behind the knuckles: the arm comes over the edge from the other side */
@@ -561,7 +577,7 @@
     seed(123600); N = { sprites: [] };
     // three beats of a crow's wing. facing right, about 80 across
     const wing = ['-14,-2! -30,-30 -34,-60! -22,-50! -16,-66! -8,-50! 0,-60! 6,-34 14,-4!', '-16,-2! -44,-14 -66,-20! -52,-8! -62,-2! -42,2! -44,10! -20,8 10,2!', '-14,2! -24,24 -20,48! -10,36! -4,46! 2,32! 10,38! 12,16 12,0!'], far = ['6,-6! 14,-34 30,-54! 30,-40! 40,-42! 32,-26! 20,-4!', '8,-6! 34,-20 56,-16! 44,-10! 50,-4! 24,0!', '4,4! 16,22 32,32! 26,20! 34,16! 18,2!'];
-    N.crow = [1, 0].flatMap((awake) => wing.map((w, k) => { const b = blot('-46,10! -30,2 -16,-8 6,-12 20,-15 30,-11! 46,-6! 30,-3 18,6 0,11 -20,9 -34,14!', { rough: 0.6 }), n = blot(w, { rough: 0.6 }), f = blot(far[k], { rough: 0.6 }); const sp = F.sprite((g) => { f.fill(g, C.ink); b.fill(g, C.ink); n.fill(g, C.ink); if (awake) dot(g, 23, -10, 3.4, 3.4, C.pale); }, [-70, -70, 60, 54]); N.sprites.push(sp); return sp; }));
+    N.crow = [1, 0].flatMap((awake) => wing.map((w, k) => { const b = blot('-46,10! -30,2 -16,-8 6,-12 20,-15 30,-11! 46,-6! 30,-3 18,6 0,11 -20,9 -34,14!', { rough: 0.6 }), n = blot(w, { rough: 0.6 }), f = blot(far[k], { rough: 0.6 }); const sp = F.sprite((g) => { f.fill(g, C.ink); b.fill(g, C.ink); n.fill(g, C.ink); if (awake) dot(g, 23, -10, 3.4, 3.4, C.pale); }, [-70, -70, 60, 54], { still: true }); N.sprites.push(sp); return sp; }));
     L.sky = Stage.crisp((g, v) => paintNight(g, 0, v), 0); L.fire = Stage.crisp((g, v) => paintNight(g, 1, v));
   }
   /* flap 0..1 through one beat of the wings: up, level, down, level. asleep: a crow that is a part of him keeps its eyes shut */
@@ -710,7 +726,7 @@
 
   function buildRaven() {
     seed(125000); V = { pose: cast(BIRD, BIRD_PARTS, BIRD_WHEN, { arc: { wing: [0.22, 60, -30] }, day: [NIGHTLY, NIGHT], asleep: (s) => s.enraged > 0.5, nerves: flutter }), her: cast(HER, HER_PARTS, HER_WHEN, { arc: { at: [0.18, 40, 60] }, day: [WITCHING, DAWN], nerves: shudder, wide: (a, b, m) => (m === 'smug' || m === 'think' || m === 'puppet' || m === 'read') && Math.abs(a.turn - b.turn) > 0.08 }), look: F.gaze(260), sprites: [], coat: [weight(2.6, 0.24), weight(2.9, 0.26), weight(2.2, 0.22)], slip: weight(3.2, 0.28), hang: [weight(2.2, 0.3), weight(1.7, 0.26)], fan: weight(3, 0.26) };
-    const bake = (draw, box, o = {}) => { const s = F.sprite(draw, box, o); s.late = o.late; V.sprites.push(s); return s; };
+    const bake = (draw, box, o = {}) => { const s = F.sprite(draw, box, { still: true, ...o }); s.late = o.late; V.sprites.push(s); return s; };
     // the head: everything sweeps back from the bill
     const head = '92,10! 84,-44 46,-82 6,-98! -8,-88 -44,-118! -48,-96 -92,-122! -90,-94 -140,-104! -128,-78 -178,-74! -156,-52 -206,-34! -174,-20 -222,20! -178,28 -214,76! -174,72 -186,112! -120,116 -30,110 44,92 92,60';
     V.head = blot(head, { rough: 0.9, step: 6 });
@@ -765,6 +781,9 @@
     V.toe = [[[-6, -50], [-46, -50], [-76, -26], [-84, 6], 1], [[0, -48], [-2, -36], [-5, -14], [-8, 12], 1], [[6, -50], [42, -48], [66, -24], [70, 6], -1]];
     V.claw = form('-10,-12! -15,6 -13,26 3,58! 9,38 13,14 10,-12!', { w: [0, 0], rough: 0.4 }).inn; V.clawRim = blot('-10,-12! -15,6 -13,26 3,62! 13,40 17.4,14 13,-12!', { rough: 0.4 });
     V.cuff = form('-150,-240! -60,-250! -20,-150 -34,-108! -46,-124! -58,-92! -70,-120! -84,-98! -96,-126! -118,-112! -130,-150!', { w: [2, 5], shade: 1 }); V.cuffLit = brush('-96,-238,1 -76,-186,13 -84,-128,1');
+    // the bill is of horn: unless somebody bends it, each half is one picture by day of the first bird, and one of the second
+    V.bills = [C.deep, C.hot].map((c, two) => [bake((g) => { V.low.draw(g, C.ink, C.ink); V.lowLit.fill(g, c); }, [-34, -14, 216, 62]), bake((g) => { V.up.draw(g, C.ink, C.ink); V.upLit.fill(g, c); V.upHi.fill(g, C.pale); V.nares.fill(g, C.ink); if (!two) { V.tuft.fill(g, C.ink); V.tuftLn.fill(g, C.deep); } }, [-84, -110, 294, 84])]);
+    V.sash = [0, 1].map((lit) => bake((g) => glazed(g, lit), [-150, -150, 150, 150])); V.rest = [resting(V.sprites), resting(V.sprites)];
   }
 
   /* the reader in the window. she is the pupil. close 0..1: she has put the book down and her nose against the glass */
@@ -861,12 +880,12 @@
         g.beginPath(); g.moveTo(...H); g.lineTo(...A); g.quadraticCurveTo(...I, ...B); g.closePath(); g.fillStyle = C.hot; g.fill(); g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = C.ink; g.stroke();
         const D = z(m, 92, 0); g.beginPath(); g.moveTo(...H); g.quadraticCurveTo(...z(up, 84, -4), ...D); g.quadraticCurveTo(...z(low, 84, 4), ...H); g.fillStyle = C.ink; g.fill();
       }
-      at(g, HINGE[0], HINGE[1], low, BK, () => { if (jaw > 0.12) at(g, 0, 0, -jaw * 0.26 + Math.sin(t * 31) * 0.03 * jaw, 1, () => { V.tongue.draw(g, C.accent, C.ink); line(g, [[40, 4, 0.6], [84, -4, 3], [128, -7, 0.6]], C.ink); }); V.low.draw(g, C.ink, C.ink); V.lowLit.fill(g, C.deep); });
+      at(g, HINGE[0], HINGE[1], low, BK, () => { if (jaw > 0.12) at(g, 0, 0, -jaw * 0.26 + Math.sin(t * 31) * 0.03 * jaw, 1, () => { V.tongue.draw(g, C.accent, C.ink); line(g, [[40, 4, 0.6], [84, -4, 3], [128, -7, 0.6]], C.ink); }); V.bills[0][0].draw(g); });
       if (!bare) coat();
       if (p.note > 0.05) at(g, HINGE[0] + 78, HINGE[1] + 36 + (1 - p.note) * 120, -q.turn + Math.sin(t * 27) * 0.025 * calm - q.la * 1.4, 1, () => V.note.draw(g));
       if (p.page > 0.5 && p.page < 1.99) { const f = Math.max(0, p.page - 1); at(g, HINGE[0] + 118 + Math.sin(f * 7) * 26, HINGE[1] + 62 + 230 * f * f + 20 * f, 0.5 - q.turn * 0.6 + Math.sin(t * 2.4) * 0.05 - q.la * 2 + Math.sin(f * 7) * 0.7, 0.92, () => V.leaf[0].draw(g)); }
       at(g, HINGE[0], HINGE[1], up, BK, () => {
-        V.up.draw(g, C.ink, C.ink, iron); V.upLit.fill(g, C.deep, iron); V.upHi.fill(g, C.pale, iron); V.nares.fill(g, C.ink); if (bare) V.gape.fill(g, C.pale); else { V.tuft.fill(g, C.ink); V.tuftLn.fill(g, C.deep); }
+        if (!bare && !iron) { V.bills[0][1].draw(g); return; } V.up.draw(g, C.ink, C.ink, iron); V.upLit.fill(g, C.deep, iron); V.upHi.fill(g, C.pale, iron); V.nares.fill(g, C.ink); if (bare) V.gape.fill(g, C.pale); else { V.tuft.fill(g, C.ink); V.tuftLn.fill(g, C.deep); }
       });
       const see = V.look(s, t, q.x, q.y), look = { x: lerp(see.x, p.lead[0], p.lead[2]), y: lerp(see.y, p.lead[1], p.lead[2]) }, shut = lean > 0.1 || p.wick < 0.5 || p.note > 0.1 || p.bent > 0.02 || s.mood === 'dying' ? 0 : Math.max(F.blink(t, 4.7), F.blink(t, 7.9, 2), blow > 0.5 ? 0.8 : 0);
       pane(g, t, { x: 0, y: 0, r: 45 + lean * 5, look, top: Math.max(p.lid[0], shut), bot: Math.max(p.lid[1], shut * 0.3), ang: p.slant * (1 - shut * 0.7) }, p);
@@ -915,23 +934,29 @@
       const jaw = 0.1 + p.open * (1 - 0.6 * h.free) + s.talk * 0.3 * Math.abs(Math.sin(t * 13)) + h.lean * 0.1 + work * 0.42, up = BILL2 - jaw * 0.24, low = BILL2 + jaw * 0.4;
       { const z = (a, r, k) => [HINGE2[0] + Math.cos(a) * r * bk - Math.sin(a) * k * bk, HINGE2[1] + Math.sin(a) * r * bk + Math.cos(a) * k * bk], m = lerp(up, low, 0.5);
         g.beginPath(); g.moveTo(...z(m, -30, 0)); g.lineTo(...z(up, 176, -10)); g.quadraticCurveTo(...z(m, 66 + 30 * jaw, 0), ...z(low, 150, 10)); g.closePath(); g.fillStyle = C.hot; g.fill(); g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = C.ink; g.stroke(); }
-      at(g, HINGE2[0], HINGE2[1], low, bk, () => { V.low.draw(g, C.ink, C.ink); V.lowLit.fill(g, C.hot); }); const iron = bentBy(p.bent);
+      at(g, HINGE2[0], HINGE2[1], low, bk, () => V.bills[1][0].draw(g)); const iron = bentBy(p.bent);
       const k = Math.max(p.crest, 0.25), sw = (hx, hy, o) => { const r = Math.hypot(hx, hy), d = clamp((r - 74) / 110) * (hx < 40 ? 1 : 0), a = Math.atan2(hy, hx), w = k * d * (0.1 + 0.12 * Math.max(0, Math.sin(a * 17 + Math.floor(t * 10) * q.calm))); o[0] = hx * (1 + w) + Math.sin(t * 1.1 + hy * 0.02) * 3 * d + q.lx * 0.4 * d; o[1] = hy * (1 + w) - k * d * 10 + Math.cos(t * 0.9 + hx * 0.02) * 2.4 * d + q.ly * 0.4 * d; };
       at(g, 0, 0, 0, 1.56 * (1 - away * 0.42), () => { V.head.fill(g, C.ink, sw); V.sheen.fill(g, C.hot, sw); V.sheen2.fill(g, C.hot, sw); });
       flock(g, t, s, p, 0, away, 1.56);
-      at(g, HINGE2[0], HINGE2[1], up, bk, () => { V.up.draw(g, C.ink, C.ink, iron); V.upLit.fill(g, C.hot, iron); V.upHi.fill(g, C.pale, iron); V.nares.fill(g, C.ink); });
+      at(g, HINGE2[0], HINGE2[1], up, bk, () => { if (!iron) { V.bills[1][1].draw(g); return; } V.up.draw(g, C.ink, C.ink, iron); V.upLit.fill(g, C.hot, iron); V.upHi.fill(g, C.pale, iron); V.nares.fill(g, C.ink); });
       casement(g, t, s, p, w, q);
     });
     longArm(g, t, s, w, p.sink);
   }
-  /* the window she has been sitting in, and how much of her is no longer in it */
-  function casement(g, t, s, p, w, q) {
-    const r = BIG, lit = p.wick > 0.5, { h, hx, hy, ht, k, sw } = w, head = (fn) => at(g, hx, hy, ht, k, fn);
+  /* the empty window. hash is the same every night */
+  function glazed(g, lit) {
+    const r = BIG;
     dot(g, 0, 0, r + 17, r + 17, C.ink); dot(g, 0, 0, r + 11, r + 11, C.hot); dot(g, 0, 0, r + 3, r + 3, C.ink);
     g.save(); g.beginPath(); g.arc(0, 0, r + 1.5, 0, TAU); g.clip();
     g.fillStyle = lit ? C.accent : C.deep; g.fillRect(-r - 2, -r - 2, r * 2 + 4, r * 2 + 4);
     // glass. it did not open
     if (lit) for (let i = 0; i < 9; i++) { const a = 0.5 + i * 0.69 + hash(i * 7) * 0.16, e = 0.09 + 0.05 * hash(i * 3), l = r * (0.24 + 0.13 * hash(i * 11)); g.beginPath(); g.moveTo(Math.cos(a - e) * (r + 4), Math.sin(a - e) * (r + 4)); g.lineTo(Math.cos(a + e * 0.3) * (r - l), Math.sin(a + e * 0.3) * (r - l)); g.lineTo(Math.cos(a + e) * (r + 4), Math.sin(a + e) * (r + 4)); g.closePath(); g.fillStyle = C.pale; g.fill(); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = C.ink; g.stroke(); }
+    g.restore();
+  }
+  /* the window she has been sitting in, and how much of her is no longer in it */
+  function casement(g, t, s, p, w, q) {
+    const r = BIG, lit = p.wick > 0.5, { h, hx, hy, ht, k, sw } = w, head = (fn) => at(g, hx, hy, ht, k, fn);
+    V.sash[lit ? 1 : 0].draw(g); g.save(); g.beginPath(); g.arc(0, 0, r + 1.5, 0, TAU); g.clip();
     for (const d of [-1, 1]) tube(g, [[hx + d * 34, r * 0.72, 70], [hx + d * 74, r * 1.1, 84]], C.ink, { w: [0, 0] });
     if (p.lid[0] > 0) { const z = -r + r * 2 * p.lid[0] * 0.5, d = p.slant * r * 0.5; g.fillStyle = C.ink; g.beginPath(); g.moveTo(-r * 1.2, -r * 1.3); g.lineTo(r * 1.2, -r * 1.3); g.lineTo(r * 1.2, z + d); g.quadraticCurveTo(0, z - r * 0.24, -r * 1.2, z - d); g.fill(); }
     g.restore(); g.lineWidth = 3.4; g.strokeStyle = C.ink; g.beginPath(); g.arc(0, 0, r + 2, 0, TAU); g.stroke();
@@ -975,7 +1000,7 @@
     return { x, y, turn, z, k, S, W, E: [lerp(Math.min(S[0] - 86, W[0] - 78), S[0] - 34, k), lerp(Math.min(S[1], W[1]) - 38, S[1] + 40, k)] };
   }
   function longArm(g, t, s, w, sink) { const r = longReach(t, s, w); V.reach = r; upper(g, r.S, r.E, DUSK, 0.94); dot(g, r.S[0], r.S[1], 37, 37, C.ink); fore(g, r.E, r.W, DUSK, 0.94); if (r.k > 0.5) longHand(g, t, r); }
-  function longHand(g, t, r) { const tap = (i) => { const u = ((t * 0.9) % 3.1) * 3 - (3 - i) * 0.55, h = V.her.at[0]; return (h === 'idle' || h === 'read') && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; }; hold(g, r.x, r.y, PALLOR, { s: r.z, a: r.turn, top: 1, claws: 0.34, knit: C.pale, drum: tap, press: 0.2, bare: r.k > 0.5 }); }
+  function longHand(g, t, r) { const tap = (i) => { const u = ((t * 0.9) % 3.1) * 3 - (3 - i) * 0.55, h = V.her.at[0]; return (h === 'idle' || h === 'read') && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; }; V.rest[1].draw(g, r.k > 0 ? null : [r.x, r.y, r.turn, tap(0), tap(1), tap(2), tap(3)], [r.x - 130, r.y - 160, r.x + 130, r.y + 100], (g) => hold(g, r.x, r.y, PALLOR, { s: r.z, a: r.turn, top: 1, claws: 0.34, knit: C.pale, drum: tap, press: 0.2, bare: r.k > 0.5 })); }
   /* part 0 hangs on the head, 1 on the shoulders. each bird keeps its place in the outline, and comes back to it from the storm */
   function flock(g, t, s, p, part, away, big = 1) {
     V.flock.forEach((q, i) => {
@@ -992,7 +1017,7 @@
     const dusk = (c, u, n) => { const m = u.length, side = (i) => (n[i][0] * 0.7 + n[i][1] * 0.7 > 0 ? 1 : -1), to = (i, z) => { const e = z * u[i][2] * side(i); c.lineTo(u[i][0] + n[i][0] * e, u[i][1] + n[i][1] * e); }; c.beginPath(); for (let i = 0; i < m; i++) to(i, 0.2 + 0.36 * smooth(0.62, 1, i / (m - 1))); for (let i = m - 1; i >= 0; i--) to(i, 0.8); c.closePath(); c.fillStyle = C.ink; c.fill(); };
     /* a bird's foot is made of rings. Three or four to a toe */
     const scute = (c, u, n) => { for (let i = 3; i < u.length - 2; i += 4) { const h = u[i][2] * 0.55, b = 5; line(c, [[u[i][0] - n[i][0] * h, u[i][1] - n[i][1] * h, 2], [u[i][0] - n[i][1] * -b, u[i][1] + n[i][0] * -b, 4.6], [u[i][0] + n[i][0] * h, u[i][1] + n[i][1] * h, 2]], C.ink); } dusk(c, u, n); };
-    at(g, q.x - home * 78, q.y - home * 172, 0, 0.92, () => {
+    V.rest[0].draw(g, off > 0 ? null : [q.x, q.y, press, tap], [q.x - 170, q.y - 250, q.x + 130, q.y + 90], (g) => at(g, q.x - home * 78, q.y - home * 172, 0, 0.92, () => {
       g.save(); if (home > 0.01) { g.beginPath(); g.rect(-400, -124 + home * 187, 800, 500); g.clip(); }
       const toes = V.toe.map(([a, b, c, d, side], i) => { const up = (i === 2 ? tap * 15 : 0) + curl * 34, e = [lerp(d[0], d[0] * 0.55, curl) - side * press * 2, d[1] - up], m = [lerp(c[0], c[0] * 0.8, curl), c[1] - up * 0.7]; return { a, b: [b[0], b[1] - up * 0.3], m, e, side, i, turn: [0.14, 0.04, -0.12][i] + side * (press * 0.06 - curl * 0.5) }; });
       const claw = (f, fn, x = 0, y = 0) => { g.save(); g.translate(f.e[0] + x, f.e[1] + 5 + press * 2 + y); g.scale(f.side, 1); g.rotate(f.turn * f.side); fn(); g.restore(); };
@@ -1004,7 +1029,7 @@
       }
       dot(g, -1, -51, 21, 16, skin); line(g, [[-18, -56, 1], [0, -45, 4.6], [17, -56, 1]], C.ink);
       g.restore(); g.translate(home * 84, home * 187); V.cuff.draw(g, C.ink, C.ink); V.cuffLit.fill(g, C.deep);
-    });
+    }));
   }
   function bossHand(g, t, s) {
     s = leaving(s, t);

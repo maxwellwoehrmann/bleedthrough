@@ -230,6 +230,22 @@
     const held = smooth(11.5, 11.7, k) * (k < 13 ? 1 : 0), snort = k > 13 ? Math.exp(-(k - 13) * 4.5) : 0; return s && s.calm ? { v, air: clamp(air, -1, 1), held, typed, snort: 0 } : { v, air: clamp(air, -1.4, 1.4), held, typed, snort };
   }
 
+  /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.
+     One small canvas, there from the first rehearsal on. Whoever has bent the brush (the map by night, a head cut off its body) gets the drawing itself */
+  function hold(list) {
+    let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
+    const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!near(on, k)) {
+        const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
+        if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
+        if (!near(was, k) || g.canvas.width < 16 || !cv || cv.width < w || cv.height < d) { was = k; paint(g); return; }
+        const q = cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cv.width, cv.height); q.setTransform(m.a, m.b, m.c, m.d, m.e - l, m.f - t); q.save(); paint(q); q.restore(); on = k; x = l; y = t; e = m.e; f = m.f;
+      }
+      was = k; g.save(); g.setTransform(1, 0, 0, 1, x + Math.round(m.e - e), y + Math.round(m.f - f)); g.drawImage(cv, 0, 0); g.restore();
+    } };
+    list.push(h); return h;
+  }
   function buildSleeper() {
     seed(271000); Z = { sprites: [], pose: steady(SNORE, SNORE_SPEED), lag: follow(5), rest: follow(9), about: 'think', since: 0, last: 0 }; const E = { rough: 0.8, step: 6 }, bake = (draw, box, o) => { const s = F.sprite(draw, box, o); Z.sprites.push(s); return s; };
     // a mountain. It used to be a hoodie
@@ -253,6 +269,7 @@
     Z.fringe = blot('-104,-6! -108,-70 -84,-112 -30,-134 34,-134 82,-110 104,-64 102,-14! 92,-34 84,-52! 80,-36 66,-22! 62,-48 52,-66! 44,-48 28,-36! 24,-58 10,-76! 2,-56 -14,-44! -20,-64 -32,-76! -42,-54 -56,-38! -62,-58 -74,-70! -80,-42 -92,-26!', { rough: 0.8, step: 5 });
     Z.locks = all(['-70,-104,.4 -66,-80,5 -72,-60,.4', '-30,-120,.4 -20,-94,5 -26,-70,.4', '20,-122,.4 30,-94,5 20,-66,.4', '64,-108,.4 72,-82,5 62,-52,.4'], brush, { rough: 0.6 });
 
+    { const print = (draw, box) => bake(draw, box, { still: true, zoom: 1.04 }); Z.scarf = print((g) => { Z.collar.draw(g, C.deep, C.ink); Z.collar.within(g, () => Z.collarSh.fill(g, C.ink)); }, [26, -166, 184, 76]); Z.lug = print((g) => { Z.ear.draw(g, C.pale, C.ink); Z.earLn.fill(g, C.ink); }, [74, -46, 136, 46]); Z.mask = print((g) => { Z.face.draw(g, C.pale, C.ink); Z.face.within(g, () => Z.faceSh.fill(g, C.ink)); }, [-112, -128, 104, 138]); }
     // the hood when he means it: down over his eyes like a blanket. What hangs out of it is a nose and some teeth
     Z.sack = form('128,20! 146,-20 142,-70 118,-118 76,-156 22,-182 -40,-190 -96,-176 -138,-142 -162,-96 -166,-48 -150,20!', { w: [3, 9], shade: 0.9, rough: 1, step: 6 });
     Z.sackSh = blot('-170,30! -176,-40 -160,-104! -148,-66 -128,-40 -84,-26! -70,30!', { rough: 0.8 }); Z.tug = all(['20,-150,9 -22,-164,6 -70,-164,.6', '8,-140,10 -46,-146,7 -112,-132,.6', '-8,-126,9 -58,-122,6.5 -116,-98,.6', '-26,-104,7 -66,-96,5 -112,-70,.6'], brush, { rough: 0.5 });
@@ -318,12 +335,12 @@
     // no two breaths alike: before the second he tastes something, and its bubble gets out of hand
     const tide = ((t % TIDE) + TIDE) % TIDE, taste = s.mood === 'idle' && !wake && tide > 4.2 && tide < 5.5 ? Math.sin((tide - 4.2) / 1.3 * Math.PI) * rest : 0, proud = smooth(6.7, 8, tide) * (1 - smooth(8.7, 9.5, tide)) * rest; if (taste > 0) { m.open = lerp(m.open, 2 + 13 * Math.abs(Math.sin((tide - 4.2) * 8.2)), taste); m.tongue = 1.2; m.w -= 5 * taste; }
     const muzzle = () => { head(g, () => { g.translate(2, 90); if (m.open < 4) { const c = (m.l + m.r) / 2, pout = p.nose > 0.6 ? 1 : 0; line(g, [[-m.w - 6, m.l + 5, 1], [-m.w, m.l, 6], [-m.w * 0.4, c - 7 - 4 * pout, 7.5], [m.w * 0.4, c - 8 - 4 * pout, 7.5], [m.w, m.r, 6], [m.w + 6, m.r + 5, 1]], C.ink); if (pout) line(g, [[-m.w * 0.62, c + 7, 0.8], [0, c + 13, 5], [m.w * 0.62, c + 6, 0.8]], C.ink); } else gob(g, m); }); head(g, () => { const n = 1 + 0.05 * p.nose + Math.max(0, b.air) * 0.05 * p.snore; g.translate(0, 46); g.scale(n, n); g.translate(0, -46); Z.nose.draw(g, C.pale, C.ink); Z.nose.within(g, () => Z.noseSh.fill(g, C.ink)); }); };
-    g.save(); g.translate(ox * 0.5, oy * 0.5); Z.nape.fill(g, C.ink); Z.collar.draw(g, C.deep, C.ink); Z.collar.within(g, () => Z.collarSh.fill(g, C.ink)); g.restore();
+    g.save(); g.translate(ox * 0.5, oy * 0.5); Z.nape.fill(g, C.ink); Z.scarf.draw(g); g.restore();
     const H = p.hair + b.snort * 0.5 * rest, sea = (x, y, o) => { const d = clamp((-30 - x) / 260), up = H > 0 ? H * (100 * d * d + 30 * d) * (1 + 0.16 * Math.sin(t * 31 + x * 0.05) * jig) : 0; o[0] = x + Math.sin(t * 1.1 + x * 0.02) * 3 * d * (1 - hold) - Math.min(0, H) * 46 * d + up * 0.24; o[1] = y + Math.sin(t * 1.25 - x * 0.022) * 4.6 * d * (1 - hold) - up; };
     const lock = (x, y, o) => { const d = clamp((y + 110) / 80); o[0] = x + Math.sin(t * 1.3 + x * 0.04) * 2.4 * d * (1 - hold) + b.air * 3 * d * p.snore; o[1] = y - clamp(H) * 18 * d; };
     pose(() => {
-      Z.hair.fill(g, C.ink, sea); Z.flow.fill(g, C.deep, sea); if (p.hood < 0.55) head(g, () => { Z.ear.draw(g, C.pale, C.ink); Z.earLn.fill(g, C.ink); });
-      head(g, () => { Z.face.draw(g, C.pale, C.ink); Z.face.within(g, () => Z.faceSh.fill(g, C.ink)); if (p.hood < 0.8) lids(g, clamp(p.nose), wake); }); muzzle();
+      Z.hair.fill(g, C.ink, sea); Z.flow.fill(g, C.deep, sea); if (p.hood < 0.55) head(g, () => Z.lug.draw(g));
+      head(g, () => { Z.mask.draw(g); if (p.hood < 0.8) lids(g, clamp(p.nose), wake); }); muzzle();
       head(g, () => { Z.fringe.fill(g, C.ink, lock); Z.locks.fill(g, C.deep, lock); });
       if (p.sweat > 0.35) for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i * 0.36) % 1, x = 34 + i * 26 + u * 22, y = -132 + i * 16 + u * u * 62; F.drop(g, x, y, (7.8 - i * 0.6) * Math.min(1, u * 6) * (1 - u * 0.3), 1.2, C.accent, C.ink); }
       if (BT.Doodles) head(g, () => BT.Doodles.draw(g, t, { eyes: wake ? [[40, 0, 30]] : [[-40, 0, 27], [40, 0, 27]], mouth: [2, 90, Math.max(26, m.w)], chin: [6, 122], brow: [2, -48, 56], top: [0, -82, 58, 52], k: 1.12, own: PEN[0] }));
@@ -411,6 +428,11 @@
     M.nose = form('-10,-18 -14,8 -34,28 -42,46 -34,62 -14,66 4,62 20,66 34,56 32,40 14,24 8,-18', { w: [1.6, 5], shade: 0.8, rough: 0.5 }); M.noseSh = blot('6,-40! 4,-10 12,18 2,36 8,50 -2,58! -44,56! -40,80! 60,80! 60,-40!');
     M.lid = form('-76,0 -66,-20 -44,-28 -22,-20 -12,2 -26,16 -46,21 -66,15', { w: [1.4, 4], shade: 1.5, rough: 0.5 });
     M.bag = brush('-76,29,.8 -49,42,5.4 -21,31,.8');
+    // what does not bend is painted once, and then it is a picture. The hand on the page is one while it rests
+    const print = (draw, box, zoom = 1.04) => { const q = F.sprite(draw, box, { still: true, zoom }); M.sprites.push(q); return q; };
+    M.bulk = print((g) => { M.body.draw(g, C.deep, C.ink); M.body.within(g, () => M.bodySh.fill(g, C.ink)); }, [-574, -200, 574, 90], 1); M.neck = print((g) => { M.cowl.draw(g, C.deep, C.ink); M.cowl.within(g, () => M.cowlSh.fill(g, C.ink)); }, [-190, -214, 196, 10], 1);
+    M.back = print((g) => { M.scalp.fill(g, C.ink); M.ear.draw(g, C.pale, C.ink); M.earLn.fill(g, C.ink); }, [-138, -148, 160, 112], 1.08); M.mask = print((g) => { M.face.draw(g, C.pale, C.ink); M.face.within(g, () => M.half.fill(g, C.deep)); }, [-108, -128, 104, 138], 1.08);
+    M.snout = print((g) => { M.nose.draw(g, C.pale, C.ink); M.nose.within(g, () => M.noseSh.fill(g, C.ink)); }, [-54, -30, 48, 80], 1.08); M.calm = [hold(M.sprites), hold(M.sprites)];
   }
   /* a long night, in red: each one comes in from the rim and forks. list: [angle, how far in] */
   const veins = (g, x, y, r, list) => { for (const [a, l] of list) { const c = Math.cos(a), d = Math.sin(a), p = (k, j) => [x + c * r * k - d * j, y + d * r * k + c * j]; for (const q of [-1, 1]) line(g, [[...p(1.05, 0), 4.6], [...p(1 - l * 0.45, 0), 3.6], [...p(1 - l, q * r * 0.17), 0.8]], C.hot); } };
@@ -458,7 +480,7 @@
     if (w < 0.54) { const k = clamp((w - W.lift) / 0.17), fall = (x, y, o) => { o[0] = x + (x - 100) * 0.3 * k; o[1] = y * (1 - inCubic(k) * 0.96); }; Z.hill.draw(g, C.deep, C.ink, fall); Z.snow.draw(g, C.pale, C.ink, fall); }
     if (w < 0.95) { const k = (w - W.lift) / 0.56; dust(g, -196, -150, 96, k, 3, -0.3); dust(g, 214, -170, 110, clamp(k * 1.12 - 0.05), 23, -0.3); dust(g, 40, -268, 96, clamp(k * 1.05), 31, -0.2); }       // what was the snow, behind him
     // ---- the mountain stands up
-    const slow = M.heavy(t, p.y * 0.3), side = M.heavyX(t, p.x * 0.35); g.save(); g.translate(side, br * -3 + by + slow); M.body.draw(g, C.deep, C.ink); M.body.within(g, () => { M.bodySh.fill(g, C.ink); if (wy > -160) { g.save(); g.translate(hx - 6, wy * 0.6); M.cast.fill(g, C.ink); g.restore(); } }); M.cowl.draw(g, C.deep, C.ink); M.cowl.within(g, () => M.cowlSh.fill(g, C.ink));
+    const slow = M.heavy(t, p.y * 0.3), side = M.heavyX(t, p.x * 0.35); g.save(); g.translate(side, br * -3 + by + slow); M.bulk.draw(g); if (wy > -160) M.body.within(g, () => { g.translate(hx - 6, wy * 0.6); M.cast.fill(g, C.ink); }); M.neck.draw(g);
     g.restore();
     if (w < 0.72) { const k = (w - W.lift) / 0.34; dust(g, -170, -14, 54, k, 23, 0.1); dust(g, 176, -14, 60, clamp(k * 1.1 - 0.05), 31, 0.1); }
 
@@ -469,12 +491,12 @@
     const see = M.look(s, t, hx, hy), L0 = w < W.yawn ? [0, 0.42, 1] : p.lead, eye = { x: lerp(see.x, L0[0], L0[2]), y: lerp(see.y, L0[1], L0[2]) }, shut = blow > 0.5 && s.mood !== 'hurt' && s.mood !== 'dying' ? 1 : 0;
     at(g, hx, hy, turn, size, () => {
       M.wave.draw(g, C.ink, C.ink, surf); M.flow.fill(g, C.deep, surf);
-      M.scalp.fill(g, C.ink); M.ear.draw(g, C.pale, C.ink); M.earLn.fill(g, C.ink);
-      M.face.draw(g, C.pale, C.ink, jaw); M.face.within(g, () => { M.half.fill(g, C.deep, jaw); }, jaw);
+      M.back.draw(g);
+      if (drop < 0.05) M.mask.draw(g); else { M.face.draw(g, C.pale, C.ink, jaw); M.face.within(g, () => { M.half.fill(g, C.deep, jaw); }, jaw); }
       // eyes: one that has not blinked yet, one that has not started
       const nose = p.cross; sleepy(g, p.two, { x: lerp(eye.x, 0.95, nose), y: lerp(eye.y, 0.45, nose) }, p.iris, p.wide, t); glare(g, 52, -6, 35, { x: lerp(eye.x, -0.95, nose), y: lerp(eye.y, 0.45, nose) }, { lid: Math.max(p.lid, shut), wide: p.wide + (w < W.yawn ? 0.14 : 0), iris: p.iris, wince: p.wince });
       const b = p.brow, e = p.ang; line(g, [[-80, -39 - b[0] * 0.8 - e[0] * 8, 1], [-55, -46 - b[0], 9], [-22, -36 - b[0] * 0.9 + e[0] * 13, 3]], C.ink); line(g, [[21, -60 - b[1] * 0.9 + e[1] * 13, 2.4], [52, -74 - b[1], 8.4], [90, -57 - b[1] * 0.8 - e[1] * 9, 1.4]], C.ink);
-      M.nose.draw(g, C.pale, C.ink); M.nose.within(g, () => M.noseSh.fill(g, C.ink));
+      M.snout.draw(g);
       g.save(); g.translate(0, 92); if (m.open < 4) { const mid = (m.l + m.r) * 0.32 - 2, W2 = m.w; line(g, [[-W2 - 5, m.l + 7, 1], [-W2, m.l, 5], [-W2 * 0.4, lerp(m.l, mid, 0.7), 6.4], [9, mid, 6]], C.ink); line(g, [[5, mid, 1.4], [W2 * 0.45, lerp(mid, m.r, 0.5), 5.4], [W2, m.r, 4.6], [W2 + 6, m.r + (m.r < -4 ? -6 : 2), 1]], C.ink); } else gob(g, m); g.restore();
       // the sleeping half goes on doing what it did
       if (p.drool > 0.05 && w > W.land) { const x = -m.w + 3, y = 92 + m.l + 2 + drop * 0.3, sw = Math.sin(t * 1.3) * 5 + (late - turn) * 60, l = (44 + 10 * Math.sin(t * 0.7)) * p.drool; for (const [z, c] of [[7, C.ink], [0, C.accent]]) line(g, [[x, y, 6 * p.drool + z], [x + sw * 0.3 - 1, y + l * 0.45, 3 + z], [x + sw * 0.7, y + l * 0.84, 4 + z], [x + sw, y + l, 9 * p.drool + z]], c); dot(g, x + sw, y + l + 1, 5.4 * p.drool, 6 * p.drool, C.accent); dot(g, x + sw - 1.6, y + l - 1, 1.5, 2, C.pale); }
@@ -482,7 +504,7 @@
       if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-45, 0, 27], [52, -6, 31]], mouth: [0, 90 + (m.o > 0.5 ? 0 : -2), Math.max(28, m.w)], chin: [4, 122 + drop], brow: [0, -72, 58], top: [-4, -112, 70, 56], k: 1.16, own: PEN[full > 0.3 ? 2 : 1] });
     });
     // ---- hands. One at a time comes and goes
-    const T = clamp(p.type), P = clamp(p.pry), late1 = w < W.done ? 1 - smooth(W.eye + 0.04, W.done, w) : 0; if (T > 0.5 && w > W.eye) { const y = (1 - (T - 0.5) * 2) * 120 + late1 * 120 + Math.max(0, p.over) * 700, live = idle * (1 - l3 * 0.6) * jig * (t % 5.2 < 2.4 ? 1 : 0); at(g, 186, -38 + y, 0.05, -0.8, () => paw(g, t, { grip: 0.42, shadow: 0, lift: (i) => live * 0.7 * Math.max(0, Math.sin(t * 9 - i * 0.9)) }), 0.8); }
+    const T = clamp(p.type), P = clamp(p.pry), late1 = w < W.done ? 1 - smooth(W.eye + 0.04, W.done, w) : 0; if (T > 0.5 && w > W.eye) { const y = (1 - (T - 0.5) * 2) * 120 + late1 * 120 + Math.max(0, p.over) * 700, live = idle * (1 - l3 * 0.6) * jig * (t % 5.2 < 2.4 ? 1 : 0); at(g, 186, -38 + y, 0.05, -0.8, () => { const lift = (i) => live * 0.7 * Math.max(0, Math.sin(t * 9 - i * 0.9)); M.calm[1].draw(g, y ? null : [lift(0), lift(1), lift(2), lift(3)], [-440, -160, 140, 84], (g) => paw(g, t, { grip: 0.42, shadow: 0, lift })); }, 0.8); }
     if (T < 0.5 && p.hand[1] < 44 && p.over <= 0.04 && w > W.land) { const [x, y0] = p.hand, y = y0 + (1 - clamp((0.5 - T) * 2)) * 190; sleeve(g, x, y, p.wrist, [p.elbow[0], p.elbow[1] + y - y0]); if (l9 > 0.5) { const c = [84, -58]; line(g, [[c[0], c[1], 9], [lerp(c[0], x, 0.6), lerp(c[1], y, 0.5) + 10, 9], [x - 34, y - 34, 8]], C.ink); line(g, [[c[0], c[1], 3.6], [lerp(c[0], x, 0.6), lerp(c[1], y, 0.5) + 10, 4], [x - 34, y - 34, 3.6]], C.pale); } at(g, x, y, p.wrist, p.back > 0.5 ? -1.08 : 1.08, () => bones(g, p.fingers, { back: p.back > 0.5 }), 1.08); }
     if (P > 0.5) { const k = (P - 0.5) * 2, e = out(-45, 0), z = 1.02, r = 34 * size * lerp(0.62, 1, p.two), x = e[0] - 86 * z - 4, y = e[1] - r + 112 * z + (1 - outCubic(k)) * 210; sleeve(g, x, y, 0.54, [-262, 0 + (1 - k) * 120], -1); at(g, x, y, 0.54 + 0.012 * Math.sin(t * 39) * jig, -z, () => bones(g, F.mix(PRY, { thumb: lerp(-0.5, -0.72, clamp(p.two)) }, 1), { back: true }), z); }
     g.restore();
@@ -506,7 +528,7 @@
     }
     s = acting(w, s); const p = M.pose(s, t), away = s.calm ? 0 : w < W.land - 0.07 ? 1 : 1 - inCubic(clamp((w - W.land + 0.07) / 0.09)), lift = Math.max(s.lift, clamp(p.pry * (1 - smooth(0.5, 0.75, both(t))) * 2), away, s.mood === 'dying' ? smooth(0.6, 0.9, s.moodT) : 0), u = smooth(0, 1, lift), high = Math.max(s.lift, away) > 0 ? 250 : 44, l9 = QUIET[s.mood] ? smooth(0.7, 1, s.load || 0) : 0, land = w - W.land, slam = land > 0 && land < 0.4 && !s.calm ? Math.exp(-land * 9) : 0;
     /* when it goes to his eye it leaves to the side, where its arm is. Only a page that flies takes it up into the air */
-    if (u < 0.985) at(g, q.x - u * 190, q.y - u * high - Math.sin(u * Math.PI) * 26 + slam * 6 - s.hurt * s.hurt * 9 * jig, -0.5 * u, 0.94 + slam * 0.08, () => paw(g, t, { grip: Math.max(p.grip, l9, slam), shadow: 1 - u * 3, lift: (i) => { const k = (t * 0.8 % 3.3) * 3.4 - (3 - i) * 0.6; return Math.max(s.mood === 'idle' && k > 0 && k < 1 && w > W.done ? Math.sin(k * Math.PI) * 0.8 * jig : 0, clamp(lift * 2.4 - (3 - i) * 0.16)); } }));
+    if (u < 0.985) at(g, q.x - u * 190, q.y - u * high - Math.sin(u * Math.PI) * 26 + slam * 6 - s.hurt * s.hurt * 9 * jig, -0.5 * u, 0.94 + slam * 0.08, () => { const o = { grip: Math.max(p.grip, l9, slam), shadow: 1 - u * 3, lift: (i) => { const k = (t * 0.8 % 3.3) * 3.4 - (3 - i) * 0.6; return Math.max(s.mood === 'idle' && k > 0 && k < 1 && w > W.done ? Math.sin(k * Math.PI) * 0.8 * jig : 0, clamp(lift * 2.4 - (3 - i) * 0.16)); } }; M.calm[0].draw(g, u > 0 || slam > 0 ? null : [o.grip, 0, 1, 2, 3].map((v, i) => (i ? o.lift(v) : v)), [-440, -160, 140, 84], (g) => paw(g, t, o)); });
     if (slam > 0.05) for (let i = 0; i < 7; i++) { const a = Math.PI * (0.1 + 0.8 * i / 6), r = 70 + 90 * (1 - slam); line(g, [[q.x + 6 + Math.cos(a) * r, q.y - Math.sin(a) * r * 0.5, 0.6], [q.x + 6 + Math.cos(a) * (r + 22), q.y - Math.sin(a) * (r + 22) * 0.5, 9 * slam], [q.x + 6 + Math.cos(a) * (r + 52 * slam), q.y - Math.sin(a) * (r + 52 * slam) * 0.5, 0.6]], C.ink); }
     if (p.over > 0.04) slap(g, t, p, s.moodT);
   }

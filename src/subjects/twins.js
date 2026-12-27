@@ -54,7 +54,7 @@
   const TURN = 1.08;                                                   // radians from the front to the side
 
   function buildHeads() {
-    seed(210100); H = { face: bendy(FACE, FACE_SIDE), hair: bendy(HAIR, HAIR_SIDE, { w: [0, 0] }) };
+    seed(210100); H = { sprites: [], face: bendy(FACE, FACE_SIDE), hair: bendy(HAIR, HAIR_SIDE, { w: [0, 0] }) };
     const r0 = new Float32Array(48), A = even(FACE, 12); for (let i = 0; i < 48; i++) { const y = -94 + i * 4; let m = 6; for (let j = 0; j < A.length; j += 2) if (Math.abs(A[j + 1] - y) < 4) m = Math.max(m, Math.abs(A[j])); r0[i] = m; } H.r0 = r0;
     H.dark = blot('0,-140! 2,-96 -7,-60 -3,-26 -9,8 -14,34 -34,50 -46,64 -40,110! -190,110! -190,-140!');
     // cut by their mother, in one go, for both of them
@@ -168,17 +168,39 @@
     const n = 6, P = [], to = lift > 0 ? HOOK.up : HOOK.limp, z = Math.min(1.15, Math.abs(lift)); let x = 0, y = 0;
     for (let i = 0; i < n; i++) { const a = lerp(HOOK.rest[i], to[i], z) + Math.sin(t * 1.5 - i * 0.55 + sd) * 0.05 * wag * (0.3 + i * 0.4), r = 16.5 - i * 1.3, st = 14.6 - i * 0.7; P.push([x, y, a, r]); x += Math.cos(a) * st; y += Math.sin(a) * st; }
     const a = P[n - 1][2]; for (const [d, l] of [[-0.42, 22], [0.05, 30], [0.46, 20]]) { const b = a + d + Math.sin(t * 2.1 + d * 4 + sd) * 0.06 * wag; line(g, [[x - Math.cos(a) * 6, y - Math.sin(a) * 6, 13], [x + Math.cos(b) * l * 0.5, y + Math.sin(b) * l * 0.5, 9], [x + Math.cos(b + d * 0.6) * l, y + Math.sin(b + d * 0.6) * l, 0.6]], C.ink); }
-    for (const [px, py, pa, r] of P) at(g, px, py, pa, r / 16, () => { for (const d of [-1, 1]) { g.beginPath(); g.moveTo(-9, 0); g.bezierCurveTo(-8, d * 13, 2, d * 19, 12, d * 13); g.bezierCurveTo(17, d * 8, 12, d * 1, 6, -d * 4); g.bezierCurveTo(0, -d * 6, -8, -d * 4, -9, 0); g.closePath(); g.fillStyle = C.ink; g.fill(); } });
-    P.forEach(([px, py, pa, r], i) => at(g, px, py, pa, r / 16, () => { const d = i % 2 ? 1 : -1; line(g, [[9, d * 13, 0.8], [11, d * 6, 4.4], [6, -d * 1, 4.4], [-3, -d * 4, 0.8]], c.gloss); }));      // one strand over, one strand under
+    for (const d of [-1, 1]) { g.beginPath(); for (const [px, py, pa, r] of P) at(g, px, py, pa, r / 16, () => { { g.moveTo(-9, 0); g.bezierCurveTo(-8, d * 13, 2, d * 19, 12, d * 13); g.bezierCurveTo(17, d * 8, 12, d * 1, 6, -d * 4); g.bezierCurveTo(0, -d * 6, -8, -d * 4, -9, 0); g.closePath(); } }); g.fillStyle = C.ink; g.fill(); }
+    gather(g, c.gloss, () => P.forEach(([px, py, pa, r], i) => at(g, px, py, pa, r / 16, () => { const d = i % 2 ? 1 : -1; line(g, [[9, d * 13, 0.8], [11, d * 6, 4.4], [6, -d * 1, 4.4], [-3, -d * 4, 0.8]], c.gloss); })));      // one strand over, one strand under
     bowOf(g, t, x, y, a, 0.86, c, sd);
   }
   /* tied with their own wool */
   function bowOf(g, t, x, y, a, k, c, sd) {
     at(g, x, y, a + Math.PI / 2, k, () => {
-      const f = Math.sin(t * 1.9 + sd) * 0.07; for (const d of [-1, 1]) line(g, [[d * 2, 2, 5], [d * 9, 13 + f * 20, 7], [d * (13 + f * 30), 26, 6]], C.ink); for (const d of [-1, 1]) line(g, [[d * 2, 2, 1.6], [d * 9, 13 + f * 20, 3.4], [d * (13 + f * 30), 24.6, 2.6]], c.wool);
+      const f = Math.sin(t * 1.9 + sd) * 0.07; gather(g, C.ink, () => { for (const d of [-1, 1]) line(g, [[d * 2, 2, 5], [d * 9, 13 + f * 20, 7], [d * (13 + f * 30), 26, 6]], C.ink); }); gather(g, c.wool, () => { for (const d of [-1, 1]) line(g, [[d * 2, 2, 1.6], [d * 9, 13 + f * 20, 3.4], [d * (13 + f * 30), 24.6, 2.6]], c.wool); });
       for (const [e, col] of [[2.6, C.ink], [0, c.wool]]) for (const d of [-1, 1]) at(g, 0, 0, d * (0.12 + f), 1, () => { g.beginPath(); g.moveTo(0, -3 - e); g.bezierCurveTo(d * 8, -14 - e, d * (23 + e), -15 - e, d * (23 + e), -2); g.bezierCurveTo(d * (23 + e), 10 + e, d * 8, 8 + e, 0, 4 + e); g.closePath(); g.fillStyle = col; g.fill(); });
       for (const d of [-1, 1]) line(g, [[d * 5, -1, 0.6], [d * 12, -3, 2.6], [d * 17, -4, 0.6]], C.ink); dot(g, 0, 0, 6, 6.6, C.ink); dot(g, 0, 0, 3.8, 4.4, c.wool);
     });
+  }
+
+  /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.
+     One small canvas, there from the first rehearsal on. Whoever has bent the brush (the map by night, a head cut off its body) gets the drawing itself */
+  function hold(list) {
+    let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
+    const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!near(on, k)) {
+        const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
+        if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
+        if (!near(was, k) || g.canvas.width < 16 || !cv || cv.width < w || cv.height < d) { was = k; paint(g); return; }
+        const q = cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cv.width, cv.height); q.setTransform(m.a, m.b, m.c, m.d, m.e - l, m.f - t); q.save(); paint(q); q.restore(); on = k; x = l; y = t; e = m.e; f = m.f;
+      }
+      was = k; g.save(); g.setTransform(1, 0, 0, 1, x + Math.round(m.e - e), y + Math.round(m.f - f)); g.drawImage(cv, 0, 0); g.restore();
+    } };
+    list.push(h); return h;
+  }
+  /* many strokes of one color are one fill: whatever fn draws with line() and dot() is gathered and painted once. Nothing in it may be mirrored against the rest, or it would cut holes */
+  function gather(g, color, fn) {
+    const P = Object.getPrototypeOf(g); if (g.fill !== P.fill) { fn(); return; } let any = false; const first = (x, y) => { g.lineTo = P.lineTo; g.moveTo(x, y); }; g.beginPath(); g.beginPath = () => { any = true; g.lineTo = first; }; g.fill = () => {}; g.lineTo = first;
+    try { fn(); } finally { delete g.lineTo; delete g.fill; delete g.beginPath; } if (any) { g.fillStyle = color; g.fill(); }
   }
 
   /* ================================================================ THE SWEATER
@@ -195,12 +217,15 @@
     H.bands = merge(...[20, 56, 92].map((d, i) => knit((x) => T(x) + d + i * 2.4 * Math.cos(x * 0.0306), -470, 470, 18.5)));
     H.cool = blot('-480,-20! -396,-50 -300,-70 -262,-76! -276,-40 -254,0 -276,50 -262,140! -480,140!', { rough: 1.4, step: 7 });
     H.under = blot('-160,-104! -158,-72 -132,-60 -102,-56 -72,-60 -46,-72 -44,-104!', { rough: 0.8 });
+    // it does not bend, it only goes up and down: one picture by day, one in the mirror. The collars in front of the necks are another one
+    const print = (draw, box) => { const q = F.sprite((g) => { const was = g0; g0 = g; try { draw(g); } finally { g0 = was; } }, box, { still: true }); H.sprites.push(q); return q; }; H.paws = [hold(H.sprites), hold(H.sprites)];
+    H.wool = [DAY, GLASS].map((c) => ({ body: print((g) => { H.body.draw(g, c.stripe, C.ink); H.body.within(g, () => { both(() => H.cool.fill(g, c === DAY ? C.deep : C.hot)); H.bands.fill(g, C.ink); both(() => H.under.fill(g, C.ink)); }); both(() => rollOf(g, NECK.x, NECK.y, 42, false, c)); }, [-482, -128, 482, 142]), roll: print((g) => rollOf(g, NECK.x, NECK.y, 42, true, c), [-164, -124, -40, -58]) }));
   }
   /* the roll at the top of the collar. x, y its middle, r half its width */
   function rollOf(g, x, y, r, front, c) {
     const z = r / 42, q = front ? [[x - r, y - 7 * z, 18], [x - r * 0.64, y + 5 * z, 22], [x, y + 10 * z, 24], [x + r * 0.64, y + 5 * z, 22], [x + r, y - 7 * z, 18]] : [[x - r, y - 7 * z, 18], [x - r * 0.57, y - 15 * z, 20], [x, y - 18 * z, 20], [x + r * 0.57, y - 15 * z, 20], [x + r, y - 7 * z, 18]];
     tube(g, q, front ? c.wool : C.ink, { w: [2.6, 6.4], shade: 1.6, ink: C.ink, round: 1 }); if (!front) return;
-    const n = Math.round(6 * z); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * 2 - 1, X = x + u * (r - 1), Y = y + (10 - u * u * 16) * z; line(g, [[X - u * 3, Y - 10, 1.2], [X + u * 2.2, Y, 4.2], [X + u * 0.5, Y + 9, 1.2]], C.ink); }
+    gather(g, C.ink, () => { const n = Math.round(6 * z); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * 2 - 1, X = x + u * (r - 1), Y = y + (10 - u * u * 16) * z; line(g, [[X - u * 3, Y - 10, 1.2], [X + u * 2.2, Y, 4.2], [X + u * 0.5, Y + 9, 1.2]], C.ink); } });
   }
   /* nobody knows how long it is */
   function neckOf(g, x, y, bend, c) {
@@ -354,9 +379,10 @@
   /* four turns round the knuckles */
   function wound(g, c) { for (let i = 0; i < 3; i++) { const y = -66 + i * 11; line(g, [[-33, y + 4, 9], [0, y - 3, 10], [34, y + 3, 9]], C.ink); line(g, [[-32, y + 4, 4.6], [0, y - 3, 5.6], [33, y + 3, 4.6]], c.wool); } }
   /* wool, two threads twisted. q: points */
-  function yarn(g, q, w, c, edge = 4.4) {
-    const s = BT.Ink.sample(q.map(([x, y]) => ({ x, y, w: 0 })), false, 5), N = BT.Ink.normals(s, false), path = () => { g.beginPath(); s.forEach((p) => g.lineTo(p[0], p[1])); }; g.lineCap = g.lineJoin = 'round';
-    path(); g.lineWidth = w + edge; g.strokeStyle = C.ink; g.stroke(); path(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); g.beginPath(); for (let i = 1; i < s.length - 1; i += 2) { const p = s[i], n = N[i], z = w * 0.5; g.moveTo(p[0] + n[0] * z - n[1] * z * 0.9, p[1] + n[1] * z + n[0] * z * 0.9); g.lineTo(p[0] - n[0] * z + n[1] * z * 0.9, p[1] - n[1] * z - n[0] * z * 0.9); } g.lineWidth = Math.max(1.3, w * 0.24); g.strokeStyle = C.ink; g.stroke();
+  function yarn(g, q, w, c, edge = 4.4) { yarns(g, [q], w, c, edge); }
+  function yarns(g, list, w, c, edge) {                               // several at once, as long as none lies over another
+    if (!list.length) return; const S = list.map((q) => BT.Ink.sample(q.map(([x, y]) => ({ x, y, w: 0 })), false, 5)), path = () => { g.beginPath(); S.forEach((s) => s.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])))); }; g.lineCap = g.lineJoin = 'round';
+    path(); g.lineWidth = w + edge; g.strokeStyle = C.ink; g.stroke(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); g.beginPath(); for (const s of S) { const N = BT.Ink.normals(s, false); for (let i = 1; i < s.length - 1; i += 2) { const p = s[i], n = N[i], z = w * 0.5; g.moveTo(p[0] + n[0] * z - n[1] * z * 0.9, p[1] + n[1] * z + n[0] * z * 0.9); g.lineTo(p[0] - n[0] * z + n[1] * z * 0.9, p[1] - n[1] * z - n[0] * z * 0.9); } } g.lineWidth = Math.max(1.3, w * 0.24); g.strokeStyle = C.ink; g.stroke();
   }
   /* from her fist to her sister's */
   function rope(g, t, I, A, c) {
@@ -463,8 +489,8 @@
     g0 = g; const N = meet(t, s), { I, J, A } = N, { f, e } = A, c = e > 0.5 ? GLASS : DAY, cb = e > 0.62 ? GLASS : DAY, P = (d) => (d > 0 ? I : J), first = I.front > J.front ? -1 : 1, blow = s.hurt * s.hurt;
     // ---- the sweater
     const breath = Math.sin(t * 1.35) * 1.2; g.save(); g.translate(noise1(t * 40, 6) * 7 * blow * (s.calm ? 0 : 1), breath + clamp((I.y - I.bob + J.y - J.bob) * 0.07 * lerp(1, -0.6, smooth(0.02, 0.3, I.hide)), -5, 5));
-    H.body.draw(g, cb.stripe, C.ink); H.body.within(g, () => { both(() => H.cool.fill(g, cb === DAY ? C.deep : C.hot)); H.bands.fill(g, C.ink); both(() => H.under.fill(g, C.ink)); });
-    const S = {}; both((d) => { const p = P(d), z = (S[d] = seat(p, f)); rollOf(g, NECK.x, NECK.y, 42, false, cb); if (p.hide < 0.97) neckOf(g, lerp(z.x + Math.sin(-z.a) * 40, NECK.x, clamp((z.y + 66 * z.k - NECK.y + 36) / 30)), Math.min(NECK.y - 6, z.y + 66 * z.k), p.bend, cb); if (p.hide < 0.05) rollOf(g, NECK.x, NECK.y, 42, true, cb); });
+    const wool = H.wool[cb === DAY ? 0 : 1]; wool.body.draw(g);
+    const S = {}; both((d) => { const p = P(d), z = (S[d] = seat(p, f)); if (p.hide < 0.97) neckOf(g, lerp(z.x + Math.sin(-z.a) * 40, NECK.x, clamp((z.y + 66 * z.k - NECK.y + 36) / 30)), Math.min(NECK.y - 6, z.y + 66 * z.k), p.bend, cb); if (p.hide < 0.05) wool.roll.draw(g); });
     // ---- the heads
     const one = (d, p) => {
       const z = S[d], in0 = smooth(0.72, 1, p.hide), rim = lerp(NECK.y - 6, Math.min(NECK.y - 6, z.y + 26), clamp(p.hide * 1.5) * (1 - in0)); g.save(); g.translate(z.x, z.y); g.rotate(z.a); g.scale(z.k, z.k); if (in0 < 0.5 && z.y < NECK.y - 10) at(g, -74 - Math.max(0, p.yaw) * 4 + Math.min(0, p.yaw) * -16, 30, 0, 1, () => braidOf(g, t, p.tail, p.wag, c, d)); g.restore();
@@ -488,11 +514,11 @@
   function sewn(g, t, s, p, z, c, f, mt) {
     const W = wrap(p.yaw, p.pitch, Math.max(0, p.mouth.open - 9) * 0.72).to(37, 0)[0], half = Math.max(0, -(z.x + W * z.k)), end = s.mood === 'dying', low = 57 + p.mouth.top + p.mouth.open, chin = 84 + Math.max(0, p.mouth.open - 9) * 0.72, lip = 57 + p.mouth.top - 8, Y = (y) => z.y + y * z.k;
     if (f > 0.3) { for (const [a, b, w] of [[-122, p.gloom > 0.5 ? -4 : -62, 6], [-64, -24, 6], [20, 58 + p.mouth.top, 6], [low - 2, chin + 3, 6], [p.mouth.open > 4 ? 54 + p.mouth.top : low, low, 5.4]]) if (b - a > 3) line(g, [[-0.5, Y(a), w * 0.7], [0.7, Y((a + b) / 2), w], [0, Y(b), w * 0.7]], C.ink); }
-    [-102, -88, -74, -52, Math.min(49, lip), Math.max(70, low + 9), Math.max(79, low + 19)].forEach((y, i) => {
+    const seam = []; [-102, -88, -74, -52, Math.min(49, lip), Math.max(70, low + 9), Math.max(79, low + 19)].forEach((y, i) => {
       if ((i > 4 && y > chin - 2) || (i === 4 && y < 43)) return; if (p.gloom > 0.5 && i === 3) return; const cut = end ? 0.04 + 0.045 * ((i * 3) % 7) : 9, a = (i % 2 ? 1 : -1) * 2.4, w = half + 8.5, yy = Y(y), slack = half > 5 ? Math.sin(t * 60 + i * 2) * 2.5 : 0; if (f < 0.12 && !end) return;
       if (mt > cut && end) { const u = (mt - cut) / 0.24; if (u < 1) for (const d of [-1, 1]) yarn(g, [[d * w, yy + a * d], [d * (w - half * (1 - u) * 0.7), yy + Math.sin(u * 16) * 7 + 18 * u * u], [d * (w - half * (1 - u)), yy + Math.sin(u * 16 + 2) * 9 + 34 * u * u]], 4.4 * (1 - u * 0.5), c.wool, 3.4); return; }
-      yarn(g, [[-w, yy - a], [0, yy + slack], [w, yy + a]], 4.4, c.wool, 3.4);
-    });
+      seam.push([[-w, yy - a], [0, yy + slack], [w, yy + a]]);
+    }); yarns(g, seam, 4.4, c.wool, 3.4);
   }
   /* the one they share. It looks at you, whatever the other two are doing */
   function midEye(g, t, s, p, z, c, N) {
@@ -516,18 +542,19 @@
       const p = d > 0 ? I : J, q = edge(d); if (p.over && p.up > 0.12) { g.save(); g.beginPath(); g.rect(-700, -600, 1164, 596); g.rect(-236, -400, 700, 1200); g.clip(); armUp(g, t, p, c, q); g.restore(); return; } if (p.up > 0.12) return;
       /* four fingers, and then hers, the other way round */
       const w = ((t % 5) * 5.2) - (d > 0 ? 0 : 4), tap = (i) => { const k = (w - (d > 0 ? i : 3 - i)) * 0.9; return p.drum > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }, U = (x, y) => [(x - q.x) / 0.52, (y - q.y) / 0.52], S = U(Math.min(-448, q.x - 250), 58), E = U(Math.min(-330, q.x - 140), 18);
-      F.grip(g, q.x, q.y - (p.up / 0.12) * 12, skin, { s: 0.52, slim: 0.74, claws: 1.5, drum: tap, lift: Math.max(s.lift, s.mood === 'dying' ? smooth(2.35, 2.75, N.mt + (d > 0 ? 0 : -0.12)) : 0), press: p.grip + s.hurt, arm: () => {
+      const lift = Math.max(s.lift, s.mood === 'dying' ? smooth(2.35, 2.75, N.mt + (d > 0 ? 0 : -0.12)) : 0), press = p.grip + s.hurt, Y = q.y - (p.up / 0.12) * 12;
+      H.paws[d > 0 ? 0 : 1].draw(g, lift > 0 ? null : [q.x, Y, press, c.stripe === GLASS.stripe ? 1 : 0, c.skin === GLASS.skin ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [Math.min(-448, q.x - 250) - 60, Y - 70, q.x + 80, Math.max(Y + 70, 120)], (g) => F.grip(g, q.x, Y, skin, { s: 0.52, slim: 0.74, claws: 1.5, drum: tap, lift, press, arm: () => {
         tube(g, [[S[0], S[1], 176], [E[0], E[1], 150], [-172, -22, 94]], c.stripe, { w: [4.6, 13], shade: 1.7, ink: C.ink, inside: (k, u, V) => F.stripes(k, u, V, { gap: 26, start: 0, bow: 14, color: C.ink }) });
         tube(g, [[-198, -26, 104], [-146, -18, 88]], c.wool, { w: [4.4, 12], shade: 1.7, ink: C.ink, round: 1, blunt: 0.35 }); for (let i = -1; i < 2; i++) line(g, [[-208, -26 + i * 29, 2.4], [-172, -22 + i * 30, 8.4], [-140, -18 + i * 25, 2.4]], C.ink);
-      } });
+      } }));
     });
   }
 
   function build() {
     L = {}; buildHeads(); buildSweater(); buildRoom(); H.ida = steady(IDA); H.ada = steady(ADA); H.one = steady(ONE); H.lookI = F.gaze(250); H.lookA = F.gaze(250); H.rest = follow(9); H.lateI = late(); H.lateA = late(); H.lamp = { a: 0, v: 0, t: 0, was: 0 }; now = null;
-    for (const k in L) L[k].paint();                    // pay for the pictures now, not on the first frame
+    for (const k in L) L[k].paint(); H.sprites.forEach((q) => q.bake());                    // pay for the pictures now, not on the first frame
   }
-  function free() { if (!L) return; for (const k in L) L[k].free(); H = L = now = null; }
+  function free() { if (!L) return; for (const k in L) L[k].free(); H.sprites.forEach((q) => q.free()); H = L = now = null; }
   function follow(rate) { let v = null, last = 0; return (t, to) => { const dt = t - last; last = t; if (v === null || dt < 0 || dt > 0.4) return (v = to); v += (to - v) * (1 - Math.exp(-dt * rate)); return v; }; }
 
   BT.Scenes = BT.Scenes || {};

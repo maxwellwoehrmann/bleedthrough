@@ -56,8 +56,9 @@
     for (let i = 3; i >= 0; i--) finger(ROOT[i][0], ROOT[i][1], p.f[i], BONE[i], FAT[i]);
     G.darts.fill(g, c.ink); if (o.prop) o.prop(g);
     finger(-27, -24, p.t, [42, 31], [29, 26, 21], { grow: 0.36 });
-    G.cuff.draw(g, c.fill, c.ink); G.cuff.within(g, () => G.cuffSh.fill(g, c.shade)); dot(g, 9.6, 27, 6.8, 6.6, c.ink); dot(g, 9, 26.4, 4, 3.9, c.stud || C.accent);
+    if (c === GLOVE.c) G.band.draw(g); else wristband(g, c);
   }
+  function wristband(g, c) { G.cuff.draw(g, c.fill, c.ink); G.cuff.within(g, () => G.cuffSh.fill(g, c.shade)); dot(g, 9.6, 27, 6.8, 6.6, c.ink); dot(g, 9, 26.4, 4, 3.9, c.stud || C.accent); }
   const GLOVE = { c: { fill: C.pale, shade: C.deep, ink: C.ink } };
   const HOLD = { f: [[-0.5, -0.62, 0.92], [0.02, -0.4, 0.96], [0.3, -0.3, 1], [0.66, -0.16, 1]], t: [-0.5, 0.35, 1] };
   function buildGloves() {
@@ -66,6 +67,7 @@
     G.palmSh = blot('64,-112! 40,-92! 36,-40 18,34! 64,34!');
     G.darts = all(['-19,-86,.8 -16.5,-58,5 -13,-30,.8', '1,-92,.8 1,-62,5.6 1,-28,.8', '22,-86,.8 18.5,-58,5 15,-32,.8'], brush);       // the three seams on the back: that is what makes it a glove
     G.cuff = form('-37,10! -20,15 0,17 20,15 38,9! 42,24 40,42! 20,49 0,51 -20,49 -40,43! -42,26', { w: [2.2, 5.8], shade: 0.8 }); G.cuffSh = blot('27,4! 24,60! 60,60! 60,0!');
+    G.band = F.sprite((g) => wristband(g, GLOVE.c), [-52, 0, 54, 62], { still: true, zoom: 1.1 }); G.sprites.push(G.band);
   }
 
   /* the glove on the page: a pianist who has decided the page is a piano. x, y is on the page's edge */
@@ -536,7 +538,7 @@
   const FORCE = [0.8, 1, 0.62, 1.2, 0.86, 1.06, 0.5, 1.32];
 
   function buildMaestro() {
-    seed(135000); G = { act: actor(MAN, MAN_ACT), look: F.gaze(300), air: thrown(), s: { nerve: late(1.5, 1), lean: late(1.8, 1), hx: late(1.3, 0.9), swing: late(1.7, 0.28), sway: late(2, 0.3), fall: late(2.2, 0.32), rise: late(3.2, 0.4), wing: late(1.8, 0.34), cue: late(3.4, 0.5) } }; buildGloves(); seed(135100);
+    seed(135000); G = { sprites: [], act: actor(MAN, MAN_ACT), look: F.gaze(300), air: thrown(), s: { nerve: late(1.5, 1), lean: late(1.8, 1), hx: late(1.3, 0.9), swing: late(1.7, 0.28), sway: late(2, 0.3), fall: late(2.2, 0.32), rise: late(3.2, 0.4), wing: late(1.8, 0.34), cue: late(3.4, 0.5) } }; buildGloves(); seed(135100);
     const mir = (q) => q.replace(/(^|\s)(-?[\d.]+),/g, (m, a, x) => a + -parseFloat(x) + ',');
     G.span = form('-210,-122 -186,-160 -140,-146 -92,-112 -50,-94 -16,-78 -6,-54 -12,-34! -70,-34 -132,-24! -148,-48 -172,-78 -204,-98', { w: [3, 7], shade: 1 });
     G.spanSh = blot('-128,-16! -140,-52 -160,-76 -186,-94 -216,-110! -216,-60! -128,-10!'); G.spanLn = all(['-34,-68,.8 -74,-91,5.6 -116,-116,.8', '-62,-66,.8 -96,-87,5.8 -134,-110,.8', '-92,-56,.8 -118,-75,5.4 -148,-100,.8'], brush);
@@ -553,6 +555,11 @@
     G.nose = form('-9,-62! -13,-43 -28,-32 -23,-17 0,-12 23,-17 28,-32 13,-43 9,-62!', { w: [1.6, 5] }); G.nostrils = merge(blot('-18,-25 -11,-31.5 -5,-27 -9,-20', { step: 2 }), blot('18,-25 11,-31.5 5,-27 9,-20', { step: 2 }));
     G.cheeks = all(['-61,-4,.8 -55,-18,4.6 -45,-26,.8', '-15,50,.8 0,45.6,4.6 15,50,.8'], brush);
     G.ear = form('62,-30! 74,-46 88,-40 88,-20 76,-2 64,-4!', { w: [1.8, 5] });
+    // what does not bend is painted once, and then it is a picture: his front, his bow tie, and his face as long as his mouth is shut, by day of round one and of round two
+    const print = (draw, box, zoom = 1) => { const q = F.sprite(draw, box, { still: true, zoom }); G.sprites.push(q); return q; };
+    G.front = [C.deep, C.hot].map((c) => print((g) => { G.coat.black(g, C.ink); G.shirt.draw(g, C.pale, C.ink); G.shirt.within(g, () => G.shirtSh.fill(g, C.deep)); G.lapel.fill(g, c); G.lapelLn.fill(g, C.ink); for (const y of [-96, -62, -28]) { dot(g, 0.8, y + 0.8, 6.4, 6.2, C.ink); dot(g, 0, y, 3.6, 3.4, C.accent); } }, [-216, -182, 216, 70]));
+    G.bow = print((g) => { G.tie.draw(g, C.hot, C.ink); G.tieSh.fill(g, C.ink); dot(g, 1.4, 0.2, 11, 12, C.ink); dot(g, 0.4, -1, 7.2, 8.2, C.hot); }, [-66, -46, 68, 44], 1.05);
+    G.shut = [C.deep, C.ink].map((c) => print((g) => { G.face.draw(g, C.pale, C.ink); G.face.within(g, () => G.faceSh.fill(g, c)); G.nose.draw(g, C.pale, C.ink); G.nostrils.fill(g, C.ink); G.cheeks.fill(g, C.ink); }, [-78, -112, 82, 72], 1.05));
     G.hair = form('70,-30! 92,-60 100,-104 82,-142 40,-164 -10,-168! -70,-196 -150,-200 -250,-170 -350,-110! -262,-136 -206,-128! -262,-100 -330,-46! -238,-82 -176,-84! -220,-52 -262,4! -186,-44 -134,-54! -156,-24 -170,18! -118,-24 -86,-34! -94,-10 -98,12! -74,-18 -62,-46! -47,-20! -34,-50! -20,-36! 2,-61! 23,-37! 37,-55! 53,-26!', { w: [3, 9], step: 5 });
     G.hairSh = all(['-80,-60! -130,-90 -200,-104 -300,-70! -220,-112 -160,-124 -100,-100!', '-70,-44! -110,-64 -160,-58 -230,-10! -170,-74 -120,-88 -80,-70!', '-60,-110! -140,-150 -230,-150 -320,-116! -240,-172 -150,-176 -60,-140!', '72,-14! 62,-52 76,-84 64,-120! 104,-140 130,-60 112,-6!', '-65,-42! -47,-16! -34,-46! -20,-32! 2,-57! 23,-33! 37,-51! 53,-22! 74,-26! 78,-52 66,-76! 47,-82! 38,-110! 27,-84 8,-85! -4,-114! -15,-84 -33,-80! -45,-106! -51,-76 -70,-62!'], blot, { step: 5 });
     G.hairHi = all(['-84,-56,.8 -126,-52,7.6 -164,-6,.8', '22,-150,.8 54,-138,7.6 72,-108,.8'], brush);       // one gleam on the comet and its answer over the ear
@@ -659,9 +666,9 @@
       const d = i ? 1 : -1, fl = spread + hit * 0.16 + Math.sin(t * 1.1 + i) * 0.03 * still * alive, w = (x, y, o) => { const r = Math.max(0, Math.abs(x) - 92) / 340; o[0] = x + Math.sin(t * 2 + y * 0.02 + i) * 6 * r * still + d * r * r * fl * 30; o[1] = y - r * fl * 210 * (y < 20 ? 1 : 0.3) + Math.sin(t * 2.4 + x * 0.018) * 9 * r * still; };
       q.black(g, C.ink, w);
     });
-    at(g, 0, 60, Math.sin(b.n * 1.57 + b.p) * 0.012 * p.own * still, 1, () => { g.translate(0, -60); shoulders(g, s, h); G.coat.black(g, C.ink); G.shirt.draw(g, C.pale, C.ink); G.shirt.within(g, () => G.shirtSh.fill(g, C.deep)); G.lapel.fill(g, two ? C.hot : C.deep); G.lapelLn.fill(g, C.ink); for (const y of [-96, -62, -28]) { dot(g, 0.8, y + 0.8, 6.4, 6.2, C.ink); dot(g, 0, y, 3.6, 3.4, C.accent); } cue(g, t, s, h, T, hit * 0.03 - clamp(dTurn, -0.3, 0.3) * 0.5); });
+    at(g, 0, 60, Math.sin(b.n * 1.57 + b.p) * 0.012 * p.own * still, 1, () => { g.translate(0, -60); shoulders(g, s, h); G.front[two ? 1 : 0].draw(g); cue(g, t, s, h, T, hit * 0.03 - clamp(dTurn, -0.3, 0.3) * 0.5); });
     g.restore();
-    at(g, 2 + p.x * 0.25, lerp(-136, hy + 72 * size, two ? 1 : 0.4), hit * 0.05 + turn * 0.3 + clamp(dx * 0.014, -0.35, 0.35) + p.cross * 0.45, 1 + hit * 0.05, () => { G.tie.draw(g, C.hot, C.ink); G.tieSh.fill(g, C.ink); dot(g, 1.4, 0.2, 11, 12, C.ink); dot(g, 0.4, -1, 7.2, 8.2, C.hot); });
+    at(g, 2 + p.x * 0.25, lerp(-136, hy + 72 * size, two ? 1 : 0.4), hit * 0.05 + turn * 0.3 + clamp(dx * 0.014, -0.35, 0.35) + p.cross * 0.45, 1 + hit * 0.05, () => G.bow.draw(g));
     if (two) fangs(g, 0, T, s, b);
     // ---- head
     g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(size, size);
@@ -670,7 +677,7 @@
     G.ear.draw(g, C.pale, C.ink);
     const drop = Math.max(0, p.mouth.open + s.talk * 10 - 34) * 0.8, jaw = (x, y, o) => { const k = smooth(-6, 54, y); o[0] = x * (1 - drop * 0.001 * k); o[1] = y + drop * k; }, dusk = two ? C.ink : C.deep;
     const lifted = p.peep > 0.02 ? (x, y, o) => { jaw(x, y, o); o[1] -= 64 * clamp(p.peep) * (1 - smooth(-30, 4, y)); } : jaw;      // the shadow of the fringe goes up with the fringe
-    G.face.draw(g, C.pale, C.ink, jaw); G.face.within(g, () => G.faceSh.fill(g, dusk, lifted), jaw); G.nose.draw(g, C.pale, C.ink); if (p.peep > 0.02) dot(g, 0, -62, 9, 4.6, C.pale); G.nostrils.fill(g, C.ink); G.cheeks.fill(g, C.ink, jaw);        // with the fringe up the nose has no lid
+    if (drop < 0.05 && p.peep <= 0.02) G.shut[two ? 1 : 0].draw(g); else { G.face.draw(g, C.pale, C.ink, jaw); G.face.within(g, () => G.faceSh.fill(g, dusk, lifted), jaw); G.nose.draw(g, C.pale, C.ink); if (p.peep > 0.02) dot(g, 0, -62, 9, 4.6, C.pale); G.nostrils.fill(g, C.ink); G.cheeks.fill(g, C.ink, jaw); }        // with the fringe up the nose has no lid
     const m = { ...p.mouth }, sing = p.own * still * (p.conduct > 0.5 ? 1 : 0), odd = b.n & 1, loud = FORCE[(((b.n >> 2) % 8) + 8) % 8]; m.open += (odd ? 13 * loud : -4) * sing * (1 - b.p) + s.talk * 24 * Math.abs(Math.sin(t * 11)); m.w += (odd ? -5 : 4) * sing * (1 - b.p);
     if (lean) { m.w = lerp(m.w, 66, lean * lean); m.l = lerp(m.l, -26, lean); m.r = lerp(m.r, -30, lean); m.open = lerp(m.open, 22, lean); m.grit = lerp(m.grit, 1, lean); m.top = lerp(m.top, 6, lean); m.skew *= still; }
     keys(g, m, { tongue: p.tongue * still, play: p.play !== undefined ? p.play : jig && p.own > 0.3 && still > 0.5 && p.conduct > 0.5 ? (b.n * 5 + (b.p > 0.5 ? 3 : 0)) % 11 : -1, throat: two ? C.hot : C.ink, t });
@@ -742,8 +749,8 @@
     }
   }
 
-  function build() { L = {}; buildRoom(); buildViola(); buildHall(); buildMaestro(); for (const k in L) if (!later.includes(k) && k !== 'color') L[k].paint(); }
-  function free() { if (!L) return; for (const k in L) L[k].free(); R = V = W = G = L = null; }
+  function build() { L = {}; buildRoom(); buildViola(); buildHall(); buildMaestro(); for (const k in L) if (!later.includes(k) && k !== 'color') L[k].paint(); G.sprites.forEach((q) => q.bake()); }
+  function free() { if (!L) return; for (const k in L) L[k].free(); G.sprites.forEach((q) => q.free()); R = V = W = G = L = null; }
   BT.Scenes = BT.Scenes || {};
   BT.Scenes.music = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});

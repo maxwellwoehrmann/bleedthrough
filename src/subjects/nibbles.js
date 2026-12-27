@@ -210,6 +210,7 @@
     G.jaw = coat('-62,-10! -112,34 -134,92 -122,152 -78,196 0,212 78,196 122,152 134,92 112,34 62,-10! 0,-24', { seed: 251050, gap: 46, len: 22, w: [4, 8], shade: 1.57, flow: (x, y) => [x, y - 60], skip: (x, y) => y < 48 });
     G.gum = form('-50,-6 -96,34 -116,90 -106,146 -66,184 0,196 66,184 106,146 116,90 96,34 50,-6 0,-18', { w: [5, 7], rough: 0.8 }); G.gullet = blot('-42,8 -82,42 -99,92 -90,140 -56,170 0,179 56,170 90,140 99,92 82,42 42,8 0,-4', { rough: 1 });
     G.nose = form('-20,-8 -9,-14 8,-14 22,-7 16,6 2,15 -13,6', { w: [2.2, 5.4], rough: 0.5 }); G.noseSh = blot('5,-20! 11,-4 2,8 3,20! 30,20! 30,-20!', { rough: 0.6 });
+    G.snout = bake((g) => { G.nose.draw(g, C.hot, C.ink); G.nose.within(g, () => G.noseSh.fill(g, C.ink)); dot(g, -8, -8, 4.4, 2.6, C.pale, -0.3); }, [-28, -22, 30, 24], { still: true, zoom: 1.2 });
     G.chin = form('-26,-22 -30,-4 -22,13 -4,20 14,17 27,4 26,-22', { w: [1.6, 6], shade: 1.5, rough: 0.6 });
     // what he has in there, pressed against the skin from inside. An X as a shape: how far its arms reach, half their width, how deep it is cut in between
     const cross = (r, h, cut) => [0, 1, 2, 3].map((i) => { const a = (i + 0.5) * TAU / 4, c = Math.cos(a), z = Math.sin(a), at2 = (u, v) => `${(c * u - z * v).toFixed(1)},${(z * u + c * v).toFixed(1)}`; return `${(Math.cos(a - TAU / 8) * cut).toFixed(1)},${(Math.sin(a - TAU / 8) * cut).toFixed(1)}! ${at2(r - h, -h)}! ${at2(r - h * 0.3, -h * 0.71)} ${at2(r, 0)} ${at2(r - h * 0.3, h * 0.71)} ${at2(r - h, h)}!`; }).join(' ');
@@ -302,7 +303,7 @@
     }
     const curl = (x, y, o) => { const a = Math.abs(x); o[0] = x * (1 + q.gape * 0.16); o[1] = y - (up + q.gape * 16) * smooth(16, 56, a) * smooth(0, 20, y); };
     G.muzzle.fill(g, C.pale, curl); G.lips.fill(g, C.ink, curl);
-    at(g, f.sniff[0], f.sniff[1] - q.gape * 4, 0, 1 + f.sniff[2], () => { G.nose.draw(g, C.hot, C.ink); G.nose.within(g, () => G.noseSh.fill(g, C.ink)); dot(g, -8, -8, 4.4, 2.6, C.pale, -0.3); });
+    at(g, f.sniff[0], f.sniff[1] - q.gape * 4, 0, 1 + f.sniff[2], () => G.snout.draw(g));
   }
   /* one long yellow tooth, hanging from x, y. up 1: it stands instead */
   function incisors(g, x, y, w, l, bend, up = 0) {
