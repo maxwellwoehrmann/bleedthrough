@@ -158,10 +158,15 @@
       g.drawImage(kept, 0, y, T.W, T.H - y);
     };
     function inked(g) {
-      const top = once('band', () => blot('0,3! 128,0.4! 134,3.6! 296,0! 400,2.6! 400,14! 0,14!', { seed: 41003 })); g.save(); g.translate(0, B.y0 - 5); g.scale(T.W / 400, 1); top.fill(g, N.ink); g.restore(); g.fillStyle = N.ink; g.fillRect(0, B.y0 + 5, T.W, T.H);
+      const top = once('band', () => blot('0,3! 128,0.4! 134,3.6! 296,0! 400,2.6! 400,14! 0,14!', { seed: 41003 })); g.save(); g.translate(0, B.y0 - 5); g.scale(T.W / 400, 1); top.fill(g, N.ink); g.restore(); g.fillStyle = N.ink; g.fillRect(0, B.y0 + 5, T.W, T.H); own(g); purse(g); B.slots.forEach((q, i) => slot(g, q, i));
+    }
+    function own(g) {
       const h = L.heart, x = h.x + h.w / 2, y = h.y + h.h / 2, a = B.hot.hearts, n = String(B.hearts); heart(g, x, y, h.w * (1 + 0.2 * a), N.red); g.save(); g.translate(x, y); g.scale(h.w / 82, h.w / 82); halo2(g, n, n.length > 1 ? -4 : 0, -7, n.length > 2 ? 30 : 38); g.restore(); { const m = '/' + run.heartsMax, z = 16, w = wide(m, z), X = Math.min(h.x + h.w + 5, x + 4 + w) - w / 2, Y = y + h.w * 0.27; halo(g, m, X, Y, z, '#e6dbe3', N.ink); }
-      const c = L.candy, k = B.hot.candy; sweet(g, c.x + c.w / 2, c.y + 13, 31 * (1 + 0.25 * k), 0.1 + 0.3 * k); text(g, String(B.candy), c.x + c.w / 2, c.y + 34, 19 * (1 + 0.15 * k), k > 0.02 ? N.cream : '#cfc5cd', 'center'); B.slots.forEach((q, i) => slot(g, q, i));
-    };
+    }
+    function purse(g) {
+      const c = L.candy, k = B.hot.candy; sweet(g, c.x + c.w / 2, c.y + 13, 31 * (1 + 0.25 * k), 0.1 + 0.3 * k); text(g, String(B.candy), c.x + c.w / 2, c.y + 34, 19 * (1 + 0.15 * k), k > 0.02 ? N.cream : '#cfc5cd', 'center');
+    }
+    B.jobs = () => [own, purse, ...B.slots.map((q, i) => (g) => slot(g, q, i))];      // what lies on it, one after the other: for whoever paints it before it is seen
     const halo2 = (g, s, x, y, z) => { for (const [a, b] of [[-3, 0], [3, 0], [0, -3], [0, 3], [2, 4], [4, 3]]) text(g, s, x + a, y + b, z, N.ink, 'center'); text(g, s, x, y, z, N.cream, 'center'); };
     /* a word, and how much candy it is about */
     function label(g, q, w, z0, col) { const n = q.n ? (q.plus ? '+' : '') + q.n : '', z = Math.min(z0, z0 * (w - (n ? z0 * 0.95 : 0)) / Math.max(1, wide(q.text, z0) + (n ? wide(n, z0) + z0 * 0.25 : 0))), a = wide(q.text, z), b = n ? z * 0.25 + wide(n, z) : 0, all = a + b + (n ? z * 0.95 : 0); let x = -all / 2; text(g, q.text, x, 1, z, col); if (!n) return; x += a + z * 0.25; text(g, n, x, 1, z, col); sweet(g, x + wide(n, z) + z * 0.55, 1, z * 0.98, 0.15, col === N.asleep); }
@@ -365,5 +370,11 @@
     const v = BT.Stage && BT.Stage.view; if (!v || R.phase(run) !== 'desk') return []; const [, sb] = safe(), d = P.dpr(), key = ['wood', v.W, v.H, d].join(), lot = run.desk.find((q) => q.kind === 'pick'), jobs = [() => { if (!ready.has(key)) ready.set(key, backdrop(v.W, v.H, d, v.H - sb - (v.H >= 740 ? 134 : 118))); return ready.get(key).jobs.splice(0); }];
     if (lot) lot.ids.forEach((id) => jobs.push(lot.of === 'mark' ? () => { UI.tiny(id); } : () => { const q = pid(id, lot.of), E = extent(q), z = (v.H < 700 ? 94 : 124) * Math.min(1 / E.w, 1 / E.h); return BT.Icons.order(q, z * d, { palette: 'color' }); })); return jobs;
   };
-  UI.night = { N, sign, marker, SLEEP, FAINT, SAY, word, screen, open, bar, slab, about, plan, card, paperOf, scrap, fly, glide, pic, fit, sweet, heart, roll, halo, text, wide, cardOf, aim, layOut, only, canTape, GRADES, textOf, thingOf, curly, put, once };
+  /* the same for the strip under Eddie, which lies there as soon as his coat is open (src/cine/stall.js, ahead): the letters and the sleeping pictures on it, and what he hangs out as large as it is on the scrap. v: R.stall.view */
+  const nightAhead = (run, v) => {
+    const view = BT.Stage.view, D = P.dpr(), never = () => new Promise(() => {}), nil = canvas(1, 1).getContext('2d'), T = { W: view.W, H: view.H, D, add: (q) => q, remove() {}, button() {}, unbutton() {}, wake() {}, play: never, wait: never }, B = bar(T, run, safe()[1]), C = W().counter || {}, on = (f) => () => { nil.setTransform(D, 0, 0, D, 0, 0); nil.save(); f(nil); nil.restore(); };
+    B.sync('case'); const knob = (n, plus) => on((g) => { B.X.hide = true; Object.assign(B.Y, { text: String(C.buy || 'BUY'), n, plus, on: true, u: 1, hide: false }); B.Y.draw(g, B.Y); }), size = view.H < 700 ? 111 : 145, big = (id, of) => () => { const q = pid(id, of), E = extent(q); return BT.Icons.order(q, Math.min(size / E.w, size / E.h) * D, { palette: 'color' }); };
+    return [...B.jobs().map(on), on((g) => { B.X.hide = true; Object.assign(B.Z, { text: String(C.out || 'FLUSH'), sub: String(C.outSub || 'and out'), n: 0, hide: false }); B.Z.draw(g, B.Z); }), ...[...new Set(v.wares.filter((w) => w && !w.sold && w.can).map((w) => w.price))].map((n) => knob(n)), ...v.wares.filter((w) => w && !w.sold && w.kind !== 'mark' && w.kind !== 'tape').map((w) => big(w.id, w.kind)), () => { drop(nil.canvas); }];
+  };
+  UI.night = { ahead: nightAhead, N, sign, marker, SLEEP, FAINT, SAY, word, screen, open, bar, slab, about, plan, card, paperOf, scrap, fly, glide, pic, fit, sweet, heart, roll, halo, text, wide, cardOf, aim, layOut, only, canTape, GRADES, textOf, thingOf, curly, put, once };
 })(window.BT = window.BT || {});

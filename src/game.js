@@ -247,7 +247,8 @@
   /* Behind some doors nobody fights, and there is a picture as well: of the one your thumb is on, or else of the first one you could walk to */
   let peeked = null;
   function quietAhead(eye) {
-    const list = R.ways(run).filter((n) => n.kind === 'event' || n.kind === 'study'), n = list.find((q) => q.id === eye) || (eye ? null : list[0]); if (!n || peeked === n) return; peeked = n;
+    const ways = R.ways(run), shop = ways.find((n) => n.kind === 'eddie'); if (shop && (!eye || eye === shop.id) && Cine.stall.ahead) errands.push(...Cine.stall.ahead(run, shop.id));      // his coat is full of pictures. Asking twice costs nothing
+    const list = ways.filter((n) => n.kind === 'event' || n.kind === 'study'), n = list.find((q) => q.id === eye) || (eye ? null : list[0]); if (!n || peeked === n) return; peeked = n;
     try { if (n.kind === 'event' && UI.event && UI.event.ahead) UI.event.ahead(run, n.id); if (n.kind === 'study' && UI.study && UI.study.ahead) UI.study.ahead(run); } catch (e) { oops('a quiet room, ahead', e); }
   }
   /* Paper that is still flying and pictures that move stumble when somebody paints a room behind them. Once everything on the sheet lies still there is all the time in the world */
