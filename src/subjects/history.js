@@ -543,7 +543,7 @@
     H.strap = [['26,-50,8 20,-20,9 22,20,9 12,72,8', '8,-46,7 -14,-34,8 -30,-14,7'], ['-52,12,8 -40,44,9 -34,88,8']].map((l) => all(l, brush, { rough: 0.4 }));
     H.strapHi = all(['26,-50,3 20,-20,3.6 22,20,3.6 12,72,3', '8,-46,2.6 -14,-34,3 -30,-14,2.6', '-52,12,3 -40,44,3.6 -34,88,3'], brush, { rough: 0.3 });
     H.sprites = []; H.eared = cel(H.sprites, [0, 1], (g, i) => { H.ears[i].draw(g, C.pale, C.ink); H.earSh[i].fill(g, C.ink); }, [-20, -106, 66, -30]); H.jawed = cel(H.sprites, [0], (g) => { H.jaw.draw(g, C.pale, C.ink); H.jaw.within(g, () => H.jawSh.fill(g, C.ink)); }, [-110, 66, 20, 128])[0];
-    H.heads = cel(H.sprites, [0, 1], (g, fire) => { skull(g); bridle(g, fire); }, [-126, -66, 200, 242]); H.skull = cel(H.sprites, [0], skull, [-126, -66, 200, 242])[0]; H.late = [H.heads[1], H.skull];
+    H.heads = cel(H.sprites, [0, 1], (g, fire) => { skull(g); bridle(g, fire); }, [-126, -66, 200, 242]); H.skull = cel(H.sprites, [0], skull, [-126, -66, 200, 242])[0]; H.late = [H.heads[1]];
   }
   const skull = (g) => { H.head.draw(g, C.pale, C.ink); H.head.within(g, () => H.headSh.fill(g, C.ink)); };
   function bridle(g, fire) { H.cheek.fill(g, C.ink); H.nostril.fill(g, C.ink); H.strap[0].fill(g, C.ink); H.strap[1].fill(g, C.ink); H.strapHi.fill(g, fire ? C.accent : C.hot); dot(g, 17, 46, 9, 9, C.ink); dot(g, 17, 46, 6, 6, C.accent); dot(g, -38, 60, 8, 8, C.ink); dot(g, -38, 60, 5, 5, C.accent); }

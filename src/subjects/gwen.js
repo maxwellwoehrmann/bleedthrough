@@ -78,7 +78,7 @@
     S.plate = form(eight(APO), { w: [3, 9], rough: 0.8 }); S.field = blot(eight(APO - 11), { rough: 0.8 }); S.pole = form('-10,150! 10,150! 10,452! -10,452!', { w: [2.4, 5], rough: 0.6 }); S.tape = merge(...[0, 1, 2, 3, 4, 5].map((i) => blot(`-10,${196 + i * 38}! 10,${184 + i * 38}! 10,${200 + i * 38}! -10,${212 + i * 38}!`, { rough: 0.4 })));
     S.halo = [letters('ST', -138, -24, 58, 4), letters('OP', 138, -24, 58, 4)]; S.runs = [letters('RU', -138, -24, 58, 4), letters('N', 138, -24, 58, 4)]; S.slows = [letters('SL', -138, -24, 58, 4), letters('OW', 138, -24, 58, 4)];
     S.stop = [letters('STOP', 0, 2, 132, 9, 0.8)]; S.slow = [letters('SLOW', 0, 2, 118, 9, 0.8)]; S.run = [letters('RUN', 0, 2, 154, 10, 0.8)]; S.go = [letters('GO', 0, 2, 176, 14, 0.8)];
-    G.sprites = []; S.plates = cel(G.sprites, [C.hot, C.accent, C.deep], (g, fill) => { S.plate.draw(g, C.pale, C.ink); S.field.fill(g, fill); for (const b of [-148, 148]) { dot(g, 1, b + 1.6, 7.6, 7.6, C.ink); dot(g, 0, b, 5.4, 5.4, C.pale); } }, [-214, -214, 216, 216], 1); G.late = [S.plates[C.accent], S.plates[C.deep]];
+    G.sprites = []; S.plates = cel(G.sprites, [C.hot, C.accent, C.deep], (g, fill) => { S.plate.draw(g, C.pale, C.ink); S.field.fill(g, fill); for (const b of [-148, 148]) { dot(g, 1, b + 1.6, 7.6, 7.6, C.ink); dot(g, 0, b, 5.4, 5.4, C.pale); } }, [-214, -214, 216, 216], 1);
   }
   function board(g, x, y, a, k, spin, back, big, pole = 1) {
     const S = G.sign, c = Math.cos(spin * Math.PI), q = Math.abs(c), front = c > 0, side = Math.sin(spin * Math.PI) * (front ? 1 : -1);
@@ -460,7 +460,7 @@
     ram();
   }
 
-  function build() { L = {}; G = {}; buildSign(); buildGwen(); L.hall = Stage.crisp((g, v) => paintHall(g, v, 0), 0.45); L.alarm = Stage.crisp((g, v) => paintHall(g, v, 1), 0.45); L.hall.paint(); G.sprites.forEach((s) => { if (!G.late.includes(s)) s.bake(); }); }
+  function build() { L = {}; G = {}; buildSign(); buildGwen(); L.hall = Stage.crisp((g, v) => paintHall(g, v, 0), 0.45); L.alarm = Stage.crisp((g, v) => paintHall(g, v, 1), 0.45); L.hall.paint(); G.sprites.forEach((s) => s.bake()); }
   function free() { if (!L) return; for (const k in L) L[k].free(); G.sprites.forEach((s) => s.free()); H = G = L = null; }
   BT.Scenes = BT.Scenes || {};
   BT.Scenes.gwen = { moods: ['crossed'], solo: true, palette: C, build, free, classroom, student, studentHand };

@@ -288,7 +288,7 @@
     M.backs = cel(M.sprites, [PAPER, C.accent], (g, c) => M.back.draw(g, c, INK), [-46, -52, 48, 20]); M.heels = cel(M.sprites, [PAPER, C.accent], (g, c) => { M.heel.fill(g, c); M.back.within(g, () => M.heelSh.fill(g, INK)); }, [-46, -52, 48, 20]);
     M.cups = cel(M.sprites, [C.hot], (g, rim) => { dot(g, 0, 0, 46, 45, INK); dot(g, 0, 0, 42.5, 41.5, rim); g.save(); g.beginPath(); g.arc(0, 0, 42.5, 0, TAU); g.clip(); dot(g, -9, -8, 44, 43, INK); g.restore(); line(g, [[-37, 14, 0.8], [-40, -8, 4], [-28, -29, 3.6], [-8, -40, 0.8]], rim); }, [-50, -50, 50, 50]);
     M.skins = cel(M.sprites, [PAPER, C.accent], (g, c) => { M.face.draw(g, c, INK); M.face.within(g, () => { M.dark.fill(g, INK); at(g, 73, 67, 0.1, 1, () => M.burn.fill(g, INK)); }); }, [-112, -120, 112, 122]);
-    M.bulbs = cel(M.sprites, [PAPER, C.pale], (g, c) => M.bulb.draw(g, c, INK), [-72, -122, 74, 70]); M.pips = cel(M.sprites, [PAPER, C.hot], (g, c) => { M.plaster.draw(g, c, INK); for (const x of [-6, 6]) line(g, [[x, -7, 3], [x, 7, 3]], INK); }, [-28, -16, 28, 16], 1.5); M.sprites.forEach((q) => { if (!(q === M.skins[PAPER] || q === M.coats[PAPER])) M.late.push(q); });
+    M.bulbs = cel(M.sprites, [PAPER, C.pale], (g, c) => M.bulb.draw(g, c, INK), [-72, -122, 74, 70]); M.pips = cel(M.sprites, [PAPER, C.hot], (g, c) => { M.plaster.draw(g, c, INK); for (const x of [-6, 6]) line(g, [[x, -7, 3], [x, 7, 3]], INK); }, [-28, -16, 28, 16], 1.5); for (const set of [M.coats, M.rolls, M.hems, M.backs, M.heels, M.cups, M.skins, M.bulbs, M.pips]) for (const c in set) if (c !== 'live' && c !== PAPER) M.late.push(set[c]);          // the colors she does not have yet
     M.hem = form('-64,-12 -40,-18 0,-19 40,-17 64,-10 68,2 60,13 30,19 -10,20 -46,17 -66,8', { w: [2.4, 6], shade: 0.9 });
   }
   const cloth = (sd, off = 0.12) => (g, s, N) => { combed(g, s, N, off, INK, sd); };
@@ -522,9 +522,9 @@
   }
   function paintGround(g, v) { seed(43900); g.fillStyle = C.ink; g.fillRect(-500, 6, 1000, v.b + 20); }
   function buildWorld() {
-    seed(43600); W = { sprites: [], late: [] };
+    seed(43600); W = { sprites: [] };
     const bake = (draw, box, o) => { const s = F.sprite(draw, box, { still: true, ...o }); W.sprites.push(s); return s; };
-    W.suds = {}; for (const [rim, ink] of [[C.accent, C.ink], [C.pale, C.ink], [C.accent, C.deep], [C.pale, C.deep]]) { const set = W.suds[rim + ink + C.pale] = []; for (let k = 3; k < 19; k++) { set[k] = F.sprite((g) => bubbled(g, 0, 0, k, rim, ink, C.pale), [-k - 4, -k - 4, k + 4, k + 4], { still: true, zoom: 1.5 }); W.late.push(set[k]); } }
+    W.suds = {}; for (const [rim, ink] of [[C.accent, C.ink], [C.pale, C.ink], [C.accent, C.deep], [C.pale, C.deep]]) { const set = W.suds[rim + ink + C.pale] = []; for (let k = 3; k < 19; k++) { set[k] = F.sprite((g) => bubbled(g, 0, 0, k, rim, ink, C.pale), [-k - 4, -k - 4, k + 4, k + 4], { still: true, zoom: 1.5 }); W.sprites.push(set[k]); } }
     W.foam = ['-60,34! -74,10 -58,-14 -34,-16! -26,-44 10,-52 30,-30! 58,-34 78,-10 68,14! 84,24 70,40!', '-56,38! -78,22 -64,-2 -40,-4! -40,-32 -8,-46 16,-30! 36,-46 66,-30 64,-4! 86,4 84,30 62,40!'].map((q) => { const f = form(q, { w: [3, 7], shade: 1.1 }), b = blot(q); return bake((g) => { f.draw(g, C.accent, C.ink); f.within(g, () => { g.translate(-7, -15); b.fill(g, C.pale); }); }, [-92, -66, 96, 56]); });
     W.flames = blot(Array.from({ length: 41 }, (_, i) => `${-500 + i * 25},${i % 2 ? 0 : 46 + 34 * F.hash(i * 7)}!`).join(' ') + ' 500,1100! -500,1100!', { rough: 2, step: 9 });
     W.sud = [[-396, 18, 1.2, 0], [-300, 30, 0.9, 1], [-216, 24, 0.8, 0], [214, 26, 0.86, 1], [300, 20, 1, 0], [398, 26, 1.2, 1], [-130, 34, 0.7, 1], [138, 36, 0.66, 0]];
@@ -855,7 +855,7 @@
   }
 
   function build() { L = {}; wet.k.fill(0); wet.t = -1; wet.on = -1; buildRoom(); buildMolly(); buildWorld(); buildDoctor(); for (const k in L) if (k !== 'fire' && k !== 'loud') L[k].paint(); [...R.sprites, ...M.sprites, ...W.sprites, ...D.sprites].forEach((q) => { if (!M.late.includes(q) && q !== D.half) q.bake(); }); }
-  function free() { if (!L) return; for (const k in L) L[k].free(); [...R.sprites, ...M.sprites, ...W.sprites, ...W.late, ...D.sprites].forEach((s) => s.free()); R = M = W = D = L = null; }
+  function free() { if (!L) return; for (const k in L) L[k].free(); [...R.sprites, ...M.sprites, ...W.sprites, ...D.sprites].forEach((s) => s.free()); R = M = W = D = L = null; }
 
   BT.Scenes = BT.Scenes || {};
   BT.Scenes.chemistry = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
