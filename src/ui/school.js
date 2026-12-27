@@ -67,7 +67,7 @@
   function photo(id, boss, mood = faceOf(id, boss)) {
     const key = keyOf(id, boss); let cv = null; try { cv = shoot(id, key !== id, mood); } catch (e) { cv = null; }       // camera shy
     const q = (shots[key] = { v: VER, src: '' }); if (cv) seen.set(key, { q, im: cv, ready: true }); else seen.delete(key);
-    setTimeout(() => { if (shots[key] !== q) return; if (cv) q.src = cv.toDataURL('image/jpeg', 0.84); U.store.set('face.' + key, q); }, 400); return cv;      // developing and filing it can wait until nobody is looking
+    const file = (n) => { if (shots[key] !== q) return; const k = BT.Cine && BT.Cine.active; if (n && k && !k.spot) { setTimeout(() => file(n - 1), 400); return; } if (cv) q.src = cv.toDataURL('image/jpeg', 0.84); U.store.set('face.' + key, q); }; setTimeout(() => file(50), 400); return cv;      // developing and filing it can wait until nobody is looking, and a film is not running either
   }
   UI.photo = (id, boss, mood) => { if (R.SUBJECTS[id]) photo(id, boss, mood); };
   /* the picture that is there now: { im, ready, src }. A stored one needs a moment to be unpacked */
