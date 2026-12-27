@@ -744,9 +744,9 @@
   }
   /* his shadow lies on one side of an arm from end to end, the one away from the light. A piece at a time: where the arm folds, one long shape would have a hole in it */
   function dusk(g, s, N, off) {
-    const n = s.length; g.fillStyle = C.ink; g.beginPath();
-    for (let i = 0; i + 1 < n; i++) { const j = Math.min(n - 1, i + 2), P = (k, v) => [s[k][0] - N[k][0] * s[k][2] * v, s[k][1] - N[k][1] * s[k][2] * v], a = P(i, off), b = P(j, off), c = P(j, 0.53), d = P(i, 0.53), left = (c[0] - a[0]) * (d[1] - b[1]) - (c[1] - a[1]) * (d[0] - b[0]) < 0; const q = left ? [d, c, b, a] : [a, b, c, d]; g.moveTo(q[0][0], q[0][1]); for (let k = 1; k < 4; k++) g.lineTo(q[k][0], q[k][1]); g.closePath(); }          // all of them the same way round, so that where two lie on each other neither makes a hole
-    g.fill();
+    const n = s.length, twisted = [], turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); g.fillStyle = C.ink; g.beginPath();
+    for (let i = 0; i + 1 < n; i++) { const j = Math.min(n - 1, i + 2), P = (k, v) => [s[k][0] - N[k][0] * s[k][2] * v, s[k][1] - N[k][1] * s[k][2] * v], a = P(i, off), b = P(j, off), c = P(j, 0.53), d = P(i, 0.53), one = turn(a, b, c), two = turn(a, c, d); if (one * two <= 0) { twisted.push([a, b, c, d]); continue; } const q = one < 0 ? [d, c, b, a] : [a, b, c, d]; q.forEach((v, k) => k ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.closePath(); }          // all of them the same way round, so that where two lie on each other neither makes a hole
+    g.fill(); for (const q of twisted) { g.beginPath(); q.forEach((v, k) => g.lineTo(v[0], v[1])); g.closePath(); g.fill(); }      // where the elbow is sharp a piece crosses itself: in one path with the others it would cut a hole
   }
   function arm(g, h, d, down) {
     const { sx, sy, ex, ey, wx, wy, low } = bones(h, d, down);

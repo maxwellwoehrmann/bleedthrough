@@ -524,7 +524,7 @@
   function buildWorld() {
     seed(43600); W = { sprites: [] };
     const bake = (draw, box, o) => { const s = F.sprite(draw, box, { still: true, ...o }); W.sprites.push(s); return s; };
-    W.suds = {}; for (const [rim, ink] of [[C.accent, C.ink], [C.pale, C.ink], [C.accent, C.deep], [C.pale, C.deep]]) { const set = W.suds[rim + ink + C.pale] = []; for (let k = 3; k < 19; k++) { set[k] = F.sprite((g) => bubbled(g, 0, 0, k, rim, ink, C.pale), [-k - 4, -k - 4, k + 4, k + 4], { still: true, zoom: 1.5 }); W.sprites.push(set[k]); } }
+    W.suds = {}; for (const [rim, ink] of [[C.accent, C.ink], [C.pale, C.ink], [C.accent, C.deep], [C.pale, C.deep]]) { const set = W.suds[rim + ink + C.pale] = []; for (let k = 3; k < 19; k++) { set[k] = F.sprite((g) => bubbled(g, 0, 0, k, rim, ink, C.pale), [-k - 4, -k - 4, k + 4, k + 4], { still: true, tight: true, zoom: 1.5 }); W.sprites.push(set[k]); } }
     W.foam = ['-60,34! -74,10 -58,-14 -34,-16! -26,-44 10,-52 30,-30! 58,-34 78,-10 68,14! 84,24 70,40!', '-56,38! -78,22 -64,-2 -40,-4! -40,-32 -8,-46 16,-30! 36,-46 66,-30 64,-4! 86,4 84,30 62,40!'].map((q) => { const f = form(q, { w: [3, 7], shade: 1.1 }), b = blot(q); return bake((g) => { f.draw(g, C.accent, C.ink); f.within(g, () => { g.translate(-7, -15); b.fill(g, C.pale); }); }, [-92, -66, 96, 56]); });
     W.flames = blot(Array.from({ length: 41 }, (_, i) => `${-500 + i * 25},${i % 2 ? 0 : 46 + 34 * F.hash(i * 7)}!`).join(' ') + ' 500,1100! -500,1100!', { rough: 2, step: 9 });
     W.sud = [[-396, 18, 1.2, 0], [-300, 30, 0.9, 1], [-216, 24, 0.8, 0], [214, 26, 0.86, 1], [300, 20, 1, 0], [398, 26, 1.2, 1], [-130, 34, 0.7, 1], [138, 36, 0.66, 0]];
