@@ -2,6 +2,7 @@
 
    Everything is drawn with 0,0 in the middle of the square, `size` is the side of the square in the units g is in. Nobody draws a mark any other way.
      Look.X(g, size, { v 0..4 which hand, k 0..1 as far as it is written, soak })        Look.O(g, size, { v, k })        finished ones (k 1) are pictures that are painted once: cheap. One that is being written is drawn live
+                                       px: so many device pixels its picture is wide (1.4 squares), however it is turned and squeezed just now
      Look.crayon(g, size, { v, k })    an X that somebody small has written for you
      Look.red(g, size, { v, t })       the O they can finish with next, in red pencil. It blushes under itself: draw it before the grid if you can
      Look.soak(g, size, n, { seed })   the paper: n 1 damp, 2 soaked right through (0 nothing). Under the grid
@@ -12,13 +13,15 @@
 (function (BT) {
   'use strict';
   const C = { ink: '#120e18', blue: '#1729b4', deep: '#0b1470', red: '#d3231b', yellow: '#ffc914', paper: '#f7f1e3', cream: '#fffaf0', dusk: '#cdc4e4' }, art = () => BT.Marx;
-  const shelf = new Map(), asked = new Map(); let used = 0;
+  const shelf = new Map(), asked = new Map(), sizes = new Map(); let used = 0;
+  /* the picture of this mark whose size comes closest from what there is: a little coarser or a good deal finer. For one that is moving that is good enough, and nothing is painted in the middle of a film */
+  const close = (name, px) => { let best = 0; (sizes.get(name) || []).forEach((q) => { if (q > px * 0.72 && q < px * 1.9 && (!best || Math.abs(q - px) < Math.abs(best - px))) best = q; }); return best; };
   /* a picture of a finished mark, exactly as fine as it is needed here */
   function still(g, what, size, o) {
-    const m = g.getTransform(), k = Math.hypot(m.a, m.b) * size / 100, name = [what, o.v || 0, o.soak || 0].join(); let px = Math.max(8, Math.round(k * 140)), key = name + ',' + px, p = shelf.get(key);
+    const m = g.getTransform(), k = Math.hypot(m.a, m.b) * size / 100, name = [what, o.v || 0, o.soak || 0].join(); let px = Math.max(8, Math.round(o.px || k * 140)), key = name + ',' + px, p = shelf.get(key);
     /* on the glass a mark that grows or shakes asks for another size in every frame. It gets a picture out of a few steps, a little finer than it needs; whoever asks for the same size three times in a row stands still, and gets one that fits */
-    if (!p && BT.Stage && g.canvas === BT.Stage.canvas) { const at = BT.Stage.stamp, was = asked.get(key), n = was && at - was.at < 130 ? was.n + (was.at === at ? 0 : 1) : 1; if (asked.size > 400) asked.clear(); if (n < 3) { asked.set(key, { n, at }); px = Math.ceil(Math.pow(1.13, Math.ceil(Math.log(px * 0.99) / Math.log(1.13)))); key = name + ',' + px; p = shelf.get(key); } else asked.delete(key); }
-    if (!p) { if (used > 2.4e7) { shelf.forEach((c) => { c.width = c.height = 0; }); shelf.clear(); used = 0; } p = document.createElement('canvas'); p.width = p.height = px; used += px * px * 4; const q = p.getContext('2d'); q.translate(px / 2, px / 2); q.scale(px / 140, px / 140); art()[what](q, { v: o.v || 0, k: 1, wet: o.soak || 0, px: px / 1.4 }); shelf.set(key, p); }
+    if (!p && !o.px && BT.Stage && g.canvas === BT.Stage.canvas) { const at = BT.Stage.stamp, was = asked.get(key), n = was && at - was.at < 130 ? was.n + (was.at === at ? 0 : 1) : 1; if (asked.size > 400) asked.clear(); if (n < 3) { asked.set(key, { n, at }); px = close(name, px) || Math.ceil(Math.pow(1.13, Math.ceil(Math.log(px * 0.99) / Math.log(1.13)))); key = name + ',' + px; p = shelf.get(key); } else asked.delete(key); }
+    if (!p) { if (used > 2.4e7) { shelf.forEach((c) => { c.width = c.height = 0; }); shelf.clear(); sizes.clear(); used = 0; } p = document.createElement('canvas'); p.width = p.height = px; if (!sizes.has(name)) sizes.set(name, []); sizes.get(name).push(px); used += px * px * 4; const q = p.getContext('2d'); q.translate(px / 2, px / 2); q.scale(px / 140, px / 140); art()[what](q, { v: o.v || 0, k: 1, wet: o.soak || 0, px: px / 1.4 }); shelf.set(key, p); }
     g.drawImage(p, -size * 0.7, -size * 0.7, size * 1.4, size * 1.4);
   }
   const live = (g, size, f) => { g.save(); g.scale(size / 100, size / 100); f(); g.restore(); }, WAY = { h: [0, 1, 0], v: [1, 0, 90], d: [1, 1, 45], a: [1, -1, 135] };
@@ -40,6 +43,6 @@
       /* a square of four, the four corners, round a corner: a yellow plate under each of them */
       odd.forEach((l) => l.cells.forEach((c) => { const [x, y] = at(c), h = s * 0.47 * Math.min(1, k * 1.4); g.fillStyle = C.ink; g.fillRect(x - h - s * 0.02, y - h - s * 0.02, h * 2 + s * 0.06, h * 2 + s * 0.07); g.fillStyle = C.yellow; g.fillRect(x - h, y - h, h * 2, h * 2); }));
     },
-    clear() { shelf.forEach((c) => { c.width = c.height = 0; }); shelf.clear(); used = 0; },
+    clear() { shelf.forEach((c) => { c.width = c.height = 0; }); shelf.clear(); sizes.clear(); used = 0; },
   });
 })(window.BT = window.BT || {});

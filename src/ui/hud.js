@@ -81,6 +81,13 @@
     g.drawImage(q.cv, 0, Y, W / k, H / k);
   }
 
+  /* something small round 0,0 that stands still or moves as a whole: r units to every side, painted as large as it is at rest (k). It lies on whole pixels while nothing moves */
+  function still1(g, name, key, r, k, paint, begin) {
+    const v = Stage.view, D = v.dpr * (v.z || 1) * k, n = 2 * Math.ceil(r * D) + 2, q = kept[name] || (kept[name] = { cv: Ink.canvas(1, 1), key: '' }), m = g.getTransform(), id0 = [key, n, D, Stage.epoch].join('|'), rest = abs(m.a - D) < 0.004 * D && !m.b, fx = m.e - Math.floor(m.e), fy = m.f - Math.floor(m.f), id = rest ? [id0, fx.toFixed(2), fy.toFixed(2)].join('|') : q.key.startsWith(id0) ? q.key : [id0, 0, 0].join('|');
+    if (q.key !== id) { const c = q.cv.getContext('2d'), l = id.split('|'); if (q.cv.width !== n) q.cv.width = q.cv.height = n; else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); } q.x = +l[l.length - 2]; q.y = +l[l.length - 1]; c.setTransform(D, 0, 0, D, n / 2 + q.x, n / 2 + q.y); if (begin) begin(c); paint(c); q.key = id; }
+    if (rest) { g.save(); g.setTransform(1, 0, 0, 1, Math.floor(m.e) - n / 2, Math.floor(m.f) - n / 2); g.drawImage(q.cv, 0, 0); g.restore(); } else g.drawImage(q.cv, -(n / 2 + q.x) / D, -(n / 2 + q.y) / D, n / D, n / D);
+  }
+
   // ---------------------------------------------------------------- where things are
   function place() {
     const v = Stage.view, z = v.z || 1, W = v.W / z, H = v.H / z, py = v.stripY / z, end = H - v.safe.bottom / z, tall = end - py > 155, flip = !!Hud.lefty, m = 10, GAP = 26, BIG = 36, box = (x, y, w, h) => ({ x: flip ? W - x - w : x, y, w, h });
@@ -161,8 +168,11 @@
     if (open > 0) {
       g.save(); const e = open * open * (3 - 2 * open), k = 22;
       if (open < 1) { const q = seam(L), A = shut && shut.crash ? lerp(q.x, -k * 2, e) : shut ? lerp(L.W + k * 2, -k * 2, e) : -k * 2, B = shut && shut.crash ? lerp(q.x, L.W + k * 2, e) : shut ? L.W + k * 3 : lerp(-k, L.W + k * 2, e); trace(g, [[A + k, L.py - 12], [B + k, L.py - 12], [B - k, L.H + 4], [A - k, L.H + 4]]); g.clip(); }
-      area(g, ground.map(([x, y]) => [x, y - 3]), C.ink); area(g, ground, C.yellow); if (shake > 0.05 && !calm()) g.translate(noise1(now * 60, 1) * shake, noise1(now * 60, 2) * shake);
-      if (!crash && !(shut && shut.crash)) { if (grow < 0.6) drawHold(g, L); if (grow < 1) drawGo(g, L); counter(g, L); } g.restore();
+      /* nothing moves on it but the two discs: the rest is a picture */
+      const flat = open >= 1 && grow <= 0 && !crash && !shut && !(shake > 0.05) && !C0 && slip.push.x === 0 && slip.size.x === 1 && ['ink', 'press'].every((k) => { const q = num[k]; return q.x === q.to && q.pop.x === 1 && q.y.x === 0 && q.turned <= 0; });
+      if (flat) { keep(g, 'day', [L.flip, L.tall, num.ink.to, num.ink.any, num.press.to, num.press.any, tail, lit(), asks(), !!S.tent, S.hand.join(), S.next, S.hearts, S.risk ? JSON.stringify(S.risk) : ''].join('~'), L.py - 9, L.H - L.py + 9, (q) => { area(q, ground.map(([x, y]) => [x, y - 3]), C.ink); area(q, ground, C.yellow); drawHold(q, L); counter(q, L); }); drawGo(g, L); }
+      else { area(g, ground.map(([x, y]) => [x, y - 3]), C.ink); area(g, ground, C.yellow); if (shake > 0.05 && !calm()) g.translate(noise1(now * 60, 1) * shake, noise1(now * 60, 2) * shake);
+      if (!crash && !(shut && shut.crash)) { if (grow < 0.6) drawHold(g, L); if (grow < 1) drawGo(g, L); counter(g, L); } } g.restore();
     }
     drawCrash(g, L, dt);
   }
@@ -248,9 +258,13 @@
     const h = life, b = mid(L.heart), still = calm(), to = clamp(S.hearts / max(1, S.heartsMax)); h.level = still ? to : lerp(h.level, to, 1 - exp(-dt * 16)); h.beat += dt; h.hurt += dt; h.gain += dt; h.asked += dt; if (low() && S.hearts > 0 && h.beat > 0.95 && h.asked > 1.6) h.beat = 0;
     const p = still ? 0 : lub(h.beat) + 0.7 * lub(h.beat - 0.22), e = still ? 0 : exp(-h.hurt * 9), z = b.w / 100 * (1 + 0.14 * p * (low() ? 1 : 0.5) - 0.2 * e * cos(h.hurt * 34) + (still ? 0 : 0.22 * exp(-h.gain * 7) * sin(h.gain * 24))), dark = open < 0.5, white = h.white && h.hurt < 0.05 && !still, A = art.heart;
     h.bits = h.bits.filter((q) => (q.t += dt) < 0.5); h.bits.forEach((q) => { const u = q.t, k = q.z * (1 - u / 0.55); g.save(); g.translate(b.x + q.vx * u, b.y - 6 + q.vy * u + 620 * u * u); g.rotate(q.a + q.w * u); area(g, [[-k, -k * 0.6], [k, 0], [-k * 0.4, k]], C.red); g.restore(); });
-    g.save(); g.translate(b.x + noise1(now * 40, 3) * e * 6, b.y + 1 + noise1(now * 40, 4) * e * 4); g.scale(z, z); g.lineJoin = 'miter'; g.miterLimit = 3; if (dark) { g.lineWidth = 9; g.strokeStyle = C.card; g.stroke(A.out.p[0]); }
+    g.save(); g.translate(b.x + noise1(now * 40, 3) * e * 6, b.y + 1 + noise1(now * 40, 4) * e * 4); g.scale(z, z); g.lineJoin = 'miter'; g.miterLimit = 3;
+    /* as long as nothing in it is changing it is a picture, whatever it does as a whole */
+    const s = String(max(0, S.hearts)), z0 = b.w / 100, body = (g) => {
+    if (dark) { g.lineWidth = 9; g.strokeStyle = C.card; g.stroke(A.out.p[0]); }
     A.out.fill(g, C.ink); if (white) A.inn.fill(g, C.card); else { A.inn.fill(g, low() ? C.deep1 : C.ink); g.save(); A.inn.clip(g); const y = h.level > 0.995 ? -60 : lerp(24, -40, h.level), s = 7; area(g, [[-60, y + s], [60, y - s], [60, 70], [-60, 70]], C.red); g.restore(); g.save(); A.out.clip(g); art.dark.fill(g, C.ink); g.restore(); if (h.level > 0.72) art.shine.fill(g, C.rose); }
-    const s = String(max(0, S.hearts)); text(g, s, -2, -4, s.length > 2 ? 36 : s.length > 1 ? 45 : 54, white ? C.red : C.card, 'center'); g.restore();
+    text(g, s, -2, -4, s.length > 2 ? 36 : s.length > 1 ? 45 : 54, white ? C.red : C.card, 'center'); };
+    if (white || abs(h.level - to) > 0.002) body(g); else { h.level = to; still1(g, 'heart', [to, dark, low(), s].join(), 66, z0, body, (q) => { q.lineJoin = 'miter'; q.miterLimit = 3; }); } g.restore();
     /* and out of how many. Smaller, at its foot, and it does not beat */
     const m = '/' + S.heartsMax, k = L.tall ? 17 : 16, x = b.x + b.w * 0.5 + 8 - wide(m, k), y = b.y + b.w * 0.36; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = C.ink; g.font = `${k}px Thick`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.strokeText(m, x, y + k * 0.355); text(g, m, x, y, k, C.card);
   }
@@ -311,8 +325,10 @@
   // ---------------------------------------------------------------- one frame
   let hold = null, lastTap = null;
   const pressed = (kind, id) => !!(hold && hold.mode === 'tap' && hold.z && hold.z.kind === kind && (id === undefined || hold.z.id === id));
+  let late = 0;      // so much time has gone by, and nobody has seen it
   function draw(g, t, dt) {
-    if (!art) build(); dt = clamp(dt, 0, 0.05) * (Hud.speed || 1); clock(dt); Stage.screen(g); g.globalAlpha = 1; const z = Stage.view.z || 1; g.scale(z, z); const L = place();
+    if (dt > 0 && BT.Go && BT.Go.covers) { late += min(dt, 0.05); return; }      // a film is about to paint over all of this. It puts the panel on top itself, once (dt 0)
+    if (!art) build(); dt = clamp(dt + late, 0, late ? 0.4 : 0.05) * (Hud.speed || 1); late = 0; clock(dt); Stage.screen(g); g.globalAlpha = 1; const z = Stage.view.z || 1; g.scale(z, z); const L = place();
     drawBand(g, L, dt); drawHead(g, L, dt); drawPurse(g, L, dt); drawSaid(g, L, dt); drawPanel(g, L, dt); if (S.name) { drawMark(g, L, dt); drawWrite(g, L); drawHeart(g, L, dt); } const lively = drawCase(g, L, dt); lively(); drawChips(g, L, dt);
     if (hold && hold.mode === 'aim') at(g, hold.x / z, hold.y / z - 38, 1, () => icon(g, (hold.z.kind === 'pocket' ? 'pocket_' : '') + hold.z.id, 0, 0, 64));      // carried on a fingertip, held up where the thumb does not hide it
     if (Hud.focus) { const q = zones(L).find((o) => o.key === Hud.focus); if (q) { g.strokeStyle = C.card; g.lineWidth = 3; const a = q.x / z + 2, b = q.y / z + 2, c = (q.x + q.w) / z - 2, d = (q.y + q.h) / z - 2; g.beginPath(); [[a, b, 1, 1], [c, b, -1, 1], [c, d, -1, -1], [a, d, 1, -1]].forEach(([x, y, i, j]) => { g.moveTo(x + 12 * i, y); g.lineTo(x, y); g.lineTo(x, y + 12 * j); }); g.stroke(); } }      // keyboard: a bracket round the thing
@@ -441,7 +457,7 @@
     nudge() { go.size.kick(4); slip.size.kick(4); }, thump() { life.beat = 0; life.asked = 0; }, cancel() { hold = null; }, hush() { if (said) said.t = max(said.t, said.dur); }, used: (run, id) => !!(run && run.duel && run.duel.charges[id] === 0),
     /* forget the last fight before somebody else sits down */
     clear() { Object.assign(S, { name: '', worth: null, risk: null, omen: null, ask: false, tent: null, mine: false, hand: NONE }); C0 = crash = null; owed = 0; tail = false; chips = []; shards = []; life.bits = []; bar.bits = []; bar.flash = null; if (said) say(null); if (banner) { if (banner.ok) banner.ok(); banner = null; } timers.forEach((w) => w.ok()); timers = []; for (const k in kept) { Ink.drop(kept[k].cv); delete kept[k]; } },
-    get ask() { return S.ask; }, set ask(v) { if (!!v === S.ask) return; S.ask = !!v; if (v) { S.mine = true; if (theRun && theRun.duel) S.risk = R().risk(theRun); } }, get busy() { return timers.length > 0 || chips.length > 0 || !!crash; }, get state() { return S; }, armed: null, speed: 1, lefty: false, sound: true, focus: null,
+    get late() { return late > 0; }, get ask() { return S.ask; }, set ask(v) { if (!!v === S.ask) return; S.ask = !!v; if (v) { S.mine = true; if (theRun && theRun.duel) S.risk = R().risk(theRun); } }, get busy() { return timers.length > 0 || chips.length > 0 || !!crash; }, get state() { return S; }, armed: null, speed: 1, lefty: false, sound: true, focus: null,
   };
   BT.Hud = Hud;
 })(window.BT = window.BT || {});

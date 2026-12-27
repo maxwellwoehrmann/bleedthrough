@@ -249,7 +249,12 @@
     else { const M = kit(g, o); try { compose(g, M, o); } catch (e) { console.error('BT.Marks ' + o.kind, e); } if (!M.old && !M.deep && !o.kind) Ink.spatter(-36, 40, 2.4, 1.4, 14, 4, 2, o.v + 3).fill(g, C.blue); }
     Ink.boil = keep; const q = Ink.inkCut(cv, clamp(px / 180, 0.4, 1.2)); if (o.flat) fade(q.cv, o.flat); q.n = n; return q;
   }
-  function picture(o, px) { const id = nameOf(o, px); return SHELF.get(id) || SHELF.put(id, paint(o, px)); }
+  /* A sign that drops into its square asks for another size in every frame, and every one of them has to be read back from the glass. One that has been painted a little finer will do, and a coarser one as long as it moves: whoever asks for the same size three times stands still */
+  const had = new Map(), asked = { id: '', n: 0 };
+  function picture(o, px) {
+    const id = nameOf(o, px), p = SHELF.get(id); if (p) return p; if (o.px || !(o.sign || o.cover)) return SHELF.put(id, paint(o, px)); const all = nameOf(o, ''), L = (had.get(all) || []).filter((q) => SHELF.has(all + q)); let best = 0; for (const q of L) if (q > px && q < px * 1.55 && (!best || q < best)) best = q;
+    if (!best) { asked.n = asked.id === id ? asked.n + 1 : 1; asked.id = id; if (asked.n < 3) for (const q of L) if (q < px && q > px * 0.6 && q > best) best = q; } if (best) return SHELF.get(all + best); L.push(px); had.set(all, L); return SHELF.put(id, paint(o, px));
+  }
   /* device pixels for one unit of g, in steps, so that something that grows does not have itself painted anew in every frame */
   const scaleOf = (g) => { const m = g.getTransform(); return Math.hypot(m.a, m.b); }, step = (px) => (px < 1 ? 1 : Math.round(Math.pow(1.13, Math.ceil(Math.log(px * 0.97) / Math.log(1.13)))));
   const lay = (g, q, full) => { const k = full / q.n; g.drawImage(q.cv, q.x * k - full / 2, q.y * k - full / 2, q.cv.width * k, q.cv.height * k); };
