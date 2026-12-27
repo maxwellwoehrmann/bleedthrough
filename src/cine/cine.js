@@ -149,9 +149,9 @@
   /* a small cut-out painted once in the three inkings. draw(g) has its origin in the middle */
   function cutout(w, h, draw, scale, inkings = 3) {
     const k = scale || Stage.view.dpr, keep = BT.Ink.boil;
-    const set = [0, 1, 2].slice(0, inkings).map((v) => { const c = canvas(w * k, h * k), g = c.getContext('2d'); BT.Ink.boil = v; g.scale(k, k); g.translate(w / 2, h / 2); draw(g); return c; });
+    const set = []; for (let v = 0, calm = false; v < inkings && !calm; v++) { const c = canvas(w * k, h * k), g = c.getContext('2d'), was = BT.Ink.stirs; BT.Ink.boil = v; g.scale(k, k); g.translate(w / 2, h / 2); draw(g); calm = BT.Ink.stirs === was; set.push(c); }       // one is enough if nothing in it boils
     BT.Ink.boil = keep;
-    return { w, h, set, k, draw: (g, x = 0, y = 0) => g.drawImage(set[BT.Ink.boil % set.length], x - w / 2, y - h / 2, w, h), free: () => BT.Ink.drop(...set) };
+    return { w, h, set, k, draw: (g, x = 0, y = 0) => g.drawImage(set.length > 1 ? set[BT.Ink.boil % set.length] : set[0], x - w / 2, y - h / 2, w, h), free: () => BT.Ink.drop(...set) };
   }
 
   /* swing a cut-out door a radians about its left (side -1) or right (side 1) edge. 0,0 is the middle of its threshold;

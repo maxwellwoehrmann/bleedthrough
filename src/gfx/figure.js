@@ -410,24 +410,25 @@
   /* anything that moves but does not bend. draw(g) is baked three times (one per boil) at the stage's resolution, in the box
      [left, top, right, bottom]; .draw(g) is then a single drawImage. zoom: bake bigger if you will scale it up.
      bake() asks for it: at once, or as jobs on Ink.queue when there is one. After a resize the old set is drawn, stretched, until
-     the new one is ready. Empty margins are cut off. free() it with the scene. */
+     the new one is ready. Empty margins are cut off (tight: there are none, do not look). free() it with the scene.
+     Most of what the knife cuts does not boil: when nothing asked for the inking while the first picture was painted, that one is all there is. */
   function sprite(draw, box, o = {}) {
     const [l, t, r, b] = box, n = o.still ? 1 : 3, Ink = BT.Ink, want = () => { const v = BT.Stage.view; return v.s * v.dpr * (o.zoom || 1); }, old = () => res !== want() || era !== BT.Stage.epoch;
     let set = null, res = 0, era = 0, asked = false, life = 0;         // life: what was started before a free() is not wanted after it
-    const one = (i, k) => { const keep = Ink.boil, c = canvas((r - l) * k, (b - t) * k), q = c.getContext('2d'); Ink.boil = i; q.scale(k, k); q.translate(-l, -t); try { draw(q); } finally { Ink.boil = keep; } return Ink.crop(c); };
+    const one = (i, k) => { const keep = Ink.boil, c = canvas((r - l) * k, (b - t) * k), q = c.getContext('2d'), was = Ink.stirs; let calm; Ink.boil = i; q.scale(k, k); q.translate(-l, -t); try { draw(q); calm = Ink.stirs === was; } finally { Ink.boil = keep; } return Object.assign(o.tight ? { cv: c, x: 0, y: 0 } : Ink.crop(c), { calm }); }, calm = (list) => !!(list[0] && list[0].calm);      // calm: it looks the same in every inking
     const hang = (list, k) => { const was = set; set = list; res = k; era = BT.Stage.epoch; asked = false; if (was) was.forEach((e) => { if (e) Ink.drop(e.cv); }); };
-    const now = () => { const k = want(), list = []; for (let i = 0; i < n; i++) list.push(one(i, k)); hang(list, k); };
+    const now = () => { const k = want(), list = []; for (let i = 0; i < n && !calm(list); i++) list.push(one(i, k)); hang(list, k); };
     const jobs = () => {
       const k = want(), list = [], J = [], me = life; if (!asked || (set && !old())) { asked = false; return null; }
-      for (let i = 0; i < n; i++) J.push(() => { if (me === life) list.push(one(i, k)); }); J.push(() => { if (me === life) hang(list, k); else list.forEach((e) => Ink.drop(e.cv)); }); return J;
+      for (let i = 0; i < n; i++) J.push(() => { if (me === life && !calm(list)) list.push(one(i, k)); }); J.push(() => { if (me === life) hang(list, k); else list.forEach((e) => Ink.drop(e.cv)); }); return J;
     };
     const s = { seen: 0,
       get painted() { return !!set; },
       bake() { if (set && !old()) return; if (!Ink.queue) return now(); if (!asked) { asked = true; Ink.queue.push(jobs); } },
       draw(g) {
         s.seen = BT.Stage.now;
-        if (!set) { if (n > 1 && Ink.haste) { const k = want(), i = Ink.boil % n, me = life; set = []; set[i] = one(i, k); res = k; era = BT.Stage.epoch; asked = false; for (let j = 0; j < n; j++) if (j !== i) Ink.haste.push(() => { if (me === life && set && !set[j] && res === k) set[j] = one(j, k); }); } else now(); } else if (old()) s.bake();
-        const e = set[Ink.boil % n] || set.find((q) => q);  // the other two inkings may still be on their way: then the line holds still for a moment
+        if (!set) { if (n > 1 && Ink.haste) { const k = want(), i = Ink.boil % n, me = life; const e = one(i, k); set = []; set[e.calm ? 0 : i] = e; res = k; era = BT.Stage.epoch; asked = false; for (let j = 0; j < n && !e.calm; j++) if (j !== i) Ink.haste.push(() => { if (me === life && set && !set[j] && res === k) set[j] = one(j, k); }); } else now(); } else if (old()) s.bake();
+        const e = n > 1 && !calm(set) ? set[Ink.boil % n] || set.find((q) => q) : set[0];  // the other two inkings may still be on their way: then the line holds still for a moment
         g.drawImage(e.cv, l + e.x / res, t + e.y / res, e.cv.width / res, e.cv.height / res);
       },
       free() { life++; asked = false; if (set) set.forEach((e) => { if (e) Ink.drop(e.cv); }); set = null; },
