@@ -250,6 +250,8 @@
     const list = R.ways(run).filter((n) => n.kind === 'event' || n.kind === 'study'), n = list.find((q) => q.id === eye) || (eye ? null : list[0]); if (!n || peeked === n) return; peeked = n;
     try { if (n.kind === 'event' && UI.event && UI.event.ahead) UI.event.ahead(run, n.id); if (n.kind === 'study' && UI.study && UI.study.ahead) UI.study.ahead(run); } catch (e) { oops('a quiet room, ahead', e); }
   }
+  /* Eddie's coat is full of pictures: as soon as the note lies there and one of the doors is his, a small one of them every frame. Asking again costs nothing */
+  function shopAhead(eye) { const n = R.ways(run).find((q) => q.kind === 'eddie' && (!eye || q.id === eye)); if (n) try { errands.push(...Cine.stall.ahead(run, n.id)); } catch (e) { oops('his stall, ahead', e); } }
   /* Paper that is still flying and pictures that move stumble when somebody paints a room behind them. Once everything on the sheet lies still there is all the time in the world */
   let flew = -1e9; if (BT.Paper && BT.Paper.clock) { const c = BT.Paper.clock, next = c.ask; c.ask = (f) => { flew = performance.now(); return next(f); }; }
   const lively = () => performance.now() - flew < 140 || !!document.querySelector('#ui .layer:not(.leaving) canvas.scene');
@@ -260,7 +262,7 @@
     if (covered && !shut) { if (run && !fighting() && mode === 'page') leaveRoom(); else if (!act.boss) Scenes.prune(); } shut = covered; if (winded) return false;
     /* the note is being unfolded or somebody walks across it: nobody paints. Otherwise there is time until they have made up their mind */
     const map = onMap && Cine.active, open = map && !map.busy && map.u > 0.5 && (map.eye || !(Cine.map.sitting ? Cine.map.sitting() : map.eye === null)), rest = covered && !lively();
-    if (open || (rest && run && !fighting())) Scenes.prepare(doorsAhead(open ? map.eye : null)); if (open) quietAhead(map.eye); if ((covered || mode === 'stall') && !onMap && run && !run.over && !fighting() && mode !== 'title') Scenes.chart(run);
+    if (open || (rest && run && !fighting())) Scenes.prepare(doorsAhead(open ? map.eye : null)); if (open) quietAhead(map.eye); if (map && !map.busy && map.u > 0.5) shopAhead(map.eye); if ((covered || mode === 'stall') && !onMap && run && !run.over && !fighting() && mode !== 'title') Scenes.chart(run);
     if (doubt && still > 0.3 && ready()) truth(); if (mode === 'page' && still > 0.5 && fighting() && !run.duel.over && act.boss && run.duel.turn > 1) Scenes.rest();
     if (mode === 'page' && still > 0.6 && fighting() && (act.boss || solo(run.duel)) && !act.wrath && act.s.hp < 0.68) Scenes.brace();
     return rest ? Scenes.work(20) || spare(12) : covered ? Scenes.work(6, true) : mode === 'title' ? Cine.title.still && Scenes.work(10) : open || mode === 'stall' ? Scenes.work(5) : mode === 'page' && !Cine.active && (still > 0.35 || listening) ? Scenes.work(4) || (still > 1 && spare(1)) : errands.length ? Scenes.work(run && run.duel && run.duel.over ? 4 : 1) : false;      // one thing a frame, even while the show goes on
