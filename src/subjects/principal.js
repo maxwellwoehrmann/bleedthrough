@@ -304,11 +304,13 @@
   /* His stamp, one for both of him. The middle of the handle is 0,0, that is where the fist goes. see 1: the rubber faces you, 0: you look at its edge, it is on its way down */
   const MINE = '#1729b4';
   function stamp(g, K, word, see = 1) {
-    P.wood.draw(g, K.wood, K.ink); P.wood.within(g, () => P.woodSh.fill(g, K.ink));
-    at(g, 0, -60, 0, 1, () => {
-      P.rubber.draw(g, word === 'YES' ? MINE : RED, K.ink); if (see < 0.5) return;
-      g.lineWidth = 3.4; g.strokeStyle = K.pale; g.strokeRect(-53, -67, 106, 59); say(g, word, 0, -36.5, word === 'YES' ? 45 : 58, K.pale);
-    }, lerp(0.16, 1, see));
+    const print = K.wood === C.accent && K.ink === C.ink && K.pale === C.pale; if (print) T.stamp[0].draw(g); else woodOf(g, K);
+    at(g, 0, -60, 0, 1, () => { if (print && see >= 0.5) T.stamp[word === 'YES' ? 2 : 1].draw(g); else rubberOf(g, K, word, see); }, lerp(0.16, 1, see));
+  }
+  const woodOf = (g, K) => { P.wood.draw(g, K.wood, K.ink); P.wood.within(g, () => P.woodSh.fill(g, K.ink)); };
+  function rubberOf(g, K, word, see) {
+    P.rubber.draw(g, word === 'YES' ? MINE : RED, K.ink); if (see < 0.5) return;
+    g.lineWidth = 3.4; g.strokeStyle = K.pale; g.strokeRect(-53, -67, 106, 59); say(g, word, 0, -36.5, word === 'YES' ? 45 : 58, K.pale);
   }
   /* in his fist. When he is beaten he turns it round, and it has said YES all along: in your ink. Whoever gets up once more (R.TUNING.phases) keeps the side he had. home: in his office, when it is all over */
   function sign(g, K, s, p, home) {
@@ -416,18 +418,34 @@
     tube(g, q, paper, { w: [1.6, 3.4], blunt: 0.7, inside: (c, a, N) => { c.fillStyle = INK; for (let i = 2; i < a.length + 3; i += 5) { const A = a[Math.min(i, a.length - 1)], B = N[Math.min(i, a.length - 1)], z = A[2] * 0.6; c.beginPath(); c.moveTo(A[0] + B[0] * z, A[1] + B[1] * z - 7); c.lineTo(A[0] - B[0] * z, A[1] - B[1] * z + 5); c.lineTo(A[0] - B[0] * z, A[1] - B[1] * z + 15); c.lineTo(A[0] + B[0] * z, A[1] + B[1] * z + 3); c.fill(); } } });
     at(g, kx, y0 + ky, kr, 1, () => P.knotShape.draw(g, paper, INK));
   }
+  /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.
+     One small canvas, there from the first rehearsal on. Whoever has bent the brush (the map by night, a head cut off its body) gets the drawing itself */
+  function resting(list) {
+    let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
+    const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!near(on, k)) {
+        const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
+        if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
+        if (!near(was, k) || g.canvas.width < 16 || !cv || cv.width < w || cv.height < d) { was = k; paint(g); return; }
+        const q = cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cv.width, cv.height); q.setTransform(m.a, m.b, m.c, m.d, m.e - l, m.f - t); q.save(); paint(q); q.restore(); on = k; x = l; y = t; e = m.e; f = m.f;
+      }
+      was = k; g.save(); g.setTransform(1, 0, 0, 1, x + Math.round(m.e - e), y + Math.round(m.f - f)); g.drawImage(cv, 0, 0); g.restore();
+    } };
+    list.push(h); return h;
+  }
   /* The hand that has hold of the corner of your work: the back of it on his side of the edge, four long fingers over it, the thumb behind the paper (BT.Figure.grip). root: from his shoulder to that elbow, he wears that himself.
      o: k size, dx how far in from the corner, skin, shoulder [x, y, width] where that arm begins, sleeve(points), cuff(g) */
   const root = (s, o) => { const q = corner(o.dx, 0), up = smooth(0, 1, s.lift); return [[...o.shoulder], [q.x - 176 - up * 190, -66 - up * 250, o.shoulder[2] * 0.92]]; };
   function hold(g, t, s, p, o) {
     const k = o.k, q = corner(o.dx, -17 * k + p.sag * 14), X = (v) => -36 + (v + 36) * 0.86, to = (x, y, w) => [(x - q.x) / k, (y - q.y) / k, w / k];
     const tap = (i) => { const u = ((t * Math.max(1, p.drum)) % 2.6) * 3.4 - (3 - i) * 0.42; return p.drum > 0.5 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; };
-    F.grip(g, q.x, q.y, o.skin, { s: k, slim: 0.72, claws: 1.05, drum: tap, lift: s.lift, press: p.grip + s.hurt,
-      arm: () => o.sleeve([to(q.x - 176, -66, o.shoulder[2] * 0.9), to(q.x - 134, -36, o.shoulder[2] * 0.78), [X(-150), -16, 82]]), over: () => at(g, X(-146), -17, -Math.PI / 2 + 0.05, 1.08, () => o.cuff(g)) });
+    const lift = s.lift || 0; o.paw.draw(g, lift > 0 || (wet.k[SKIN] > 0 && wet.k[SKIN] < 1) ? null : [q.x, q.y, p.grip + s.hurt, o.skin.fill === PAPER ? 1 : 0, wet.k[BRASS] >= 0.5 ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [q.x - 250, q.y - 110, q.x + 76, q.y + 84], (g) => F.grip(g, q.x, q.y, o.skin, { s: k, slim: 0.72, claws: 1.05, drum: tap, lift: s.lift, press: p.grip + s.hurt,
+      arm: () => o.sleeve(g, [to(q.x - 176, -66, o.shoulder[2] * 0.9), to(q.x - 134, -36, o.shoulder[2] * 0.78), [X(-150), -16, 82]]), over: () => at(g, X(-146), -17, -Math.PI / 2 + 0.05, 1.08, () => o.cuff(g)) }));
   }
   const DESK = { k: 0.63, dx: 102, shoulder: [-146, -170, 114] }, TALL = { k: 0.65, dx: 105, shoulder: [-150, -172, 104] };
   function studentHand(g, t, s) {
-    const p = stance(s, t); wash(g, SKIN, PALE, WARM, (skin) => hold(g, t, s, p, { ...DESK, skin, sleeve: (a) => blackSleeve(g, a), cuff: inkCuff }));
+    const p = stance(s, t); wash(g, SKIN, PALE, WARM, (skin) => hold(g, t, s, p, { ...DESK, skin, paw: T.paws[0], sleeve: blackSleeve, cuff: inkCuff }));
     if (p.over >= 0.5) otherArm(g, t, s, p);
   }
   const inkCuff = (c) => { P.cuff.draw(c, PAPER, INK); dot(c, 24, 0, 5, 5, INK); if (wet.k[BRASS] >= 0.5) dot(c, 24, 0, 3.4, 3.4, C.hot); };
@@ -477,7 +495,8 @@
   /* ================================================================ TOWER */
   function buildTower() {
     seed(166000); T = { sprites: [], pose: poise(steady(SUIT, SUIT_SPEED), 1), look: F.gaze(300) };
-    const bake = (draw, box) => { const s = F.sprite(draw, box, { still: true }); T.sprites.push(s); return s; };
+    const bake = (draw, box) => { const s = F.sprite(draw, box, { still: true }); T.sprites.push(s); return s; }; T.paws = [resting(T.sprites), resting(T.sprites)];
+    const K = { ink: C.ink, pale: C.pale, wood: C.accent }; T.stamp = [bake((g) => woodOf(g, K), [-64, -72, 66, 52]), bake((g) => rubberOf(g, K, 'NO', 1), [-70, -86, 74, 10]), bake((g) => rubberOf(g, K, 'YES', 1), [-70, -86, 74, 10])];
     T.suit = [0, 1, 2].map((m) => bake((g) => paintSuit(g, m), [-356, -236, 356, 84])); T.clock = [0, 1, 2].map((m) => bake((g) => paintClock(g, m), [-186, -186, 194, 194]));
     T.hairClock = blot('-146,-66! -176,-110 -168,-160 -118,-204 -44,-216! -34,-222! 40,-222 122,-204 170,-160 178,-108 148,-62! 140,-94 116,-120! 68,-138 6,-134 -44,-158! -62,-136 -104,-118 -132,-96!', { rough: 1, step: 6 });
     T.hairShine = all(['-22,-182,1 62,-186,15 142,-136,1', '-62,-190,1 -122,-176,10 -158,-128,1'], brush); T.hairPart = brush('-37,-218,3 -42,-190,6 -44,-158,2.4');
@@ -686,7 +705,7 @@
     });
   }
   function bossHand(g, t, s) {
-    const p = T.pose(s, t); hold(g, t, s, { ...p, sag: 0 }, { ...TALL, skin: BIG, sleeve: (a) => greySleeve(g, a), cuff: bigCuff });
+    const p = T.pose(s, t); hold(g, t, s, { ...p, sag: 0 }, { ...TALL, skin: BIG, paw: T.paws[1], sleeve: greySleeve, cuff: bigCuff });
     if (p.over >= 0.5) rightArm(g, t, s, p, s.mood !== 'dying');
   }
   /* the lights go out floor by floor */
@@ -743,7 +762,7 @@
 
   function build() {
     L = {}; buildHead(); L.room = Stage.crisp((g, v) => paintRoom(g, v, 0), 0.45); L.loud = Stage.crisp((g, v) => paintRoom(g, v, 1), 0.45); buildPayne(); buildTower(); L.sky = Stage.crisp((g) => paintSky(g, 0), 0.4); L.mid = Stage.crisp((g) => paintSky(g, 1), 0.4); L.late = Stage.crisp((g) => paintSky(g, 2), 0.4);
-    L.room.paint(); L.sky.paint(); [T.suit[0], T.clock[0]].forEach((s) => s.bake());        // the later phases are baked by world(), when they are getting close
+    L.room.paint(); L.sky.paint(); [T.suit[0], T.clock[0], ...T.stamp].forEach((s) => s.bake());        // the later phases are baked by world(), when they are getting close
   }
   function free() { if (!L) return; for (const k in L) L[k].free(); T.sprites.forEach((s) => s.free()); H = P = T = L = null; }
   BT.Scenes = BT.Scenes || {};
