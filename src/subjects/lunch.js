@@ -34,6 +34,22 @@
     for (let i = 0; i < peas; i++) { const a = sd * 1.7 + i * 2.2, d = 0.36 + 0.18 * F.hash(i * 7 + sd), z = r * 0.12, X = x + Math.cos(a) * rx * d, Y = y + Math.sin(a) * ry * d + ry * 0.1; dot(g, X, Y, z + 1.8, z + 1.8, c.ink); dot(g, X, Y, z, z, c.pea); }
   }
   const GRAVY = { fill: C.accent, shade: C.deep, ink: C.ink, hi: C.pale, pea: C.pale }, LOOSE = { ...GRAVY, thin: 0.26 }, MASH = { fill: PAPER, shade: INK, ink: INK, hi: INK, pea: PAPER };
+  /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.
+     One small canvas, there from the first rehearsal on. Whoever has bent the brush (the map by night, a head cut off its body) gets the drawing itself */
+  function hold(list) {
+    let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
+    const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!near(on, k)) {
+        const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
+        if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
+        if (!near(was, k) || g.canvas.width < 16 || !cv || cv.width < w || cv.height < d) { was = k; paint(g); return; }
+        const q = cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cv.width, cv.height); q.setTransform(m.a, m.b, m.c, m.d, m.e - l, m.f - t); q.save(); paint(q); q.restore(); on = k; x = l; y = t; e = m.e; f = m.f;
+      }
+      was = k; g.save(); g.setTransform(1, 0, 0, 1, x + Math.round(m.e - e), y + Math.round(m.f - f)); g.drawImage(cv, 0, 0); g.restore();
+    } };
+    list.push(h); return h;
+  }
   /* a finger you could serve in a bun, and polish on it. root: over this length its line grows from nothing, so that it comes out of the hand it lies on. Stuck on from below, four of them are a loaf of bread */
   function sausage(g, q, skin, o = {}) {
     tube(g, q, skin.fill, { w: o.w || [2.6, 7], shade: o.shade === undefined ? 0.9 : o.shade, blunt: 1.05, ink: skin.ink, root: o.root }); if (o.nail === 0) return;
@@ -334,7 +350,7 @@
   }
   const shapeOf = (g, pts, color) => { g.fillStyle = color; g.beginPath(); for (const p of pts) g.lineTo(p[0], p[1]); g.closePath(); g.fill(); };
   function buildKitchen() {
-    seed(93700); W = { sprites: [] }; const bake = (draw, box, o) => { const s = F.sprite(draw, box, o); W.sprites.push(s); return s; }, still = { still: true };
+    seed(93700); W = { sprites: [] }; const bake = (draw, box, o) => { const s = F.sprite(draw, box, { still: true, ...o }); W.sprites.push(s); return s; }, still = { still: true };
     W.pot = bake((g) => {
       form('-104,0 -100,118 -84,190! 84,190! 100,118 104,0!', { w: [3, 8], rough: 1 }).draw(g, C.ink, C.ink); brush('-80,24,1 -83,76,12 -74,150,1', {}).fill(g, C.pale);
       form('-112,-6 0,-26 112,-6 106,14 0,26 -106,14', { w: [2, 5], rough: 0.6 }).draw(g, C.deep, C.ink); blot('-98,-3 0,-19 98,-3 92,8 0,16 -92,8').fill(g, C.ink);
@@ -503,6 +519,10 @@
     Q.burnt = all(['-190,-120! -156,-60 -150,60 -160,360! -200,360!', '-128,-10! -118,-50 -86,-66 -40,-62 -8,-44 2,-14! 20,-52 50,-62 82,-48 96,-16! 88,16 54,26 26,14 4,-4! -4,28 -36,52 -80,50 -114,28!'], blot, { rough: 1.8, step: 6 });
     Q.glaze = form('-174,-30 -156,-104 -84,-142 0,-150 86,-140 152,-106 172,-34 162,-6 150,-36! 134,-58 118,-20 104,20 90,-20 82,-60! 52,-76 34,-52 20,-74! -14,-84 -34,-40 -48,6 -64,-38 -74,-74! -104,-76 -124,-48 -136,-4 -152,-26', { w: [2.6, 6], shade: 1.3, rough: 0.9, step: 6 });
     Q.loafNet = netting('-168,-26! -182,-60 -152,-122 -84,-152 0,-160 88,-150 154,-120 184,-62 172,-24! 150,-70 90,-104 0,-112 -88,-106 -146,-74', 42);
+    // what does not bend is painted once, and then it is a picture. Her hand on the page is one while it rests
+    const still = { still: true }; Q.bulk = bake((g) => { Q.body.draw(g, C.deep, C.ink); Q.body.within(g, () => Q.bodySh.fill(g, C.ink)); }, [-532, -210, 542, 94], still); Q.ruff = bake((g) => Q.collar.draw(g, C.pale, C.ink), [-202, 82, 206, 220], still);
+    Q.perm = bake((g) => { Q.hair.draw(g, C.accent, C.ink); Q.hair.within(g, () => Q.hairSh.fill(g, C.ink)); }, [-144, -154, 148, -12], still); Q.nets = [bake((g) => Q.net.draw(g, C.ink, C.ink), [-158, -166, 160, -10], still), bake((g) => Q.loafNet.draw(g, C.ink, C.pale), [-198, -172, 200, -10], still)];
+    Q.beak = bake((g) => { Q.nose.draw(g, C.pale, C.ink); Q.nose.within(g, () => Q.noseSh.fill(g, C.ink)); dot(g, -14, 68, 6, 3.6, C.ink, 0.2); }, [-46, -2, 50, 92], still); Q.rest = hold(Q.sprites);
   }
   /* a hairnet in one piece: the outline, a few strong threads, gap apart, and a tired elastic with round ends. low: where the threads stop, before the corners get too narrow for them */
   function netting(str, gap, low = 80) {
@@ -586,7 +606,7 @@
     // ---- the mountain
     {
       if (under) g.translate(0, under); at(g, 104 + p.x * 0.6 + Math.sin(t * 0.55) * 7, -218 + heave * 1.6 + p.y * 0.7, 0.05 + Math.sin(t * 0.55) * 0.012, 1.22 + p.mouth.open * 0.0012, () => Q.shadow.fill(g, C.ink)); shapeOf(g, [[-126, -262], [-50, -262], [-50, -120], [-140, -120]], C.ink);       // no daylight between her and the pot
-      g.save(); g.translate(0, heave); Q.body.draw(g, C.deep, C.ink); Q.body.within(g, () => Q.bodySh.fill(g, C.ink)); g.restore();
+      g.save(); g.translate(0, heave); Q.bulk.draw(g); g.restore();
       const room = tight() < -8 ? 1 - smooth(1, 1.05, p.size) : 1; if (room > 0.03) at(g, -195 - tight() * 0.86, -150 + heave, -0.08, (0.86 + tight() * 0.0035) * room, () => Q.tag.draw(g));       // a word is there or it is not: when her cheek needs the place, it goes
     }
     // ---- the face at the top of it
@@ -594,9 +614,9 @@
     const size = 0.95 * p.size * (1 + see * 0.12 - blow * 0.04), hx = p.x, hy = -200 + p.y + heave * 0.8 + see * 16;
     g.save(); g.translate(hx, hy); g.rotate(p.turn * (1 - see) + Math.sin(t * 0.55) * 0.018); g.scale(size, size);
     const wob = (0.25 + p.jowl + blow * 1.4) * jig, drop = Math.max(0, p.mouth.open + s.talk * 12 - 10) * 0.7, flab = (x, y, o) => { const k = clamp((y - 6) / 110), w = Math.sin(t * 13 - y * 0.03 + (x > 0 ? 1.4 : 0)) * wob * 4.6 * k, c = Math.exp(-((y - 78) * (y - 78)) / 2600); o[0] = x * (1 - 0.15 * smooth(14, 96, y)) + (w + p.puff * 58 * c * clamp(Math.abs(x) / 60)) * Math.sign(x) + side * 13 * c + (x * side > 0 ? side * 9 * c : 0) - dx * 0.62 * k; o[1] = y - 9 * k - dy * 0.5 * k + drop * smooth(70, 150, y) + Math.sin(t * 0.95 - 0.7) * 2 * k + bite * 5 * k; };
-    Q.collar.draw(g, C.pale, C.ink);
+    Q.ruff.draw(g);
     // hair, and what holds it
-    const loose = p.pops; Q.hair.draw(g, C.accent, C.ink); Q.hair.within(g, () => Q.hairSh.fill(g, C.ink)); at(g, p.net[0] - dx * 0.3, p.net[1] - dy * 0.35, p.net[2] - dx * 0.004, 1, () => Q.net.draw(g, C.ink, C.ink));
+    const loose = p.pops; Q.perm.draw(g); at(g, p.net[0] - dx * 0.3, p.net[1] - dy * 0.35, p.net[2] - dx * 0.004, 1, () => Q.nets[0].draw(g));
     [[-66, -100, -0.5], [0, -122, 0.02], [68, -100, 0.52]].forEach(([x, y, r], i) => at(g, x * (1 + loose * 0.24) - dx * 0.35, y - dy * 0.4 - loose * (10 + 8 * Math.abs(Math.sin(t * 9 + i * 2))), r + loose * Math.sin(t * 8 + i) * 0.3, 0.92, () => Q.curler.draw(g)));
     if (p.steam > 0.3) for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const u = (t * 1.7 + i / 3) % 1; dot(g, d * (112 + u * 96), -6 - u * 34 + i * 4, 6 + u * 20 * (1 - u * 0.5) + 3, 5 + u * 17 * (1 - u * 0.5) + 3, C.ink); dot(g, d * (112 + u * 96), -6 - u * 34 + i * 4, 6 + u * 20 * (1 - u * 0.5), 5 + u * 17 * (1 - u * 0.5), C.pale); }
     Q.head.draw(g, C.pale, C.ink, flab); Q.head.within(g, () => { Q.dark.fill(g, C.ink, flab); }, flab); Q.folds.fill(g, C.ink, flab);
@@ -607,7 +627,7 @@
       line(g, [[d * 20, 40, 0.8], [d * 48, 48, 4.4], [d * 84, 34, 0.8]], C.ink);
       const up = p.brow[i] + see * 16, an = -p.ang[i] * 26; if (p.specs > 0.3) line(g, [[d * 16, -44 - up * 0.7 - an, 1.4], [d * 44, -58 - up, 5.6], [d * 74, -50 - up * 0.9 + an * 0.4, 4], [d * 92, -34 - up * 0.6 + an * 0.6, 0.8]], C.ink);       // drawn on, both of them. Under the glasses, unless she has those on
     }
-    Q.nose.draw(g, C.pale, C.ink); Q.nose.within(g, () => Q.noseSh.fill(g, C.ink)); dot(g, -14, 68, 6, 3.6, C.ink, 0.2);
+    Q.beak.draw(g);
     dot(g, -86, 82, 6, 6, C.ink);
     // mouth
     const m = { ...p.mouth }; m.open += s.talk * 15 * Math.abs(Math.sin(t * 9)) + bite * 5; m.l += side * 7; m.r -= side * 7; if (see) { m.l = lerp(m.l, -21, see); m.r = lerp(m.r, -24, see); m.w += 16 * see; m.top += 4 * see; m.open += 20 * see; m.grit = Math.max(m.grit, see); }
@@ -637,7 +657,12 @@
     mitt(g, t, l, MEAT); if (b.spit > 0.05 && s.mood === 'hurt') spit(g, t, l.bx, l.by, b.spit, 0.8, s.moodT, 50, 60);
   }
   /* the dark side of an arm that turns a corner: always the same edge */
-  const under = (g, S, N) => { const n = S.length, to = (i, k) => g.lineTo(S[i][0] + N[i][0] * k * S[i][2], S[i][1] + N[i][1] * k * S[i][2]); g.fillStyle = C.ink; for (let i = 0; i + 1 < n; i++) { const j = Math.min(n - 1, i + 2); g.beginPath(); to(i, -0.2); to(j, -0.2); to(j, -0.75); to(i, -0.75); g.closePath(); g.fill(); } };
+  const under = (g, S, N) => {                                        // all in one fill. Where it folds over itself a piece lies the other way round: that one is turned, or it would be a hole
+    const n = S.length, at2 = (i, k) => [S[i][0] + N[i][0] * k * S[i][2], S[i][1] + N[i][1] * k * S[i][2]], side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), odd = []; g.fillStyle = C.ink; g.beginPath();
+    const add = (q) => { q.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); };
+    for (let i = 0; i + 1 < n; i++) { const j = Math.min(n - 1, i + 2), q = [at2(i, -0.2), at2(j, -0.2), at2(j, -0.75), at2(i, -0.75)], u = side(q[0], q[1], q[2]), v = side(q[0], q[2], q[3]); if (u * v < 0) odd.push(q); else add(u + v < 0 ? q.reverse() : q); }
+    g.fill(); for (const q of odd) { g.beginPath(); add(q); g.fill(); }
+  };
   /* now and then it stops, leans in and looks at you. the ladle forgets itself */
   const stare = (t, s) => (s.mood === 'idle' && !s.calm ? F.beat(t, 8.9, 3.1, 0.2, 0.14, 2.2) : 0);
 
@@ -648,7 +673,7 @@
     const gape = b.gape * (1 - near * 0.6) + s.talk * 5 + Math.max(0, breath) * 4, lean = b.lean + near * 0.05, x = -26 + b.x + near * 12 + noise1(t * 38, 9) * 12 * blow * jig, y = -194 + (1 - rise) * 430 + breath * 4 + b.y + near * 12;
     const flesh = (dx, dy, o) => { const u = clamp((dy + 150) / 380), w = Math.sin(t * 2.4 - dy * 0.016) * (5 + blow * 16) * (1 - u * 0.5); o[0] = dx * (1 + breath * 0.012 * u) + w; o[1] = dy + Math.sin(t * 2.4 + dx * 0.02) * 3 + (dy > 60 ? gape * 0.24 : 0); };
     const worn = () => {      // everything on it that was hers
-      Q.loafNet.draw(g, C.ink, C.pale); for (const [cx, cy, r] of [[-92, -124, -0.5], [6, -144, 0], [100, -122, 0.5]]) at(g, cx, cy, r + Math.sin(t * 2 + cx) * 0.05, 0.9, () => Q.curler.draw(g)); at(g, 2, -88, -0.04, 1.16, () => { night(g); Q.specs.draw(g); });
+      Q.nets[1].draw(g); for (const [cx, cy, r] of [[-92, -124, -0.5], [6, -144, 0], [100, -122, 0.5]]) at(g, cx, cy, r + Math.sin(t * 2 + cx) * 0.05, 0.9, () => Q.curler.draw(g)); at(g, 2, -88, -0.04, 1.16, () => { night(g); Q.specs.draw(g); });
     };
     const whole = () => {
       Q.loaf.draw(g, C.hot, C.ink, flesh); Q.loaf.within(g, () => { Q.loafSh.fill(g, C.ink, flesh); Q.burnt.fill(g, C.ink, flesh); }, flesh); Q.glaze.draw(g, C.accent, C.ink, flesh);
@@ -682,7 +707,7 @@
   /* she holds your page down the way she holds everything down. in phase two it is not her hand */
   function pageHand(g, t, s, p, meat) {
     if (s.lift > 0.985) return; const up = smooth(0, 1, s.lift), q = corner(104, -14), skin = meat ? MEAT : SKIN, tap = (i) => { const k = (t % 4.4) * 2.2 - i * 0.42; return p.grip < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }, breath = Math.sin(t * 0.95);
-    at(g, q.x - up * 190, q.y - up * 250 - Math.sin(up * Math.PI) * 24 - breath, -0.5 * up, 1, () => {
+    at(g, q.x - up * 190, q.y - up * 250 - Math.sin(up * Math.PI) * 24 - breath, -0.5 * up, 1, () => Q.rest.draw(g, up > 0 ? null : [p.grip, s.hurt, meat ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [-560, -150, 130, 112], (g) => {
       tube(g, [[-430, 2, 178], [-280, -30, 170], [-156, -48, 118]], skin.fill, { w: [4, 10], shade: 1.4, ink: C.ink, inside: (c, S, N) => { F.combed(c, S, N, -0.03, C.ink, 7); } });
       if (!meat) { tube(g, [[-430, -6, 196], [-330, -22, 188]], C.deep, { w: [4, 9], ink: C.ink, blunt: 0.2 }); tube(g, [[-344, -20, 200], [-318, -24, 196]], C.pale, { w: [4, 9], ink: C.ink, blunt: 0.2 }); }
       if (up < 0.3) for (let i = 0; i < 4; i++) dot(g, -76 + i * 43, 13, 25, 26 * (1 - up * 3), C.ink);
@@ -690,7 +715,7 @@
       for (let i = 0; i < 4; i++) { const Y0 = [-42, -52, -50, -36], x = -78 + i * 41, l = [41, 50, 48, 37][i] + p.grip * 4 + s.hurt * 5, k = tap(i) * 13 + up * 12; sausage(g, [[x, Y0[i], 39], [x, 2 - k * 0.7, 43], [x + (i - 1.5) * 3, l - 14 - k * 1.3, 35]], skin, { root: 66 }); }
       if (!meat) for (let i = 0; i < 3; i++) { const x = -57.5 + i * 41; line(g, [[x - 2, -44 + Math.abs(i - 1) * 7, 0.8], [x - 0.5, -8, 6], [x + (i - 1) * 1.5, 18, 6]], C.ink); }
       if (meat) { Q.drool = Q.drool || form('-172,-112 -110,-120 -30,-108 44,-74 66,-46 50,-40! 30,-52 18,-20 6,-54! -22,-74 -40,-34 -54,-78! -84,-84 -100,-44 -116,-84! -140,-86 -172,-80', { w: [2.4, 6], seed: 95950 }); Q.drool.draw(g, C.accent, C.ink); }
-    });
+    }));
   }
   /* ================================================================ CLEAN PLATE  (page space)
      Telegraph: a plate on every square she means. What you write there is on the plate.
