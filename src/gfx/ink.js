@@ -47,10 +47,11 @@ const pts = s => typeof s !== 'string' ? s : s.trim().split(/\s+/).map(q => {
   return { x: a[0], y: a[1], w: a[2] === undefined ? 0 : a[2], c };
 });
 
-/* on-curve points -> evenly sampled polyline [x,y,w] */
+/* on-curve points -> evenly sampled polyline [x,y,w]. Its .cut says where the points it was made from lie on it: 2 * index, and 1 more for a corner. flow() needs that */
 function sample(p, closed, step = 4) {
-  const n = p.length, out = [], segs = closed ? n : n - 1;
+  const n = p.length, out = [], segs = closed ? n : n - 1, cut = out.cut = [];
   for (let i = 0; i < segs; i++) {
+    cut.push(out.length * 2 + (p[i].c ? 1 : 0));
     const a = p[i], b = p[(i + 1) % n];
     const pr = closed || i > 0 ? p[(i - 1 + n) % n] : null, nx = closed || i < n - 2 ? p[(i + 2) % n] : null;
     const d = Math.hypot(b.x - a.x, b.y - a.y) || 1e-3;
@@ -66,8 +67,42 @@ function sample(p, closed, step = 4) {
       out.push([A * a.x + B * h1x + C * h2x + D * b.x, A * a.y + B * h1y + C * h2y + D * b.y, lerp(a.w, b.w, t * t * (3 - 2 * t))]);
     }
   }
-  if (!closed) { const e = p[n - 1]; out.push([e.x, e.y, e.w]); }
+  if (!closed) { const e = p[n - 1]; cut.push(out.length * 2); out.push([e.x, e.y, e.w]); }
   return out;
+}
+/* A glass is slow with paths of many points: on WebKit a contour of 160 takes three times as long as the same contour in a dozen curves. So everything is worked out in many points, as always, and written down in
+   few curves that go through them. A: the points, flat [x, y, x, y ...]. cut: where a new stretch begins, 2 * index and 1 more for a corner, from the first point to the last (sample().cut). Between two of them the
+   points have to follow each other smoothly; where they do not, the curve is halved until it lies no further than tol from any of them. p: a context or a Path2D. The pen has to be on the first point */
+const FIT = [];
+function fit(m) {                    // the curve through the ends and two points at a third of the way: what it is made of, and which of the others are looked at
+  const a = Math.round(m / 3), b = m - a, B = t => { const u = 1 - t; return [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; }, P = B(a / m), Q = B(b / m), D = P[1] * Q[2] - P[2] * Q[1], see = [];
+  for (const k of [Math.round(m / 6), m >> 1, m - Math.round(m / 6)]) if (k > 0 && k < m && k !== a && k !== b && !see.some(q => q[0] === k)) see.push([k, ...B(k / m)]);
+  return FIT[m] = { a, b, see, c: [(P[2] * Q[0] - P[0] * Q[2]) / D, Q[2] / D, -P[2] / D, (P[2] * Q[3] - P[3] * Q[2]) / D, (P[0] * Q[1] - P[1] * Q[0]) / D, -Q[1] / D, P[1] / D, (P[3] * Q[1] - P[1] * Q[3]) / D] };
+}
+function span(p, A, i, j, tol) {
+  const m = j - i, x0 = A[i * 2], y0 = A[i * 2 + 1], x3 = A[j * 2], y3 = A[j * 2 + 1]; if (m < 2) { if (m === 1) p.lineTo(x3, y3); return; }
+  if (m === 2) { p.quadraticCurveTo(2 * A[i * 2 + 2] - (x0 + x3) / 2, 2 * A[i * 2 + 3] - (y0 + y3) / 2, x3, y3); return; }
+  const F = FIT[m] || fit(m), a = (i + F.a) * 2, b = (i + F.b) * 2, xa = A[a], ya = A[a + 1], xb = A[b], yb = A[b + 1], c = F.c;
+  const x1 = c[0] * x0 + c[1] * xa + c[2] * xb + c[3] * x3, y1 = c[0] * y0 + c[1] * ya + c[2] * yb + c[3] * y3, x2 = c[4] * x0 + c[5] * xa + c[6] * xb + c[7] * x3, y2 = c[4] * y0 + c[5] * ya + c[6] * yb + c[7] * y3;
+  for (const [k, q0, q1, q2, q3] of F.see) { const o = (i + k) * 2; if (Math.abs(q0 * x0 + q1 * x1 + q2 * x2 + q3 * x3 - A[o]) + Math.abs(q0 * y0 + q1 * y1 + q2 * y2 + q3 * y3 - A[o + 1]) > tol) { const h = i + (m >> 1); span(p, A, i, h, tol); span(p, A, h, j, tol); return; } }
+  const dx = x3 - x0, dy = y3 - y0, l = (Math.abs(dx) + Math.abs(dy)) * tol * .7; if (Math.abs((x1 - x0) * dy - (y1 - y0) * dx) < l && Math.abs((x2 - x0) * dy - (y2 - y0) * dx) < l && (x1 - x0) * dx + (y1 - y0) * dy >= 0 && (x3 - x2) * dx + (y3 - y2) * dy >= 0) p.lineTo(x3, y3); else p.bezierCurveTo(x1, y1, x2, y2, x3, y3);
+}
+function flow(p, A, cut, tol) {
+  for (let k = 1; k < cut.length; k++) {
+    let i = cut[k - 1] >> 1, j = cut[k] >> 1; const end = j; if (j <= i) continue;
+    if (cut[k - 1] & 1 && j > i + 1) { i++; p.lineTo(A[i * 2], A[i * 2 + 1]); } if (cut[k] & 1 && j > i + 1) j--;        // the line narrows over the last steps before a corner: those stay as they are
+    span(p, A, i, j, tol); if (j < end) p.lineTo(A[end * 2], A[end * 2 + 1]);
+  }
+}
+/* how far a curve may be off, in the units of g: less than a seventh of what the glass can show */
+const slack = g => { const m = g.getTransform(), k = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)); return k > 0 ? clamp(.14 / k, .01, 2) : 2; };
+/* An open line, sampled: s and its normals N, k times half its width to either side. The path is begun and closed, and nothing is filled yet */
+let ROOM = new Float64Array(2048); const roomy = n => (ROOM.length < n ? (ROOM = new Float64Array(n * 2)) : ROOM), CUT = [];
+function stripe(g, s, N, tol = slack(g)) {
+  const n = s.length, A = roomy(n * 4), c = s.cut; g.beginPath(); if (!n) return; CUT.length = 0;
+  for (let i = 0, o = 0, e = (n * 2 - 1) * 2; i < n; i++, o += 2, e -= 2) { const q = s[i], x = N[i][0] * q[2] * .5, y = N[i][1] * q[2] * .5; A[o] = q[0] + x; A[o + 1] = q[1] + y; A[e] = q[0] - x; A[e + 1] = q[1] - y; }
+  for (let i = 0; i < c.length; i++) CUT.push(c[i]); for (let i = c.length - 1; i >= 0; i--) CUT.push((n * 2 - 1 - (c[i] >> 1)) * 2 + (c[i] & 1));
+  g.moveTo(A[0], A[1]); flow(g, A, CUT, tol); g.closePath();
 }
 function normals(q, closed) {
   const n = q.length, out = new Array(n);
@@ -85,20 +120,27 @@ const area = q => { let s = 0; for (let i = 0, n = q.length; i < n; i++) { const
 let later = null;
 const lazy = make => { let r = null; return () => { if (make) { r = make(); make = null; } return r; }; };
 
-let BOIL = 0;                       // current variant 0..2
-const VAR = 3;
+let BOIL = 0, STIRS = 0;            // current variant 0..2. STIRS counts how often anything was told which one it is and could look different because of it: a picture that was painted without a stir needs only one inking
+const VAR = 3, turn = n => { if (n > 1) STIRS++; return BOIL % n; }, chance = o => { if (!o.clean) STIRS++; return SEED++; };
 class Shape {                       // a bag of polygons, in VAR variants. v: the polygons, or a function that returns them
   constructor(v) { this.made = typeof v === 'function' ? null : v; this.make = this.made ? null : v; this.paths = null; this.part = false; if (later) later.push(() => { this.part ? this.v : this.p; }); }
   get v() { if (!this.made) { this.made = this.make(); this.make = null; } return this.made; }
   get p() { return this.paths || (this.paths = this.v.map(polys => { const p = new Path2D(); for (const q of polys) tracePoly(p, q); return p; })); }
-  fill(g, color, warp) { g.fillStyle = color; if (warp) { this.trace(g, warp); g.fill(); } else g.fill(this.p[BOIL % this.p.length]); }
+  fill(g, color, warp) { g.fillStyle = color; if (this.v.length === 1 && !this.v[0].length) return; if (warp) { this.trace(g, warp); g.fill(); } else g.fill(this.p[turn(this.p.length)]); }
   trace(g, warp) {
-    g.beginPath(); const o = [0, 0];
-    for (const q of this.v[BOIL % this.v.length]) { for (let i = 0; i < q.length; i += 2) { warp(q[i], q[i + 1], o); i ? g.lineTo(o[0], o[1]) : g.moveTo(o[0], o[1]); } g.closePath(); }
+    g.beginPath(); const o = [0, 0]; let tol = 0;
+    for (const q of this.v[turn(this.v.length)]) { if (q.cut) { ring(g, q, tol = tol || slack(g), warp); continue; } for (let i = 0; i < q.length; i += 2) { warp(q[i], q[i + 1], o); i ? g.lineTo(o[0], o[1]) : g.moveTo(o[0], o[1]); } g.closePath(); }
   }
-  clip(g, warp) { if (warp) { this.trace(g, warp); g.clip(); } else g.clip(this.p[BOIL % this.p.length]); }
+  clip(g, warp) { if (warp) { this.trace(g, warp); g.clip(); } else g.clip(this.p[turn(this.p.length)]); }
 }
-function tracePoly(p, q) { for (let i = 0; i < q.length; i += 2) i ? p.lineTo(q[i], q[i + 1]) : p.moveTo(q[i], q[i + 1]); p.closePath(); }
+function tracePoly(p, q) { if (q.cut) { ring(p, q, .05); return; } for (let i = 0; i < q.length; i += 2) i ? p.lineTo(q[i], q[i + 1]) : p.moveTo(q[i], q[i + 1]); p.closePath(); }
+/* a closed contour whose .cut is known, in few curves */
+function ring(p, q, tol, warp) {
+  const n = q.length / 2, c = q.cut, from = c[0] >> 1, A = roomy(n * 2 + 2), o = [0, 0]; CUT.length = 0;
+  for (let i = 0; i < n; i++) { const k = (i + from) % n * 2; if (warp) { warp(q[k], q[k + 1], o); A[i * 2] = o[0]; A[i * 2 + 1] = o[1]; } else { A[i * 2] = q[k]; A[i * 2 + 1] = q[k + 1]; } }
+  A[n * 2] = A[0]; A[n * 2 + 1] = A[1]; for (let i = 0; i < c.length; i++) CUT.push(c[i] - from * 2); CUT.push(n * 2 + (c[0] & 1));
+  p.moveTo(A[0], A[1]); flow(p, A, CUT, tol); p.closePath();
+}
 /* the shape some points become. A list of points may be changed after we return, text cannot */
 const shape = (str, work) => { const s = new Shape(work); if (str && typeof str !== 'string') s.v; return s; };
 const merge = (...s) => { s.forEach(a => { a.part = true; }); return new Shape(() => (s.every(a => a.v.length === 1) ? [0] : [0, 1, 2]).map(k => s.flatMap(a => a.v[k % a.v.length]))); };       // nobody draws the parts
@@ -106,9 +148,9 @@ const merge = (...s) => { s.forEach(a => { a.part = true; }); return new Shape((
 let SEED = 1;
 /* closed shape. w:[thin,thick] contour, shade: direction the shadow side faces (radians) */
 function form(str, o = {}) {
-  o = Object.assign({}, o); const seed = o.seed || SEED++, w = o.w || [1.2, 5], sh = o.shade === undefined ? .75 : o.shade, amp = o.clean ? 0 : o.rough === undefined ? .5 : o.rough;
+  o = Object.assign({}, o); const seed = o.seed || chance(o), w = o.w || [1.2, 5], sh = o.shade === undefined ? .75 : o.shade, amp = o.clean ? 0 : o.rough === undefined ? .5 : o.rough;
   const step = o.step || 4, work = () => {
-  const q = sample(pts(str), true, step); if (area(q) < 0) q.reverse();
+  const q = sample(pts(str), true, step); let cut = q.cut; if (area(q) < 0) { q.reverse(); cut = cut.map(c => (q.length - 1 - (c >> 1)) * 2 + (c & 1)).reverse(); }
   const N = normals(q, true), sx = Math.cos(sh), sy = Math.sin(sh), inn = [], out = [], mid = [];
   for (let v = 0; v < (o.clean ? 1 : VAR); v++) {      // a clean edge does not tremble: one is enough
     const a = new Float32Array(q.length * 2), b = new Float32Array(q.length * 2), m = new Float32Array(q.length * 2);
@@ -119,7 +161,7 @@ function form(str, o = {}) {
       const x = q[i][0] + nx * r, y = q[i][1] + ny * r;
       const e = Math.min(1.1, wd * .7); m[i * 2] = x + nx * e; m[i * 2 + 1] = y + ny * e; a[i * 2] = x; a[i * 2 + 1] = y; b[i * 2] = x + nx * wd; b[i * 2 + 1] = y + ny * wd;
     }
-    inn.push([a]); out.push([b]); mid.push([m]);
+    a.cut = b.cut = m.cut = cut; inn.push([a]); out.push([b]); mid.push([m]);
   }
   return [inn, out, mid]; }, all = lazy(work), f = { inn: new Shape(() => all()[0]), out: new Shape(() => all()[1]), mid: new Shape(() => all()[2]) };
   if (typeof str !== 'string') all();
@@ -133,7 +175,7 @@ const blot = (str, o = {}) => form(str, Object.assign({ w: [0, 0], rough: .7 }, 
 
 /* open stroke; width per point. dry: 0..1 how much of the tail breaks into bristles. slit: paper gaps in the belly */
 function brush(str, o = {}) {
-  o = Object.assign({}, o); const seed = o.seed || SEED++, dry = o.clean ? 0 : o.dry || 0, k = o.k || 1, amp = o.clean ? 0 : o.rough === undefined ? .35 : o.rough, line = lazy(() => { const q = sample(pts(str), false, o.step || 4); return [q, normals(q, false), q.length]; });
+  o = Object.assign({}, o); const seed = o.seed || chance(o), dry = o.clean ? 0 : o.dry || 0, k = o.k || 1, amp = o.clean ? 0 : o.rough === undefined ? .35 : o.rough, line = lazy(() => { const q = sample(pts(str), false, o.step || 4); return [q, normals(q, false), q.length]; });
   const s = shape(str, () => { const [q, N, n] = line(), V = [];
   for (let v = 0; v < (o.clean ? 1 : VAR); v++) {
     const polys = [], R = rnd(seed * 13 + 5), end = dry ? Math.max(3, Math.floor(n * (1 - dry))) : n, L = [], M = [];
@@ -147,7 +189,7 @@ function brush(str, o = {}) {
       for (let i = 0; i <= T; i++) { const u = 1 - i / T * 2, l = (i % 2 ? Z.range(.8, 3.2) : Z.range(-1.2, .3)) * w * (1 - .5 * Math.abs(u)); L.push(q[e][0] + N[e][0] * w * u + tx * l, q[e][1] + N[e][1] * w * u + ty * l); }
     }
     for (let i = M.length - 1; i >= 0; i--) L.push(M[i][0], M[i][1]);
-    polys.push(new Float32Array(L));
+    const body = new Float32Array(L); polys.push(body); if (!dry) body.cut = q.cut.concat(q.cut.map(c => (n * 2 - 1 - (c >> 1)) * 2 + (c & 1)).reverse());
     if (dry) {                                    // bristles run on past the wet part
       const mw = Math.max(...q.map(a => a[2])) * k, B = Math.max(3, Math.round(mw / (o.bristle || 2.6)));
       for (let b = 0; b < B; b++) {
@@ -178,7 +220,7 @@ function ribbon(polys, q, N, i0, i1, u, w, k, open) {
 }
 /* wedges along a guide line, pointing to dir (radians) or its normal */
 function feather(str, o = {}) {
-  o = Object.assign({}, o); const seed = o.seed || SEED++; return shape(str, () => {
+  o = Object.assign({}, o); const seed = o.seed || chance(o); return shape(str, () => {
   const q = sample(pts(str), false, 3), N = normals(q, false), n = q.length, R = rnd(seed), cnt = o.n || 12, len = o.len || [10, 26], w = o.w || 4, V = [];
   const items = []; for (let i = 0; i < cnt; i++) items.push([(i + R.range(.1, .9)) / cnt, R.range(len[0], len[1]), w * R.range(.6, 1.3), R.range(-.12, .12), R.range(-.12, .12)]);
   for (let v = 0; v < VAR; v++) {
@@ -196,7 +238,7 @@ function feather(str, o = {}) {
 }
 /* pen hatching inside a polygon; dens(x,y)->0..1 thins the line */
 function hatch(str, o = {}) {
-  o = Object.assign({}, o); const seed = o.seed || SEED++; return shape(str, () => {
+  o = Object.assign({}, o); const seed = o.seed || chance(o); return shape(str, () => {
   const q = sample(pts(str), true, 6), ang = o.a === undefined ? -.9 : o.a, sp = o.s || 6, w = o.w || 1.6, R = rnd(seed), c = Math.cos(ang), s = Math.sin(ang), polys = [];
   const r = q.map(p => [p[0] * c + p[1] * s, -p[0] * s + p[1] * c]); let lo = 1e9, hi = -1e9; for (const p of r) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
   for (let y = lo + sp * .5; y < hi; y += sp * R.range(.8, 1.2)) {
@@ -238,7 +280,7 @@ function puff(str, seed) {
   f.lump = (g, lit, cool, ink, k = 1) => { f.draw(g, ink, ink); f.within(g, g => { g.save(); g.translate(-9 * k, -13 * k); a.fill(g, cool); g.restore(); g.save(); g.translate(-20 * k, -27 * k); b.fill(g, lit); g.restore(); }); };
   /* moving but rigid: bake the three inkings once, then it costs one drawImage */
   f.bake = (scale, r, lit, cool, ink, k) => [0, 1, 2].map(v => { const c = canvas(r * 2 * scale, r * 2 * scale), g = c.getContext('2d'), b = BOIL; BOIL = v; g.scale(scale, scale); g.translate(r, r); f.lump(g, lit, cool, ink, k); BOIL = b; return c; });
-  f.stamp = (g, set, r) => g.drawImage(set[BOIL % 3], -r, -r, r * 2, r * 2);
+  f.stamp = (g, set, r) => g.drawImage(set[turn(3)], -r, -r, r * 2, r * 2);
   return f;
 }
 /* wet-edge: push every pixel of a baked layer along a noise field so vector edges read as ink on tooth. The field is 256 square: a coarse grid of random numbers and
@@ -362,11 +404,14 @@ function shelf(most) {
     get held() { return held; }, get size() { return m.size; },
   };
 }
-/* a picture without its empty margin: {cv, x, y}. The margin is found on a copy an eighth the size, so next to nothing is read back */
+/* a picture without its empty margin: {cv, x, y}. The margin is found on a copy an eighth the size, so next to nothing is read back. The copies are made on three sheets that stay for the next one, and the last of
+   them lies where the processor can reach it */
+const LADDER = [];
+function rung(i, w, h) { let c = LADDER[i]; if (!c || c.width < w || c.height < h) { const W = Math.max(w, c ? c.width : 0), H = Math.max(h, c ? c.height : 0); drop(c); c = LADDER[i] = canvas(W, H); c.getContext('2d', i === 2 ? { willReadFrequently: true } : undefined); } const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); return g; }
 function crop(cv) {
-  let a = cv, w = cv.width, h = cv.height, k = 1; const same = { cv, x: 0, y: 0 }; if (w * h < 2048) return same;
-  if (w * h > 40000) for (; k < 8; k *= 2) { const c = canvas(w / 2, h / 2); c.getContext('2d').drawImage(a, 0, 0, w, h, 0, 0, w / 2, h / 2); if (a !== cv) drop(a); a = c; w /= 2; h /= 2; }
-  const b = ink(new Uint32Array(a.getContext('2d').getImageData(0, 0, a.width, a.height).data.buffer), a.width, a.height); if (a !== cv) drop(a);
+  let a = cv, w = cv.width, h = cv.height, k = 1, g = null; const same = { cv, x: 0, y: 0 }; if (w * h < 2048) return same;
+  if (w * h > 40000) for (let i = 0; k < 8; k *= 2, i++) { g = rung(i, Math.ceil(w / 2), Math.ceil(h / 2)); g.drawImage(a, 0, 0, w, h, 0, 0, w / 2, h / 2); a = g.canvas; w /= 2; h /= 2; }
+  const W = Math.ceil(w), H = Math.ceil(h), b = ink(new Uint32Array((g || a.getContext('2d')).getImageData(0, 0, W, H).data.buffer), W, H);
   if (!b) { drop(cv); return { cv: canvas(1, 1), x: 0, y: 0 }; }
   const x = b.l * k, y = b.t * k, X = Math.min(cv.width, b.r * k), Y = Math.min(cv.height, b.b * k); if ((X - x) * (Y - y) > cv.width * cv.height * 0.85) return same;
   const c = canvas(X - x, Y - y); c.getContext('2d').drawImage(cv, -x, -y); drop(cv); return { cv: c, x, y };
@@ -374,7 +419,7 @@ function crop(cv) {
 
 /* a pull of a nearly dry brush: a bundle of hairs that start and give out at different moments */
 function bristles(str, o = {}) {
-  o = Object.assign({}, o); const seed = o.seed || SEED++; return shape(str, () => { const q = sample(pts(str), false, 3), N = normals(q, false), n = q.length, R = rnd(seed), c = o.n || 5, S = [];
+  o = Object.assign({}, o); const seed = o.seed || chance(o); return shape(str, () => { const q = sample(pts(str), false, 3), N = normals(q, false), n = q.length, R = rnd(seed), c = o.n || 5, S = [];
   for (let i = 0; i < c; i++) { const u = c === 1 ? 0 : (i / (c - 1) * 2 - 1) * .9 + R.range(-.1, .1), mid = 1 - Math.abs(u) * .55, a = Math.floor(n * R.range(0, .3) * (1.3 - mid)), b = Math.floor(n * lerp(.55, 1, R() * mid + (1 - R()) * .3)); if (b - a > 4) ribbon(S, q, N, a, Math.min(n - 1, b), u, R.range(.5, 1.5) * (o.w || 1.5), 1, false); }
   return [S]; });
 }
@@ -387,19 +432,21 @@ function speckle(w, h, light, dark, seed) {
 
 /* The scalpel. People are cut, not brushed ("sharp and edgy, just cleaner, like the new cover"): the same shapes with knife-sharp edges, one line of one weight, and nothing hairy. Whatever a drawing asks for that is only
    texture (feather, hatch, bristles) comes back empty, unless it says { keep: true }: then it is there because it makes that person, and it is drawn like everything else */
-const NONE = () => new Shape([[], [], []]), cut = (f) => (str, o) => f(str, Object.assign({}, o, { clean: true })), kept = (f) => (str, o) => (o && o.keep ? f(str, o) : NONE());
+const NONE = () => new Shape([[]]), cut = (f) => (str, o) => f(str, Object.assign({}, o, { clean: true })), kept = (f) => (str, o) => (o && o.keep ? f(str, o) : NONE());
 const knife = { form: cut(form), blot: cut(blot), brush: cut(brush), feather: kept(feather), hatch: kept(hatch), bristles: kept(bristles) };
 
 BT.Ink = {
   knife,
   TAU, INK, PAPER, clamp, lerp, smooth, outBack, outCubic, inCubic,
-  rnd, noise1, noise2, grad2, fbm, pts, sample, normals, area,
+  rnd, noise1, noise2, grad2, fbm, pts, sample, normals, area, flow, slack, stripe,
   Shape, merge, form, blot, brush, feather, hatch, spatter, bristles, puff,
   canvas, drop, crop, shelf, inkEdge, inkCut, edgeJobs, toil, push, pushJobs, spread, under, alphaOf, pixels, code, speckle,
   /* start a numbered block of shapes so their jitter never changes when other files load first */
   seed(n) { SEED = n; },
   /* which of the 3 hand-inked variants is showing; the stage advances it about 7 times a second */
-  get boil() { return BOIL; }, set boil(k) { BOIL = k; },
+  get boil() { STIRS++; return BOIL; }, set boil(k) { BOIL = k; },
+  /* goes up whenever something asks which one, or takes the next number for a rough edge. If it has not moved while a picture was painted, the other two inkings would be the same picture */
+  get stirs() { return STIRS; },
   /* a list, and pictures that are asked for (Stage.layer, Figure.sprite) are painted by whoever owns it, one entry at a time. An entry
      may return more entries, to be done next. list.born, if there is one, collects every picture made. null: paint at once
      haste: the same for finishing touches to something that is already on show. null: nothing is shown before it is finished */
@@ -408,7 +455,6 @@ BT.Ink = {
   get later() { return later; }, set later(list) { later = list; },
 };
 /* And since the owner has said that the people's ink is the one he wants everywhere ("the same ink art style as the characters we face"), whoever asks for a brush gets the knife as well: icons, paper, rooms, the strip */
-{ const box = (cv) => { if (cv.width < 2 || cv.height < 2) return { cv, x: 0, y: 0 }; const im = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), b = ink(new Uint32Array(im.data.buffer), cv.width, cv.height); if (!b) return { cv: canvas(1, 1), x: 0, y: 0 }; const c = canvas(b.r - b.l, b.b - b.t); c.getContext('2d').putImageData(im, -b.l, -b.t); return { cv: c, x: b.l, y: b.t }; };
-  Object.assign(BT.Ink, { form: knife.form, blot: knife.blot, brush: knife.brush, feather: knife.feather, hatch: knife.hatch, bristles: knife.bristles, inkEdge: (cv) => cv, inkCut: box, edgeJobs: () => [] }); }
+{ Object.assign(BT.Ink, { form: knife.form, blot: knife.blot, brush: knife.brush, feather: knife.feather, hatch: knife.hatch, bristles: knife.bristles, inkEdge: (cv) => cv, inkCut: (cv) => crop(cv), edgeJobs: () => [] }); }
 Object.setPrototypeOf(knife, BT.Ink);      // everything else is the brush
 })(window.BT = window.BT || {});
