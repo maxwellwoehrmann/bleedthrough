@@ -867,7 +867,7 @@
     const n = soft(k.took), u = (from, till) => lerp(from, till, n), X = Math.sin(a), Y = Math.cos(a), low = [cx - X * 52, cy + Y * 52], rod = (e) => { for (const [i, v, c] of [[0, 8, C.ink], [2, 3.6, C.accent]]) line(g, [[low[0] + X * i, low[1] - Y * i, v], [cx, cy, v], [lerp(cx, x, e), lerp(cy, y, e), v]], c); };
     if (n > 0.6) rod(1);                                        // all the way up behind the mask, wherever that is nodding
     at(g, u(k.hx + d * 90, x), u(k.hy - 40, y), u(d * 0.5, a), u(1, 0.56), () => ballMask(g, t, d > 0 ? 1 : 0, scared ? 1 : 0));
-    return () => { if (n < 0.6) return; g.save(); g.scale(d / z, 1 / z); g.rotate(-a); g.translate(-cx, -cy); rod(0.36); g.restore(); };
+    return () => { if (n < 0.6) return; g.save(); g.scale(d / z, 1 / z); g.rotate(-a); g.translate(-cx, -cy); rod(0.55); g.restore(); };
   }
   /* he needs the hand, so she goes up in the air. He catches her. He has always caught her */
   function tossed(g, t, s, k) { const u = k.stick.gone, x = 176 + Math.sin(u * 2.4) * 12, y = -120 - 620 * u + 500 * u * u; at(g, x, y, u * TAU * 1.62, 0.56, () => { line(g, [[0, 0, 13], [0, 290, 13]], C.ink); line(g, [[0, 0, 6], [0, 288, 6]], C.accent); ballMask(g, t, 1, 1); }); }
