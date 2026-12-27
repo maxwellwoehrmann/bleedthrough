@@ -254,10 +254,10 @@
   let flew = -1e9; if (BT.Paper && BT.Paper.clock) { const c = BT.Paper.clock, next = c.ask; c.ask = (f) => { flew = performance.now(); return next(f); }; }
   const lively = () => performance.now() - flew < 140 || !!document.querySelector('#ui .layer:not(.leaving) canvas.scene');
   /* returns true if it cost anything */
-  function chores(dt) {
+  function chores(dt, winded) {
     still = seq || thumb || Cine.active || Hud.busy || UI.open ? 0 : still + dt; if (!still) nudged = 0;
     if (still > [22, 75, 1e9][nudged] && ready() && !run.duel.choosing) { nudged++; speak({ key: 'wait', line: R.line(run, 'wait') }, {}); }      // they are waiting for you, and they are who they are
-    if (covered && !shut) { if (run && !fighting() && mode === 'page') leaveRoom(); else if (!act.boss) Scenes.prune(); } shut = covered;
+    if (covered && !shut) { if (run && !fighting() && mode === 'page') leaveRoom(); else if (!act.boss) Scenes.prune(); } shut = covered; if (winded) return false;
     /* the note is being unfolded or somebody walks across it: nobody paints. Otherwise there is time until they have made up their mind */
     const map = onMap && Cine.active, open = map && !map.busy && map.u > 0.5 && (map.eye || !(Cine.map.sitting ? Cine.map.sitting() : map.eye === null)), rest = covered && !lively();
     if (open || (rest && run && !fighting())) Scenes.prepare(doorsAhead(open ? map.eye : null)); if (open) quietAhead(map.eye); if ((covered || mode === 'stall') && !onMap && run && !run.over && !fighting() && mode !== 'title') Scenes.chart(run);
@@ -271,18 +271,18 @@
      on the page or on the title, more of them only behind a sheet of paper. This phone starts there next time */
   /* a browser that is driven by a script says how busy that machine is, not how good a phone is: there the wish is only noted
      (BT.Game.debug().pace) and everything stays at full quality, unless the address ends in #pace */
-  const free = !navigator.webdriver || /#pace/.test(location.hash), pace = Stage.governor(free ? U.store.get('pace', {}) : {}); Stage.fine(pace.level); Stage.watch(pace);
+  const free = !navigator.webdriver || /#pace/.test(location.hash), pace = Stage.governor(free ? U.store.get('pace2', {}) : {}); Stage.fine(pace.level); Stage.watch(pace);
   let rehearsing = false, idle = 0, wiped = false;      // wiped: the canvas has a new size and nothing on it
   function relieve() {
     const calmNow = covered || (still > 0.3 && mode !== 'dark' && !Cine.active && !Cine.wiping && !rehearsing);
     if (!calmNow) return; if (pace.ask) { if (free) Stage.blank(12); pace.ask = false; }      // twelve frames without a brush stroke: how fast is this glass when it has nothing to do?
     if (!free || pace.want === pace.level || (pace.want < pace.level && !covered)) return;
-    Stage.fine(pace.want); wiped = true; pace.moved(Stage.stamp); U.store.set('pace', pace.memory);
+    Stage.fine(pace.want); wiped = true; pace.moved(Stage.stamp); U.store.set('pace2', pace.memory);
   }
   /* nobody has touched anything for a while: breathing looks the same at half the frames, and the phone stays cool */
   function doze(dt, busy) {
-    idle = seq || thumb || (Cine.active && !(onMap && !Cine.active.busy)) || covered || busy || listening || word || Hud.busy || Board.busy || (mode === 'title' && !Cine.title.still) ? 0 : idle + dt; const calm = idle > 1.5;
-    Stage.rest(idle > 20 || (calm && UI.open && mode === 'page') ? 50 : calm || (UI.open && mode === 'page') ? 33 : 0);      // under a sheet it is dark, nobody sees them breathe
+    idle = seq || thumb || (Cine.active && !(onMap && !Cine.active.busy)) || covered || busy || listening || word || Hud.busy || Board.busy || Cine.wiping || (mode === 'title' && !Cine.title.still) ? 0 : idle + dt; const calm = idle > 8;
+    Stage.rest(idle > 30 || (calm && UI.open && mode === 'page') ? 50 : calm || (UI.open && mode === 'page') ? 33 : 0);      // under a sheet it is dark, nobody sees them breathe
   }
   const wake = () => { idle = 0; Stage.rest(0); Stage.blank(0); };
 
@@ -403,7 +403,7 @@
   const stats = { n: 0, turns: {}, doors: [], diary: [], ms: new Float32Array(600), gap: new Float32Array(600) };
   /* when the day got where, by the clock of the game. tools/play.mjs reads it: how long is the way from the last blow to the next decision? */
   const jot = (what) => { stats.diary.push([what, +now.toFixed(2)]); if (stats.diary.length > 400) stats.diary.shift(); };
-  let lastFrame = 0, usual = 4;                               // what drawing takes when nothing new has to be painted, script only, ms
+  let lastFrame = 0, helped = false, usual = 4;                               // what drawing takes when nothing new has to be painted, script only, ms
   function frame(g, t, dt) {
     const t0 = performance.now(), made = Ink.made; now = t; relieve();
     setPace(dt); runTimers(dt); Light.step(dt); linger(); boop.t += dt; act.step(dt); feelMusic(dt); runNotes(dt); pulse(dt); mutter();
@@ -416,11 +416,12 @@
       }
       Cine.over(g, t, dt); wiped = false;
     } catch (e) { const s = 'drawing ' + (Cine.active ? 'a cinematic' : mode) + ' ' + (Scenes.id || ''); if (!trouble.some((x) => x.startsWith(s))) oops(s, e); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-    const t1 = performance.now(), extra = chores(dt), scene = Cine.active; doze(dt, extra);
+    /* What was painted ahead a frame ago is done by the graphics chip now, and nobody but the clock says how long that takes. If this frame came late, the next piece waits for one that has nothing else to do */
+    const t1 = performance.now(), winded = helped && !covered && t0 - lastFrame > 26 && lastFrame > 0, extra = chores(dt, winded), scene = Cine.active; helped = !!extra; doze(dt, extra || winded);
     const end = performance.now(), mine = t1 - t0; if (Ink.made === made || extra) usual += (Math.min(mine, usual * 3 + 2) - usual) * 0.05; else Stage.spent(Math.max(0, mine - usual)); if (extra) Stage.spent(end - t1);      // pictures painted in passing, and on purpose
     stats.ms[stats.n % 600] = end - t0; stats.gap[stats.n % 600] = lastFrame ? t0 - lastFrame : 16; lastFrame = t0; stats.n++;
-    /* what this frame was, for the governor. A cinematic with pictures of its own proves nothing about the game */
-    return covered ? (extra ? 'own' : 'blank') : scene || mode === 'dark' || mode === 'title' ? 'own' : 'work';
+    /* what this frame was, for the governor */
+    return covered ? (extra ? 'own' : 'blank') : scene ? 'film' : mode === 'dark' || mode === 'title' ? 'own' : 'work';
   }
   // ================================================================ the director
   /* seq: what is being shown, or null while the game waits for a thumb. hurry: how often somebody has tapped meanwhile. big: BT.Go has the stage */

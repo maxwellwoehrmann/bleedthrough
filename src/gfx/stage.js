@@ -18,7 +18,7 @@
      of loose drops is thinned, and the room and whoever sits in it are drawn on twos, the way cartoons are, while the page, the
      letters and the numbers stay on ones. Last of all everything runs at an even half rate, which looks better than an uneven
      whole one. The boiling line, the acting and the score are never switched off */
-  const LEVELS = [{ fine: 1 }, { fine: 0.8 }, { fine: 0.65 }, { fine: 0.5 }, { fine: 0.5, spray: 0.5, twos: true }, { fine: 0.5, spray: 0.4, twos: false, half: true }];
+  const LEVELS = [{ fine: 1 }, { fine: 0.8 }, { fine: 0.65 }, { fine: 0.5 }, { fine: 0.5, spray: 0.5, twos: true }, { fine: 0.5, spray: 0.4, twos: false, half: true }], FILM = 2;
 
   let cv, g, view, raf = 0, last = 0, shakeAmt = 0, onSize = [], level = 0, epoch = 0;
 
@@ -132,8 +132,11 @@
   }
 
   // ---- the loop
-  let gov = null, rest = 0, did = 'own', before = 'own', prev = 0, stamp = 0, blanks = 0, awake = 0, extra = 0;
-  /* frame(g, t seconds, dt seconds) returns what kind of frame it was, in the governor's words: 'work' 'blank' 'own'.
+  let gov = null, rest = 0, did = 'own', before = 'own', prev = 0, stamp = 0, blanks = 0, awake = 0, extra = 0, usual = 17;
+  /* A film lasts as long as it was meant to, on a slow phone too: that one shows fewer pictures of it, and not the same ones in slow motion. So the clock goes as far as the frames of this phone usually lie apart (usual).
+     One single late frame is something else: whoever waited for it may not miss anything, and it counts for 50 ms at most */
+  const far = (gap, slow) => { const most = clamp(usual * 1.5, slow ? 75 : 50, 140); usual += (clamp(gap, 0, 200) - usual) * 0.3; return clamp(gap, 0, most) / 1000; };
+  /* frame(g, t seconds, dt seconds) returns what kind of frame it was, in the governor's words: 'work' 'film' 'blank' 'own'.
      Stage.spent(ms) from inside a frame: so much of it went into painting something for later, do not hold that against the phone */
   function run(frame) {
     cancelAnimationFrame(raf);
@@ -143,14 +146,14 @@
       const gap = now - stamp; stamp = now;
       if (gov && gap > 0) {
         if (gap > 400) { awake = now; gov.pause(); } else if (did === 'blank') gov.feed(now, gap, did);
-        else if (now - t0 > 3000 && now - awake > 1000) { const p = gov.period || 16.7; gov.feed(now, extra > 0.5 ? Math.max(p, gap - Math.ceil(extra / p) * p) : gap, did === 'work' && before !== 'work' && rest && !LEVELS[level].half ? 'own' : did); }
+        else if (now - t0 > 3000 && now - awake > 1000) { const p = gov.period || 16.7; gov.feed(now, extra > 0.5 ? Math.max(p, gap - Math.ceil(extra / p) * p) : gap, (did === 'work' || did === 'film') && before === 'blank' && rest && !LEVELS[level].half ? 'own' : did); }
       }
       extra = 0;
       before = did;
       /* nothing to see: skip a frame, or two. Half a refresh of slack, because stamps wobble */
       const slow = Math.max(rest, LEVELS[level].half ? 2 * Math.max(15, gov ? gov.period : 16) : 0), every = Math.max(slow, FAST);
       if (blanks > 0 || now - prev < every - 5) { did = 'blank'; if (blanks > 0) blanks--; return; }
-      const dt = clamp((now - prev) / 1000, 0, slow ? 0.075 : 0.05); prev = now; last = Math.max(0, now - t0);   // the first frame's stamp can predate t0
+      const dt = far(now - prev, slow); prev = now; last = Math.max(0, now - t0);   // the first frame's stamp can predate t0
       shakeAmt *= Math.pow(0.0008, dt);
       const t = last / 1000; Ink.boil = Math.floor(t * 7) % 3; did = 'own';
       did = frame(g, t, dt) || 'own';
@@ -161,30 +164,33 @@
   /* Watches the gaps between frames and says when the phone is out of breath. Pure: stamps go in, a wish comes out, so it can be
      tried on made-up phones. A gap is named after what the frame before it did:
        'work'   painted the game, right after another that did       'blank'  painted nothing: this is how fast the glass itself runs
+       'film'   the same, but a film: what is seen there counts as well, only that nobody goes down to half the frames for it (FILM)
        'own'    did something that is allowed to take long. No evidence of anything
      .level what runs now   .want what it would like   .ask it needs a few blank frames to be sure   .moved(t) tell it the wish came true
      o: {level, top, fails} as .memory gave them. Knowing the glass matters: a phone saving power shows 30 frames a second, however easy they are */
   function governor(o = {}) {
-    const top = o.top === undefined ? LEVELS.length - 1 : o.top, fails = Object.assign({}, o.fails); let list = [], sum = 0, bad = 0, good = 0, idle = [], known = -1e9, asked = 0, since = 0, sick = 0, told = false;
+    const top = o.top === undefined ? LEVELS.length - 1 : o.top, fails = Object.assign({}, o.fails); let good = 0, idle = [], known = -1e9, asked = 0, since = 0, told = false;
+    /* the page and the films are watched apart: a page that lies still proves nothing about a film, and a good minute on the page does not make up for a film that stuttered. most: how far down one of them may go */
+    const lane = (most) => ({ most: Math.min(top, most), list: [], sum: 0, bad: 0, sick: 0 }), page = lane(top), film = lane(FILM), lanes = [page, film];
     for (const k in fails) fails[k] = Math.min(fails[k], 2);
     const G = { level: clamp(o.level || 0, 0, top), want: 0, ask: false, period: 0, late: 0,
       get memory() { return { level: G.level, fails }; },
       /* what we aim for: 60 a second, or as near as this glass can show evenly */
       get budget() { const p = G.period || 16.7; return p * Math.max(1, Math.round(16.7 / p)); },
-      pause() { list = []; idle = []; sum = 0; if (G.want === G.level) bad = 0; },
-      moved(t) { G.level = G.want; since = t; bad = good = 0; told = false; G.pause(); G.ask = false; asked = 0; },
+      pause() { idle = []; lanes.forEach((l) => { l.list = []; l.sum = 0; }); if (G.want === G.level) page.bad = 0; },
+      moved(t) { G.level = G.want; since = t; good = 0; told = false; G.pause(); lanes.forEach((l) => { l.bad = 0; }); G.ask = false; asked = 0; },
       feed(t, gap, kind) {
         if (kind === 'blank') { idle.push(gap); if (idle.length > 9) { const s = idle.slice(2).sort((a, b) => a - b); G.period = clamp(s[s.length >> 2], 4, 60); known = t; idle = []; if (G.ask) { G.ask = false; asked = 0; } } return; }
-        idle = []; if (kind !== 'work' || t - since < 800) return;
-        list.push(gap); sum += gap; if (sum < 1500 || list.length < 12) return;
-        const s = list.sort((a, b) => a - b); if (s[s.length >> 2] < G.period * 0.7) G.period = 0;      // the glass was slower when it was measured. WebKit shows a page inside a page 30 frames a second until it is touched
-        const lim = G.budget * 1.4, late = G.late = s.filter((x) => x > lim).length / s.length, core = s.slice(0, Math.ceil(s.length * 0.9)), mean = core.reduce((a, b) => a + b, 0) / core.length; list = [];
-        const span = sum; sum = 0;                          // a hitch or two never make a third of a window
-        if (late > 0.3) { if (!bad++) sick = t - span; good = 0; } else { bad = 0; good = late < 0.05 ? good + span : good / 2; if (G.want > G.level) G.want = G.level; G.ask = false; asked = 0; }
-        if (bad && G.level < top && (bad > 1 || mean > 2 * G.budget || (since && t - since < 20000))) {
-          if (known < sick && (!asked || t - asked < 8000)) { G.ask = true; asked = asked || t; return; }      // is it us, or has the glass just been slowed down to save power? Without an answer in eight seconds it is us
-          const n = G.level; G.want = Math.min(top, n + (mean > 2 * G.budget ? 2 : 1)); G.ask = false; for (let k = n; !told && k < G.want; k++) fails[k] = (fails[k] || 0) + 1; told = true;      // a level that had to be left is trusted less
-        } else if (G.level > 0 && G.want === G.level && (fails[G.level - 1] || 0) < 3 && good > 40000 * Math.pow(3, fails[G.level - 1] || 0)) G.want = G.level - 1;
+        const L = kind === 'work' ? page : kind === 'film' ? film : null; idle = []; if (!L || t - since < 800) return;
+        L.list.push(gap); L.sum += gap; if (L.sum < 1500 || L.list.length < 12) return;
+        const s = L.list.sort((a, b) => a - b); if (s[s.length >> 2] < G.period * 0.7) G.period = 0;      // the glass was slower when it was measured. WebKit shows a page inside a page 30 frames a second until it is touched
+        const lim = G.budget * 1.4, late = G.late = s.filter((x) => x > lim).length / s.length, core = s.slice(0, Math.ceil(s.length * 0.9)), mean = core.reduce((a, b) => a + b, 0) / core.length, span = L.sum; L.list = []; L.sum = 0;
+        /* a hitch or two never make a third of a window */
+        if (late > 0.3) { if (!L.bad++) L.sick = t - span; good = 0; } else { L.bad = 0; good = late < 0.05 ? good + span : good / 2; if (G.want > G.level && !lanes.some((l) => l.bad > 1)) G.want = G.level; if (L === page) { G.ask = false; asked = 0; } }
+        if (L.bad && G.level < L.most && (L.bad > 1 || mean > 2 * G.budget || (since && t - since < 20000))) {
+          if (known < L.sick && (L === film || !asked || t - asked < 8000)) { G.ask = true; asked = asked || t; return; }      // is it us, or has the glass just been slowed down to save power? Without an answer in eight seconds it is us. In the middle of a film nobody can answer, so there we wait for one
+          const n = G.level; G.want = Math.max(G.want, Math.min(L.most, n + (mean > 2 * G.budget ? 2 : 1))); G.ask = false; for (let k = n; !told && k < G.want; k++) fails[k] = (fails[k] || 0) + 1; told = true;      // a level that had to be left is trusted less
+        } else if (G.level > 0 && G.want === G.level && !film.bad && (fails[G.level - 1] || 0) < 3 && good > 40000 * Math.pow(3, fails[G.level - 1] || 0)) G.want = G.level - 1;
       } };
     G.want = G.level; return G;
   }

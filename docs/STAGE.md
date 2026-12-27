@@ -23,7 +23,10 @@ The picture to build is `../look/c` (`1.png` .. `4.png`, `index.html?s=1..6`, `s
 - 390x844 is the phone to draw for, 360x640 has to work, everything up to a tablet must not break. A square is never smaller than 40 px to the thumb. Safe areas at the top and the bottom.
 - Reduced motion (`Stage.calm`): the same pictures, no shaking, no flashes.
 - 60 pictures a second on a middling phone: what stands still is painted once.
-- **The battery.** 60 a second is the most, on a glass that could show 120 as well. A second and a half after the last thing has happened (no thumb, no film, nothing flying) it is 30, under an open sheet and after twenty seconds 20, and under a full screen of paper nothing is painted (`doze` in src/game.js, `Stage.rest`). Any touch brings the 60 back at once.
+- **The battery.** 60 a second is the most, on a glass that could show 120 as well. Eight seconds after the last thing has happened (no thumb, no film, nothing flying) it is 30, under an open sheet and after half a minute 20, and under a full screen of paper nothing is painted (`doze` in src/game.js, `Stage.rest`). Any touch brings the 60 back at once.
+- **A slow phone shows fewer pictures of a film, not the same ones in slow motion.** The clock goes as far as the frames of this phone usually lie apart (`far` in src/gfx/stage.js, up to 140 ms); a single late frame still counts for 50 ms at most, so nobody misses what he was waiting for.
+- **Films count.** The governor watches the page and the films apart: if a film keeps coming late, the picture gets a little less fine (never below `FILM`) the next time nobody is looking. If the frame after a piece of work for later comes late, the next piece waits for one frame (`winded` in src/game.js).
+- **Chrome says nothing about an iPhone.** There the brush is what costs, not the script: count fills, points, clips, new canvases and above all what is read back (`getImageData`), and measure in WebKit (tools/webkit.mjs).
 - **A picture that breathes must not be painted anew for every size.** `Icons.draw(.., { grown })` says how much it is stretched just now; `Look.X/O` do it by themselves; `Marks` goes in steps. If a screen makes new canvases while nothing happens, that is a fault.
 - With both sliders at zero there is no sound engine at all: no instruments are made and the speakers are off. `S.later` remembers the song.
 
