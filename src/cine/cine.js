@@ -17,7 +17,7 @@
    doodles when the face under them goes away). */
 (function (BT) {
   'use strict';
-  const { TAU, INK, clamp, lerp, smooth, sample, normals, noise1, grad2: grad, rnd, canvas } = BT.Ink;
+  const { TAU, INK, clamp, lerp, smooth, sample, normals, flow, slack, stripe, noise1, grad2: grad, rnd, canvas } = BT.Ink;
   const Stage = BT.Stage;
   const Cine = (BT.Cine = BT.Cine || {});
 
@@ -110,8 +110,8 @@
     for (let k = 1; k < K; k++) { const a = a0 + Math.PI * k / K, nx = Math.cos(a), ny = Math.sin(a), f = Math.sin(Math.PI * k / K), tx = -N[n - 1][1], ty = N[n - 1][0]; cap.push([e[0] + nx * h + tx * f * h * (sq - 1), e[1] + ny * h + ty * f * h * (sq - 1), nx, ny]); }
     const cap0 = [];
     if (o.round) { const b = s[0], r = b[2] * 0.5, a1 = Math.atan2(-N[0][1], -N[0][0]), M = r > 24 ? 22 : 8; for (let k = 1; k < M; k++) { const a = a1 + Math.PI * k / M, nx = Math.cos(a), ny = Math.sin(a); cap0.push([b[0] + nx * r, b[1] + ny * r, nx, ny]); } }
-    const all = [...L, ...cap, ...R.reverse(), ...cap0];
-    const trace = (f) => { g.beginPath(); all.forEach((p, i) => { const k = f(p), x = p[0] + p[2] * k, y = p[1] + p[3] * k; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); };
+    const all = [...L, ...cap, ...R.reverse(), ...cap0], back = n + cap.length, cut = s.cut.slice(), tol = slack(g), A = new Float64Array(all.length * 2); for (let i = s.cut.length - 1; i >= 0; i--) cut.push((back + n - 1 - (s.cut[i] >> 1)) * 2 + (s.cut[i] & 1)); if (cap0.length) cut.push(all.length * 2 - 2);
+    const trace = (f) => { g.beginPath(); for (let i = 0; i < all.length; i++) { const p = all[i], k = f(p); A[i * 2] = p[0] + p[2] * k; A[i * 2 + 1] = p[1] + p[3] * k; } g.moveTo(A[0], A[1]); flow(g, A, cut, tol); g.closePath(); };
     trace((p) => lerp(w[0], w[1], Math.pow(clamp((p[2] * sx + p[3] * sy) * 0.5 + 0.5), 1.4))); g.fillStyle = o.ink || INK; g.fill();
     trace(() => 0); g.fillStyle = fill; g.fill();
     if (o.inside) { g.save(); trace(() => Math.min(1, w[0])); g.clip(); o.inside(g, s, N); g.restore(); }
@@ -127,11 +127,8 @@
   };
   /* quick live brush line: [[x, y, width, corner?], ...] */
   function dline(g, q, color) {
-    const s = sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2], c: !!a[3] })), false, 3), N = normals(s, false);
-    g.beginPath();
-    for (let i = 0; i < s.length; i++) g.lineTo(s[i][0] + N[i][0] * s[i][2] * 0.5, s[i][1] + N[i][1] * s[i][2] * 0.5);
-    for (let i = s.length - 1; i >= 0; i--) g.lineTo(s[i][0] - N[i][0] * s[i][2] * 0.5, s[i][1] - N[i][1] * s[i][2] * 0.5);
-    g.closePath(); g.fillStyle = color || INK; g.fill();
+    const s = sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2], c: !!a[3] })), false, 3);
+    stripe(g, s, normals(s, false)); g.fillStyle = color || INK; g.fill();
   }
   const quad = (g, a, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < a.length; i += 2) i ? g.lineTo(a[i], a[i + 1]) : g.moveTo(a[i], a[i + 1]); g.closePath(); g.fill(); };
   const oval = (g, x, y, rx, ry, col, rot = 0) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rot, 0, TAU); g.fill(); };

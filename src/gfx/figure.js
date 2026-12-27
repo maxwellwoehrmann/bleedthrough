@@ -11,7 +11,7 @@
    Coordinates are whatever space the caller is in. Angles are radians, y grows downward. */
 (function (BT) {
   'use strict';
-  const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, sample, normals, form, blot, canvas } = BT.Ink.knife;
+  const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, sample, normals, flow, slack, stripe, form, blot, canvas } = BT.Ink.knife;
 
   const hash = (n) => { n = Math.imul(n ^ (n >>> 13), 0x5bd1e995); n ^= n >>> 15; return ((Math.imul(n, 0x27d4eb2d) >>> 0) / 4294967296) * 2 - 1; };
   const dot = (g, x, y, rx, ry, color, rot = 0) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rot, 0, TAU); g.fill(); };
@@ -86,11 +86,8 @@
      as every other line. KEEP is 1, or how wide it is at its widest */
   function line(g, q, color = INK, keep = 0) {
     let most = 0; for (const a of q) most = Math.max(most, a[2]); if (most < 3) { if (!keep) return; const k = (keep > 1 ? keep : 3.4) / most; q = q.map((a) => [a[0], a[1], Math.max(a[2] * k, 0.9), a[3]]); }
-    const s = sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2], c: !!a[3] })), false, 3.5), N = normals(s, false), n = s.length;
-    g.beginPath();
-    for (let i = 0; i < n; i++) g.lineTo(s[i][0] + N[i][0] * s[i][2] * 0.5, s[i][1] + N[i][1] * s[i][2] * 0.5);
-    for (let i = n - 1; i >= 0; i--) g.lineTo(s[i][0] - N[i][0] * s[i][2] * 0.5, s[i][1] - N[i][1] * s[i][2] * 0.5);
-    g.closePath(); g.fillStyle = color; g.fill();
+    const s = sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2], c: !!a[3] })), false, 3.5);
+    stripe(g, s, normals(s, false)); g.fillStyle = color; g.fill();
   }
   function cap(out, e, n, r, blunt) {
     const K = r > 24 ? 16 : 8, a0 = Math.atan2(n[1], n[0]);
@@ -109,9 +106,11 @@
     for (let i = 0, l = 0; o.root && i < n; i++) { if (i) l += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); K.push(smooth(o.root * 0.25, o.root, l)); }
     for (let i = 0; i < n; i++) { const h = s[i][2] * 0.5; P.push([s[i][0] + N[i][0] * h, s[i][1] + N[i][1] * h, N[i][0], N[i][1], K[i]]); }
     cap(P, s[n - 1], N[n - 1], s[n - 1][2] * 0.5, o.blunt || 1);
-    for (let i = n - 1; i >= 0; i--) { const h = s[i][2] * 0.5; P.push([s[i][0] - N[i][0] * h, s[i][1] - N[i][1] * h, -N[i][0], -N[i][1], K[i]]); }
+    const cut = s.cut.slice(), back = P.length; for (let i = n - 1; i >= 0; i--) { const h = s[i][2] * 0.5; P.push([s[i][0] - N[i][0] * h, s[i][1] - N[i][1] * h, -N[i][0], -N[i][1], K[i]]); }
+    for (let i = s.cut.length - 1; i >= 0; i--) cut.push((back + n - 1 - (s.cut[i] >> 1)) * 2 + (s.cut[i] & 1));
     if (o.round) cap(P, s[0], [-N[0][0], -N[0][1]], s[0][2] * 0.5, 1);
-    const path = (f, on = 0) => { g.beginPath(); for (const p of P) { const d = f(p), b = p[4] === 0 ? on : 0; g.lineTo(p[0] + p[2] * d - N[0][1] * b, p[1] + p[3] * d + N[0][0] * b); } g.closePath(); };
+    if (o.round) cut.push(P.length * 2 - 2); const tol = slack(g), A = new Float64Array(P.length * 2);
+    const path = (f, on = 0) => { g.beginPath(); for (let i = 0; i < P.length; i++) { const p = P[i], d = f(p), b = p[4] === 0 ? on : 0; A[i * 2] = p[0] + p[2] * d - N[0][1] * b; A[i * 2 + 1] = p[1] + p[3] * d + N[0][0] * b; } g.moveTo(A[0], A[1]); flow(g, A, cut, tol); g.closePath(); };
     if (w[1] > 0) { path((p) => { const d = clamp((p[2] * sx + p[3] * sy) * 0.5 + 0.5); const e = w[0] + (w[1] - w[0]) * d * Math.sqrt(d); return p[4] === undefined ? e : e * p[4] - (1 - p[4]); }, 1.5); g.fillStyle = o.ink || INK; g.fill(); }      // where it grows out, the ink stays inside the skin: no seam
     path(() => 0); g.fillStyle = fill; g.fill();
     if (o.inside) { g.save(); path(() => Math.min(1, w[0])); g.clip(); o.inside(g, s, N); g.restore(); }
