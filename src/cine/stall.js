@@ -5,6 +5,8 @@
      await Cine.stall.enter(run)     the door swings, he opens the coat. A run that is at Eddie's, or {wares: [...]}. enter(run, {door: false}): he stands there at once
      Cine.stall.draw(g, t, dt)       every frame while the counter is up
      await Cine.stall.leave()        down the hatch
+     Cine.stall.ahead(run, node)     the map is open and one could go in there: [small jobs] that paint everything the door is going to show, so that nothing has to be painted
+                                     while it swings. Asking twice costs nothing, and if the day goes somewhere else it all goes away by itself
      Cine.stall.sheetTop             stage pixels: he needs everything above this line, the counter has the rest
      Cine.stall.spots()              [{x, y, w, h}] stage pixels: where the seven wares hang, and last the slip that shakes the coat
 
@@ -21,6 +23,7 @@
          x, y: where his hand will be, in stage pixels, arrive seconds from now, to throw something at. out: a promise of {x, y} when something leaves it
      Cine.stall.picture(kind, id, size) -> canvas    the same thing for a sheet of paper
 
+   What does not change is painted once (`part`, `roomJobs`) and stamped where it belongs, and what does change is as few shapes as possible: a phone counts them all, every frame.
    Units: S stage pixels each, 0,0 at the top in the middle. A short phone is wide for its height: he is smaller there and the coat reaches further. */
 (function (BT) {
   'use strict';
