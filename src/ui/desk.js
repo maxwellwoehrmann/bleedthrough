@@ -214,7 +214,7 @@
   /* s: about(...), m: plan(...), h: how high. -> how to make the sheet, and where the picture belongs, from the middle of it */
   function card(s, m, w, h, i = 0) {
     const y0 = (h - m.tall) / 2 + m.nz * 0.78, ty = y0 + (m.names.length - 1) * m.nz * 1.02 + m.air + m.f.size * 1.02, fl = { size: m.f.size, gap: m.f.gap, lines: m.f.n, known: s.known, blue: N.blue }, spots = P.flow(P.ruler(), s.text, m.x0, ty, m.tw + 1, Object.assign({ dry: true }, fl)).known.map((q) => ({ word: q.id, x: q.x, y: q.y, w: q.w, h: q.h }));
-    return { kind: 'corner', o: { seed: s.id + s.of, from: 1, side: SIDES[i % 3], holes: false, curl: false, margin: 24, wild: 3, line: Math.round(ty + 4.5), gap: m.f.gap, paint: (g) => { const rar = rarity(s); m.names.forEach((q, j) => swipe(g, q, m.x0, y0 + j * m.nz * 1.02, m.nz, rar)); m.names.forEach((q, j) => P.print(g, q, m.x0, y0 + j * m.nz * 1.02, m.nz, N.ink)); P.flow(g, s.text, m.x0, ty, m.tw + 1, Object.assign({}, fl, { color: N.ink, num: s.to ? N.blue : undefined })); if (m.sign) sign(g, s, w - 14, h - 11); } },
+    return { key: [s.id, s.of, s.name, s.text, s.from, s.to, s.foot, i].join('|'), kind: 'corner', o: { seed: s.id + s.of, from: 1, side: SIDES[i % 3], holes: false, curl: false, margin: 24, wild: 3, line: Math.round(ty + 4.5), gap: m.f.gap, paint: (g) => { const rar = rarity(s); m.names.forEach((q, j) => swipe(g, q, m.x0, y0 + j * m.nz * 1.02, m.nz, rar)); m.names.forEach((q, j) => P.print(g, q, m.x0, y0 + j * m.nz * 1.02, m.nz, N.ink)); P.flow(g, s.text, m.x0, ty, m.tw + 1, Object.assign({}, fl, { color: N.ink, num: s.to ? N.blue : undefined })); if (m.sign) sign(g, s, w - 14, h - 11); } },
       px: 13 + m.ps / 2 - w / 2, py: 0, ps: m.ps, spots };
   }
   /* it lies on the table. dark 0..1: night. q.show: seconds into what it does, or null */
@@ -286,7 +286,7 @@
     for (o of D.low ? [{ ps: 100, size: 17, nz: 23 }, { ps: 88, size: 16.5, nz: 21 }, { ps: 78, size: 16, nz: 20 }] : [{ ps: 132, size: 19, nz: 27 }, { ps: 118, size: 18, nz: 25 }, { ps: 100, size: 17, nz: 23 }, { ps: 86, size: 16, nz: 21 }]) { m = list.map((s) => plan(s, w, o)); h = Math.max(...m.map((q) => q.need)); if (h <= most) break; }
     h = Math.round(clamp(h, 0, Math.max(most, 0))); h = Math.min(most, Math.max(h, D.low ? 0 : 158)); const top = D.top + (room - n * h - gap * (n - 1)) * 0.42; return { w, h, m, o, ys: list.map((_, i) => top + h / 2 + i * (h + gap)) };
   }
-  const paperOf = (c, w, h) => P.make(c.kind, w, h, c.o), titles = (lot) => { const d = W().desk || {}, k = lot.why === 'timmy' ? 'timmy' : lot.why === 'kit' ? 'kit' : lot.ids.length < 2 ? 'one' : lot.of; return (d[k] || ['Pick one'])[0]; };
+  const sheetKey = (c, w, h) => ['sheet', c.key, w, h, P.dpr()].join(), paperOf = (c, w, h) => take1(sheetKey(c, w, h)) || P.make(c.kind, w, h, c.o), titles = (lot) => { const d = W().desk || {}, k = lot.why === 'timmy' ? 'timmy' : lot.why === 'kit' ? 'kit' : lot.ids.length < 2 ? 'one' : lot.of; return (d[k] || ['Pick one'])[0]; };
 
   /* The strip answers: the place something is going to opens, and what it goes with wakes up. If there is no room, everything in there has a price, and one of them goes: choose(i). out: the one that has been chosen.
      Only what came in the shoebox has none, and stays asleep: it is never for sale, whether the lid is on or not
@@ -365,16 +365,25 @@
     await falling; await T.wait(60); done(true);
   });
 
+  /* the strip along the lower edge, painted where nobody sees it: its letters and its sleeping pictures are stored then. on(fn): a job that paints something there; knob: one of its buttons */
+  function dummy(run) {
+    const v = BT.Stage.view, D = P.dpr(), never = () => new Promise(() => {}), nil = canvas(1, 1).getContext('2d'), T = { W: v.W, H: v.H, D, add: (q) => q, remove() {}, button() {}, unbutton() {}, wake() {}, play: never, wait: never }, B = bar(T, run, safe()[1]), on = (f) => () => { nil.setTransform(D, 0, 0, D, 0, 0); nil.save(); f(nil); nil.restore(); };
+    return { B, T, on, knob: (q, o) => on((g) => { B.X.hide = true; Object.assign(B[q], { sub: null, n: 0, plus: q === 'Z', on: true, quiet: false, u: 1, hide: false }, o); B[q].draw(g, B[q]); }), end: () => { drop(nil.canvas); } };
+  }
   /* a list of small jobs that paint the next desk before anybody looks at it, for whoever has a second to spare. Calling it twice does no harm */
   UI.desk.ahead = (run) => {
-    const v = BT.Stage && BT.Stage.view; if (!v || R.phase(run) !== 'desk') return []; const [, sb] = safe(), d = P.dpr(), key = ['wood', v.W, v.H, d].join(), lot = run.desk.find((q) => q.kind === 'pick'), jobs = [() => { if (!ready.has(key)) ready.set(key, backdrop(v.W, v.H, d, v.H - sb - (v.H >= 740 ? 134 : 118))); return ready.get(key).jobs.splice(0); }];
-    if (lot) lot.ids.forEach((id) => jobs.push(lot.of === 'mark' ? () => { UI.tiny(id); } : () => { const q = pid(id, lot.of), E = extent(q), z = (v.H < 700 ? 94 : 124) * Math.min(1 / E.w, 1 / E.h); return BT.Icons.order(q, z * d, { palette: 'color' }); })); return jobs;
+    const v = BT.Stage && BT.Stage.view; if (!v || R.phase(run) !== 'desk') return []; const [st, sb] = safe(), d = P.dpr(), key = ['wood', v.W, v.H, d].join(), lot = run.desk.find((q) => q.kind === 'pick'), jobs = [() => { if (!ready.has(key)) ready.set(key, backdrop(v.W, v.H, d, v.H - sb - (v.H >= 740 ? 134 : 118))); return ready.get(key).jobs.splice(0); }];
+    if (!lot) return jobs; lot.ids.forEach((id) => jobs.push(lot.of === 'mark' ? () => { UI.tiny(id); } : () => { const q = pid(id, lot.of), E = extent(q), z = (v.H < 700 ? 94 : 124) * Math.min(1 / E.w, 1 / E.h); return BT.Icons.order(q, z * d, { palette: 'color' }); }));
+    /* the papers themselves, lying as they are going to lie, and the strip below them */
+    const { B, T, on, knob, end } = dummy(run), low = v.H < 700, L = lot.ids.map((id) => about(run, id, lot.of)), G = layOut({ T, low, top: st + (low ? 44 : 62), floor: B.y0 - (low ? 9 : 14) }, run, lot, L), sum = run.desk.filter((q) => q.kind === 'candy').reduce((n, q) => n + q.n, 0); B.candy = Math.max(0, run.candy - sum); B.sync(lot.of === 'mark' ? 'marks' : 'case');
+    L.forEach((s, i) => { const c = card(s, G.m[i], G.w, G.h, i), k = sheetKey(c, G.w, G.h); jobs.push(() => (ready.has(k) ? null : P.order(c.kind, G.w, G.h, c.o, (sheet) => { if (ready.has(k)) sheet.free(); else ready.set(k, sheet); }))); });
+    const head = curly(titles(lot)), z = Math.min(low ? 25 : 30, 30 * (T.W - 40) / wide(head, 30)), digits = [...new Set(Array.from({ length: Math.min(sum, 30) + 1 }, (_, i) => String(B.candy + i)).join(''))].join('');
+    return jobs.concat(on((g) => text(g, head, 16, 0, z, N.cream)), sum ? [20, 21, 22].map((k) => on((g) => text(g, digits, 0, 0, k, N.cream))).concat(on((g) => text(g, digits, 0, 0, 19, '#cfc5cd'))) : [], B.jobs().map(on), [knob('Y', { text: word('yes'), on: false }), knob('Y', { text: word('yes') }), knob('Z', { text: word('no'), n: lot.pass || 1 }), end]);
   };
-  /* the same for the strip under Eddie, which lies there as soon as his coat is open (src/cine/stall.js, ahead): the letters and the sleeping pictures on it, and what he hangs out as large as it is on the scrap. v: R.stall.view */
+  /* the same for the strip under Eddie, which lies there as soon as his coat is open (src/cine/stall.js, ahead), and for what he hangs out, as large as it is on the scrap. v: R.stall.view */
   const nightAhead = (run, v) => {
-    const view = BT.Stage.view, D = P.dpr(), never = () => new Promise(() => {}), nil = canvas(1, 1).getContext('2d'), T = { W: view.W, H: view.H, D, add: (q) => q, remove() {}, button() {}, unbutton() {}, wake() {}, play: never, wait: never }, B = bar(T, run, safe()[1]), C = W().counter || {}, on = (f) => () => { nil.setTransform(D, 0, 0, D, 0, 0); nil.save(); f(nil); nil.restore(); };
-    B.sync('case'); const knob = (n, plus) => on((g) => { B.X.hide = true; Object.assign(B.Y, { text: String(C.buy || 'BUY'), n, plus, on: true, u: 1, hide: false }); B.Y.draw(g, B.Y); }), size = view.H < 700 ? 111 : 145, big = (id, of) => () => { const q = pid(id, of), E = extent(q); return BT.Icons.order(q, Math.min(size / E.w, size / E.h) * D, { palette: 'color' }); };
-    return [...B.jobs().map(on), on((g) => { B.X.hide = true; Object.assign(B.Z, { text: String(C.out || 'FLUSH'), sub: String(C.outSub || 'and out'), n: 0, hide: false }); B.Z.draw(g, B.Z); }), ...[...new Set(v.wares.filter((w) => w && !w.sold && w.can).map((w) => w.price))].map((n) => knob(n)), ...v.wares.filter((w) => w && !w.sold && w.kind !== 'mark' && w.kind !== 'tape').map((w) => big(w.id, w.kind)), () => { drop(nil.canvas); }];
+    const { B, on, knob, end } = dummy(run), C = W().counter || {}, open = v.wares.filter((w) => w && !w.sold), size = BT.Stage.view.H < 700 ? 111 : 145, big = (id, of) => () => { const q = pid(id, of), E = extent(q); return BT.Icons.order(q, Math.min(size / E.w, size / E.h) * P.dpr(), { palette: 'color' }); }; B.sync('case');
+    return [...B.jobs().map(on), knob('Z', { text: String(C.out || 'FLUSH'), sub: String(C.outSub || 'and out') }), ...[...new Set(open.filter((w) => w.can).map((w) => w.price))].map((n) => knob('Y', { text: String(C.buy || 'BUY'), n })), ...open.filter((w) => w.kind !== 'mark' && w.kind !== 'tape').map((w) => big(w.id, w.kind)), end];
   };
   UI.night = { ahead: nightAhead, N, sign, marker, SLEEP, FAINT, SAY, word, screen, open, bar, slab, about, plan, card, paperOf, scrap, fly, glide, pic, fit, sweet, heart, roll, halo, text, wide, cardOf, aim, layOut, only, canTape, GRADES, textOf, thingOf, curly, put, once };
 })(window.BT = window.BT || {});
