@@ -17,6 +17,8 @@
   const say = (g, str, x, y, size, turn, color, font = 'Hand', align = 'center') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
   const poly = (g, q, color) => { g.fillStyle = color; g.beginPath(); for (const p of q) g.lineTo(p[0], p[1]); g.closePath(); g.fill(); };
   const limb = (g, q, o) => { tube(g, q, C.accent, o); const a = q[0], b = q[1], n = Math.atan2(b[1] - a[1], b[0] - a[0]); dot(g, a[0], a[1], 4.5, a[2] * 0.46, C.accent, n); };      // no seam where it grows out of the rest of him
+  /* what moves but does not bend is painted once and stamped, one picture for every color it can have. cel(list, colors, draw(g, color), box, zoom) -> { color: picture }. They go on a list, and are let go with the scene */
+  const cel = (list, colors, draw, box, zoom = 1.2) => { const o = { live: draw }; for (const c of colors) list.push(o[c] = F.sprite((g) => draw(g, c), box, { still: true, zoom })); return o; };
   function ribbons(g, q, w, from, color, sides, shade = 0.9) {
     const s = BT.Ink.sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2] })), false, 7), N = BT.Ink.normals(s, false), n = s.length - 1, c = Math.cos(shade), e = Math.sin(shade); g.fillStyle = color;
     for (const d of sides) { g.beginPath(); for (let i = 0; i <= n; i++) { const k = d * (s[i][2] * 0.5 - 1.4); g.lineTo(s[i][0] + N[i][0] * k, s[i][1] + N[i][1] * k); } for (let i = n; i >= 0; i--) { const z = clamp((d * (N[i][0] * c + N[i][1] * e)) * 0.5 + 0.5), k = d * (s[i][2] * 0.5 + lerp(w[0], w[1], z * Math.sqrt(z)) * smooth(0, from, i / n)); g.lineTo(s[i][0] + N[i][0] * k, s[i][1] + N[i][1] * k); } g.closePath(); g.fill(); }
@@ -260,7 +262,7 @@
     B.mortar = masonry(-369, 370, TOP - COURSE * 6, 13, COURSE, 82, 2.5);
     // the shadow comes down the wall the way a wall comes down: brick by brick
     B.shade = blot('260,-300! 206,-300! 165,-300! 165,-188! 124,-188! 124,-151! 82,-151! 82,-114! 41,-114! 41,90! 260,90!', { rough: 1.4 });
-    B.gone = blot(brickAt(0, 6), { rough: 1 }); seed(203203); B.dull = all([brickAt(1, 1), brickAt(3, 2), brickAt(0, 5), brickAt(2, 6), brickAt(-1, 3), brickAt(4, 5)], blot, { rough: 1 });
+    B.wide = Math.min(369, Math.max(296, Stage.view.r + 62)); B.bolt = cel(D.sprites, [0, 1], weave, [-B.wide, -487, B.wide, 0], 1); B.gone = blot(brickAt(0, 6), { rough: 1 }); seed(203203); B.dull = all([brickAt(1, 1), brickAt(3, 2), brickAt(0, 5), brickAt(2, 6), brickAt(-1, 3), brickAt(4, 5)], blot, { rough: 1 });
     // head space: 0,0 is between his eyes
     B.head = form('-98,-84! 98,-84! 105,-34 109,14 115,58 113,93 97,117 60,127 0,131 -60,127 -97,117 -113,93 -115,58 -109,14 -105,-34', { w: [2.8, 8.6], shade: 0.8, rough: 0.8 });
     // one cut from the corner of his hair to his nose, one along the cheek: the forehead lies in the light, the jaw sticks out into it
@@ -312,9 +314,10 @@
     o[1] = y + h * h * (k * (u * 96 + sl * 74) - (1 - k) * u * 30 + (1 - k) * sl * 10 - (x < 0 ? a : b) * smooth(46, 150, Math.abs(x))); }; };
   /* the bricks do not bend. A cloth like that is printed flat, and it runs on over his arms */
   const plan = (g, q, fn) => at(g, q.x, WAIST + q.y - q.up * 34, q.lean, q.size * (1 + 0.16 * q.up), () => { g.translate(0, -WAIST); fn(); });
-  function cloth(g, q, tall) { if (tall) { B.dull.fill(g, C.deep); B.mortar.fill(g, C.hot); } else B.mortar.fill(g, C.ink); }
+  function weave(g, tall) { g.fillStyle = tall ? C.ink : C.hot; g.fillRect(-B.wide, -487, 2 * B.wide, 487); if (tall) B.dull.fill(g, C.deep); B.mortar.fill(g, tall ? C.hot : C.ink); }
+  function cloth(g, tall) { if (Stage.view.r + 60 > B.wide) weave(g, tall); else B.bolt[tall ? 1 : 0].draw(g); }          // woven once, as wide as the glass. It lies on the wall and on both sleeves
   function wall(g, q) {
-    const w = give(q), one = (tall) => { B.wall.draw(g, tall ? C.ink : C.hot, C.ink, w); B.wall.within(g, () => { cloth(g, q, tall); if (!tall) { B.gone.fill(g, C.ink); B.shade.fill(g, C.ink); } }, w); };
+    const w = give(q), one = (tall) => { B.wall.black(g, C.ink, w); g.save(); (tall ? B.wall.mid : B.wall.inn).clip(g, w); cloth(g, tall); if (!tall) { B.gone.fill(g, C.ink); B.shade.fill(g, C.ink); } g.restore(); };
     plan(g, q, () => {
       if (q.up <= 0.02) one(false); else if (q.up >= 0.98) one(true);
       else { one(false); g.save(); g.beginPath(); g.moveTo(-420, -420); const Y = lerp(-330, -60, q.up); for (let i = -10; i <= 10; i++) { const y = Math.round((Y + 14 * F.hash(i * 5)) / COURSE) * COURSE + (TOP % COURSE); g.lineTo(i * 41, y); g.lineTo(i * 41 + 41, y); } g.lineTo(420, -420); g.closePath(); g.clip(); one(true); g.restore(); }      // course by course the light goes out of him
@@ -326,7 +329,7 @@
   function sleeve(g, q, d, e) {
     const s0 = shoulder(q, d), tall = q.up > 0.5, dx = e[0] - s0[0], dy = e[1] - s0[1], n = Math.hypot(dx, dy) || 1, bow = d > 0 ? q.p.bow : -8, m = [lerp(s0[0], e[0], 0.5) - dy / n * -bow, lerp(s0[1], e[1], 0.5) + dx / n * -bow], z = 1 + 0.12 * q.up;
     const way = [[s0[0], s0[1], 80 * z], [m[0], m[1], 82 * z], [e[0], e[1], 76 * z]];
-    tube(g, way, tall ? C.ink : C.hot, { w: [1, 1], ink: 'rgba(0,0,0,0)', blunt: 0.6, inside: (c, S, N) => { plan(c, q, () => cloth(c, q, tall)); if (!tall && d > 0) below(c, S, N, q.p.duck > 0.5 ? -0.8 : 0.4); } }); if (!tall || d < 0) ribbons(g, way, tall ? [3, 5] : [4, 9.5], 0.4, tall ? C.hot : C.ink, d < 0 ? [1] : [-1, 1]);
+    tube(g, way, tall ? C.ink : C.hot, { w: [1, 1], ink: 'rgba(0,0,0,0)', blunt: 0.6, inside: (c, S, N) => { plan(c, q, () => cloth(c, tall)); if (!tall && d > 0) below(c, S, N, q.p.duck > 0.5 ? -0.8 : 0.4); } }); if (!tall || d < 0) ribbons(g, way, tall ? [3, 5] : [4, 9.5], 0.4, tall ? C.hot : C.ink, d < 0 ? [1] : [-1, 1]);
   }
   const below = (c, S, N, off) => {
     const n = S.length, m = N[n >> 1], side = m[0] * 0.55 + m[1] * 0.83 > 0 ? 1 : -1; c.beginPath(); for (let i = 0; i < n; i++) { const k = side * S[i][2] * lerp(0.6, off, smooth(0, 0.42, i / n)); c.lineTo(S[i][0] + N[i][0] * k, S[i][1] + N[i][1] * k); } for (let i = n - 1; i >= 0; i--) { const k = side * S[i][2] * 0.8; c.lineTo(S[i][0] + N[i][0] * k, S[i][1] + N[i][1] * k); } c.closePath(); c.fillStyle = C.ink; c.fill(); };
@@ -444,7 +447,7 @@
     const c = corner(104, -17 * GRIP), e = leftElbow(q), to = (x, y, w) => [(x - c.x) / GRIP, (y - c.y) / GRIP, w / GRIP], k = t % 4.6, tap = (i) => q.idle * bump((k - 1.2 - (3 - i) * 0.16) / 0.5);
     F.grip(g, c.x, c.y, SKIN, { s: GRIP, slim: 1.06, claws: 0.86, drum: tap, lift: s.lift, press: p.press + s.hurt, arm: () => tube(g, [to(e[0], e[1], 70), to(c.x - 146, lerp(e[1], c.y - 12, 0.6), 76), [-150, -18, 92]], C.accent, { w: [3, 9], ink: C.ink, round: 1, inside: (g1, S, N) => below(g1, S, N, 0.24) }) });
   }
-  function build() { L = {}; buildRoom(); buildThings(); buildHands(); buildBrick(); for (const k in L) if (k !== 'stand') L[k].paint(); D.sprites.forEach((s) => s.bake()); }
+  function build() { L = {}; buildRoom(); buildThings(); buildHands(); buildBrick(); for (const k in L) if (k !== 'stand') L[k].paint(); D.sprites.forEach((s) => { if (s !== B.bolt[1]) s.bake(); }); }
   function free() { if (!L) return; for (const k in L) L[k].free(); D.sprites.forEach((s) => s.free()); R = D = H = B = L = null; }
 
   BT.Scenes = BT.Scenes || {};
