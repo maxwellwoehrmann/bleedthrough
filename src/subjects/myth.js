@@ -91,10 +91,10 @@
     PALM = { skin: form('-17,14 -21,-4 -27,-20 -30,-38 -27.5,-54! -12,-63 8,-63 27,-53! 29,-38 28,-20 22,-4 18,14', { w: [1.4, 4.4], shade: 0.7, rough: 0.4, seed: keep }), dark: blot('34,-40! 27,-38 19,-31 12,-20 14,-8 7,4 8,24! 44,24! 44,-40!', { seed: keep + 1 }) };
     /* a hand over an edge: its back and the dark side of that, thumb [x, y, w] ..., fingers [root x y, middle joint x y, how far the tip leans, how far it reaches, how thick], sinews */
     HERS = { back: form('-60,-50! -34,-76! -10,-60 16,-46 36,-31 44,-14 40,0! -39,1! -43,-14 -50,-32', { w: [1.4, 3.6], shade: 1.2, rough: 0.4, seed: keep + 2 }), w: [1.6, 5], nail: 12.5, sinews: [],
-      thumb: [[10, -30, 17], [42, -28, 18.5], [60, -13, 15], [68, -2, 11]], fingers: [[31, -13, 34, -9, 5, 34, 16.5], [11.5, -17, 13, -10, 1, 42, 17], [-8.5, -15.5, -9, -9, -2, 39, 16], [-27, -9, -30, -6, -5, 28, 13]] };
+      thumb: [[10, -26, 18], [44, -22, 18], [63, -11, 15], [73, -2, 11]], fingers: [[31, -13, 34, -9, 5, 34, 16.5], [11.5, -17, 13, -10, 1, 42, 17], [-8.5, -15.5, -9, -9, -2, 39, 16], [-27, -9, -30, -6, -5, 28, 13]] };
     HIS = { back: form('-128,-86! -96,-92 -58,-90 -18,-80 24,-62 58,-42 76,-18 72,4! -82,4! -92,-2 -128,8!', { w: [3, 8], shade: 1.2, rough: 0.7, seed: keep + 3 }), w: [2.8, 8.5], nail: 21,
       dark: blot('-140,14! -140,-12! -112,-14 -92,-22! -78,-14 -66,-24! -50,-12 -34,-24! -16,-12 2,-24! 18,-12 34,-24! 50,-14 90,-30! 90,20!', { seed: keep + 4, rough: 0.8 }),
-      thumb: [[24, -42, 38], [70, -43, 38], [100, -21, 33], [112, -2, 25]], fingers: [[53, -20, 57, -14, 7, 50, 34], [17, -26, 18, -17, 2, 60, 36], [-21, -25, -22, -16, -2, 57, 35], [-57, -17, -60, -11, -7, 42, 29]],
+      thumb: [[24, -38, 40], [76, -36, 38], [106, -18, 33], [119, -1, 25]], fingers: [[53, -20, 57, -14, 7, 50, 34], [17, -26, 18, -17, 2, 60, 36], [-21, -25, -22, -16, -2, 57, 35], [-57, -17, -60, -11, -7, 42, 29]],
       sinews: [[-60, -70, -14, -58, 34, -30], [-78, -62, -40, -54, -4, -34], [-92, -52, -66, -48, -42, -30]] };
   }
   const crease = (g, x, y, w, k, ink) => line(g, [[x - w, y, 0.4], [x, y + k * 1.4, k], [x + w, y - 0.4, 0.4]], ink), bare = { w: [0, 0] };
@@ -132,7 +132,7 @@
     const Q = H.fingers.map(([x, y, mx, my, lean, len, w], i) => { const d = dr(i), up = d + off * 0.75, l = len * (1 - 0.34 * up) - off * 18 * z + dig * -3 * z, f = fan * (1.5 - i) * 9 * z, bump = my - (d * 9 + off * 4 + dig * 5) * z; return { x, y, w, d, m: [mx + lean * 0.2 + f * 0.4, bump], t: [mx + lean + f + off * 3, l - w * 0.5 - d * 6 * z], e: [mx + lean * 0.7 + f * 0.75, lerp(bump, l, 0.56)] }; });
     if (off < 0.3) for (const f of Q) dot(g, f.t[0] + (7 + f.d * 5) * z, f.t[1] + (f.d * 7 - 2) * z, f.w * 0.52, f.w * 0.72 * (1 - off * 3.3) * (1 - f.d * 0.4), ink, 0.1);      // what it presses on is black
     const th = o.thumb !== 0 && H.thumb; if (th) { tube(g, th.map(([x, y, w], i) => [x + fan * i * 4 * z, y - off * [0, 0, 6, 8][i] * z, w]), fill, { ...c, blunt: 1.15 }); const [x, y] = th[2], [u, v] = th[3]; crease(g, (th[1][0] + x) / 2 + 2 * z, (th[1][1] + y) / 2 + (3 - off * 5) * z, 5 * z, 1.8 * z, ink); nail(g, u + (fan * 12 - 2) * z, v - (3 + off * 8) * z, 2.5, H.nail, skin); }
-    H.back.draw(g, fill, ink); if (H.dark) H.back.within(g, () => H.dark.fill(g, ink)); if (th) tube(g, [[th[0][0] - 4 * z, th[0][1] + 2 * z, th[0][2] * 0.75], [lerp(th[0][0], th[1][0], 0.75), lerp(th[0][1], th[1][1], 0.75) - 0.5 * z, th[1][2] * 0.83]], fill, bare);
+    H.back.draw(g, fill, ink); if (H.dark) H.back.within(g, () => H.dark.fill(g, ink));          // the thumb comes from behind it
     for (const f of Q) { tube(g, [[f.x, f.y, f.w * 1.04], [f.m[0], f.m[1], f.w * 1.06], [f.e[0], f.e[1], f.w * 0.92], [f.t[0], f.t[1], f.w * 0.78]], fill, { ...c, blunt: 1.05, root: 22 * z }); tube(g, [[f.x - z, f.y - 9 * z, f.w * 0.9], [f.x, f.y, f.w * 1.1], [lerp(f.x, f.m[0], 0.75), lerp(f.y, f.m[1], 0.75), f.w * 1.07]], fill, bare); }
     Q.forEach((f, i) => {
       line(g, [[f.x - f.w * 0.42, f.y - z, 0.5 * z], [f.x + z, f.y - 5 * z, 2.8 * z], [f.x + f.w * 0.4, f.y - 1.5 * z, 0.5 * z]], ink);

@@ -170,15 +170,17 @@
   /* any raised hand. The wrist is at 0,0 and the fingers point up; the thumb is on the left (flip: scale x by -1).
      p: curl [index, middle, ring, little] 0 straight .. 1 folded into the palm
         spread 0..1 fan, thumb: angle (-.9 out to the side .. +.7 across the palm), tuck: bend of its tip, lean: all fingers sideways
-     o: back true when we see the back of the hand; prop(g) drawn inside the grip, between palm and fingers;
+        pinch 0..1: index finger and thumb meet beside the hand (at hand.TIP) and hold something thin there, the other three do what curl says
+     o: back true when we see the back of the hand; under: the thumb is behind the hand, and what it holds is between the two (a card, a palette); prop(g) drawn inside the grip, between palm and fingers;
         long: finger length; shade: true for an ink half; slim: finger thickness */
   function hand(g, p, skin, o = {}) {
-    const ink = skin.ink || INK, nail = skin.nail || ink, long = o.long || 1, slim = o.slim || 1, back = !!o.back, c = { w: [1.3, 4.2], ink };
+    const ink = skin.ink || INK, nail = skin.nail || ink, long = o.long || 1, slim = o.slim || 1, back = !!o.back, c = { w: [1.3, 4.2], ink }, pin = p.pinch || 0;
+    const a = p.thumb === undefined ? -0.9 : p.thumb, ball = 1 - smooth(0, 0.4, a);         // the crease round the ball of the thumb is gone once the thumb lies on it
+    if (o.under) { thumb(); if (o.prop) o.prop(g); }
     PALM.draw(g, skin.fill, ink);
     if (o.shade !== false) PALM.within(g, () => PALM_SHADE.fill(g, ink));
-    const a = p.thumb === undefined ? -0.9 : p.thumb, ball = 1 - smooth(0, 0.4, a);         // the crease round the ball of the thumb is gone once the thumb lies on it
     if (!back) { if (ball > 0.3) line(g, [[-24, -34, 0.6], [-9, -31, 2.6 * ball], [-1, -16, 2.4 * ball], [-5, 2, 0.6 * ball]], ink); if (p.curl[1] + p.curl[2] < 1.5) line(g, [[-22, -43, 0.5], [0, -37, 2.2], [20, -38, 0.5]], ink); }
-    if (o.prop) o.prop(g);
+    if (o.prop && !o.under && pin < 0.5) o.prop(g);
     const F = KNUCKLE.map((k, i) => {
       const u = clamp(p.curl[i], -0.1, 1.1), a = (p.lean || 0) + (p.spread || 0) * (i - 1.4) * 0.21, t1 = u * 1.38, t2 = t1 + u * 1.72;
       const dx = Math.sin(a), dy = -Math.cos(a), l1 = BONE1[i] * long * Math.cos(t1), l2 = BONE2[i] * long * Math.cos(t2), w = THICK[i] * slim * (1 + 0.14 * u);
@@ -194,6 +196,7 @@
     };
     for (let i = 3; i >= 0; i--) {
       const f = F[i];
+      if (!i && pin) { f.mx = lerp(f.mx, -31, pin); f.my = lerp(f.my, -90, pin); f.x = lerp(f.x, hand.TIP[0] + 1, pin); f.y = lerp(f.y, hand.TIP[1] - 3, pin); f.u = lerp(f.u, 0.4, pin); }
       if (f.u < 0.5) {
         tube(g, [[f.bx, f.by, f.w * 1.02], [f.mx, f.my, f.w * 0.98], [f.x, f.y, f.w * 0.78]], skin.fill, { ...c, blunt: 1.2, root: 18 });
         line(g, [[f.mx - f.w * 0.3, f.my + 1, 0.4], [f.mx, f.my + 2.6, 1.7], [f.mx + f.w * 0.3, f.my + 1, 0.4]], ink);
@@ -203,11 +206,17 @@
       }
       tip(f);
     }
-    const b = p.tuck || 0, jx = -19 + Math.sin(a) * 27, jy = -17 - Math.cos(a) * 27, tx = jx + Math.sin(a + b) * 22 * long, ty = jy - Math.cos(a + b) * 22 * long;
-    tube(g, [[-13, -8, 21 * slim], [jx, jy, 18.5 * slim], [tx, ty, 13.5 * slim]], skin.fill, { ...c, blunt: 1.25, root: 16 });
-    line(g, [[jx - 5, jy + 1, 0.4], [jx, jy + 3, 1.6], [jx + 5, jy + 1.5, 0.4]], ink);
-    if (skin.nails && (back || a > -0.1)) at(g, tx + Math.sin(a + b) * 2, ty - Math.cos(a + b) * 2, a + b, 1, () => { dot(g, 0, 0, 4.6 * slim, 6.6 * slim, ink); if (nail !== ink) dot(g, 0, 0.3, 3, 5, nail); else dot(g, -1.4, -1.4, 0.9, 2.8, skin.hi || skin.fill, 0.2); });
+    if (o.prop && !o.under && pin >= 0.5) o.prop(g);
+    if (!o.under) thumb();
+    function thumb() {
+      const b = p.tuck || 0; let jx = -19 + Math.sin(a) * 27, jy = -17 - Math.cos(a) * 27, tx = jx + Math.sin(a + b) * 22 * long, ty = jy - Math.cos(a + b) * 22 * long, e = a + b;
+      if (pin) { jx = lerp(jx, -41, pin); jy = lerp(jy, -38, pin); tx = lerp(tx, hand.TIP[0] + 2, pin); ty = lerp(ty, hand.TIP[1] + 5, pin); e = Math.atan2(tx - jx, jy - ty); }
+      tube(g, [[-13, -8, 21 * slim], [jx, jy, 18.5 * slim], [tx, ty, 13.5 * slim]], skin.fill, { ...c, blunt: 1.25, root: 16 });
+      line(g, [[jx - 5, jy + 1, 0.4], [jx, jy + 3, 1.6], [jx + 5, jy + 1.5, 0.4]], ink);
+      if (skin.nails && !o.under && (back || a > -0.1)) at(g, tx + Math.sin(e) * 2, ty - Math.cos(e) * 2, e, 1, () => { dot(g, 0, 0, 4.6 * slim, 6.6 * slim, ink); if (nail !== ink) dot(g, 0, 0.3, 3, 5, nail); else dot(g, -1.4, -1.4, 0.9, 2.8, skin.hi || skin.fill, 0.2); });
+    }
   }
+  hand.TIP = [-46, -70];           // where a pinch meets
   /* ready-made hands to blend between with mix() */
   hand.open = { curl: [0, 0, 0.02, 0.05], spread: 1, thumb: -1.05, tuck: 0.1, lean: 0 };
   hand.fist = { curl: [0.96, 1, 1, 0.98], spread: 0, thumb: 0.95, tuck: 0.55, lean: 0 };

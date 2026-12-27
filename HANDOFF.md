@@ -52,9 +52,11 @@ Pictures of the current look: `docs/handoff/images/`. The X and O comparison the
 ## Decided
 - X and O: number 1 (`src/gfx/look-1.js`). The other two are deleted; drafts stay in `docs/handoff/looks/`.
 - Eddie's lines from inside the stall ("Close the door. No, with you INSIDE it.", `src/rules/voices.js`) stay as they are.
+- Hands: nails or knuckles to be seen means the back of the hand, so the thumb points away from the body and there is no ball of the thumb. The thumb comes from BEHIND the four fingers, never out of a knuckle. Something thin is pinched between thumb and pointer (`pinch` in `F.hand`), something flat has the fingers in front and the thumb behind it (`under`).
+- Things do not come from nowhere: Percy's apple stands on the desk while his hand is on the page, Dot's brush is behind the ear when it is not in the hand, and the CRY and LAUGH cards are flicked out between pointer and middle finger (`trickster` in `src/subjects/drama.js`).
+- Norm lets go of the page when he hides, and that is fine. The Lunch Lady has no button on her collar. Carbon Paper is uncommon.
 
 ## Waiting for the owner
-- Gray areas from the look at everybody: Atlas's thumbs point inwards; Percy's apple, Dot's brush, the CRY and LAUGH cards come and go; Norm lets go of the page when he hides; the button on the Lunch Lady's collar. And whether Carbon Paper should turn up more often, or a second one with a twist.
 - The public link https://claude.ai/artifact/Krok74NGSPtB9fR6snFet9 still has the old game. Ask before replacing it. The owner plays the new one on a page of their own.
 - Before many people see it: a few names are brands (Band-Aid, White-Out).
 - Two rules no document settles: may Molly finish her line on a flask (it explodes, does the line still bite?), and does the square under Bridge X give 10 INK (today it does not)?

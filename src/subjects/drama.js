@@ -59,7 +59,7 @@
   }
   /* w: which way the fingers point (0 up). f: 1 thumb on the left .. -1 thumb on the right. In between the hand is turning over
      c: {fill, ink, seam, hi, w, shade: where the thick side of the line is, long, fat, tip, empty: too big, the last joints have nobody in them and hang}
-     o: prop(g) something in the fist, limp how far the empty ends swing, bent: it hangs down over its own cuff, so there is a wrist to be seen */
+     o: prop(g) something in the fist, card(g) something between the pointer and the middle finger, 0,0 is where they hold it, limp how far the empty ends swing, bent: it hangs down over its own cuff, so there is a wrist to be seen */
   function glove(g, x, y, w, z, side, p, c, o = {}) {
     const f = side < 0 ? -1 : 1, sh = (c.shade === undefined ? 0.8 : c.shade) - w; g.save(); g.translate(x, y); g.rotate(w); g.scale(z * f * Math.max(0.24, Math.abs(side)), z);
     const L = c.long || 1, fat = c.fat || 1, tip = c.tip || 0.46, k = { ink: c.ink, w: c.w, sx: Math.cos(sh) * f, sy: Math.sin(sh) }, skin = palmOf(), front = p.front > 0.5, over = [], E = c.empty ? { x: Math.sin(w + (o.limp || 0)) * f, y: Math.cos(w + (o.limp || 0)) } : null;
@@ -79,7 +79,8 @@
       const e = J[J.length - 1]; J.push([e[0] + Math.sin(ta + tb * q) * l, e[1] - Math.cos(ta + tb * q) * l]); }
     const thumb = hull([[-3, 4, 18], [J[0][0] + Math.sin(ta) * 10, J[0][1] - Math.cos(ta) * 10, 21], [...J[1], 17 * fat], [...J[2], 14 * fat], [...J[3], 14 * fat * (tip + 0.1)]], { step: 4 }), across = ta > 0.12;
     rind(g, skin, k, o.bent ? -1 : 0, 0.7); if (!across) { rind(g, thumb, k, 0.05, 0.3); flesh(g, thumb, c.fill); }
-    for (const q of D) if (q.u > 0.5 && front) over.push(q); else { const e = finger(q); rind(g, e, k); flesh(g, e, c.fill); }
+    for (const q of o.card ? [D[0], D[1], D[3], D[2]] : D) { if (o.card && q.i === 1) at(g, lerp(q.X[2], q.X[3], 0.3) - 4, lerp(q.Y[2], q.Y[3], 0.3), 0, 1, () => o.card(g));          // the pointer is behind the card, the middle finger in front of it
+      if (q.u > 0.5 && front) over.push(q); else { const e = finger(q); rind(g, e, k); flesh(g, e, c.fill); } }
     flesh(g, skin, c.fill); if (!across) flesh(g, thumb.filter((q) => q[4] < 0.42), c.fill);
     if (!front) for (const [x0, y0, x1, y1] of [[-11.5, -59, -6.5, -22], [1, -62, 0.6, -22], [12.6, -58, 7.4, -23]]) line(g, [[x0, y0, 0.8], [lerp(x0, x1, 0.4), lerp(y0, y1, 0.4), 3.6], [x1, y1, 0.8]], c.seam);        // the three darts on the back of a dress glove
     else for (const [x, y, d, i] of [[-11.4, -60, 1.6, 0], [0.8, -63, 0.4, 1], [12.4, -58.5, -1.6, 2]]) if (p.u[i] < 0.5 && p.u[i + 1] < 0.5) line(g, [[x, y - 5, 0.8], [x + d * 0.6, y + 4, 3.6], [x + d * 2.6, y + 21, 0.8]], c.seam);        // where two fingers meet the line runs out into the palm
@@ -98,10 +99,23 @@
     limp: hand([0.18, 0.3, 0.36, 0.3], [-0.06, 0.02, 0.1, 0.2], [0.3, 0.42, 0.5, 0.56], [-0.3, 0.3], 0, 0.1), swoon: hand([0.06, 0.12, 0.16, 0.1], [-0.16, -0.04, 0.08, 0.24], [-0.24, -0.3, -0.34, -0.3], [-0.55, 0.4], 1),
     claw: hand([0.24, 0.18, 0.22, 0.3], [-0.52, -0.16, 0.24, 0.62], [0.86, 0.4, -0.4, -0.9], [-1.1, 1.2], 0, 0, 1), 
     point: hand([0, 0.94, 1, 1], [-0.04, 0, 0.02, 0.04], [0, 0, 0, 0], [0.5, 0.5], 1), fist: hand([0.95, 1, 1, 0.95], [0, 0, 0.02, 0.04], [0, 0, 0, 0], [0.62, 0.6], 1),
- carry: hand([0.95, 1, 1, 0.95], [0, 0, 0.02, 0.04], [0, 0, 0, 0], [-0.62, 0.55], 1),        // a card stands in the fist, and the thumb lies on its lower edge
+ trick: hand([0, 0, 1, 0.95], [-0.16, 0.06, 0.1, 0.1], [0.1, -0.06, 0, 0], [0.62, 0.6], 1, 0, 1),        // pointer and middle finger up with a card between them, the thumb on the other two
  cup: hand([0.24, 0.2, 0.2, 0.24], [-0.1, -0.03, 0.05, 0.14], [0.3, 0.2, 0.1, 0], [-0.24, 0.5], 1),
  rest: hand([0.02, 0.2, 0.24, 0], [-0.34, -0.04, 0.12, 0.42], [-0.2, 0.44, 0.42, -0.1], [-0.72, 0.5]),
   };
+  /* the oldest trick on any stage: the wrist goes back, snaps, and there is a card between two fingers. On the way out it turns over once, so first you see the back of it.
+     want: the card is meant to be there. Gives back {v 0..1 how far it has got, wrist what that does to the wrist, card(g, front, back) draws it}. Away again it is the same thing backwards, and faster */
+  function star5(g, color) { g.fillStyle = color; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, l = i % 2 ? 7 : 17; g.lineTo(Math.sin(a) * l, -Math.cos(a) * l); } g.closePath(); g.fill(); }         // what is on the back of every one of these cards
+  function trickster() {
+    const o = { v: 0, wrist: 0, card: null }; let was = -9;
+    return (s, t, want) => {
+      const dt = t - was; was = t; if (dt < 0 || dt > 0.3) o.v = want && s.moodT > 0.3 ? 1 : 0; else o.v = clamp(o.v + (want ? (s.moodT > 0.16 ? dt / 0.5 : 0) : -dt / 0.2));
+      const v = o.v, e = clamp((v - 0.36) / 0.4), out = outBack(e), wide = Math.cos(Math.PI * (1 - smooth(0.05, 0.95, e)));
+      o.wrist = Stage.calm ? 0 : v < 0.36 ? -0.8 * smooth(0, 0.34, v) : v < 0.62 ? lerp(-0.8, 0.3, smooth(0.36, 0.62, v)) : 0.3 * (1 - smooth(0.62, 1, v));
+      o.on = e > 0; o.card = (g, front, back) => { g.rotate(-2.3 * (1 - out) - 0.05 + Math.sin(t * 2) * 0.02); g.translate(3, -27); g.scale(Math.abs(wide) < 0.06 ? 0.06 : Math.abs(wide), 1); (wide > 0 ? front : back)(g); };
+      return o;
+    };
+  }
   /* an arm in a sleeve: S shoulder, E elbow, H wrist, w how thick it is at each of them. It grows out of the shoulder without a line, and where it folds over itself there is one.
      c: {fill, ink, w, shade}. Gives back the two halves, for cuffs and hems */
   function sleeve(g, S, E, H, w, c) {
@@ -247,7 +261,7 @@
        hand   wrist, wrist the way it points, fingers (HAND), elbow, on 1: it goes where her head goes
        grip   1 her other hand is on the page .. 0 it is in the air, and then: lhand lwrist lfingers lelbow.   faint 1 the one on the page has fainted, press it digs in, drum
        close  [l, r] 0..1 her hair comes loose and shuts like a curtain       gloom lit from below      bow -1 it hangs .. 1 it stands up
-       props  card the prompt she keeps up her sleeve, torch, mop 1 she is behind it
+       props  torch, mop 1 she is behind it
        sweat, bead one drop on its way down, tear, spout, sink, over, lead, shoulders */
   const KID = {
     /* the swoon. the hand on the page has fainted along */
@@ -255,7 +269,7 @@
       x: 0, y: 0, turn: 0.2, size: 1, flat: 0, open: [0.5, 0.62], sq: [0.1, 0.34], slant: [-0.6, 0.5], iris: 0.9, wince: 0, cross: 0, brow: [[15, -0.75], [4, 0.45]],
       mouth: { w: 34, l: 13, r: -15, top: 1, open: 11, skew: 0, tooth: 8, low: 0, grit: 0, tongue: 0, lip: 6.5 }, cry: 1, act: 1,
       hand: [90, -294], wrist: -1.62, fingers: HAND.swoon, elbow: [218, -212], on: 1, grip: 1, lhand: [-190, -120], lwrist: 0, lfingers: HAND.palm, lelbow: [-214, -20], faint: 1, press: 0, drum: 0,
-      card: 0, torch: 0, close: [0, 0], gloom: 0, bow: 0, sweat: 0, bead: 0, tear: 0, sink: 0, over: 0, lead: [-0.3, -0.7, 0.6], shoulders: 0, mop: 0, spout: 0, 
+      torch: 0, close: [0, 0], gloom: 0, bow: 0, sweat: 0, bead: 0, tear: 0, sink: 0, over: 0, lead: [-0.3, -0.7, 0.6], shoulders: 0, mop: 0, spout: 0, 
     },
     swoon: {},
     /* a word to the audience, about the mop */
@@ -281,7 +295,7 @@
     /* "Line?" */
     think: (mt, t) => ({
       x: -6, turn: -0.06, open: [0.72, 0.78], sq: [0, 0.1], slant: [0.1, 0.1], lead: [0.95, 0.1 + 0.3 * Math.sin(Math.floor(mt * 2.4) * 2.1), 1], brow: [[12, 0.2], [20, -0.3]], mouth: { w: 17, l: 3, r: 2, top: 1, open: 4, skew: 0.4, tooth: 0 }, cry: 0.3,
-      hand: [172, -104 + Math.sin(t * 2) * 2], wrist: 0.02, fingers: HAND.carry, elbow: [220, 8], on: 0, card: 1, faint: 0.4, 
+      hand: [174, -92 + Math.sin(t * 2) * 2], wrist: 0.04, fingers: HAND.trick, elbow: [222, 12], on: 0, faint: 0.4, 
     }),
     /* "Curtain! CURTAIN!" and since there is none she uses her own */
     rattled: (mt, t) => {
@@ -347,7 +361,7 @@
     open: [0, 0.4, 0, 0], sq: [0, 0.4, 0, 0], slant: [0, 0.4, 0, 0], iris: [0, 0.3, 0, 1], lead: [0, 0.3, 0, 0], cross: [0, 0.3, 0, 0], wince: [0, 0.3, 0, 0], brow: [0.04, 0.5, 0.6, 1.2], mouth: [0.08, 0.6, 0.4, 0.9], cry: [0, 0.8, 0, 0], act: [0, 0.4, 0, 0],
     x: [0.08, 0.86, 1, 1], y: [0.06, 0.86, 1, 1], turn: [0.1, 0.9, 1.4, 1.3], size: [0.08, 0.86, 0.6, 1], flat: [0, 0.02, 0, 0], shoulders: [0.2, 0.8, 1, 1], bow: [0.3, 0.7, 1, 1.6],
     hand: [0.12, 0.8, 1, 0.8, 0.26], elbow: [0.06, 0.86, 1, 0.8, 0.1], wrist: [0.22, 0.78, 1, 1.6], fingers: [0.3, 0.7, 0, 0.7], lhand: [0.1, 0.82, 1, 0.8, 0.2], lelbow: [0.05, 0.86, 1, 0.8], lwrist: [0.2, 0.78, 1, 1.6], lfingers: [0.3, 0.7, 0, 0.7], grip: [0.05, 0.75, 1, 0.8], on: [0, 0.8, 0, 0],
-    faint: [0.3, 0.7, 0, 0], card: [0.4, 0.5, 0, 0], torch: [0.2, 0.4, 0, 0], mop: [0.1, 0.3, 0, 0], over: [0, 0.02, 0, 0], sink: [0, 0.6, 0, 0], sweat: [0.2, 0.6, 0, 0], tear: [0.2, 0.6, 0, 0], spout: [0, 0.4, 0, 0], gloom: [0, 0.6, 0, 0], close: [0.1, 0.8, 0.6, 1],
+    faint: [0.3, 0.7, 0, 0], torch: [0.2, 0.4, 0, 0], mop: [0.1, 0.3, 0, 0], over: [0, 0.02, 0, 0], sink: [0, 0.6, 0, 0], sweat: [0.2, 0.6, 0, 0], tear: [0.2, 0.6, 0, 0], spout: [0, 0.4, 0, 0], gloom: [0, 0.6, 0, 0], close: [0.1, 0.8, 0.6, 1],
   };
   const KID_TEMPO = { idle: [0.6, 0.1, 0.07], swoon: [0.7, 0.1, 0.07], aside: [0.5, 0.1, 0.1], muse: [0.66, 0.08, 0.06], blank: [0.3, 0, 0.05], smug: [0.5, 0.14, 0.12], think: [0.5, 0.12, 0.1], rattled: [0.26, 0, 0.16], hurt: [0.11, 0, 0.2], dread: [0.3, 0, 0.12], windup: [0.6, 0.12, 0.08], attack: [0.12, 0, 0], roar: [0.42, 0.16, 0.12], dying: [0.24, 0, 0], crossed: [0.05, 0, 0] };
   /* the play she is giving when nobody asked */
@@ -363,7 +377,7 @@
   }
 
   function buildThea() {
-    seed(130100); T = { act: actor(KID, KID_CUE, KID_TEMPO), look: F.gaze(240), swing: loose(), blow: blows(), hx: -12, hy: -190, k: null, t: -9 };
+    seed(130100); T = { trick: trickster(), act: actor(KID, KID_CUE, KID_TEMPO), look: F.gaze(240), swing: loose(), blow: blows(), hx: -12, hy: -190, k: null, t: -9 };
     // two swags and a parting, held back with rope
     const left = '4,-130! -34,-146 -84,-132 -118,-92 -130,-36 -126,20 -110,52! -130,84 -148,116 -162,154! -132,160! -112,168! -88,140! -58,158! -50,110 -40,60 0,0!';
     T.panel = [left, mirror(left)].map((q) => blot(q, { rough: 0.9, step: 6 }));
@@ -429,10 +443,10 @@
   /* where everything of her is right now. Asked by the room, by her and by her hand: whoever comes first in a frame moves the clock */
   function play(s, t) {
     const sc = s.mood === 'idle' || !KID[s.mood] ? playing(BILL, RUN, t) : null, act = T.act; let p = act(s, t, sc && sc[0], sc && sc[1]); const M = T.swing; if (t !== T.t || act.jump) M.tick(t - T.t, act.jump); T.t = t;
-    const v = M('load', sc || s.mood === 'smug' || s.mood === 'think' ? s.load || 0 : 0, 1.7, 0.85); if (v > 0.02) p = nervous(p, v, t);
+    const v = M('load', sc || s.mood === 'smug' || s.mood === 'think' ? s.load || 0 : 0, 1.7, 0.85); if (v > 0.02) p = nervous(p, v, t); const trick = T.trick(s, t, s.mood === 'think' && v < 0.7); if (trick.wrist) p = { ...p, wrist: p.wrist + trick.wrist };
     const r = T.blow(s, t), hit = T.blow.hit, live = p.act, breath = Math.sin(t * 1.5), sway = (Math.sin(t * 0.7) * 0.6 + Math.sin(t * 0.43 + 1) * 0.4) * live, sob = p.cry * live * (sc && sc[0] === 'swoon' && v < 0.4 ? Math.max(0, Math.sin(t * 6.3)) * Math.max(0, Math.sin(t * 0.9)) : 0);
     const turn = p.turn + sway * 0.03 + r * 0.11, x = p.x + sway * 5 + r * 15, y = p.y - breath * 1.6 + sob * 4 - s.beat * 3 - r * 14, hx = -12 + x, hy = -184 + y, bx = M('bx', x * 0.34, 1.7, 0.5), by = M('by', p.shoulders - breath * 1.2 - sob * 3 - r * 5, 2.2, 0.4);
-    const k = { p, t, r, hit, sway, breath, sob, hx, hy, turn, bx, by, sc, load: v, flat: p.flat * 0.09 + hit * 0.11, hdx: clamp(M('hx', hx, 2.1, 0.24) - hx, -60, 60), hdy: clamp(M('hy', hy + p.sink, 2.4, 0.26) - hy - p.sink, -44, 44), ht: M('ht', turn, 1.9, 0.22), tas: M('tas', turn - (M('hx', hx) - hx) * 0.018, 1.5, 0.13), flop: M('flop', p.bow + r * 0.8 - (M('by', by) - by) * 0.03, 2.6, 0.18), limp: clamp(M('limp', p.hand[0] * 0.01, 2.2, 0.2) - p.hand[0] * 0.01, -0.9, 0.9) };
+    const k = { p, t, trick, r, hit, sway, breath, sob, hx, hy, turn, bx, by, sc, load: v, flat: p.flat * 0.09 + hit * 0.11, hdx: clamp(M('hx', hx, 2.1, 0.24) - hx, -60, 60), hdy: clamp(M('hy', hy + p.sink, 2.4, 0.26) - hy - p.sink, -44, 44), ht: M('ht', turn, 1.9, 0.22), tas: M('tas', turn - (M('hx', hx) - hx) * 0.018, 1.5, 0.13), flop: M('flop', p.bow + r * 0.8 - (M('by', by) - by) * 0.03, 2.6, 0.18), limp: clamp(M('limp', p.hand[0] * 0.01, 2.2, 0.2) - p.hand[0] * 0.01, -0.9, 0.9) };
     const dx = (hx + 12) * p.on, dy = (hy + 184) * p.on; k.H = [p.hand[0] + dx, p.hand[1] + dy]; k.E = [p.elbow[0] + dx * 0.4, p.elbow[1] + dy * 0.4]; k.LH = [p.lhand[0] + dx, p.lhand[1] + dy]; k.LE = [p.lelbow[0] + dx * 0.4, p.lelbow[1] + dy * 0.4]; k.S = [112 + bx, -30 + by]; k.LS = [-112 + bx, -30 + by];
     T.hx = hx * 0.9; T.hy = hy + p.sink * 0.6; return (T.k = k);
   }
@@ -498,9 +512,8 @@
     const p = k.p, hem = to(S, E, 0.3), l = Math.hypot(H[0] - E[0], H[1] - E[1]) || 1; dot(g, hem[0], hem[1] - 2, 36, 36, INK);       // the dress goes down to the cuff, and no lamp shines between them
     const a = sleeve(g, S, E, H, [54, 46, 31 * z], c.arm); dot(g, S[0], S[1] - 3, 40, 40, INK);
     band(g, a.up, 0, 0.3, INK, 4.6, 0); band(g, a.up, 0.27, 0.45, INK, 3, 7); band(g, a.up, 0.31, 0.41, c.lit, 0, 7);
-    if (d > 0 && p.card > 0.4) at(g, H[0] - 6, H[1] - 50, -0.06 + Math.sin(t * 2) * 0.02, outBack(clamp((p.card - 0.4) / 0.6)), () => { g.translate(0, -40); T.card.draw(g, c.lit, INK); write(g, 'CRY', 0, -6, 30, INK, -0.02, 'Thick'); });
     wrist(g, E, H, w, z, c.glove); if (c.arm.fill === INK) flesh(g, hull([[...to(H, E, Math.min(0.5, 27 / l)), 31 * z], [...to(H, E, 3 / l), 30 * z]], { end: 0 }), INK);       // black on black: where the line of the wrist runs inside the sleeve it is nobody's edge
-    glove(g, H[0], H[1], w, z, d * (2 * f.front - 1), f, c.glove, { limp: d > 0 ? k.limp : 0 });
+    glove(g, H[0], H[1], w, z, d * (2 * f.front - 1), f, c.glove, { limp: d > 0 ? k.limp : 0, card: d > 0 && k.trick.on ? (q) => k.trick.card(q, () => { T.card.draw(q, c.lit, INK); write(q, 'CRY', 0, -6, 30, INK, -0.02, 'Thick'); }, () => { T.card.draw(q, c.lit, INK); star5(q, INK); }) : null });
   }
   /* the hand on the page. When she faints it goes limp, and checks with one finger whether anybody noticed */
   function studentHand(g, t, s) { const w = tide(s, t), k = play(s, t); flooded(g, w, 4, 5, (c) => { if (k.p.grip >= 0.5) onPage(g, t, s, k, c); if (k.p.over >= 0.5) { g.save(); g.translate(0, k.p.sink); arm(g, t, s, k, c, 1); g.restore(); } }); }
@@ -562,7 +575,7 @@
        pupil, lead, grit 0..1, cross (eyes on his own nose), mask [x, y, turn] the whole mask and the hat, away from the head that wears them
        right   hr wrist, wr which way it points, fr fingers (HAND), er elbow, onr 1 it goes where the head goes.
        left    grip 1 it has hold of the page .. 0 it is in the air, and then: hl wl fl el onl
-       veil 0..1 the cape across his face, hat [x, y, turn], tear, sweat, bead one drop on its way down, press, sink, over (right hand over the page), card the prompt sheet
+       veil 0..1 the cape across his face, hat [x, y, turn], tear, sweat, bead one drop on its way down, press, sink, over (right hand over the page)
        down 0..1 the curtain falls on him, rage 1 the second mask keeps its own face, split how much of her shows, peek 1 both curtains shut but for the eyes, fall seconds since the mask let go */
   const LAUGH = [0, 0, 8, 2, -66, -22, 8, -0.2, -52, 40], WEEP = [0, 8, 22, -12, -42, 40, 8, -0.7, 34, 26], STIFF = [0, 0, 4, 2, -58, 34, 26, -0.5, -30, 22];
   HAND.bunch = hand([0.2, 0.16, 0.18, 0.24], [0.14, 0.02, -0.12, -0.32], [-0.1, 0, 0.12, 0.24], [-0.14, 0.34]); HAND.hold = hand([0.3, 0.26, 0.3, 0.36], [-0.12, -0.03, 0.08, 0.2], [0.5, 0.42, 0.34, 0.24], [-0.7, 0.9], 1);
@@ -572,7 +585,7 @@
     idle: {
       x: 0, y: 0, turn: -0.05, size: 1, flat: 0, l: LAUGH, r: WEEP, pupil: 0.34, lead: [0, 0, 0], grit: 0, cross: 0, mask: [0, 0, 0],
       hr: [196, -136], wr: 0.14, fr: HAND.palm, er: [228, -14], onr: 0, grip: 1, hl: [-190, -160], wl: 0, fl: HAND.palm, el: [-222, -30], onl: 0,
-      veil: 0, hat: [0, 0, 0], tear: 0.6, sweat: 0, bead: 0, press: 0, sink: 0, over: 0, down: 0, rage: 1, split: 0, peek: 0, fall: 0, card: 0,
+      veil: 0, hat: [0, 0, 0], tear: 0.6, sweat: 0, bead: 0, press: 0, sink: 0, over: 0, down: 0, rage: 1, split: 0, peek: 0, fall: 0,
     },
     strings: (u, t) => {
       const ha = Math.max(0, Math.sin(t * 1.25)) * Math.abs(Math.sin(t * 8.5)), sob = Math.max(0, Math.sin(t * 1.25 + 2.4)) * Math.sin(t * 13); return { hr: [196 + swing(t, 1.6, 5), -136 + swing(t, 3.2, 5)], wr: 0.14 + swing(t, 1.6, 0.12), x: swing(t, 0.9, 4), y: -ha * 4, turn: -0.05 + swing(t, 1.6, 0.03), l: [0, -ha * 3, 8, 2, -66 - ha * 4, -22, 8 + ha * 5, -0.2, -52, 38 + ha * 13], r: [0, 8 + sob * 1.4, 22, -12, -42, 40, 8 + sob * 2, -0.7, 34 + sob * 3, 25 + sob * 3] };      // one side of him thinks it is funny, and then the other one hears about it
@@ -605,7 +618,7 @@
       };
     },
     /* consults the prompt sheet */
-    think: (mt, t) => ({ x: -8, turn: 0.06, l: [0, -6, 2, 2, -60, 40, 22, -0.1, -10, 5], r: [0, 4, 2, 4, -44, 34, -2, 0.4, 8, 5], lead: [0.9, 0.35 + 0.3 * Math.sin(Math.floor(mt * 2.2) * 2.3), 1], hr: [172, -112 + swing(t, 2, 2)], wr: 0, fr: HAND.carry, er: [224, 0], card: 1, tear: 0, rage: 0.35 }),
+    think: (mt, t) => ({ x: -8, turn: 0.06, l: [0, -6, 2, 2, -60, 40, 22, -0.1, -10, 5], r: [0, 4, 2, 4, -44, 34, -2, 0.4, 8, 5], lead: [0.9, 0.35 + 0.3 * Math.sin(Math.floor(mt * 2.2) * 2.3), 1], hr: [178, -100 + swing(t, 2, 2)], wr: 0.02, fr: HAND.trick, er: [226, 4], tear: 0, rage: 0.35 }),
     /* "That was my entrance!" and he holds on to his hat, with everything he has */
     rattled: (mt, t) => {
       const j = calm() ? 0 : 1; return {
@@ -659,7 +672,7 @@
   HAND.empty = hand([0.1, 0.14, 0.18, 0.2], [-0.2, -0.04, 0.14, 0.34], [0.2, 0.3, 0.4, 0.5], [-0.6, 0.5], 1);
   /*            late  long  back past arc */
   const CUE = {
-    pupil: [0, 0.3, 0, 0], lead: [0, 0.3, 0, 0], cross: [0, 0.3, 0, 0], l: [0.03, 0.6, 0.4, 0.8], r: [0.08, 0.66, 0.4, 0.8], grit: [0, 0.4, 0, 0], tear: [0, 0.5, 0, 0], split: [0, 0.4, 0, 0], fall: [0, 0.02, 0, 0], rage: [0, 0.5, 0, 0], peek: [0, 0.02, 0, 0], down: [0, 0.02, 0, 0], over: [0, 0.02, 0, 0], flat: [0, 0.02, 0, 0], work: [0, 0.3, 0, 0], veil: [0.12, 0.6, 0, 0], card: [0.3, 0.4, 0, 0], sink: [0, 0.5, 0, 0], sweat: [0.2, 0.6, 0, 0], bead: [0.2, 0.6, 0, 0],
+    pupil: [0, 0.3, 0, 0], lead: [0, 0.3, 0, 0], cross: [0, 0.3, 0, 0], l: [0.03, 0.6, 0.4, 0.8], r: [0.08, 0.66, 0.4, 0.8], grit: [0, 0.4, 0, 0], tear: [0, 0.5, 0, 0], split: [0, 0.4, 0, 0], fall: [0, 0.02, 0, 0], rage: [0, 0.5, 0, 0], peek: [0, 0.02, 0, 0], down: [0, 0.02, 0, 0], over: [0, 0.02, 0, 0], flat: [0, 0.02, 0, 0], work: [0, 0.3, 0, 0], veil: [0.12, 0.6, 0, 0], sink: [0, 0.5, 0, 0], sweat: [0.2, 0.6, 0, 0], bead: [0.2, 0.6, 0, 0],
     x: [0.08, 0.86, 1, 1], y: [0.06, 0.86, 1, 1], turn: [0.1, 0.9, 1.4, 1.3], size: [0.08, 0.86, 0.6, 1], hat: [0.2, 0.8, 1, 1.8], mask: [0, 0.3, 0, 0], press: [0, 0.4, 0, 0],
     hr: [0.12, 0.8, 1, 0.8, 0.24], er: [0.06, 0.86, 1, 0.8, 0.1], wr: [0.22, 0.78, 1, 1.6], fr: [0.3, 0.7, 0, 0.7], onr: [0, 0.8, 0, 0], hl: [0.1, 0.82, 1, 0.8, 0.2], el: [0.05, 0.86, 1, 0.8], wl: [0.2, 0.78, 1, 1.6], fl: [0.3, 0.7, 0, 0.7], onl: [0, 0.8, 0, 0], grip: [0.05, 0.75, 1, 0.9],
   };
@@ -692,7 +705,7 @@
   }
 
   function buildPhantom() {
-    seed(135000); P = { act: actor(POSE, CUE, TEMPO), arms: actor(DARK, CUE, TEMPO), look: F.gaze(300), swing: loose(), blow: blows(), sprites: [], hx: 0, hy: -206, t: -9, k: null };
+    seed(135000); P = { trick: trickster(), act: actor(POSE, CUE, TEMPO), arms: actor(DARK, CUE, TEMPO), look: F.gaze(300), swing: loose(), blow: blows(), sprites: [], hx: 0, hy: -206, t: -9, k: null };
     const zig = ZIG.map(([x, y]) => `${x},${y}!`), up = zig.slice().reverse();
     P.half = [form(`${zig[0]} -34,-118 -76,-104 -104,-66 -114,-14 -106,40 -86,88 -54,126 ${up.slice(0, -1).join(' ')}`, { w: [2.4, 6], shade: -1.2, rough: 0.7 }), form(`${zig[0]} 34,-118 76,-104 104,-66 114,-14 106,40 86,88 54,126 ${up.slice(0, -1).join(' ')}`, { w: [2.4, 6], shade: -1.2, rough: 0.7 })];
     // footlights: everything under the brim is dark, and so is the top of every bump
@@ -708,7 +721,7 @@
     P.crown = form('-86,-116! -98,-300! 98,-300! 86,-116! 0,-104', { w: [2, 5], shade: 0.8, rough: 0.8 }); P.band = blot('-88,-122! 0,-110 88,-122! 90,-154! 0,-142 -90,-154!', { rough: 0.8 }); P.rim = brush('-150,-124,2 -112,-108,6 0,-98,5 112,-108,6 150,-124,2', { rough: 0.8 });
     P.brim = form('-160,-134 -140,-142 -90,-128 0,-120 90,-128 140,-142 160,-134 130,-106 60,-94 0,-91 -60,-94 -130,-106', { w: [2, 5], shade: -1.4, rough: 0.8 });
     P.ruff = form('-58,96! -78,120 -60,136! -74,160 -46,166! -40,190 -10,176! 10,192 30,174! 58,176 54,152! 76,142 60,124! 72,104 52,94! 0,120', { w: [2, 5.4], shade: -1.2, rough: 0.8 }); P.ruffLn = all(['-30,120,1 -40,140,4 -46,160,.8', '0,126,1 -2,150,4.4 2,176,.8', '30,120,1 40,140,4 48,164,.8'], brush, { rough: 0.5 });
-    P.prompt = F.sprite((g) => { form('-66,-32! 65,-34! 67,31! -65,33!', { w: [1.8, 4.4], rough: 0.6 }).draw(g, C.pale, C.ink); write(g, 'LAUGH', 0, -6, 29, C.deep, -0.02, 'Thick'); }, [-74, -42, 76, 42], { still: true }); P.sprites.push(P.prompt);
+    P.blank = form('-66,-32! 65,-34! 67,31! -65,33!', { w: [1.8, 4.4], rough: 0.6 }); P.prompt = F.sprite((g) => { P.blank.draw(g, C.pale, C.ink); write(g, 'LAUGH', 0, -6, 29, C.deep, -0.02, 'Thick'); }, [-74, -42, 76, 42], { still: true }); P.sprites.push(P.prompt);
     buildDemon();
   }
   const SATIN = { satin: true, fill: C.hot, ink: C.ink, seam: C.ink, hi: C.pale, w: [1.8, 4.6], shade: -1.1, long: 1.2, fat: 0.98, tip: 0.42 }, LEFTOVER = { ...SATIN, empty: true, long: 1.1 }, TAIL = { fill: C.ink, ink: C.hot, w: [-2, 5.4], shade: 1.1 };
@@ -717,13 +730,13 @@
   function perform(s, t) {
     const dark = s.enraged > 0.5, sc = s.mood === 'idle' || !POSE[s.mood] ? playing(dark ? ENCORE : PLAYBILL, dark ? 14 : 20.6, t) : null, act = P.act, M = P.swing; let p = act(s, t, sc && sc[0], sc && sc[1]); const jump = act.jump; if (t !== P.t || jump) M.tick(t - P.t, jump); P.t = t;
     const v = M('load', sc || s.mood === 'smug' || s.mood === 'think' ? s.load || 0 : 0, 1.7, 0.85); if (v > 0.02) p = uneasy(p, v, t, dark);
-    let stick = null; const took = clamp((s.enraged - 0.5) / 0.3), n2 = soft(took);
+    const trick = P.trick(s, t, s.mood === 'think' && v < 0.6 && !dark); let stick = null; const took = clamp((s.enraged - 0.5) / 0.3), n2 = soft(took);
     if (dark) {                                                // his face comes in half, and he catches both halves
       stick = P.arms(s, t, sc && sc[0], sc && sc[1]); const c = took < 1 ? (a, b) => mix(a, b, n2) : (a, b) => b;
-      p = { ...p, hr: c(p.hr, stick.hr), wr: c(p.wr, stick.wr), er: c(p.er, stick.er), grip: c(p.grip, stick.grip), hl: c(p.hl, stick.hl), wl: c(p.wl, stick.wl), el: c(p.el, stick.el), onr: 0, onl: 0, fr: c(p.fr, HAND.fist), fl: c(p.fl, HAND.fist), card: 0, veil: 0, hat: [0, 0, 0], mask: [0, 0, 0] };
+      p = { ...p, hr: c(p.hr, stick.hr), wr: c(p.wr, stick.wr), er: c(p.er, stick.er), grip: c(p.grip, stick.grip), hl: c(p.hl, stick.hl), wl: c(p.wl, stick.wl), el: c(p.el, stick.el), onr: 0, onl: 0, fr: c(p.fr, HAND.fist), fl: c(p.fl, HAND.fist), veil: 0, hat: [0, 0, 0], mask: [0, 0, 0] };
     }
     const r = P.blow(s, t), hit = P.blow.hit, breath = Math.sin(t * 1.2), hx = p.x + r * 13, hy = -196 + p.y - breath * 2 - s.beat * 3 - r * 13, turn = p.turn + breath * 0.008 + r * 0.09, bx = M('bx', hx * 0.4, 1.6, 0.5), by = M('by', (hy + 196) * 0.3 - r * 6, 2, 0.45), fd = dark ? s.lift : 0;
-    const k = { p, t, dark, stick, took, r, hit, hx, hy, turn, bx, by, sc, load: v, breath, flat: p.flat * 0.08 + hit * 0.1, S: [80 + bx, -84 + by], LS: [-80 + bx, -84 + by], H: [p.hr[0] + hx * p.onr, p.hr[1] + (hy + 196) * p.onr], E: [p.er[0] + hx * p.onr * 0.4, p.er[1] + (hy + 196) * p.onr * 0.4], w: p.wr, wl: p.wl, fl: p.fl };
+    const k = { p, t, trick, dark, stick, took, r, hit, hx, hy, turn, bx, by, sc, load: v, breath, flat: p.flat * 0.08 + hit * 0.1, S: [80 + bx, -84 + by], LS: [-80 + bx, -84 + by], H: [p.hr[0] + hx * p.onr, p.hr[1] + (hy + 196) * p.onr], E: [p.er[0] + hx * p.onr * 0.4, p.er[1] + (hy + 196) * p.onr * 0.4], w: p.wr + (dark ? 0 : trick.wrist), wl: p.wl, fl: p.fl };
     // ---- the left one: it lets go of the page in a curve, and it lands on it a little too hard
     const q = corner(0, 0), up = smooth(0, 1, s.lift), off = clamp(up / 0.42), low = smooth(0.4, 1, up), g = clamp(p.grip, 0, 1.2), a = clamp(g), free = [p.hl[0] + hx * p.onl, p.hl[1] + (hy + 196) * p.onl], page = dark ? [q.x + 58, q.y - 34] : [q.x + 46, q.y - 52], fold = clamp(1 - (k.LS[0] - page[0] - 104) / 50), arc = Math.sin(a * Math.PI);
     k.up = up; k.off = off; k.low = low; k.grip = g; k.LH = [lerp(free[0], page[0], a) - arc * 12 - off * 30 * a, lerp(free[1], page[1], a) - arc * 26 + (g - a) * 60 + (p.press * 4 - off * 40 + low * 230) * a + p.sink * 0.4]; k.LE = [lerp(p.el[0] + hx * p.onl * 0.4, lerp((k.LS[0] + page[0]) / 2, page[0] - 34, fold), a), lerp(p.el[1], lerp(-116, -138, fold), a) + low * 200 * a];
@@ -814,7 +827,7 @@
     const L = Math.hypot(H[0] - E[0], H[1] - E[1]) || 1, low = hull([[...E, 58], [...to(E, H, 0.5), 54], [...to(E, H, Math.max(0.5, 1 - 16 / L)), 45]], { step: 8, start: 1, end: 0.2 }), cuffed = () => cuff(g, E, H, L, d), a = Math.atan2(H[0] - E[0], E[1] - H[1]); let bend = Math.abs(w - a) % TAU; if (bend > Math.PI) bend = TAU - bend;
     if (d > 0 || k.grip < 0.5) rind(g, low, ink, 0.02, 0.2, 0.95); flesh(g, low, C.ink);      // folded up over the page there is only a crumb of that line left
     const glv = k.p.fall > 0 ? LEFTOVER : SATIN, o = { limp: d > 0 ? 0 : 0.1 };
-    const bent = bend > 1.35; if (bent) o.bent = 1; const paw = () => { if (!bent) wrist(g, E, H, w, z, glv); if (d > 0 && k.p.card > 0.4) at(g, H[0] - 14, H[1] - 54, -0.05 + Math.sin(t * 2) * 0.02, outBack(clamp((k.p.card - 0.4) / 0.6)), () => { g.translate(-4, -49); P.prompt.draw(g); }); if (k.stick) { if (d < 0 || !k.stick.gone) o.prop = stickOf(g, t, s, k, d, H, w, z); else { tossed(g, t, s, k); } } glove(g, H[0], H[1], w, z, d * (2 * f.front - 1), f, glv, o); };
+    const bent = bend > 1.35; if (bent) o.bent = 1; const paw = () => { if (!bent) wrist(g, E, H, w, z, glv); if (d > 0 && k.trick.on) o.card = (q) => k.trick.card(q, () => P.prompt.draw(q), () => { P.blank.draw(q, C.pale, C.ink); star5(q, C.deep); }); if (k.stick) { if (d < 0 || !k.stick.gone) o.prop = stickOf(g, t, s, k, d, H, w, z); else { tossed(g, t, s, k); } } glove(g, H[0], H[1], w, z, d * (2 * f.front - 1), f, glv, o); };
     if (part === 3) { wrist(g, E, H, w, z, glv, bent); cuffed(); return; } if (!bent) { paw(); cuffed(); } else { wrist(g, E, H, w, z, glv, bent); cuffed(); paw(); }       // a hand that folds back lies on its cuff, the wrist stays inside it
   }
   function cuff(g, E, H, L, d) {

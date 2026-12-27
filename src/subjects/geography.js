@@ -745,12 +745,12 @@
     const { ex, ey } = bones(h, d, down), c = Math.cos(h[2]), n = Math.sin(h[2]), P = (x, y, w) => [h[0] + (c * x - n * y) * 1.14, h[1] + (n * x + c * y) * 1.14, w], b = P(0, 30), q = Math.atan2(ey - b[1], ex - b[0]), X = [b[0] + Math.cos(q) * 30, b[1] + Math.sin(q) * 30], nx = -Math.sin(q), ny = Math.cos(q);
     for (const e of [-1, 1]) line(g, [P(e * 27, 6, 1.4), P(e * 29, 24, 3.8), [X[0] - e * nx * 39, X[1] - e * ny * 39, 1.2]], C.ink);
   }
-  /* The back of a hand, wrist at 0,0, fingers up, thumb toward the middle of the picture. They are as sunburnt as the rest of him, in every round.
+  /* The back of a hand (one sees the nails), wrist at 0,0, fingers up, so the thumb points away from him, and there is no ball of the thumb to be seen. They are as sunburnt as the rest of him, in every round.
      One silhouette: first all of it in ink, then all of it in skin, so there is no seam where a finger grows out */
   const DIGIT = [[27, -58, 24, 60, 0.17], [8, -67, 25, 70, 0.0], [-12, -65, 24, 63, -0.17], [-30, -52, 20, 47, -0.37]];
   function hand(g, t, r, h, d) {
     const p = r.p, walk = (i) => (p.drum > 0.5 && d > 0 ? Math.max(0, Math.sin(t * 8 - i * 1.1)) * 0.4 : Math.max(0, Math.sin(t * 1.7 + d + i * 0.8) - 0.7) * 0.6 * (1 - r.lean)), pull = clamp(0.35 + p.shake * 0.3 + r.l3), curl = lerp(r.dark && d < 0 ? p.fist : p.curl, 0.5, r.l3);
-    at(g, h[0], h[1], h[2], -d * 1.14, () => {
+    at(g, h[0], h[1], h[2], d * 1.14, () => {
       const D = DIGIT.map(([x, y, w, l, a], i) => { const c = clamp(curl * (0.8 + 0.2 * i) + walk(i), 0, 1), k = l * (1 - 0.62 * c), q = a * p.spread + 0.05, sn = Math.sin(q), cs = Math.cos(q), bow = (i - 1.2) * -1.6 * (1 - c) + 2; return { w, c, q, pts: [[x - sn * 16, y + cs * 16, w * 1.02], [x + sn * k * 0.42 + bow, y - cs * k * 0.42, w * 1.04], [x + sn * k * 0.8 + bow, y - cs * k * 0.8, w * 0.95], [x + sn * k + bow * 0.4, y - cs * k, w * 0.86]] }; });
       const a = p.thumb, ux = Math.cos(a), uy = Math.sin(a), T2 = [[12, -12, 30], [34, -24, 27], [34 + ux * 27, -24 + uy * 27, 24], [34 + ux * 48, -24 + uy * 48 - 2, 20]], P1 = [[0, 14, 52], [0, -6, 58], [-1, -34, 73], [0, -50, 70]], P2 = [[0, 34, 50], [0, -6, 58], [-1, -34, 73], [0, -50, 70]];
       tube(g, P1, C.ink, { w: [2.4, 5.4], ink: C.ink, blunt: 0.36 }); for (const f of D) tube(g, f.pts, C.ink, { w: [2.2, 5.2], ink: C.ink, blunt: 1.1 }); tube(g, T2, C.ink, { w: [2.2, 5.2], ink: C.ink, blunt: 1.15 });
@@ -759,7 +759,7 @@
         const [b, m, , e] = f.pts; if (i < 3) { const z = D[i + 1].pts, lap = (k) => z[k][0] + z[k][2] / 2 - f.pts[k][0] + f.pts[k][2] / 2, o0 = lap(0), o1 = lap(1), u = o1 < 0 && o0 > 0 ? Math.min(1, o0 / (o0 - o1)) : 0.9, mid = (k) => (f.pts[k][0] - f.pts[k][2] / 2 + z[k][0] + z[k][2] / 2) / 2, up = (v, w) => [lerp(mid(0), mid(1), v), lerp(b[1] + z[0][1], m[1] + z[1][1], v) / 2, w], wx = (b[0] + z[0][0]) / 2, wy = Math.min(b[1], z[0][1]); line(g, [up(u + 0.34, 1), up(u, 3.8), [wx, wy - 10, 4.8], [wx * 0.9, wy + 10, 0.8]], C.ink); }       // from where two fingers part, and a little further
         at(g, e[0], e[1] - 2, f.q, 1, () => { dot(g, 0, 0, f.w * 0.37, f.w * 0.5, C.ink); dot(g, 0, 0.6, f.w * 0.37 - 2, f.w * 0.5 - 2.2, C.pale); });
       });
-      const e = T2[3]; line(g, [[6, -36, 0.8], [22, -31, 4.4], [31, -10, 0.8]], C.ink); at(g, e[0] + 1, e[1], a + Math.PI / 2, 1, () => { dot(g, 0, 0, 7.6, 10.4, C.ink); dot(g, 0, 0.6, 5.6, 8.2, C.pale); });
+      const e = T2[3]; at(g, e[0] + 1, e[1], a + Math.PI / 2, 1, () => { dot(g, 0, 0, 7.6, 10.4, C.ink); dot(g, 0, 0.6, 5.6, 8.2, C.pale); });
     }, 1.14);
   }
   function face(g, t, s, r) {

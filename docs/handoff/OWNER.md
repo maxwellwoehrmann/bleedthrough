@@ -61,3 +61,10 @@ We want the X and O art style on the page to be the same ink art style as the ch
 - "Dash when he leans in, his head is behind his shoulders which looks weird"; "Both of coach carnage's hands look weird. His pointing one just looks unlike a pointing hand at all, and the other looks like a spider made of hot dogs"; "Gwen's sunglasses have two bridges, make it one"; "the map Rhodes is holding kept disappearing and reappearing". And: "Overall do a lookthrough at all the bosses and see if there are any irregularities such as this. If you have any questions or gray areas just ask me"
 - "I want a knick knack that has a % chance to renew an X on a fully soaked square after a GO!" That is Carbon Paper, which was there already and which they had never been offered
 - "Add a starting set that unlocks for when you reach 40 or more health in a run." A Growth Spurt (`spurt`, star `tall`)
+
+## The answers to the gray areas, 27 December. Word for word
+- Atlas: "thumbs out. You have fingernails on them, so that means the knuckle-side is facing the player. You need to have thumbs out for that to make sense. But also remove that curved line by the thumb, that looks like the inner fleshy part of a thumb"
+- Percy: "Keep apple". Dot: "Keep brush behind ear"
+- The CRY and LAUGH cards: "It would make sense as a stage trick if they flick their wrist and the card flips out and is held between the pointer and middle finger"
+- Norm letting go of the page: "Leave it". The Lunch Lady's button: "Remove it". "Make carbon paper uncommon" (it is)
+- "Dot's thumb on the left also is coming out of her knuckle. Fix that so her thumb comes out from behind the main four fingers. Also her right hand looks weird holding things, can you make it look a little less wonky"

@@ -594,7 +594,7 @@
     const size = 0.95 * p.size * (1 + see * 0.12 - blow * 0.04), hx = p.x, hy = -200 + p.y + heave * 0.8 + see * 16;
     g.save(); g.translate(hx, hy); g.rotate(p.turn * (1 - see) + Math.sin(t * 0.55) * 0.018); g.scale(size, size);
     const wob = (0.25 + p.jowl + blow * 1.4) * jig, drop = Math.max(0, p.mouth.open + s.talk * 12 - 10) * 0.7, flab = (x, y, o) => { const k = clamp((y - 6) / 110), w = Math.sin(t * 13 - y * 0.03 + (x > 0 ? 1.4 : 0)) * wob * 4.6 * k, c = Math.exp(-((y - 78) * (y - 78)) / 2600); o[0] = x * (1 - 0.15 * smooth(14, 96, y)) + (w + p.puff * 58 * c * clamp(Math.abs(x) / 60)) * Math.sign(x) + side * 13 * c + (x * side > 0 ? side * 9 * c : 0) - dx * 0.62 * k; o[1] = y - 9 * k - dy * 0.5 * k + drop * smooth(70, 150, y) + Math.sin(t * 0.95 - 0.7) * 2 * k + bite * 5 * k; };
-    Q.collar.draw(g, C.pale, C.ink); dot(g, 1, 193, 8.4, 8.4, C.ink); dot(g, 0, 192, 5, 5, C.hot);
+    Q.collar.draw(g, C.pale, C.ink);
     // hair, and what holds it
     const loose = p.pops; Q.hair.draw(g, C.accent, C.ink); Q.hair.within(g, () => Q.hairSh.fill(g, C.ink)); at(g, p.net[0] - dx * 0.3, p.net[1] - dy * 0.35, p.net[2] - dx * 0.004, 1, () => Q.net.draw(g, C.ink, C.ink));
     [[-66, -100, -0.5], [0, -122, 0.02], [68, -100, 0.52]].forEach(([x, y, r], i) => at(g, x * (1 + loose * 0.24) - dx * 0.35, y - dy * 0.4 - loose * (10 + 8 * Math.abs(Math.sin(t * 9 + i * 2))), r + loose * Math.sin(t * 8 + i) * 0.3, 0.92, () => Q.curler.draw(g)));

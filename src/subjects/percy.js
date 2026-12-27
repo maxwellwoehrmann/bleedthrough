@@ -343,7 +343,7 @@
   const band = (g, w, h, color) => { for (const [e, c] of [[4, C.ink], [0, color]]) { g.beginPath(); g.moveTo(-w - e, -h * 0.5 - e); g.quadraticCurveTo(0, -h * 0.5 - 5 - e, w + e, -h * 0.5 - e); g.lineTo(w + 1 + e, h * 0.5 + e); g.quadraticCurveTo(0, h * 0.5 - 4 + e, -w - 1 - e, h * 0.5 + e); g.closePath(); g.fillStyle = c; g.fill(); } };
 
   /* ================================================================ APPLE
-     His other hand. While he writes it lies on the corner of your page like everybody's, and as soon as you need the page it holds up the apple he has brought for the teacher.
+     His other hand. While he writes it lies on the corner of your page like everybody's, and the apple he has brought for the teacher stands on the desk next to it. As soon as you need the page the hand takes the apple and holds it up.
      The apple is 50 units round, its middle is 0,0. It turns, but the light on it does not */
   function apple(g, M, rot) {
     at(g, 0, 0, rot, 1, () => { K.stem.fill(g, C.ink); K.leaf.draw(g, M.e > 0.46 ? C.accent : C.hot, C.ink); K.leafLn.fill(g, C.ink); K.apple.draw(g, M.fruit, C.ink); K.apple.within(g, () => { g.rotate(-rot); K.appleSh.fill(g, C.ink); g.fillStyle = C.pale; slab(g, -40, 2, 10, 34, 8); slab(g, -25, -1, 4.4, 34, 8); }); K.dimple.fill(g, C.ink); });
@@ -373,11 +373,12 @@
   /* 0 on the corner of your page .. 1 up here */
   const away = (M, s) => 1 - clamp(M.p.page) * (1 - smooth(0, 1, s.lift));
   function fruit(g, t, s, M) {
-    const { p } = M, u = away(M, s); if (u < 0.5) return; const rise = 190 * Math.pow(1 - clamp((u - 0.5) / 0.5), 2);
-    if (p.bite < 0.5 && p.grip < 1.5) { const r = M.idle && !(M.load > 0.4) ? Math.sin(t * 9) * (t % 3.3 < 1.9 ? 1 : 0.06) : 0; hold(g, t, M, p.ap[0] + r * 1.4, p.ap[1] - M.breath + r * 3 + rise, p.ap[2] + r * 0.04, p.ap[3]); return; }
+    const { p } = M, u = away(M, s), q = corner(81, 2), DX = q.x + 108, DY = q.y - 21; if (u < 0.5) { dot(g, DX + 7, DY - 1, 35, 33, C.ink); at(g, DX, DY, 0, 0.62, () => apple(g, M, 0.12)); return; }          // on the desk, behind your page
+    const k = Math.pow(1 - clamp((u - 0.5) / 0.5), 2), X = lerp(p.ap[0], DX, k), Y = lerp(p.ap[1], DY, k), Z = lerp(p.ap[3], 0.62, k);
+    if (p.bite < 0.5 && p.grip < 1.5) { const r = M.idle && !(M.load > 0.4) ? Math.sin(t * 9) * (t % 3.3 < 1.9 ? 1 : 0.06) : 0; hold(g, t, M, X + r * 1.4, Y - M.breath + r * 3, p.ap[2] + r * 0.04, Z); return; }
     // nothing in it for the moment
     const [hx, hy, ha] = p.hd, c = Math.cos(ha), d = Math.sin(ha); armTo(g, M, [hx - d * 12, hy + c * 12]);
-    if (p.grip < 2.5) { at(g, hx, hy, ha, 1.04, () => { g.scale(-1, 1); till(g, () => F.hand(g, H.open, SKIN, { shade: false })); roots(g, H.open); }); cufflink(g, hx, hy, ha, 1.08); at(g, p.ap[0], p.ap[1], 0, p.ap[3], () => apple(g, M, p.ap[2])); }
+    if (p.grip < 2.5) { at(g, hx, hy, ha, 1.04, () => { g.scale(-1, 1); till(g, () => F.hand(g, H.open, SKIN, { shade: false })); roots(g, H.open); }); cufflink(g, hx, hy, ha, 1.08); at(g, X, Y, 0, Z, () => apple(g, M, p.ap[2])); }
     else { at(g, hx, hy, ha, 1.08, () => till(g, () => F.hand(g, { curl: [0.5, 0.54, 0.56, 0.62], spread: 0.35, thumb: -0.75, tuck: 0.5, lean: 0 }, SKIN, { back: true, shade: false }))); cufflink(g, hx, hy, ha, 1.08); }
   }
   /* the hand on the edge of your page: the back of it on his side, four straight fingers next to each other over the edge, the thumb along it. 0,0 is on the edge.
