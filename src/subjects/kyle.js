@@ -31,6 +31,8 @@
   /* a line of writing in the middle of x, y (its foot). size: height of a letter. o: fat, wob how badly, most the width it has to fit in, end: from this letter on he runs out of board.
      what comes back can be filled as a whole, or written: run(u) draws the first share u of it and tells where the chalk is */
   const NOWHERE = { beginPath() {}, lineTo() {}, moveTo() {}, closePath() {}, fill() {} };      // to ask where the chalk is without drawing
+  /* what moves but does not bend is painted once and stamped, one picture for every color it can have. cel(list, colors, draw(g, color), box, zoom) -> { color: picture }. They go on a list, and are let go with the scene */
+  const cel = (list, colors, draw, box, zoom = 1.2) => { const o = { live: draw }; for (const c of colors) list.push(o[c] = F.sprite((g) => draw(g, c), box, { still: true, zoom })); return o; };
   function scrawl(text, x, y, size, sd, o = {}) {
     const R = rnd(sd), fat = (o.fat || 0.21) * size, wob = o.wob === undefined ? 1 : o.wob, n = text.length, G = []; let X = 0;
     [...text].forEach((ch, i) => {
@@ -173,6 +175,12 @@
       form('-34,-94! 34,-94! 31,-76! -31,-76!', { w: [2.4, 6], rough: 0.5, seed: 241815 }).draw(g, C.hot, C.ink); form('-34,-94! -50,-99! -33,-80!', { w: [2, 4], rough: 0.4, seed: 241816 }).draw(g, C.hot, C.ink);
     }, [-66, -108, 104, 16], { zoom: 1.2 });
     K.shadow = blot('-92,150! -120,110 -110,70! -146,84! -124,40! -164,38! -130,-4! -170,-34! -132,-52! -158,-100! -118,-98! -134,-158! -84,-122! -62,-188! -26,-134! 10,-196! 40,-134! 84,-180! 94,-122! 132,-150! 122,-90! 160,-88! 132,-40! 178,-6! 136,12! 164,60! 118,58! 126,104 100,150!', { rough: 1.6, step: 6 });
+    const pic = (draw, box) => cel(K.sprites, [0], draw, box, 1.25)[0];
+    K.trunk = pic((g) => { K.tee.fill(g, C.ink); K.coat.forEach((f, i) => { f.draw(g, C.deep, C.ink); if (i) f.within(g, () => { K.coatSh.fill(g, C.ink); }); }); K.lapel.forEach((f) => f.draw(g, C.deep, C.ink)); }, [-122, -132, 130, 74]);
+    K.chin = pic((g) => { K.under.draw(g, C.hot, C.ink); K.under.within(g, () => K.underSh.fill(g, C.ink)); }, [-72, 60, 80, 144]);
+    K.mug = pic((g) => { K.face.draw(g, C.hot, C.ink); K.face.within(g, () => { K.sh.fill(g, C.ink); K.stubble.fill(g, C.ink); }); K.crease.fill(g, C.ink); }, [-96, -100, 98, 124]);
+    K.snout = pic((g) => { K.nose.draw(g, C.hot, C.ink); K.nose.within(g, () => K.noseSh.fill(g, C.ink)); K.nostril.fill(g, C.ink); line(g, [[-14, 30, 0.5], [-8, 24, 3.4], [0, 23, 0.6]], C.pale); }, [-42, -20, 46, 68]);
+    K.lenses = cel(K.sprites, [C.ink, C.pale], (g, rim) => { K.lens.draw(g, C.ink, rim); K.glint.fill(g, C.pale); }, [-74, -34, 74, 34], 1.5);
     K.sprites.push(K.pot); buildShoe(); buildLeg();
   }
   /* the leg that goes with it. 0,0 is the knee, the ankle is at -138,23, his lap somewhere down on the right */
@@ -243,17 +251,17 @@
     const m = { ...p.mouth }, drop = Math.max(0, m.open - 17) * 0.86, jaw = (x, y, o) => { const k = smooth(38, 104, y); o[0] = x * (1 - drop * 0.0012 * k); o[1] = y + drop * k; };
     const [lx, ly, lr] = [K.lag[0] * 0.9, K.lag[1] * 0.8, K.lag[2]], up = clamp(p.hair, 0, 1.4), tick = Math.floor(t * 9), wh = (x, y, o) => { const r = Math.hypot(x * 0.9, y + 20), d = clamp((r - 74) / 60), a = Math.atan2(y + 20, x), k = up * d * (0.02 + 0.2 * Math.max(0, Math.sin(a * 13 + tick)) * (0.18 + 0.82 * Math.abs(Math.cos(a)))); o[0] = x * (1 + k) + Math.sin(t * 1.5 + y * 0.03) * 2.6 * d + (lx - lr * (y - 40)) * d; o[1] = y + (y + 20) * k + Math.cos(t * 1.2 + x * 0.03) * 2 * d + (ly + lr * x * 0.6) * d; };
     K.hair.black(g, C.ink, wh);
-    K.under.draw(g, C.hot, C.ink); K.under.within(g, () => K.underSh.fill(g, C.ink));
-    K.face.draw(g, C.hot, C.ink, jaw); K.face.within(g, () => { K.sh.fill(g, C.ink, jaw); K.stubble.fill(g, C.ink, jaw); if (p.gloom > 0.02) at(g, 0, (p.gloom - 1) * 90, 0, 1, () => K.gloom.fill(g, C.ink)); }, jaw); if (p.gloom < 0.5) K.crease.fill(g, C.ink);
+    K.chin.draw(g); if (!drop && p.gloom <= 0.02) K.mug.draw(g); else {
+    K.face.draw(g, C.hot, C.ink, jaw); K.face.within(g, () => { K.sh.fill(g, C.ink, jaw); K.stubble.fill(g, C.ink, jaw); if (p.gloom > 0.02) at(g, 0, (p.gloom - 1) * 90, 0, 1, () => K.gloom.fill(g, C.ink)); }, jaw); if (p.gloom < 0.5) K.crease.fill(g, C.ink); }
     const see = [0, 1].map((i) => K.look[i](s, t, p.hx + SEAT[0] + (i ? 34 : -32), p.hy + SEAT[1])), heavy = p.wince[0] + p.wince[1] + p.glee + p.dizzy < 0.4 && !/dread|hurt|attack|rattled|crossed/.test(s.mood) && !p.still ? (i) => Math.max(F.blink(t - i * 0.09, 4.3), s.moodT < 0.2 ? Math.sin(clamp((s.moodT - 0.02 - i * 0.02) / 0.15) * Math.PI) : 0) : () => 0, eye = see.map((q, i) => ({ x: lerp(q.x, p.lead[0], p.lead[2]) + (i ? -1 : 1) * p.conv, y: lerp(q.y, p.lead[1], p.lead[2]) }));
     for (const [i, x, y, d] of [[0, -35, 0, -1], [1, 37, -4, 1]]) bulb(g, x, y, d, { open: p.open[i] * (1 - heavy(i)), ang: p.ang[i], sq: p.sq[i], iris: p.iris, wince: p.wince[i], look: eye[i], dizzy: p.dizzy, glee: p.glee, gloom: p.gloom }, t);
     brow(g, -36, 2, -1, p.brow[0]); brow(g, 38, -4, 1, p.brow[1]);
-    K.nose.draw(g, C.hot, C.ink); K.nose.within(g, () => K.noseSh.fill(g, C.ink)); K.nostril.fill(g, C.ink); line(g, [[-14, 30, 0.5], [-8, 24, 3.4], [0, 23, 0.6]], C.pale);
+    K.snout.draw(g);
     g.save(); g.translate(1, 68); F.mouth(g, m.grit > 0.5 ? { ...m, grit: 1 } : m, { ink: C.ink, teeth: C.pale, tongue: C.hot }); teeth(g, m); line(g, [[-m.w - 4, m.l - 10, 0.5], [-m.w - 9, m.l, 3.4], [-m.w - 4, m.l + 9, 0.5]], C.ink); line(g, [[m.w + 4, m.r - 11, 0.5], [m.w + 10, m.r, 4], [m.w + 4, m.r + 10, 0.5]], C.ink); g.restore();
     K.tash.fill(g, C.ink); at(g, 1, 90 + drop + Math.max(0, m.open - 14) * 0.1, 0, 1, () => K.patch.fill(g, C.ink));
     K.hair.draw(g, C.accent, C.ink, wh); K.hair.within(g, () => { K.hairSh.fill(g, C.ink, wh); }, wh); K.strands.fill(g, C.ink, wh);
     blep(g, t, m, p.blep, 68); K.locks.forEach((f, i) => at(g, 0, -62, Math.sin(t * 1.4 + i * 2) * 0.05 - lx * 0.012 + lr * 0.6, 1, () => { g.translate(0, 62); f.draw(g, C.accent, C.ink); }));
-    at(g, p.shades[0] + lx * 0.15, p.shades[1] + ly * 0.3, p.shades[2] + lr * 0.12, 1.2, () => { K.lens.draw(g, C.ink, p.shades[1] < -108 ? C.pale : C.ink); K.glint.fill(g, C.pale);
+    at(g, p.shades[0] + lx * 0.15, p.shades[1] + ly * 0.3, p.shades[2] + lr * 0.12, 1.2, () => { K.lenses[p.shades[1] < -108 ? C.pale : C.ink].draw(g);
       const u = s.mood === 'smug' ? (s.moodT - 0.42) / 0.36 : 9; if (u > 0 && u < 1) { const k = Math.sin(u * Math.PI); g.fillStyle = C.pale; for (const [a, b] of [[30, 3.2], [3.2, 30]]) { g.beginPath(); g.moveTo(-50 - a * k, -8); g.lineTo(-50, -8 - b * k); g.lineTo(-50 + a * k, -8); g.lineTo(-50, -8 + b * k); g.fill(); } } });
     if (p.nap > 0.04) { const r = (13 + 9 * Math.sin(t * 2.6)) * p.nap; dot(g, 32, 52 + r * 0.5, r + 3, r + 3, C.ink); dot(g, 32, 52 + r * 0.5, r, r, C.pale); dot(g, 32 - r * 0.36, 52 + r * 0.1, r * 0.24, r * 0.16, C.accent, -0.6); }
     sweat(g, t, p.sweat);
@@ -381,7 +389,7 @@
   }
 
   function body(g, t, p) {
-    const b = 1 + 0.014 * Math.sin(t * 1.5) * (1 - clamp(p.still)); at(g, X0 - 2 + K.lag[0] * 0.12, 0, 0, p.sho[0] / 72 * (2 - b), () => { K.tee.fill(g, C.ink); K.coat.forEach((f, i) => { f.draw(g, C.deep, C.ink); if (i) f.within(g, () => { K.coatSh.fill(g, C.ink); }); }); K.lapel.forEach((f) => f.draw(g, C.deep, C.ink)); }, b);
+    const b = 1 + 0.014 * Math.sin(t * 1.5) * (1 - clamp(p.still)); at(g, X0 - 2 + K.lag[0] * 0.12, 0, 0, p.sho[0] / 72 * (2 - b), () => K.trunk.draw(g), b);
   }
   /* four hundred milligrams, straight from the pot. The first time it comes up with his hand. When he lets go of it, it stands on the desk and waits for him: STAND, and the desk does not roll */
   const STAND = [142, 4], seat = (t, p) => { const live = (1 - p.busy) * (1 - clamp(p.still)), rock = p.rock + 0.32 * Math.sin(t * 1.05) * live; return { live, rock, roll: p.roll + (6 * Math.sin(t * 0.51) + 3 * Math.sin(t * 1.27 + 1)) * live, z: (1 - 0.05 * rock) * (1 - 0.22 * p.tip) }; };
@@ -444,7 +452,7 @@
     if (p.sink > 330) return; if (!wall) words(g, t);
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * calm, p.sink - 6 * blow);
     if (p.tip < 0.98) ride(g, t, p, () => {
-      if (away) return backside(g, t, p); at(g, X0, 0, 0, 1, () => { K.chair.draw(g, C.ink, C.ink); });
+      if (away) return backside(g, t, p); at(g, X0, 0, 0, 1, () => { K.chair.black(g, C.ink); });
       arms.forEach((b) => { if (b.back) fore(g, b); }); body(g, t, p); if (!hid) arms.forEach((b) => (b.i === 0 && p.palm > 0.5 ? lean(g, p) : upper(g, b)));
       g.save(); g.translate(p.hx, p.hy); g.rotate(p.turn); g.scale(SIZE * p.size, SIZE * p.size); head(g, t, s, p); g.restore();
       if (!hid) near.forEach((b) => { if (low(b)) front(g, b, p, bob); });

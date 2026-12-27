@@ -29,17 +29,21 @@
   /* ================================================================ YARN
      q: points it runs through, w: how fat. Limp cotton: a lit side, a cold side, and an end that has come undone in three points. c: {fill, cold, ink} */
   const SX = new Float32Array(64), SY = new Float32Array(64), NX = new Float32Array(64), NY = new Float32Array(64), SW = new Float32Array(64), FRAY = [[1, 0], [1.04, 1.25], [0.34, 0.35], [0.02, 1.6], [-0.34, 0.35], [-1.04, 1.1], [-1, 0]];
+  /* what moves but does not bend is painted once and stamped, one picture for every color it can have. cel(list, colors, draw(g, color), box, zoom) -> { color: picture }. They go on a list, and are let go with the scene */
+  const cel = (list, colors, draw, box, zoom = 1.2) => { const o = { live: draw }; for (const c of colors) list.push(o[c] = F.sprite((g) => draw(g, c), box, { still: true, zoom })); return o; };
   function cord(g, q, w, c) {
-    const m = q.length - 1, per = Math.min(7, Math.floor(63 / m)), n = m * per;
+    const m = q.length - 1, per = Math.min(3, Math.floor(63 / m)), n = m * per;
     for (let i = 0; i <= n; i++) {
       const k = Math.min(m - 1, i / per | 0), t = i / per - k, a = q[Math.max(0, k - 1)], b = q[k], d = q[k + 1], e = q[Math.min(m, k + 2)], t2 = t * t, t3 = t2 * t;
       SX[i] = 0.5 * (2 * b[0] + (d[0] - a[0]) * t + (2 * a[0] - 5 * b[0] + 4 * d[0] - e[0]) * t2 + (3 * b[0] - a[0] - 3 * d[0] + e[0]) * t3);
       SY[i] = 0.5 * (2 * b[1] + (d[1] - a[1]) * t + (2 * a[1] - 5 * b[1] + 4 * d[1] - e[1]) * t2 + (3 * b[1] - a[1] - 3 * d[1] + e[1]) * t3);
     }
     for (let i = 0; i <= n; i++) { const a = Math.max(0, i - 1), b = Math.min(n, i + 1), dx = SX[b] - SX[a], dy = SY[b] - SY[a], l = Math.hypot(dx, dy) || 1; NX[i] = dy / l; NY[i] = -dx / l; SW[i] = w * 0.5 * (0.72 + 0.28 * smooth(0, 0.25, i / n)); }
-    const P = (i, u) => g.lineTo(SX[i] + NX[i] * SW[i] * u, SY[i] + NY[i] * SW[i] * u), end = ([a, b]) => { const k = SW[n]; g.lineTo(SX[n] + (NX[n] * a - NY[n] * b) * k, SY[n] + (NY[n] * a + NX[n] * b) * k); };
-    g.beginPath(); for (let i = 0; i <= n; i++) P(i, 1); FRAY.forEach(end); for (let i = n; i >= 0; i--) P(i, -1); g.closePath(); g.lineWidth = 6.4; g.lineJoin = 'round'; g.strokeStyle = c.ink; g.stroke(); g.fillStyle = c.fill; g.fill();
-    g.beginPath(); for (let i = 0; i <= n; i++) P(i, 1); end(FRAY[1]); end(FRAY[2]); for (let i = n; i >= 0; i--) P(i, 0.34); g.closePath(); g.fillStyle = c.cold; g.fill();
+    /* along one edge, from i to j, as curves through what was measured */
+    const X = (i, u) => SX[i] + NX[i] * SW[i] * u, Yy = (i, u) => SY[i] + NY[i] * SW[i] * u, along = (i, j, u) => { const d = i < j ? 1 : -1, C0 = (k) => (k < 0 ? 0 : k > n ? n : k); g.lineTo(X(i, u), Yy(i, u)); for (; i !== j; i += d) { const a = C0(i - d), b = i + d, c = C0(b + d); g.bezierCurveTo(X(i, u) + (X(b, u) - X(a, u)) / 6, Yy(i, u) + (Yy(b, u) - Yy(a, u)) / 6, X(b, u) - (X(c, u) - X(i, u)) / 6, Yy(b, u) - (Yy(c, u) - Yy(i, u)) / 6, X(b, u), Yy(b, u)); } };
+    const end = ([a, b]) => { const k = SW[n]; g.lineTo(SX[n] + (NX[n] * a - NY[n] * b) * k, SY[n] + (NY[n] * a + NX[n] * b) * k); };
+    g.beginPath(); along(0, n, 1); FRAY.forEach(end); along(n, 0, -1); g.closePath(); g.lineWidth = 6.4; g.lineJoin = 'round'; g.strokeStyle = c.ink; g.stroke(); g.fillStyle = c.fill; g.fill();
+    g.beginPath(); along(0, n, 1); end(FRAY[1]); end(FRAY[2]); along(n, 0, 0.34); g.closePath(); g.fillStyle = c.cold; g.fill();
   }
 
   /* ================================================================ HANGING
@@ -177,6 +181,7 @@
     G.clamp = form('-26,-14! 26,-14! 30,10! 20,18! -20,18! -30,10!', { w: [2, 5], rough: 0.5 }); G.clampSh = blot('8,-20! 34,-20! 34,24! 2,24! 12,4!', {});
     // ---- the sign
     G.sign = form('-27,-132! -19,-137 19,-138 27,-133! 47,2! 34,7! 28,-7! -27,-6! -33,7! -46,3!', { w: [2.4, 6], shade: 0.5, rough: 0.5 }); G.signIn = blot('-23,-128! -18,-128! -33,-9! -39,-9!');
+    G.sprites = []; G.board = cel(G.sprites, [0], (g) => { G.sign.draw(g, C.hot, C.ink); G.signIn.fill(g, C.pale); G.warn.fill(g, C.ink); }, [-60, -148, 60, 18], 1.3)[0];
     G.warn = blot('0,-111 5,-107 33,-59 31,-54! -31,-53! -33,-58 -5,-107', { rough: 0.4 });
   }
 
@@ -439,7 +444,7 @@
     const { p, s, t, calm } = Z, q = p.sign, key = (s.load || 0) > 0.5 && (s.mood === 'idle' || s.mood === 'think' || s.mood === 'smug') ? 'load' : s.mood === 'idle' && s.enraged > 0.5 ? 'deep' : SAYS[s.mood] ? s.mood : 'idle', S = G.sg, afloat = Z.afloat, wx = 7 * afloat * Math.sin(t * 0.9), wy = -22 * afloat + 5 * afloat * Math.sin(t * 1.7 + 4), wr = afloat * (0.09 + 0.07 * Math.sin(t * 1.3));
     if (S.key !== key || Z.jump) { const u = (t - S.t) / 0.26; if (Z.jump || !S.key) { S.old = key; S.t = t - 9; } else if (!(u >= 0 && u < 0.5)) { S.old = S.key; S.t = u >= 0.5 && u < 1 ? t - 0.26 * (1 - u) : t; } S.key = key; } let u = clamp((t - S.t) / 0.26); if (t < S.t) u = 1; const show = u < 0.5 ? S.old : key, turn = u < 1 ? Math.cos(u * Math.PI) : -1, hop = Math.sin(u * Math.PI) * 16, chat = s.talk * Math.max(0, Math.sin(t * 9.5 - 0.9));
     at(g, 176 + q[0] + wx, 4 + q[1] - hop - 3 * chat + wy, 0.02 + q[2] + wr + 0.07 * chat, 1, () => {
-      const wide = Math.max(0.1, Math.abs(turn)); at(g, 9, -1, 0.05, wide, () => G.sign.black(g, C.ink), 1); g.scale(wide, 1); G.sign.draw(g, C.hot, C.ink); G.signIn.fill(g, C.pale); G.warn.fill(g, C.ink);
+      const wide = Math.max(0.1, Math.abs(turn)); at(g, 9, -1, 0.05, wide, () => G.sign.black(g, C.ink), 1); g.scale(wide, 1); G.board.draw(g);
       const man = (SAYS[show] || SAYS.idle)[1];
       G.warn.clip(g); if (man) little(g, man(t), C.hot); else for (const d of [-1, 1]) { line(g, [[d * 9, -92, 3.6], [d * 9, -70, 3.6]], C.hot); poly(g, [[d * 9 - 5, -72], [d * 9 + 5, -72], [d * 9 + 9, -58], [d * 9 - 9, -58]], C.hot); }
     });
@@ -536,8 +541,8 @@
   }
 
   /* ================================================================ */
-  function build() { L = {}; L.room = Stage.crisp((g, v) => tiles(g, v, 0)); L.night = Stage.crisp((g, v) => tiles(g, v, 1)); buildMan(); G.sg = { key: null, t: -9 }; L.room.paint(); }
-  function free() { if (!L) return; for (const k in L) L[k].free(); R = G = L = null; W.lane = null; W.live = false; W.key = ''; W.seen = -9; }
+  function build() { L = {}; L.room = Stage.crisp((g, v) => tiles(g, v, 0)); L.night = Stage.crisp((g, v) => tiles(g, v, 1)); buildMan(); G.sg = { key: null, t: -9 }; L.room.paint(); G.sprites.forEach((s) => s.bake()); }
+  function free() { if (!L) return; for (const k in L) L[k].free(); G.sprites.forEach((s) => s.free()); R = G = L = null; W.lane = null; W.live = false; W.key = ''; W.seen = -9; }
 
   BT.Scenes = BT.Scenes || {};
   BT.Scenes.grout = { moods: ['crossed'], solo: true, palette: C, build, free, classroom, student, studentHand, twist, sweep: { dur: SWEEP.dur, hit: SWEEP.go / SWEEP.dur, when: (i, n) => { const k = (i + 0.35) / n, e = k < 0.5 ? Math.sqrt(k / 2) : 1 - Math.sqrt((1 - k) / 2); return lerp(SWEEP.go, SWEEP.end, e); } } };

@@ -21,6 +21,8 @@
   const ring = (g, x, y, r, w, color) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.lineWidth = w; g.strokeStyle = color; g.stroke(); };
   /* points for brush(): an arc of radius r from a0 to a1, thickest at `fat` of the way */
   const bow = (r, a0, a1, w, fat = 0.5, squash = 1) => { const n = Math.max(4, Math.ceil(Math.abs(a1 - a0) / 0.24)), o = []; for (let i = 0; i <= n; i++) { const u = i / n, a = lerp(a0, a1, u), k = u < fat ? u / fat : (1 - u) / (1 - fat); o.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r * squash).toFixed(1)},${(w * (0.12 + 0.88 * Math.sin(Math.min(1, k) * Math.PI / 2))).toFixed(1)}`); } return o.join(' '); };
+  /* what moves but does not bend is painted once and stamped, one picture for every color it can have. cel(list, colors, draw(g, color), box, zoom) -> { color: picture }. They go on a list, and are let go with the scene */
+  const cel = (list, colors, draw, box, zoom = 1.2) => { const o = { live: draw }; for (const c of colors) list.push(o[c] = F.sprite((g) => draw(g, c), box, { still: true, zoom })); return o; };
   /* a four-pointed star */
   function twinkle(g, x, y, r, color, rot = 0) { g.fillStyle = color; g.beginPath(); for (let i = 0; i < 8; i++) { const a = rot + i / 8 * TAU, q = i % 2 ? r * 0.26 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); }
 
@@ -478,6 +480,7 @@
       band(0, TAU, 10, C.ink); band(0, TAU, 4.6, C.pale); dot(g, 0, 0, 29, 29, C.ink); dot(g, 0, 0, 25, 25, C.hot); g.save(); g.beginPath(); g.arc(0, 0, 25, 0, TAU); g.clip(); brush('-30,-9,8 0,-5,9 30,-11,7').fill(g, C.accent); dot(g, 34, 4, 26, 30, C.ink); g.restore(); ring(g, 0, 0, 27, 4.4, C.ink);
       band(0.12, Math.PI - 0.12, 10, C.ink); band(0.06, Math.PI - 0.06, 4.6, C.pale);
     }, [-50, -36, 50, 36]);
+    E.wide = Math.min(480, Math.max(280, Stage.view.r + 50)); E.gowns = cel(E.sprites, [C.hot, C.deep], (g, rim) => { E.body.draw(g, C.ink, rim); for (const [x, y, r] of E.stars) twinkle(g, x, y, r, C.accent, x); }, [-E.wide, -124, E.wide, 100], 1);          // only as wide as the glass
   }
   /* a moon, R how big. the lid is its own shadow, so it wanes when it is bored and is new when it blinks. e, f 1 left / -1 right, k how far open, roll how far it has turned, hue the palette when it is not at home */
   const CRATERS = [[-0.62, 0.22, 0.17], [0.5, 0.6, 0.13], [0.6, -0.34, 0.14], [-0.16, -0.66, 0.12]];
@@ -551,7 +554,7 @@
     const breath = Math.sin(t * 0.8), cx = MID[0] + p.x + Math.sin(t * 0.43) * 5, cy = MID[1] + p.y + breath * 4 + hush * 12, seen = E.look(s, t, cx, cy), look = { x: lerp(lerp(seen.x, p.lead[0], p.lead[2]), 0, hush), y: lerp(lerp(seen.y, p.lead[1], p.lead[2]), 0.1, hush) };
     const size = p.size * (1 + breath * 0.012 + hush * 0.16 + s.beat * 0.015 - blow * 0.08), grown = clamp((e - 0.45) * 2), jaw = lerp(Math.max(p.jaw, grown * (1 + 0.12 * breath)) * (1 + s.talk * 0.4 * Math.abs(Math.sin(t * 9))) * (1 - 0.5 * p.zip), 3, p.bite * grown), vx = look.x * 13, vy = 6 + look.y * 8, lamp = E.lamp(t, p.kick + Math.sin(t * 1.1) * 0.05);
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * calm, 0);
-    const rim = dark ? C.deep : C.hot, away = 1 - Math.min(1, p.big / 0.95); at(g, 0, breath * 2 + 260 * away, 0, 1, () => { E.body.draw(g, C.ink, rim); for (const [x, y, r] of E.stars) twinkle(g, x, y, r, C.accent, x); });
+    const rim = dark ? C.deep : C.hot, away = 1 - Math.min(1, p.big / 0.95); at(g, 0, breath * 2 + 260 * away, 0, 1, () => { if (Stage.view.r + 40 > E.wide) E.gowns.live(g, rim); else E.gowns[rim].draw(g); });
     if (size > 0.02) {
       if (p.jet > 0.04) jets(g, t, cx, cy, p.jet, p.tilt);
       const hum = s.talk * Math.sin(t * 34) * 0.035, wob = (p.wob + blow * 1.4 + s.talk * 0.35) * calm;

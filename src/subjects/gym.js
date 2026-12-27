@@ -22,6 +22,8 @@
   const tight = () => Math.max(-34, Math.min(0, Stage.view.r - 237));
   const narrow = (p, hand, elbow, f = 1) => { const n = tight() * f; if (!n) return p; const k = n * smooth(90, 170, p[hand][0]), q = (a) => [a[0] + k, ...a.slice(1)]; return { ...p, [hand]: q(p[hand]), [elbow]: q(p[elbow]) }; };
   const say = (g, str, x, y, size, turn, color, font = 'Hand') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
+  /* what moves but does not bend is painted once and stamped, one picture for every color it can have. cel(list, colors, draw(g, color), box, zoom) -> { color: picture }. They go on a list, and are let go with the scene */
+  const cel = (list, colors, draw, box, zoom = 1.2) => { const o = { live: draw }; for (const c of colors) list.push(o[c] = F.sprite((g) => draw(g, c), box, { still: true, zoom })); return o; };
   /* a dodgeball: rubber, pimpled, personally offended. squash > 0 flattens it along its x axis */
   function rubber(g, x, y, r, spin, c, o = {}) {
     const q = o.squash || 0; at(g, x, y, o.dir || 0, 1 - q * 0.45, () => {
@@ -545,7 +547,10 @@
     // the hand that does the push-ups
     M.paw = { x: [-69, -33, 4, 39], w: [35, 38, 38, 34], root: [-31, -38, -38, -31], tip: [35, 43, 44, 37], thumb: [[6, -62, 46], [66, -36, 41], [104, -5, 33]], w0: [2.4, 7], dip: 14, edge: 11,
       back: form('-88,-4 -98,-34 -97,-66 -84,-92 -58,-104 -24,-104 10,-95 38,-78 56,-52 60,-24 56,-4 -16,2', { w: [2.8, 8], shade: 1.1, rough: 0.6 }), dark: blot('90,-100! 14,-100! 36,-74 48,-52 50,-28! 56,10! 90,10!') };
-    M.sprites = [M.medal];
+    M.sprites = [M.medal]; const flesh = [C.hot, C.deep];
+    M.wide = Math.min(500, Math.max(300, Stage.view.r + 70)); M.zipped = cel(M.sprites, [0], (g) => zipped(g), [-M.wide, -290, M.wide, 130], 1.1)[0];          // only as wide as the glass
+    M.ears = cel(M.sprites, flesh, (g, c) => { M.ear.draw(g, c, C.ink); M.earLn.fill(g, C.ink); }, [-10, -30, 30, 26], 1.6); M.noses = cel(M.sprites, flesh, (g, c) => { M.nose.draw(g, c, C.ink); M.nose.within(g, () => M.noseSh.fill(g, C.ink)); M.nostril.fill(g, C.ink); M.plaster.draw(g, C.pale, C.ink); M.plasterLn.fill(g, C.ink); }, [-26, -24, 26, 46], 1.8);
+    M.piped = cel(M.sprites, [0], (g) => { M.pipe.draw(g, C.accent, C.ink); M.pipe.within(g, () => M.pipeSh.fill(g, C.ink)); M.pipeLn.fill(g, C.ink); M.pipeHi.fill(g, C.pale); dot(g, 74, 28, 17, 16, C.ink); }, [-36, -34, 130, 80], 1.4)[0];
   }
 
   /* a small mean eye */
@@ -573,18 +578,18 @@
     g.restore();
     line(g, [[-w * 0.4, y1 + 8, 0.4], [1, y1 + 11, 3], [w * 0.42, y1 + 7.6, 0.4]], C.ink);
   }
-  function whistle(g, t, on) { M.pipe.draw(g, C.accent, C.ink); M.pipe.within(g, () => M.pipeSh.fill(g, C.ink)); M.pipeLn.fill(g, C.ink); M.pipeHi.fill(g, C.pale); dot(g, 74, 28, 17, 16, C.ink); const q = on ? t * 46 : t * 2; dot(g, 74 + Math.cos(q) * 6 * on, 29 + Math.sin(q) * 6 * on, 9, 9, C.hot); }
+  function whistle(g, t, on) { M.piped.draw(g); const q = on ? t * 46 : t * 2; dot(g, 74 + Math.cos(q) * 6 * on, 29 + Math.sin(q) * 6 * on, 9, 9, C.hot); }
 
   function face(g, t, s, p, c) {
     const { eye, dark, big, m, puff, flab } = c, jawDrop = Math.max(0, m.open - 22) * 0.72, jaw = (x, y, o) => { const k = smooth(40, 92, y), b = Math.exp(-Math.pow((y - 50) / 26, 2)) * puff * clamp((Math.abs(x) - 18) / 40); o[0] = x * (1 + jawDrop * 0.002 * k) + Math.sign(x) * 34 * b; o[1] = y + jawDrop * k + flab * k * 0.7; };
     const tall = dark ? 1.3 : 1, w = (x, y, o) => { const d = clamp((-y - 50) / 70); o[0] = x * (dark ? 1 + 0.2 * d : 1) - c.sway * d; o[1] = -50 + (y + 50) * tall * (1 - clamp(c.bob * 0.012, -0.2, 0.2) * d); };
     const flesh = dark ? C.deep : C.hot, skull = dark ? M.ball : M.head, ear = dark ? 76 : 53; M.hair.draw(g, C.pale, C.ink, w); M.hairSh.fill(g, C.ink, w);
-    for (const f of [-1, 1]) at(g, f * ear, 6, f * (0.06 + clamp(c.bob * 0.01, -0.2, 0.2)), f, () => { M.ear.draw(g, flesh, C.ink); M.earLn.fill(g, C.ink); }, 1);
+    for (const f of [-1, 1]) at(g, f * ear, 6, f * (0.06 + clamp(c.bob * 0.01, -0.2, 0.2)), f, () => { if (big <= 0.02) M.ears[flesh].draw(g); else M.ears.live(g, flesh); }, 1);
     skull.draw(g, flesh, C.ink, jaw); skull.within(g, () => { if (dark) { M.seams.fill(g, C.ink, jaw); M.ballSh.fill(g, C.ink, jaw); dot(g, -57, -16, 9, 18, C.pale, 0.5); } else { at(g, Math.max(0, m.w - 34), 0, 0, 1, () => M.headSh.fill(g, C.ink, jaw)); M.stubble.fill(g, C.ink, jaw); } }, jaw); if (!dark) M.bags.fill(g, C.ink); if (m.w < 30 && puff < 0.4) M.folds.fill(g, C.ink, jaw);        // a wide mouth has no room for folds, a full one has none
     if (!dark && p.ang > 0.45 && p.brow[0] < 8) M.vein.fill(g, C.ink);
     if (puff > 0.4) for (const f of [-1, 1]) { line(g, [[f * 60, 30, 0.6], [f * 86, 44, 4], [f * 80, 70, 0.6]], C.ink); }
     for (const [i, x, f] of [[0, -21, 1], [1, 21, -1]]) bead(g, x, 0, f, { open: p.eye[i], iris: p.iris, ang: p.ang, look: eye, cross: p.cross }, dark);
-    M.nose.draw(g, flesh, C.ink); M.nose.within(g, () => M.noseSh.fill(g, C.ink)); M.nostril.fill(g, C.ink); M.plaster.draw(g, C.pale, C.ink); M.plasterLn.fill(g, C.ink);
+    if (big <= 0.02) M.noses[flesh].draw(g); else M.noses.live(g, flesh);          // up close he is painted, not stamped
     // one eyebrow. it does both sides
     const b = p.brow, y = -17 - b[0] * 0.7 + b[1] * 7, a = b[1] * 13; line(g, [[-45, y - a * 0.55 - 2, 3], [-26, y - a * 0.5 - 6, 12], [-6, y + a * 0.6, 11], [6, y + a * 0.6, 11], [26, y - a * 0.5 - 6, 12], [45, y - a * 0.55 - 2, 3]], C.ink);
     bawl(g, m, t, big);
@@ -609,7 +614,7 @@
     const gust = M.wind; g.save(); g.translate(0, 60); g.rotate(p.tilt + Math.sin(b0 * 0.5) * 0.012 * heave); const fx = (1 + 0.05 * air) * (1 + land * 0.022 * heave) * (1 - 0.08 * p.deflate + 0.03 * p.deflate * Math.sin(t * 40)), fy = (1 + 0.09 * air - land * 0.045 * heave) * (1 - 0.42 * p.deflate); g.scale(fx, fy); g.translate(0, -60);
     if (e < 0.4) {
       const wob = p.deflate > 0.02 || blow > 0.05 || gust > 0.2 ? (x, y, o) => { const k = p.deflate * 9 + blow * 12 + Math.max(0, gust) * 5; o[0] = x + Math.sin(y * 0.05 + t * 21) * k; o[1] = y + Math.cos(x * 0.04 + t * 17) * k * 0.8; } : null;
-      M.jacket.draw(g, C.deep, C.ink, wob); M.jacket.within(g, () => { M.stripes.fill(g, C.pale, wob); M.jacketSh.fill(g, C.ink, wob); }, wob); M.jacketLn.fill(g, C.ink, wob); M.tee.fill(g, C.pale); M.collar.forEach((c) => c.draw(g, C.deep, C.ink)); at(g, 2, -170, Math.sin(b0 - 1) * 0.2 * heave, 1, () => M.pull.draw(g, C.accent, C.ink));
+      if (wob || Stage.view.r + 60 > M.wide || Math.abs(p.tilt) > 0.15) zipped(g, wob); else M.zipped.draw(g); at(g, 2, -170, Math.sin(b0 - 1) * 0.2 * heave, 1, () => M.pull.draw(g, C.accent, C.ink));
     } else heap(g, t, s, e, heave, p.deflate);
     if (e > 0.1 && e < 0.5) for (let i = 0; i < 7; i++) { const x = -260 + i * 88, k = clamp((e - 0.1) * 4 - i * 0.05) * (1 + 0.14 * Math.sin(t * 22 + i * 2)); if (k > 0.05) at(g, x, -110 + 24 * Math.sin(i * 2), 0, k, () => A.balls[0][0].draw(g)); }         // something is trying to get out
     // medal, whistle, on their cords, both late
@@ -632,6 +637,7 @@
     g.restore();
     M.bench.fill(g, C.ink);
   }
+  function zipped(g, wob) { M.jacket.draw(g, C.deep, C.ink, wob); M.jacket.within(g, () => { M.stripes.fill(g, C.pale, wob); M.jacketSh.fill(g, C.ink, wob); }, wob); M.jacketLn.fill(g, C.ink, wob); M.tee.fill(g, C.pale); M.collar.forEach((c) => c.draw(g, C.deep, C.ink)); }
   const MANBLINKS = { idle: 1, smug: 1, think: 1, windup: 1, tender: 1 };
   /* phase two. the windbreaker was holding him together */
   function heap(g, t, s, e, heave, out) {                               // out 0..1: practice is over, everybody leaves

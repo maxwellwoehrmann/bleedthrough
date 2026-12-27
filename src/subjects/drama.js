@@ -26,6 +26,8 @@
   const soft = (k) => { k = clamp(k); return k * k * (3 - 2 * k); }, to = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
   let R = null, T = null, W = null, P = null, L = null, S0 = null;   // hall, Thea, world, Phantom, layers, shared parts
 
+  /* what moves but does not bend is painted once and stamped, one picture for every color it can have. cel(list, colors, draw(g, color), box, zoom) -> { color: picture }. They go on a list, and are let go with the scene */
+  const cel = (list, colors, draw, box, zoom = 1.2) => { const o = { live: draw }; for (const c of colors) list.push(o[c] = F.sprite((g) => draw(g, c), box, { still: true, zoom })); return o; };
   /* ================================================================ PARTS */
   /* a limb as an outline with normals, so that several can be inked and then filled as one shape: [x, y, normal x, normal y, how far along it 0..1]
      q: [x, y, width] points. o: end, start: how blunt the caps are, 0 for none */
@@ -527,7 +529,7 @@
     const tap = (i) => Math.max(faint * (i === 3 ? 0.9 * look : 0), p.drum > 0.05 ? 0.5 * p.drum * Math.max(0, Math.sin(t * 9 - (3 - i) * 0.9)) : 0);
     if (up < 0.5) { const a = hull([[...S, 54], [...to(S, E, 0.5), 50], [...E, 48]], { step: 8, start: 1 }), sh = { ink: c.arm.ink, w: c.arm.w, sx: Math.cos(c.arm.shade), sy: Math.sin(c.arm.shade) }; rind(g, a, sh, 0.02, 0.3); flesh(g, a, fill); dot(g, S[0], S[1] - 3, 40, 40, INK); band(g, a, 0, 0.24, INK, 4.6, 0); band(g, a, 0.21, 0.38, INK, 3, -7); band(g, a, 0.25, 0.34, c.lit, 0, -7); }
     const how = { s: z, slim: 0.84, lift: up, drum: tap, press: p.press + s.hurt - faint * 0.6 }, x = q.x, y = q.y + p.sink * 0.06, behind = s.lift < 0.3 && up < 0.3, sleeved = (d, col) => (h) => line(h, [[-330, -40 - d, 88 + d], [-240, -26 - d, 84 + d], [-150, -20 - d, 82 + d]], col);
-    if (behind) { const Y = edgeOf(), w = x + 43; g.save(); g.beginPath(); for (const [a, b] of [[-600, -700], [600, -700], [600, Y(600) + 7], [w, Y(w) + 7], [w, 900], [-600, 900]]) g.lineTo(a, b); g.closePath(); g.clip(); }       // the fingers lie on the page, but her thumb is behind it: it ends where the paper begins, however far she sinks
+    if (behind) { const Y = edgeOf(), w = x + 43; g.save(); g.beginPath(); for (const [a, b] of [[x - 270, y - 190], [x + 190, y - 190], [x + 190, Y(x + 190) + 7], [w, Y(w) + 7], [w, y + 190], [x - 270, y + 190]]) g.lineTo(a, b); g.closePath(); g.clip(); }       // the fingers lie on the page, but her thumb is behind it: it ends where the paper begins, however far she sinks
     if (dark) F.grip(g, x - 2.4, y - 3.6, { fill: PAPER, ink: PAPER, nail: PAPER, hi: PAPER }, { ...how, short: 3, arm: sleeved(2, PAPER) });       // black satin on a black dress: first the light, then the hand in front of it
     F.grip(g, x, y, { fill, ink: INK, nail: fill, hi: fill }, { ...how, arm: (h) => { if (!dark) sleeved(8, INK)(h); sleeved(0, fill)(h); },
       over: (h) => { if (dark) for (const [a, b] of [[-84, -87], [-38, -39], [9, 13]]) line(h, [[a + 3, -36, 0.8], [a, -8, 5], [b, 26, 5], [b, 44, 0.8]], PAPER); } }); if (behind) g.restore();
@@ -723,6 +725,8 @@
     P.ruff = form('-58,96! -78,120 -60,136! -74,160 -46,166! -40,190 -10,176! 10,192 30,174! 58,176 54,152! 76,142 60,124! 72,104 52,94! 0,120', { w: [2, 5.4], shade: -1.2, rough: 0.8 }); P.ruffLn = all(['-30,120,1 -40,140,4 -46,160,.8', '0,126,1 -2,150,4.4 2,176,.8', '30,120,1 40,140,4 48,164,.8'], brush, { rough: 0.5 });
     P.blank = form('-66,-32! 65,-34! 67,31! -65,33!', { w: [1.8, 4.4], rough: 0.6 }); P.prompt = F.sprite((g) => { P.blank.draw(g, C.pale, C.ink); write(g, 'LAUGH', 0, -6, 29, C.deep, -0.02, 'Thick'); }, [-74, -42, 76, 42], { still: true }); P.sprites.push(P.prompt);
     buildDemon();
+    P.heads = cel(P.sprites, [0, 1], (g, dark) => { P.ruff.draw(g, C.pale, C.ink); P.ruffLn.fill(g, C.ink); P.head.fill(g, C.ink); if (!dark) P.hairs.fill(g, C.ink); }, [-116, -210, 116, 206]); P.top = cel(P.sprites, [0], (g) => { P.crown.black(g, C.ink); P.band.fill(g, C.deep); P.brim.black(g, C.ink); P.rim.fill(g, C.hot); }, [-174, -314, 174, -76])[0];
+    P.halves = cel(P.sprites, [0, 1], (g, i) => { P.half[i].draw(g, i ? C.hot : C.pale, C.ink); P.half[i].within(g, () => P.shade[i].fill(g, C.ink)); }, [-132, -136, 132, 170]);
   }
   const SATIN = { satin: true, fill: C.hot, ink: C.ink, seam: C.ink, hi: C.pale, w: [1.8, 4.6], shade: -1.1, long: 1.2, fat: 0.98, tip: 0.42 }, LEFTOVER = { ...SATIN, empty: true, long: 1.1 }, TAIL = { fill: C.ink, ink: C.hot, w: [-2, 5.4], shade: 1.1 };
 
@@ -771,9 +775,9 @@
   /* one half of the mask. d -1 laughs, 1 weeps, as a rule. The jaw goes down with the mouth: there is always a chin under it */
   function side(g, t, s, p, d, look, shut, alone, paint) {
     const i = d < 0 ? 0 : 1, q = i ? p.r : p.l, fill = paint || (i ? C.hot : C.pale), glum = q[8] > 0, drop = Math.max(0, q[9] - 24) * 0.95, jaw = drop > 0.5 ? (x, y, o) => { o[0] = x; o[1] = y + drop * smooth(74, 148, y); } : undefined;
-    P.half[i].draw(g, fill, C.ink, jaw);
+    const calm = !jaw && !paint; if (calm) P.halves[i].draw(g); else P.half[i].draw(g, fill, C.ink, jaw);
     P.half[i].within(g, () => {
-      P.shade[i].fill(g, C.ink);
+      if (!calm) P.shade[i].fill(g, C.ink);
       if (i && (glum || !paint)) { P.tracks.fill(g, C.deep); if (glum && !(p.tear > 0.1) && q[5] < 50) P.tears.draw(g, C.accent, C.ink); } else if (!glum) at(g, 0, 0, 0, i ? -1 : 1, () => { dot(g, -68, 52, 19, 18, fill === C.hot ? C.deep : C.hot); S0.curl.fill(g, C.deep); }, 1);
       // mouth
       const at1 = lips(g, d, q); g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.ink; g.fill(); g.save(); lips(g, d, q); g.clip();
@@ -797,7 +801,7 @@
     // ---- hat, head, mask
     const z = p.size * (dark ? 0.9 : 1), away = p.mask, see = P.look(s, t, hx, hy), u = t - P.act.turn, turning = !STARING[s.mood] && !p.mask[1] && u > 0.05 && u < 0.22 ? Math.sin((u - 0.05) / 0.17 * Math.PI) : 0, bare = away[1] < -40, look = { x: lerp(see.x, p.lead[0], p.lead[2]), y: lerp(see.y, p.lead[1], p.lead[2]) }, shut = bare || load > 0.75 ? 0 : Math.max(STARING[s.mood] ? 0 : F.blink(t, 4.9), turning > 0.3 ? 1 : 0, hit > 0.3 && s.mood !== 'hurt' && s.mood !== 'dying' ? 1 : 0, s.mood === 'crossed' && s.moodT % 1.6 > 1.44 ? 1 : 0); P.last = look;
     g.save(); g.translate(hx, hy); g.rotate(k.turn); if (dark) g.translate(0, 12); g.translate(0, 110); g.scale(z * (1 + k.flat), z * (1 - k.flat * 1.1)); g.translate(0, -110);
-    P.ruff.draw(g, C.pale, C.ink); P.ruffLn.fill(g, C.ink); P.head.fill(g, C.ink); if (!dark) P.hairs.fill(g, C.ink);
+    P.heads[dark ? 1 : 0].draw(g);
     if (p.fall > 0) homework(g, t, p.fall < 0.38 ? 0.3 : 1, p.fall); else if (p.split > 0.08) homework(g, t, 1, 0, dark, true);      // while a mask is on, the mouth is on the mask
     if (dark) { if (p.fall < 1) at(g, p.split * 20 + p.fall * 60, -p.split * 92 - 150 * p.fall + 900 * p.fall * p.fall, p.split * 0.3 + p.fall * 1.2, 1, () => demon(g, t, s, p, look, shut, e, k.sc)); }
     else if (p.fall < 1) {
@@ -807,7 +811,7 @@
         if (BT.Doodles && p.fall <= 0 && burst2 < 0.4) BT.Doodles.draw(g, t, { eyes: [[-52 + p.l[0], 2 + p.l[1], 27], [52 + p.r[0], 2 + p.r[1], 27]], mouth: [(p.l[0] + p.r[0]) / 2, 80 + (p.l[1] + p.r[1]) / 2, 50], chin: [0, 152], brow: [0, -64, 60], k: 1.25, only: UNDER });
       });
     }
-    const h = k.hat, fly = dark ? 1 : clamp(e * 2.4); if (fly < 1) at(g, h[0] + away[0], h[1] - fly * 260 + away[1], h[2] + fly * 1.2 + away[2], 1, () => { P.crown.draw(g, C.ink, C.ink); P.band.fill(g, C.deep); P.brim.draw(g, C.ink, C.ink); P.rim.fill(g, C.hot); if (BT.Doodles && fly < 0.05) BT.Doodles.draw(g, t, { eyes: [[-h[0], 2 - h[1], 27]], mouth: [-h[0], 80 - h[1], 50], chin: [-h[0], 152 - h[1]], brow: [-h[0], -64 - h[1], 60], top: [0, -104, 92, 52], k: 1.25, only: OVER }); });
+    const h = k.hat, fly = dark ? 1 : clamp(e * 2.4); if (fly < 1) at(g, h[0] + away[0], h[1] - fly * 260 + away[1], h[2] + fly * 1.2 + away[2], 1, () => { P.top.draw(g); if (BT.Doodles && fly < 0.05) BT.Doodles.draw(g, t, { eyes: [[-h[0], 2 - h[1], 27]], mouth: [-h[0], 80 - h[1], 50], chin: [-h[0], 152 - h[1]], brow: [-h[0], -64 - h[1], 60], top: [0, -104, 92, 52], k: 1.25, only: OVER }); });
     if (p.sweat > 0.15) for (let i = 0; i < 5; i++) { const d = i % 2 ? 1 : -1, u1 = (t * 1.5 + i * 0.37) % 1; F.drop(g, d * (112 + u1 * 70), -40 - i * 10 - u1 * 30 + u1 * u1 * 96, (9 - i * 0.6) * p.sweat * (1 - u1 * 0.5), d > 0 ? 0.7 + u1 * 0.9 : Math.PI - 0.7 - u1 * 0.9, C.accent, C.ink); }
     if (p.bead > 0.1) { const u1 = (t * 0.42) % 1; F.drop(g, (dark ? 104 : 96) - 10 * Math.sin(u1 * 3), lerp(-60, 74, u1 * u1), 10 * p.bead * Math.min(1, u1 * 5), Math.PI / 2 - 0.1, dark ? C.hot : C.accent, C.ink); }
     if (p.tear > 0.1 && !dark && !bare) for (const j of [0, 0.5]) { const u1 = (t * 0.55 + j) % 1; F.drop(g, 60 + p.r[0] + u1 * 6, 40 + p.r[1] + u1 * u1 * 120, 9 * p.tear * Math.min(1, u1 * 5), Math.PI / 2, C.accent, C.ink); }
