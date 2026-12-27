@@ -237,10 +237,11 @@
     /* Ink climbs her from the desk up. The blue is on her alone, and cannot touch what is blue already: the player's doodles. The black takes everything, and what it has not reached yet is still her */
     function soaking(g, t, u) {
       const v = Stage.view, k = span(BEAT.soak, u), top = v.t - 170, blue = k < 0.7 ? lerp(60, -112, outCubic(k / 0.7)) : lerp(-112, top, Math.pow((k - 0.7) / 0.3, 1.5));
-      worn = wear.off(() => kidAs(g, t, u));
-      const y = Math.max(0, Math.floor((v.desk + (blue - 185) * v.s) * v.dpr)), h = her.height - y; if (h > 0) { g.save(); tide(g, t, blue, 12); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(her, 0, y, her.width, h, 0, y, her.width, h); g.restore(); }      // no finger is longer than that
+      /* under the black edge nobody sees her, nor the blue: from there on nothing is painted */
+      const black = k > 0.45 ? lerp(90, top, Math.pow((k - 0.45) / 0.55, 2.2)) : 1e3, deep = Math.min(her.height, Math.ceil((v.desk + (black + 45) * v.s) * v.dpr)); if (deep <= 0) worn = []; else { g.save(); if (deep < her.height) { g.beginPath(); g.rect(v.l - 90, v.t - 400, v.r - v.l + 180, (deep / v.dpr - v.desk) / v.s - v.t + 400); g.clip(); } worn = wear.off(() => kidAs(g, t, u)); g.restore(); }
+      const y = Math.max(0, Math.floor((v.desk + (blue - 185) * v.s) * v.dpr)), h = deep - y; if (h > 0) { g.save(); tide(g, t, blue, 12); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(her, 0, y, her.width, h, 0, y, her.width, h); g.restore(); }      // no finger is longer than that
       wear.on(g, t, worn); extra(g, t, u);
-      if (k > 0.45) { tide(g, t, lerp(90, top, Math.pow((k - 0.45) / 0.55, 2.2)), 30); g.fillStyle = P.ink; g.fill(); }
+      if (k > 0.45) { tide(g, t, black, 30); g.fillStyle = P.ink; g.fill(); }
     }
     /* the dark, in pieces. a: seconds since the burst. Whatever is dark goes into one path, up to the next blue one: the same drops one upon the other, and a quarter of the painting */
     function blobs(g, a, ink) {

@@ -380,7 +380,10 @@
     const d = door, t0 = performance.now(), full = () => performance.now() - t0 > 20;      // a quick phone does all of it in one frame
     while (d.steps.length) { try { d.steps.shift()(); } catch (e) { door = null; d.bad(e); return; } if (full()) return; }
     try { if (!d.list) d.list = Scenes.least(act.s); if (d.list.length && !full()) Ink.toil(d.list, 24); } catch (e) { oops('behind the door', e); d.list = []; }
-    if ((d.list.length && t0 - d.from < 400) || !d.shown++) return; door = null; d.ok();
+    if (d.list.length && t0 - d.from < 400) return;
+    /* the paper on the desk and the panel have large pictures of their own: each of them gets a frame to itself, under the sheet */
+    if (d.first === undefined) d.first = [Board, Hud]; if (d.first.length && mode === 'page') { try { d.first.shift().draw(Stage.g, now, 0); } catch (e) { oops('behind the door', e); } return; }
+    if (!d.shown++) return; door = null; d.ok();
   }
   function walkIn(P, boss, steps) {
     const edge = Array.from({ length: 15 }, (_, i) => Ink.noise1(i * 1.3, 77) * 12), n = 14; if (walked) { stats.doors.push(Math.round(performance.now() - walked)); walked = 0; }
