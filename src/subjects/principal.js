@@ -151,23 +151,29 @@
     if (grit > 0.6) line(g, [[-W, m.l + 2, 3], [0, top + m.open * 0.5, 3], [W, m.r + 2, 3]], ink);
     g.restore();
   }
+  /* the parts of his head that only move with his jaw */
+  function bare(g, K, wide, bend, gloom) {
+    for (const s of [-1, 1]) at(g, s * 80 * wide(6), 6, 0, -s, () => { H.ear.draw(g, K.skin, K.ink); H.earIn.fill(g, K.ink); }, 1);
+    H.face.draw(g, K.skin, K.ink, bend);
+    H.face.within(g, () => { if (K.deep) H.cool.fill(g, K.deep, bend); H.dark.fill(g, K.ink, bend); H.cheek.fill(g, K.ink, bend); H.chin.fill(g, K.ink, bend); if (gloom > 0.02) at(g, 0, (gloom - 1) * 90, 0, 1, () => H.gloom.fill(g, K.ink)); }, bend);
+  }
+  const nosed = (g, K, bend) => { H.nose.fill(g, K.ink, bend); H.wing.fill(g, K.ink, bend); H.nostril.fill(g, K.ink, bend); }, parted = (g, K, bend) => { H.hair.fill(g, K.ink, bend); H.shine.fill(g, K.shine, bend); H.part.fill(g, K.skin, bend); };
   /* p.wig [x, y, turn] where his hair is, compared with where it should be
      o: lens (how much wider each unit lower down), see {x,y}, shut 0..1, glow color, lit 0..1, sproing 0..1 (the stray hair), talk */
   function head(g, t, p, K, o) {
     const m = { ...p.mouth }; m.open += o.talk || 0;
     const drop = Math.max(0, m.open - 8) * 0.86, k = o.lens, bend = (x, y, q) => { const j = smooth(48, 128, y); q[0] = x * (1 + k * y) * (1 - drop * 0.0012 * j); q[1] = y + drop * j; }, wide = (y) => 1 + k * y;
-    for (const s of [-1, 1]) at(g, s * 80 * wide(6), 6, 0, -s, () => { H.ear.draw(g, K.skin, K.ink); H.earIn.fill(g, K.ink); }, 1);
-    H.face.draw(g, K.skin, K.ink, bend);
-    H.face.within(g, () => { if (K.deep) H.cool.fill(g, K.deep, bend); H.dark.fill(g, K.ink, bend); H.cheek.fill(g, K.ink, bend); H.chin.fill(g, K.ink, bend); if (p.gloom > 0.02) at(g, 0, (p.gloom - 1) * 90, 0, 1, () => H.gloom.fill(g, K.ink)); }, bend);
+    const dry = drop < 0.05 ? T.prints.find((q) => q.K === K && q.lens === k) : null;       // his mouth is shut: then the head round it is a picture
+    if (dry && p.gloom <= 0.02) dry.face.draw(g); else bare(g, K, wide, bend, p.gloom);
     const w = p.wig, off = w && Math.abs(w[0]) + Math.abs(w[1]) > 3; if (off) { g.save(); g.beginPath(); g.rect(-130, -230, 260, 204); g.clip(); H.bald.draw(g, K.skin, K.ink, bend); H.bald.within(g, () => H.baldSh.fill(g, K.ink, bend), bend); g.restore(); g.fillStyle = K.skin; g.fillRect(-76, -30, 142, 8); g.fillStyle = K.ink; g.fillRect(67, -30, 12, 8); }        // down to the temples, there it is his face again
     EYE.forEach(([x, y, f], i) => lid(g, { x: x * wide(y), y, flip: f, s: p.eye || 1, open: p.open[i] * (1 - o.shut), sq: p.sq[i], ang: p.slant[i], iris: p.iris, look: p.cross > 0.01 ? { x: lerp(o.see.x, f * 1.02, p.cross), y: lerp(o.see.y, 0.8, p.cross) } : o.see, wince: p.wince[i] }, K, o.glow));
     const dark = p.gloom > 0.5;
     EYE.forEach(([x, y, f], i) => slab(g, x * wide(-34), y - 29, { up: p.brow[i][0], ang: p.brow[i][1], end: off && i ? 0.5 : 1 }, f, 1, dark ? K.skin : K.ink));
-    H.nose.fill(g, K.ink, bend); H.wing.fill(g, K.ink, bend); H.nostril.fill(g, K.ink, bend);
+    if (dry) dry.nose.draw(g); else nosed(g, K, bend);
     if (!o.mouthless) at(g, 1, 97, 0, 1, () => smile(g, m, K, o.teeth));
     if (off) H.fuzz.fill(g, K.ink, bend);
     g.save(); if (w && (off || w[2])) { g.translate(w[0], w[1] - 60); g.rotate(w[2]); g.translate(0, 60); if (off) { g.beginPath(); for (const q of [[-300, -400], [300, -400], [300, -60], [100, -36], [60, -26], [60, 100], [-300, 100]]) g.lineTo(q[0], q[1]); g.clip(); } if (off && w[1] < -12) { g.fillStyle = K.ink; g.beginPath(); g.moveTo(-86, -98); g.lineTo(-82, -10); g.bezierCurveTo(-66, -38, -32, -47, 0, -47); g.bezierCurveTo(32, -47, 66, -38, 82, -10); g.lineTo(88, -98); g.closePath(); g.fill(); } }
-    H.hair.fill(g, K.ink, bend); H.shine.fill(g, K.shine, bend); H.part.fill(g, K.skin, bend); g.restore();
+    if (dry) dry.hair.draw(g); else parted(g, K, bend); g.restore();
     const z = smooth(0.35, 0.85, o.sproing || 0); if (!off) { g.save(); g.translate(lerp(2, 16, z), lerp(-80, -116, z)); g.rotate(-z * 2.7 + Math.sin(t * 22) * 0.16 * z + Math.sin(t * 1.1) * 0.04); g.scale(1 + 0.3 * z, 1 + 0.3 * z); g.translate(-2, 80); H.stray.fill(g, K.ink); g.restore(); }
     sweat(g, t, p, K);
     if (BT.Doodles && !o.mouthless) BT.Doodles.draw(g, t, { eyes: [[EYE[0][0], 2, 28], [EYE[1][0], 3, 28]], mouth: [1, 95 + m.top, Math.max(28, m.w * 0.86)], chin: [2, 148 + drop], brow: [0, -58, 58], top: o.top || [0, -112, 72, 58] });
@@ -497,6 +503,10 @@
     seed(166000); T = { sprites: [], pose: poise(steady(SUIT, SUIT_SPEED), 1), look: F.gaze(300) };
     const bake = (draw, box) => { const s = F.sprite(draw, box, { still: true }); T.sprites.push(s); return s; }; T.paws = [resting(T.sprites), resting(T.sprites)];
     const K = { ink: C.ink, pale: C.pale, wood: C.accent }; T.stamp = [bake((g) => woodOf(g, K), [-64, -72, 66, 52]), bake((g) => rubberOf(g, K, 'NO', 1), [-70, -86, 74, 10]), bake((g) => rubberOf(g, K, 'YES', 1), [-70, -86, 74, 10])];
+    T.prints = [[DAY, -0.0011], [DUSK, 0.0024]].map(([K, lens]) => {
+      const wide = (y) => 1 + lens * y, bend = (x, y, q) => { q[0] = x * (1 + lens * y); q[1] = y; };
+      return { K, lens, face: bake((g) => bare(g, K, wide, bend, 0), [-126, -112, 126, 160]), nose: bake((g) => nosed(g, K, bend), [-34, -26, 40, 76]), hair: bake((g) => parted(g, K, bend), [-140, -210, 140, 40]) };
+    });
     T.suit = [0, 1, 2].map((m) => bake((g) => paintSuit(g, m), [-356, -236, 356, 84])); T.clock = [0, 1, 2].map((m) => bake((g) => paintClock(g, m), [-186, -186, 194, 194]));
     T.hairClock = blot('-146,-66! -176,-110 -168,-160 -118,-204 -44,-216! -34,-222! 40,-222 122,-204 170,-160 178,-108 148,-62! 140,-94 116,-120! 68,-138 6,-134 -44,-158! -62,-136 -104,-118 -132,-96!', { rough: 1, step: 6 });
     T.hairShine = all(['-22,-182,1 62,-186,15 142,-136,1', '-62,-190,1 -122,-176,10 -158,-128,1'], brush); T.hairPart = brush('-37,-218,3 -42,-190,6 -44,-158,2.4');
@@ -762,7 +772,7 @@
 
   function build() {
     L = {}; buildHead(); L.room = Stage.crisp((g, v) => paintRoom(g, v, 0), 0.45); L.loud = Stage.crisp((g, v) => paintRoom(g, v, 1), 0.45); buildPayne(); buildTower(); L.sky = Stage.crisp((g) => paintSky(g, 0), 0.4); L.mid = Stage.crisp((g) => paintSky(g, 1), 0.4); L.late = Stage.crisp((g) => paintSky(g, 2), 0.4);
-    L.room.paint(); L.sky.paint(); [T.suit[0], T.clock[0], ...T.stamp].forEach((s) => s.bake());        // the later phases are baked by world(), when they are getting close
+    L.room.paint(); L.sky.paint(); [T.suit[0], T.clock[0], ...T.stamp, ...T.prints.flatMap((q) => [q.face, q.nose, q.hair])].forEach((s) => s.bake());        // the later phases are baked by world(), when they are getting close
   }
   function free() { if (!L) return; for (const k in L) L[k].free(); T.sprites.forEach((s) => s.free()); H = P = T = L = null; }
   BT.Scenes = BT.Scenes || {};
