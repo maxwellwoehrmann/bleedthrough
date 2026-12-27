@@ -193,7 +193,7 @@ layout() and governor() are pure (tests use them). On old WebKit, spy() refetche
 ### src/gfx/type.js
 Canvas lettering: display type as cached glyph sprites, plain text, and the styled keywords of knickknacks.
 Puts BT.Type (KEYS, under, text, width, small, load, sweep, held). Needs BT.Ink, BT.Stage (optional) and the loaded fonts (Thick, Pencil, Hand, Key*).
-Before changing: the dry-brush cut-out in glyph() is switched off with `if (false)`. load() must be awaited before the first frame.
+Before changing: letters lie on shared sheets of 512 pixels and their size is asked of the font, nothing is read back; warm(str, size, col) makes them ahead of time. load() must be awaited before the first frame.
 
 ### src/gfx/light.js
 How dim the page is for each moment of a turn, and the colours that carry meaning.
