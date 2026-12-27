@@ -22,6 +22,8 @@
   const PALE = { fill: PAPER, ink: INK, nail: INK, hi: PAPER };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   const mirror = (s) => s.replace(/(^|\s)(-?[\d.]+),/g, (m, a, x) => a + -parseFloat(x) + ',');
+  /* a picture of parts that never bend. The knife does not tremble, so one is enough. zoom: baked bigger for a head that comes closer */
+  const print = (list, draw, box, zoom = 1) => { const s = F.sprite(draw, box, { still: true, zoom }); list.push(s); return s; };
   const spun = (seconds) => Math.floor(seconds * 14);                 // crackle re-rolls 14 times a second
 
   /* how hard this blow was, 0.35 .. 1. s.hurt fades within half a second, the face they pull lasts longer */
@@ -334,7 +336,7 @@
   const KID_LOOSE = { x: [(p) => p.x, 14, 0.3], y: [(p) => p.y + p.shoulders * 0.3, 15, 0.3], turn: [(p) => p.turn, 13, 0.3], top: [(p) => p.y, 21, 0.34], topTurn: [(p) => p.turn, 18, 0.32], ear: [(p) => p.x * 0.02 + p.turn, 11, 0.14], cloth: [(p) => p.shoulders, 12, 0.32], charm: [(p) => (p.hand[0] + p.hand[1]) * 0.012 + p.wrist, 12, 0.13], cheek: [(p) => p.y, 26, 0.3] };
 
   function buildZoe() {
-    seed(100); Z = { pose: actor({ poses: KID, parts: KID_PARTS, of: KID_OF, cues: KID_CUES, arcs: { hand: 0.42 }, loose: KID_LOOSE, nerves: nervous, act: idler([['idle.stare', 3], ['idle.brows', 0.95], ['idle.twirl', 1.5], ['idle.owl', 2.1], ['idle.puff', 1.25], ['idle.tap', 1.9]], 3.1, 6) }), look: F.gaze(240), held: { t: -9, lift: 0 } };
+    seed(100); Z = { sprites: [], pose: actor({ poses: KID, parts: KID_PARTS, of: KID_OF, cues: KID_CUES, arcs: { hand: 0.42 }, loose: KID_LOOSE, nerves: nervous, act: idler([['idle.stare', 3], ['idle.brows', 0.95], ['idle.twirl', 1.5], ['idle.owl', 2.1], ['idle.puff', 1.25], ['idle.tap', 1.9]], 3.1, 6) }), look: F.gaze(240), held: { t: -9, lift: 0 } };
     // a storm cloud that happens to be hair. Zeus gets the same outline in white
     Z.hair = blot('-92,100! -112,116 -138,104 -140,80 -126,66! -150,74 -176,58 -180,26 -160,8! -182,8 -202,-14 -196,-44 -172,-54! -192,-66 -200,-92 -184,-116 -160,-118! -170,-140 -160,-166 -132,-172 -116,-162! -118,-186 -92,-206 -62,-202 -52,-190! -40,-214 -6,-224 24,-214 32,-196! 50,-216 88,-212 106,-190 104,-172! 128,-186 158,-174 168,-146 156,-126! 178,-126 196,-106 192,-76 172,-64! 198,-56 208,-22 194,6 172,10! 188,28 182,60 160,72 142,66! 156,84 146,110 124,118 104,104! 40,130 -40,130', { rough: 1, step: 6 });
     Z.shine = all(['-140,18,1 -157,38,8 -140,57,1', '-162,-42,1 -178,-20,9 -156,0,1', '-154,-108,1 -174,-90,8 -166,-68,1'], brush);       // a storm cloud is lit from one side, one crescent a lump
@@ -346,7 +348,7 @@
     Z.flush = blot('92,-60! 60,-40 58,-10 40,14 48,34 38,58 24,80 4,108! 70,112 120,60 110,-40!', { rough: 1 });
     Z.gloom = blot('-120,-150! 120,-150! 120,32! 40,32! 26,24! 15,-6! 5,16 -2,20 -9,16! -18,-6! -29,24! -43,32! -120,32!');
     Z.nose = blot('8,2! 14,22 24,42 18,51 5,53! 11,44 5,26!', { rough: 0.4 }); Z.nostril = brush('-11,46,.8 -6,51,2.8 3,53,1.6 10,53,3 17,49,1');
-    Z.perch = true; Z.leaf = form('0,0! 12,-12 32,-13 52,0! 32,11 12,10', { w: [1.4, 4], shade: 1.2, rough: 0.5 }); Z.leafSh = blot('1,1! 30,-1 53,0! 33,14 11,13', { rough: 0.4 });
+    Z.perch = true; Z.leaf = form('0,0! 12,-12 32,-13 52,0! 32,11 12,10', { w: [1.4, 4], shade: 1.2, rough: 0.5 }); Z.leafSh = blot('1,1! 30,-1 53,0! 33,14 11,13', { rough: 0.4 }); Z.sprig = sprig(Z.sprites, Z, [PAPER, C.accent], INK);
     Z.bolt = form('4,-26! -16,4! -3,3! -10,28! 17,-7! 4,-6! 15,-26!', { w: [1.6, 2.6], rough: 0.4 });
     // body, scene space
     Z.back = blot('-120,-190 -146,-130 -150,-92 -124,-66 -90,-40! 110,-40! 140,-70 164,-104 160,-150 130,-190', { rough: 1 });          // what hangs down behind her stays with her shoulders
@@ -437,7 +439,7 @@
     const lifted = p.blow, rise = p.brow.map((b) => clamp((b[0] - 9) * 1.7, 0, 30)), fw = lifted > 0.02 || rise[0] + rise[1] > 0.5 ? (x, y, o) => { sw(x, y, o); if (lifted > 0.02 && y > -76 && Math.abs(x) < 78) o[1] -= lifted * (y + 78) * (0.75 + 0.25 * Math.sin(t * 34 + x * 0.09)); o[1] -= lerp(rise[0], rise[1], smooth(-46, 46, x)) * (1 - smooth(-30, 30, y)); } : sw;        // it makes room for a brow that goes up
     g.save(); g.translate(0, -9); Z.fringe.fill(g, INK, fw); g.restore(); tint(g, 'cloth', () => Z.shine.fill(g, tone.shine, blown(0)));
     if (p.tuck > 0.9 && p.held < 0.5) at(g, KNOT[0], KNOT[1], KNOT[2] + lag.turn * 0.5 + stuck(p) * 0.3, 0.9, () => inHair(g, t, 1));
-    tint(g, 'gold', () => laurel(g, t, Z, 2 + hair * 4 + lag.x * 0.15, -98 - hair * 10 + Math.min(4, lag.top * 0.9), -0.1 + hair * 0.1 + lag.topTurn * 0.7, tone.gold, INK));
+    tint(g, 'gold', () => laurel(g, t, Z, 2 + hair * 4 + lag.x * 0.15, -98 - hair * 10 + Math.min(4, lag.top * 0.9), -0.1 + hair * 0.1 + lag.topTurn * 0.7, tone.gold));
     sweat(g, t, p.sweat, PAPER, INK, 92, -44);
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-39, 6, 29], [38, 8, 28]], mouth: [1, 72 + m.top, Math.max(26, m.w)], chin: [0, 104 + drop], brow: [-6, -46, 62], top: [0, -80, 64, 56] });
     g.restore();
@@ -802,6 +804,7 @@
     G.puffs = lump.map((l) => [[C.pale, C.deep, C.ink], [C.pale, C.accent, C.ink], [C.deep, C.ink, C.ink]].map(([lit, cool, ink]) => { const s = F.sprite((g) => l.lump(g, lit, cool, ink, 1.15), [-84, -66, 86, 60]); G.sprites.push(s); return s; }));
     G.lumps = [[0, -102, 176, 1], [1, 104, 172, 1.04], [1, 0, 186, 1.02], [2, -158, 226, 1.06], [1, 164, 220, 1.08], [2, -58, 240, 1], [1, 56, 242, 1.05]];
     G.leaf = form('0,0! 12,-12 32,-13 52,0! 32,11 12,10', { w: [1.4, 4], shade: 1.2, rough: 0.5 }); G.leafSh = blot('1,1! 30,-1 53,0! 33,14 11,13', { rough: 0.4 });
+    G.sprig = sprig(G.sprites, G, [C.accent], C.ink);
     // body, scene space
     G.torso = form('-150,-150! -220,-196 -300,-214 -384,-196 -446,-140 -480,-60 -500,60! 520,60! 500,-60 452,-150 390,-206 300,-218 220,-196 150,-150!', { w: [4, 9], rough: 1.6, step: 7 });
     G.torsoSh = all(['110,-170! 180,-150 214,-120 250,-108! 330,-110 420,-60 520,-20! 520,60! 100,60!', '-260,-130! -230,-90 -240,-40 -210,60! 0,60! 0,-160 -160,-160!', '452,-150! 420,-110 424,-50 400,60! 540,60! 520,-150!'], blot, { rough: 2, step: 7 });
@@ -822,6 +825,14 @@
       g.fillStyle = C.hot; g.textAlign = 'center'; g.font = '21px Thick'; g.fillText('#1', -9, 4); g.font = '16px Thick'; g.fillText('DAD', -9, 22);
     }, [-38, -40, 58, 42], { still: true, zoom: 2.6 });              // baked for the day it has to be a shield
     G.sprites.push(G.mug);
+    // what never bends, painted once: chest, upper arm, brooch, face and forelock, nose, brows. Round two has its own
+    G.chest = print(G.sprites, (g) => { G.torso.draw(g, C.hot, C.ink); G.torso.within(g, () => G.torsoSh.fill(g, C.ink)); G.torsoLn.fill(g, C.ink); }, [-512, -230, 530, 72]);
+    G.shoulder = print(G.sprites, (g) => { G.arm.draw(g, C.hot, C.ink); G.arm.within(g, () => G.armSh.fill(g, C.ink)); }, [-272, -186, 62, 62]); G.clasp = print(G.sprites, (g) => { G.brooch.draw(g, C.accent, C.ink); G.pin.fill(g, C.ink); }, [-316, -232, -248, -160]);
+    const skin = (g) => { G.face.draw(g, C.hot, C.ink); G.face.within(g, () => G.faceSh.fill(g, C.ink)); G.wrinkles.fill(g, C.ink); }, fore = (g, cloth) => { G.fore.draw(g, cloth, C.ink); G.foreLn.fill(g, C.ink); }, NEAR = 1.12;
+    G.mask = print(G.sprites, (g) => { skin(g); fore(g, C.pale); }, [-154, -240, 154, 102], NEAR); G.mask2 = print(G.sprites, (g) => { skin(g); G.cracks.fill(g, C.accent); }, [-134, -136, 134, 102], NEAR); G.fringe2 = print(G.sprites, (g) => fore(g, C.deep), [-154, -240, 154, -50], NEAR);
+    G.under = merge(G.sockets, G.bags);
+    const beak = (hi) => print(G.sprites, (g) => { G.nose.draw(g, C.hot, C.ink); G.nose.within(g, () => G.noseSh.fill(g, C.ink)); G.noseHi.fill(g, hi); G.nostril.fill(g, C.ink); dot(g, -74, 62, 4, 4, C.ink); }, [-82, -18, 52, 96], NEAR); G.beak = [beak(C.pale), beak(C.accent)];       // and Zoe's mole
+    G.brows = [[G.browL, G.boltL], [G.browR, G.boltR]].map((two, i) => two.map((form, dark) => print(G.sprites, (g) => { form.draw(g, dark ? C.accent : C.pale, C.ink); if (!dark) G.browLn[i].fill(g, C.ink); }, i ? [-12, -172, 208, 34] : [-212, -148, 12, 34], NEAR)));
   }
 
   /* hair that stands off somebody on all sides: n flames from left to right over the top */
@@ -860,14 +871,13 @@
   /* s.hurt is the blow itself (it decays by itself); the hurt mood is how he takes it */
   function boss(g, t, s) {
     const p = G.pose(s, t); fury(t, s); const e = s.enraged, dark = e > 0.5, storm = Math.max(p.wild, e * 0.5), tick = spun(t), blow = s.hurt * s.hurt, flash = flashAt(t, s), jig = s.calm ? 0 : 1, lag = p.lag, still = 1 - clamp(p.stare), breath = Math.sin(t * 1.25) * (0.4 + 0.6 * still);
-    const cloth = dark ? C.deep : C.pale;
     g.save(); if (p.sink) g.translate(0, p.sink); if (blow) g.translate(noise1(t * 40, 6) * 12 * blow * jig, -9 * blow);
 
     // ---- body
     g.save(); g.translate(0, breath * -3.5 + p.shoulders);
-    G.torso.draw(g, C.hot, C.ink); G.torso.within(g, () => { G.torsoSh.fill(g, C.ink); }); G.torsoLn.fill(g, C.ink);
+    G.chest.draw(g);
     const hang = (x, y, o) => { const d = clamp((y + 210) / 200); o[0] = x + Math.sin(t * 1.4 + y * 0.025 + x * 0.01) * (6 + storm * 9) * d - lag.x * 0.3 * d; o[1] = y + lag.cloth * 0.5 * d; };
-    G.robe.draw(g, C.pale, C.ink, hang); G.robe.within(g, () => G.robeSh.fill(g, C.ink, hang), hang); G.brooch.draw(g, C.accent, C.ink); G.pin.fill(g, C.ink);
+    G.robe.draw(g, C.pale, C.ink, hang); G.robe.within(g, () => G.robeSh.fill(g, C.ink, hang), hang); G.clasp.draw(g);
     g.restore();
     const h = reach(t, p, breath);
     if (p.slam < 0.5) upperArm(g, h);      // on the page the striking arm brings its own shoulder along
@@ -877,25 +887,23 @@
     g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(size, size);
     const gust = 1 + storm * 1.6;
     const wm = (x, y, o) => { const r = Math.hypot(x, y), d = clamp((r - 110) / 150), k = storm * d * (0.05 + 0.07 * Math.sin(Math.atan2(y, x) * 13 + t * 9)), a = lag.turn * d * 0.8, X = x * (1 + k) + (Math.sin(t * 1.1 * gust + y * 0.022) * 7 + Math.sin(t * 2.3 * gust + x * 0.03) * 3) * d + lag.x * d, Y = y * (1 + k) + Math.cos(t * 0.95 * gust + x * 0.02) * 6 * d + lag.y * d; o[0] = X - Y * a; o[1] = Y + X * a; };
-    for (const d of [-1, 1]) dot(g, d * 176, 62, 76, 72, C.ink);        // nobody looks through between hair and beard, however he holds his head
+    g.fillStyle = C.ink; g.beginPath(); for (const d of [-1, 1]) { g.moveTo(d * 176 + 76, 62); g.ellipse(d * 176, 62, 76, 72, 0, 0, TAU); } g.fill();        // nobody looks through between hair and beard, however he holds his head
     if (e > 0.4) { G.wildMane.draw(g, C.deep, C.ink, wm); G.wildMane.within(g, () => { G.wildSh.fill(g, C.ink, wm); if (flash > 0.3) G.maneRim.fill(g, C.accent, wm); }, wm); }
     else { G.mane.draw(g, C.pale, C.ink, wm); G.mane.within(g, () => { G.maneSh.fill(g, C.ink, wm); if (flash > 0.3) G.maneRim.fill(g, C.accent, wm); }, wm); G.maneLn.fill(g, C.ink, wm); }
     if (p.stow > 0.05) { const k = clamp(p.stow), a = -0.86 + lag.turn * 0.6 + Math.sin(t * 2.1) * 0.02; F.bolt(g, 116, -30, 92 + Math.cos(a) * 246 * k, -4 + Math.sin(a) * 246 * k, 1.1, VOLT); }      // behind the ear, like a pencil
-    G.face.draw(g, C.hot, C.ink); G.face.within(g, () => { G.faceSh.fill(g, C.ink); }); G.wrinkles.fill(g, C.ink); if (dark) G.cracks.fill(g, tick % 9 === 0 ? C.pale : C.accent);
-    G.fore.draw(g, cloth, C.ink); G.foreLn.fill(g, C.ink);
-    laurel(g, t, G, 2 + p.laurel[0] + lag.x * 0.2, -112 + p.laurel[1] - Math.max(0, p.brow[0][0]) * 0.5 + Math.min(5, lag.top * 0.8), 0.07 + p.laurel[2] + lag.topTurn * 0.6, C.accent, C.ink);
+    if (dark) { G.mask2.draw(g); if (tick % 9 === 0) G.cracks.fill(g, C.pale); G.fringe2.draw(g); } else G.mask.draw(g);
+    laurel(g, t, G, 2 + p.laurel[0] + lag.x * 0.2, -112 + p.laurel[1] - Math.max(0, p.brow[0][0]) * 0.5 + Math.min(5, lag.top * 0.8), 0.07 + p.laurel[2] + lag.topTurn * 0.6, C.accent);
     // eyes: tiny furious pupils
-    G.sockets.fill(g, C.ink); G.bags.fill(g, C.ink);
+    G.under.fill(g, C.ink);
     const see = G.look(s, t, hx, hy), x2 = clamp(p.cross), blind = dark && x2 < 0.5, eye = (d) => ({ x: lerp(lerp(see.x, p.lead[0], p.lead[2]), d * 1.05, x2), y: lerp(see.y, p.lead[1], p.lead[2]) }), shut = Math.max(F.blink(t, 3.9) * still, p.blink, blow > 0.4 && s.mood !== 'hurt' && s.mood !== 'dying' && s.mood !== 'crossed' ? 0.7 : 0), paint = { fill: dark ? C.pale : C.accent, hi: C.pale, ink: C.ink, vein: C.hot };
     for (const [i, x, y, r, d] of [[0, -54, 0, 25, 1], [1, 55, -2, 28, -1]]) {
       if (p.wince[i] > 0.5) { F.eye(g, { x, y: y - 1, s: 1.5, flip: d, wince: p.wince[i], look: { x: 0, y: 0 } }, { ink: dark ? C.accent : C.pale }); continue; }
       F.ball(g, { x, y, r, look: eye(d), pupil: p.pupil[i], top: Math.max(p.top[i], shut), bot: Math.max(p.bot[i], shut * 0.4), ang: p.slant * d, blank: blind }, paint); g.lineWidth = 3.4; g.strokeStyle = C.ink; g.beginPath(); g.arc(x, y, r + 1.2, 0, TAU); g.stroke();      // the lids are cut off along a circle. The ring hides the seam
       if (Math.max(p.top[i], shut) + Math.max(p.bot[i], shut * 0.4) > 0.96) line(g, [[x - r * 0.94, y + r * 0.02, 1], [x, y + r * 0.42, 5.4], [x + r * 0.94, y + r * 0.02, 1]], C.hot);      // black lids on black sockets: shut eyes need a crease, or he has none
     }
-    for (const [i, form, x, d] of [[0, dark ? G.boltL : G.browL, -12, 1], [1, dark ? G.boltR : G.browR, 12, -1]]) { const b = p.brow[i], up = b[0] + Math.sin(t * 1.7 + i) * 1.2 * still + s.talk * 3; at(g, x, 4 - up, b[1] * d, 1, () => { g.translate(-x, -4); form.draw(g, dark ? C.accent : C.pale, C.ink); if (!dark) G.browLn[i].fill(g, C.ink); }); }
+    for (const [i, x, d] of [[0, -12, 1], [1, 12, -1]]) { const b = p.brow[i], up = b[0] + Math.sin(t * 1.7 + i) * 1.2 * still + s.talk * 3; at(g, x, 4 - up, b[1] * d, 1, () => { g.translate(-x, -4); G.brows[i][dark ? 1 : 0].draw(g); }); }
     if (blind && shut < 0.5) for (const d of [-1, 1]) if ((tick + d) % 6 < 2) { const v = Math.floor((tick + d) / 6); zap(g, d * 76, 8, d * (138 + 26 * F.hash(v * 3 + d)), 30 + 34 * F.hash(v * 5 + d), v * 7 + d, 14); }      // what is in there gets out at the corners
-    G.nose.draw(g, C.hot, C.ink); G.nose.within(g, () => G.noseSh.fill(g, C.ink)); G.noseHi.fill(g, dark ? C.accent : C.pale); G.nostril.fill(g, C.ink);
-    dot(g, -74, 62, 4, 4, C.ink);                                     // Zoe's mole
+    G.beak[dark ? 1 : 0].draw(g);
 
     // ---- beard: fair weather, or in round two a live thunderhead
     const wb = (x, y, o) => { const d = clamp((Math.hypot(x, y - 60) - 40) / 190), a = lag.beardTurn * d * 0.8, X = x + ((Math.sin(t * 1.0 * gust + y * 0.02 + x * 0.006) * 8 + Math.sin(t * 2.1 * gust + x * 0.04) * 3.4) * (0.4 + 0.6 * still) + x * storm * 0.06 + lag.beardX) * d, Y = y + (Math.cos(t * 0.9 * gust + x * 0.017) * 6 + Math.sin(t * 2.4 * gust + x * 0.05) * 2.4) * d * (0.4 + 0.6 * still) + (p.mouth.open - 36) * 0.22 * d + lag.beardY * d; o[0] = X - (Y - 60) * a; o[1] = Y + X * a; };
@@ -932,7 +940,7 @@
     const still = p.over ? 0 : 1 - clamp(p.stare), x = p.fist[0] + Math.sin(t * 0.83) * 3 * still, y = p.fist[1] + Math.sin(t * 1.1) * 5 * still - breath * 3.5;
     return { x, y, ex: p.elbow[0], ey: p.elbow[1], aim: p.aim + Math.sin(t * 0.7) * 0.02 * still };
   }
-  function upperArm(g, h) { at(g, h.ex, h.ey, 0, 1, () => { G.arm.draw(g, C.hot, C.ink); G.arm.within(g, () => { G.armSh.fill(g, C.ink); }); }); }
+  function upperArm(g, h) { at(g, h.ex, h.ey, 0, 1, () => { G.shoulder.draw(g); }); }
   function forearm(g, h) {
     const { x, y, ex, ey } = h, P = (k, out, w) => [lerp(ex, x + 14, k) + out, lerp(ey, y + 26, k), w];
     tube(g, [P(0, 0, 102), P(0.36, 20, 124), P(0.72, 12, 96), P(1, 0, 74)], C.hot, { w: [4, 10], round: 1, ink: C.ink, inside: dusk(0.16) });
@@ -1036,11 +1044,12 @@
   }
 
   // ---- parts Zoe and Zeus share
-  /* leaves on both sides of a parting, knocked crooked. parts needs leaf and leafSh */
-  function laurel(g, t, parts, x, y, rot, fill, ink) {
+  const sprig = (list, q, fills, ink) => { const o = {}; for (const c of fills) o[c] = print(list, (g) => { q.leaf.draw(g, c, ink); q.leafSh.fill(g, ink); }, [-8, -22, 62, 24], 1.1); return o; };
+  /* leaves on both sides of a parting, knocked crooked. parts needs a sprig: one leaf in every color it can have */
+  function laurel(g, t, parts, x, y, rot, fill) {
     at(g, x, y, rot, 1, () => {
       for (const s of [-1, 1]) for (let i = parts.perch ? (s < 0 ? 4 : 5) : 3; i >= 0; i--) for (const v of [0, 1]) {
-        const u = i / 5; g.save(); g.translate(s * (14 + u * 132), -16 + u * u * 34); g.scale(s * 0.78, 0.78); g.rotate(-0.1 + u * 0.75 + (v ? 0.62 : -0.5) + Math.sin(t * 1.3 + i + v) * 0.03); parts.leaf.draw(g, fill, ink); parts.leafSh.fill(g, ink); g.restore();
+        const u = i / 5; g.save(); g.translate(s * (14 + u * 132), -16 + u * u * 34); g.scale(s * 0.78, 0.78); g.rotate(-0.1 + u * 0.75 + (v ? 0.62 : -0.5) + Math.sin(t * 1.3 + i + v) * 0.03); parts.sprig[fill].draw(g); g.restore();
       }
     });
   }
@@ -1133,12 +1142,12 @@
   function build() {
     L = {}; buildHands(); buildRoom(); buildZoe(); buildOlympus(); buildZeus();
     for (const k in L) if (k !== 'night' && k !== 'tint') L[k].paint();               // pay for the pictures now, not on the first frame
-    [...O.sprites, ...G.sprites].forEach((s) => s.bake());
+    [...Z.sprites, ...O.sprites, ...G.sprites].forEach((s) => s.bake());
   }
   function free() {
     if (!L) return;
     for (const k in L) L[k].free();
-    [...O.sprites, ...G.sprites].forEach((s) => s.free());
+    [...Z.sprites, ...O.sprites, ...G.sprites].forEach((s) => s.free());
     R = Z = O = G = L = wash = null;
   }
 
