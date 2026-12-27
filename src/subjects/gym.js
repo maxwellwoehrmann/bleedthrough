@@ -491,10 +491,11 @@
     tender: (mt) => { const k = pulse(mt, 0.05, 0.5, 2.3, 2.42); return { tender: k, heave: 1 - k, turn: 0.12 * k, eye: [lerp(1, 0.85, k), lerp(1, 0.85, k)], ang: 0.6 * (1 - k), brow: [13 * k, lerp(0.5, -0.35, k)], lead: [-0.75, 0.95, k], mouth: { w: lerp(34, 22, k), top: 49, open: lerp(23, 1, k), teeth: 1 - k, smile: lerp(-5, 9, k), skew: 0.3 }, pump: 1 - k }; },
   };
   const BEATS = 5.2;                                                  // he bounces on this
+  /* s.stay: he is looked at through a small window (the map), where nothing would be left of him but a dark hole */
   const ACTS = ['lunge', 'tender'], ACTLAST = { lunge: 2.15, tender: 2.6 }, PAUSE = 3.1, CIRCUIT = ACTS.reduce((n, k) => n + PAUSE + ACTLAST[k], 0);
   function posture(t, s) {
     if (s.mood !== M.was) { M.was = s.mood; if (s.mood === 'idle') M.turns++; } let m = s.mood, mt = s.moodT; const n = M.nerve(t, m === 'idle' || m === 'smug' || m === 'think' ? s.load || 0 : 0);
-    if (m === 'idle' && n < 0.25) { let u = mt % CIRCUIT, i = M.turns; for (let g = 0; g < 9; g++) { const k = ACTS[i++ % ACTS.length]; if (!(u >= PAUSE)) break; u -= PAUSE; if (u < ACTLAST[k]) { if (!(k === 'lunge' && (s.calm || s.talk > 0.05))) { m = k; mt = u; } break; } u -= ACTLAST[k]; } }
+    if (m === 'idle' && n < 0.25) { let u = mt % CIRCUIT, i = M.turns; for (let g = 0; g < 9; g++) { const k = ACTS[i++ % ACTS.length]; if (!(u >= PAUSE)) break; u -= PAUSE; if (u < ACTLAST[k]) { if (!(k === 'lunge' && (s.calm || s.stay || s.talk > 0.05))) { m = k; mt = u; } break; } u -= ACTLAST[k]; } }
     return brood(M.pose(s, t, m, mt), n, t);
   }
   /* s.load for a man like that: he looks at it in the middle of a sentence, the sentence stops, the finger gets heavy. In the end he holds on to his whistle */
