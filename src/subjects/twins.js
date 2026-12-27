@@ -257,7 +257,7 @@
        pupil wide cross (1 squints at her own nose)      lead [x, y, weight] where the eyes go instead      brow [[up, slant], [up, slant]]
        mouth see lipsOf      tail wag of the braid      gloom the fringe's shadow comes down      sweat
        up 0 her hand is on the page .. 1 it is up here: hand [x, y], wrist, fingers, elbow, flip -1 thumb inside, back 1 we see the back of it
-       wool 1 the thread goes from her fist to the other's      rope [x, y] how far its middle hangs or flies      over 1 the arm passes over the page      front who is in front */
+       wool 1 she has one handle of the skipping rope      rope [x, y] how far its middle hangs or flies      over 1 the arm passes over the page      front who is in front */
   const { open: OPEN, fist: FIST, point: POINT, limp: LIMP } = F.hand;
   const PEAK = { curl: [0.02, 0, 0.02, 0.06], spread: 0.16, thumb: -0.32, tuck: 0.1, lean: 0.03 }, TWO = { curl: [0.06, 0.02, 0.92, 1], spread: 0.5, thumb: 0.6, tuck: 0.6, lean: 0 }, NAILS = { curl: [0.5, 0.56, 0.62, 0.7], spread: 0.15, thumb: 0.3, tuck: 0.4, lean: 0 };
   const REST = {
@@ -288,12 +288,12 @@
     hurt: (mt, t, s) => { const b = force(s), k = conk(mt), out = Math.max(0, -k), z = smooth(0.7, 1.3, mt); return { ...ouch(out, b, mt, t), x: 10 * (1 - z) - (34 + 52 * b) * out, wince: [mt < 0.5 || out > 0.3 ? 1 : 0, mt < 0.42 ? 1 : 0], top: [0.1, 0.1], pupil: 0.12, cross: z * 0.6, lead: [0.5 * Math.cos(t * 9), 0.5 * Math.sin(t * 9), 0.8], mouth: M({ w: 20 + 8 * b, l: 7, r: 3, top: -3, open: 12 + 12 * b * Math.exp(-mt * 2) }), up: 0 }; },
     /* it was her */
     dread: (mt, t) => ({ x: 2 + shiver(t * 37) * 1.1, y: 46, hide: 0.62, yaw: 0.3, pitch: -0.2, top: [-0.1, -0.1], wide: 1, pupil: 0.1, lead: [0.05, 0.5, 0.7], brow: [[17, -0.8], [19, -0.8]], tail: 0.9, wag: 4, sweat: 1, up: 1, hand: [34, -62], wrist: 0.98 + shiver(t * 31) * 0.02, fingers: POINT, elbow: [-112, 34], flip: 1, back: 1, front: 1, drum: 0 }),
-    /* chin down, lights out, and a thread between two fists */
-    windup: (mt, t) => { const k = smooth(0.05, 0.75, mt), j = Stage.calm ? 0 : k, see = 1 - smooth(0.16, 0.3, mt); return { y: 14 * k, x: shiver(t * 43) * 0.9 * j, yaw: 0.05 + 0.6 * see, pitch: 0.75 * k, turn: 0.05, size: 1 + 0.03 * k, top: [0.26, 0.26], ang: [0.9, 0.9], pupil: 0.15, lead: [0.9, 0, see], brow: [[-3, 0.9], [-3, 0.9]], gloom: k, mouth: M({ w: 35, l: -9, r: -9, top: 4, open: 15, grit: 1 }), tail: 0.95, wag: 0.5, up: 1, hand: [-78 - 62 * k + shiver(t * 47) * 1.5 * j, -84 + shiver(t * 41) * 1.2 * j], wrist: -0.32, fingers: FIST, elbow: [-206 - 20 * k, 40], flip: -1, back: 0, wool: 1, rope: [0, 14 * (1 - k)], drum: 0, grip: 1 }; },
+    /* chin down, lights out, and a skipping rope tight between two fists */
+    windup: (mt, t) => { const k = smooth(0.05, 0.75, mt), j = Stage.calm ? 0 : k, see = 1 - smooth(0.16, 0.3, mt); return { y: 14 * k, x: shiver(t * 43) * 0.9 * j, yaw: 0.05 + 0.6 * see, pitch: 0.75 * k, turn: 0.05, size: 1 + 0.03 * k, top: [0.26, 0.26], ang: [0.9, 0.9], pupil: 0.15, lead: [0.9, 0, see], brow: [[-3, 0.9], [-3, 0.9]], gloom: k, mouth: M({ w: 35, l: -9, r: -9, top: 4, open: 15, grit: 1 }), tail: 0.95, wag: 0.5, up: 1, hand: [-112 - 74 * k + shiver(t * 47) * 1.5 * j, -66 + shiver(t * 41) * 1.2 * j], wrist: -0.32, fingers: FIST, elbow: [-216 - 34 * k, 48], flip: -1, back: 0, wool: 1, rope: [0, 14 * (1 - k)], drum: 0, grip: 1 }; },
     /* everybody has turned a skipping rope with somebody. The elbows stay up: only the hands come over the page, and a sleeve that sank would be cut off at its edge */
     attack: (mt) => ({
       y: track(mt, [[0, 12], [0.2, -22], [0.32, 26, true], [0.54, 24], [0.9, 2]]), size: track(mt, [[0, 1.03], [0.2, 0.96], [0.32, 1.13, true], [0.54, 1.115], [0.9, 1]]), pitch: track(mt, [[0, 0.6], [0.2, -0.7], [0.32, 0.3, true], [0.54, 0.27], [0.9, 0]]), turn: track(mt, [[0, 0.05], [0.2, -0.08], [0.32, 0.1, true], [0.54, 0.1], [0.9, 0]]), x: track(mt, [[0, 0], [0.2, -8], [0.32, 13, true], [0.54, 12], [0.9, 0]]), front: 1, yaw: 0.08, top: [0.02, 0.02], ang: [0.7, 0.7], pupil: 0.14, brow: [[0, 0.9], [0, 0.9]], gloom: track(mt, [[0.16, 1], [0.24, 0]]),
-      mouth: M({ w: 27, l: track(mt, [[0.46, 2], [0.58, -9]]), r: track(mt, [[0.46, 2], [0.58, -11]]), top: -4, open: track(mt, [[0, 16], [0.2, 20], [0.32, 40, true], [0.46, 38], [0.58, 14], [0.86, 12]]), grit: track(mt, [[0.46, 0], [0.55, 1]]), tongue: 1 }), tail: 1, wag: 2, up: 1, hand: track(mt, [[0, [-140, -84]], [0.2, [-176, -236]], [0.32, [-128, 4], true], [0.66, [-128, 8]], [0.95, [-150, -50]]]), wrist: track(mt, [[0, -0.32], [0.2, -0.5], [0.32, 2.5, true], [0.66, 2.45], [0.95, 2.6]]), fingers: FIST, elbow: track(mt, [[0.08, [-226, 40]], [0.2, [-272, -96]], [0.32, [-246, -78], true], [0.9, [-250, -84]]]), flip: -1, back: 0, wool: 1, rope: track(mt, [[0, [0, 6]], [0.2, [0, -120]], [0.32, [0, 190], true], [0.6, [0, 170]], [0.8, [0, 40]]]), over: mt > 0.24 ? 1 : 0, drum: 0, grip: 1,
+      mouth: M({ w: 27, l: track(mt, [[0.46, 2], [0.58, -9]]), r: track(mt, [[0.46, 2], [0.58, -11]]), top: -4, open: track(mt, [[0, 16], [0.2, 20], [0.32, 40, true], [0.46, 38], [0.58, 14], [0.86, 12]]), grit: track(mt, [[0.46, 0], [0.55, 1]]), tongue: 1 }), tail: 1, wag: 2, up: 1, hand: track(mt, [[0, [-186, -66]], [0.2, [-204, -226]], [0.32, [-164, 0], true], [0.66, [-164, 4]], [0.95, [-184, -50]]]), wrist: track(mt, [[0, -0.32], [0.2, -0.5], [0.32, 2.5, true], [0.66, 2.45], [0.95, 2.6]]), fingers: FIST, elbow: track(mt, [[0.08, [-250, 48]], [0.2, [-282, -96]], [0.32, [-256, -78], true], [0.9, [-262, -84]]]), flip: -1, back: 0, wool: 1, rope: track(mt, [[0, [0, 6]], [0.2, [0, -120]], [0.32, [0, 190], true], [0.6, [0, 170]], [0.8, [0, 40]]]), over: mt > 0.24 ? 1 : 0, drum: 0, grip: 1,
     }),
     /* HA. and then her sister: HA. They clap hands, which is one each */
     roar: (mt, t) => { const q = Math.max(0, Math.sin(t * 9.4)), clap = Math.abs(Math.sin(t * 4.7)); return { y: -8 - 9 * q, x: -2, turn: -0.1 - 0.05 * q, pitch: -0.75, yaw: 0.12, wince: [-1, -1], brow: [[12, -0.2], [13, -0.2]], mouth: M({ w: 29, l: -9, r: -9, top: -3, open: 12 + 26 * q, tongue: 1 }), tail: 0.6, wag: 3, up: 1, hand: [-16 - 44 * clap, -46], wrist: 0.06 - 0.3 * clap, fingers: { ...OPEN, spread: 0.35, thumb: -0.6 }, elbow: [-130 - 40 * clap, 40], back: 1, drum: 0 }; },
@@ -374,14 +374,14 @@
   function reach(p, q) { const k = smooth(0.1, 1, p.up), arc = Math.sin(k * Math.PI) * -16; return { x: lerp(q.x - 14, p.hand[0], k) + arc, y: lerp(q.y - 24, p.hand[1], k), a: lerp(2.7, p.wrist, smooth(0.05, 0.8, p.up)), ex: lerp(q.x - 110, p.elbow[0], k), ey: lerp(20, p.elbow[1], k), k }; }
   function armUp(g, t, p, c, q) {
     const h = reach(p, q), S = p.over ? [-316, 96] : [h.ex - 26, Math.max(96, h.ey + 60)], cuff = sleeveOf(g, S, [h.ex, h.ey], h.x, h.y, c), skin = { fill: c.skin, ink: C.ink, nail: c.nail, hi: c.nail, nails: true }, f = Math.abs(p.flip) < 0.2 ? 0.2 * Math.sign(p.flip || 1) : p.flip, back = p.back > 0.5;
-    at(g, h.x, h.y, h.a, 1, () => { g.scale(KH * f, KH); if (p.wool > 0.5) reel(g, skin, c); else if (back && p.fingers.curl[2] > 0.6) finger(g, p.fingers, skin); else F.hand(g, p.fingers, skin, { back, under: back, slim: 0.86, long: 1.02, shade: false }); }); cuff();
+    at(g, h.x, h.y, h.a, 1, () => { if (p.wool > 0.5) { g.scale(KH, KH); grasp(g, p, h.a, skin, c); return; } g.scale(KH * f, KH); if (back && p.fingers.curl[2] > 0.6) finger(g, p.fingers, skin); else F.hand(g, p.fingers, skin, { back, under: back, slim: 0.86, long: 1.02, shade: false }); }); cuff();
   }
-  /* a fist with the thread in it, from the back: the fingers go away from you and the thumb is behind them. The thread is wound three times round the hand. REEL: where it leaves, from the wrist */
-  const REEL = [36, -40], AWAY = { curl: [0.62, 0.6, 0.62, 0.66], spread: 0.1, thumb: 0.5, tuck: 0.5, lean: 0 };
-  function reel(g, skin, c) {
-    F.hand(g, AWAY, { ...skin, nails: false }, { back: true, under: true, slim: 0.86, long: 1.02, shade: false });
-    yarns(g, [-9, 0, 9].map((y) => [[-33, REEL[1] + y + 1], [0, REEL[1] + y - 3], [33, REEL[1] + y + 1]]), 5, c.wool, 4);
+  /* a skipping rope has handles. The handle lies across the fist and points at her sister, or where the rope pulls it: four fingers over it, the thumb behind it, the palm towards us. WRIST: where the sleeve ends, TIP: where the rope comes out, both from the middle of the fist */
+  const WRIST = [-36, 62], TIP = 45, pull = (p) => Math.atan(p.rope[1] / 125);
+  function handle(g, c) {
+    line(g, [[0, -46, 25], [0, 24, 25], [0, 40, 28]], C.ink); line(g, [[0, -46, 17.5], [0, 24, 17.5], [0, 40, 20.5]], c.stripe); line(g, [[-9, 32, 4], [9, 32, 4]], C.ink); line(g, [[-8.6, -42, 5], [8.6, -42, 5]], C.ink);
   }
+  function grasp(g, p, a, skin, c) { at(g, 0, 0, pull(p) + Math.PI / 2 - a, -1, () => { g.translate(-WRIST[0], -WRIST[1]); F.hold.shaft(g, { ...skin, nails: false }, { r: 10, slim: 0.86, wrist: WRIST }, () => handle(g, c)); }, 1); }
   /* one finger pointed at somebody, from the back: the other three go away from you, so there is no more of them than their first joint, and no nail */
   function finger(g, f, skin) {
     F.hand(g, { ...f, curl: f.curl.map((u) => Math.min(u, 0.49)), spread: 0.2, thumb: -0.3, tuck: 0.1 }, { ...skin, nails: false }, { back: true, under: true, slim: 0.86, long: 1.02, shade: false });
@@ -393,9 +393,9 @@
     if (!list.length) return; const S = list.map((q) => BT.Ink.sample(q.map(([x, y]) => ({ x, y, w: 0 })), false, 5)), path = () => { g.beginPath(); S.forEach((s) => s.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])))); }; g.lineCap = g.lineJoin = 'round';
     path(); g.lineWidth = w + edge; g.strokeStyle = C.ink; g.stroke(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); g.beginPath(); for (const s of S) { const N = BT.Ink.normals(s, false); for (let i = 1; i < s.length - 1; i += 2) { const p = s[i], n = N[i], z = w * 0.5; g.moveTo(p[0] + n[0] * z - n[1] * z * 0.9, p[1] + n[1] * z + n[0] * z * 0.9); g.lineTo(p[0] - n[0] * z + n[1] * z * 0.9, p[1] - n[1] * z - n[0] * z * 0.9); } } g.lineWidth = Math.max(1.3, w * 0.24); g.strokeStyle = C.ink; g.stroke();
   }
-  /* from her fist to her sister's */
+  /* from her handle to her sister's */
   function rope(g, t, I, A, c) {
-    const a = reach(I, edge(1)), b = reach(A, edge(-1)), end = (h, d) => [d * (h.x + (Math.cos(h.a) * REEL[0] - Math.sin(h.a) * REEL[1]) * KH), h.y + (Math.sin(h.a) * REEL[0] + Math.cos(h.a) * REEL[1]) * KH], P = end(a, 1), Q = end(b, -1), R = I.rope, tight = Math.abs(R[1]) < 20, n = 10, pts1 = [];
+    const a = reach(I, edge(1)), b = reach(A, edge(-1)), end = (h, p, d) => { const z = pull(p) + Math.PI / 2, X = WRIST[0], Y = -TIP - WRIST[1]; return [d * (h.x + (Math.cos(z) * X - Math.sin(z) * Y) * KH), h.y + (Math.sin(z) * X + Math.cos(z) * Y) * KH]; }, P = end(a, I, 1), Q = end(b, A, -1), R = I.rope, tight = Math.abs(R[1]) < 20, n = 10, pts1 = [];
     for (let i = 0; i <= n; i++) { const u = i / n, k = Math.sin(u * Math.PI), z = tight && !Stage.calm ? Math.sin(t * 90 + u * 14) * 2.4 * k * (I.gloom || 0) : 0; pts1.push([lerp(P[0], Q[0], u) + R[0] * k, lerp(P[1], Q[1], u) + R[1] * Math.pow(k, 0.72) + z]); }
     yarn(g, pts1, 6.4, c.wool);
   }

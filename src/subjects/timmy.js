@@ -135,14 +135,20 @@
     const T = p.thumb, folded = p.curl[1] > 0.5, shut = smooth(0.5, 0.9, p.curl[1]), far = p.curl[0] > 0.5 ? 0 : 7;
     /* open it stands off, in a fist it lies across the fingers that are folded over the palm */
     const thumb = () => { const a = -0.35 - T * 0.75; tube(g, [[-14, -16, 21], [-22 + Math.sin(a) * 10, -26 - Math.cos(a) * 10, 19], [-21 + Math.sin(a) * 27, -26 - Math.cos(a) * 25 + (T < 0 ? 6 : 0), 15.5]].map((q, k) => mix(q, [[-17, -9, 21], [-17, -23, 18.5], [6 + far, -21, 15]][k], shut)), SKIN, c); dot(g, -11, -14 + 5 * shut, 9.5, 9 - 3 * shut, SKIN); };
-    const tight = !!o.prop && folded;                                  // round a crayon the four fingers are in front and the thumb is behind it: only its tip looks out
-    if (tight) tube(g, [[-15, -22, 20], [-25, -38, 18], [-19, -55, 15.5]], SKIN, c); else if (o.back) thumb();                                               // from the back it comes out behind the hand
+    const tight = !!o.prop && folded; if (o.back && !tight) thumb();                                               // from the back it comes out behind the hand
+    if (tight) { clutch(g, o.prop); g.restore(); return; }
     g.fillStyle = C.ink; paw(3.4); g.fill('nonzero'); g.fillStyle = SKIN; paw(0); g.fill('nonzero');
     if (!folded) { for (let i = 3; i >= 0; i--) { tube(g, finger(i), SKIN, c); dot(g, KN[i][0] * 0.95, KN[i][1] + 10, 9, 10, SKIN); } }
     if (o.back && !folded) for (let i = 0; i < 4; i++) line(g, [[KN[i][0] - 4, KN[i][1] + 8, 0.6], [KN[i][0], KN[i][1] + 10, 2.4], [KN[i][0] + 4, KN[i][1] + 8, 0.6]], C.ink); else if (!folded) { line(g, [[-15, -14, 0.6], [-6, -20, 2.4], [-3, -32, 0.6]], C.ink); }
-    if (o.prop) o.prop(g); if (folded) { for (let i = 3; i >= 0; i--) { const q = finger(i), u = p.curl[i]; if (u < 0.6) { tube(g, q, SKIN, c); dot(g, KN[i][0], KN[i][1] + 10, 8.5, 9, SKIN); } else { const [x1, y1, w1] = q[2], cy = (y1 + q[0][1]) / 2 + (tight ? 3 : -3), ry = tight ? 18 : 14.5; dot(g, x1 + 0.9, cy + 1, w1 * 0.55 + 3, ry + 3.4, C.ink); dot(g, x1, cy, w1 * 0.55, ry, SKIN); } } }
-    if (!o.back && !tight) thumb();
+    if (o.prop) o.prop(g); if (folded) { for (let i = 3; i >= 0; i--) { const q = finger(i), u = p.curl[i]; if (u < 0.6) { tube(g, q, SKIN, c); dot(g, KN[i][0], KN[i][1] + 10, 8.5, 9, SKIN); } else { const [x1, y1, w1] = q[2], cy = (y1 + q[0][1]) / 2 - 3, ry = 14.5; dot(g, x1 + 0.9, cy + 1, w1 * 0.55 + 3, ry + 3.4, C.ink); dot(g, x1, cy, w1 * 0.55, ry, SKIN); } } }
+    if (!o.back) thumb();
     g.restore();
+  }
+  /* a crayon in a small fist, the palm towards us (photographs of one-year-olds with a toothbrush). It lies in the bend of the fingers, y -36: they come over the top, there is as much finger above it as below it, and the tips rest on the palm. The thumb is behind it all and not seen from here */
+  function clutch(g, prop) {
+    const c = { w: [2.2, 4.6], ink: C.ink, blunt: 1.05 }, palm = (e) => { g.beginPath(); g.ellipse(0, -21, 26.5 + e, 27 + e, 0, 0, TAU); };
+    g.fillStyle = C.ink; palm(3.4); g.fill('nonzero'); g.fillStyle = SKIN; palm(0); g.fill('nonzero'); prop(g);
+    for (const [x, y, l, w, a] of [[23, -34, 17, 17, 0.2], [9, -37, 21, 19, 0.07], [-7, -38, 21.5, 19, -0.05], [-22.5, -36, 19, 18.5, -0.16]]) tube(g, [[x + Math.sin(a) * l, y - Math.cos(a) * l + w * 0.5, w * 0.96], [x, y, w * 1.06], [x - Math.sin(a) * l * 0.7, y + Math.cos(a) * l - w * 0.5, w * 0.98]], SKIN, { ...c, round: 1 });
   }
   /* shoulder, elbow, wrist as one soft curve of points. off: how far the elbow stands away from the straight line */
   function limb(sx, sy, wx, wy, off, rot) {
@@ -249,7 +255,7 @@
   function leftHand(g, M, bare) { const A = arms(M), [x, y, r, f] = A.L, t = M.t, dr = M.s.mood === 'idle' ? F.beat(t, 9.1, 1.6, 0.1, 0.1, 5) : 0, c = [0, 1, 2, 3].map((i) => M.p.lf.curl[i] + dr * 0.5 * Math.max(0, Math.sin(t * 13 - i * 0.9))); if (!bare) arm(g, A.Lp); mitt(g, x, y, r, { ...M.p.lf, curl: A.u < 0.5 ? c : M.p.lf.curl }, { flip: f, back: A.u < 0.5, s: 1.06 }); }
   function rightHand(g, M, from) {
     const A = arms(M), { p } = M, [x, y, r, f] = p.rh, color = K.color ? C.accent : C.deep, P = A.Rp; arm(g, from ? P.slice(from) : P); if (from) line(g, [-1, 0, 1].map((i) => [P[from + i][0], P[from + i][1], P[from + i][2] * 0.93]), SKIN);
-    const prop = p.wax > 0.5 && p.rf.curl[1] > 0.5 ? (c) => { at(c, 0, -38, Math.PI, 1, () => crayon(c, -34 , 0, 0, 1 - 0.95 * p.eat, color)); } : null; mitt(g, x, y, r, p.rf, { flip: f, back: f < 0, prop, s: 1.06 });
+    const prop = p.wax > 0.5 && p.rf.curl[1] > 0.5 ? (c) => { at(c, 0, -36, Math.PI, 1, () => crayon(c, -40, 0, 0, 1 - 0.95 * p.eat, color)); } : null; mitt(g, x, y, r, p.rf, { flip: f, back: f < 0, prop, s: 1.06 });
   }
   function student(g, t, s) {
     const M = again(t, s), { p } = M; g.save();
