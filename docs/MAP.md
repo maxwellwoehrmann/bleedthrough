@@ -372,6 +372,7 @@ Needs the 'toy' instrument (also its count instrument).
 The boss metamorphosis (about 3.8 s): she shuts her eyes, ink rises, it is dark for half a second, he bursts out. No eye opens in between (the owner's wish). The player's doodles go under with her and come back on the boss.
 Puts BT.Cine.morph, morphScene (for tools), inkFront. Needs BT.Ink, BT.Stage, BT.Figure, BT.Cine.kit.wear, BT.Type, BT.Board; a BT.Scenes entry (classroom, world, student, studentHand, boss, bossHand, palette, optional morphBeat).
 Before changing: beats are in BEAT, and transform_rumble is cut to fit them. From BEAT.shut on F.blink is overridden while the student is drawn. morphBeat runs 0.33 s earlier than its own numbers say. onBoss is also fired from end(), so a skip still changes the music.
+Its pictures: a list in begin(), each with the moment it has to be there. jobs() hands them out, rehearse() in src/game.js has them done while the last words are said; what is missing then is made in the first 0.3 s or in the dark, never while something moves. The rows under the page are not painted (inkFront's hide), so the page has to stay opaque there.
 
 ### src/cine/map.js
 See the one it was written down with, above.
