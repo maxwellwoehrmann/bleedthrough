@@ -119,7 +119,7 @@
     clock.drop(); if (S) pictures(S).forEach((c) => drop(c)); S = null; Light.lit = false; const d = run && run.duel; if (!d) return Board;
     S = { run, seed: BT.util.hash(run.seed + '/' + d.foe.subject + '/' + run.period) % 997, rows: d.size.rows, cols: d.size.cols, kick: { y: 0, r: 0, vy: 0, vr: 0 }, jobs: null }; layout(); Object.assign(S, fresh()); Board.sync(); return Board;
   };
-  const pictures = (q) => [q.paper, q.glass, q.strips, q.ghost, q.old, q.big, q.small];
+  const pictures = (q) => [q.paper, q.glass, q.low, q.both, q.strips, q.ghost, q.old, q.big, q.small];
   Board.free = () => { clock.drop(); if (S) pictures(S).forEach((c) => drop(c)); S = null; empty(); Look.clear(); Light.lit = false; };
   Board.sync = () => {
     if (!S || !D()) return; const d = D(); if (d.size.rows !== S.rows || d.size.cols !== S.cols) return void Board.open(S.run); const was = new Map(S.on.filter(Boolean).map((m) => [m.id, m.v])), keep = { finger: S.finger, caret: S.caret, targets: S.targets }; clock.drop(); Object.assign(S, fresh(), keep, { line: null, until: 0, gen: (S.gen || 0) + 1 });
@@ -293,6 +293,11 @@
       at(g, i, (h) => { if (u < 1) { h.beginPath(); h.moveTo(0, 0); h.arc(0, 0, S.z, -1.2, -1.2 - TAU * Math.max(0.02, u), true); h.closePath(); h.clip(); } if (j) { h.translate(0, -j * S.z * 0.09); h.scale(1 + j * 0.08, 1 + j * 0.08); } const n = damp(i); if (n > 1) h.scale(0.84, 0.84); else if (n) h.globalCompositeOperation = 'multiply'; lay(h, red(q.v, f)); });
     });
   }
+  /* the parts of the page they lie on, in whole pixels, those that touch as one. null: so much of it that both pictures can as well be laid down whole */
+  function pencils(t) {
+    const L = [], k = S.D, X0 = S.left + 3, X1 = S.right - 3, Y0 = S.top + 4, Y1 = S.bottom + ROOM - 4; S.plan.forEach((q, i) => { if (t < q.t0) return; const p = mid(i), m = S.z * (stops(i) ? 0.95 : 0.67); let r = [Math.max(X0, p.x - m), Math.max(Y0, p.y - m), Math.min(X1, p.x + m), Math.min(Y1, p.y + m)]; for (let j = 0; j < L.length; j++) { const o = L[j]; if (o[0] < r[2] && r[0] < o[2] && o[1] < r[3] && r[1] < o[3]) { r = [Math.min(r[0], o[0]), Math.min(r[1], o[1]), Math.max(r[2], o[2]), Math.max(r[3], o[3])]; L.splice(j, 1); j = -1; } } L.push(r); });
+    if (L.reduce((n, q) => n + (q[2] - q[0]) * (q[3] - q[1]), 0) > (X1 - X0) * (Y1 - Y0) * 0.72) return null; return L.map(([a, b, c, d]) => { const x = Math.floor(a * k) / k, y = S.cy + Math.floor((b - S.cy) * k) / k; return [x, y, Math.ceil((c - x) * k) / k, Math.ceil((d - y) * k) / k]; });
+  }
   /* and how it goes. 'taken': their pen writes over it. 'cut': you have written there. 'drop': you have struck first, and it falls out of their hand */
   const fall = (i, how) => { const q = S.plan.get(i); if (!q) return; S.plan.delete(i); if (!calm()) S.fallen.push({ i, v: q.v, how, t0: clock.t - (how === 'cut' && S.finger && S.finger.i === i ? CUT * SPLIT : 0) }); };
   function fallen(g, t, taken) {
@@ -313,6 +318,7 @@
   const label = (g, str, x, y, z, back, col, icon) => { str = String(str || '').replace('x', '×'); if (!str && !icon) return; const w = str ? wide(g, str, z) + z * 0.6 : 0, k = icon ? z * 1.3 : 0; if (icon) { g.save(); g.translate(x - w / 2, y); Marks.sign(g, icon, z * 1.35, C.ink); g.restore(); } if (str) tag(g, str, x + k / 2, y, z, back, col); };
   /* what it costs: so many hearts, in red */
   const HEART = new Path2D('M0 46L-18 30Q-34 18 -42 4Q-50 -14 -40 -30Q-28 -44 -14 -38Q-4 -33 0 -23Q6 -36 17 -40Q33 -42 43 -28Q51 -12 41 6Q33 18 20 29Z'), fee = (g, x, y, n) => { const z = 14 * S.u, s = '−' + n, w = wide(g, s, z), h = z * 0.8, a = w + h * 1.7; g.save(); g.translate(clamp(x, S.left + a / 2 + 4, S.right - a / 2 - 6), clamp(y, S.top + z, S.bottom - z)); g.fillStyle = C.ink; g.fillRect(-a / 2 - 2, -z * 0.66 - 1.4, a + 6, z * 1.32 + 5); g.fillStyle = C.red; g.fillRect(-a / 2, -z * 0.66, a, z * 1.32); word(g, s, -h * 0.55, 0, z, C.cream); g.translate(a / 2 - h * 0.75, 0); g.scale(h / 92, h / 92); g.fill(HEART); g.restore(); };
+  const landed = (t) => calm() || !S.signs.length || t - S.signT - 0.1 * (S.signs.length - 1) >= 0.16;
   function signs(g, t) {
     let n = 0; for (const s of S.signs) {
       if (S.spent === S.signs && !s.by) continue; const v = calm() ? 1 : clamp((t - S.signT - 0.1 * n++) / 0.16), z = S.z, good = s.tone === 'good'; if (v <= 0) continue; const own = Signs() && Signs().under(g, s, seen(t, v)); if (own === true) continue;
@@ -355,10 +361,11 @@
   /* a light runs down the blade */
   function glint(g, l, u) { if (u <= 0 || u >= 1 || !l.dir) return; const a = mid(l.c[0]), b = mid(l.c[l.c.length - 1]), z = S.z, L = Math.hypot(b.x - a.x, b.y - a.y), h = z * (z < 60 ? 0.33 : 0.26), x = lerp(-z * 0.2, L - z * 0.1, u), w = z * 0.18; g.save(); g.translate(a.x, a.y); g.rotate(Math.atan2(b.y - a.y, b.x - a.x)); g.fillStyle = C.cream; for (const [o, q] of [[0, w], [-w * 0.9, w * 0.3]]) { g.beginPath(); g.moveTo(x + o - h * 0.45, -h); g.lineTo(x + o - h * 0.45 + q, -h); g.lineTo(x + o + h * 0.45 + q, h); g.lineTo(x + o + h * 0.45, h); g.closePath(); g.fill(); } g.restore(); }
   /* an X in such a line, the way its artist lets it wait */
+  const blaze = (v) => pic('lit' + v, S.z * 1.5, (h) => Look.lit(h, S.z, { v, t: 0 }));
   function shine(g, m, q, t) {
     const P = m.P, z = S.z; if (P.hide || P.cut || m.who !== 'X' || P.k < 1) return put(g, m); if (calm()) t = 0; g.save(); g.translate(P.x, P.y - P.lift); if (P.rot) g.rotate(P.rot); g.scale(P.sx, P.sy);
     if (m.k || m.by) { const s = calm() ? 1 : 1 + 0.035 * Math.max(0, Math.sin(t * 6.9 - q.j * 0.9)); g.scale(s, s); ink(g, m); }
-    else lay(g, pic('lit' + m.v, z * 1.5, (h) => Look.lit(h, z, { v: m.v, t: 0 }))); if (m.up && !m.k) foot(g, m.up); g.restore();
+    else lay(g, blaze(m.v)); if (m.up && !m.k) foot(g, m.up); g.restore();
   }
   /* three O's of theirs lie on a blade of ink */
   function theirs(g, t) { const H = S.his; if (!H) return; const z = S.z, c = H.off ? 1 - inCubic(clamp((t - H.off) / 0.16)) : 1; if (c <= 0 || (H.off && calm())) { S.his = null; return; } S.his.lines.forEach((l) => { const a = mid(l.c[0]), b = mid(l.c[l.c.length - 1]), L = Math.hypot(b.x - a.x, b.y - a.y), u = outCubic(up(S.his.t0, 0.16)), e = (L + z * 0.6) * u; g.save(); g.translate(a.x, a.y); g.rotate(Math.atan2(b.y - a.y, b.x - a.x)); g.scale(1, c); g.fillStyle = C.ink; g.beginPath(); g.moveTo(-z * 0.56, -z * 0.4); g.lineTo(e - z * 0.1, -z * 0.45); g.lineTo(e + z * 0.02, 0); g.lineTo(e - z * 0.14, z * 0.44); g.lineTo(-z * 0.48, z * 0.41); g.closePath(); g.fill(); g.restore(); }); }
@@ -369,7 +376,7 @@
 
   // ================================================================ finger, targets, words
   /* one picture, so that nothing of it lies over itself when it is see-through */
-  const PROMISE = '#ffe58c', pale = (g, i, v, k, a) => at(g, i, (h) => { h.globalAlpha = a; lay(h, pic('pale' + (k || '') + v, S.z * 1.5, (q) => Board.glyph(q, k, 0, 0, S.z, { v }))); });
+  const PROMISE = '#ffe58c', pale = (g, i, v, k, a) => at(g, i, (h) => { h.globalAlpha = a; Board.glyph(h, k, 0, 0, S.z, { v }); });
   /* the lines it would light: the same strips, paler, below whatever is lit already */
   function maybe(g, t) {
     const F = S.finger; if (!F || !F.new.length) return; const u = calm() ? 1 : clamp((t - F.t1) / 0.1); if (!F.box) { S.ghost = onto(large(S.ghost), (q) => { Look.ready(q, F.new.map(told), where()); q.globalCompositeOperation = 'source-in'; q.fillStyle = PROMISE; q.fillRect(0, S.cy, S.W, S.bottom + ROOM - S.cy); q.globalCompositeOperation = 'source-over'; }); F.box = around(F.new); }
@@ -404,9 +411,18 @@
     /* two pictures that lie still, and what is just going into the paper between them */
     const a = S.soak.map((q) => (q ? (t >= q.t0 + SOAK || q.t0 < 0 ? q.n : q.was) : 0)).join(''); if (S.names.paper !== a) { S.names.paper = a; S.paper = onto(large(S.paper), (h) => { h.fillStyle = C.cream; h.fill(S.rim); S.soak.forEach((q, i) => { const n = q ? (t >= q.t0 + SOAK || q.t0 < 0 ? q.n : q.was) : 0; if (n) at(h, i, (w) => Look.soak(w, S.z, n, { seed: seedOf(i) })); }); }); }
     const b = S.on.map((m, i) => (m && m.still ? m.who + (m.k || '') + (m.by || '') + m.v + '+' + m.up + (m.who === 'X' ? damp(i) : '') : '')).join() + [...S.shut].map(([i, q]) => (resting(q, t) ? i + q.why : '')).join(); if (S.names.glass !== b) { S.names.glass = b; S.glass = onto(large(S.glass), (h) => { grid(h); S.shut.forEach((q, i) => { if (resting(q, t)) at(h, i, (w) => safe('cover ' + q.why, () => Marks.cover(w, q.why, S.z * 0.94))); }); S.on.forEach((m, i) => { if (m && m.still) at(h, i, (w) => ink(w, m)); }); }); }
-    blit(g, S.paper); if (S.signs.length) signs(g, t); if (S.omen && !flat) omen(g, t, false); soaks(g, t); reds(g, t); fallen(g, t, true); const F = !flat && S.creases.length; if (F) creases(g, t, false); blit(g, S.glass); if (F) creases(g, t, true); S.shut.forEach((q, i) => { if (resting(q, t)) return; const u = clamp((t - q.t0) / 0.14); if (u > 0) at(g, i, (h) => { if (t - q.no < 0.28) h.translate(Math.sin((t - q.no) * 70) * S.z * 0.06 * (1 - (t - q.no) / 0.28), 0); safe('cover ' + q.why, () => Marks.cover(h, q.why, S.z * lerp(1.3, 0.94, outCubic(u)))); }); });
+    const F = !flat && S.creases.length, e = Math.max(k, S.targets && !flat ? up(S.aimed, 0.12) : 0), wash = (g, col, p) => { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; if (p) g.fill(p, 'evenodd'); else g.fill(S.rim); g.restore(); }; let evening = e > 0.01;
+    /* Most of the time nothing between the two is moving but red pencils. Then both of them are one picture, with the signs that lie there and with the evening, and only the squares with a pencil are laid again */
+    const quiet = !flat && !F && !S.threat && landed(t) && (!S.omen || (up(S.omen.t0, 0.2) >= 1 && S.omen.now === undefined)) && !S.fallen.some((q) => q.how === 'taken') && !S.soak.some((q) => q && q.t0 >= 0 && t < q.t0 + SOAK), L = quiet ? pencils(t) : null;
+    if (L) {
+      const o = S.omen, below = S.signs.length || o ? a + JSON.stringify([S.signs, o, S.spent === S.signs, S.dream, S.on.map((m) => (m ? m.who + m.id + m.anims.some((q) => q.dur < 0.1) : 0)), [...S.plan.keys()], [...S.shut].map(([i, q]) => i + (q.why || '')), !!D().foe.enraged]) : ''; let low = S.paper;
+      if (below) { if (S.names.low !== below) { S.names.low = below; S.low = onto(large(S.low), (h) => { blit(h, S.paper); if (S.signs.length) signs(h, t); if (o) omen(h, t, false); }); } low = S.low; }
+      const full = e >= 1 && !S.targets && !S.fallen.length && !loose.some(([, w, on]) => w < 1 && !on) && ![...S.shut.values()].some((q) => !resting(q, t)), dim = Light.shade('page', e), name = [a, below, b, full && dim].join('/'); if (S.names.both !== name) { S.names.both = name; S.both = onto(large(S.both), (h) => { blit(h, low); blit(h, S.glass); if (full) wash(h, dim); }); }
+      blit(g, S.both); if (L.length) { L.forEach((q) => part(g, low, q)); reds(g, t); L.forEach((q) => part(g, S.glass, q)); if (full) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = dim; L.forEach((q) => g.fillRect(...q)); g.restore(); } } if (full) evening = false;
+    } else { blit(g, S.paper); if (S.signs.length) signs(g, t); if (S.omen && !flat) omen(g, t, false); soaks(g, t); reds(g, t); fallen(g, t, true); if (F) creases(g, t, false); blit(g, S.glass); if (F) creases(g, t, true); }
+    S.shut.forEach((q, i) => { if (resting(q, t)) return; const u = clamp((t - q.t0) / 0.14); if (u > 0) at(g, i, (h) => { if (t - q.no < 0.28) h.translate(Math.sin((t - q.no) * 70) * S.z * 0.06 * (1 - (t - q.no) / 0.28), 0); safe('cover ' + q.why, () => Marks.cover(h, q.why, S.z * lerp(1.3, 0.94, outCubic(u)))); }); });
     fallen(g, t, false); if (k) loose.forEach(([m, w, on]) => { if (w < 1 && !on) put(g, m); });
-    const e = Math.max(k, S.targets && !flat ? up(S.aimed, 0.12) : 0); if (e > 0.01) { let p = S.rim; if (S.targets) { p = new Path2D(S.rim); meant().forEach((i) => { const q = mid(i); p.rect(q.x - S.z / 2, q.y - S.z / 2, S.z, S.z); }); } g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = Light.shade('page', e); g.fill(p, 'evenodd'); g.restore(); }
+    if (evening) { let p = null; if (S.targets) { p = new Path2D(S.rim); meant().forEach((i) => { const q = mid(i); p.rect(q.x - S.z / 2, q.y - S.z / 2, S.z, S.z); }); } wash(g, Light.shade('page', e), p); }
     if (!flat) maybe(g, t); strips(g, t); theirs(g, t); loose.forEach(([m, w, on]) => { if (!w) return; if (on) shine(g, m, on, t); else put(g, m, w); }); slits(g, t); for (const m of S.gone.slice()) { pose(m, t); put(g, m); } sprays(g, t); if (S.print) print(g, t);
     hopper(g, t); if (S.signs.length && !S.his) signsOver(g, t); if (S.shut.size && !flat && !S.his && Signs()) Signs().lurk(g, seen(t)); if (S.omen && !flat && !S.his) omen(g, t, true); if (S.bolt) { const u = (t - S.bolt.t0) / 0.34; if (u >= 1) S.bolt = null; else Signs().bolt(g, S.bolt.a, S.bolt.b, u, seen(t)); } if (S.moments.length) { S.moments = S.moments.filter((q) => t - q.t0 < q.s); S.moments.forEach((q) => { if (t >= q.t0) Signs().moment(g, q.e, clamp((t - q.t0) / q.s), seen(t)); }); } if (!flat) finger(g, t);
   }
@@ -458,13 +474,15 @@
   /* stage pixels, with the shaking of the stage and the give of the sheet */
   function base(g) { const v = Stage.view, k = S.kick; Stage.page(g); g.scale(1 / v.p, 1 / v.p); g.translate(-v.cx, -v.pageY); if (Math.abs(k.y) + Math.abs(k.r) * 200 > 0.05) { const x = S.W / 2, y = (S.top + S.bottom) / 2; g.translate(x, y + k.y); g.rotate(k.r); g.translate(-x, -y); } }
   Board.draw = (g, t, dt = 0) => {
-    const v = Stage.view; Stage.screen(g); g.fillStyle = C.ink; g.fillRect(0, v.desk - 1.5, v.W, v.stripY - v.desk + ROOM); if (!S) return; if (S.D !== v.dpr || S.W !== v.W) layout(); clock.tick(dt * Board.speed); if (!S) return; spring(dt * Board.speed); const now = clock.t, F = S.film, u = F ? (now - F.t0) / F.dur : 0; g.save(); base(g);
+    const v = Stage.view; Stage.screen(g); g.fillStyle = C.ink; const top = v.desk - 1.5, high = v.stripY - v.desk + ROOM, m = 30 * (v.z || 1); if (!S || S.film || Math.abs(S.kick.y) + Math.abs(S.kick.r) * v.W > 9) g.fillRect(0, top, v.W, high); else { const l = S.left + m, r = S.right - m, y = S.bottom - m; g.fillRect(0, top, v.W, S.top + m - top); g.fillRect(0, top, l, high); g.fillRect(r, top, v.W - r, high); g.fillRect(l, y, r - l, top + high - y); } if (!S) return; if (S.D !== v.dpr || S.W !== v.W) layout(); clock.tick(dt * Board.speed); if (!S) return; spring(dt * Board.speed); const now = clock.t, F = S.film, u = F ? (now - F.t0) / F.dur : 0; g.save(); base(g);
     if (F && u < 1) { if (F.kind === 'in') comes(g, now, u); else if (F.kind === 'unfold') unfolds(g, now); else if (F.kind === 'fold') folds(g, now); else turns(g, now, u); } else { if (F) { S.film = null; if (F.kind === 'in') S.kick.vy += 60 * S.u; [S.old, S.big, S.small].forEach((c) => c && drop(c)); S.old = S.big = S.small = null; } S.seen = true; page(g, now); } g.restore();
   };
   Board.over = (g, t) => { if (!S) return; const now = clock.t; g.save(); base(g); if (!S.film) { if (S.caret !== null) { const p = mid(S.caret); corners(g, p.x, p.y, S.z, S.z, C.cream, -2 * S.u); } aim(g, now); tags(g, now); } g.restore(); };
   /* While nobody needs it: what comes next is painted now, one picture at a time */
   Board.warm = () => {
-    if (!S || Board.busy) return false; const name = [S.px, S.z].join(); if (S.warmOf !== name) { S.warmOf = name; S.jobs = []; const z = S.z, dry = (f) => S.jobs.push(() => { const g = (S.dry = S.dry || canvas(1, 1)).getContext('2d'); g.setTransform(S.D, 0, 0, S.D, 0, 0); f(g); }); for (let v = 0; v < 5; v++) { dry((g) => Look.X(g, z, { v })); dry((g) => Look.O(g, z, { v })); } new Set((S.run.marks || NONE).filter((k) => k && k !== 'x')).forEach((k) => dry((g) => safe('X ' + k, () => Marks.draw(g, k, z, { px: S.px })))); for (let v = 0; v < 5; v++) S.jobs.push(() => red(v, 0)); }
+    if (!S || Board.busy) return false; const name = [S.px, S.z].join(); if (S.warmOf !== name) { S.warmOf = name; S.jobs = []; const z = S.z, dry = (f) => S.jobs.push(() => { const g = (S.dry = S.dry || canvas(1, 1)).getContext('2d'); g.setTransform(S.D, 0, 0, S.D, 0, 0); f(g); }); for (let v = 0; v < 5; v++) { dry((g) => Look.X(g, z, { v })); dry((g) => Look.O(g, z, { v })); } new Set((S.run.marks || NONE).filter((k) => k && k !== 'x')).forEach((k) => dry((g) => safe('X ' + k, () => Marks.draw(g, k, z, { px: S.px })))); for (let v = 0; v < 5; v++) { S.jobs.push(() => red(v, 0)); S.jobs.push(() => blaze(v)); }
+      /* what a GO! will need: the sheets for the yellow and for a line that is only thought of, his two sheets. And all of what a red pencil goes through */
+      S.jobs.push(() => { S.strips = large(S.strips); S.strips.getContext('2d'); }, () => { S.ghost = large(S.ghost); S.ghost.getContext('2d'); }, () => { if (S.signs.length || D().foe.boss) { S.low = large(S.low); S.low.getContext('2d'); } }); if (BT.Go && BT.Go.ahead) S.jobs.push(...BT.Go.ahead()); for (let v = 0; v < 5; v++) for (let f = 1; f < FRAMES; f++) S.jobs.push(() => red(v, f)); }
     const job = S.jobs.shift(); if (!job) return false; job(); return true;
   };
   /* one colour: a shape in the dark. kind 'O' or 'o': one of theirs */
