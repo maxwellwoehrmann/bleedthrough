@@ -16,6 +16,8 @@
      one go: a wet front runs out from her face, where you hit her, with a dark rim, and is through in a fifth of a second */
   const WASH = [0.03, 0.2, 0.37, 0.54, 0.71, 0.88], REACH = [[60, 340], [120, 560], [90, 380], [60, 340], [60, 360], [10, 420]], HAIR = 0, GLASS = 1, TEE = 2, BUGS = 3, GEAR = 4, SKIN = 5;
   const wet = { k: [0, 0, 0, 0, 0, 0], t: -1, at: null, on: -1 };
+  /* what moves but does not bend is painted once and stamped, one picture for every color it can have. cel(list, colors, draw(g, color), box, zoom) -> { color: picture }. They go on a list, and are let go with the scene */
+  const cel = (list, colors, draw, box, zoom = 1.2) => { const o = { live: draw }; for (const c of colors) list.push(o[c] = F.sprite((g) => draw(g, c), box, { still: true, zoom })); return o; };
   function seep(g, t, s) {
     const f = s.flood || 0; if (t !== wet.t) {
       const dt = t - wet.t, jump = dt < 0 || dt > 0.3; wet.t = t; wet.on = -1;
@@ -32,6 +34,7 @@
     const k = wet.k[i]; if (k <= 0 || k >= 1 || !wet.at) return paint(k >= 1 ? now : old);
     const m = g.getTransform(); paint(old); for (const [pad, c] of [[7, INK], [0, now]]) { g.save(); g.setTransform(wet.at); front(g, i, pad); g.clip(); g.setTransform(m); paint(c); g.restore(); }
   }
+  const press = (g, set, c) => (set[c] ? set[c].draw(g) : set.live(g, c));            // the dark rim of a wash is there for a moment only: no picture of that
   const tint = (i, old, now) => (wet.k[i] >= 0.5 ? now : old);         // for things too small to watch
 
   /* ================================================================ GREENHOUSE
@@ -195,6 +198,13 @@
     Z.bib = form('-66,-58! 60,-60! 72,60! -80,60!', { w: [2.4, 4], rough: 0.8 }); Z.straps = merge(brush('-54,-52,21 -72,-76,20 -94,-92,17', { rough: 0.7 }), brush('50,-54,21 70,-78,20 92,-92,17', { rough: 0.7 }));
     Z.pocket = form('-42,-19! 36,-21! 41,60! -46,60!', { w: [2, 3], rough: 0.7 }); Z.pocketLn = brush('-47,60,3.4 -43,-10,3.4! 37,-12,3.4! 42,60,3.4');
     Z.ham = buildMouse(20900, { ink: INK, pale: PAPER, hot: INK });
+    Z.sprites = []; const two = [PAPER, C.hot];
+    Z.lobes = cel(Z.sprites, two, (g, c) => { Z.lobe.draw(g, c, INK); Z.lobeLn.fill(g, INK); }, [-28, -36, 30, 42], 1.6);
+    Z.faces = cel(Z.sprites, two, (g, c) => { Z.face.draw(g, PAPER, INK); Z.face.within(g, () => { if (c !== PAPER) for (const d of [-1, 1]) dot(g, d * 58, 32, 20, 17, c); Z.moon.fill(g, INK); Z.freckles.fill(g, INK); }); }, [-108, -108, 106, 108], 1.3);
+    Z.caps = cel(Z.sprites, two, (g, c) => Z.cap.forEach((f, i) => { f.draw(g, c, INK); f.within(g, () => { if (i) Z.capSh.fill(g, INK); }); Z.strands[i].fill(g, INK); }), [-130, -160, 130, 90], 1.3);
+    Z.tees = cel(Z.sprites, [PAPER, C.deep], (g, c) => { tube(g, [[-120, -30, 62], [-186, 0, 58], [-240, 52, 50]], PAPER, { w: [2, 6] }); tube(g, [[-112, -36, 76], [-164, -14, 78]], c, { w: [2, 6], blunt: 0.2 }); Z.tee.draw(g, c, INK); Z.tee.within(g, () => Z.teeSh.fill(g, INK)); Z.teeLn.fill(g, INK); }, [-280, -110, 172, 90], 1.1);
+    Z.bibs = cel(Z.sprites, [PAPER, C.accent], (g, brass) => { Z.straps.fill(g, INK); Z.bib.draw(g, INK, brass); for (const d of [-1, 1]) { dot(g, d * 53 - 3, -47, 8.4, 8.4, brass); dot(g, d * 53 - 3, -47, 4.4, 4.4, INK); } }, [-116, -110, 116, 74]);
+    Z.late = [Z.lobes[C.hot], Z.faces[C.hot], Z.caps[C.hot], Z.tees[C.deep], Z.bibs[C.accent]];
   }
 
   /* a round eye that has not blinked since the tadpoles. flip -1 for the viewer's right */
@@ -220,8 +230,8 @@
   function beaFace(g, t, s, p, lookAt, shut, lit, lean) {
     const m = { ...p.smile }; m.open += s.talk * 14 * Math.abs(Math.sin(t * 12)) + lit * 14; if (lean) { m.w += 14 * lean; m.up += 9 * lean; m.open += 4 * lean; m.skew *= 1 - lean; }
     const drop = Math.max(0, m.open - 15) * 0.9, jaw = (x, y, o) => { const k = smooth(20, 92, y); o[0] = x * (1 - drop * 0.0012 * k); o[1] = y + drop * k; }, dark = p.gloom > 0.5 || lit > 0.5, glow = lit > 0.3 ? s.glow || PAPER : null;
-    Z.face.draw(g, PAPER, INK, jaw);
-    Z.face.within(g, () => { const k = Math.max(p.gloom, lit); wash(g, SKIN, 0, C.hot, (c) => { if (c) for (const d of [-1, 1]) dot(g, d * 58, 32 + drop * 0.2, 20, 17, c); }); at(g, 24 * k, 0, 0, 1, () => { Z.moon.fill(g, INK, jaw); }); Z.freckles.fill(g, INK); if (k > 0.02) { g.save(); g.translate(0, (k - 1) * 130 - 30); Z.gloom.fill(g, INK); g.restore(); } }, jaw);          // the shade stays over her eyes: when it comes down, the dark side of her face backs off from the grin
+    if (!drop && Math.max(p.gloom, lit) <= 0) wash(g, SKIN, PAPER, C.hot, (c) => press(g, Z.faces, c)); else { Z.face.draw(g, PAPER, INK, jaw);
+    Z.face.within(g, () => { const k = Math.max(p.gloom, lit); wash(g, SKIN, 0, C.hot, (c) => { if (c) for (const d of [-1, 1]) dot(g, d * 58, 32 + drop * 0.2, 20, 17, c); }); at(g, 24 * k, 0, 0, 1, () => { Z.moon.fill(g, INK, jaw); }); Z.freckles.fill(g, INK); if (k > 0.02) { g.save(); g.translate(0, (k - 1) * 130 - 30); Z.gloom.fill(g, INK); g.restore(); } }, jaw); }          // the shade stays over her eyes: when it comes down, the dark side of her face backs off from the grin
     for (const [i, d] of [[0, 1], [1, -1]]) {
       const x = -41 * d, y = -9; if (dark) dot(g, x, y, 30, 30, INK);
       bugEye(g, x, y, d, { open: lerp(lerp(p.open[i], 1.08, lean) * (1 - shut), 1.2, lit), joy: p.joy * (1 - lit), wince: p.wince[i] * (1 - lit), iris: p.iris * (1 - lean * 0.45 - lit * 0.5), ang: p.brow[i][1], look: lookAt, cross: p.cross, glow, hue: tint(SKIN, PAPER, C.accent), bag: !dark, skin: dark ? INK : PAPER });
@@ -237,7 +247,7 @@
   /* one plait. d -1 left, 1 right. up 0 calm .. 1 on end */
   function plait(g, t, d, up, look, dx = 0, dy = 0) {
     const w = Math.sin(t * 0.9 + d) * 5 * (1 - up), j = up * noise1(t * 30, d + 4) * 5, q = [[d * 92, 34, 36], [d * 138, 56 - up * 40, 44], [d * lerp(182, 176, up), 40 - up * 100 + w, 42], [d * lerp(209, 190, up) + j, 0 - up * 146 + w * 1.6, 36], [d * lerp(210, 186, up) + j, -36 - up * 164 + w * 2, 27]]; [0.12, 0.4, 0.8, 1.2].forEach((k, i) => { q[i + 1][0] += dx * k; q[i + 1][1] += dy * k; });
-    wash(g, HAIR, PAPER, C.hot, (c) => braid(g, q, { gap: 0.44, lobe: Z.lobe, line: Z.lobeLn, fill: c, ink: INK, hi: INK, from: 0 }));        // on the dark side too all the way to her cheek: starting further out it hung in the air as soon as she turned her head
+    wash(g, HAIR, PAPER, C.hot, (c) => braid(g, q, { gap: 0.44, pics: Z.lobes, fill: c, ink: INK, from: 0 }));        // on the dark side too all the way to her cheek: starting further out it hung in the air as soon as she turned her head
     const e = q[4], a = Math.atan2(e[1] - q[3][1], e[0] - q[3][0]) + Math.PI / 2;
     at(g, e[0], e[1] - 6, a, 0.92, () => { wash(g, HAIR, PAPER, C.hot, (c) => Z.tuft.draw(g, c, INK)); at(g, 0, 2, 0.1 * Math.sin(t * 2), 0.92, () => { Z.bow.draw(g, tint(GEAR, PAPER, C.accent), INK); dot(g, 0, 0, 5, 5, INK); }); });
   }
@@ -248,15 +258,14 @@
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * calm, p.sink - 8 * blow);
     // ---- body
     g.save(); g.translate(0, breath * -1.6 + p.shoulders);
-    tube(g, [[-120, -30, 62], [-186, 0, 58], [-240, 52, 50]], PAPER, { w: [2, 6] }); wash(g, TEE, PAPER, C.deep, (c) => { tube(g, [[-112, -36, 76], [-164, -14, 78]], c, { w: [2, 6], blunt: 0.2 }); Z.tee.draw(g, c, INK); }); Z.tee.within(g, () => Z.teeSh.fill(g, INK)); Z.teeLn.fill(g, INK);
+    wash(g, TEE, PAPER, C.deep, (c) => press(g, Z.tees, c));
     g.translate(0, -(breath * -1.6 + p.shoulders)); Z.neck.fill(g, INK); g.translate(0, breath * -1.6 + p.shoulders);
-    Z.straps.fill(g, INK); const brass = tint(GEAR, PAPER, C.accent); Z.bib.draw(g, INK, brass);
-    for (const d of [-1, 1]) { dot(g, d * 53 - 3, -47, 8.4, 8.4, brass); dot(g, d * 53 - 3, -47, 4.4, 4.4, INK); }
+    Z.bibs[tint(GEAR, PAPER, C.accent)].draw(g);
     pocket(g, t, s, p); g.restore();
     // ---- head
     const see = Z.look(s, t, -4, -190), hx = -4 + p.x + sway * 3 + see.x * 4 * still, hy = -190 + p.y - breath * 1.6 + lean * 8 - s.beat * 3, turn = (p.turn + sway * 0.025) * still * (1 - lit) + lean * -0.13, size = p.size * (1 - blow * 0.05) * (1 + lean * 0.09), lookAt = { x: lerp(see.x, p.lead[0], p.lead[2]) * (1 - lit), y: lerp(lerp(see.y, p.lead[1], p.lead[2]), 0.32, lean) * (1 - lit) }, shut = lit > 0 || lean > 0.1 || s.mood === 'dread' || s.mood === 'hurt' || s.mood === 'crossed' ? 0 : Math.max(F.blink(t, 4.6), wince(Z.move), blow > 0.5 && s.mood !== 'dying' ? 1 : 0), up = Math.max(p.wild, lit * 0.9);
     const head = () => { g.translate(hx, hy); g.rotate(turn); g.scale(size, size); };
-    const hair = (glass) => { Z.cap.forEach((f, i) => { wash(g, HAIR, PAPER, C.hot, (c) => { f.draw(g, c, INK); f.within(g, () => { if (i) Z.capSh.fill(g, INK); }); Z.strands[i].fill(g, INK); }); }); if (BT.Doodles) { const o = p.smile.open + (lean ? 4 * lean : 0); BT.Doodles.draw(g, t, { echo: glass, eyes: [[-41, -9, 25], [41, -9, 25]], mouth: [0, 45, Math.max(26, p.smile.w * 0.84)], chin: [0, 96 + Math.max(0, o - 15) * 0.9], brow: [0, -56, 50], top: [0, -92, 80, 62] }); } };
+    const hair = (glass) => { wash(g, HAIR, PAPER, C.hot, (c) => press(g, Z.caps, c)); if (BT.Doodles) { const o = p.smile.open + (lean ? 4 * lean : 0); BT.Doodles.draw(g, t, { echo: glass, eyes: [[-41, -9, 25], [41, -9, 25]], mouth: [0, 45, Math.max(26, p.smile.w * 0.84)], chin: [0, 96 + Math.max(0, o - 15) * 0.9], brow: [0, -56, 50], top: [0, -92, 80, 62] }); } };
     g.save(); head(); const dx = clamp(Z.dragX(t, hx) - hx, -34, 34) * calm, dy = clamp(Z.dragY(t, hy) - hy, -30, 30) * calm; plait(g, t, -1, up, see, dx, dy); beaFace(g, t, s, p, lookAt, shut, lit, lean); plait(g, t, 1, up, see, dx, dy); hair(); g.restore();
     const lens = lensAt(p, t, still, breath, lean, hx, hy);
     const inside = () => { g.save(); head(); beaFace(g, t, s, p, lookAt, shut, lit, lean); hair(true); g.restore(); if (lens.y > -110) { g.save(); g.translate(0, p.shoulders); pocket(g, t, s, p); g.restore(); } };
@@ -501,7 +510,7 @@
     M.daisy = DAISY;
     M.glove = form('-150,-46! -112,-74 -58,-84 -4,-76 42,-54 66,-22 58,10 36,18! 18,10 -2,19 -24,10! -44,20 -66,20 -86,8! -106,18 -150,18!', { w: [3, 8], shade: 1, rough: 0.8 });
     M.gloveSh = blot('80,-46! 52,-40! 40,-14! 24,-32! 8,-4! -10,-28! -28,0! -48,-24! -66,4! -86,-20! -104,6! -124,-16! -140,6! -160,-10! -160,40! 80,40!');
-    M.lobe = form('0,15! -13,6 -15,-10 -4,-22 12,-16 16,2 10,12!', { w: [1.8, 4.4], shade: 0.8 });
+    M.lobe = form('0,15! -13,6 -15,-10 -4,-22 12,-16 16,2 10,12!', { w: [1.8, 4.4], shade: 0.8 }); M.lobes = cel(M.sprites, [C.deep], (g, c) => M.lobe.draw(g, c, C.ink), [-24, -32, 26, 26], 1.7);
     M.ham = buildMouse(25900, { ink: C.ink, pale: C.pale, hot: C.hot });
   }
 
@@ -559,10 +568,10 @@
     let acc = 1e9, k = 0; const P = [];
     for (let i = 0; i < s.length; i++) { if (i) acc += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); if (acc > s[i][2] * (o.gap || 0.36)) { P.push([s[i], N[i], k++]); acc = 0; } }
     if (o.back !== false) tube(g, q.map((a) => [a[0], a[1], a[2] * 0.7]), o.ink, { w: [0, 0] });
-    for (const [a, n, i] of P) { if (i < (o.from || 0)) continue; const d = i % 2 ? 1 : -1, z = a[2] / 34; at(g, a[0] + n[0] * d * a[2] * 0.2, a[1] + n[1] * d * a[2] * 0.2, Math.atan2(n[1], n[0]) + (d > 0 ? 0.62 : -0.62) + (o.up ? Math.PI : 0), z * d, () => { o.lobe.draw(g, o.fill, o.ink); if (o.hi) o.line.fill(g, o.hi); }, z); }
+    for (const [a, n, i] of P) { if (i < (o.from || 0)) continue; const d = i % 2 ? 1 : -1, z = a[2] / 34; at(g, a[0] + n[0] * d * a[2] * 0.2, a[1] + n[1] * d * a[2] * 0.2, Math.atan2(n[1], n[0]) + (d > 0 ? 0.62 : -0.62) + (o.up ? Math.PI : 0), z * d, () => { if (o.pics[o.fill]) o.pics[o.fill].draw(g); else o.pics.live(g, o.fill); }, z); }
     return s;
   }
-  const VINE = () => ({ lobe: M.lobe, fill: C.deep, ink: C.ink });
+  const VINE = () => ({ pics: M.lobes, fill: C.deep, ink: C.ink });
 
   /* petal i of 12 at angle a. fold turns it up and over, like the real thing */
   function petals(g, t, p, fold, dark, front) {
@@ -733,9 +742,9 @@
   function build() {
     L = {}; L.room = Stage.crisp((g, v) => paintRoom(g, v)); L.loud = Stage.crisp((g, v) => paintRoom(g, v, 1)); buildBea(); buildGarden(); buildMom(); buildMice();
     for (const k in L) if (k !== 'night' && k !== 'loud') L[k].paint();
-    M.late = [...M.fangs, ...M.jaw]; [...W.sprites, ...M.sprites].forEach((q) => { if (!M.late.includes(q)) q.bake(); });
+    M.late = [...M.fangs, ...M.jaw]; [...W.sprites, ...M.sprites, ...Z.sprites].forEach((q) => { if (!M.late.includes(q) && !Z.late.includes(q)) q.bake(); });
   }
-  function free() { if (!L) return; for (const k in L) L[k].free(); [...W.sprites, ...M.sprites].forEach((s) => s.free()); Z = W = M = L = null; }
+  function free() { if (!L) return; for (const k in L) L[k].free(); [...W.sprites, ...M.sprites, ...Z.sprites].forEach((s) => s.free()); Z = W = M = L = null; }
   BT.Scenes = BT.Scenes || {};
   BT.Scenes.biology = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});
