@@ -352,12 +352,13 @@
 
   // ================================================================ drawing a frame
   /* Whoever sits there is in full colour, always. Nothing under the edge of the desk is painted for the room: the page lies there */
+  const part = (what, g, fn) => Stage.part(g, fn, (e) => { const s = 'drawing ' + what + ' ' + (Scenes.id || ''); if (!trouble.some((x) => x.startsWith(s))) oops(s, e); });
   const black = (g) => { Stage.screen(g); g.fillStyle = INK; g.fillRect(0, 0, Stage.view.W, Stage.view.H); };
   function drawBack(g, t) {
-    const sc = Scenes.sc, v = Stage.view; black(g); if (!sc) return; anchors = null; g.save(); g.beginPath(); g.rect(0, 0, v.W, v.desk + 40); g.clip();
-    Stage.scene(g); (act.boss ? sc.world : sc.classroom)(g, t, act.s); wobbly(() => { Stage.scene(g); (act.boss ? sc.boss : sc.student)(g, t, act.s); }); g.restore();
+    const sc = Scenes.sc, v = Stage.view; black(g); if (!sc) return; anchors = null; const cut = () => { g.beginPath(); g.rect(0, 0, v.W, v.desk + 40); g.clip(); Stage.scene(g); };
+    part('the room of', g, () => { cut(); (act.boss ? sc.world : sc.classroom)(g, t, act.s); }); part('somebody:', g, () => { cut(); wobbly(() => { Stage.scene(g); (act.boss ? sc.boss : sc.student)(g, t, act.s); }); });
   }
-  function drawHand(g, t) { const sc = Scenes.sc; if (sc) wobbly(() => { Stage.scene(g); (act.boss ? sc.bossHand : sc.studentHand)(g, t, act.s); }); }
+  function drawHand(g, t) { const sc = Scenes.sc; if (sc) part('the hand of', g, () => wobbly(() => { Stage.scene(g); (act.boss ? sc.bossHand : sc.studentHand)(g, t, act.s); })); }
   /* on twos, on a phone that is out of breath: every other frame is the one we already have */
   function drawFar(g, t) {
     if (!Stage.extras.twos || boop.t < 0.6) { if (far) { Ink.drop(far); far = null; } return drawBack(g, t); } const c = Stage.canvas; if (!far || far.width !== c.width || far.height !== c.height) { if (far) Ink.drop(far); far = Ink.canvas(c.width, c.height); farAt = -9; }
@@ -423,7 +424,7 @@
   const jot = (what) => { stats.diary.push([what, +now.toFixed(2)]); if (stats.diary.length > 400) stats.diary.shift(); };
   let lastFrame = 0, helped = false, usual = 4;                               // what drawing takes when nothing new has to be painted, script only, ms
   function frame(g, t, dt) {
-    const t0 = performance.now(), made = Ink.made; now = t; relieve();
+    const t0 = performance.now(), made = Ink.made; now = t; Stage.unwind(g); relieve();
     setPace(dt); runTimers(dt); Light.step(dt); linger(); boop.t += dt; act.step(dt); feelMusic(dt); runNotes(dt); pulse(dt); mutter();
     /* a full screen of paper hides everything: let the phone rest */
     if (--look < 0) { look = 8; const l = UI.open && document.querySelector('#ui .layer.full:not(.leaving):not(.behind)'); covered = !!l && t0 - (l.since = l.since || t0) > 420; } if (!UI.open) covered = false;
@@ -433,7 +434,7 @@
         if (mode === 'title') Cine.title(g, t, dt); else if (mode === 'stall') Cine.stall.draw(g, t, dt); else if (mode === 'page' && !(door && !door.shown)) drawPage(g, t, dt); else { Stage.screen(g); g.fillStyle = '#120e18'; g.fillRect(0, 0, Stage.view.W, Stage.view.H); }
       }
       Cine.over(g, t, dt); wiped = false;
-    } catch (e) { const s = 'drawing ' + (Cine.active ? 'a cinematic' : mode) + ' ' + (Scenes.id || ''); if (!trouble.some((x) => x.startsWith(s))) oops(s, e); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+    } catch (e) { const s = 'drawing ' + (Cine.active ? 'a cinematic' : mode) + ' ' + (Scenes.id || ''); if (!trouble.some((x) => x.startsWith(s))) oops(s, e); Stage.unwind(g); }
     /* What was painted ahead a frame ago is done by the graphics chip now, and nobody but the clock says how long that takes. If this frame came late, the next piece waits for one that has nothing else to do */
     const t1 = performance.now(), winded = helped && !covered && t0 - lastFrame > 26 && lastFrame > 0, extra = chores(dt, winded), scene = Cine.active; helped = !!extra; doze(dt, extra || winded);
     const end = performance.now(), mine = t1 - t0; if (Ink.made === made || extra) usual += (Math.min(mine, usual * 3 + 2) - usual) * 0.05; else Stage.spent(Math.max(0, mine - usual)); if (extra) Stage.spent(end - t1);      // pictures painted in passing, and on purpose

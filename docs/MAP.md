@@ -189,6 +189,7 @@ Before changing: the block at the end replaces BT.Ink's brush functions with the
 The one upright canvas, its four coordinate spaces (screen, scene, page, glass grid), resize handling, the frame loop, the performance governor and cached static layers.
 BT.Stage (layout, init, run, stop, layer, crisp, screen/scene/page, fine, governor, shake, onResize, lost, prune, converters). Needs BT.Ink (canvas, drop, crop, edgeJobs, queue, haste) and BT.util.store; reads CSS --safe-top/--safe-bottom.
 layout() and governor() are pure (tests use them). On old WebKit, spy() refetches location.href and reloads only if the answer contains id="stage" and storage works; otherwise it repaints.
+A picture that breaks in the middle leaves its window (clip) open, and everything that is drawn after it is cut off, for ever: the board under Kyle was gone that way once. So game.js draws the room, whoever sits in it and their hand each through `Stage.part(g, fn, broken)`, which takes everything down again and goes on with the rest of the frame, and every frame begins with `Stage.unwind(g)`. Whoever adds a big part to the frame does the same.
 
 ### src/gfx/type.js
 Canvas lettering: display type as cached glyph sprites, plain text, and the styled keywords of knickknacks.

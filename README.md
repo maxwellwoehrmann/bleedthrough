@@ -43,6 +43,7 @@ css/ assets/fonts/    how the sheets are laid out, and the pencil, the hand and 
 | | |
 |---|---|
 | `bun tests/run.js` | everything that can be checked without a browser: a fight, a day, every sentence, every sound, and every knickknack, mark and person played through. `fight` `day` `words` `sounds` `items` for one of them |
+| `bun tests/scenes.js kyle` | everybody (or only him) painted in every mood on a canvas that takes everything: finds what would break in the middle of a picture |
 | `bun tools/sim.js --n 40 --jobs 4` | whole days, played by bots: how they end, how often GO was chosen, what a GO takes |
 | `bun tools/lab.js --have eggTimer:1 --marks star` | what one thing is worth, in single fights against an empty bag |
 | `node tools/play.mjs --days 3` | plays the real game in a real browser, by touch, takes pictures, and fails on errors, on a screen that is stuck and on a page that disagrees with the rules |

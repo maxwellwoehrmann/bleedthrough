@@ -30,7 +30,7 @@
   };
   /* a line of writing in the middle of x, y (its foot). size: height of a letter. o: fat, wob how badly, most the width it has to fit in, end: from this letter on he runs out of board.
      what comes back can be filled as a whole, or written: run(u) draws the first share u of it and tells where the chalk is */
-  const NOWHERE = { beginPath() {}, lineTo() {}, moveTo() {}, closePath() {}, fill() {} };      // to ask where the chalk is without drawing
+  const FLAT = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, NOWHERE = { beginPath() {}, lineTo() {}, moveTo() {}, quadraticCurveTo() {}, bezierCurveTo() {}, closePath() {}, fill() {}, getTransform: () => FLAT };      // to ask where the chalk is without drawing
   /* what moves but does not bend is painted once and stamped, one picture for every color it can have. cel(list, colors, draw(g, color), box, zoom) -> { color: picture }. They go on a list, and are let go with the scene */
   const cel = (list, colors, draw, box, zoom = 1.2) => { const o = { live: draw }; for (const c of colors) list.push(o[c] = F.sprite((g) => draw(g, c), box, { still: true, zoom })); return o; };
   function scrawl(text, x, y, size, sd, o = {}) {

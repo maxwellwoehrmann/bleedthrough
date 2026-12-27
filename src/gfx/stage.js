@@ -93,6 +93,15 @@
   }
 
   // ---- spaces: each sets the full transform on the given context
+  /* One part of the picture. If it breaks in the middle, what it has set up is taken down again: a window (clip) that is left open cuts off everything that is drawn after it, in this frame and in every one that follows.
+     Whatever comes next is drawn all the same: nobody loses their page because of somebody's elbow. MARK is a line dash that nobody uses: only the state below fn's own has it */
+  const MARK = 7777;
+  function part(c, fn, broken) {
+    c.save(); c.lineDashOffset = MARK; c.save(); c.lineDashOffset = 0;
+    try { return fn(); } catch (e) { for (let i = 0; i < 99 && c.lineDashOffset !== MARK; i++) c.restore(); c.save(); if (broken) broken(e); } finally { c.restore(); c.restore(); }
+  }
+  /* before a frame: whatever a picture that broke has left behind. There is nothing to take down on any other day, and that costs nothing */
+  function unwind(c) { for (let i = 0; i < 24; i++) c.restore(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   function screen(c = g) { c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); return c; }
   function scene(c = g) { screen(c); c.translate(view.cx + jx(1), view.desk + jx(2)); c.scale(view.s, view.s); return c; }
   function page(c = g) { screen(c); c.translate(view.cx + jx(3) * 1.4, view.pageY + jx(4) * 1.4); c.rotate(TILT); c.scale(view.p, view.p); return c; }
@@ -197,7 +206,7 @@
 
   const Stage = {
     TILT, layout, init, resize, run, stop, layer, crisp: (draw, edge, flat) => layer(draw, 0, flat),      // crisp: no wet edge, for whatever is cut with the scalpel (Ink.knife)
-    screen, scene, page, fine, governor, LEVELS,
+    screen, scene, page, part, unwind, fine, governor, LEVELS,
     /* free every picture on a list that nobody has looked at for so many milliseconds. It comes back when it is drawn or asked for */
     prune(list, age) { list.forEach((q) => { if (q.seen && last - q.seen > age) q.free(); }); }, get now() { return last; },
     get level() { return level; }, get epoch() { return epoch; }, get extras() { return LEVELS[level]; },
