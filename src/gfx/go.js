@@ -140,6 +140,8 @@
   /* from close by there is no page, only the edge of the desk, black */
   function slab(g, y) { const v = V(); y = Math.min(v.H - 50, y); g.fillStyle = C.ink; g.beginPath(); g.moveTo(-60, y + 14); g.lineTo(v.W + 60, y - 14); g.lineTo(v.W + 60, v.H + 60); g.lineTo(-60, v.H + 60); g.closePath(); g.fill(); }
   const black = (g) => { const v = V(); g.fillStyle = C.ink; g.fillRect(-60, -60, v.W + 120, v.H + 120); };
+  /* everything behind the desk. What is under it lies under the page and the panel as well, and they are painted over it anyway */
+  const behind = (g, f) => { const v = V(); g.save(); g.beginPath(); g.rect(-60, -60, v.W + 120, v.desk + 64); g.clip(); f(); g.restore(); };
 
   // ================================================================ GO!: what is counted, when it lands
   const FREEZE = [0.06, 0.07, 0.085, 0.1, 0.12, 0.14], BREATH = [0.12, 0.13, 0.22, 0.34, 0.45, 0.54], AFTER = [0.4, 0.46, 0.58, 0.72, 0.82, 0.88], FAT = [44, 48, 56, 70, 96, 136, 160, 184], OPEN = [122, 140, 168, 215, 300, 420];
@@ -263,7 +265,7 @@
   const probe = canvas(8, 8).getContext('2d'), air = canvas(1, 1).getContext('2d');
   function paintGo(g, F, u, t) {
     let L = F.links[0]; for (const q of F.links) if (u >= q.at) L = q; const v = V(), P = F.links[L.i - 1], tt = t - lag(F, u); if (!F.covers(u)) { if (!F.told) { lines(g, F, L, u); product(g, F, L, u); } return; }
-    act(F, L, u); black(g); painted = true;
+    act(F, L, u); painted = true; if (u >= L.leave && u < L.free) black(g);
     /* It is on its way: for three frames there is nothing on the glass but a hair of light. They are used for what will be needed when it lands: where their face will be then, in the next one their picture, in the last one the blow. So none of the four has much to do */
     if (u >= L.leave && u < L.first) {
       const then = tt + L.first - u; if (!L.cuts) { act(F, L, L.first - 1e-4); probe.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); probing = true; fresh = false; part(probe, F, 'who', then); probing = false; aim(L, F.rest, faceOf(fresh ? seen : null)); fresh = false; } else { act(F, L, L.first); if (F.taken !== L.i) take(F, L, L.first, then); else poster(F, L, L.first, then); } if (!L.cam.full) page(g, F, t, L.flick ? 0 : 1); top(g, F, t, !L.flick);
@@ -276,7 +278,7 @@
     }
     /* what falls out of the cut closes again as soon as the head flies. In a chain it stays open, and the next blow opens it further. But whoever is finished stays in the light */
     const hit = u >= L.free ? L : P, c = hit && hit.cuts ? last(hit.cuts) : null, stay = !!hit && (hit.more || F.hold), open = !c ? 0 : u < L.leave ? 0.62 : stay ? lerp(1, 0.62, outCubic((u - L.free) / 0.12)) : 1 - ease(L.free + 0.02, L.free + 0.15, u);
-    if (c && !stay) part(g, F, 'room', tt); if (open > 0) light(g, c, open, OPEN[hit.tier] + 45 * Math.min(4, hit.i), ground(), c.seed); g.save(); pose(g, thrown(F, L, u)); part(g, F, 'who', tt); wet(g, F, u); g.restore();
+    behind(g, () => { black(g); if (c && !stay) part(g, F, 'room', tt); if (open > 0) light(g, c, open, OPEN[hit.tier] + 45 * Math.min(4, hit.i), ground(), c.seed); g.save(); pose(g, thrown(F, L, u)); part(g, F, 'who', tt); wet(g, F, u); g.restore(); });
     const wake = stay || !c ? 0 : clamp((u - (L.end - 0.16)) / 0.16), dark = !L.flick && (u >= L.dark || !!P); page(g, F, t, dark ? 1 - wake : 0, u < L.leave ? L.paths : null, true); lines(g, F, L, u); top(g, F, t); product(g, F, L, u); for (const q of F.links) if (q.cuts && u >= q.free && u < q.free + 0.45) for (const k of q.cuts) flying(g, q, k, u - q.free); tally(g, F, u); if (hit) shake(hit, u);
   }
   /* the head and the panel, on top of what we have painted. head: only the bar with their name */
@@ -344,13 +346,15 @@
     const was = films[0], v = V(), z = v.W / 390, e0 = events.find((e) => e.t === 'phase') || { n: 2 }, foe = ((stage.run || {}).duel || {}).foe || {}, all = e0.solo ? 1 : (foe.subject === 'principal' ? 2 : 1), n = e0.n || 2, rage = clamp((n - 1) / all), f = was && was.rest ? was.rest : faceOf(seen), links = was ? was.links : [], text = e0.solo || !calls('round') ? '' : BT.Rules.WORDS.put(calls('round'), { n });
     const fall = 0.26, slap = 0.56, up = 0.76, shut = 1.28, end = 1.6, c0 = links.length && last(links).cuts ? last(last(links).cuts) : { a: -0.09, x: 1, y: 0, cx: f.x, cy: f.y, seed: 2, dir: 'h' }, up1 = { a: -PI / 2 + 0.04, x: 0, y: -1, cx: f.x, cy: f.y, seed: 3, dir: 'v' }, base = v.desk + 30, since = F.cast ? F.cast.s.moodT : 0; F.own = true; F.covers = (u) => !F.told; F.rest = f;
     F.sound(0.04, 'go_fall').sound(slap, 'arm_slam').at(slap, () => { if (stage.buzz) stage.buzz(20); }).sound(up, 'go_up').at(up - 0.01, () => { F.tell(e0); if (stage.buzz) stage.buzz([30, 40, 90]); }); let w = up + 0.3; events.forEach((e) => { if (e !== e0) F.at(e.t === 'say' ? shut : Math.min((w += e.t === 'mark' ? 0.06 : 0.03), end - 0.01), () => F.tell(e)); }); F.at(shut + 0.1, () => lamp('write')); F.open = end;
+    /* the words are cut out while nobody sits there */
+    const size = text ? Math.min(84 * z, (v.W - 70 * z) / wide(text, 1)) : 0; if (size > 2) F.at(fall + 0.06, () => card(text, Math.round(size), C.cream, Math.round(size) * 0.12), true);
     F.paint = (g, F, u, t) => {
-      const c = F.cast; black(g); painted = true; const gone = u >= fall && u < up, big = !calm() && u >= up, k = !big ? 1 : u < shut ? lerp(1.34, 1.24, outCubic((u - up) / 0.4)) : lerp(1.24, 1, ease(shut, end, u)), rise = u < up ? 0 : calm() ? 1 : outBack(clamp((u - up) / 0.11)), open = !big ? 0 : u < shut ? 1 : 1 - ease(shut, shut + 0.16, u), lampK = 1 - clamp((u - (end - 0.2)) / 0.2);
+      const c = F.cast; painted = true; const gone = u >= fall && u < up, big = !calm() && u >= up, k = !big ? 1 : u < shut ? lerp(1.34, 1.24, outCubic((u - up) / 0.4)) : lerp(1.24, 1, ease(shut, end, u)), rise = u < up ? 0 : calm() ? 1 : outBack(clamp((u - up) / 0.11)), open = !big ? 0 : u < shut ? 1 : 1 - ease(shut, shut + 0.16, u), lampK = 1 - clamp((u - (end - 0.2)) / 0.2);
       if (c) { if (u < up) feels(c, 'hurt', since + u, 0); else feels(c, 'roar', u - up, 0, { enraged: rage, look: { x: 0, y: 190 } }); }
-      if (u >= shut || (calm() && u >= up)) part(g, F, 'room', t); if (open > 0) { light(g, up1, open, v.W, C.red, 7); g.save(); g.beginPath(); g.rect(f.x - v.W * open, -60, v.W * 2 * open, v.H + 120); g.clip(); needles(g, f.x, f.y, 26, 150 * z, 9, C.ink, 2.4 * open); g.restore(); }
-      if (!gone) { g.save(); if (u < fall) { if (u < 0.12) light(g, c0, 1 - u / 0.12, 220, ground(), c0.seed); const q = Math.max(0, u - 0.08) / (fall - 0.08); g.translate(f.x, base); g.rotate(0.14 * q * q); g.translate(-f.x, -base + (v.desk - v.top + 90) * q * q); part(g, F, 'who', t); if (links.length) wet(g, was, was.t + u); } else { g.translate(f.x, f.y + (1 - rise) * (v.desk - v.top)); g.scale(k, k); g.translate(-f.x, -f.y); part(g, F, 'who', t); } g.restore(); }
+      behind(g, () => { black(g); if (u >= shut || (calm() && u >= up)) part(g, F, 'room', t); if (open > 0) { light(g, up1, open, v.W, C.red, 7); g.save(); g.beginPath(); g.rect(f.x - v.W * open, -60, v.W * 2 * open, v.H + 120); g.clip(); needles(g, f.x, f.y, 26, 150 * z, 9, C.ink, 2.4 * open); g.restore(); }
+      if (!gone) { g.save(); if (u < fall) { if (u < 0.12) light(g, c0, 1 - u / 0.12, 220, ground(), c0.seed); const q = Math.max(0, u - 0.08) / (fall - 0.08); g.translate(f.x, base); g.rotate(0.14 * q * q); g.translate(-f.x, -base + (v.desk - v.top + 90) * q * q); part(g, F, 'who', t); if (links.length) wet(g, was, was.t + u); } else { g.translate(f.x, f.y + (1 - rise) * (v.desk - v.top)); g.scale(k, k); g.translate(-f.x, -f.y); part(g, F, 'who', t); } g.restore(); } });
       page(g, F, t, lampK, null, u < 0.14 || u >= slap); top(g, F, t);
-      if (text && u >= up + 0.16) { const q = u - up - 0.16, p = clamp(q / 0.07), off = clamp((u - shut - 0.04) / 0.09), s = Math.min(84 * z, (v.W - 70 * z) / wide(text, 1)); word(g, text, v.W / 2, v.desk + s * 0.62, s, C.cream, { fat: 0.12, rot: -0.03, kx: lerp(1.2, 1, outCubic(p)), ky: lerp(2.2, 1, outCubic(p)) * (1 - inCubic(off)) }); }
+      if (text && u >= up + 0.16) { const q = u - up - 0.16, p = clamp(q / 0.07), off = clamp((u - shut - 0.04) / 0.09), s = size; word(g, text, v.W / 2, v.desk + s * 0.62, s, C.cream, { fat: 0.12, rot: -0.03, kx: lerp(1.2, 1, outCubic(p)), ky: lerp(2.2, 1, outCubic(p)) * (1 - inCubic(off)) }); }
     };
     F.after = (u) => { if (calm()) return; const a = u - slap, b = u - up; if (b >= 0 && b < 0.5) jolt(Math.sin(b * 71) * 12 * Math.exp(-b * 9), Math.cos(b * 90) * 15 * Math.exp(-b * 9)); else if (a >= 0 && a < 0.15) jolt(0, Math.cos(a * 90) * 7 * Math.exp(-a * 20)); }; return F.roll();
   });
@@ -374,8 +378,10 @@
     const near = (g, k, t) => { const L = BT.Doodles && BT.Doodles.list; g.translate(cx, cy); g.scale(k, k); g.translate(-struck.x, -struck.y); if (L) BT.Doodles.list = null; try { part(g, F, 'who', t); } finally { if (L) BT.Doodles.list = L; } };
     F.paint = (g, F, u, t) => {
       painted = true; const c = F.cast, still = calm(); if (!done[0] && u >= T.one) { done[0] = true; strike(0); } if (!done[1] && u >= T.two) { done[1] = true; strike(1); } if (!done[2] && u >= T.cut) { done[2] = true; if (stage.sfx) stage.sfx('go_go'); if (stage.buzz) stage.buzz([20, 30, 60]); wins.forEach((e) => F.tell(e)); }
-      if (u >= T.end) F.finish(); if (u >= T.cut) return pieces(g, u - T.cut, t, c, still); picture(g, u, t, c, still);
+      if (u >= T.end) F.finish(); if (u >= T.cut) return pieces(g, u - T.cut, t, c, still); picture(g, u, t, c, still); if (u > T.two + hold + HUSH + 0.06 && !F.shot) shoot(t + T.cut - u, c, still);
     };
+    /* the last picture before it falls apart. It is taken while everything holds its breath, and once more if a tap has changed the moment */
+    const shoot = (t, c, still) => { const p = F.sheet('poster'); F.shotAt = T.cut; picture(p, T.cut - 1e-3, t, c, still); F.shot = F.sheets.poster; };
     /* what is seen of them, until it falls apart */
     function picture(g, u, t, c, still) {
       const n = u >= T.two ? 2 : u >= T.one ? 1 : 0, D = n > 1 ? D2 : D1, h = n ? (n > 1 ? T.two : T.one) : 0, s = u - h, held = n > 0 && s < hold, hush = n > 1 && s >= hold + HUSH, on = n ? clamp(1 - Math.max(0, s - hold) / 0.08) : 0, stop = (n > 0 ? Math.min(u - T.one, hold) : 0) + (n > 1 ? Math.min(u - T.two, hold) : 0) + (hush ? s - hold - HUSH : 0), tt = t - stop;
@@ -390,7 +396,7 @@
     }
     /* The X was a cut */
     function pieces(g, s, t, c, still) {
-      if (!F.shot) { const u = T.cut - 1e-3, p = F.sheet('shot'); picture(p, u, t, c, still); F.shot = F.sheets.shot; } if (c) feels(c, 'dying', Math.max(0, s - 0.05), 0, { look: { x: 0, y: 190 } });
+      if (!F.shot || F.shotAt !== T.cut) shoot(t, c, still); if (c) feels(c, 'dying', Math.max(0, s - 0.05), 0, { look: { x: 0, y: 190 } });
       g.save(); g.fillStyle = still ? C.dim : C.yellow; g.fillRect(-60, -60, v.W + 120, v.H + 120); needles(g, cx, v.H * 0.5, 30, 200 * z, 21, C.ink, 1.9); const pop = outBack(clamp((s - 0.02) / 0.14)), size = Math.min(176 * z, v.H * 0.25), Y = v.H * 0.6, k = lerp(1.36, 1.2, clamp(s / 0.3)) * Math.min(1, v.H / 780); star(g, cx, v.H * 0.47, v.W * 0.8 * pop, 17, 5, C.cream, 8);
       g.save(); g.beginPath(); g.rect(-60, -200, v.W + 120, Y + 200); g.clip(); g.translate(cx, Y - size * 0.34); g.scale(k, k); g.translate(-f.x, -v.desk); part(g, F, 'who', t); g.restore();
       const q = still ? 1 : outBack(clamp((s - 0.03) / 0.13)), j = !still && s > 0.16 ? Math.exp(-(s - 0.16) / 0.1) * Math.sin((s - 0.16) * 40) * 0.05 : 0; if (q > 0.02) [['G', -0.68], ['O', 0.06], ['!', 0.72]].forEach(([c, x], i) => word(g, c, cx + x * size * q, Y + [6, -4, -10][i] * z, size * [1, 1.05, 1.08][i], C.yellow, { fat: 0.15, rot: [-0.05, -0.015, 0.05][i] + j * (i - 1), kx: q * (1 + j), ky: q * (1 - j) }));

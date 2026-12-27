@@ -482,7 +482,7 @@
   Board.warm = () => {
     if (!S || Board.busy) return false; const name = [S.px, S.z].join(); if (S.warmOf !== name) { S.warmOf = name; S.jobs = []; const z = S.z, dry = (f) => S.jobs.push(() => { const g = (S.dry = S.dry || canvas(1, 1)).getContext('2d'); g.setTransform(S.D, 0, 0, S.D, 0, 0); f(g); }); for (let v = 0; v < 5; v++) { dry((g) => Look.X(g, z, { v })); dry((g) => Look.O(g, z, { v })); } new Set((S.run.marks || NONE).filter((k) => k && k !== 'x')).forEach((k) => dry((g) => safe('X ' + k, () => Marks.draw(g, k, z, { px: S.px })))); for (let v = 0; v < 5; v++) { S.jobs.push(() => red(v, 0)); S.jobs.push(() => blaze(v)); }
       /* what a GO! will need: the sheets for the yellow and for a line that is only thought of, his two sheets. And all of what a red pencil goes through */
-      S.jobs.push(() => { S.strips = large(S.strips); S.strips.getContext('2d'); }, () => { S.ghost = large(S.ghost); S.ghost.getContext('2d'); }); if (BT.Go && BT.Go.ahead) S.jobs.push(...BT.Go.ahead()); for (let v = 0; v < 5; v++) for (let f = 1; f < FRAMES; f++) S.jobs.push(() => red(v, f)); }
+      S.jobs.push(() => { S.strips = large(S.strips); S.strips.getContext('2d'); }, () => { S.ghost = large(S.ghost); S.ghost.getContext('2d'); }, () => { if (S.signs.length || D().foe.boss) { S.low = large(S.low); S.low.getContext('2d'); } }); if (BT.Go && BT.Go.ahead) S.jobs.push(...BT.Go.ahead()); for (let v = 0; v < 5; v++) for (let f = 1; f < FRAMES; f++) S.jobs.push(() => red(v, f)); }
     const job = S.jobs.shift(); if (!job) return false; job(); return true;
   };
   /* one colour: a shape in the dark. kind 'O' or 'o': one of theirs */

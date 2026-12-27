@@ -81,11 +81,11 @@
     g.drawImage(q.cv, 0, Y, W / k, H / k);
   }
 
-  /* something small round 0,0 that stands still or moves as a whole: r units to every side, painted as large as it is at rest (k). It lies on whole pixels while nothing moves */
+  /* something small round 0,0 that stands still or moves as a whole: r units to every side (or [across, up and down]), painted as large as it is at rest (k). It lies on whole pixels while nothing moves */
   function still1(g, name, key, r, k, paint, begin) {
-    const v = Stage.view, D = v.dpr * (v.z || 1) * k, n = 2 * Math.ceil(r * D) + 2, q = kept[name] || (kept[name] = { cv: Ink.canvas(1, 1), key: '' }), m = g.getTransform(), id0 = [key, n, D, Stage.epoch].join('|'), rest = abs(m.a - D) < 0.004 * D && !m.b, fx = m.e - Math.floor(m.e), fy = m.f - Math.floor(m.f), id = rest ? [id0, fx.toFixed(2), fy.toFixed(2)].join('|') : q.key.startsWith(id0) ? q.key : [id0, 0, 0].join('|');
-    if (q.key !== id) { const c = q.cv.getContext('2d'), l = id.split('|'); if (q.cv.width !== n) q.cv.width = q.cv.height = n; else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); } q.x = +l[l.length - 2]; q.y = +l[l.length - 1]; c.setTransform(D, 0, 0, D, n / 2 + q.x, n / 2 + q.y); if (begin) begin(c); paint(c); q.key = id; }
-    if (rest) { g.save(); g.setTransform(1, 0, 0, 1, Math.floor(m.e) - n / 2, Math.floor(m.f) - n / 2); g.drawImage(q.cv, 0, 0); g.restore(); } else g.drawImage(q.cv, -(n / 2 + q.x) / D, -(n / 2 + q.y) / D, n / D, n / D);
+    const v = Stage.view, D = v.dpr * (v.z || 1) * k, [n, l] = [r[0] || r, r[1] || r].map((a) => 2 * Math.ceil(a * D) + 2), q = kept[name] || (kept[name] = { cv: Ink.canvas(1, 1), key: '' }), m = g.getTransform(), id0 = [key, n, l, D, Stage.epoch].join('|'), rest = abs(m.a - D) < 0.004 * D && !m.b, fx = m.e - Math.floor(m.e), fy = m.f - Math.floor(m.f), id = rest ? [id0, fx.toFixed(2), fy.toFixed(2)].join('|') : q.key.startsWith(id0) ? q.key : [id0, 0, 0].join('|');
+    if (q.key !== id) { const c = q.cv.getContext('2d'); if (q.cv.width !== n || q.cv.height !== l) { q.cv.width = n; q.cv.height = l; } else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, l); } [q.x, q.y] = id.split('|').slice(-2).map(Number); c.setTransform(D, 0, 0, D, n / 2 + q.x, l / 2 + q.y); if (begin) begin(c); paint(c); q.key = id; }
+    if (rest) { g.save(); g.setTransform(1, 0, 0, 1, Math.floor(m.e) - n / 2, Math.floor(m.f) - l / 2); g.drawImage(q.cv, 0, 0); g.restore(); } else g.drawImage(q.cv, -(n / 2 + q.x) / D, -(l / 2 + q.y) / D, n / D, l / D);
   }
 
   // ---------------------------------------------------------------- where things are
@@ -313,7 +313,8 @@
     const s = said; if (!s) return; s.t += dt; if (s.t > s.dur + 0.1) { said = null; s.ok(); return; } const z = L.tall ? 17 : 16, row = z * 1.1, e = calm() ? 1 : outBack(clamp(s.t / 0.12)) * (1 - clamp((s.t - s.dur) / 0.1)); if (s.W !== L.W) { s.W = L.W; lay(s, L, z, row); } if (e <= 0.02) return;
     /* the tail comes out of the side that is nearest to the mouth, and is one piece with the bubble */
     const { x, y, w, h, M } = s, q = { x: clamp(M.x, x + 14, x + w - 14), y: clamp(M.y, y + 13, y + h - 11) }, dx = M.x - q.x, dy = M.y - q.y; if (abs(dx) > abs(dy)) q.x = dx < 0 ? x + 3 : x + w - 3; else q.y = dy < 0 ? y + 3 : y + h - 3; const l = hypot(M.x - q.x, M.y - q.y) || 1, a = (M.x - q.x) / l, b = (M.y - q.y) / l, far = min(21, l * 0.8), T = [[q.x - b * 8, q.y + a * 8], [q.x + a * far, q.y + b * far], [q.x + b * 8, q.y - a * 8]];
-    at(g, q.x, q.y, e, () => { g.translate(-q.x, -q.y); area(g, rim(T, 1.6, 4.4), C.ink); card(g, [[x + 1, y + 1], [x + w, y - 1], [x + w + 1, y + h - 1], [x - 0.6, y + h + 1]], C.card, 1.3, 4.6); area(g, T, C.card); s.lines.forEach((t, i) => fell(g, t, x + 10, y + 6.5 + row * (i + 0.5), z, C.ink)); });
+    const cx = x + w / 2, cy = y + h / 2, body = (g) => { area(g, rim(T, 1.6, 4.4), C.ink); card(g, [[x + 1, y + 1], [x + w, y - 1], [x + w + 1, y + h - 1], [x - 0.6, y + h + 1]], C.card, 1.3, 4.6); area(g, T, C.card); s.lines.forEach((t, i) => fell(g, t, x + 10, y + 6.5 + row * (i + 0.5), z, C.ink)); };
+    at(g, q.x, q.y, e, () => { if (e !== 1) { g.translate(-q.x, -q.y); return body(g); } g.translate(cx - q.x, cy - q.y); still1(g, 'said', [s.line, x, y, w, h].join(), [w / 2 + 28, h / 2 + 28], 1, (c) => { c.translate(-cx, -cy); body(c); }); });
   }
   /* something is announced: one strip across the picture. The next may begin when it has been read */
   function band(a, b) { if (banner && banner.ok) banner.ok(); return new Promise((ok) => { banner = { a, b, t: 0, ok }; }); }
