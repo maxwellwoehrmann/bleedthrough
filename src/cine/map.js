@@ -185,11 +185,12 @@
   }
 
   // ---- the faces of the kids. Four pictures each: by day, by night, pleased with themselves, crossed out. Kept as pictures, not as canvases
-  const SHOTS = ['day', 'dusk', 'smug', 'crossed'], CUT = 184, DARK = { ink: NIGHT, deep: '#2f8a80', hot: DUSK, accent: DUSK, pale: DUSK }, album = new Map(), sitting = new Set();
+  const SHOTS = ['day', 'dusk', 'smug', 'crossed'], CUT = 184, DARK = { ink: NIGHT, deep: '#2f8a80', hot: DUSK, accent: DUSK, pale: DUSK }, album = new Map(), sitting = new Map();
   /* o: which one. x, y: the middle of the lower edge of the frame, z: its size */
   function shot(g, id, k, x, y, z) { const p = album.get(id), im = p && (p.cv || (p.ready && p.im)); if (!im) return false; g.drawImage(im, SHOTS.indexOf(k) * CUT, 0, CUT, CUT, x - z / 2, y - z, z, z); return true; }
   function sit(id) {
-    if (album.has(id) || sitting.has(id) || !BT.Scenes || !BT.Scenes[id]) return []; sitting.add(id); let h = null, F = null, z = 1, ox = 0, oy = 0, tries = 0; const at = canvas(1, 1), g = at.getContext('2d');
+    if (album.has(id) || sitting.has(id) || !BT.Scenes || !BT.Scenes[id]) return []; let h = null, F = null, z = 1, ox = 0, oy = 0, tries = 0; const at = canvas(1, 1), g = at.getContext('2d');
+    const up = () => { if (sitting.get(id) !== up) return; if (h) h.free(); h = null; drop(at); sitting.delete(id); }; sitting.set(id, up);      // gets up again before the portrait is done: next time from the start
     const fail = () => { if (h) h.free(); h = null; drop(at); sitting.delete(id); album.set(id, { ready: false, never: true }); };
     const safe = (fn) => () => { if (!sitting.has(id)) return null; try { return fn(); } catch (e) { if (h) h.free(); h = null; if (tries++ < 2) return [safe(begin)]; console.warn('Cine.map: no picture of ' + id, e); fail(); return null; } };
     const pose = (k, t = 1, N = null) => () => { const S = h.S, i = SHOTS.indexOf(k), kid = () => S.student(g, 5, face(k === 'day' || k === 'dusk' ? 'idle' : k, { moodT: t })); quiet(() => { I.boil = 0; g.save(); g.beginPath(); g.rect(i * CUT, 0, CUT, CUT); g.clip(); g.setTransform(z, 0, 0, z, i * CUT + ox, oy); if (N) N.dip(g, kid); else kid(); g.restore(); }); if (N) N.wash(); };
@@ -672,9 +673,12 @@
     () => { if (!P.shots) return; const photo = P.shots.photo, thin = P.shots.thin = canvas(photo.width / 2, photo.height / 2), b = thin.getContext('2d'); b.drawImage(photo, 0, 0, thin.width, thin.height); b.globalCompositeOperation = 'lighten'; b.fillStyle = THIN; b.fillRect(0, 0, thin.width, thin.height); }]);
   /* what is seen of him through the hole */
   const peep = (g, L) => { const D = Stage.view.dpr * L.U, hh = Math.ceil((L.wall + 14) * D); g.drawImage(Him.cv, 0, 0, Him.cv.width, hh, 0, 0, W, hh / D); };
+  /* nobody goes on with these jobs: whoever still sits for a portrait gets up, or nobody would ever paint them again */
+  const leave = (q) => { if (q) q.kin.splice(0).forEach((up) => up()); };
   function prepare(run) {
-    const key = keyOf(run); if (ready && ready.key === key) return ready; if (ready) ready.P.free(); const L = plan(run), P = print(run, L), at = here(L, run), from = at ? at.r : 0, foes = L.all.filter((a) => a.q.foe && !a.boss).sort((a, b) => (a.r < from) - (b.r < from) || a.r - b.r).map((a) => a.q.foe);      // the next ones first, whoever is behind you last
-    return (ready = { key, L, P, him: Him.jobs(run.map.boss, L, nearly(L, clamp((at ? at.r + 1 : 0) / L.n))), faces: [...Kid.jobs(), ...lamps(run, L), ...foes.flatMap(sit), behind(run, L)], sheet: P.jobs().concat(shots(run, L, P)) });
+    const key = keyOf(run); if (ready && ready.key === key) return ready; if (ready) { if (!ready.open) leave(ready); ready.P.free(); } const L = plan(run), P = print(run, L), at = here(L, run), from = at ? at.r : 0, foes = L.all.filter((a) => a.q.foe && !a.boss).sort((a, b) => (a.r < from) - (b.r < from) || a.r - b.r).map((a) => a.q.foe);      // the next ones first, whoever is behind you last
+    const before = new Set(sitting.values()), sitters = foes.flatMap(sit), kin = [...sitting.values()].filter((up) => !before.has(up));
+    return (ready = { key, L, P, kin, him: Him.jobs(run.map.boss, L, nearly(L, clamp((at ? at.r + 1 : 0) / L.n))), faces: [...Kid.jobs(), ...lamps(run, L), ...sitters, behind(run, L)], sheet: P.jobs().concat(shots(run, L, P)) });
   }
   /* one job. Ahead of time the faces come before the sheet, so that they can be printed on it. When somebody is already looking, the sheet comes first and
      whoever is late steps into his room when he is ready */
@@ -750,7 +754,7 @@
       /* where to touch, in stage pixels: a room, or 'go' 'case' 'menu' */
       spot(id) { const a = L.byId[id], y = L.h - L.strip; if (a) return { x: a.x * L.U, y: (a.boss ? L.st + (L.wall - L.st) * 0.5 : a.y) * L.U }; return id === 'go' ? { x: 300 * L.U, y: (y - 29) * L.U } : id === 'menu' ? { x: 22 * L.U, y: (y + (L.strip - L.sb) / 2) * L.U } : id === 'case' ? { x: 200 * L.U, y: (y + (L.strip - L.sb) / 2) * L.U } : null; },
       begin() { takeOut(); q.open = true; note = card(L, L.slip, (g) => slip(g, L, run, L.boss, false, ask)); note.u = 9; bar = foot(); },
-      end() { q.P.free(); if (ready === q) ready = null; Him.close(); putAway(); note.free(); if (gone) gone.free(); bar.free(); drop(...card.old.splice(0)); },
+      end() { leave(q); q.P.free(); if (ready === q) ready = null; Him.close(); putAway(); note.free(); if (gone) gone.free(); bar.free(); drop(...card.old.splice(0)); },
       pick(a) { if (sel === a) { if (a) poke = 1; return; } sel = a; wave = 0; idle = 0; lay(a); if (a) { say(['pencil_squeak', 'tap'], { vol: 0.7, pan: (a.x / W - 0.5) * 1.2 }); a.v = (a.v || 0) + 2.4; feel(a.boss ? 'smug' : a.q.kind === 'detention' && can(a) ? 'smug' : 'idle'); } },
       room(x, y) { x /= L.U; y /= L.U; if (y > L.foot - 2) return null; let b = null, d = 1e9; L.all.forEach((a) => { const top = a.boss ? L.st : a.top, e = Math.hypot(Math.max(0, Math.abs(x - a.x) - a.w / 2), Math.max(0, top - y, y - a.bottom)); if (e < d) { d = e; b = a; } }); return d < 24 ? b : null; },
       /* whoever taps before the lamps are on means it all the same: S.wish is kept and carried out as soon as they are. While the picture still moves away from the last room, what was under the finger counts (S.lens) */
@@ -869,5 +873,6 @@
       g.save(); page(16); g.fillStyle = P.ink; g.fill(); page(6); g.fillStyle = P.accent; g.fill(); page(0); g.clip(); K.paper(g, v); if (p < 0.4) { g.globalAlpha = 1 - p / 0.4; g.fillStyle = P.pale; g.fillRect(0, 0, v.W, v.H); } g.restore();
     } });
   };
-  Object.assign(Cine.map, { plan, him: Him, ahead(run) { const q = prepare(run), go = () => { if (ready !== q || q.open) return null; const end = performance.now() + 1; do { if (!work(q)) return null; } while (performance.now() < end); return [go]; }; return [go]; }, forget() { if (ready) ready.P.free(); ready = null; Him.close(); } });
+  /* sitting: portraits are still being painted, so the rooms behind the doors have to wait */
+  Object.assign(Cine.map, { plan, him: Him, sitting: () => sitting.size > 0, ahead(run) { const q = prepare(run), go = () => { if (ready !== q || q.open) return null; const end = performance.now() + 1; do { if (!work(q)) return null; } while (performance.now() < end); return [go]; }; return [go]; }, forget() { leave(ready); if (ready) ready.P.free(); ready = null; Him.close(); } });
 })(window.BT = window.BT || {});
