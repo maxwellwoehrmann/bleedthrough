@@ -16,6 +16,8 @@
   const C = { ink: '#05070f', deep: '#0a3cff', hot: '#ff2f6a', accent: '#35f28a', pale: '#eef4ff' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   const words = (g, str, x, y, size, color, font = 'Thick', align = 'center') => { g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; g.font = `${size}px ${font}`; g.fillText(str, x, y); };
+  /* what moves but does not bend is painted once and stamped, one picture for every color it can have. cel(list, colors, draw(g, color), box, zoom) -> { color: picture }. They go on a list, and are let go with the scene */
+  const cel = (list, colors, draw, box, zoom = 1.2) => { const o = { live: draw }; for (const c of colors) list.push(o[c] = F.sprite((g) => draw(g, c), box, { still: true, zoom })); return o; };
   /* force()(mood seconds, s): how hard the blow was, 0 a scratch .. 1. s.hurt falls by itself, so its top is remembered until the next one */
   function force() { let top = 0, last = 9; return (mt, s) => { if (mt < last) top = 0; last = mt; top = Math.max(top, s.hurt); return clamp((top - 0.35) / 0.6); }; }
   const kidHit = force(), blueHit = force();
@@ -443,7 +445,7 @@
     const spr = (draw, box, o) => { const q = F.sprite(draw, box, o); B.sprites.push(q); return q; };
     B.box = WALL.map(([kind, , , w, h, , dark], i) => spr((g) => casing(g, w, h, 145100 + i * 20, { dark, rim: kind === 'eye' || i === 9 || kind === 'nose' ? C.pale : C.deep, led: i % 3 ? C.hot : C.accent, chin: kind === 'nose' ? 6 : 13, deep: kind === 'nose' ? 7 : 13 }), [-w / 2 - 24, -h / 2 - 22, w / 2 + 40, h / 2 + 46], { still: kind === 'side' }));
     // what it is all standing in front of: the back of itself
-    B.bulk = blot('-236,60! -252,-40 -214,-70! -246,-150 -206,-190! -236,-300 -190,-344! -120,-392 90,-400 150,-352! 206,-318 252,-290! 222,-190 262,-150! 224,-80 262,-30! 250,60!', { rough: 3 });
+    B.vast = cel(B.sprites, [0, 1], eyeball, [-Math.min(360, Math.max(290, Stage.view.r + 60)), -286, Math.min(308, Math.max(290, Stage.view.r + 60)), -30], 1.1); B.bulk = blot('-236,60! -252,-40 -214,-70! -246,-150 -206,-190! -236,-300 -190,-344! -120,-392 90,-400 150,-352! 206,-318 252,-290! 222,-190 262,-150! 224,-80 262,-30! 250,60!', { rough: 3 });
     // the hat: one tower, one keyboard for a brim, one pair of ears
     B.hat = spr((g) => {
       seed(145400); blot('-112,-24! 122,-26! 126,34! -108,36!').fill(g, C.ink); const f = form('-118,-32! 114,-34! 116,26! -118,28!', { w: [3, 7], rough: 0.8 }); f.draw(g, C.ink, C.pale);
@@ -496,11 +498,11 @@
   }
 
   // ---- what is on the screens
-  /* one eye, eleven monitors */
-  function vast(g, t, s, red) {
+  /* one eye, eleven monitors. All of it but the hole is a picture; near: this screen has some of it */
+  function eyeball(g, red) { const x = -26, y = -172; dot(g, x, y + 14, 330, 124, C.ink); g.save(); g.beginPath(); g.ellipse(x, y + 14, 318, 113, 0, 0, TAU); g.clip(); g.fillStyle = C.pale; g.fillRect(-420, -420, 840, 440); dot(g, x, y, 117, 117, C.ink); dot(g, x, y, 110, 110, red ? C.hot : C.accent); g.restore(); }
+  function vast(g, t, s, red, near) {
     const x = -26, y = -172, r = 72 + 1.6 * Math.sin(t * 3), bl = Math.max(0, 1 - Math.abs((t % 8.7) - 5.6) * 14);
-    g.fillStyle = red ? C.hot : C.deep; g.fillRect(-420, -420, 840, 440); dot(g, x, y + 14, 330, 124, C.ink); g.save(); g.beginPath(); g.ellipse(x, y + 14, 318, 113, 0, 0, TAU); g.clip();
-    g.fillStyle = C.pale; g.fillRect(-420, -420, 840, 440); dot(g, x, y, 117, 117, C.ink); dot(g, x, y, 110, 110, red ? C.hot : C.accent); dot(g, x, y, r, r, C.ink); dot(g, x - 50, y - 50, 18, 21, C.pale); g.restore();        // the hole is a good deal bigger than the nose in front of it, or one sees a wheel
+    if (near) { B.vast[red ? 1 : 0].draw(g); dot(g, x, y, r, r, C.ink); dot(g, x - 50, y - 50, 18, 21, C.pale); }          // the screens are the right color already. The hole is a good deal bigger than the nose in front of it, or one sees a wheel
     if (bl > 0.1) { g.fillStyle = red ? C.hot : C.deep; g.fillRect(-420, y - 150, 840, 170 * bl); }
   }
   /* s.load for a machine: it looks, the grin freezes and one screen begins to sweat, then it leans back and holds its key in front of its mouth */
@@ -544,8 +546,8 @@
       at(g, X + (i === 9 ? p.jaw * 1.6 : 0), Y, R, (1 - gone) * (i === 9 ? 1 + p.jaw * 0.014 : 1), () => {
         B.box[i].draw(g); screenPath(g, w, h);
         if (out > 0) { g.fillStyle = C.ink; g.fill(); if (out < 1) { g.fillStyle = C.pale; const k = out < 0.4 ? lerp(1, 0.05, out / 0.4) : 0.05, m = out < 0.4 ? 1 : 1 - (out - 0.4) / 0.6; bar(g, box, -w / 2 * m, -h / 2 * k, w / 2 * m, h / 2 * k); } else if (i === 9) { words(g, 'BYE', 0, 19, 52, C.accent); } return; }
-        g.fillStyle = kind === 'eye' && x > 0 ? (red ? C.ink : C.hot) : red ? C.hot : C.deep; g.fill();
-        if (big) { g.save(); g.clip(); g.rotate(-R); g.translate(-X, -Y); vast(g, t, s, red); g.restore(); return; }
+        g.fillStyle = kind === 'eye' && x > 0 && !big ? (red ? C.ink : C.hot) : red ? C.hot : C.deep; g.fill();
+        if (big) { g.save(); g.clip(); g.rotate(-R); g.translate(-X, -Y); vast(g, t, s, red, Math.abs(Y + 158) < 130 + h * 0.6); g.restore(); return; }
         if (kind === 'eye' && p.sad > 0.5) { g.fillStyle = red ? C.hot : C.deep; bar(g, box, ...box); frown(g, box, x < 0, 0, 4, 12); }
         else if (kind === 'eye') {
           const left = x < 0;
