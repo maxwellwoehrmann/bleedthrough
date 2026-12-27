@@ -148,6 +148,22 @@
   const HIDE = { x: 104, y: 6, turn: 0.07, open: [1.3, 1.3], iris: 0.42, brow: [[22, -0.75], [22, -0.75]], body: [30, 4, 0.04], sweat: 1, hair: 0.7, mouth: { on: 1, w: 44, h: 26, up: 2, jaw: 0 }, ap: [-60, -62, 0.1, 1], el: [-120, 80], shake: 2 };
   const SPEED = { hurt: 0.05, dread: 0.12, attack: 0.08, rattled: 0.14, windup: 0.42, roar: 0.16, smug: 0.36, think: 0.4, crossed: 0.05, dying: 0.07 };
 
+  /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.
+     One small canvas, there from the first rehearsal on. Whoever has bent the brush (the map by night, a head cut off its body) gets the drawing itself */
+  function resting(list) {
+    let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
+    const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!near(on, k)) {
+        const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
+        if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
+        if (!near(was, k) || g.canvas.width < 16 || !cv || cv.width < w || cv.height < d) { was = k; paint(g); return; }
+        const q = cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cv.width, cv.height); q.setTransform(m.a, m.b, m.c, m.d, m.e - l, m.f - t); q.save(); paint(q); q.restore(); on = k; x = l; y = t; e = m.e; f = m.f;
+      }
+      was = k; g.save(); g.setTransform(1, 0, 0, 1, x + Math.round(m.e - e), y + Math.round(m.f - f)); g.drawImage(cv, 0, 0); g.restore();
+    } };
+    list.push(h); return h;
+  }
   /* ================================================================ PERCY */
   function buildPercy() {
     seed(261000); K = { sprites: [], one: actor(ONE, SPEED), two: actor(TWO, SPEED), look: F.gaze(240), rest: spring(60, 15), ease: spring(60, 15), still: spring(90, 19), tuft: spring(420, 9), lagX: spring(150, 11), lagT: spring(130, 9), bow: spring(260, 10), now: null };
@@ -175,6 +191,14 @@
     const wing = '7,-8! 30,-24 53,-23! 49,0 53,23! 30,24 7,8!'; K.wing = [mirror(wing), wing].map((s) => form(s, { w: [2, 5.4], rough: 0.4 })); K.knot = form('-10,-11! 10,-11! 11,11! -11,11!', { w: [2, 4.6], rough: 0.3 }); K.wingLn = all(['14,-4,3.6 26,-9,2 34,-10,.5', '14,4,3.6 26,8,2 32,9,.5', '-14,-4,3.6 -26,-9,2 -34,-10,.5', '-14,4,3.6 -26,8,2 -32,9,.5'], brush, { rough: 0.2 });
     // ---- the apple, 50 units round
     K.apple = form(APPLE, { w: [2.4, 7.5], rough: 0.5 }); K.appleSh = blot(SHADE, { rough: 0.7 }); K.leaf = form('5,-54! 20,-73 46,-73! 35,-54 18,-49', { w: [1.6, 4.4], rough: 0.4 }); K.leafLn = brush('10,-55,1 26,-62,2.6 40,-69,.6', { rough: 0.2 }); K.stem = brush('-1,-36,7 3,-53,6 12,-66,8', { rough: 0.4 }); K.dimple = brush('-14,-41,1 0,-34,4.4 15,-42,1', { rough: 0.3 });
+    // what does not bend is painted once, and then it is a picture. The hand on the page is one while it rests
+    const print = (draw, box, zoom = 1.04) => { const q = F.sprite(draw, box, { still: true, zoom }); K.sprites.push(q); return q; };
+    K.trunk = [C.deep, C.hot].map((c) => print((g) => K.torso.draw(g, c, C.ink), [-184, -102, 142, 122], 1));
+    K.front = [C.deep, C.hot].map((c) => print((g) => { K.shirt.fill(g, C.pale); K.torso.within(g, () => { K.torsoSh.fill(g, C.ink); }); K.lapel[1].fill(g, C.ink); K.lapel[0].draw(g, c, C.ink); K.piping.fill(g, C.pale); K.pipingR.fill(g, C.pale); dot(g, -18, 10, 3.4, 3.6, C.ink); }, [-104, -104, 142, 122], 1));
+    K.bib = print((g) => { K.collar[0].draw(g, C.pale, C.ink); K.collar[1].draw(g, C.pale, C.ink); }, [-74, -32, 58, 42], 1); K.lug = print((g) => { K.ear.draw(g, C.pale, C.ink); K.earLn.fill(g, C.ink); }, [-36, -40, 12, 38]);
+    K.combed = print((g) => { K.scalp.fill(g, C.ink); K.skin.fill(g, C.pale); K.ticks.fill(g, C.ink); K.left.draw(g, C.accent, C.ink); K.leftLn.fill(g, C.ink); K.right.draw(g, C.accent, C.ink); K.right.within(g, () => { K.rightLn.fill(g, C.ink); K.rightSh.fill(g, C.ink); }); K.gleam.fill(g, C.pale); }, [-124, -168, 126, 14]);
+    K.snout = print((g) => { K.nose.draw(g, C.pale, C.ink); K.nose.within(g, () => K.noseSh.fill(g, C.ink)); }, [-30, 0, 32, 58]);
+    K.tie = [C.deep, C.hot].map((c) => print((g) => { for (const f of K.wing) f.draw(g, c, C.ink); g.fillStyle = C.pale; g.beginPath(); for (const d of [-1, 1]) for (const [x, y] of [[24, -13], [24, 13], [38, -1], [46, -15], [46, 14]]) { g.moveTo(d * x + 3.2, y); g.arc(d * x, y, 3.2, 0, TAU); } g.fill(); K.wingLn.fill(g, C.ink); K.knot.draw(g, c, C.ink); }, [-64, -36, 64, 36])); K.calm = resting(K.sprites);
   }
 
   /* ---- an eye, by compasses. e: open 0..1.3, sq 1 laughed shut from below, wince. night: it is on the dark side of his face */
@@ -253,13 +277,13 @@
     const M = (K.now = moment(t, s)), { p, breath, coat, trim, blow, jig } = M, bx = p.body[0], by = p.body[1] - breath * 1.6;
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * jig, p.sink - 6 * blow);
     // ---- the uniform
-    g.save(); g.translate(bx, by); g.rotate(p.body[2]); K.torso.draw(g, coat, C.ink); if (p.grip < 2.5) { const on = clamp(p.page) * (1 - s.lift) >= 0.5; g.save(); g.rotate(-p.body[2]); g.translate(-bx, -by); upper(g, M, on ? pageElbow() : p.el); g.restore(); dot(g, -84, -26, 33, 38, coat); } K.shirt.fill(g, C.pale); K.torso.within(g, () => { K.torsoSh.fill(g, C.ink); }); K.lapel[1].fill(g, C.ink); K.lapel[0].draw(g, coat, C.ink); K.piping.fill(g, C.pale); K.pipingR.fill(g, C.pale); dot(g, -18, 10, 3.4, 3.6, C.ink); g.restore();
+    g.save(); g.translate(bx, by); g.rotate(p.body[2]); K.trunk[coat === C.hot ? 1 : 0].draw(g); if (p.grip < 2.5) { const on = clamp(p.page) * (1 - s.lift) >= 0.5; g.save(); g.rotate(-p.body[2]); g.translate(-bx, -by); upper(g, M, on ? pageElbow() : p.el); g.restore(); dot(g, -84, -26, 33, 38, coat); } K.front[coat === C.hot ? 1 : 0].draw(g); g.restore();
     const hx = HEAD[0] + p.x, hy = HEAD[1] + p.y - breath * 1.2 - s.beat * 3, lag = clamp((K.lagX(t, hx) - hx) / 40, -1, 1), nod = clamp(K.lagT(t, p.turn) - p.turn, -0.5, 0.5);
-    g.fillStyle = C.ink; g.fillRect(hx - 32, hy + 84, 64, 70); at(g, bx - 22, by - 60, p.body[2], 1, () => { K.collar[0].draw(g, C.pale, C.ink); K.collar[1].draw(g, C.pale, C.ink); });
+    g.fillStyle = C.ink; g.fillRect(hx - 32, hy + 84, 64, 70); at(g, bx - 22, by - 60, p.body[2], 1, () => K.bib.draw(g));
     // ---- head, and under it the bow tie, which is dead level until you unclip it
     g.save(); g.translate(hx, hy); g.rotate(p.turn); g.scale(p.size, p.size); head(g, t, s, M, hx, hy, lag, nod); g.restore();
     const bow = K.bow(t, p.bow); at(g, bx - 22 + 14 * bow, Math.max(by - 58, hy + (134 + M.drop) * p.size), 0, 1.02, () => {
-      g.rotate(bow); for (const f of K.wing) f.draw(g, trim, C.ink); g.fillStyle = C.pale; g.beginPath(); for (const d of [-1, 1]) for (const [x, y] of [[24, -13], [24, 13], [38, -1], [46, -15], [46, 14]]) { g.moveTo(d * x + 3.2, y); g.arc(d * x, y, 3.2, 0, TAU); } g.fill(); K.wingLn.fill(g, C.ink); K.knot.draw(g, trim, C.ink); });
+      g.rotate(bow); K.tie[trim === C.hot ? 1 : 0].draw(g); });
     if (M.k < 0.5) web(g, t, M, hx, hy); raised(g, M, false); fruit(g, t, s, M, false);
     g.restore();
   }
@@ -268,11 +292,11 @@
     const { p, blow } = M, m = { ...p.mouth }, two = p.wild > 0.5, talk = s.talk * (Math.sin(t * 19) > -0.1 ? 1 : 0.15); if (talk > 0.05) m.on = Math.max(m.on, 0.6 * s.talk); m.jaw += talk * 17; const rows = M.k > 0.5 ? 4 : 2, n = M.k > 0.5 ? 13 : 12;
     const drop = (M.drop = m.jaw * 0.86 + (m.on > 0.4 ? Math.max(0, m.h * m.on - 42) * 0.6 : 0)), jaw = (x, y, o) => { const k = smooth(44, 106, y); o[0] = x + m.skew * 5 * k; o[1] = y + drop * k; };
     const sway = (x, y, o) => { const d = clamp((-y - 70) / 90); o[0] = x + lag * 26 * d - nod * 60 * d; o[1] = y + Math.abs(lag) * 5 * d; };
-    for (const d of two ? [-1] : [-1, 1]) at(g, d * 94, 4, d * 0.02, -d, () => { K.ear.draw(g, C.pale, C.ink); K.earLn.fill(g, C.ink); }, 1);
+    for (const d of two ? [-1] : [-1, 1]) at(g, d * 94, 4, d * 0.02, -d, () => K.lug.draw(g), 1);
     K.face.draw(g, C.pale, C.ink, jaw); const gl = p.gloom; K.face.within(g, () => { K.dark.fill(g, C.ink, jaw); if (gl > 0.02) { g.fillStyle = C.ink; const e = lerp(100, -240, clamp(gl * 1.5)); g.beginPath(); g.moveTo(e + 118, -150); g.lineTo(130, -150); g.lineTo(130, -57); g.lineTo(e, -57); g.closePath(); g.fill(); } }, jaw);
     // ---- hair
-    const sw = two ? sway : null; K.scalp.fill(g, C.ink, sw); K.skin.fill(g, C.pale, sw); K.ticks.fill(g, C.ink, sw); if (gl > 0.5) { g.fillStyle = C.ink; g.fillRect(-54, -80, 28, 22); } K.left.draw(g, C.accent, C.ink, sw); K.leftLn.fill(g, C.ink, sw);
-    if (two) { K.wild.draw(g, C.accent, C.ink, sway); K.wild.within(g, () => K.rightSh.fill(g, C.ink), sway); K.wildLn.fill(g, C.ink, sway); K.wildRim.fill(g, C.accent, sway); } else { K.right.draw(g, C.accent, C.ink); K.right.within(g, () => { K.rightLn.fill(g, C.ink); K.rightSh.fill(g, C.ink); }); K.gleam.fill(g, C.pale); }
+    const sw = two ? sway : null; if (!two && gl <= 0.5) K.combed.draw(g); else { K.scalp.fill(g, C.ink, sw); K.skin.fill(g, C.pale, sw); K.ticks.fill(g, C.ink, sw); if (gl > 0.5) { g.fillStyle = C.ink; g.fillRect(-54, -80, 28, 22); } K.left.draw(g, C.accent, C.ink, sw); K.leftLn.fill(g, C.ink, sw); }
+    if (two) { K.wild.draw(g, C.accent, C.ink, sway); K.wild.within(g, () => K.rightSh.fill(g, C.ink), sway); K.wildLn.fill(g, C.ink, sway); K.wildRim.fill(g, C.accent, sway); } else if (gl > 0.5) { K.right.draw(g, C.accent, C.ink); K.right.within(g, () => { K.rightLn.fill(g, C.ink); K.rightSh.fill(g, C.ink); }); K.gleam.fill(g, C.pale); }
     // one hair. It moved
     const tuft = K.tuft(t, p.hair); if (tuft > 0.05) {
       const u = clamp(tuft, 0, 1.5), q = -lag * 20 + nod * 46 + Math.sin(t * 2.3) * 1.6 + (tuft - p.hair) * 16, x = -33, y = -93, P = [[x - 3, y - 8, 9], [x + 10 * u, y - 15 * u + 2, 10], [x + 25 * u + q * 0.3, y + 6 * u, 10.4], [x + 21 * u + q * 0.8, y + 29 * u, 8.6], [x + 7 * u + q, y + 39 * u, 6.4], [x + 3 * u + q, y + 30 * u, 3.4]]; line(g, P, C.ink); line(g, P.map((e, i) => [e[0] - 0.4, e[1] - 0.4, [4, 4.8, 5, 3.8, 2, 0.4][i]]), C.accent);
@@ -287,7 +311,7 @@
     }
     freckles(g, -78.5, 34, 1, p.mess, C.ink); freckles(g, 79.5, 33, -1, p.mess, C.ink);
     // what is ink in the light is paper in the dark
-    { const [x, y, f, e, dy] = E[1]; g.save(); K.dark.clip(g, jaw); strokes(g, x, y, f, e, p.brow[1], dy, C.pale, C.pale); freckles(g, 79.5, 33, -1, p.mess, C.pale); g.restore(); orb(g, x, y, f, e, true); } K.nose.draw(g, C.pale, C.ink); K.nose.within(g, () => K.noseSh.fill(g, C.ink));
+    { const [x, y, f, e, dy] = E[1]; g.save(); K.dark.clip(g, jaw); strokes(g, x, y, f, e, p.brow[1], dy, C.pale, C.pale); freckles(g, 79.5, 33, -1, p.mess, C.pale); g.restore(); orb(g, x, y, f, e, true); } K.snout.draw(g);
     // ---- the smile
     at(g, 0, M.k > 0.5 ? 63 : 67, 0, 1, () => {
       smile(g, m, rows, n, t, p.tongue);
@@ -396,7 +420,7 @@
   }
   function studentHand(g, t, s) {
     const M = K.now || (K.now = moment(t, s)), { p } = M, u = away(M, s); g.save(); g.translate(0, p.sink);
-    if (u < 0.5) { const q = corner(81, 2), v = u * 2, tap = (i) => { const k = (t * 1.6) % 1 * 3.4 - (3 - i) * 0.5; return M.idle && !s.calm && (t % 4.1) < 1.3 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }; at(g, q.x - 170 * v * v, q.y - 24 * v, -0.12 * v, 1.12, () => clasp(g, M, tap, v, s.hurt)); }
+    if (u < 0.5) { const q = corner(81, 2), v = u * 2, tap = (i) => { const k = (t * 1.6) % 1 * 3.4 - (3 - i) * 0.5; return M.idle && !s.calm && (t % 4.1) < 1.3 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }; at(g, q.x - 170 * v * v, q.y - 24 * v, -0.12 * v, 1.12, () => K.calm.draw(g, v > 0 ? null : [s.hurt, M.coat === C.hot ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [-410, -104, 120, 76], (g) => clasp(g, M, tap, v, s.hurt))); }
     if (p.over) { slapped(g, t, s, M); raised(g, M, true); if (s.mood === 'attack') for (const at of SLAP.ding) { const k = (s.moodT - at) / 0.15; if (k >= 0 && k < 1) star4(g, M.w[0] + Math.sin(p.hr) * 132, M.w[1] - Math.cos(p.hr) * 132, 46 * Math.sin((0.35 + 0.65 * k) * Math.PI), C.accent); } }
     g.restore();
   }
