@@ -12,11 +12,13 @@
 (function (BT) {
   'use strict';
   const C = { ink: '#120e18', blue: '#1729b4', deep: '#0b1470', red: '#d3231b', yellow: '#ffc914', paper: '#f7f1e3', cream: '#fffaf0', dusk: '#cdc4e4' }, art = () => BT.Marx;
-  const shelf = new Map(); let used = 0;
+  const shelf = new Map(), asked = new Map(); let used = 0;
   /* a picture of a finished mark, exactly as fine as it is needed here */
   function still(g, what, size, o) {
-    const m = g.getTransform(), k = Math.hypot(m.a, m.b) * size / 100, px = Math.max(8, Math.round(k * 140)), key = [what, o.v || 0, o.soak || 0, px].join(); let p = shelf.get(key);
-    if (!p) { if (used > 2.4e7) { shelf.forEach((c) => { c.width = c.height = 0; }); shelf.clear(); used = 0; } p = document.createElement('canvas'); p.width = p.height = px; used += px * px * 4; const q = p.getContext('2d'); q.translate(px / 2, px / 2); q.scale(px / 140, px / 140); art()[what](q, { v: o.v || 0, k: 1, wet: o.soak || 0, px: k * 100 }); shelf.set(key, p); }
+    const m = g.getTransform(), k = Math.hypot(m.a, m.b) * size / 100, name = [what, o.v || 0, o.soak || 0].join(); let px = Math.max(8, Math.round(k * 140)), key = name + ',' + px, p = shelf.get(key);
+    /* on the glass a mark that grows or shakes asks for another size in every frame. It gets a picture out of a few steps, a little finer than it needs; whoever asks for the same size three times in a row stands still, and gets one that fits */
+    if (!p && BT.Stage && g.canvas === BT.Stage.canvas) { const at = BT.Stage.stamp, was = asked.get(key), n = was && at - was.at < 130 ? was.n + (was.at === at ? 0 : 1) : 1; if (asked.size > 400) asked.clear(); if (n < 3) { asked.set(key, { n, at }); px = Math.ceil(Math.pow(1.13, Math.ceil(Math.log(px * 0.99) / Math.log(1.13)))); key = name + ',' + px; p = shelf.get(key); } else asked.delete(key); }
+    if (!p) { if (used > 2.4e7) { shelf.forEach((c) => { c.width = c.height = 0; }); shelf.clear(); used = 0; } p = document.createElement('canvas'); p.width = p.height = px; used += px * px * 4; const q = p.getContext('2d'); q.translate(px / 2, px / 2); q.scale(px / 140, px / 140); art()[what](q, { v: o.v || 0, k: 1, wet: o.soak || 0, px: px / 1.4 }); shelf.set(key, p); }
     g.drawImage(p, -size * 0.7, -size * 0.7, size * 1.4, size * 1.4);
   }
   const live = (g, size, f) => { g.save(); g.scale(size / 100, size / 100); f(); g.restore(); }, WAY = { h: [0, 1, 0], v: [1, 0, 90], d: [1, 1, 45], a: [1, -1, 135] };

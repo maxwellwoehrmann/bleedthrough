@@ -332,7 +332,7 @@ Before changing: rules never happen in here. A promise that may never come has t
 ### src/audio/engine.js
 The Web Audio graph, the instrument bank (rendering in workers), voices, iOS keep-alive, place-to-song choice and the public API. Puts BT.Audio (init, unlock, ready, music, stopMusic, preload, warm, intensity, duck, stinger, beat, toBeat, dread, lit, hum, setVolume, mute, volume, now, stats, renderOffline, songFor, _), creates BT.AudioParts and BT.Songs, and adds Parts.lit.
 Needs Parts.toolkit, instruments, effects, renderer, loadSong, Deck (sfx*, sting, hum, waiting, air etc. are partly optional) and BT.Songs from the other files; src/game.js calls unlock on pointerup/touchend/keydown.
-Before changing: the worker is built from the functions' own source text, so toolkit, instruments, effects and renderer must stay self-contained (no outer variables, no minifying). PLACES/NEXT hold the song ids; A.warm runs on DOMContentLoaded only if the page is still loading.
+Before changing: the worker is built from the functions' own source text, so toolkit, instruments, effects and renderer must stay self-contained (no outer variables, no minifying). PLACES/NEXT hold the song ids; A.warm runs on DOMContentLoaded only if the page is still loading. While everything is turned down (`A.silent()`) nothing is made or played, the context is suspended, and S.later remembers which song to begin with.
 
 ### src/audio/instruments.js
 DSP toolkit and every computed instrument/drum kit (no samples). Puts BT.AudioParts.toolkit, .renderer, .instruments; .renderer takes an optional effects builder supplied elsewhere (D.fxDefs, D.renderSfx).

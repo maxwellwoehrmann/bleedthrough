@@ -11,6 +11,7 @@
 (function (BT) {
   'use strict';
   const Ink = BT.Ink, { clamp, noise1, canvas, drop } = Ink;
+  const FAST = 16;                                    // ms: a glass that shows 120 pictures a second gets every second one. Nobody sees it here, and the battery lasts
   const MAX_DPR = 2, MAX_AREA = 2.6e6, TILT = 0;      // a tablet at full density would need 17 MB for every layer, and there are twenty
 
   /* What is given up, in this order. Pixels first: at arm's length the first step is hard to see, the last one is not. Then the spray
@@ -142,14 +143,14 @@
       const gap = now - stamp; stamp = now;
       if (gov && gap > 0) {
         if (gap > 400) { awake = now; gov.pause(); } else if (did === 'blank') gov.feed(now, gap, did);
-        else if (now - t0 > 3000 && now - awake > 1000) { const p = gov.period || 16.7; gov.feed(now, extra > 0.5 ? Math.max(p, gap - Math.ceil(extra / p) * p) : gap, did === 'work' && before !== 'work' && !LEVELS[level].half ? 'own' : did); }
+        else if (now - t0 > 3000 && now - awake > 1000) { const p = gov.period || 16.7; gov.feed(now, extra > 0.5 ? Math.max(p, gap - Math.ceil(extra / p) * p) : gap, did === 'work' && before !== 'work' && rest && !LEVELS[level].half ? 'own' : did); }
       }
       extra = 0;
       before = did;
       /* nothing to see: skip a frame, or two. Half a refresh of slack, because stamps wobble */
-      const every = Math.max(rest, LEVELS[level].half ? 2 * Math.max(15, gov ? gov.period : 16) : 0);
-      if (blanks > 0 || (every && now - prev < every - 5)) { did = 'blank'; if (blanks > 0) blanks--; return; }
-      const dt = clamp((now - prev) / 1000, 0, every ? 0.075 : 0.05); prev = now; last = Math.max(0, now - t0);   // the first frame's stamp can predate t0
+      const slow = Math.max(rest, LEVELS[level].half ? 2 * Math.max(15, gov ? gov.period : 16) : 0), every = Math.max(slow, FAST);
+      if (blanks > 0 || now - prev < every - 5) { did = 'blank'; if (blanks > 0) blanks--; return; }
+      const dt = clamp((now - prev) / 1000, 0, slow ? 0.075 : 0.05); prev = now; last = Math.max(0, now - t0);   // the first frame's stamp can predate t0
       shakeAmt *= Math.pow(0.0008, dt);
       const t = last / 1000; Ink.boil = Math.floor(t * 7) % 3; did = 'own';
       did = frame(g, t, dt) || 'own';

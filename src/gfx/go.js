@@ -102,7 +102,10 @@
   const cards = Ink.shelf(3e6);
   function card(s, size, col, e) {
     const d = Math.min(2, V().dpr), key = [s, size, col, e.toFixed(1), d].join('|'), old = cards.get(key); if (old) return old; const w = wide(s, size), m = e * 1.4 + 2, dx = e * 0.72, dy = e * 0.96, W = w + m * 2 + dx, h = size * 1.04 + m * 2 + dy, c = canvas(Math.ceil(W * d), Math.ceil(h * d)), q = c.getContext('2d'), px = m + w / 2, py = m + size * 0.52, n = Math.max(2, Math.ceil(Math.hypot(dx, dy) / 1.2));
-    q.scale(d, d); q.translate(px, py + size * 0.355); q.font = `${size}px Thick`; q.textAlign = 'center'; q.textBaseline = 'alphabetic'; q.lineJoin = 'miter'; q.miterLimit = 3; q.fillStyle = q.strokeStyle = C.ink; q.lineWidth = e * 1.3; for (let i = 0; i <= n; i++) q.strokeText(s, dx * i / n, dy * i / n); q.fillText(s, dx, dy); q.fillStyle = col; q.fillText(s, 0, 0); return cards.put(key, { cv: c, px, py, d });
+    q.scale(d, d); q.translate(px, py + size * 0.355); q.font = `${size}px Thick`; q.textAlign = 'center'; q.textBaseline = 'alphabetic'; q.lineJoin = 'miter'; q.miterLimit = 3; q.fillStyle = q.strokeStyle = C.ink; q.lineWidth = e * 1.3; q.strokeText(s, 0, 0); q.fillText(s, 0, 0);
+    /* the block: the outline once, and then its picture pushed along, twice as far every time. Drawing the outline again for every step took a tenth of a second, in the most important moment */
+    if (e > 0) { const X = Math.round(dx * d), Y = Math.round(dy * d), far = Math.max(X, Y), b = canvas(c.width, c.height), h = b.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); for (let i = 1; i <= far; i *= 2) { const r = Math.min(i, far - i + 1); if (r < 1) break; h.clearRect(0, 0, b.width, b.height); h.drawImage(c, 0, 0); q.drawImage(b, Math.round(X * r / far), Math.round(Y * r / far)); } Ink.drop(b); q.setTransform(d, 0, 0, d, px * d, (py + size * 0.355) * d); }
+    q.fillStyle = col; q.fillText(s, 0, 0); return cards.put(key, { cv: c, px, py, d });
   }
   function word(g, s, x, y, size, col = C.cream, o = {}) {
     s = String(s); size = Math.round(size); const kx = o.kx === undefined ? 1 : o.kx, ky = o.ky === undefined ? 1 : o.ky, e = size * (o.fat === undefined ? 0.1 : o.fat); if (kx <= 0.01 || ky <= 0.01 || size < 2) return; g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); g.scale(kx, ky);

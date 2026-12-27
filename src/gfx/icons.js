@@ -13,6 +13,7 @@
        o.solid     '#120e18': nothing but its silhouette, contour and all, in that color
        o.palette   { ink, deep, hot, accent, pale }: every color becomes the one of these five that is as light as it is. If the lightest of them is a dark one, that is asleep as well. 'color', or nothing: as it was drawn
        o.most      never more device pixels than this, for things a camera flies into
+       o.grown     1.02: g is stretched so much just now, because the thing breathes. It keeps the picture it has when it stands still
 
    THE SMALL GLYPHS (artist 7, src/gfx/things-7.js). Everything else that the old drawers have and the rules do not know (grade_, pack_, bonus_, move_, node_, star, lock, gear, bell, door ...) nobody asks for any more: do not draw it.
      style_hold style_long style_cross style_soak style_stamp style_thief style_quick style_sweet style_sore
@@ -72,7 +73,7 @@
   /* id and look -> { all: sprites of it, asked: how often somebody wanted a size that is not there }. Who asks for the first time gets one that is a little finer than he needs, or one that lies there and is not much too fine:
      so nothing is painted again and again while it grows or shakes. Who asks for the same size three times stands still, and gets one that fits to the pixel */
   const shelf = new Map(), keyOf = (id, o) => { const q = o.solid ? null : dress(o); return id + '|' + (o.solid ? 's' + o.solid : q ? q.key : ''); }, size = (px, o) => clamp(Math.round(o.most ? Math.min(px, o.most) : px), 8, 1024); let held = 0, clock = 0;
-  const room = (px) => { let q = 20; while (q < px) q = Math.ceil(q * 1.16); return q; }, find = (key, n) => { let best = null; for (const e of (shelf.get(key) || { all: [] }).all) if (e.px >= n * 0.99 && e.px <= n * 2 && (!best || e.px < best.px)) best = e; return best; };
+  const room = (px) => { let q = 20; while (q < px) q = Math.ceil(q * 1.16); return q; }, find = (key, n) => { let best = null; for (const e of (shelf.get(key) || { all: [] }).all) { if (e.px === n) return e; if (e.px >= n * 0.99 && e.px <= n * 2 && (!best || e.px < best.px)) best = e; } return best; };      // the one that fits comes first: a neighbour that is nearly as large would have it painted over and over
   function put(key, n, cv) {
     let s = shelf.get(key); if (!s) shelf.set(key, (s = { all: [], asked: new Map() })); const e = { px: n, cv, used: ++clock }; s.all.push(e); held += cv.width * cv.height; if (held <= LIMIT) return e;
     const all = []; for (const q of shelf.values()) for (const x of q.all) if (x !== e) all.push([x, q]); all.sort((a, b) => a[0].used - b[0].used); for (const [x, q] of all) { if (held < LIMIT * 0.7) break; held -= x.cv.width * x.cv.height; drop(x.cv); q.all.splice(q.all.indexOf(x), 1); } return e;
@@ -85,7 +86,7 @@
 
   // ---------------------------------------------------------------- for everybody
   function draw(g, id, x, y, z, o = {}) {
-    if (!(z > 0)) return; const m = g.getTransform(), k = Math.hypot(m.a, m.b) || 1, e = sprite(id, z * k, o), w = e.cv.width / (Math.abs(e.px - z * k) < 0.6 ? k : e.px / z); g.drawImage(e.cv, x - w / 2, y - w / 2, w, w);
+    if (!(z > 0)) return; const m = g.getTransform(), k = (Math.hypot(m.a, m.b) || 1) / (o.grown || 1), e = sprite(id, z * k, o), w = e.cv.width / (Math.abs(e.px - z * k) < 0.6 ? k : e.px / z); g.drawImage(e.cv, x - w / 2, y - w / 2, w, w);
   }
   const urls = new Map();
   function packed(id, z, o, span) { const D = Math.min(3, window.devicePixelRatio || 1), px = clamp(Math.round(z * D), 8, 900), key = keyOf(id, o) + '|' + px + '|' + span; let u = urls.get(key); if (!u) { const cv = bake(id, px, o, span); u = { url: cv.toDataURL('image/png'), w: cv.width / px * z }; drop(cv); if (urls.size > 240) urls.delete(urls.keys().next().value); urls.set(key, u); } return u; }

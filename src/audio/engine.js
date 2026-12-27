@@ -51,6 +51,8 @@
   const nap = (ms = 0) => new Promise((r) => setTimeout(r, ms));
   const clock = () => performance.now();
   const hidden = () => typeof document !== 'undefined' && document.hidden;
+  /* whoever has turned everything down: then nothing is computed that nobody hears, no instruments are made, and the speakers are switched off. What should be playing is remembered (S.later) */
+  const silent = () => S.muted || !S.vol.master || (!S.vol.music && !S.vol.sfx), quiet = () => hidden() || silent();
 
   /* ------------------------------------------------------------------ bank
      Renders instrument zones, impulse responses and effects in workers. A zone z is
@@ -297,8 +299,10 @@
   const applyVolume = () => {
     session(); if (!S.graph) return; S.graph.hush = S.muted || !S.vol.master || !S.vol.music; const t = S.ctx.currentTime, g = S.graph, sq = (x) => x * x; // squared: feels linear on a slider
     g.out.gain.setTargetAtTime(S.muted ? 0 : sq(S.vol.master) / 0.81, t, 0.03); g.musicVol.gain.setTargetAtTime(sq(S.vol.music) / 0.64, t, 0.05); g.sfxVol.gain.setTargetAtTime(sq(S.vol.sfx) / 0.81, t, 0.03);
+    if (S.unlocked) { if (quiet()) park(); else unpark(); }
   };
   A.setVolume = (v) => { for (const k of ['master', 'music', 'sfx']) if (v && v[k] != null && isFinite(v[k])) S.vol[k] = clamp(+v[k]); applyVolume(); };
+  A.silent = silent;
   A.mute = (b) => { S.muted = !!b; applyVolume(); };
   A.volume = () => Object.assign({ muted: S.muted }, S.vol);
 
@@ -344,14 +348,16 @@
     setTimeout(() => { if (S.parked && c === S.ctx && c.state === 'running') { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } }, 90);
     setTimeout(() => { if (S.parked) for (const z of [...S.bank.hot]) S.bank.chill(z); }, 4000); // the smaller a page in the background, the longer it lives
   }
-  function unpark() { if (!S.parked) return; S.parked = false; S.seen = null; S.stuck = 0; S.tries = 0; applyVolume(); wake(); }
+  function unpark() { if (!S.parked) return; S.parked = false; S.seen = null; S.stuck = 0; S.tries = 0; applyVolume(); wake(); later(); }
+  /* the song that would have been playing all this time */
+  function later() { const l = S.later; if (!l || silent()) return; S.later = null; A.music(...l); }
   function live() {
-    if (typeof document === 'undefined') return; const seen = () => (hidden() ? park() : unpark());
+    if (typeof document === 'undefined') return; const seen = () => (quiet() ? park() : unpark());
     document.addEventListener('visibilitychange', seen); window.addEventListener('pagehide', park); window.addEventListener('pageshow', seen); window.addEventListener('focus', () => wake());
-    for (const e of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(e, () => { if (S.unlocked) { if (S.parked && !hidden()) unpark(); wake(true); } }, { passive: true, capture: true });
+    for (const e of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(e, () => { if (S.unlocked) { if (S.parked && !quiet()) unpark(); wake(true); } }, { passive: true, capture: true });
   }
   A.unlock = () => {
-    A.init(); if (!S.ctx) return Promise.resolve(false); const first = !S.unlocked; S.unlocked = true; if (first) S.opened = clock(); wake(true);
+    if (!S.ctx && silent()) return Promise.resolve(false); A.init(); if (!S.ctx) return Promise.resolve(false); const first = !S.unlocked; S.unlocked = true; if (first) S.opened = clock(); if (silent()) park(); wake(true); later();
     return new Promise((ok) => { const t = clock(), look = () => (S.ctx && S.ctx.state === 'running' ? ok(true) : clock() - t > 1500 ? ok(false) : setTimeout(look, 25)); look(); });
   };
   /* sound asked for in the same breath as the first touch is played as soon as the speakers open */
@@ -393,7 +399,7 @@
     for (const n of next) { if (tk !== S.token || S.tier > 1) return; const r = resolveSong(n); S.bank.trim(S.bank.limit * 0.8); if (r && r !== S.songId && S.bank.bytes < S.bank.limit * 0.85) await Parts.loadSong(S.bank, BT.Songs[r], r, 0.2, n.startsWith('boss_') ? 0.45 : 0.2); }
     if (tk === S.token && Parts.sfxRest) Parts.sfxRest(S.bank);
   }, 1800);
-  A.preload = (id, o) => { A.init(); if (!S.ctx) return Promise.resolve(); id = placeOf(id, o); if (Parts.sfxFor) Parts.sfxFor(S.bank, id); id = resolveSong(id); return id ? Parts.loadSong(S.bank, BT.Songs[id], id, 1.5, 0.45) : Promise.resolve(); };
+  A.preload = (id, o) => { if (silent()) return Promise.resolve(); A.init(); if (!S.ctx) return Promise.resolve(); id = placeOf(id, o); if (Parts.sfxFor) Parts.sfxFor(S.bank, id); id = resolveSong(id); return id ? Parts.loadSong(S.bank, BT.Songs[id], id, 1.5, 0.45) : Promise.resolve(); };
   /* the same song in somebody else's hands: one instrument changed, or whatever a function makes of it. Whose classroom is it? {flavour: 'history'} */
   const flavoured = (id, f) => { const s = BT.Songs[id], k = s && s.flavour, x = k && f && k[f]; if (!x || f === 'track') return s; const c = (k._ = k._ || {}); if (typeof x === 'function') return c[f] || (c[f] = x(s)); return c[f] || (c[f] = Object.assign({}, s, { tracks: Object.assign({}, s.tracks, { [k.track]: Object.assign({}, s.tracks[k.track], typeof x === 'string' ? { inst: x } : x) }) })); };
   function play(song, fade, wait, from) {
@@ -402,7 +408,7 @@
     S.deck = new Parts.Deck(S.graph, song, { intensity: S.intensity, at: t + wait, fadeIn: S.old.length ? fade * 0.6 : 0.02, from }); S.graph.sit(t); if (S.guest && Parts.hum) Parts.hum(S, S.guest, t + wait); S.graph.setRoom(song.space === 'plate' ? 'class' : song.space);
   }
   A.music = (id, o = {}) => {
-    A.init(); if (!S.ctx) return Promise.resolve(); if (id == null) return A.stopMusic(o.fade);
+    if (id != null && silent()) { S.later = [id, o]; return Promise.resolve(); } S.later = null; A.init(); if (!S.ctx) return Promise.resolve(); if (id == null) return A.stopMusic(o.fade);
     for (const k of ['period', 'boss', 'next']) if (o[k] !== undefined) S.day[k] = o[k]; const place = placeOf(id, o), real = resolveSong(place), guest = upstairs(place); S.place = kindOf(place); if (o.intensity != null) A.intensity(o.intensity); if (Parts.air) Parts.air(S, kindOf(place));
     if (real && real === S.want && !o.restart) { if (guest) A.hum(guest.id, guest); return S.loading || Promise.resolve(); } const fade = o.fade == null ? 1.2 : o.fade, tk = ++S.token; S.want = real; S.guest = guest; if (!real) return A.stopMusic(fade);
     S.asked = S.intensity; S.bank.clock++; if (Parts.sfxFor) Parts.sfxFor(S.bank, place, 1.7, S.place === 'detention' ? o.flavour : null);
@@ -443,7 +449,7 @@
   /* pulse for visuals. energy is the music's loudness 0..1, fast up, slow down */
   let env = 0, envT = 0; const scope = new Float32Array(512);
   A.beat = () => {
-    if (!S.deck || !S.ctx) { env *= 0.95; return { bpm: 0, phase: 0, bar: 0, beat: 0, energy: env }; }
+    if (!S.deck || !S.ctx || S.parked) { env *= 0.95; return { bpm: 0, phase: 0, bar: 0, beat: 0, energy: env }; }
     const t = S.ctx.currentTime - (S.ctx.outputLatency || S.ctx.baseLatency || 0);
     if (S.ctx.currentTime !== envT) { S.graph.tap.getFloatTimeDomainData(scope); let e = 0; for (let i = 0; i < 512; i++) e += scope[i] * scope[i]; e = clamp(Math.sqrt(e / 512) * 3.4); const dt = Math.min(0.1, Math.abs(S.ctx.currentTime - envT)); envT = S.ctx.currentTime; env = e > env ? env + (e - env) * 0.6 : env + (e - env) * Math.min(1, dt * 7); }
     return Object.assign(S.deck.clock(t), { energy: env });
@@ -473,5 +479,5 @@
   };
 
   /* start rendering while the player is still looking at the loading screen. Pages that add these scripts late do without */
-  if (typeof document !== 'undefined' && document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', () => setTimeout(A.warm, 30));
+  if (typeof document !== 'undefined' && document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', () => setTimeout(() => { if (!silent()) A.warm(); }, 30));
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

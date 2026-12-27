@@ -329,7 +329,7 @@
   /* one of them, its middle at x, y. m: how it is moving just now. It stands on its feet, so whatever stretches stretches upwards */
   function standing(g, id, x, y, z, m = STILL, o) {
     g.save(); g.translate(x + m[0] * z, y + m[1] * z + z * 0.42); g.rotate(m[2]); g.scale(m[3], m[4]); g.translate(0, -z * 0.42);
-    if (has('kit_' + id)) BT.Icons.draw(g, 'kit_' + id, 0, 0, z, o || { palette: 'color' }); else { g.fillStyle = o ? o.solid : SUN; g.beginPath(); g.ellipse(0, 0, z * 0.36, z * 0.36, 0, 0, TAU); g.fill(); } g.restore();
+    if (has('kit_' + id)) BT.Icons.draw(g, 'kit_' + id, 0, 0, z, o || { palette: 'color', grown: m[3] }); else { g.fillStyle = o ? o.solid : SUN; g.beginPath(); g.ellipse(0, 0, z * 0.36, z * 0.36, 0, 0, TAU); g.fill(); } g.restore();
   }
   const alive = (id, t) => (calm() ? STILL : (LIFE[id] || LIFE.backpack)(t));
   /* 'A Shoebox. Something Is in It': the first half is its name, the second half somebody has added */

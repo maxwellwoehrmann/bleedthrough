@@ -28,6 +28,7 @@ Open `index.html`, or `python3 -m http.server`. `bun tools/one-file.js OUT.html`
 - **Pictures**: every knickknack and everything for the pocket is drawn in the new style (`things-0.js` to `things-6.js`). Kits and the small signs for pay still use the old art (`things-7.js` is empty).
 - **Lettering**: pencil (`tools/pencil.py`), and one lettering for each of the ten key words (`tools/keys.py`, `BT.Type.KEYS`). The font files the game no longer uses (IM Fell, League Spartan, Potta One, `seven.ttf`) are still in `assets/fonts` because the old drawing tools in `tools/soft` load them; they do not go into the one file.
 - **Sound**: the drafts are in the game (`tests/sounds.js`). Nobody has listened to it on a phone.
+- **Speed and battery** (December 27, measured in headless Chromium, not on a phone): the backpack on "What do you bring?" was painted anew eleven times a second for ever (now never), the big letters of GO! took 146 ms the first time (now 11), a fight that waits for you is drawn 30 times a second after a second and a half (before: after six), and with both sliders at zero the sound engine is off. The rules are in docs/STAGE.md ("The battery").
 
 `docs/handoff/unmerged/`: the day tools, the pictures and the sound from there are in the game now. The knickknack drafts are older than the game, do not merge them. `people/` and `signs/` have not been looked at.
 
