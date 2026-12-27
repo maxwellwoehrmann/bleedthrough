@@ -2,7 +2,7 @@
 
      Go.play(events, stage)  Go.theirs(events, stage)  Go.down(events, stage)  Go.out(events, stage) -> Promise: the next thing may begin
      Go.draw(g, t, dt)    after everything else      Go.busy      Go.rush()  a tap: faster, a second one: to the end, nothing lost (in the final blow a tap is a stroke)      Go.clear()  the page is out of sight
-     Go.covers   true: the room, them, their hand and the page are painted in here (Board.draw too), nobody else paints them. Hud.draw goes on before Go.draw as always; it is put on top once more with dt 0
+     Go.covers   true: the room, them, their hand and the page are painted in here (Board.draw too), nobody else paints them. Hud.draw is asked before Go.draw as always, but it only remembers the time that has gone by (Hud.late): it is painted once, on top, when Go asks for it with dt 0
      Go.hand     true: their hand is in the film            Go.letters(g, str, x, y, size, color)  Go.wide(str, size)   the letters of the cover, cut out, for whoever needs a number that carries
      stage: { run, act: { s, must(mood, secs) }, boss, then, sfx(id, o), buzz(ms), hurry() -> bool, play(event) }      play: "this happens now": the page, the panel, their health, their face
 
