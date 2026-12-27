@@ -614,7 +614,7 @@
     const gust = M.wind; g.save(); g.translate(0, 60); g.rotate(p.tilt + Math.sin(b0 * 0.5) * 0.012 * heave); const fx = (1 + 0.05 * air) * (1 + land * 0.022 * heave) * (1 - 0.08 * p.deflate + 0.03 * p.deflate * Math.sin(t * 40)), fy = (1 + 0.09 * air - land * 0.045 * heave) * (1 - 0.42 * p.deflate); g.scale(fx, fy); g.translate(0, -60);
     if (e < 0.4) {
       const wob = p.deflate > 0.02 || blow > 0.05 || gust > 0.2 ? (x, y, o) => { const k = p.deflate * 9 + blow * 12 + Math.max(0, gust) * 5; o[0] = x + Math.sin(y * 0.05 + t * 21) * k; o[1] = y + Math.cos(x * 0.04 + t * 17) * k * 0.8; } : null;
-      if (wob || Stage.view.r + 60 > M.wide) zipped(g, wob); else M.zipped.draw(g); at(g, 2, -170, Math.sin(b0 - 1) * 0.2 * heave, 1, () => M.pull.draw(g, C.accent, C.ink));
+      if (wob || Stage.view.r + 60 > M.wide || Math.abs(p.tilt) > 0.15) zipped(g, wob); else M.zipped.draw(g); at(g, 2, -170, Math.sin(b0 - 1) * 0.2 * heave, 1, () => M.pull.draw(g, C.accent, C.ink));
     } else heap(g, t, s, e, heave, p.deflate);
     if (e > 0.1 && e < 0.5) for (let i = 0; i < 7; i++) { const x = -260 + i * 88, k = clamp((e - 0.1) * 4 - i * 0.05) * (1 + 0.14 * Math.sin(t * 22 + i * 2)); if (k > 0.05) at(g, x, -110 + 24 * Math.sin(i * 2), 0, k, () => A.balls[0][0].draw(g)); }         // something is trying to get out
     // medal, whistle, on their cords, both late
