@@ -331,11 +331,12 @@
   }
   /* black, all ten of them. she says it is varnish */
   const nail = (g, x, y, a, w) => dot(g, x, y, w * 0.27, w * 0.36, INK, a);
-  /* the same hand with nothing in it. Palm, wrist, roll, sleeve, in this order: the heel of the hand stands clear of the roll, and the wrist grows out of the palm */
+  /* the same hand with nothing in it. Palm, wrist, roll, sleeve, in this order: the heel of the hand stands clear of the roll, and the wrist grows out of the palm.
+     From behind her thumb is on the far side of her face, but whoever is shown the palm sees it on the near one: d turns the hand over */
   const WRIST = 36;
   function bare(g, p) {
-    const [x, y] = p.cuff, a = Math.atan2(y - p.elbow[1], x - p.elbow[0]) + Math.PI / 2, b = p.wrist - a, X = -Math.sin(b), Y = Math.cos(b), skin = tint(SKIN, PAPER, C.accent);
-    at(g, x, y, a, 1, () => cuffed(g, () => at(g, 0, -WRIST, b, -1.04, () => {
+    const [x, y] = p.cuff, a = Math.atan2(y - p.elbow[1], x - p.elbow[0]) + Math.PI / 2, b = p.wrist - a, d = p.back > 0.5 ? -1 : 1, X = d * Math.sin(b), Y = Math.cos(b), skin = tint(SKIN, PAPER, C.accent);
+    at(g, x, y, a, 1, () => cuffed(g, () => at(g, 0, -WRIST, b, 1.04 * d, () => {
       F.hand(g, p.grip, { fill: skin, ink: INK, hi: skin, nails: true }, { back: p.back > 0.5, slim: 1.08 });
       tube(g, [[0, -10, 37], [X * 6, 10, 33], [X * 26, 4 + Y * 24, 33], [X * 46, Y * 46, 36]], skin, { w: [1.3, 4.2], root: 20, inside: (q, r, N) => combed(q, r, N, 0.16, INK, 7) }); line(g, [[7, -9.6 - X * 0.5, 2], [13, -9.6 - X, 6], [23, -9.6 - X * 2, 6]], INK);      // no seam in the shadow
     }, 1.04)));
@@ -386,7 +387,8 @@
     wash(g, SKIN, PAPER, C.accent, (c) => M.ear.draw(g, c, INK)); M.earIn.fill(g, INK);
     const drop = Math.max(0, p.mouth.open + s.talk * 9 - 22) * 0.85, boom = p.boom > 0.1,
       gale = (x, y, o) => { const k = p.boom * smooth(-6, 66, y) * clamp((110 - x) / 190), r = Math.sin(y * 0.16 - t * 52 * calm) * 7 * p.boom * smooth(0, 60, y) * clamp((70 - x) / 120); o[0] = x - 58 * k + r; o[1] = y - 7 * k; }, jaw = (x, y, o) => { const k = smooth(40, 108, y); gale(x * (1 - drop * 0.0014 * k), y + drop * k, o); };
-    wash(g, SKIN, PAPER, C.accent, (c) => M.face.draw(g, c, INK, jaw)); M.face.within(g, () => { M.dark.fill(g, INK, jaw); if (p.mouth.w < 50) at(g, 73, 67 + drop * 0.6, 0.1, 1, () => M.burn.fill(g, INK)); }, jaw);
+    const wide = smooth(45.5, 56, p.mouth.w + 12 * lean), sore = [lerp(73, 76, wide), lerp(68, 79, wide) + drop * 0.6, lerp(-0.5, -1, wide)]; gale(sore[0], sore[1], sore);        // the burn and its plaster are there with every face she makes: a wide grin pushes them out along her jaw, the bang takes them along with the cheek
+    wash(g, SKIN, PAPER, C.accent, (c) => M.face.draw(g, c, INK, jaw)); M.face.within(g, () => { M.dark.fill(g, INK, jaw); at(g, sore[0], sore[1] - 1, sore[2] + 0.6, 1, () => M.burn.fill(g, INK)); }, jaw);
     const gloom = Math.max(p.gloom, lit); if (gloom > 0.02) M.face.within(g, () => at(g, 0, (gloom - 1) * 110, 0, 1, () => M.gloom.fill(g, INK)), jaw);
     const roots = (x, y, o) => { bris(x, y, o); const k = p.boom * clamp((x + 40) / 90); o[0] = lerp(o[0], x, k); o[1] = lerp(o[1], y, k); };        // the hair leaves, its roots do not
     M.fringe.fill(g, INK, roots); brows(gloom > 0.5);
@@ -406,7 +408,7 @@
     if (p.tongue > 1.2) { const w = Math.sin(t * 5) * 2; tube(g, [[20, 78, 15], [30, 88 + w, 16], [32, 98 + w, 13]], tint(TIPS, PAPER, C.hot), { w: [1.6, 3.4] }); line(g, [[25, 82, 0.6], [31, 91 + w, 2]], INK); }
     if ((boom && p.boom < 0.3) || s.mood === 'dying') { const u = s.mood === 'dying' ? Math.max(0, s.moodT - 0.16) * 1.5 % 2.6 : (s.moodT * 1.15 + 0.62) % 1.3; if (u > 0 && u < 1) puffRing(g, 14 + u * 96, 74 - u * 34 - u * u * 22, 7 + 21 * u, 1 - u * u); }
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-46, 0, 36], [46, 0, 36]], mouth: [4 - p.boom * 34, 70, Math.max(24, m.w * 0.8)], chin: [4 - p.boom * 34, 110 + drop], brow: [2, -66, 60], top: [0, -104, 76, 70], k: 1.1 });
-    at(g, 73, 68 + drop * 0.6, -0.5, 1, () => { if (p.mouth.w < 50) { M.plaster.draw(g, tint(SKIN, PAPER, C.hot), INK); for (const x of [-6, 6]) line(g, [[x, -7, 3], [x, 7, 3]], INK); } });
+    at(g, sore[0], sore[1], sore[2], 1, () => { M.plaster.draw(g, tint(SKIN, PAPER, C.hot), INK); for (const x of [-6, 6]) line(g, [[x, -7, 3], [x, 7, 3]], INK); });
     if (M.bead > 0.02) { const u = (t * 0.36) % 1, z = smooth(0, 0.2, u) * M.bead * (1 - smooth(0.93, 1, u)), y = -34 + 8 * smooth(0.1, 0.4, u) + 96 * smooth(0.4, 1, u); F.drop(g, -90 - 9 * Math.sin(smooth(0.4, 1, u) * 3), y, 10.5 * z + 0.01, Math.PI / 2, tint(JUICE, PAPER, C.pale), INK); }
     if (p.sweat > 0.2) for (let i = 0; i < 4; i++) { const d = i % 2 ? 1 : -1, u = (t * 1.5 + i * 0.37) % 1; F.drop(g, d * (112 + u * 60), -40 - 10 * i + u * u * 80 - u * 40, 7 * p.sweat * (1 - u * 0.5), d > 0 ? 0.7 + u * 0.9 : Math.PI - 0.7 - u * 0.9, tint(JUICE, PAPER, C.pale), INK); }
     g.restore();
@@ -737,7 +739,7 @@
     if (broke) { g.save(); g.rotate(f.a - TIP); D.shellIn.clip(g); g.rotate(TIP - f.a); }
     D.hair.draw(g, C.deep, C.ink, hair); D.hair.within(g, () => D.hairSh.fill(g, C.ink, hair), hair); if (broke) g.restore();
     // the pool she stands in, and is
-    const wide = broke ? 330 : 180, Y = 92 + p.level + (broke ? 18 : 0), surf = (x) => Y + (broke ? 0 : f.tilt * x) + Math.sin(x * 0.05 + t * 3 * still) * 3 - 34 * (1 - p.level / 90) * Math.exp(-(x - fx) * (x - fx) / 5000);
+    const wide = broke ? 480 : 180, Y = 92 + p.level + (broke ? 18 : 0), surf = (x) => Y + (broke ? 0 : f.tilt * x) + Math.sin(x * 0.05 + t * 3 * still) * 3 - 34 * (1 - p.level / 90) * Math.exp(-(x - fx) * (x - fx) / 5000);
     for (const [e, col] of [[-6, C.ink], [0, C.accent]]) { g.beginPath(); for (let x = -wide; x <= wide; x += 15) g.lineTo(x, surf(x) + e); g.lineTo(wide, 220); g.lineTo(-wide, 220); g.fillStyle = col; g.fill(); }
 
     D.face.draw(g, C.accent, C.ink, run); D.face.within(g, () => { D.faceSh.fill(g, C.ink, run); D.hollows.fill(g, C.ink, run); }, run);
@@ -768,7 +770,7 @@
     const p = doctor(s, t), e = s.enraged, broke = e > 0.55, q = corner(100, -8);
     const tap = (i) => { const k = (t % 2.7) * 3.4 - (3 - i) * 0.5; return p.grip < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     if (broke) {                                                        // she is not staying on her side of the desk
-      const k = clamp((e - 0.55) * 3), w = 420, runs = (pad) => { g.beginPath(); g.moveTo(-w, pad ? -6 : -11); for (let i = 0, x = -w; x < w; i++) { const v = 13 + 17 * Math.abs(F.hash(i * 7 + 2)), gap = 14 + 34 * Math.abs(F.hash(i * 5 + 9)), l = (12 + 34 * Math.pow(Math.abs(F.hash(i * 3 + 1)), 1.6) + Math.sin(t * 1.1 + i * 2) * 4) * k; g.quadraticCurveTo(x + gap * 0.5, 2 + pad, x + gap - pad * 0.6, 5 + pad); g.lineTo(x + gap - pad * 0.7, l); g.bezierCurveTo(x + gap - pad * 0.7, l + v * 0.7 + pad, x + gap + v + pad * 0.7, l + v * 0.7 + pad, x + gap + v + pad * 0.7, l); g.lineTo(x + gap + v + pad * 0.6, 5 + pad); x += gap + v; } g.lineTo(w, pad ? -6 : -11); g.closePath(); };
+      const k = clamp((e - 0.55) * 3), w = 420, runs = (pad) => { g.beginPath(); g.moveTo(-w, pad ? -6 : -11); for (let i = 0, x = -w; x < w; i++) { const v = 13 + 17 * Math.abs(F.hash(i * 7 + 2)), gap = 14 + 34 * Math.abs(F.hash(i * 5 + 9)), l = (12 + 34 * Math.pow(Math.abs(F.hash(i * 3 + 1)), 1.6) + Math.sin(t * 1.1 + i * 2) * 4) * k; g.quadraticCurveTo(x + gap * 0.5, 2 + pad, x + gap - pad * 0.6, 5 + pad); g.lineTo(x + gap - pad * 0.7, l); g.bezierCurveTo(x + gap - pad * 0.7, l + v * 0.7 + pad, x + gap + v + pad * 0.7, l + v * 0.7 + pad, x + gap + v + pad * 0.7, l); g.lineTo(x + gap + v + pad * 0.6, 5 + pad); x += gap + v; } if (pad) g.lineTo(w, -6); else for (let x = w; x >= -w; x -= 14) g.lineTo(x, -14.5 + Math.sin(x * 0.055 + t * 1.6) * 4 + Math.sin(x * 0.021 - t) * 3); g.closePath(); };        // its upper edge is a surface, too: what sinks into it is not cut off with a ruler
       g.save(); g.translate(0, Stage.pageToScene(0, -Stage.view.pageH / 2).y); runs(5); g.fillStyle = C.ink; g.fill(); runs(0); g.fillStyle = C.accent; g.fill(); g.restore();
     }
     clutch(g, q.x, q.y, { drum: tap, lift: s.lift, press: p.grip + s.hurt, fill: e > 0.65 ? C.deep : C.hot, torn: e > 0.8, t });

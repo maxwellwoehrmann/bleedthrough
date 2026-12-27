@@ -162,6 +162,11 @@
     .event .came { margin-bottom: 4px; } .event .row2 .tile { min-height: 60px; } .event .scrap { justify-items: start; justify-content: stretch; grid-template-columns: 100%; }
     .event .story :is(.tx, .tx :not(.key, .key *)), .event .nametag { color: #fffaf0 !important; } .event .row2 .badge { color: #a398ab !important; }
     .event .story .tx .but, .event .story .tx .but :not(.key, .key *) { color: #ff9087 !important; }`);
+  /* the map in the upper corner of the picture: what comes after this is worth knowing before you decide (UI.chart in src/game.js) */
+  function charted(run, still = () => false) {
+    if (!UI.chart || !run.map || run.toy) return null; const D = window.devicePixelRatio > 2 ? 3 : 2, cv = BT.Ink.canvas(62 * D, 48 * D), g = cv.getContext('2d'); g.scale(D, D); g.fillStyle = '#120e18'; g.beginPath(); [[5, 0], [62, 0], [62, 47], [12, 44.6]].forEach(([x, y]) => g.lineTo(x, y)); g.fill(); BT.Hud.paintMap(g, 37, 22, 1.16);
+    return h('button.charted', { 'data-id': 'chart', 'aria-label': (R.WORDS.map || {}).open || 'The map', onclick: (e) => { e.stopPropagation(); if (!still()) UI.chart(); } }, cv);
+  }
   UI.event = (run, { on } = {}) => (!R.event.view(run) ? Promise.resolve(false) : UI.night.screen({ label: 'Something happens', cls: 'room event' }, (p, done, lay) => {
     [...p.children].forEach((c) => c.remove()); const D = lay(run, null, { alpha: true }), { T, B } = D, low = view().H - B.y0; B.sync('case'); p.style.paddingBottom = low + 9 + 'px'; let dusk = 0, lamp = 0; const swing = (to, wait = 0) => T.wait(wait).then(() => { if (lamp === to) return; lamp = to; const a = dusk; return T.play(to ? 140 : 200, (q) => { dusk = lerp(a, to, q); }); });
     let v = honest(run, R.event.view(run)), at = null, extra = null, busy = false; const tell = (ev) => { if (on && ev && ev.length) on(ev); return ev || []; }, name = (q) => q.key || q.id || null, fly = aloft(p);
@@ -210,7 +215,7 @@
     }
     /* what it did to you, down where your hearts and your candy are */
     function count() { const from = { x: T.W / 2, y: B.y0 - 90 }, dH = run.hearts - B.hearts, dC = run.candy - B.candy; if (dH > 0) B.heal(dH, from); else if (dH < 0) { sfx('heart_bite', { step: -dH }); B.hearts = run.hearts; T.play(260, (q) => { B.hot.hearts = Math.sin(q * 9) * (1 - q); }); } if (dC > 0) B.sweets(dC, from); else if (dC < 0) B.pay(-dC, from); B.sync('case'); T.wake(); }
-    p.append(h('div.stagebox', pic, banner(v.title, tall ? 34 : 28)), story, scraps); scraps.append(...cards);
+    p.append(h('div.stagebox', pic, banner(v.title, tall ? 34 : 28), charted(run, () => busy)), story, scraps); scraps.append(...cards);
     if (v.after) { pic.show(v.done || 0, v.after.won, { item: (held(v.after) || {}).id }); result(); } else { cards.forEach((c, i) => setTimeout(() => sfx('paper_land', { pitch: i, vol: 0.7 }), 45 * i + 120)); yes('DO IT'); swing(1, 1300); const can = v.choices.filter((q) => q.can !== false).length; if (!can) yes('WALK ON', walk, 'leave'); else if (can < 2) B.no('WALK ON', { id: 'leave', tap: walk }); }      // nothing in here is for you today, or only one thing: then nobody has to
   }));
 
@@ -315,6 +320,8 @@
     cold: (u) => { const k = u % 3.6; if (k < 2.5) return [0.01 * Math.sin(u * 38), 0, 0, 1, 1]; if (k < 3.05) { const q = (k - 2.5) / 0.55; return [0, -0.05 * q, -0.16 * q, 1 - 0.05 * q, 1 + 0.1 * q]; } const q = Math.max(0, 1 - (k - 3.05) / 0.4); return [0.1 * q, 0.05 * q, 0.24 * q, 1 + 0.12 * q, 1 - 0.14 * q]; },
     twin: (u) => { const b = Math.sin(u * 3); return [0, 0, 0.05 * b, 1, 1 + 0.015 * Math.abs(b)]; },
     shoebox: (u) => { const b = burst(u, 2.5, 0.7); return [0.025 * b * Math.sin(u * 52), -0.03 * b * Math.abs(Math.sin(u * 21)), 0.07 * b * Math.sin(u * 33), 1, 1]; },
+    /* a little taller, and a little taller, and nobody has seen it */
+    spurt: (u) => { const k = u % 4.2, s = k > 3.7 ? 1 - (k - 3.7) / 0.5 : [0.5, 1.5, 2.5].reduce((a, t) => a + clamp((k - t) / 0.12), 0) / 3; return [0, -0.045 * s, 0, 1 - 0.03 * s, 0.95 + 0.11 * s]; },
     nothing: () => [0, 0, 0, 1, 1],
     note: (u) => { const b = burst(u, 3, 1.1); return [0, -0.05 * b, 0.07 * b * Math.sin(u * 13), 1, 1 - 0.05 * b * Math.abs(Math.sin(u * 13))]; },
   };

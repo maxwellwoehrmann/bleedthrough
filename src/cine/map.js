@@ -5,6 +5,8 @@
         Tap a room to read it, tap it again (or the slip at the bottom) to walk there. Every room can be read, however far ahead: slide a thumb
         over the paper. open('case' | 'menu' | 'who', what) -> Promise opens a sheet and says when it is closed again: your bag, with the thing that was touched on top, or the card of whoever waits in a room.
         The scene has .eye, the id of the room somebody is reading (null: none), for whoever paints the room behind it.
+     Cine.map({run, open, look: true}) -> Promise(null)       only looking, in the middle of a fight or of whatever happens in a hallway: every room can be read, nobody walks anywhere, and the
+        strip at the bottom is the way back. open('who', room) is all it asks for
      Cine.map.ahead(run)      a list of small jobs. Run them while something else is on the screen and the map is there at once. Forgetting them does no harm
      Cine.map.forget()        throws away what was prepared
      Cine.pageWipe(palette)   the light turns out to be paper: a page whips away
@@ -532,6 +534,8 @@
     pockets.forEach((id, i) => { const y = m + (pockets.length > 1 ? (i ? 11 : -11) : 0), k = pockets.length > 1 ? 21 : 27; if (icons('pocket_' + id)) BT.Icons.draw(g, 'pocket_' + id, POCKET, y, k, { palette: 'color' }); else pay(g, 'contraband', POCKET, y, k, DAYS); });
     pay(g, 'candy', 335, m, 29, DAYS); let cz = 23; while (cz > 14 && 352 + BT.Type.width(String(run.candy), cz) > 385) cz--; BT.Type.text(g, String(run.candy), 352, m, cz, BONE);      // whoever has saved up a hundred reads all three figures
   }
+  /* only looking: one button, as wide as the strip */
+  function home(g, L) { const m = (L.strip - L.sb) / 2, h = Math.min(46, L.strip - L.sb - 12), y = m - h / 2; I.seed(93150); form(`14,${y + 1}! 200,${y - 1} 377,${y}! 375,${y + h}! 190,${y + h + 1} 15,${y + h - 1}!`, { w: [1.4, 4], rough: 0.7, step: 5 }).draw(g, SUN, NIGHT); BT.Type.text(g, ((words().map || {}).back) || 'Back to it', W / 2, m, 24, NIGHT, { align: 'center' }); }
   /* somebody stuck something in there */
   function gum(g, x, y, z) { const q = gum.q = gum.q || (() => { I.seed(95300); return blot('-13,4 -11,-6 -3,-10 6,-9 13,-2 12,7 4,8 6,15 1,16 0,8 -8,10', { rough: 0.8, step: 2 }); })(); g.save(); g.translate(x, y); g.scale(z / 32, z / 32); q.fill(g, '#ff8fa3'); dline(g, [[-8, -2, 1], [-3, -6, 2.6], [3, -6, 1]], BONE); dline(g, [[4, 3, 1], [8, 1, 2], [9, -2, 0.8]], '#c8506a'); g.restore(); }
   /* a shoebox, and the lid is on */
@@ -599,18 +603,20 @@
     g.restore();
   }
 
-  Cine.map = function ({ run, open } = {}) {
+  Cine.map = function ({ run, open, look: only } = {}) {
     let q = prepare(run), L = q.L, mode = 'wait', m = 0, haste = 1, sel = null, was = null, note = null, gone = null, bar = null, photo = null, thin = null, look = { x: W / 2, y: 0 }, me = null, wave = 0, to = null, path = null, moodT = 0, mood = 'idle', busy = false, voice = null, poke = 0, idle = 0, heard = {};
-    const at = here(L, run), now = ways(L, run), live = reach([...now, ...(at ? [at] : [])]), done = (run.trail || []).map((id) => L.byId[id]).filter(Boolean), old = done.map((a, i) => track(leg(L, i ? done[i - 1] : null, a)));
+    const at = here(L, run), now = ways(L, run), live = reach([...now, ...(at ? [at] : [])]), been = (run.trail || []).map((id) => L.byId[id]).filter(Boolean), old = been.map((a, i) => track(leg(L, i ? been[i - 1] : null, a))), done = only ? been.filter((a) => a !== at) : been;
     look.y = L.foot; me = at ? { x: spot(at)[0], y: spot(at)[1], left: false } : { x: 352, y: L.foot - L.yard * 0.2, left: true };
-    const T = words().map || {}, ask = now.length > 1 ? T.pick || 'Pick a way up.' : T.mercy || 'No other way up.', go = (k) => { mode = k; m = 0; heard = {}; }, once = (k, ids, o) => { if (heard[k]) return; heard[k] = 1; say(ids, o); }, can = (a) => now.includes(a), feel = (k) => { if (mood !== k) { mood = k; moodT = 0; } };
+    const T = words().map || {}, ask = only ? (now.length ? T.look || 'Tap a room.' : '') : now.length > 1 ? T.pick || 'Pick a way up.' : T.mercy || 'No other way up.', go = (k) => { mode = k; m = 0; heard = {}; }, once = (k, ids, o) => { if (heard[k]) return; heard[k] = 1; say(ids, o); }, can = (a) => !only && now.includes(a), feel = (k) => { if (mood !== k) { mood = k; moodT = 0; } };
     const lampAt = (i) => (mode === 'idle' || mode === 'walk' || mode === 'in' ? 9 : mode === 'unfold' ? m - OPEN - 0.05 - i * 0.12 : mode === 'back' ? m - BACK - i * 0.12 : -1), fight = at && at.q.foe && !at.boss, HOLD = fight ? 0.46 : 0.04, BACK = HOLD + 0.46;
-    const lay = (a) => { if (gone) gone.free(); gone = note; if (gone) gone.u = 0; note = card(L, L.slip, (g) => slip(g, L, run, a || L.boss, !!a && can(a), !a ? ask : done.includes(a) ? T.done || 'been there' : live.has(a) ? T.next || 'Then you can go here.' : T.gone || 'Too late for that one.')); note.u = 0; if (a && can(a)) { const n = note, go = card(L, 56, (g) => { g.translate(0, 28); yellow(g, L, a.q); }), free = n.free, plain = n.draw; n.free = () => { free(); go.free(); }; n.draw = (g, x, y, hop = 0) => { plain(g, x, y); go.draw(g, x + 3 * hop, y + L.slip - 29 - 28 - 15 * hop); }; } };
+    const lay = (a) => { if (gone) gone.free(); gone = note; if (gone) gone.u = 0; note = card(L, L.slip, (g) => slip(g, L, run, a || L.boss, !!a && can(a), !a ? ask : only && a === at ? T.here || 'you are here' : done.includes(a) ? T.done || 'been there' : live.has(a) ? T.next || 'Then you can go here.' : T.gone || 'Too late for that one.')); note.u = 0; if (a && can(a)) { const n = note, go = card(L, 56, (g) => { g.translate(0, 28); yellow(g, L, a.q); }), free = n.free, plain = n.draw; n.free = () => { free(); go.free(); }; n.draw = (g, x, y, hop = 0) => { plain(g, x, y); go.draw(g, x + 3 * hop, y + L.slip - 29 - 28 - 15 * hop); }; } };
     /* everything that would not be there any more if you went to a: what you give up */
     const lost = (a) => { const keep = reach([a]), way = reach([a], true); return L.all.filter((b) => live.has(b) && !b.boss && b !== at && !keep.has(b) && !way.has(b)); };
 
     /* he has something to say when the note is unfolded, and half way up. When he is the only one left, somebody else says something about him */
-    const lines = (((info(L.him).say || {}).map) || ((R.VOICES || {})[L.him] || {}).map || []).slice(), eve = now.length === 1 && now[0].boss && [].concat(((R.VOICES || {})[L.him] || {}).eve || [])[0], turn = done.length === 0 ? 0 : done.length === Math.ceil(L.n / 2) ? 1 : -1, quote = eve || (lines.length && turn >= 0 ? lines[(L.seed + turn) % lines.length] : '');
+    const lines = (((info(L.him).say || {}).map) || ((R.VOICES || {})[L.him] || {}).map || []).slice(), eve = now.length === 1 && now[0].boss && [].concat(((R.VOICES || {})[L.him] || {}).eve || [])[0], turn = done.length === 0 ? 0 : done.length === Math.ceil(L.n / 2) ? 1 : -1, quote = only ? '' : eve || (lines.length && turn >= 0 ? lines[(L.seed + turn) % lines.length] : '');
+    /* the strip at the bottom: what you have on you, or, if you only look, the way back */
+    const foot = () => card(L, L.strip, (g) => (only ? home(g, L) : strip(g, L, run)));
     const hush = () => { if (voice && voice.t < voice.secs) voice.t = voice.secs; };
 
     /* what lies under this finger on the strip */
@@ -622,7 +628,7 @@
     const S = { get chosen() { return sel ? sel.q.id : null; }, get eye() { return mode === 'idle' && sel && !sel.boss && (!sel.q.foe || (!sitting.has(sel.q.foe) && album.has(sel.q.foe))) ? sel.q.id : null; }, get busy() { return mode !== 'idle' || busy; },
       /* where to touch, in stage pixels: a room, or 'go' 'case' 'menu' */
       spot(id) { const a = L.byId[id], y = L.h - L.strip; if (a) return { x: a.x * L.U, y: (a.boss ? L.st + (L.wall - L.st) * 0.5 : a.y) * L.U }; return id === 'go' ? { x: 300 * L.U, y: (y - 29) * L.U } : id === 'menu' ? { x: 22 * L.U, y: (y + (L.strip - L.sb) / 2) * L.U } : id === 'case' ? { x: 200 * L.U, y: (y + (L.strip - L.sb) / 2) * L.U } : null; },
-      begin() { takeOut(); q.open = true; note = card(L, L.slip, (g) => slip(g, L, run, L.boss, false, ask)); note.u = 9; bar = card(L, L.strip, (g) => strip(g, L, run)); },
+      begin() { takeOut(); q.open = true; note = card(L, L.slip, (g) => slip(g, L, run, L.boss, false, ask)); note.u = 9; bar = foot(); },
       end() { q.P.free(); if (ready === q) ready = null; Him.close(); putAway(); note.free(); if (gone) gone.free(); bar.free(); drop(photo, thin); },
       pick(a) { if (sel === a) { if (a) poke = 1; return; } sel = a; wave = 0; idle = 0; lay(a); if (a) { say(['pencil_squeak', 'tap'], { vol: 0.7, pan: (a.x / W - 0.5) * 1.2 }); a.v = (a.v || 0) + 2.4; feel(a.boss ? 'smug' : a.q.kind === 'detention' && can(a) ? 'smug' : 'idle'); } },
       room(x, y) { x /= L.U; y /= L.U; if (y > L.foot - 2) return null; let b = null, d = 1e9; L.all.forEach((a) => { const top = a.boss ? L.st : a.top, e = Math.hypot(Math.max(0, Math.abs(x - a.x) - a.w / 2), Math.max(0, top - y, y - a.bottom)); if (e < d) { d = e; b = a; } }); return d < 24 ? b : null; },
@@ -632,12 +638,15 @@
       cancel() { S.first = null; },
       up(x, y, h) {
         if (busy) return; if (mode !== 'idle') { haste = 3.2; if (S.early && h.far < 26) { const k = S.lens, at2 = k && [((x / L.U - k[0]) / k[2] + k[3]) * L.U, ((y / L.U - k[1]) / k[2] + k[4]) * L.U], a = k && S.room(...at2); S.wish = a && can(a) ? at2 : [x, y]; } S.early = false; return; } const ux = x / L.U, uy = y / L.U, bottom = L.h - L.strip; if (h.far > 26 && !(S.first && S.room(x, y) === S.first)) return;
-        if (uy > bottom) { const cure = Math.abs(ux - POCKET) < 24 && run.hearts < run.heartsMax && (run.pockets || []).find((id) => ((R.CONTRABAND || {})[id] || {}).when === 'any'); return ux < 48 ? S.sheet('menu') : S.sheet('case', cure ? { pocket: cure } : under(ux)); } if (uy > bottom - L.slip) { if (sel && can(sel)) { const b = goes(L, sel.q); if (ux > b.x - 16 && Math.abs(uy - bottom + 29) < 30) S.walk(sel); else if (sel.q.foe) S.sheet('who', sel.q); else pull(sel); } else if (!sel && now.length === 1) S.pick(now[0]); else if (sel && sel.q.foe) S.sheet('who', sel.q); else if (sel) S.pick(null); return; }
+        if (only && uy > bottom) return S.back(); if (uy > bottom) { const cure = Math.abs(ux - POCKET) < 24 && run.hearts < run.heartsMax && (run.pockets || []).find((id) => ((R.CONTRABAND || {})[id] || {}).when === 'any'); return ux < 48 ? S.sheet('menu') : S.sheet('case', cure ? { pocket: cure } : under(ux)); } if (uy > bottom - L.slip) { if (sel && can(sel)) { const b = goes(L, sel.q); if (ux > b.x - 16 && Math.abs(uy - bottom + 29) < 30) S.walk(sel); else if (sel.q.foe) S.sheet('who', sel.q); else pull(sel); } else if (!sel && now.length === 1) S.pick(now[0]); else if (sel && sel.q.foe) S.sheet('who', sel.q); else if (sel) S.pick(null); return; }
         const a = S.room(x, y); if (!a) { if (!S.first && sel) S.pick(null); return; } if (a === was && a === sel) pull(a);
       },
-      async sheet(k, id) { if (!open || busy) return; busy = true; say(['tap']); try { await open(k, id); } catch (e) { /* closed the hard way */ } busy = false; if (S.over) return; bar.free(); bar = card(L, L.strip, (g) => strip(g, L, run)); const a = sel; sel = null; S.pick(a); if (!a) lay(null); },
+      /* away with it, and on with whatever you were doing */
+      back() { if (!only || mode !== 'idle' || busy) return; go('shut'); say(['paper_slide', 'tap']); },
+      async sheet(k, id) { if (!open || busy || (only && k !== 'who')) return; busy = true; say(['tap']); try { await open(k, id); } catch (e) { /* closed the hard way */ } busy = false; if (S.over) return; bar.free(); bar = foot(); const a = sel; sel = null; S.pick(a); if (!a) lay(null); },
       key(e) {
         const list = now.slice().sort((a, b) => a.x - b.x), i = list.indexOf(sel); if (mode !== 'idle') { if (/^(Enter| |Escape)$/.test(e.key)) haste = 3.2; return; } if (busy) return false; hush();
+        if (only && (/^(Escape|m)$/i.test(e.key) || ((e.key === 'Enter' || e.key === ' ') && !(sel && sel.q.foe)))) return S.back(); if (only && (e.key === 'Enter' || e.key === ' ')) return S.sheet('who', sel.q);
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = e.key === 'ArrowLeft' ? -1 : 1, row = sel && i < 0 ? L.all.filter((a) => a.r === sel.r).sort((a, b) => a.x - b.x) : list; S.pick(row[(row.indexOf(sel) + d + row.length) % row.length] || row[0]); } else if (e.key === 'ArrowUp') S.pick(sel ? (sel.out[0] ? sel.out[0].b : sel) : list[0]); else if (e.key === 'ArrowDown') { if (sel && sel.in.length && i < 0) S.pick(sel.in[0].a); }
         else if (/^[1-3]$/.test(e.key)) { const a = list[+e.key - 1]; if (a) { if (a === sel) pull(a); else S.pick(a); } } else if (e.key === 'Enter' || e.key === ' ') { if (sel && can(sel)) S.walk(sel); else S.pick(list[0]); } else if (e.key === 'Escape') { if (sel) S.pick(null); else S.sheet('menu'); } else return false;
       },
@@ -646,25 +655,27 @@
       draw(g, t, dt, u) {
         const d = dt * haste, calm = Stage.calm; m += d; moodT += d; wave += dt; idle += dt; poke = Math.max(0, poke - dt * 3.4); if (pulled && moodT > 1.3) { pulled = false; if (mode === 'idle') feel(sel && sel.boss ? 'smug' : 'idle'); } if (note) note.u += dt; if (gone && (gone.u += dt) > 0.3) { gone.free(); gone = null; }
         step(q, mode === 'wait' ? 16 : mode === 'idle' ? 6 : 3); Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H);
-        if (mode === 'wait') { if (q.P.done && (Him.up || !Him.h || u > 1.5)) { go(at ? 'back' : 'unfold'); if (calm) m = 9; else if (!at) m = S.lying ? 0.22 : 0; } else { if (!at) { S.lying = (S.lying || 0) + dt; g.save(); g.scale(L.U, L.U); unfold(g, L, null, null, Math.min(0.24, S.lying), outside); g.restore(); once('land', ['paper_land', 'page_turn'], { pitch: -2 }); } return; } }
+        if (mode === 'wait') { if (q.P.done && (Him.up || !Him.h || u > 1.5)) { go(only ? 'idle' : at ? 'back' : 'unfold'); if (only) say(['page_turn']); if (calm) m = 9; else if (!at) m = S.lying ? 0.22 : 0; } else { if (!at || only) { S.lying = (S.lying || 0) + dt; g.save(); g.scale(L.U, L.U); unfold(g, L, null, null, Math.min(0.24, S.lying), outside); g.restore(); once('land', ['paper_land', 'page_turn'], { pitch: -2 }); } return; } }
         // ---- the camera
         const wide = (e, a, z) => ({ e, a, z }); let cam = null; S.lens = null;
         if (mode === 'back') { const e = 1 - outCubic(clamp((m - HOLD) / 0.5)); cam = wide(e, at, lerp(1, 2.8, e)); if (fight) { once('cut', ['draw_x']); } if (m > BACK + now.length * 0.12 + 0.3) go('idle'); }
         if (mode === 'unfold') { if (!S.lying) once('land', ['paper_land', 'page_turn'], { pitch: -2 }); if (m > 0.24) once('open', ['map_unfold', 'page_turn']); if (m > OPEN + now.length * 0.12 + 0.35) go('idle'); }
         if (mode === 'idle' && S.wish && !busy) { const w = S.wish; S.wish = null; S.down(...w); S.up(...w, { far: 0 }); }
+        if (mode === 'shut' && (calm || m > 0.2)) return S.done(null);
         if (mode === 'idle' && now.length === 1 && !sel && !heard.only && m > 0.02 && !quote) { heard.only = 1; S.pick(now[0]); }
         if (mode === 'idle' && quote && !heard.quote && m > 0.15) { heard.quote = 1; if (!sel) voice = speech(L, quote, !!eve); } if (voice) { voice.t += dt; if (voice.t > voice.secs + 0.25) { voice = null; if (now.length === 1 && !sel && mode === 'idle') S.pick(now[0]); } }
         if (mode === 'walk' && m > S.secs + 0.06) { go('in'); say(['door_' + to.q.kind, 'door_open']); }
         if (mode === 'in') { const e = calm ? 0 : inCubic(clamp(m / 0.46)); cam = wide(Math.min(1, e * 1.6), to, lerp(1, to.boss ? 5 : 8, e)); }
         const near = clamp(((at ? at.r + 1 : 0) + (mode === 'walk' || mode === 'in' ? 1 : 0)) / L.n);
-        if (mode === 'idle' && !sel && !voice && !calm && idle > 4.5 && now.length > 1) { const k = Math.floor((idle - 4.5) / 0.32); if (k % 9 < now.length && S.nudge !== k) { S.nudge = k; const a = now[k % 9]; a.v = (a.v || 0) + 1.7; } }
+        if (mode === 'idle' && !only && !sel && !voice && !calm && idle > 4.5 && now.length > 1) { const k = Math.floor((idle - 4.5) / 0.32); if (k % 9 < now.length && S.nudge !== k) { S.nudge = k; const a = now[k % 9]; a.v = (a.v || 0) + 1.7; } }
         // ---- whoever waits
         const aim = to || sel || at || { x: me.x, y: me.y }, ease = 1 - Math.pow(0.0015, dt); look.x += (aim.x - look.x) * ease; look.y += (aim.y - look.y) * ease; S.near = S.near === undefined ? near : S.near + (near - S.near) * (1 - Math.pow(0.02, dt)); const tick = Math.floor(t * (mode === 'in' && to.boss ? 30 : 12)); if (tick !== Him.tick) { Him.tick = tick; Him.paint(L, t, { near: nearly(L, S.near), x: look.x, y: look.y, mood, moodT, talk: voice && voice.t < voice.talk ? 1 : 0 }); }
+        const slide = !only || calm ? 0 : mode === 'shut' ? inCubic(clamp(m / 0.2)) * L.h : (1 - outCubic(clamp(m / 0.26))) * L.h;      // only looking: it comes up from below and goes back there
         const world = (g, still) => {
           { const D = Stage.view.dpr * L.U, hh = Math.ceil((L.wall + 14) * D); g.drawImage(Him.cv, 0, 0, Him.cv.width, hh, 0, 0, W, hh / D); } q.P.draw(g); if (L.long) Him.front(g, L);
           old.forEach((s) => line(g, s));
           done.forEach((a) => { room(g, L, a, 'done', t, { fresh: mode === 'back' && a === at && fight && m < 0.14, under: (g) => { old.forEach((s) => line(g, s)); if (to && a === at) line(g, path, path[path.length - 1][3] * (mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)))); } }); if (a.q.foe) crossed(g, a, a === at && mode === 'back' ? clamp((m - 0.05) / 0.24) : 1); else tickOff(g, a, a === at && mode === 'back' ? clamp((m - 0.05) / 0.25) : 1); });
-          if (still) return;
+          if (still) return; if (only && at && !at.boss) room(g, L, at, 'lit', t, { live: true, z: at.z });
           // the ways through the room you are reading, all the way up, one floor after the other
           if (sel) { const up = reach([sel]), down = reach([sel], true), base = at ? at.r : -1; L.ways.forEach((e) => { const on = (up.has(e.a) && live.has(e.a)) || (down.has(e.b) && live.has(e.a) && down.has(e.a)); if (!on) return; const p = clamp((wave - (e.a.r - base) * 0.055) / 0.15); if (p <= 0 || L.long) return; g.save(); g.beginPath(); g.rect(0, lerp(e.y0 + 6, e.y1 - 6, p), W, 999); g.clip(); hall(g, L, e, SUN); g.restore(); }); if (L.long) { const y0 = at ? at.y : L.foot, y1 = sel.boss ? L.wall : sel.y; if (y1 < y0) road(g, L, SUN, lerp(y0, y1, clamp(wave / 0.3)), y0); } if (live.has(sel)) lost(sel).forEach((b) => { if (wave > 0.12 + (b.r - sel.r) * 0.05) veil(g, b); }); }
           L.all.forEach((a) => { if (a.seen === false && a.q.foe && !a.boss && a.look !== 'done' && !now.includes(a) && a !== sel && (album.get(a.q.foe) || {}).cv) { room(g, L, a, a.look, t); a.seen = false; if (a.look === 'gone') scribble(g, a); } });      // whoever was late for the printing
@@ -680,13 +691,13 @@
           g.save(); g.scale(L.U, L.U); unfold(g, L, photo, thin, m, outside); g.restore();
         } else {
           if (photo) { drop(photo, thin); photo = thin = null; }
-          g.save(); g.scale(L.U, L.U); if (cam && cam.z !== 1) { const { a, z, e } = cam, fy = a.boss ? L.wall * 0.55 : a.y, fx = a.boss ? W / 2 : a.x - (fight && mode === 'back' ? 6 : 0), cy = (L.h - L.strip) * 0.5; cam.sx = lerp(fx, W / 2, e); cam.sy = lerp(fy, cy, e); S.lens = [cam.sx, cam.sy, z, fx, fy]; g.translate(cam.sx, cam.sy); g.scale(z, z); g.translate(-fx, -fy); }
+          g.save(); g.scale(L.U, L.U); if (cam && cam.z !== 1) { const { a, z, e } = cam, fy = a.boss ? L.wall * 0.55 : a.y, fx = a.boss ? W / 2 : a.x - (fight && mode === 'back' ? 6 : 0), cy = (L.h - L.strip) * 0.5; cam.sx = lerp(fx, W / 2, e); cam.sy = lerp(fy, cy, e); S.lens = [cam.sx, cam.sy, z, fx, fy]; g.translate(cam.sx, cam.sy); g.scale(z, z); g.translate(-fx, -fy); } if (slide) g.translate(0, slide);
           world(g); walker(g, t, dt); if (voice) voice.draw(g, voice.t, clamp((voice.t - voice.secs) / 0.2)); g.restore();
         }
         // ---- paper and pockets
-        g.save(); g.scale(L.U, L.U); const rise = mode === 'unfold' ? outCubic(clamp((m - 0.75) / 0.35)) : mode === 'back' ? outCubic(clamp((m - HOLD) / 0.4)) : mode === 'walk' ? 1 - inCubic(clamp(m / 0.3)) : mode === 'in' ? 0 : 1, y0 = L.h - L.strip - L.slip + 2 + (1 - rise) * (L.slip + L.strip + 20);
+        g.save(); g.scale(L.U, L.U); const rise = mode === 'unfold' ? outCubic(clamp((m - 0.75) / 0.35)) : mode === 'back' ? outCubic(clamp((m - HOLD) / 0.4)) : mode === 'walk' ? 1 - inCubic(clamp(m / 0.3)) : mode === 'in' ? 0 : slide ? 1 - slide / L.h : 1, y0 = L.h - L.strip - L.slip + 2 + (1 - rise) * (L.slip + L.strip + 20);
         if (gone && !calm) { const p = gone.u / 0.3; g.save(); g.translate(W / 2, y0 + L.slip / 2 + p * p * 190); g.rotate(p * 0.16); gone.draw(g, -W / 2, -L.slip / 2); g.restore(); }
-        const nu = note.u, inn = calm ? 1 : outBack(clamp(nu / 0.2), 1.4); g.save(); g.translate(W / 2, y0 + L.slip / 2 + (1 - inn) * 120); g.rotate((1 - inn) * -0.05 + 0.004); note.draw(g, -W / 2, -L.slip / 2, Math.sin(Math.min(1, poke) * Math.PI)); g.restore(); g.fillStyle = NIGHT; g.fillRect(0, L.h - L.strip + (1 - rise) * 200, W, L.strip); bar.draw(g, 0, L.h - L.strip + (1 - rise) * (L.strip + 10)); if (rise > 0.99 && run.hearts <= run.heartsMax * 0.34 && !calm) { const b = Math.pow(1 - (t * 1.25) % 1, 3); oval(g, LIFE, L.h - L.strip + (L.strip - L.sb) / 2, 14, 13, NIGHT); heart(g, LIFE, L.h - L.strip + (L.strip - L.sb) / 2, 24 + 6 * b, HOT); } g.restore();
+        const nu = note.u, inn = calm ? 1 : outBack(clamp(nu / 0.2), 1.4); g.save(); g.translate(W / 2, y0 + L.slip / 2 + (1 - inn) * 120); g.rotate((1 - inn) * -0.05 + 0.004); note.draw(g, -W / 2, -L.slip / 2, Math.sin(Math.min(1, poke) * Math.PI)); g.restore(); g.fillStyle = NIGHT; g.fillRect(0, L.h - L.strip + (1 - rise) * 200, W, L.strip); bar.draw(g, 0, L.h - L.strip + (1 - rise) * (L.strip + 10)); if (rise > 0.99 && !only && run.hearts <= run.heartsMax * 0.34 && !calm) { const b = Math.pow(1 - (t * 1.25) % 1, 3); oval(g, LIFE, L.h - L.strip + (L.strip - L.sb) / 2, 14, 13, NIGHT); heart(g, LIFE, L.h - L.strip + (L.strip - L.sb) / 2, 24 + 6 * b, HOT); } g.restore();
         // ---- and in
         if (mode === 'in') { const C = to.q.foe ? K.palette(to.q.foe) : DAYS, p = clamp((m - 0.24) / 0.24), v = Stage.view; if (p > 0 && calm) { g.fillStyle = C.pale; g.fillRect(0, v.H * (1 - p), v.W, v.H * p + 1); } else if (p > 0) burst(g, v, C, p, cam && cam.sx ? cam.sx * L.U : v.W / 2, cam && cam.sy ? cam.sy * L.U : v.H / 2); if (m > 0.5) { S.done(to.q.id); } }
       },

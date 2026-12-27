@@ -250,8 +250,9 @@
   function student(g, t, s) {
     const M = again(t, s), { p } = M; g.save();
     if (M.p.y < 90) at(g, p.x * 0.35, Math.min(40, p.y * 0.4), 0, 1, () => { K.shirt.draw(g, C.hot, C.ink); K.shirt.within(g, () => { dot(g, 0, -62, 70, 26, C.ink); }); });
-    const A = arms(M); leftHand(g, M); sleeve(g, A.Lp); if (!p.front) rightHand(g, M); else arm(g, A.Rp); sleeve(g, A.Rp);
-    if (!p.over) headOf(g, M); if (p.front) rightHand(g, M, Math.floor(A.Rp.length * 0.5)); crumbs(g, M); dropped(g, M); g.restore();
+    const A = arms(M); leftHand(g, M); sleeve(g, A.Lp); if (!p.front) { rightHand(g, M); sleeve(g, A.Rp); }
+    // when he puts it to his face the whole arm is in front of his face, not only the hand: shoulder, sleeve, and then what comes back over the sleeve
+    if (!p.over) headOf(g, M); if (p.front) { rightHand(g, M); sleeve(g, A.Rp); rightHand(g, M, Math.floor(A.Rp.length * 0.64)); } crumbs(g, M); dropped(g, M); g.restore();
   }
   /* he was still holding it with his mouth */
   function dropped(g, M) { const u = M.s.moodT - 0.08; if (M.s.mood !== 'dying' || u < 0 || u > 0.7) return; crayon(g, M.hx + 24 + 60 * u, M.hy + 56 + 40 * u + 620 * u * u, 0.6 + 6 * u, 1, K.color ? C.accent : C.deep); }

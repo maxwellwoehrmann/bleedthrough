@@ -27,6 +27,9 @@ const all = ({ test, eq, ok }) => {
   test("Dad's Toolbox: two gadgets, one more use of each", () => { for (let seed = 1; seed < 12; seed++) { const run = start(4, { kit: 'toolbox', seed }); eq(run.trinkets.length, 2); run.trinkets.forEach((id) => { eq(R.TRINKETS[id].kind, 'gadget'); eq(run.duel.charges[id], R.TRINKETS[id].values.uses.v[0] + 1); }); } eq(R.newRun({ kit: 'toolbox' }).slots, 4); });
   test('Halloween Leftovers: candy is ink', () => { const run = lab('XXX.  ....  ....  ....', { kit: 'halloween' }); eq(run.candy, 28); eq(R.worth(run).ink, 58); });
   test('A Cold: achoo, every third turn', () => { const run = lab('OO..  ....  ....  ....', { kit: 'cold' }); wait(run); eq(os(run), 2); wait(run); eq([run.duel.turn, os(run)], [3, 1]); eq(R.cure(run, 8), 4); });
+  test('A Growth Spurt: two hearts for every win, a PRESS for every ten you have', () => {
+    const run = lab('XXX.  ....  ....  ....', { kit: 'spurt' }), S = R.step(run); eq([run.hearts, run.heartsMax, R.worth(run).press], [15, 15, 2]); R.KITS.spurt.afterWin(S); eq([run.hearts, run.heartsMax], [17, 17]); run.hearts = 9; eq(R.worth(run).press, 1, 'whoever gets hurt shrinks'); run.heartsMax = run.hearts = 40; eq(R.worth(run).press, 5); eq(go(run).go.press, 5);
+  });
   test('Your Twin: a row of X\'s in the first turn', () => { [3, 4, 5, 7].forEach((n) => eq(start(n, { kit: 'twin' }).duel.hand.length, n)); const run = start(3, { kit: 'twin' }); put(run, 0, 0); put(run, 0, 1); ok(!run.duel.choosing); put(run, 0, 2); ok(run.duel.choosing); R.go(run); eq(run.duel.hand.length, 1); });
   test('A Shoebox: rare, at A, and something else after a boss', () => { const run = R.newRun({ kit: 'shoebox', seed: 5 }), id = run.trinkets[0]; eq([R.TRINKETS[id].rarity, run.grades[id], R.canSell(run, id)], ['rare', 2, false]); const S = R.step(run); R.KITS.shoebox.bossDown(S, U.rng(3)); ok(run.trinkets.length === 1 && run.trinkets[0] !== id && run.grades[run.trinkets[0]] === 2); });
   test('Nothing, a note, a backpack', () => { const a = R.newRun({ kit: 'nothing' }); eq([a.slots, a.candy, a.trinkets.length], [6, 0, 0]); const b = R.newRun({ kit: 'note' }); eq([b.excuses, b.heartsMax], [1, R.TUNING.hearts.start - 6]); eq(R.newRun({ kit: 'backpack' }).desk[0].ids.length, 3); });
@@ -48,8 +51,8 @@ const all = ({ test, eq, ok }) => {
   });
   test("Fake Doctor's Note: at zero it is simply there", () => { const run = lab('...  ...  ...', { pockets: ['doctorsNote'] }), S = R.step(run); eq(R.pocketTargets(run, 'doctorsNote').length, 0); S.hurt(99, 'line'); S.close(); eq([run.hearts, run.duel.over, run.pockets.length], [5, null, 0]); });
 
-  test('twelve and ten, and every word of them', () => {
-    eq([Object.keys(R.KITS).length, Object.keys(R.CONTRABAND).length], [12, 10]); const fine = (s, max, id) => ok(typeof s === 'string' && s && s.length <= max && !/undefined|\{|!\.|\btimes\b(?! more)|[\u2013\u2014]/.test(s), `${id}, ${(s || '').length}: ${s}`);
+  test('thirteen and ten, and every word of them', () => {
+    eq([Object.keys(R.KITS).length, Object.keys(R.CONTRABAND).length], [13, 10]); const fine = (s, max, id) => ok(typeof s === 'string' && s && s.length <= max && !/undefined|\{|!\.|\btimes\b(?! more)|[\u2013\u2014]/.test(s), `${id}, ${(s || '').length}: ${s}`);
     for (const id in R.KITS) { const k = R.KITS[id]; fine(k.text, 110, id); fine(k.name, 40, id); fine(k.flavor, 90, id); fine(k.with, 32, id); ok(k.short.length <= 18, k.short); if (id !== 'backpack') { fine(k.how, 90, id); ok(R.FEATS[k.star], id + ' hangs on nothing'); } eq(R.WORDS.kits[id].name, k.name); ok(k.styles.every((q) => R.STYLES[q]), id); }
     for (const id in R.CONTRABAND) { const q = R.CONTRABAND[id]; fine(q.text, 80, id); fine(q.flavor, 90, id); fine(q.shout, 30, id); ok(q.target && q.when && q.styles.every((k) => R.STYLES[k]), id); eq(R.WORDS.contraband[id].name, q.name); } eq(Object.keys(R.WORDS.kits).join(), Object.keys(R.KITS).join());
   });

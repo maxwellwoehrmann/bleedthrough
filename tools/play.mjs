@@ -14,6 +14,7 @@
      --reload           closes and opens the game again after every stop, and in the middle of every screen, to prove that nothing is lost
      --slam             closes it at any moment, in the middle of films and of blows as well
      --home             goes home from the menu now and then and comes back
+     --peek             looks at the map in the middle of fights and of stories, and wants everything to be the way it was afterwards
      --summer           stays for Summer School       --minutes 8     stops after that long and reports what it saw
      --first            somebody who has never played before          --calm   reduced motion       --dpr 3
      --blind            nothing is painted and there is no sound, and the clock runs as fast as the machine can count: a whole day in a minute or two.
@@ -194,6 +195,16 @@ async function sheet(s) {
   return other();
 }
 
+/* the button for the map: it opens, a room is looked at, it goes away again, and nothing has happened */
+let peeks = 0;
+async function peek(where) {
+  const say = () => page.evaluate(() => { const r = BT.Game.run, c = BT.Cine.active, g = BT.Game.debug().tent; return { map: !!(c && c.back), busy: !!(c && c.busy), day: JSON.stringify(r), tent: g && [g.r, g.c].join(), behind: document.querySelectorAll('.behind').length, open: BT.UI.open }; }), before = await say();
+  const b = await page.evaluate(() => { const d = document.querySelector('.charted'), z = (BT.Hud.zones() || []).find((q) => q.kind === 'chart' || q.key === 'chart'), l = BT.Stage.view.left; if (d) { const r = d.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; } return z ? { x: z.x + z.w / 2 + l, y: z.y + z.h / 2 } : null; });
+  if (!b) { problems.push('no button for the map in ' + where); return; } await tap(b.x, b.y); let q = null; for (let i = 0; i < 40 && !(q && q.map); i++) { await sleep(100); q = await say(); } if (!q.map) { problems.push('the map does not open in ' + where); return; }
+  await sleep(500); if (peeks % 3 === 0) await shot('peek ' + where); await tap(W * (0.2 + 0.6 * Math.random()), H * (0.25 + 0.4 * Math.random())); await sleep(150); for (let i = 0; i < 30 && q.map; i++) { await tap(W / 2, H - 28); await sleep(200); q = await say(); }
+  await sleep(150); q = await say(); peeks++; if (q.map || q.behind || q.day !== before.day || q.tent !== before.tent || q.open !== before.open) problems.push('after a look at the map in ' + where + ': ' + JSON.stringify({ map: q.map, behind: q.behind, day: q.day === before.day, tent: [before.tent, q.tent], open: [before.open, q.open] }));
+}
+
 async function day(d) {
   const t0 = Date.now(); let result = null, daySeed = null, usedGadgets = 0, over = d > 0, homes = 0; if (d === 0 && going) over = false;      // over: the title should start a new day, not go back to the old one
   while (!result) {
@@ -207,6 +218,7 @@ async function day(d) {
 
     if (s.layer) {
       const L = s.layer;
+      if (flag('peek') && s.phase === 'event' && /\bevent\b/.test(L) && (tries['peek' + s.run.at] = (tries['peek' + s.run.at] || 0) + 1) < 2) { await peek(key); continue; }
       if (/\btitle\b/.test(L)) { await rig(d); const go = over && button(s, /New day/) || button(s, /Back to class|Go to class|New day/) || s.buttons[0]; await press(go); await sleep(350); }
       else if (/\bsmall\b/.test(L)) await press(button(s, /Start over|New day|Leave|Drop|Yes/) || s.buttons[0]);
       else if (/unlocked/.test(L)) { await sleep(500); await tap(W / 2, H * 0.4); await sleep(200); }      // new to bring: it goes on by itself, and a tap hurries it
@@ -238,6 +250,7 @@ async function day(d) {
     if (stop !== pg + '/fight') { stop = pg + '/fight'; if (flag('reload')) { await reopen(key); over = false; continue; } }
     if (s.run.turn === 3 && !seen.has('t3' + key)) { seen.add('t3' + key); await shot(key + '-turn3'); }
     if (flag('win') && s.run.turn > 1) { await page.evaluate(() => { const D = BT.Game.run.duel; if (D.foe.hp > 1) { D.foe.hp = 1; D.foe.phase = 9; BT.Hud.sync(BT.Game.run); } }); }
+    if (flag('peek') && Math.random() < 0.12) { await peek(key); continue; }
     const a = await decide(BOT, flag('lose')); if (!a) { await sleep(100); continue; }
     if (a.type === 'place' && flag('impatient') && Math.random() < 0.25) { const p = await page.evaluate((x) => { const l = BT.Rules.moves(BT.Game.run), q = l[Math.floor(x * l.length)]; return BT.Game.spot(q.r, q.c); }, Math.random()); await tap(p.x, p.y); await sleep(60); }      // changes his mind
     if (a.type === 'write') { if (!seen.has('write ' + key)) { seen.add('write ' + key); await sleep(200); await shot('write ' + key); } began = Date.now(); await tap(a.at.x, a.at.y); await sleep(30); continue; }
@@ -269,7 +282,7 @@ const ways = (D) => { const out = {}; for (let i = 1; i < D.length; i++) { const
 const mid = (a, p) => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length * p)] : 0);
 console.log(JSON.stringify({ view: `${W}x${H}`, bot: BOT, days, titleAfterMs: firstPaint, intoARoomMs: { median: mid(end.doors, 0.5), max: Math.max(0, ...end.doors), n: end.doors.length }, ways: ways(end.diary || []), reloads, ...(leaks.length ? { canvas: leaks } : {}), tapToTapMs: { median: mid(turns, 0.5), p90: mid(turns, 0.9), n: turns.length }, turnSeconds: Object.fromEntries(Object.entries(kinds).map(([k, a]) => [k, { median: mid(a, 0.5), p90: mid(a, 0.9), max: Math.max(...a), n: a.length }])), frames: timing, notes: [...new Set(notes)].slice(0, 12) }, null, 1));
 console.log(shots.length + ' pictures in ' + OUT);
-const bad = [...errors, ...trouble.map((x) => 'trouble: ' + x), ...problems]; if (bad.length) console.log('\nPROBLEMS (' + bad.length + ')\n' + [...new Set(bad)].slice(0, 25).join('\n'));
+if (flag('peek')) console.log(peeks + ' looks at the map'); const bad = [...errors, ...trouble.map((x) => 'trouble: ' + x), ...problems]; if (bad.length) console.log('\nPROBLEMS (' + bad.length + ')\n' + [...new Set(bad)].slice(0, 25).join('\n'));
 if (STATE) { if (days.length >= DAYS) fs.rmSync(STATE, { force: true }); else await context.storageState({ path: STATE }); }
 clearInterval(pace); if (flag('trace')) await browser.stopTracing();
 await browser.close(); server.close(); process.exit(bad.length ? 1 : 0);

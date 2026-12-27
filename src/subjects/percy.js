@@ -117,7 +117,7 @@
       x: track(mt, [[0, -18], [SLAP.up, 12], [SLAP.down, -32, 1], [SLAP.off, -28], [SLAP.back, 0]]), y: track(mt, [[0, 22], [SLAP.up, -12], [SLAP.down, 30, 1], [SLAP.off, 26], [SLAP.back, 0]]) - 9 * d, size: track(mt, [[0, 1.06], [SLAP.up, 0.97], [SLAP.down, 1.13, 1], [SLAP.back, 1]]), turn: track(mt, [[0, 0.02], [SLAP.up, 0.14], [SLAP.down, -0.18, 1], [SLAP.off, -0.16], [SLAP.back, -0.05]]),
       open: [1.2, 1.2], iris: 0.5, brow: [[4 + 14 * d, 0.7], [4 + 14 * d, 0.7]], gloom: track(mt, [[0.1, 1], [SLAP.up, 0]]), mouth: { on: 1, w: 60, h: 36, up: 10, jaw: track(mt, [[0, 0], [SLAP.up, 30], [SLAP.down, 54, 1], [SLAP.off, 40], [SLAP.back, 0]]) }, hair: 1, body: [track(mt, [[SLAP.up, 0], [SLAP.down, -20, 1], [SLAP.off, -16], [SLAP.back, 0]]), track(mt, [[SLAP.up, -14], [SLAP.down, 16, 1], [SLAP.back, 0]]), 0],
       s: track(mt, [[0, [124, -98]], [SLAP.up, [126, -118]], [SLAP.down, [146, -76], 1], [SLAP.off, [144, -78]], [SLAP.back, UP.s]]), j1: track(mt, [[0, [192, -134]], [SLAP.up, [202, -156]], [SLAP.down, [196, -112], 1], [SLAP.off, [194, -114]], [SLAP.back, UP.j1]]), w: add(track(mt, [[0, [188, -212]], [SLAP.up, [218, -226]], [SLAP.down, [70, -44], 1], [SLAP.off, [72, -48]], [SLAP.back, UP.w]]), 5 * d, -17 * d),
-      hr: track(mt, [[0, 0.15], [SLAP.up, 0.5], [SLAP.down, -2.62, 1], [SLAP.off, -2.6], [SLAP.back, 0.05]]) - 0.1 * d, fg: STOP, over: mt > 0.27 && mt < 0.98 ? 1 : 0, shake: 1, ap: [-178, -96, -0.2, 1], page: 0, el: [-206, 72],
+      hr: track(mt, [[0, 0.15], [SLAP.up, 0.5], [SLAP.down, -2.62, 1], [SLAP.off, -2.6], [SLAP.back, 0.05]]) - 0.1 * d, fg: STOP, hb: mt > 0.27 && mt < 0.98 ? 1 : 0, over: mt > 0.27 && mt < 0.98 ? 1 : 0, shake: 1, ap: [-178, -96, -0.2, 1], page: 0, el: [-206, 72],
     }; },
     /* ME. Even the tongue has its hand up */
     roar: (mt, t) => { const v = Math.sin(t * 13); return {
@@ -155,6 +155,7 @@
     K.face = form('-88,-56! -96,-12 -97,24 -88,64 -68,99 -38,119 0,123 38,119 68,99 88,64 97,24 96,-12 88,-56! 60,-112 0,-126 -60,-112', { w: [1.8, 5.6], shade: 0.55, rough: 0.4 });
     K.dark = blot('48,-130! 21,42! 25,140! 130,140! 130,-130!');        // the light ends at a ruler, from the parting to the corner of his nose
     K.ear = form('0,-24 -13,-29 -24,-17 -24,5 -13,24 2,27', { w: [1.8, 5], shade: 2.4, rough: 0.3 }); K.earLn = brush('-5,-15,.8 -16,-13,3.6 -16,4,3.2 -7,13,1', { rough: 0.2 });
+    K.paw = { x: [-45, -20, 5, 29], w: [22.5, 24.5, 24.5, 21.5], root: [-28, -33, -33, -27], tip: [27, 36, 37, 29] }; K.back = form('-58,-10 -72,-18 -76,-38 -70,-58 -44,-67 -12,-67 10,-61 27,-49 38,-32 41,-14 38,-2 -12,2', { w: [2, 5.6], shade: 1.1, rough: 0.3 }); K.backSh = blot('66,-76! 8,-76! 25,-56 34,-40 36,-22! 42,10! 66,10!', { rough: 0.3 });
     K.nose = form('2,10! 21,43! 0,46 -19,42!', { w: [1.8, 5], shade: 0.75, rough: 0.3 }); K.noseSh = blot('3,6! 6,26 5,48! 30,50!', { rough: 0.3 });
     // hair. It does what it is told. The parting was made with a ruler and has kept the marks
     K.scalp = blot('-51,-80! -47,-145! -28,-147! -30,-82!'); K.skin = blot('-47.4,-74! -43.4,-143! -32,-145! -33.4,-74!'); K.ticks = all([0, 1, 2, 3, 4].map((i) => `${-46 + i * 0.6},${-90 - i * 11.4},3.2 ${(i % 2 ? -34.6 : -39.6) + i * 0.3},${-90.6 - i * 11.4},3.2`), brush);
@@ -314,8 +315,7 @@
   /* a hand ends where its cuff begins, or the heel of it comes out again below */
   const till = (g, fn) => { g.save(); g.beginPath(); g.rect(-100, -200, 200, 209); g.clip(); fn(); g.restore(); };
   function raised(g, M, over) {
-    const { p, j1: E, w: W } = M, coat = p.grip > 2.5 ? C.ink : M.coat,       // behind the other arm there would be two threads of it left
-       S = p.s, a = Math.atan2(W[0] - E[0], E[1] - W[1]), big = over ? 1.3 : 1.08, k = over ? 1.16 : 1, end = [W[0] - Math.sin(a) * 10, W[1] + Math.cos(a) * 10], on = (A, D, u) => [lerp(A[0], D[0], u), lerp(A[1], D[1], u)];
+    const { p, j1: E, w: W, coat } = M, S = p.s, a = Math.atan2(W[0] - E[0], E[1] - W[1]), big = over ? 1.3 : 1.08, k = over ? 1.16 : 1, end = [W[0] - Math.sin(a) * 10, W[1] + Math.cos(a) * 10], on = (A, D, u) => [lerp(A[0], D[0], u), lerp(A[1], D[1], u)];
     const low = [[...on(E, end, 0.22), 80 * k], [...on(E, end, 0.6), 70 * k], [...end, 60 * k]], o = { w: [2.8, 8.5], ink: C.ink, blunt: 0.1 };
     const sag = !over && !p.over && W[1] > E[1] + 8, upper = [[S[0] - 34, 120, 156], [S[0] - 18, 8, 142], [S[0] + 2, S[1] + 10, 112], [...on(S, E, 0.6), 92]];
     if (over) tube(g, [[...on(S, E, 0.86), 90], ...low], coat, { ...o, round: 1, inside: (q, u, N) => F.combed(q, u, N, 0.16, C.ink, 9) });
@@ -323,6 +323,7 @@
       tube(g, [...upper, [E[0], E[1], 86]], coat, { ...o, blunt: 0.9, inside: lee(0, 1) }); tube(g, [[E[0], E[1], 84], ...low.slice(1)], coat, { ...o, round: 1, inside: lee(1, 0) });
     }
     else if (!p.over) tube(g, [...upper, [...on(S, E, 0.9), 86], ...low], coat, { ...o, inside: (q, u, N) => {
+      if (p.grip > 2.5) { F.combed(q, u, N, 0.32, C.ink, 5); return; }        // the other arm is in front of it: no folds then, they would cut what is left of it to pieces
       F.combed(q, u, N, 0.1, C.ink, 5); dot(q, E[0] - 40, E[1] - 13, 12, 17, coat);
       // pulled tight: since September everything runs up to the shoulder
       for (const [x0, y0, x1, y1, w] of [[16, 74, -72, 34, 9], [18, 30, -56, -12, 9]]) line(q, [[S[0] + x0, S[1] + y0, w * 1.3], [S[0] + lerp(x0, x1, 0.45), S[1] + lerp(y0, y1, 0.45) + 7, w * 0.8], [S[0] + x1 * 0.86, S[1] + y1, 0.8]], C.ink);
@@ -335,9 +336,9 @@
   }
   /* since September. It is tied to the arm on one side and to him on the other */
   function web(g, t, M, hx, hy) {
-    const { p, j1, w } = M, S = p.s, cs = Math.cos(p.turn) * p.size, sn = Math.sin(p.turn) * p.size, H2 = (x, y) => [hx + x * cs - y * sn, hy + x * sn + y * cs], A = [lerp(j1[0], w[0], 0.72) - 28, lerp(j1[1], w[1], 0.72)], B = [lerp(S[0], j1[0], 0.42) - 14, lerp(S[1], j1[1], 0.42) - 34], D = H2(98, 10), E = H2(110, -66), span = Math.hypot(A[0] - E[0], A[1] - E[1]); if (span > 112 || A[0] < E[0] + 8 || p.gloom > 0.6 || p.over) return;
-    const O = [(A[0] + B[0] + D[0] + E[0]) / 4 + Math.sin(t * 1.3) * 1.2, (A[1] + B[1] + D[1] + E[1]) / 4 + 3], q = [E, A, B, D], at2 = (P, k) => [lerp(O[0], P[0], k), lerp(O[1], P[1], k)]; for (const P of q) line(g, [[P[0], P[1], 5], [lerp(O[0], P[0], 0.5), lerp(O[1], P[1], 0.5) + 1.4, 3.4], [O[0], O[1], 3.4]], C.ink);
-    g.strokeStyle = C.ink; g.lineCap = 'round'; g.beginPath(); for (const k of [0.36, 0.7]) for (let i = 0; i < 4; i++) { const a = at2(q[i], k), b = at2(q[(i + 1) % 4], k), m = [lerp((a[0] + b[0]) / 2, O[0], 0.24), lerp((a[1] + b[1]) / 2, O[1], 0.24)]; g.moveTo(a[0], a[1]); g.quadraticCurveTo(m[0], m[1], b[0], b[1]); } g.lineWidth = 3.2; g.stroke();
+    const { p, j1, w } = M, S = p.s, cs = Math.cos(p.turn) * p.size, sn = Math.sin(p.turn) * p.size, H2 = (x, y) => [hx + x * cs - y * sn, hy + x * sn + y * cs], A = [lerp(j1[0], w[0], 0.72) - 28, lerp(j1[1], w[1], 0.72)], B = [lerp(S[0], j1[0], 0.42) - 14, lerp(S[1], j1[1], 0.42) - 34], D = H2(98, 10), E = H2(110, -66), span = Math.hypot(A[0] - E[0], A[1] - E[1]), z = (1 - smooth(200, 250, span)) * smooth(0, 12, A[0] - E[0]) * (1 - smooth(0.3, 0.9, p.gloom)) * (1 - 0.4 * smooth(90, 190, span)); if (z < 0.25 || p.over) return;      // it gives, and gets thinner. It is not there one moment and gone the next
+    const O = [(A[0] + B[0] + D[0] + E[0]) / 4 + Math.sin(t * 1.3) * 1.2, (A[1] + B[1] + D[1] + E[1]) / 4 + 3], q = [E, A, B, D], at2 = (P, k) => [lerp(O[0], P[0], k), lerp(O[1], P[1], k)]; for (const P of q) line(g, [[P[0], P[1], 5 * z], [lerp(O[0], P[0], 0.5), lerp(O[1], P[1], 0.5) + 1.4, 3.4 * z], [O[0], O[1], 3.4 * z]], C.ink);
+    g.strokeStyle = C.ink; g.lineCap = 'round'; g.beginPath(); for (const k of [0.36, 0.7]) for (let i = 0; i < 4; i++) { const a = at2(q[i], k), b = at2(q[(i + 1) % 4], k), m = [lerp((a[0] + b[0]) / 2, O[0], 0.24), lerp((a[1] + b[1]) / 2, O[1], 0.24)]; g.moveTo(a[0], a[1]); g.quadraticCurveTo(m[0], m[1], b[0], b[1]); } g.lineWidth = 3.2 * z; g.stroke();
   }
   const band = (g, w, h, color) => { for (const [e, c] of [[4, C.ink], [0, color]]) { g.beginPath(); g.moveTo(-w - e, -h * 0.5 - e); g.quadraticCurveTo(0, -h * 0.5 - 5 - e, w + e, -h * 0.5 - e); g.lineTo(w + 1 + e, h * 0.5 + e); g.quadraticCurveTo(0, h * 0.5 - 4 + e, -w - 1 - e, h * 0.5 + e); g.closePath(); g.fillStyle = c; g.fill(); } };
 
@@ -379,9 +380,22 @@
     if (p.grip < 2.5) { at(g, hx, hy, ha, 1.04, () => { g.scale(-1, 1); till(g, () => F.hand(g, H.open, SKIN, { shade: false })); roots(g, H.open); }); cufflink(g, hx, hy, ha, 1.08); at(g, p.ap[0], p.ap[1], 0, p.ap[3], () => apple(g, M, p.ap[2])); }
     else { at(g, hx, hy, ha, 1.08, () => till(g, () => F.hand(g, { curl: [0.5, 0.54, 0.56, 0.62], spread: 0.35, thumb: -0.75, tuck: 0.5, lean: 0 }, SKIN, { back: true, shade: false }))); cufflink(g, hx, hy, ha, 1.08); }
   }
+  /* the hand on the edge of your page: the back of it on his side, four straight fingers next to each other over the edge, the thumb along it. 0,0 is on the edge.
+     tap(i) lifts one finger, off 0..1 the whole hand, press 0..1 it holds on */
+  function clasp(g, M, tap, off, press) {
+    const H = K.paw, Q = H.x.map((x, i) => { const e = clamp(Math.max(tap(i), off)), w = H.w[i]; return { e, w, x: x + (i - 1.5) * press * 2.4, r: H.root[i] - press * 3, y: H.tip[i] - w * 0.9 * e }; }), o = { w: [2, 5.6], ink: C.ink };
+    tube(g, [[-330, 6, 66], [-190, -16, 62], [-92, -31, 52]], M.coat, { w: [2.4, 7], ink: C.ink, shade: 1, blunt: 0.1, inside: (c, S, N) => F.combed(c, S, N, 0.18, C.ink, 9) });
+    if (off < 0.4) { const z = 1 - off * 2.5; g.save(); g.beginPath(); g.rect(-300, 3, 600, 200); g.clip(); for (const q of Q) { const d = (6.5 + q.e * 7) * z; tube(g, [[q.x + d, -10, q.w], [q.x + d, q.y - q.w * 0.5 + 3 + q.e * 6 * z, q.w * 0.92]], C.ink, { w: [0, 0] }); } g.restore(); }
+    tube(g, [[-4, -37, 27], [42, -25, 25], [70, -5, 18.5]].map((v, i) => [v[0], v[1] - 7 * off * i, v[2]]), C.pale, { ...o, blunt: 1.15, shade: 0.9 });
+    K.back.draw(g, C.pale, C.ink); K.back.within(g, () => K.backSh.fill(g, C.ink));
+    for (const { x, w, r, y, e } of Q) { const k = -w * 0.1 - e * w * 0.4;
+      tube(g, [[x, r, w * 0.95], [x, k, w * 1.04], [x, y - w * 0.46, w * 0.86]], C.pale, { ...o, blunt: 1.08, root: w * 0.95, inside: () => { g.fillStyle = C.ink; g.beginPath(); for (const [a, b] of [[0.5, r - w * 0.1], [0.36, k], [0.33, y - w * 0.5], [0.1, y - w * 0.06], [-0.1, y + w * 0.2], [0.9, y + w * 0.2], [0.9, r - w * 0.1]]) g.lineTo(x + w * a, b); g.fill(); } });
+      line(g, [[x - w * 0.34, r + w * 0.12, 0.6], [x - w * 0.02, r - w * 0.1, 4.6], [x + w * 0.3, r + w * 0.1, 0.6]], C.ink); }
+    at(g, -74, -36, Math.PI / 2 + 0.06, 1, () => { band(g, 29, 14, C.pale); dot(g, -9, 0, 4.4, 4.4, C.ink); dot(g, -9.4, -0.4, 2.7, 2.7, C.accent); });
+  }
   function studentHand(g, t, s) {
     const M = K.now || (K.now = moment(t, s)), { p } = M, u = away(M, s); g.save(); g.translate(0, p.sink);
-    if (u < 0.5) { const q = corner(94, -12), v = u * 2, tap = (i) => { const k = (t * 1.6) % 1 * 3.4 - (3 - i) * 0.5; return M.idle && !s.calm && (t % 4.1) < 1.3 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }; F.grip(g, q.x - 170 * v * v, q.y - 14 * v, SKIN, { s: 0.74, slim: 0.92, drum: tap, lift: 0.2 * v, press: s.hurt, arm: () => { tube(g, [[-420, -4, 108], [-260, -14, 98], [-150, -18, 88]], M.coat, { w: [3, 9], ink: C.ink, shade: 1.2, blunt: 0.1, inside: (c, S, N) => F.combed(c, S, N, 0.12, C.ink, 12) }); at(g, -136, -18, 1.45, 1.62, () => { band(g, 28, 15, C.pale); dot(g, -12, 1, 4.6, 4.6, C.ink); dot(g, -12.4, 0.6, 2.8, 2.8, C.accent); }); } }); }
+    if (u < 0.5) { const q = corner(81, 2), v = u * 2, tap = (i) => { const k = (t * 1.6) % 1 * 3.4 - (3 - i) * 0.5; return M.idle && !s.calm && (t % 4.1) < 1.3 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }; at(g, q.x - 170 * v * v, q.y - 24 * v, -0.12 * v, 1.12, () => clasp(g, M, tap, v, s.hurt)); }
     if (p.over) { slapped(g, t, s, M); raised(g, M, true); if (s.mood === 'attack') for (const at of SLAP.ding) { const k = (s.moodT - at) / 0.15; if (k >= 0 && k < 1) star4(g, M.w[0] + Math.sin(p.hr) * 132, M.w[1] - Math.cos(p.hr) * 132, 46 * Math.sin((0.35 + 0.65 * k) * Math.PI), C.accent); } }
     g.restore();
   }

@@ -32,6 +32,8 @@
     likes: (S, tw, c) => (S.G.side[c.i].some((i) => S.D.cells[i].m === 'O') ? 2 : 0),                            // lays them side by side, like a wall
     price: (S, tw) => 1 + tw.n + mad(S, 0, 2), pays(S, tw) { return S.run.candy >= this.price(S, tw); },
     start(S, tw) { tw.heap = tw.n = tw.held = 0; tw.takes = 1; },
+    /* how many HOLDs you can still pay for, this one included (R.risk) */
+    holds(S, tw) { let c = S.run.candy, n = 0, p = this.price(S, tw); while (c >= p && n < 99) { c -= p++; n++; } return n; },
     /* so many sweets, so much is the next one */
     looked(S, tw) { const n = this.price(S, tw); tw.takes = S.D.takes; show(S, [{ kind: 'edge', side: 'top', text: String(n), tone: 'bad', icon: 'candy', n, heap: tw.heap }]); },
     /* something is lit: from here on the HOLD button has to know what he will do (R.risk). A GO! has nothing to do with it */

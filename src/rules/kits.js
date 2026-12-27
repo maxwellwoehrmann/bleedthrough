@@ -16,9 +16,9 @@
   const at = (c) => ({ r: c.r, c: c.c }), free = (c) => !!c && !c.m && !c.shut, near = (S, c) => S.G.near[c.i].map((i) => S.D.cells[i]), their = (S) => S.D.cells.filter((c) => c.m === 'O'), beat = (run, id) => (run.way || []).some((q) => q.foe === id && q.end === 'won');
   /* every third turn: the third, the sixth ... */
   const now = (S, n) => S.D.turn % n === 0, NTH = { 3: 'third', 4: 'fourth', 5: 'fifth' };
-  const FROG = 2, SIGNED = 6, BROTHER = 5, SNEEZE = 3;
+  const FROG = 2, SIGNED = 6, BROTHER = 5, SNEEZE = 3, INCH = 2, TALL = 10;
   /* who begins with fewer hearts than everybody else: so many fewer */
-  const fewer = (n) => R.TUNING.hearts.start - n, PEN = fewer(5), SHARED = fewer(10), NOTED = fewer(6);
+  const fewer = (n) => R.TUNING.hearts.start - n, PEN = fewer(5), SHARED = fewer(10), NOTED = fewer(6), SMALL = fewer(10);
 
   R.KITS = {
     backpack: {
@@ -78,11 +78,16 @@
       name: 'A Note from Mom', with: 'a note from Mom', text: 'Once a period, walk past a Class or Detention and get paid all the same, but you have only {hearts:heart}.', flavor: 'It is signed "My Mom."', how: 'Win three Detentions in one day. Somebody will call Mom.',
       styles: [], hearts: NOTED, excuses: 1, n: { hearts: NOTED },
     },
+    /* the hearts you have, not the ones you could have: whoever gets hurt shrinks again, until somebody puts a plaster on it */
+    spurt: {
+      name: 'A Growth Spurt', short: 'Growth Spurt', with: 'a growth spurt', text: 'You begin with {hearts:heart}. Every fight you win: {inch} more for good. Every {tall} hearts: +1 PRESS.', flavor: 'New pants on Monday. Shorts by Friday.', how: 'Have 40 hearts at once. Mom will run out of door.',
+      styles: ['sore'], hearts: SMALL, n: { hearts: SMALL, inch: INCH, tall: TALL }, press: (S) => Math.floor(S.run.hearts / TALL), afterWin(S) { R.grow(S, INCH, 'kit_spurt'); },
+    },
   };
 
   /* What each of them hangs on, and nothing else gets it: no day gives one away for being over. The easy stars come first and the hard ones last, and the stronger a thing is, the further down it stands
      (`bun tools/gift.js --kits all --stars` measures both). Whoever adds one says in `how` what the star says */
-  R.LADDER = [['grandpa', 'soaked'], ['note', 'detention3'], ['twin', 'double'], ['nothing', 'collector'], ['frog', 'chain4'], ['halloween', 'rich'], ['toolbox', 'handy'], ['brother', 'spotless'], ['cold', 'rattler'], ['shoebox', 'graduate'], ['cast', 'heavy']];
+  R.LADDER = [['grandpa', 'soaked'], ['note', 'detention3'], ['twin', 'double'], ['nothing', 'collector'], ['frog', 'chain4'], ['halloween', 'rich'], ['toolbox', 'handy'], ['brother', 'spotless'], ['cold', 'rattler'], ['shoebox', 'graduate'], ['spurt', 'tall'], ['cast', 'heavy']];
   R.LADDER.forEach(([id, star]) => { R.KITS[id].star = star; });
 
   /* ============================================================ contraband */

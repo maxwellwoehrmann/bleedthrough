@@ -46,7 +46,7 @@
   /* scale and nudge, measured from the finished pictures, so each one fills the box and sits in its middle */
   const FIT = {
     backpack: [1, -1.2, 0.7], grandpa: [0.93, 2.3, 0], frog: [0.97, -0.5, -1], cast: [0.97, -1, 1.2], brother: [1.02, -2.6, -1.7], toolbox: [1, 1, 2.7],
-    halloween: [0.97, -1, 4], cold: [0.98, 0, 1.7], twin: [0.96, -0.5, 2.5], shoebox: [0.96, 0, 0], nothing: [0.97, -3.4, -2.2], note: [1, -4.6, 1],
+    halloween: [0.97, -1, 4], cold: [0.98, 0, 1.7], twin: [0.96, -0.5, 2.5], shoebox: [0.96, 0, 0], nothing: [0.97, -3.4, -2.2], note: [1, -4.6, 1], spurt: [0.93, 0, 3.4],
   };
   const add = (id, draw) => { art['kit_' + id] = (g, P) => { const f = FIT[id]; if (f) { g.translate(f[1], f[2]); g.scale(f[0], f[0]); } draw(kit(g, P)); }; };
 
@@ -269,6 +269,27 @@
     // one has had enough
     k.at(-12.6, 21, 0, () => { const h = '-7,-1! -4,1 1,0 .6,-5 4,-8.4 8,-6 11,-3.6! 8,-1.6 6,1 7,4 2,7 -4,6'; k.cut(h, L, [0.9, 0.9]); }, 1.08);
     duck(33, 31, 1.15, -0.06, M ? L : Y);
+  });
+
+  // the giraffe from the wall that you are measured on. It goes up to a meter twenty, so somebody has taped a piece in
+  add('spurt', (k) => {
+    const { g, L, H, Y, T, K, M } = k, S = M ? L : Y, spot = M ? K : H; g.rotate(0.05);
+    // the paper, with a mark for every inch and three from a pencil
+    const p = k.cut('-20,-6! 6,-7! 26,-6! 27,37! 2,36! -21,38!', L, [1.2, 2.6]); k.in(p, () => k.flat(K, '21.6,-10! 34,-10! 34,44! 21.6,44!'));
+    for (let i = 0; i < 6; i++) k.line(K, `-20,${1 + i * 6.2},2 ${i % 2 ? -14 : -9},${1.2 + i * 6.2},1.4`);
+    // tail end of a giraffe: shoulders, and then only neck
+    const n = k.cut('-8,38! -6,20 -4,4 -5,-24! 9,-25! 10,4 14,18 19,38!', S, [1, 2.4]);
+    k.in(n, () => { k.flat(K, '6.4,-28! 14,-28! 12,4! 24,40! 14.6,40! 7,8!'); k.flat(spot, '-9,27! 0,24 2,31 -4,36! -10,35!', '4,17! 9,15 11,21 5,23!', '-7,10! -.6,9 1,15 -6,17!', '-7,-19! -1,-20 0,-15 -6,-13!', '5,30! 11,28 12,35 6,36!'); });
+    // the piece in the middle is from another animal
+    k.at(2, -5, -0.06, () => { const f = k.cut('-8.4,-6! 8.6,-6.6! 8.2,6! -8.8,6.4!', L, [0.8, 1.6]); k.in(f, () => { for (const x of [-6, -1, 4]) k.flat(K, `${x},-9! ${x + 2.8},-9! ${x + 1.4},9! ${x - 1.2},9!`); }); });
+    for (const [x, y, a] of [[-6.8, -11, 0.5], [9.6, 1.6, 0.4]]) k.at(x, y, a, () => k.cut('-5.6,-2.4! 5.4,-2.6! 5.8,2.4! -5.4,2.6!', M ? L : T, [0.6, 1.2]));
+    // two horns, two ears, and a face that has only just noticed
+    k.line(K, '-3,-33,4.4 -5,-41,4'); k.line(K, '6,-34,4.4 7,-42,4'); k.cut(ell(-5.4, -41.6, 3), spot, [0.6, 1.2]); k.cut(ell(7.2, -42.4, 3), spot, [0.6, 1.2]);
+    k.cut('9,-33! 16,-39 21,-37! 18,-31 11,-28!', S, [0.8, 1.7]);
+    const h = k.cut('-7,-33 0,-37.6 9,-36 13,-29 11,-21! 3,-17 -5,-14 -16,-13 -23,-17! -24,-23 -18,-26.6! -12,-28!', S, [1.1, 2.6]);
+    k.in(h, () => { k.flat(K, '14,-34! 9,-24 2,-18! -12,-11! 18,-8!'); k.flat(L, '-28,-28! -15,-27! -13.4,-20! -15,-10! -28,-10!'); k.flat(spot, '3,-40! 10,-38! 8,-32.6! 3.6,-33!'); });
+    k.line(K, '-22.6,-17.6,1 -17,-16.4,2 -11.4,-18.6,1'); k.flat(K, ell(-20.6, -22.4, 1.3, 1.1), ell(-16.4, -22.8, 1.2, 1));
+    k.eye(-4.6, -27.6, 5.2, { px: -0.2, py: 0.36, pupil: 0.4 }); k.eye(6, -28.6, 4.4, { px: -0.4, py: 0.36, pupil: 0.42 });
   });
 
   // it is signed "My Mom"

@@ -183,7 +183,7 @@
     /* she has always been a little lighter than the rest of us */
     dying: (mt, t) => ({
       x: Math.sin(t * 1.1) * 5, y: -8, turn: track(mt, [[0, -0.02], [0.2, -0.16], [0.6, -0.14], [1.6, 0.2]]), phase: track(mt, [[0, 0.8], [0.16, 1, 1]]), eye: [1.05, 1.02], slant: [-0.3, -0.3], iris: 0.9, lead: [0.1, -1, smooth(0.04, 0.14, mt)], brow: [[19, -0.5], [20, -0.5]], mouth: { w: track(mt, [[0.1, 9], [0.42, 19]]), l: track(mt, [[0.1, 3], [0.42, -5]]), r: track(mt, [[0.1, 3], [0.42, -7]]), top: track(mt, [[0.1, -4], [0.42, 2]]), open: track(mt, [[0.1, 14], [0.42, 6]]), tooth: 0, lip: 6 }, bind: 0, scope: [150, -46, 56], 
-      hand: [156, -170], elbow: [238, 8], wrist: 0.1 + Math.sin(mt * 11) * 0.32 * smooth(0.36, 0.5, mt), fingers: F.hand.open, bun: 0.4, float: 420 * Math.pow(clamp((mt - 0.46) / 1.25), 1.9), lean: 0, grip: 0, tap: 0,
+      hand: [156, -170], elbow: [238, 8], wrist: 0.1 + Math.sin(mt * 11) * 0.32 * smooth(0.36, 0.5, mt), fingers: F.hand.open, bun: 0.4, float: 420 * Math.pow(Math.min(1.45, Math.max(0, (mt - 0.46) / 1.25)), 1.9), lean: 0, grip: 0, tap: 0,
     }),
   };
   const KIDPART = {
@@ -218,7 +218,7 @@
     U.bun = brush(Array.from({ length: 29 }, (_, i) => { const u = i / 28, a = 2.7 + 8.6 * u, r = lerp(33, 5, Math.pow(u, 0.86)); return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)},${(6.2 * Math.sin(Math.PI * Math.min(1, 0.1 + u * 0.86))).toFixed(1)}`; }).join(' '));       // two round moons of her own, wound like everything else out there
     U.nose = brush('10,26,.8 9,36,3.8 0,39,3.6 -8,36,.8');
     // hoodie
-    U.body = blot('-70,-94! -124,-78 -170,-46 -196,4 -206,70! 206,70! 190,2 162,-48 116,-80 66,-94! 0,-70', { rough: 1.2 }); U.hood = form('-78,-88! -100,-104 -92,-74 -56,-46 -4,-34 50,-46 86,-74 94,-104 74,-88! 40,-68 0,-60 -44,-68', { w: [3.2, 3.8], shade: 1.6 });
+    U.body = blot('-70,-94! -124,-78 -170,-46 -196,4 -206,70! 206,70! 190,2 162,-48 116,-80 66,-94! 0,-70', { rough: 1.2 }); U.hem = form('-176,30! 176,30! 184,68 150,104 84,122 0,126 -84,122 -150,104 -184,68', { w: [3, 4.4], shade: 1.6, rough: 0.8 }); U.hood = form('-78,-88! -100,-104 -92,-74 -56,-46 -4,-34 50,-46 86,-74 94,-104 74,-88! 40,-68 0,-60 -44,-68', { w: [3.2, 3.8], shade: 1.6 });
     U.strings = [[-34, -46], [30, -46]];
     U.pattern = [[-104, -54, 3], [-70, -24, 10], [-2, -16, 9], [96, -56, 3], [154, -24, 11]];
   }
@@ -252,7 +252,7 @@
     });
     // ---- body
     at(g, 0, breath * -1.6, 0, 1, () => wash(g, CLOTH, DRY, WET, (k) => {
-      tube(g, [[112, -52, 70], [170, -14, 74], [p.elbow[0], p.elbow[1] + 34, 66]], INK, { w: [0, 0], inside: wools(3, k) }); U.body.fill(g, INK); for (const [x, y, r] of U.pattern) r > 5 ? twinkle(g, x, y, r, k.star, x) : dot(g, x, y, r, r, k.dot);
+      tube(g, [[112, -52, 70], [170, -14, 74], [p.elbow[0], p.elbow[1] + 34, 66]], INK, { w: [0, 0], inside: wools(3, k) }); if (p.float > 4) dangle(g, t, k); U.body.fill(g, INK); for (const [x, y, r] of U.pattern) r > 5 ? twinkle(g, x, y, r, k.star, x) : dot(g, x, y, r, r, k.dot);
       U.hood.draw(g, k.hood, k.line);
       U.strings.forEach(([x, y], i) => { const w = Math.sin(t * 1.4 + i) * 3, ex = lerp(x + w, sc[0], pull * 0.34), ey = lerp(y + 28 + i * 5, sc[1], pull * 0.34) - p.float * 0.08; line(g, [[x, y, 3.8], [lerp(x, ex, 0.5) + w * 0.4, lerp(y, ey, 0.55), 3.6], [ex, ey, 3.4]], k.string); dot(g, ex, ey + 4, 5, 7, k.string); });
     }));
@@ -288,9 +288,14 @@
     const B = p.bind * (1 - lit), ox = lerp(sc[0] - 54, hx + (37 * cT - 4 * sT) * size, B), oy = lerp(sc[1] - 66, hy + (37 * sT + 4 * cT) * size, B);
     // a hand up in the air: that arm stands on the desk behind the telescope. And while one comes out of the glass hers holds it from behind, two are enough
     const up = s.mood !== 'dread' && p.hand[1] < sc[1] - sc[2], behind = up || (s.mood === 'attack' && s.moodT > 0.25 && s.moodT < 0.95); if (behind) sleeveArm(g, t, p, up);
-    g.save(); g.translate(0, p.float); if (p.float < 330) wash(g, BRASS, DRY, WET, (k) => scope(g, t, ox, oy, sc[0], sc[1], sc[2], glass, s, lit, k)); g.restore();
+    g.save(); g.translate(0, p.float); wash(g, BRASS, DRY, WET, (k) => scope(g, t, ox, oy, sc[0], sc[1], sc[2], glass, s, lit, k)); g.restore();
     if (!behind) sleeveArm(g, t, p);
     g.restore();
+  }
+  /* once she is off the ground one sees that the hoodie has an end, and what hangs out of it */
+  function dangle(g, t, k) {
+    for (const d of [-1, 1]) { const w = Math.sin(t * 2.3 + d * 1.3) * 7, x = d * 38 - 6, fx = x + d * 4 + w, fy = 196 + d * 5; for (const [q, c] of [[0, k.line], [7, INK]]) { line(g, [[x, 100, 38 - q], [lerp(x, fx, 0.5) - w * 0.3, 150, 34 - q], [fx, fy, 30 - q]], c); dot(g, fx + d * 9, fy + 9, 27 - q / 2, 15 - q / 2, c, d * 0.12); } line(g, [[fx + d * 9 - 20, fy + 14 - d * 2, 1.4], [fx + d * 9, fy + 17, 3.6], [fx + d * 9 + 20, fy + 14 + d * 2, 1.4]], k.line); }
+    U.hem.draw(g, INK, k.line); line(g, [[-150, 78, 1], [-84, 97, 3.4], [0, 101, 3.8], [84, 97, 3.4], [150, 78, 1]], k.line);
   }
   /* clenched: cuts from lip to lip */
   function bite(g, m, ink) {
@@ -420,7 +425,7 @@
     }; },
     /* the hand is wide open, and when it shuts, so does something else */
     attack: (mt) => ({
-      size: track(mt, [[0, 1.1], [0.24, 0.94], [0.34, 1.22, 1], [0.8, 1.12], [1.2, 1]]), y: track(mt, [[0, 4], [0.24, -18], [0.34, 26, 1], [1.2, 0]]), tilt: track(mt, [[0, -0.08], [0.34, 0.12, 1], [1.2, -0.17]]), flat: track(mt, [[0.24, 0.3], [0.34, 0.5, 1], [1.2, 0.26]]), eye: { ...CROSS, up: 0.55, y: -34 }, eye2: { ...CROSS, up: 0.55, y: -34 }, lamp: 0, pupil: 0.8, bite: track(mt, [[0.22, -0.12], [0.34, 1, 1], [0.5, 0.94], [0.8, 0]]), lead: [0, 1, 0.8], hand: track(mt, [[0, [190, -120]], [0.24, [194, -206]], [0.36, [182, -112], 1], [1.1, [188, -140]]]), elbow: [248, -40], turn: track(mt, [[0, -0.2], [0.24, 0.12], [0.36, -0.44, 1]]), curl: F.mix([0, 0, 0.03, 0.08], [0.95, 1, 1, 1], smooth(0.32, 0.4, mt)), spread: lerp(1.1, 0, smooth(0.32, 0.4, mt)), thumb: lerp(-1.05, 0.9, smooth(0.32, 0.4, mt)), planet: [90, -150, 0], held: 0, grip: 1, wob: 0.5,
+      size: track(mt, [[0, 1.1], [0.24, 0.94], [0.34, 1.22, 1], [0.8, 1.12], [1.2, 1]]), y: track(mt, [[0, 4], [0.24, -18], [0.34, 26, 1], [1.2, 0]]), tilt: track(mt, [[0, -0.08], [0.34, 0.12, 1], [1.2, -0.17]]), flat: track(mt, [[0.24, 0.3], [0.34, 0.5, 1], [1.2, 0.26]]), eye: { ...CROSS, up: 0.55, y: -34 }, eye2: { ...CROSS, up: 0.55, y: -34 }, lamp: 0, pupil: 0.8, bite: track(mt, [[0.22, -0.12], [0.34, 1, 1], [0.5, 0.94], [0.8, 0]]), lead: [0, 1, 0.8], hand: track(mt, [[0, [190, -120]], [0.24, [194, -206]], [0.36, [182, -112], 1], [1.1, [188, -140]]]), elbow: [248, -40], turn: track(mt, [[0, -0.2], [0.24, 0.12], [0.36, -0.44, 1]]), curl: F.mix([0, 0, 0.03, 0.08], [0.95, 1, 1, 1], smooth(0.32, 0.4, mt)), spread: lerp(1.1, 0, smooth(0.32, 0.4, mt)), thumb: lerp(-1.05, 0.62, smooth(0.32, 0.4, mt)), planet: [90, -150, 0], held: 0, grip: 1, wob: 0.5,
     }),
     roar: (mt, t) => ({
       y: -10 + Math.sin(t * 33) * 2, size: 1.12 + Math.sin(t * 21) * 0.012, wob: 0.9, tilt: Math.sin(t * 4) * 0.12, flat: 0.44, wide: 1.1, eye: { ...CROSS, y: -40, r: 1.16, up: 0.5 }, eye2: { ...CROSS, y: -40, r: 1.16, up: 0.5 }, pupil: 0.8, lamp: 0, jaw: 1.1 + Math.sin(t * 17) * 0.05, jet: 1, hand: [194, -224], turn: 0.14, curl: [0.2, 0.16, 0.2, 0.3], spread: 1.2, thumb: -1, big: 1.1, planet: [200, -380, 0], held: 0, grip: 1,
@@ -489,7 +494,7 @@
   const GLOW = { fill: C.pale, ink: C.ink, nail: C.ink, hi: C.pale, nails: true }, NIGHT = (c, z, n) => { for (let i = 2; i < z.length - 1; i += 3) { const u = hash(i * 13 + 4) * 0.32, x = z[i][0] + n[i][0] * z[i][2] * u, y = z[i][1] + n[i][1] * z[i][2] * u; if (i % 2) dot(c, x, y, 3, 3, C.pale); else twinkle(c, x, y, 10 + 2 * hash(i * 5), C.accent, i); } };
   function reach(g, t, p, rim) {
     const away = 1 - Math.min(1, p.big / 0.95), sway = Math.sin(t * 0.9) * 5 * (p.grip ? 0.3 : 1), x = p.hand[0] + Math.sin(t * 0.7) * 4, y = p.hand[1] + sway + 300 * away, a = p.turn + Math.sin(t * 0.8) * 0.04, k = 1.24 * Math.max(0.95, p.big), c = Math.cos(a), d = Math.sin(a), ex = p.elbow[0], ey = p.elbow[1] + sway * 0.5 + 300 * away, wx = x - d * 14, wy = y + c * 14, sx = 132, sy = 34 + 300 * away;
-    at(g, x, y, a, k, () => F.hand(g, { curl: p.curl, spread: p.spread, thumb: p.thumb, tuck: 0.3, lean: 0 }, GLOW, { long: 1.14, slim: 0.92, shade: c > 0.3 }));
+    at(g, x, y, a, k, () => F.hand(g, { curl: p.curl, spread: p.spread, thumb: p.thumb, tuck: lerp(0.3, 1.05, smooth(0.1, 0.6, p.thumb)), lean: 0 }, GLOW, { long: 1.14, slim: 0.92, shade: c > 0.3 }));
     cuffed(g, [[sx, sy, 118], [lerp(sx, ex, 0.66), lerp(sy, ey, 0.46) + 24, 112], [ex, ey, 96], [lerp(ex, wx, 0.55), lerp(ey, wy, 0.55), 82], [wx, wy, 68]], rim, NIGHT, { shade: Math.PI, round: 1, cloth: C.ink });
     const u = clamp(p.curl[0]), b = -0.294 * p.spread, l = 1.14 * (28 * Math.cos(u * 1.38) + 23 * Math.cos(u * 3.1)), tx = (-20 + Math.sin(b) * l) * k, ty = (-64 - Math.cos(b) * l) * k; return [x + tx * c - ty * d, y + tx * d + ty * c];
   }

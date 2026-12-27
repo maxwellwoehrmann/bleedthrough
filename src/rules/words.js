@@ -149,11 +149,11 @@
 
   /* ============================================================ a fight. In the panel and the head (src/ui/hud.js) */
   W.hud = {
-    ink: 'INK', press: 'PRESS', hold: 'HOLD', write: 'WRITE', go: 'GO!', last: 'KO!', then: 'then', next: 'NEXT TURN', later: 'IN {n} TURNS', worse: 'NOW IT GETS WORSE', strong: 'STRONG AGAIN', skip: 'skip',
+    ink: 'INK', press: 'PRESS', hold: 'HOLD', write: 'WRITE', go: 'GO!', last: 'KO!', then: 'then', next: 'NEXT TURN', later: 'IN {n} TURNS', worse: 'NOW IT GETS WORSE', strong: 'STRONG AGAIN', skip: 'skip', enough: 'enough for {n}', broke: "no candy: {n} O's",
     /* a finger rests on HOLD, on GO! or on INK x PRESS, and for whoever only listens: the same in whole sentences. still: it is not their turn (a hall pass, a bribe). toll, last, price: what a HOLD costs that has nothing to do with a red pencil. pen, more, first: WRITE, awake and asleep */
     tell: {
       hold: 'Nothing goes off yet. They write, then you write.', still: 'Nothing goes off yet, and they do not write. You do.', block: 'They pay attention now, and block what they can.',
-      risk: 'A red pencil is still open: they hit you first. That costs {n:heart}.', dead: 'A red pencil is still open: they hit you first, and that is the end of you.', toll: 'It costs you {n:heart}.', last: 'It costs you {n:heart}, and that is all you have.', price: 'It costs you {n} candy.',
+      risk: 'A red pencil is still open: they hit you first. That costs {n:heart}.', dead: 'A red pencil is still open: they hit you first, and that is the end of you.', toll: 'It costs you {n:heart}.', last: 'It costs you {n:heart}, and that is all you have.', price: 'It costs you {n} candy.', left: 'You have {n}: enough for {k}, because every one is dearer.', broke: 'You cannot pay for it: they write {n}.',
       next: 'Next you write: {mark}.', dark: "Three X's in a row light up. Then GO! sends them.", how: 'Ten INK for every X in a lit line, and more where the paper is soaked. PRESS is how hard the line presses: three in a row are 1, four are 3, five are 6.',
       sum: '{ink} INK \u00d7 {press} PRESS: it hits them for {n}.', luck: 'At least.', all: 'That is all they have left.', chain: 'Then it goes off again: {all} in all.', reel: 'They will be too dizzy to write.', shake: 'They were dizzy just now. This time they write all the same.',
       pen: 'So far it is only pencil. This writes it for good, and then it is their turn.', more: 'You still have another one first.', first: 'Tap a square first. Nothing is written before you say so.',
@@ -199,16 +199,16 @@
   W.bring = {
     title: 'What do you bring?', go: 'Take it', then: 'and start the day', fresh: 'New', honors: 'Honors',
     /* what you say when you take it */
-    take: { grandpa: 'Borrow it', frog: 'Pocket it', cast: 'Put it on', brother: 'Take him along', halloween: 'Take all of it', cold: 'Go anyway', twin: 'Go together', shoebox: 'Do not look', nothing: 'Just go', note: 'Pocket it' },
+    take: { grandpa: 'Borrow it', frog: 'Pocket it', cast: 'Put it on', brother: 'Take him along', halloween: 'Take all of it', cold: 'Go anyway', twin: 'Go together', shoebox: 'Do not look', nothing: 'Just go', note: 'Pocket it', spurt: 'Stand up tall' },
     /* what is not yours yet: what you can tell about it from the outside, and how you get it */
     shut: 'Locked', rest: 'Not yours yet', how: 'To get it:', star: 'Gold star: {n}.', best: 'Your best so far: {n}.', won: 'And something new to bring!',
-    hint: { grandpa: 'Something drips', frog: 'Something hops', cast: 'Something itches', brother: 'Something giggles', toolbox: 'Something clanks', halloween: 'Something crackles', cold: 'Something sneezes', twin: 'Something whispers', shoebox: 'Something scratches', nothing: 'Nothing is there', note: 'Something rustles' },
+    hint: { grandpa: 'Something drips', frog: 'Something hops', cast: 'Something itches', brother: 'Something giggles', toolbox: 'Something clanks', halloween: 'Something crackles', cold: 'Something sneezes', twin: 'Something whispers', shoebox: 'Something scratches', nothing: 'Nothing is there', note: 'Something rustles', spurt: 'Something stretches' },
     /* what is new, and what you did for it (kits.js, how) */
     unlocked: 'New to bring', lots: '{n} new things to bring',
     why: {
       grandpa: 'You got it for fully soaking 30 squares in one day.', note: 'You got it for winning three Detentions in one day.', twin: 'You got one for beating Ida and Ada.', nothing: 'You got it for carrying seven knickknacks at once.',
       frog: 'You got it because one GO! went off again by itself.', halloween: 'You got it for having 60 candy at once.', toolbox: 'You got it for using 25 gadgets in one day.', brother: 'You got him for beating a boss without losing a heart.',
-      cast: 'You got it for one GO! of 500,000.', cold: 'You got it for writing on 25 red pencils in one day.', shoebox: 'You got it for beating the principal.',
+      cast: 'You got it for one GO! of 500,000.', cold: 'You got it for writing on 25 red pencils in one day.', shoebox: 'You got it for beating the principal.', spurt: 'You got it for having 40 hearts at once.',
     },
     sewn: 'You have already made it through a day with this.', sewnon: 'You have already made it through a day with this, on {n}.',
     /* the row for whoever wants it harder. harder: what each of them does, the short way. The long one is in W.honors */
@@ -237,6 +237,8 @@
       5: { name: 'The long hallway', text: 'Seven by seven. All his.' },
       6: { name: 'Summer School', text: 'It is July. They came in for you.' },
     },
+    /* look, here, back: only looked at, in the middle of something. open: the button that does it */
+    look: 'Tap a room.', here: 'you are here', back: 'Back to it', open: 'The map',
     pick: 'Pick a way up.', next: 'Then you can go here.', gone: 'Too late for that one.', done: 'been there', you: 'you', note: 'Mom says you may skip this one.', mercy: 'No other way up.', rough: 'Heard about yesterday. Is going easy on you.',
   };
   /* scribbled in the margin of the note, in pencil, by whoever had it before you. Short enough for one or two rows of the map */
@@ -466,6 +468,6 @@
     bothWays: ['Double Detention', 'Win two Detentions in one period.'], detention3: ['Repeat Offender', 'Win three Detentions in one day.'], goody: ['Good Influence', 'Win the day without setting foot in Detention.'], noStall: ['Iron Bladder', 'Win the day without visiting Eddie.'],
     hamster: ['Do Not Tell the Class', 'Beat Mr. Nibbles.'], breakfast: ['Saturday Regulars', 'Beat all eight of Detention. Take your time. They have time.'], classPhoto: ['Nobody Blinked', 'Beat all fifteen classmates, on any day, one way or the other.'],
     pajamas: ['Pajama Day', 'Win the day with nothing but your pajamas.'], honors8: ['Valedictorian', 'Win the day on Honors VIII.'], summer3: ['Endless Summer', 'Survive three periods of Summer School.'],
-    double: ['Seeing Double', 'Beat Ida and Ada.'], rich: ['Sitting on It', 'Have 60 candy at once.'], handy: ['There Is a Tool for That', 'Use 25 gadgets in one day.'], heavy: ['Property Damage', 'One GO! that hits for 500,000.'],
+    double: ['Seeing Double', 'Beat Ida and Ada.'], rich: ['Sitting on It', 'Have 60 candy at once.'], handy: ['There Is a Tool for That', 'Use 25 gadgets in one day.'], tall: ['Heart of the Class', 'Have 40 hearts at once.'], heavy: ['Property Damage', 'One GO! that hits for 500,000.'],
   };
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

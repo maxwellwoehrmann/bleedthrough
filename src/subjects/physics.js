@@ -149,7 +149,7 @@
        hair   0 hanging .. 1 all directions      swing how far he swings      steps how fast his fingers drum on the page
        drop   he comes off the ceiling      sweat, tear, press, over, lead: as for any other face
        lick   0..1 his tongue has fallen out of his mouth, and there is only one way things fall      dizzy 0..1 */
-  const HANGS = { curl: [0.38, 0.6, 0.8, 0.95], spread: 0.15, thumb: 0.2, tuck: 0.15, lean: 0 }, GONE = [206, 420];       // the stem of the apple is between his finger and his thumb. GONE: it lies somewhere behind the page
+  const HANGS = { curl: [0.38, 0.6, 0.8, 0.95], spread: 0.15, thumb: 0.2, tuck: 0.15, lean: 0 }, REST = (mt) => [188, -37 - 28 * Math.abs(Math.cos(mt * 9)) * Math.exp(-4 * mt)];       // the stem of the apple is between his finger and his thumb. REST: he has let go of it, and it hops on the edge of the page and stays there. He always has it or it lies where he can see it: it never leaves the picture, except when he throws it
   const KID = {
     idle: {
       x: 0, y: 0, turn: 0.07, size: 1, lid: [0.4, 0.26], low: [0.14, 0.2], slant: 0.1, pupil: 0.44, specs: [0, 0, 0], brow: [[0, 0.3], [13, -0.2]],
@@ -160,25 +160,25 @@
       x: -8, turn: -0.12 + Math.sin(t * 6.5) * 0.02, lid: [1, 0.4], low: [0.4, 0.2], slant: -0.1, lead: [0.12, -0.1, 0.9], brow: [[8, -0.2], [20, -0.35]], mouth: { w: 48, l: -16, r: -24, top: 4, open: 26 + Math.abs(Math.sin(t * 6.5)) * 6, tooth: 12, low: 0, tongue: 0.8, lip: 7, skew: 0.1 },
       hand: [174, -204 + Math.abs(Math.sin(t * 6.5)) * 8], wrist: 3.12 + Math.sin(t * 6.5) * 0.2, hold: 1, still: 0,
     }),
-    /* the finger goes to the chin, which from here is up */
+    /* the finger goes to the chin, which from here is up. The apple stays where he let go of it: things do, in here */
     think: (mt, t) => ({
       x: 6, turn: 0.15, lid: [0.02, 0.24], low: [0, 0.26], slant: 0.05, lead: [0.5, 0.95, 0.9], brow: [[18, -0.2], [-2, 0.55]], mouth: { w: 20, l: 2, r: -3, top: 2, open: 2, skew: 0.8, tooth: 0, low: 0, lip: 8 },
-      hand: [150 + Math.sin(t * 2.2) * 3, -262 + Math.sin(t * 2.2) * 4], wrist: 4.86, fingers: { curl: [0.14, 0.9, 1, 1], spread: 0.1, thumb: -0.4, tuck: 0.2, lean: -0.1 }, elbow: [262, -230], hold: 0, free: GONE, steps: 2, still: 0,
+      hand: [150 + Math.sin(t * 2.2) * 3, -262 + Math.sin(t * 2.2) * 4], wrist: 4.86, fingers: { curl: [0.14, 0.9, 1, 1], spread: 0.1, thumb: -0.4, tuck: 0.2, lean: -0.1 }, elbow: [262, -230], hold: 0, free: [190 + Math.sin(t * 1.4) * 4, -68 + Math.cos(t * 1.9) * 5], steps: 2, still: 0,
     }),
-    /* his glasses fall off, and so does the apple */
+    /* his glasses fall off, and so does the apple. It does not get far */
     rattled: (mt, t) => ({
       y: 6, turn: 0.02 + Math.sin(t * 35) * 0.01, lid: [-0.1, -0.1], low: [-0.1, -0.1], slant: -0.4, pupil: 0.13, specs: [-10 - mt * 30, -26 - Math.min(1.1, mt) * Math.min(1.1, mt) * 560, -0.3 - mt * 1.6], brow: [[24, -0.7], [26, -0.75]],
-      mouth: { w: 34, l: 12, r: 9, top: 0, open: 24 + Math.sin(t * 28) * 3, grit: 1, tooth: 10, lip: 7, skew: 0 }, hand: [166 + Math.sin(t * 37) * 2.5, -206], wrist: 2.9, fingers: F.hand.open, hold: 0, free: [200, -66 + 900 * mt * mt], hair: 0.9, swing: 2, steps: 4, sweat: 1, press: 1, still: 0,
+      mouth: { w: 34, l: 12, r: 9, top: 0, open: 24 + Math.sin(t * 28) * 3, grit: 1, tooth: 10, lip: 7, skew: 0 }, hand: [166 + Math.sin(t * 37) * 2.5, -206], wrist: 2.9, fingers: F.hand.open, hold: 0, free: REST(mt), hair: 0.9, swing: 2, steps: 4, sweat: 1, press: 1, still: 0,
     }),
     /* rung like a bell. for him the tongue hangs out; for everybody else it hangs up */
     hurt: (mt, t, s) => { const f = kidHit(mt, s), hold = 0.2, u = Math.max(0, mt - hold), a = 0.3 + 0.42 * f; return {
       x: -8 - 10 * f, y: 6, turn: u ? a * Math.cos(u * 8) * Math.exp(-1.5 * u) : a, size: 1.04, lid: [-0.1, -0.1], low: [-0.1, -0.1], dizzy: 1, brow: [[24 + 8 * f, -0.7], [26 + 8 * f, -0.75]], specs: [2, 6, 0.1 + 0.1 * f], mouth: { w: 37 + 5 * f, l: 7, r: 5, top: -2, open: 34 + 16 * f, grit: 0, skew: 0, tooth: 11, low: 0, tongue: 0, lip: 7 }, lick: 0.72 + 0.34 * f,
-      hand: [178, -190], wrist: 2.5, fingers: F.hand.claw, hold: 0, free: [214 + mt * 240, -60 - 300 * mt + 760 * mt * mt], hair: 0.5 + 0.6 * f, swing: 0.4, steps: 0, press: 1, still: 0,
+      hand: [178, -190], wrist: 2.5, fingers: F.hand.claw, hold: 0, free: REST(mt), hair: 0.5 + 0.6 * f, swing: 0.4, steps: 0, press: 1, still: 0,
     }; },
     /* somebody has drawn on him. with his own page watching */
     crossed: (mt, t) => { const j = track(mt, [[0, 0], [0.06, 1, 1], [0.16, 0.55], [0.3, 0.46]]), w = Math.exp(-Math.max(0, mt - 0.06) * 9); return {
       x: 28 * j, y: 20 * j - 4, turn: 0.05 + 0.24 * j, lid: [-0.06, -0.06], low: [0.06, 0.1], slant: -0.1, pupil: 0.3, cross: smooth(0.05, 0.16, mt), specs: [3, 9 + 10 * w, -0.13 - 0.2 * w], brow: [[24, -0.6], [2, 0.75]],
-      mouth: { w: 13, l: 7, r: 7, top: 8, open: 6, skew: 0, tooth: 0, low: 0, grit: 0, tongue: 0, lip: 9 }, hand: [168, -204 - 12 * w], wrist: 2.72 - 0.3 * w, fingers: { curl: [0.05, 0.12, 0.2, 0.26], spread: 1, thumb: -0.9, tuck: 0, lean: 0 }, hold: 0, free: [204, -60 + 1100 * mt * mt], hair: 0.55 * w, swing: 0.1, steps: 0, press: 1, still: 0,
+      mouth: { w: 13, l: 7, r: 7, top: 8, open: 6, skew: 0, tooth: 0, low: 0, grit: 0, tongue: 0, lip: 9 }, hand: [168, -204 - 12 * w], wrist: 2.72 - 0.3 * w, fingers: { curl: [0.05, 0.12, 0.2, 0.26], spread: 1, thumb: -0.9, tuck: 0, lean: 0 }, hold: 0, free: REST(mt), hair: 0.55 * w, swing: 0.1, steps: 0, press: 1, still: 0,
     }; },
     /* whatever is coming is coming from down there. he puts the apple in its way */
     dread: (mt, t) => ({
@@ -195,12 +195,12 @@
     attack: (mt) => ({
       x: track(mt, [[0, 6], [0.24, 14], [0.33, -10, 1], [1, 0]]), y: track(mt, [[0, 8], [0.24, -24], [0.33, 26, 1], [1, 0]]), size: track(mt, [[0, 1.08], [0.24, 0.98], [0.33, 1.2, 1], [1, 1.02]]), turn: track(mt, [[0, -0.07], [0.24, -0.18], [0.33, 0.12, 1], [1, 0.07]]),
       lid: [0, 0], low: [0, 0], slant: 0.6, pupil: 0.16, brow: [[2, 0.8], [2, 0.8]], gloom: track(mt, [[0.2, 1], [0.34, 0]]), hair: 0.7, press: 1, steps: 0, still: 0, mouth: { w: 44, l: -4, r: -8, top: -4, open: track(mt, [[0, 23], [0.24, 34], [0.33, 50, 1], [1, 26]]), tooth: 12, low: 7, tongue: 1, lip: 7 },
-      hand: track(mt, [[0, [180, -226]], [0.24, [196, -266]], [0.33, [108, -88], 1], [0.72, [108, -84]], [1.05, [176, -190]]]), wrist: track(mt, [[0, 3.12], [0.24, 2.8], [0.33, 3.3, 1], [1.05, 3.12]]), hold: mt < 0.3 ? 1 : 0, free: [104, track(mt, [[0.3, -40], [0.36, 30, 1], [0.6, 60]])], over: mt > 0.3 && mt < 0.85 ? 1 : 0, elbow: track(mt, [[0, [250, -424]], [0.24, [258, -410]], [0.33, [262, -286], 1], [0.72, [262, -290]], [1.05, [250, -424]]]),
+      hand: track(mt, [[0, [180, -226]], [0.24, [196, -266]], [0.33, [108, -88], 1], [0.72, [108, -84]], [1.05, [176, -190]]]), wrist: track(mt, [[0, 3.12], [0.24, 2.8], [0.33, 3.3, 1], [1.05, 3.12]]), hold: mt < 0.3 ? 1 : 0, free: [track(mt, [[0.58, 104], [0.86, 188]]), track(mt, [[0.3, -40], [0.36, 30, 1], [0.58, 60], [0.74, -96], [0.94, -37, 1]])], over: mt > 0.3 && mt < 0.85 ? 1 : 0, elbow: track(mt, [[0, [250, -424]], [0.24, [258, -410]], [0.33, [262, -286], 1], [0.72, [262, -290]], [1.05, [250, -424]]]),
     }),
     /* laughing upside down. the tears go into his hair */
     roar: (mt, t) => ({
       y: -4 + Math.sin(t * 24) * 3, turn: 0.18 + Math.sin(t * 5) * 0.05, size: 1.05, lid: [1, 1], low: [0.6, 0.6], brow: [[8, -0.3], [10, -0.35]], mouth: { w: 48, l: -16, r: -18, top: 0, open: 50 + Math.sin(t * 24) * 6, tooth: 12, low: 0, tongue: 1, lip: 7 },
-      hand: [166, -214], wrist: 2.95 + Math.sin(t * 12) * 0.12, fingers: F.hand.claw, hold: 0, free: GONE, hair: 0.55, swing: 1.6, steps: 5, tear: 1, press: 0, still: 0,
+      hand: [166, -214], wrist: 2.95 + Math.sin(t * 12) * 0.12, fingers: F.hand.claw, hold: 0, free: REST(mt), hair: 0.55, swing: 1.6, steps: 5, tear: 1, press: 0, still: 0,
     }),
     /* everything in the room agrees to fall normally again. he hears about it last, and has time to wave */
     dying: (mt, t) => { const go = 0.66; return {
@@ -332,13 +332,13 @@
     const x = p.hand[0], y = p.hand[1] + Math.sin(t * 1.5) * 2, [ex, ey] = p.elbow, w = p.wrist + Math.sin(t * 1.75 + 1) * 0.03, c = Math.cos(w), d = Math.sin(w), k = 0.92, tip = [x + k * (-13 * c + 88 * d), y + k * (-13 * d - 88 * c)];
     // One black sleeve, like the other one. The cuff lies square across the end of it, as wide as the sleeve, and the hand bends out of the cuff
     const wx = x - d * 17, wy = y + c * 17, el = Math.hypot(ex - wx, ey - wy) || 1, ux = (ex - wx) / el * 0.6 - d * 0.4, uy = (ey - wy) / el * 0.6 + c * 0.4, ul = Math.hypot(ux, uy) || 1, nx = ux / ul, ny = uy / ul, far = Math.min(120, el * 0.55);
-    if (ey > -390) sleeve(g, [[60, -1100, 92], [70, -500, 92], [96, -390, 86], [ex - 16, ey - 60, 86], [ex, ey, 88]]);        // most of the time his elbow is above the picture
+    if (ey > -390) sleeve(g, [[60, p.drop > 40 ? -580 : -1100, 92], [70, -500, 92], [96, -390, 86], [ex - 16, ey - 60, 86], [ex, ey, 88]]);        // most of the time his elbow is above the picture. When he falls the sleeve ends inside him, or a black post would come down after his feet
     sleeve(g, [[ex, ey, 88], [wx + nx * far, wy + ny * far, 74], [wx + nx * 4, wy + ny * 4, 58]]);
 
     at(g, x, y, w, k, () => wash(g, SKIN, PAPER, LOUD.skin, (q) => F.hand(g, p.fingers, paw(q), { long: 1.2, slim: 0.96, shade: false })));
     at(g, wx, wy, Math.atan2(ny, nx) + Math.PI / 2, k, () => { tube(g, [[-28, 0, 22], [28, 0, 22]], tint(CLOTH, PAPER, LOUD.cloth), { ink: INK, w: [1.8, 4], round: 1, blunt: 0.4 }); for (const u of [-22, -11, 0, 11, 22]) line(g, [[u, -9, 1], [u + 1, 9, 2.6]], INK); });
     // by its stem. It would only have to be let go of
-    const r = 38, ax = lerp(p.free[0], tip[0], p.hold), ay = lerp(p.free[1], tip[1] + r * 1.16, p.hold);
+    const r = 38, held = smooth(0.7, 1, p.hold), ax = lerp(p.free[0], tip[0], held), ay = lerp(p.free[1], tip[1] + r * 1.16, held);        // it waits where it is until the hand is nearly there, or it would fly to his chin to fetch the hand
     at(g, ax, ay, Math.sin(t * 1.75 + 2) * 0.12 + (1 - p.hold) * Math.sin(t * 2) * 0.6, r / 60, () => { A.stem.fill(g, INK); A.leaf.draw(g, tint(FRUIT, PAPER, C.accent), INK); A.body.draw(g, tint(FRUIT, PAPER, LOUD.apple), INK); A.body.within(g, () => A.dark.fill(g, INK)); if (wet.k[FRUIT] >= 0.5) A.shine.fill(g, PAPER); });
   }
   /* he has gone. one shoe has not */
@@ -438,17 +438,17 @@
     /* every action has one of these. the nose folds, the wig goes on without him, and when it comes back it is not careful */
     hurt: (mt, t, s) => { const f = lawHit(mt, s), hold = 0.3 + 0.26 * f, u = Math.max(0, mt - hold), back = clamp(u * 5), up = 1 - back * back; return {
       x: -22 - 8 * f, y: lerp(4, 42, up), turn: -0.1 - 0.08 * f, size: 1, lid: -0.1, low: -0.1, pupil: 0.1, lead: [0.55, 0.2, 1], brow: [40 + 10 * f, -0.7], jaw: 0.72 + 0.3 * f, grin: -0.5, grit: 0, tongue: 1, lens: [1, 150 + mt * 120, -60 - 90 * mt + 330 * mt * mt, 1 + mt * 8], hand: [188, -112], wrist: 0.4, fingers: F.hand.claw,
-      hold: 0, free: [70 + mt * 330, -330 - 60 * mt + 520 * mt * mt], wig: [lerp(16, -20 - 30 * f, up), lerp(46, -120 - 70 * f, up), lerp(0.1, -0.24 - 0.14 * f, up)], flare: 0.4 + 0.5 * up, crump: (0.55 + 0.45 * f) * (1 - 0.55 * smooth(0.1, 0.35, u)), pop: up * (0.5 + 0.5 * f), sweat: 0, stars: 1, still: 0,
+      hold: 0, free: [Math.min(196, 70 + mt * 330), Math.min(-60, -330 - 60 * mt + 520 * mt * mt)], wig: [lerp(16, -20 - 30 * f, up), lerp(46, -120 - 70 * f, up), lerp(0.1, -0.24 - 0.14 * f, up)], flare: 0.4 + 0.5 * up, crump: (0.55 + 0.45 * f) * (1 - 0.55 * smooth(0.1, 0.35, u)), pop: up * (0.5 + 0.5 * f), sweat: 0, stars: 1, still: 0,
     }; },
     /* he has raised a finger. there is an objection. it will not come out */
     crossed: (mt, t, s) => { const up = s.enraged > 0.5 ? -1 : 1, j = track(mt, [[0, 0], [0.06, 1, 1], [0.16, 0.5], [0.3, 0.4]]), w = Math.exp(-Math.max(0, mt - 0.06) * 9), late1 = smooth(0.1, 0.34, mt); return {
       x: 26 * j - 6, y: up * 20 * j, turn: up * 0.24 * j - 0.02, lid: -0.1, low: -0.1, ang: -0.2, pupil: 0.2, cross: smooth(0.05, 0.16, mt), lead: [0.8, 0.72, 1], brow: [26 + 8 * w, up > 0 ? 0.5 : -0.6], jaw: lerp(0.5, -0.3, smooth(0.08, 0.2, mt)), grin: -0.45, grit: 1,
       hand: [190, -78 - 26 * late1 - 6 * w], wrist: 0.02 - 0.3 * w, hold: 0, free: [214 + 200 * mt, -300 - 500 * mt], wig: [22 * late1, 12 * late1, 0.13 * late1], flare: 0.5 * w, press: 1, still: 0,
     }; },
-    /* force equals */
+    /* force equals. The apple stays above it, as evidence */
     dread: (mt, t) => ({
       x: -42, y: -8, turn: -0.07, lid: -0.1, low: -0.1, ang: -0.3, pupil: 0.14, brow: [32, -0.55], jaw: 0.26 + Math.sin(t * 29) * 0.03, grin: -0.75, grit: 1, hand: [158 + Math.sin(t * 34) * 1.6, -62], wrist: 0.05, fingers: { curl: [0.72, 0.76, 0.8, 0.84], spread: 0.35, thumb: 0.75, tuck: 0.5, lean: 0 }, elbow: [280, 50],
-      hold: 0, free: [186, -520], slate: 1, wig: [-22, -10, -0.16], flare: 0.3, sweat: 1, press: 1, still: 0,
+      hold: 0, free: [180 + Math.sin(t * 34) * 2, -296 + Math.sin(t * 2.6) * 4], slate: 1, wig: [-22, -10, -0.16], flare: 0.3, sweat: 1, press: 1, still: 0,
     }),
     windup: (mt, t) => {
       const k = smooth(0, 0.7, mt), j = k * (Stage.calm ? 0 : 1);
@@ -464,7 +464,7 @@
       // on the ceiling his finger already points the right way
       hand: s.enraged > 0.5 ? track(mt, [[0, [200, -72]], [0.24, [212, -40]], [0.34, [172, -262], 1], [0.86, [172, -258]], [1.2, [198, -88]]]) : track(mt, [[0, [200, -72]], [0.24, [214, -128]], [0.34, [168, -74], 1], [0.86, [168, -70]], [1.2, [198, -88]]]),
       wrist: s.enraged > 0.5 ? track(mt, [[0, 0], [0.24, 0.22], [0.34, -0.06, 1], [1.2, 0]]) : track(mt, [[0, 0], [0.24, 0.3], [0.34, -3.05, 1], [0.86, -3.05], [1.2, 0]]), elbow: s.enraged > 0.5 ? [290, 30] : track(mt, [[0.24, [290, 30]], [0.34, [300, -150], 1], [0.86, [300, -150]], [1.2, [290, 30]]]),
-      over: mt > 0.28 && mt < 1 ? 1 : 0, hold: mt < 0.3 ? 1 : 0, fat: mt < 0.3 ? 1.46 : lerp(0, 1, smooth(0.95, 1.2, mt)), free: [180, lerp(-420, -276, smooth(0.95, 1.2, mt))], heavy: mt < 0.3 ? 1 : 0,
+      over: mt > 0.28 && mt < 1 ? 1 : 0, hold: mt < 0.3 ? 1 : 0, fat: mt < 0.3 ? 1.46 : lerp(0, 1, smooth(1, 1.2, mt)), free: [180, lerp(-420, -276, smooth(0.95, 1.2, mt))], heavy: mt < 0.3 ? 1 : 0,
     }),
     roar: (mt, t) => ({
       x: Math.sin(t * 47) * 3, y: -52 + Math.sin(t * 41) * 2, turn: -0.26 + Math.sin(t * 3.3) * 0.04, size: 1.02, lid: -0.1, low: -0.1, ang: 0.3, pupil: 0.09, brow: [14, 0.3], jaw: 1.2 + Math.sin(t * 25) * 0.05, grin: 0.5, tongue: 1.2,
@@ -727,7 +727,7 @@
   function arm(g, t, T, s, p) {
     const dark = N.neg = over(s, p), skin = { fill: dark ? NEG.skin : C.accent, ink: C.ink, nail: C.pale, nails: true }, free = p.over > 0.5 ? 0 : 1, ax = p.hand[0] + Math.sin(T * 1.9 + 2.6) * 5 * free, ay = p.hand[1] + Math.sin(T * 1.3) * 3 * free, [ex, ey] = p.elbow, tip = tipOf(p, ax, ay), back = Math.atan2(ay - ey, ax - ex) + Math.PI / 2;
     tube(g, [[Math.max(520, ex + 200), ey + 90, 130], [Math.max(410, ex + 100), ey + 30, 122], [ex, ey, 110], [lerp(ex, ax, 0.5) + 10, lerp(ey, ay, 0.5), 96], [ax - Math.sin(p.wrist) * 34, ay + Math.cos(p.wrist) * 34, 74]], C.ink, { ink: C.deep, w: [2, 6], shade: LEFT, blunt: 0.4 });
-    const [fx, fy] = p.free, r = 62 * p.fat, hx = lerp(fx, tip[0], p.hold), hy = lerp(fy, tip[1] - r * 0.9 + p.heavy * 5, p.hold);
+    const [fx, fy] = p.free, r = 62 * p.fat, on = smooth(0.7, 1, p.hold), hx = lerp(fx, tip[0], on), hy = lerp(fy, tip[1] - r * 0.9 + p.heavy * 5, on);        // on: it waits until the finger is nearly under it
     if (p.hold > 0.9) N.at = { x: hx, y: s.enraged > 0.5 ? -372 - hy : hy, r };
 
     const held = p.clutch > 0.5, fruit = () => {

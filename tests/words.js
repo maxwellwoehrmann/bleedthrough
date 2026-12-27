@@ -60,7 +60,7 @@ module.exports = ({ test, eq, ok }) => {
     eq(Object.keys(W.glossary).filter((id) => W.glossary[id].unlisted), ['theirs', 'os']); eq((W.known("Three O's in a row")[0] || {}).id, 'theirs', 'it can still be touched in a text'); const B = W.glossaryBook; read('marker', B.pens, 46); read('marker', B.boss, 14); [...new Set(Object.values(R.TRINKETS).map((t) => t.rarity))].forEach((r) => ok(B.sort[r], 'no word for ' + r));
   });
   test('nobody explains anything in more than eight words', () => all(W.tips, (id, s) => { read('tip ' + id, W.put(s, { who: 'them' })); ok(s.split(' ').length < 9, id + ': ' + s); }));
-  test('what a finger on HOLD and GO! is told', () => all(W.hud.tell, (id, s) => read('tell ' + id, W.put(s, { n: 12, all: 90, ink: 30, press: 2, mark: 'Wet X' }))));
+  test('what a finger on HOLD and GO! is told', () => all(W.hud.tell, (id, s) => read('tell ' + id, W.put(s, { n: 12, all: 90, ink: 30, press: 2, mark: 'Wet X', k: 4 }))));
   test('the rest', () => {
     all(W.stops, (id, s) => read(id, s.go)); W.margins.forEach((s) => { ok(s.length <= 32, s); ok(!/[!\u2013\u2014]/.test(s), s); }); all(W.people, (id, q) => read(id, q.who, 60)); all(W.remarks, (id, l) => [].concat(l).forEach((s) => read('remark ' + id, W.put(s, { t: 420, l: 90, p: '9%', n: 12 }), 90))); R.HONORS.forEach((h) => read(h.name, h.text, 90)); all(R.FEATS, (id, f) => { read(id, f.name, 30); read(id, f.text); });
     ['trinket', 'detention', 'mark', 'one', 'trophy', 'kit', 'contraband', 'candy', 'timmy'].forEach((k) => read('desk ' + k, W.put(W.desk[k][0], { n: 5 }), 26)); W.desk.candy[1].concat(W.desk.mark[1], W.study.asleep, W.study.learned, W.paper.pass.lines).forEach((s) => read('paper', s, 90)); read('tape', W.tape.text, 96); read('tape', W.tape.flavor, 66);

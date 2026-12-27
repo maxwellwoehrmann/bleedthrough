@@ -237,7 +237,7 @@
   /* one plait. d -1 left, 1 right. up 0 calm .. 1 on end */
   function plait(g, t, d, up, look, dx = 0, dy = 0) {
     const w = Math.sin(t * 0.9 + d) * 5 * (1 - up), j = up * noise1(t * 30, d + 4) * 5, q = [[d * 92, 34, 36], [d * 138, 56 - up * 40, 44], [d * lerp(182, 176, up), 40 - up * 100 + w, 42], [d * lerp(209, 190, up) + j, 0 - up * 146 + w * 1.6, 36], [d * lerp(210, 186, up) + j, -36 - up * 164 + w * 2, 27]]; [0.12, 0.4, 0.8, 1.2].forEach((k, i) => { q[i + 1][0] += dx * k; q[i + 1][1] += dy * k; });
-    wash(g, HAIR, PAPER, C.hot, (c) => braid(g, q, { gap: 0.44, lobe: Z.lobe, line: Z.lobeLn, fill: c, ink: INK, hi: INK, from: d > 0 ? 2 : 0 }));        // on the dark side it comes out of the dark
+    wash(g, HAIR, PAPER, C.hot, (c) => braid(g, q, { gap: 0.44, lobe: Z.lobe, line: Z.lobeLn, fill: c, ink: INK, hi: INK, from: 0 }));        // on the dark side too all the way to her cheek: starting further out it hung in the air as soon as she turned her head
     const e = q[4], a = Math.atan2(e[1] - q[3][1], e[0] - q[3][0]) + Math.PI / 2;
     at(g, e[0], e[1] - 6, a, 0.92, () => { wash(g, HAIR, PAPER, C.hot, (c) => Z.tuft.draw(g, c, INK)); at(g, 0, 2, 0.1 * Math.sin(t * 2), 0.92, () => { Z.bow.draw(g, tint(GEAR, PAPER, C.accent), INK); dot(g, 0, 0, 5, 5, INK); }); });
   }
@@ -257,7 +257,7 @@
     const see = Z.look(s, t, -4, -190), hx = -4 + p.x + sway * 3 + see.x * 4 * still, hy = -190 + p.y - breath * 1.6 + lean * 8 - s.beat * 3, turn = (p.turn + sway * 0.025) * still * (1 - lit) + lean * -0.13, size = p.size * (1 - blow * 0.05) * (1 + lean * 0.09), lookAt = { x: lerp(see.x, p.lead[0], p.lead[2]) * (1 - lit), y: lerp(lerp(see.y, p.lead[1], p.lead[2]), 0.32, lean) * (1 - lit) }, shut = lit > 0 || lean > 0.1 || s.mood === 'dread' || s.mood === 'hurt' || s.mood === 'crossed' ? 0 : Math.max(F.blink(t, 4.6), wince(Z.move), blow > 0.5 && s.mood !== 'dying' ? 1 : 0), up = Math.max(p.wild, lit * 0.9);
     const head = () => { g.translate(hx, hy); g.rotate(turn); g.scale(size, size); };
     const hair = (glass) => { Z.cap.forEach((f, i) => { wash(g, HAIR, PAPER, C.hot, (c) => { f.draw(g, c, INK); f.within(g, () => { if (i) Z.capSh.fill(g, INK); }); Z.strands[i].fill(g, INK); }); }); if (BT.Doodles) { const o = p.smile.open + (lean ? 4 * lean : 0); BT.Doodles.draw(g, t, { echo: glass, eyes: [[-41, -9, 25], [41, -9, 25]], mouth: [0, 45, Math.max(26, p.smile.w * 0.84)], chin: [0, 96 + Math.max(0, o - 15) * 0.9], brow: [0, -56, 50], top: [0, -92, 80, 62] }); } };
-    g.save(); head(); const dx = clamp(Z.dragX(t, hx) - hx, -34, 34) * calm, dy = clamp(Z.dragY(t, hy) - hy, -30, 30) * calm; for (const d of [-1, 1]) plait(g, t, d, up, see, dx, dy); beaFace(g, t, s, p, lookAt, shut, lit, lean); hair(); g.restore();
+    g.save(); head(); const dx = clamp(Z.dragX(t, hx) - hx, -34, 34) * calm, dy = clamp(Z.dragY(t, hy) - hy, -30, 30) * calm; plait(g, t, -1, up, see, dx, dy); beaFace(g, t, s, p, lookAt, shut, lit, lean); plait(g, t, 1, up, see, dx, dy); hair(); g.restore();
     const lens = lensAt(p, t, still, breath, lean, hx, hy);
     const inside = () => { g.save(); head(); beaFace(g, t, s, p, lookAt, shut, lit, lean); hair(true); g.restore(); if (lens.y > -110) { g.save(); g.translate(0, p.shoulders); pocket(g, t, s, p); g.restore(); } };
     Z.held = [lens, inside, lit]; if (!onPage(p, lit)) loupe(g, t, s, p, lens, inside, lit);

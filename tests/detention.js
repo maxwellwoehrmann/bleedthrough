@@ -21,7 +21,7 @@ test('one sentence each, and it fits', () => { for (const id of EIGHT.concat('ti
 
 /* ---------------------------------------------------------------- Brick */
 test('Brick: a HOLD that is paid for is a turn for nothing, and the next one is dearer', () => {
-  const run = page('brick', 'XX.. .... .... ....'); eq(run.duel.signs[0].n, 1); put(run, 2); eq(R.risk(run).takes, 0); let ev = R.hold(run); eq(os(ev), 0); eq(run.candy, 9); ok(stage(ev, 'fire')); eq(run.duel.signs[0].n, 2); put(run, 15); ev = R.hold(run); eq([run.candy, os(ev), run.duel.tw.heap], [7, 0, 3]);
+  const run = page('brick', 'XX.. .... .... ....'); eq(run.duel.signs[0].n, 1); put(run, 2); eq(R.risk(run).takes, 0); eq(R.risk(run).holds, 4, 'ten candy: 1, 2, 3, 4'); let ev = R.hold(run); eq(os(ev), 0); eq(run.candy, 9); ok(stage(ev, 'fire')); eq(run.duel.signs[0].n, 2); put(run, 15); ev = R.hold(run); eq([run.candy, os(ev), run.duel.tw.heap], [7, 0, 3]);
   put(run, 12); ev = R.go(run); eq(run.candy, 7, 'GO! costs nothing'); const S = R.step(run); S.rewards = []; S.foe('won'); eq(run.candy, 10, 'and he gives it back');
 });
 test('Brick: even a red pencil does not come', () => { const run = page('brick', 'XX.. OO.. .... ....'); eq(run.duel.plan, [6]); put(run, 2); eq(R.risk(run).hearts, 0); const ev = R.hold(run); eq([hearts(ev), run.candy], [0, 9]); eq(run.duel.plan, [6], 'but it is still there'); });

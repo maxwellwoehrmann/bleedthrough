@@ -267,14 +267,14 @@
     const count = S.count; S.count = function (x) { count.call(this, x); if (!first) first = { lines: x.lines.length, ink: x.ink, press: x.press, damage: x.damage }; return x; }; S.blow('go'); if (!first) return none;
     return Object.assign(first, { hits: S.hits, total: S.hits.reduce((a, b) => a + b, 0), links: S.D.links, ends: S.D.over === 'win' ? 'it' : S.D.foe.phase > phase ? 'round' : null, sure: !S.unsure });
   }
-  /* What HOLD would cost for sure: hearts and candy, because a red pencil is still open (GO! would strike first), or because of what they and you carry · squares those pencils · takes so many O's they write.
+  /* What HOLD would cost for sure: hearts and candy, because a red pencil is still open (GO! would strike first), or because of what they and you carry · squares those pencils · takes so many O's they write · holds, where a HOLD has a price in candy: how many you can still pay for, this one included.
      It is played on a copy, and only what is certain happens there (S.only) */
   function risk(run) {
     const none = { hearts: 0, squares: [], takes: 0 }; if (!live(run) || !run.duel.lit.length) return none; const D = run.duel, S = new Step(run, 'sure'), open = D.plan.map((i) => D.cells[i]).filter((c) => !c.m && !c.shut && S.wins(c)), n = D.away === D.turn ? 0 : D.takes;
     const hold = (roll) => { const q = imagine(run, roll); q.only = true; q.D.choosing = true; if (!D.choosing) q.D.left = 0; q.keep(); return q; };
     /* luck in it (a volcano throws its X's anywhere): then the worst of a few throws, because nobody may be hit harder than the button has said */
     let q = hold(); if (q.unsure) for (const k of [1, 2, 3]) { const p = hold(U.rng(k)); if ((p.lost || 0) > (q.lost || 0)) q = p; }
-    return { hearts: q.lost || 0, squares: n ? open.map(pos) : [], takes: n, candy: Math.max(0, run.candy - q.run.candy) };
+    return { hearts: q.lost || 0, squares: n ? open.map(pos) : [], takes: n, candy: Math.max(0, run.candy - q.run.candy), holds: S.foe('holds') };
   }
   /* and if you wrote this mark here first? lit: the lines there would be, worth, risk, also: what else would be different on the page then (a copy, a stamp: { r, c, who, k }) */
   function whatif(run, r, c, slot) { if (slot === undefined) slot = next(run.duel); if (!canPlace(run, r, c, slot)) return null; const S = imagine(run); S.tap(S.at({ r, c }), slot); const was = run.duel.cells, i0 = r * run.duel.size.cols + c, also = S.D.cells.filter((q) => (q.i === i0 ? q.m !== 'X' : q.m !== was[q.i].m || q.id !== was[q.i].id)).map((q) => ({ r: q.r, c: q.c, who: q.m, k: q.k })); return { lit: S.rows('X').map((l) => l.i.map((i) => pos(S.D.cells[i]))), also, worth: worth(S.run), risk: risk(S.run) }; }

@@ -402,7 +402,7 @@
     const gy = -16 * clamp(q.gape), lit = [e > 0.55, e > 0.4], base = { dark, spin: f.spin, wince: q.wince, white: q.white };
     eye(g, { ...base, x: -102 + lx * 3 - 6 * q.gape, y: gy, r: 41, sq: 0.74, d: -1, look: f.eyes[0], lid: lids(0), bot: q.bot[0], happy: q.happy[0], lash: q.lash[0], lit: lit[0] }); cheek(g, t, 0, f, e); eye(g, { ...base, x: 96 + lx * 3 + 8 * q.gape, y: -8 + gy, r: 54, sq: 1, d: 1, look: f.eyes[1], lid: lids(1), bot: q.bot[1], happy: q.happy[1], lash: q.lash[1], lit: lit[1] });
     if (flap > 0.2) ear(() => { g.translate(-13, -5); g.rotate(-0.22); g.scale(0.86, -0.48 * flap); G.earN.draw(g, fur, line2, hair); G.earN.within(g, () => { g.scale(1, -1); line(g, [[-30, 46, 0.8], [-20, 62, 5], [-14, 80, 0.8]], line2); line(g, [[2, 52, 0.8], [6, 68, 5], [4, 86, 0.8]], line2); line(g, [[28, 40, 0.8], [28, 56, 5], [22, 72, 0.8]], line2); g.scale(1, -1); }, hair); });
-    if (q.side > 0.5) { const k = (q.side - 0.5) * 2, x = lerp(262, q.high[0], k), y = lerp(200, q.high[1], k); sleeve(g, [[262, 214, 62], [lerp(262, 284, k), lerp(200, 70, k), 58], [x - Math.sin(q.high[2]) * 8, y + Math.cos(q.high[2]) * 8, 40]], fur, line2); paw(g, x, y, q.high[2], HAND, { spread: q.spread, curl: q.curl, back: true }); }
+    if (q.side > 0.5) { const k = (q.side - 0.5) * 2, x = lerp(212, q.high[0], k), y = lerp(200, q.high[1], k); /* it comes up from behind the cheek, so nobody sees where it begins */ sleeve(g, [[212, 214, 62], [lerp(212, 246, k), lerp(200, 84, k), 58], [x - Math.sin(q.high[2]) * 8, y + Math.cos(q.high[2]) * 8, 40]], fur, line2); paw(g, x, y, q.high[2], HAND, { spread: q.spread, curl: q.curl, back: true }); }
     cheek(g, t, 1, f, e);
     if (!q.over) snout(g, t, s, f);
   }

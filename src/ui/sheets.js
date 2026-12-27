@@ -186,7 +186,7 @@
      best         { hit: the best GO, page: what it looked like (run.best), hold: how often you have held on one page, chain: how often one GO! went off, fights: people in one day }
      last         what you brought and how hard you wanted it, for Again. early: it was over in the first period, so tomorrow they go easy on you, once
      book         how much of the current day is already in `past`: { seed, n, wrote } */
-  const FRESH = { v: 5, kits: [], lost: null, capsule: null, deeper: [], feats: [], honors: 0, wins: 0, runs: 0, coached: false, seenTrinkets: [], seenPockets: [], seenMarks: [], seenFoes: [], beatenFoes: [], best: { hit: 0, page: null, hold: 0, chain: 0, fights: 0 }, daily: {}, history: [], last: { kit: 'backpack', honors: 0, early: false }, past: {}, patches: {}, unread: [], book: null, shown: [], fresh: [] };
+  const FRESH = { v: 5, kits: [], lost: null, capsule: null, deeper: [], feats: [], honors: 0, wins: 0, runs: 0, coached: false, seenTrinkets: [], seenPockets: [], seenMarks: [], seenFoes: [], beatenFoes: [], best: { hit: 0, hearts: 0, page: null, hold: 0, chain: 0, fights: 0 }, daily: {}, history: [], last: { kit: 'backpack', honors: 0, early: false }, past: {}, patches: {}, unread: [], book: null, shown: [], fresh: [] };
   const WRITES = [1, 3, 5];                                                  // the wins after which they pick up a pen
   const own = (run) => !run.daily && !run.dare && !run.practice;             // a day of your own: not one that everybody gets
   const counts = (run) => !!run.daily && !run.practice, same = (a, b) => !!a && !!b && a.id === b.id && a.grade === b.grade;      // homework, and the one try that is handed in
@@ -280,7 +280,7 @@
       const foe = D && D.foe && (run.over === 'victory' || !D.over || (lost && D.over !== 'win' && (!d.kind || FIGHT.test(d.kind)))) ? { id: D.foe.subject, name: D.foe.name, boss: !!D.foe.boss, hp: D.over === 'win' ? 0 : D.foe.hp, max: D.foe.hpMax, top: D.sum || 0, rounds: D.foe.boss ? D.foe.phase - 1 : 0, short: D.short || 0 } : null;
       if (lost && foe) UI.meta.met(foe.id, false, foe.hp / foe.max, foe.boss);
       const m = UI.meta.get(), b = Object.assign({}, m.best), records = [], fights = wins(run).length, up = (k, v) => { if (v > (b[k] || 0)) { b[k] = v; records.push(k); } };
-      if (st.bestHit > (b.hit || 0)) b.page = run.best || null; up('hit', st.bestHit); up('hold', st.heldMax); up('chain', st.chainMax); up('fights', fights);
+      if (st.bestHit > (b.hit || 0)) b.page = run.best || null; up('hit', st.bestHit); up('hearts', Math.max(st.heartsTop || 0, run.hearts)); up('hold', st.heldMax); up('chain', st.chainMax); up('fights', fights);
       const signs = UI.signs ? UI.signs(wayOf(run)) : '', left = foe && foe.max ? foe.hp / foe.max : 0, line = { grade: sum.grade, signs, hit: st.bestHit, won: !!sum.won, foe: (lost || !run.over) && foe ? foe.id : null, boss: !!(foe && foe.boss), hp: left, period: d.period || run.period, chain: st.chainMax, seed: run.seed };
       const daily = Object.assign({}, m.daily), hers = daily[run.daily]; if (run.daily && !run.practice && (!hers || hers.old || (same && hers.seed === run.seed))) daily[run.daily] = line;
       const row = Object.assign({}, line, { left: !run.over && !sum.won, at: date, kit: run.kit, honors: run.honors, fights }, run.daily ? { daily: run.daily, practice: !!run.practice } : null), old = m.history[0], over = same && old && old.seed === run.seed;

@@ -408,7 +408,7 @@
     const t0 = performance.now(), made = Ink.made; now = t; relieve();
     setPace(dt); runTimers(dt); Light.step(dt); linger(); boop.t += dt; act.step(dt); feelMusic(dt); runNotes(dt); pulse(dt); mutter();
     /* a full screen of paper hides everything: let the phone rest */
-    if (--look < 0) { look = 8; const l = UI.open && document.querySelector('#ui .layer.full:not(.leaving)'); covered = !!l && t0 - (l.since = l.since || t0) > 420; } if (!UI.open) covered = false;
+    if (--look < 0) { look = 8; const l = UI.open && document.querySelector('#ui .layer.full:not(.leaving):not(.behind)'); covered = !!l && t0 - (l.since = l.since || t0) > 420; } if (!UI.open) covered = false;
     if (door) atDoor(); if (tent) { if (!run || tent.of !== run.duel || tent.of.over) tent = null; else if (!tent.q && tent.seen && ready()) ponder(); else tent.seen = true; }
     try {
       if ((!covered || wiped) && !Cine.frame(g, t, dt)) {
@@ -640,10 +640,10 @@
     if (!a || !finish || !run.duel) return; if (a.kind === 'menu' && run.toy) return finish('skip'); if (a.kind === 'go') return go(); if (a.kind === 'hold') return hold(); if (a.kind === 'sum' && now - pressed < 1.6) { pressed = now; return; }
     if (a.kind === 'mark') { const k = a.id || run.duel.hand.find((q) => q); if (seq && tent) return hold(); if (k && k !== 'x' && UI.peek) UI.peek(run, { mark: k }); else hold(); return; }
     if (a.kind === 'use' || (a.kind === 'pocket' && a.x !== undefined)) return useGadget(a.id, a.x === undefined ? null : a, a.kind === 'pocket'); if (aim) { const was = aim.id; stopAim(); if (was === a.id) return; }
-    const r = await UI.handle(a, cardOf(a)); if (r && r.leave && finish) finish(r.leave); else if (r && (r.kind === 'use' || r.kind === 'pocket')) useGadget(r.id, null, r.kind === 'pocket');
+    if (a.kind === 'chart') return chart(); const r = await UI.handle(a, cardOf(a)); if (r && r.leave && finish) finish(r.leave); else if (r && (r.kind === 'use' || r.kind === 'pocket')) useGadget(r.id, null, r.kind === 'pocket');
   }
 
-  // ---------------------------------------------------------------- keyboard: arrows walk the page, Enter is a tap on that square, G is GO!, H is HOLD (or WRITE, and then W does it as well)
+  // ---------------------------------------------------------------- keyboard: arrows walk the page, Enter is a tap on that square, G is GO!, H is HOLD (or WRITE, and then W does it as well), M is the map
   /* what is on it, for somebody who only hears it */
   function tellSquare({ r, c }) { const D = run.duel, q = D.cells[r * D.size.cols + c], W = R.WORDS.hud.tent; UI.live(R.WORDS.put(W.at, { r: r + 1, c: c + 1 }) + ' ' + (q.m === 'X' ? W.x : q.m ? W.o : q.shut ? W.shut : D.plan.includes(q.i) ? W.red : W.free)); }
   function key(e) {
@@ -653,7 +653,7 @@
     const el = document.activeElement, free = !el || el === document.body || el === Stage.canvas, d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key], D = run.duel;
     if (e.key === 'Escape') { eat(); if (aim) stopAim(); else onHud({ kind: 'menu' }); return; }
     if (d) { eat(); if (!free) el.blur(); if (seq) return; caret = caret ? { r: clamp(caret.r + d[0], 0, D.size.rows - 1), c: clamp(caret.c + d[1], 0, D.size.cols - 1) } : { r: D.size.rows >> 1, c: D.size.cols >> 1 }; rest(caret); tellSquare(caret); return; }
-    if (!free) return; if (/^g$/i.test(e.key)) { eat(); return go(); } if (/^[hw]$/i.test(e.key)) { eat(); return hold(); }
+    if (/^m$/i.test(e.key)) { eat(); return chart(); } if (!free) return; if (/^g$/i.test(e.key)) { eat(); return go(); } if (/^[hw]$/i.test(e.key)) { eat(); return hold(); }
     if (!press) return; eat(); if (seq) return hurry(); if (!caret) return; if (aim) { const q = Board.at(caret.r, caret.c); fire(Board.pick(q.x, q.y, q.x, q.y)); } else if (may(caret)) pencil(same(caret, tent) ? null : caret); else refuse(caret);
   }
 
@@ -695,6 +695,17 @@
     jot('map'); gild(1.1); music('map'); Scenes.mapJobs = []; Scenes.mapOf = ''; const way = staged(() => Cine.map({ run, open })); onMap = true; Cine.title.leave(); leaveRoom();
     const to = await way, id = to && to.id ? to.id : to; onMap = false; if (gone) return gone; jot('go'); walked = performance.now(); R.walk(run, id); if (to && to.excuse) booked(R.excuse(run)); else save(); return null;
   }
+  /* The same map, in the middle of a fight or of a story: only to look at (the button is in BT.Hud, and in the corner of UI.event). Whatever lies on the screen steps aside for it and is there again afterwards, as it was.
+     If somebody is just writing or being hit, that comes to its end first */
+  let charting = false;
+  async function chart() {
+    if (charting || !run || !run.map || run.toy || Cine.active) return; charting = true; sfx('tap'); const day = run, L = [...document.querySelectorAll('#ui .layer:not(.leaving)')];
+    try {
+      for (let i = 0; i < 90 && seq; i++) { if (i > 12) hurry(); await pause(0.05); } if (seq || run !== day || Cine.active || (mode === 'page' && run.duel && run.duel.over)) return;      // in a story the last fight is long over
+      L.forEach((n) => n.classList.add('behind')); covered = false; Scenes.mapJobs = []; await staged(() => Cine.map({ run, look: true, open: async (what, id) => { if (what === 'who') await UI.who(run, id); } }));
+    } finally { L.forEach((n) => n.classList.remove('behind')); charting = false; Scenes.mapOf = ''; wiped = true; }      // it has been folded up, so the next one is painted again
+  }
+  UI.chart = chart;
   let walked = 0;                                             // when somebody has made up their mind. How long it takes from there to a room is written down in stats.doors
 
   // ---------------------------------------------------------------- into a room

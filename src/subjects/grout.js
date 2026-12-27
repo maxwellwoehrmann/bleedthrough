@@ -117,10 +117,10 @@
       x: 34 + 24 * b * k + 13 * dog, y: -20 - 8 * b, turn: 0.46 + 0.22 * b * k + 0.1 * w + 0.17 * dog - 0.2 * smooth(0.42, 0.6, mt), size: 1, yaw: 0.55 + 0.5 * dog, lid: [1, -0.1], wince: [1, 0], pupil: 0.12, sag: 0.4, brow: [[-10, 0.7], [26, -0.7]], lead: [0.3 + 0.5 * Math.cos(t * 9), 0.2 + 0.5 * Math.sin(t * 9), 1], mouth: { w: 20, l: 10, r: 4, top: 4, open: 15 + 6 * b, teeth: 1, box: 2.2 }, hair: 0.25 * b,
       aim: -1.5, grab: 84, on: 0, hand: [184, -196 + 30 * smooth(0.1, 0.6, mt)], wrist: 0.5 + 0.3 * w, fingers: { curl: [0.1, 0.2, 0.26, 0.3], spread: 0.8, thumb: -0.8, tuck: 0.3, lean: 0.1 }, right: [262, -110], sign: [8, 0, 0.34 * b],
     }; },
-    /* there is nobody here. There are two mops here */
+    /* there is nobody here. There are two mops here. She leans to one side, so that his nose is not above his fists: there it would be a finger */
     dread: (mt, t) => { const j = shiver(t, 41, 0.9); return {
       x: 2 + j, y: -18, turn: 0, size: 0.94, yaw: 0, lid: [-0.05, 0.9], pupil: 0.13, sag: 0.2, brow: [[24, -0.4], [6, -0.3]], lead: [0.5 * Math.sin(t * 2.6) - 0.1, 0.5, 0.9], mouth: { w: 9, l: 2, r: 2, top: 0, open: 0 }, sweat: 1,
-      mop: [8 + j, -346], stay: 0, aim: -4.7, grab: 318, fan: 2.75, long: 1.7, veil: 1, wig: [104, 288], both: 1, reach: 260, on: 0, left: [-250, -76], right: [250, -110],
+      mop: [8 + j, -346], stay: 0, aim: -4.97, grab: 328, fan: 2.75, long: 1.7, veil: 1, wig: [104, 288], both: 1, reach: 273, on: 0, left: [-229, -76], right: [250, -110],
     }; },
     /* it has to be wrung. He does not look at it while he does it */
     windup: (mt, t) => { const k = smooth(0.1, 1.1, mt), j = shiver(t, 43, 1.6 * k); return {
@@ -226,14 +226,16 @@
     way.push([S[0], S[1], 80], [lerp(S[0], E[0], 0.55), lerp(S[1], E[1], 0.55), 74], [E[0], E[1], ACROSS]); const s = tube(g, way, CLOTH, { w: [3, 7], ink: C.ink });
     dark(g, s, normals(s, false), (u, v) => { const k = ((v[0] - S[0]) * dx + (v[1] - S[1]) * dy) / m / m, e = lerp(lerp(0.5, 0.2, smooth(-0.34, 0.2, k)), lerp(-0.6, 0.08, smooth(lerp(-0.4, -0.06, behind), lerp(0, 0.3, behind), k)), out); return lerp(e, 0.5, smooth(end - 0.36, end, k)); });
   }
-  function arm(g, S, E, W) {
+  /* over 1: he reaches out over the page. The upper arm stays behind the desk (and the sign, and the water), so the elbow has to come along, or the sleeve begins with a cut */
+  function arm(g, S, E, W, over = 0) {
     const dx = W[0] - E[0], dy = W[1] - E[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, cuff = Math.max(0.36, 1 - 84 / l), mx = lerp(E[0], W[0], cuff), my = lerp(E[1], W[1], cuff);
     const s = sample([[E[0], E[1], ACROSS], [lerp(E[0], mx, 0.5), lerp(E[1], my, 0.5), 60], [mx, my, 52]].map((q) => ({ x: q[0], y: q[1], w: q[2] })), false, 6), N = normals(s, false), n = s.length, fold = (S[0] - E[0]) * N[0][0] + (S[1] - E[1]) * N[0][1] > 0 ? 1 : -1;
+    if (over) { const a = Math.hypot(S[0] - E[0], S[1] - E[1]) || 1, bx = -ux - (S[0] - E[0]) / a, by = -uy - (S[1] - E[1]) / a, b = Math.hypot(bx, by) || 1; dot(g, E[0] + bx / b * 5, E[1] + by / b * 5, ACROSS / 2 + 1, ACROSS / 2 + 1, C.ink); dot(g, E[0], E[1], ACROSS / 2, ACROSS / 2, CLOTH); }
     for (const ink of [1, 0]) {
       g.beginPath(); for (const d of [1, -1]) for (let k = 0; k < n; k++) { const i = d > 0 ? k : n - 1 - k, a = clamp((N[i][0] * 0.73 + N[i][1] * 0.68) * d * 0.5 + 0.5), h = d * (s[i][2] * 0.5 + ink * (3 + 4 * a * Math.sqrt(a)) * smooth(0, d === fold ? 46 : 18, i / (n - 1) * l * cuff)), b = i || ink ? 0 : 3; g.lineTo(s[i][0] + N[i][0] * h - ux * b, s[i][1] + N[i][1] * h - uy * b); }
       g.closePath(); g.fillStyle = ink ? C.ink : CLOTH; g.fill();
     }
-    dark(g, s, N, (u) => lerp(0.5, 0.12, smooth(0.04, 0.4, u)));
+    const short = lerp(1.3, 0.4, smooth(42, 66, l * cuff)); dark(g, s, N, (u) => lerp(0.5, 0.12, smooth(0.04, short, u)));      // on a short sleeve the shade has no room to begin: it would look bitten off
     tube(g, [[mx - ux * 6, my - uy * 6, 45], [lerp(mx, W[0], 0.6), lerp(my, W[1], 0.6), 40], [W[0], W[1], 34]], K.rubber.fill, { w: [2.4, 5.6], ink: C.ink, blunt: 0.3, inside: (c, s, N) => { line(c, [[lerp(mx, W[0], 0.5) - uy * 16, lerp(my, W[1], 0.5) + ux * 16, 0.6], [lerp(mx, W[0], 0.56), lerp(my, W[1], 0.56), 2.6], [lerp(mx, W[0], 0.48) + uy * 12, lerp(my, W[1], 0.48) - ux * 12, 0.6]], C.ink); } });
     tube(g, [[mx - ux * 11, my - uy * 11, 55], [mx + ux * 3, my + uy * 3, 54]], K.rubber.fill, { w: [2.4, 5.4], ink: C.ink, blunt: 0.16 });
   }
@@ -405,9 +407,9 @@
   }
   /* his left arm, and what it leans on */
   function other(g, Z) {
-    const { p, t, s, hand } = Z, free = p.both < 0.5; arm(g, SHOULDER, p.right, free ? [hand[0] + (p.wring > 0.5 ? 30 : 1), hand[1] + 2] : [hand[0] + 40, hand[1] - 4]);
+    const { p, t, s, hand } = Z, free = p.both < 0.5; arm(g, SHOULDER, p.right, free ? [hand[0] + (p.wring > 0.5 ? 30 : 1), hand[1] + 2] : [hand[0] + 40, hand[1] - 4], p.over > 0.5);
     if (free && p.on > 0.5) at(g, hand[0], hand[1] + 66, 0, 1, () => drape(g, (i) => { const u = (t % 5.2) * 2.6 - i * 0.42; return Z.see < 0.1 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; }));
-    else if (free && p.wring < 0.5) at(g, hand[0], hand[1], p.wrist, 1, () => { g.scale(-1, 1); glove(g, p.fingers, { back: true, down: [Math.sin(p.wrist), Math.cos(p.wrist)] }); });
+    else if (free && p.wring < 0.5) at(g, hand[0], hand[1], p.wrist, 1, () => { const away = p.fingers.spread < 0.55; if (away) g.scale(-1, 1); glove(g, p.fingers, { back: away, down: [Math.sin(p.wrist), Math.cos(p.wrist)] }); });      // thrown up in the air you see the inside of it, and the thumb is on the side of his head
   }
 
   /* ================================================================ SIGN
@@ -475,7 +477,7 @@
   const backOf = (a, side, d) => { const bx = Math.sin(a), by = -Math.cos(a), k = bx * side - by * 0.8 >= 0 ? 1 : -1; return [bx * k * d, by * k * d]; };
   function mopping(g, Z) {
     const { p, mop: m, one, hand } = Z, b = backOf(m.a, -1, 44), let_ = p.alone > 0.4, W = let_ ? [one[0] - 30 * p.alone, one[1] - 24 * p.alone] : [one[0] + b[0], one[1] + b[1] - 3];
-    withHim(g, Z, () => arm(g, OTHER, leftElbow(Z), W)); stick(g, m, 14, 520); if (p.wring > 0.5) strings(g, Z);
+    withHim(g, Z, () => arm(g, OTHER, leftElbow(Z), W, p.over > 0.5)); stick(g, m, 14, 520); if (p.wring > 0.5) strings(g, Z);
     if (let_) withHim(g, Z, () => at(g, W[0], W[1], 2.7 + 0.25 * Math.sin(Z.t * 3), 1, () => glove(g, LIMP, { back: true, down: [0, -1], shade: 0.75 + Math.PI }))); else grasp(g, one[0], one[1], m.a, -1);
     if (p.wring > 0.5) grasp(g, hand[0], hand[1], 0.05, 1); else strings(g, Z); if (p.both >= 0.5) grasp(g, hand[0], hand[1], m.a, 1);
     if (p.veil > 0.6) at(g, Z.hx, Z.hy, Z.a, Z.k, () => { const [x, y, r] = hung(Z); at(g, x, y, r, 1, () => nose(g, K.skin)); });      // it was always going to be the nose

@@ -1627,6 +1627,7 @@
       brother: "Who's the little one? Don't let him flush.",
       cast: "Broke it, huh? I'll sign it. What's my name today?",
       cold: "Don't sneeze in here. The echo never leaves.",
+      spurt: "Were you that tall this mornin'? The door says no.",
       twin: "I'm seein' two of you. That's the tank water.",
       shoebox: "What's in the box? Don't tell me. It's scratchin'.",
       note: "My ma wrote me a note once. It said 'no.'",

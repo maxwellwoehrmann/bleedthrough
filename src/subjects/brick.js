@@ -172,13 +172,13 @@
       return {
         x: (-14 - 16 * b) * k + w * 1.5, y: -4, lean: (-0.05 - 0.07 * b) * k, shrug: [-14, 34], head: [(-14 - 20 * b) * k + w * 2, 12 * b], turn: (-0.14 - 0.2 * b) * k + w * 0.012, top: [0.2, -0.06], wince: [1, 0], pupil: 0.24, wide: 0.8 * b, brow: [[-8, 0.26], [20 + 8 * b, -0.3]], lead: [0.4 + 0.5 * Math.cos(t * 8), 0.5 * Math.sin(t * 8), 1],
         mouth: { w: 40, l: 14, r: -4, top: -4, open: 16 + 14 * b + w, skew: -0.4 }, lip: 0.7, tooth: 1, milk: 1.7, slip: -20 * b * k, cheek: 0,
-        k: OPEN, hand: [186, -226 + 18 * b], wrist: 0.62 + w * 0.05, hs: 0.82, elbow: [246, -112], bow: 10, fingers: { curl: [0.1, 0.2, 0.28, 0.36], spread: 0.9, thumb: -0.95 }, toss: 0, press: 0.4, sweat: 0.6 * b, acts: 0,
+        k: OPEN, hand: [186, -226 + 18 * b], wrist: 0.62 + w * 0.05, hs: 0.82, elbow: [246, -112], bow: 10, fingers: { curl: [0.1, 0.2, 0.28, 0.36], spread: 0.9, thumb: -0.95 }, toss: 0, press: 0.4, sweat: 0.6 * b, loose: [184 + 120 * mt, -262 - 420 * mt + 900 * mt * mt, mt * 13, mt < 0.95 ? 1 : 0], acts: 0,
       };
     },
     /* the smallest wall in the school, and he is behind it. Nose over the edge, a hand on either side: he was here */
     dread: (mt, t) => { const j = Math.sin(t * 36) * 1.2; return {
       x: j * 0.6, y: track(mt, [[0, -8], [0.07, -20], [0.17, 92], [0.27, 82]]), size: 0.98, shrug: [34, 34], head: [j * 0.5, 11], top: [-0.08, -0.08], wide: 1, pupil: 0.2, brow: [[23, -0.22], [26, -0.26]], mouth: { w: 24, l: 6, r: 6, top: 0, open: 4, skew: 0 }, milk: 1.3,
-      k: mt < 0.09 ? OPEN : HOOK, fingers: WIDE, hand: mt < 0.09 ? [190, -190] : [122, -68], wrist: 0, hs: 0.86, elbow: [230, -120], rel: [0, 1], toss: 0, page: mt < 0.09 ? 1 : 0, duck: mt < 0.09 ? 0 : 1, rise: track(mt, [[0.06, 26], [0.2, 12]]), tilt: Math.sin(t * 34) * 0.007, sweat: 1, acts: 0,
+      k: mt < 0.09 ? OPEN : HOOK, fingers: WIDE, hand: mt < 0.09 ? [190, -190] : [122, -68], wrist: 0, hs: 0.86, elbow: [230, -120], rel: [0, 1], toss: 0, page: mt < 0.09 ? 1 : 0, duck: mt < 0.09 ? 0 : 1, rise: track(mt, [[0.06, 26], [0.2, 12]]), tilt: Math.sin(t * 34) * 0.007, loose: [190 + 40 * mt, -236 - 200 * mt + 900 * mt * mt, mt * 9, mt < 0.72 ? 1 : 0], sweat: 1, acts: 0,
     }; },
     windup: (mt, t) => { const j = Stage.calm ? 0 : smooth(0, 0.8, mt); return {
       x: -14, lean: -0.05, shrug: [0, 38], head: [-16, 14], turn: -0.05, big: 1.07, top: [0.36, 0.36], ang: [0.14, 0.14], pupil: 0.3, brow: [[-8, 0.16], [-8, 0.16]], gloom: 0.9, mouth: { w: 46, l: 5, r: 5, top: 0, open: 0, skew: 0 }, lip: 0.75, milk: 1.2,
@@ -254,7 +254,7 @@
   /* one brick of the pattern, r courses down from the top of his shoulders, c along */
   const brickAt = (r, c) => { const x = -328 + 82 * c + (((r % 2) + 2) % 2 ? 0 : 41) + 3, y = TOP + r * COURSE + 3; return `${x},${y}! ${x + 76},${y + 1}! ${x + 75},${y + 31}! ${x + 1},${y + 31}!`; };
   function buildBrick() {
-    seed(203000); B = { pose: steady(SELF, SPEED), look: F.gaze(300), sx: spring(230, 19), sl: spring(190, 15), sh: [spring(260, 20), spring(260, 20)], ax: spring(430, 34), ay: spring(270, 23), ex: spring(300, 25), ey: spring(230, 21), jowl: spring(150, 9), now: null, rest: follow(9), spin: { x: 0, v: 0, t: 0, m: null, mt: 0 } };
+    seed(203000); B = { pose: steady(SELF, SPEED), look: F.gaze(300), sx: spring(230, 19), sl: spring(190, 15), sh: [spring(260, 20), spring(260, 20)], ax: spring(430, 34), ay: spring(270, 23), ex: spring(300, 25), ey: spring(230, 21), jowl: spring(150, 9), now: null, sweet: { none: false, had: true, t: null, m: null, mt: 0 }, rest: follow(9), spin: { x: 0, v: 0, t: 0, m: null, mt: 0 } };
     const two = { idle: mix(SELF.idle, LOUD.idle, 1) }; for (const m in SELF) if (m !== 'idle') { const f = SELF[m]; two[m] = (mt, t, s) => Object.assign({}, f(mt, t, s), LOUD[m]); } B.tall = steady(two, { ...SPEED });
     B.wall = form(WALL, { w: [4, 10], shade: 0.9, rough: 1.1, step: 7 });
     B.mortar = masonry(-369, 370, TOP - COURSE * 6, 13, COURSE, 82, 2.5);
@@ -296,6 +296,10 @@
       if (dt <= 0 || dt > 0.4) { S.v = 0; S.x = s.mood === 'hurt' && s.moodT < 1.2 ? -TAU * outCubic((s.moodT + 0.02) / 1.2) : 0; if (dt === 0 && s.mood === 'hurt') S.v = -9 * (1 - clamp(s.moodT)); }
       else { if (fresh) S.v = Math.max(-26, S.v - 6 - 9 * s.hurt); S.x += S.v * dt; S.v *= Math.exp(-dt * 2.1); if (Math.abs(S.v) < 4.5) { const home = Math.round((S.x + S.v * 0.12) / TAU) * TAU; S.v += (home - S.x) * 60 * dt; S.v *= Math.exp(-dt * 7); } if (Math.abs(S.x) > 60) S.x %= TAU; } }
     q.spin = s.calm ? 0 : S.x; q.flare = s.calm ? 0 : clamp(Math.abs(S.v) / 10 - 0.1);
+    // The candy is his: what he does not eat or drop he keeps in his fist, and the paper sticks out of it. When it is gone, his hand goes down behind the page and comes up with the next one
+    const Y = B.sweet, lost = s.mood === 'smug' || s.mood === 'rattled' || s.mood === 'hurt' || s.mood === 'dread'; if (lost) { if (s.mood !== Y.m || s.moodT < Y.mt) Y.had = !Y.none; Y.none = true; } Y.m = s.mood; Y.mt = s.moodT;
+    if (!Y.none || s.mood !== 'idle' || nerve > 0.4) Y.t = null; else { if (Y.t === null) Y.t = t; const u = t - Y.t; if (E > 0.5 || s.calm || u < 0 || u > 0.34) Y.none = false; else p = q.p = mix(p, { k: SCALES, hand: [206, 84], elbow: [246, 40] }, 1); }
+    q.kept = !Y.none; q.candy = !Y.none || s.mood === 'smug' || (lost && Y.had); q.loose = p.loose[3] > 0.5 && (s.mood === 'smug' || Y.had);
     // the right hand, wherever it is
     const place = ([x, y]) => [lerp(x, x * 1.08, up * p.rel[0]) + q.x * 0.6, lerp(y, TALL[1] + (y - HEAD[1]) * 1.1, up * p.rel[0]) - q.rise * p.rel[1] + q.y * 0.5 * (1 - p.rel[1]) + late * -1.6 * p.rel[0]], kinds = p.k; let kind = 0; for (let i = 1; i < 4; i++) if (kinds[i] > kinds[kind]) kind = i;
     q.kind = kind; { const h = place(p.hand), e = place(p.elbow); q.hand = [B.ax(t, h[0], key, 0, now), B.ay(t, h[1], key, 0, now)]; q.elbow = [B.ex(t, e[0], key, 0, now), B.ey(t, e[1], key, 0, now)]; } q.sag = clamp((B.jowl(t, q.hx, key) - q.hx) * 0.5, -13, 13); if (kind === 0) q.hand[1] += a.dip * q.toss;
@@ -318,14 +322,14 @@
   }
   const onWall = (q, X, Y) => { const o = [0, 0], S = q.size * (1 + 0.16 * q.up); give(q)(X, Y, o); const x = o[0] * S, y = (o[1] - WAIST) * S, c = Math.cos(q.lean), n = Math.sin(q.lean); return [q.x + x * c - y * n, WAIST + q.y - q.up * 34 + x * n + y * c]; };
   const shoulder = (q, d) => onWall(q, d * 148, -226);
-  /* a sleeve that was the right length two years ago. It ends in the dark behind his elbow */
+  /* a sleeve that was the right length two years ago. The light reaches all of it, from the shoulder to the elbow: an arm that only begins at the elbow belongs to nobody */
   function sleeve(g, q, d, e) {
     const s0 = shoulder(q, d), tall = q.up > 0.5, dx = e[0] - s0[0], dy = e[1] - s0[1], n = Math.hypot(dx, dy) || 1, bow = d > 0 ? q.p.bow : -8, m = [lerp(s0[0], e[0], 0.5) - dy / n * -bow, lerp(s0[1], e[1], 0.5) + dx / n * -bow], z = 1 + 0.12 * q.up;
     const way = [[s0[0], s0[1], 80 * z], [m[0], m[1], 82 * z], [e[0], e[1], 76 * z]];
-    tube(g, way, tall ? C.ink : C.hot, { w: [1, 1], ink: 'rgba(0,0,0,0)', blunt: 0.6, inside: (c, S, N) => { plan(c, q, () => cloth(c, q, tall)); if (!tall && d > 0) { below(c, S, N, q.p.duck > 0.5 ? -0.8 : dy > 40 ? -0.06 : 0.14, q.kind === 0 ? 1 : 0); dot(c, e[0], e[1], 48 * z, 48 * z, C.ink); } } }); if (!tall || d < 0) ribbons(g, way, tall ? [3, 5] : [4, 9.5], 0.4, tall ? C.hot : C.ink, d < 0 ? [1] : [-1, 1]);
+    tube(g, way, tall ? C.ink : C.hot, { w: [1, 1], ink: 'rgba(0,0,0,0)', blunt: 0.6, inside: (c, S, N) => { plan(c, q, () => cloth(c, q, tall)); if (!tall && d > 0) below(c, S, N, q.p.duck > 0.5 ? -0.8 : 0.4); } }); if (!tall || d < 0) ribbons(g, way, tall ? [3, 5] : [4, 9.5], 0.4, tall ? C.hot : C.ink, d < 0 ? [1] : [-1, 1]);
   }
-  const below = (c, S, N, off, gone = 0) => {        // gone 1: towards the end all of it is dark
-    const n = S.length, m = N[n >> 1], side = m[0] * 0.55 + m[1] * 0.83 > 0 ? 1 : -1; c.beginPath(); for (let i = 0; i < n; i++) { const k = side * S[i][2] * lerp(0.6, lerp(off, -0.62, gone * smooth(0.1, 0.5, i / n)), smooth(0, 0.42, i / n)); c.lineTo(S[i][0] + N[i][0] * k, S[i][1] + N[i][1] * k); } for (let i = n - 1; i >= 0; i--) { const k = side * S[i][2] * 0.8; c.lineTo(S[i][0] + N[i][0] * k, S[i][1] + N[i][1] * k); } c.closePath(); c.fillStyle = C.ink; c.fill(); };
+  const below = (c, S, N, off) => {
+    const n = S.length, m = N[n >> 1], side = m[0] * 0.55 + m[1] * 0.83 > 0 ? 1 : -1; c.beginPath(); for (let i = 0; i < n; i++) { const k = side * S[i][2] * lerp(0.6, off, smooth(0, 0.42, i / n)); c.lineTo(S[i][0] + N[i][0] * k, S[i][1] + N[i][1] * k); } for (let i = n - 1; i >= 0; i--) { const k = side * S[i][2] * 0.8; c.lineTo(S[i][0] + N[i][0] * k, S[i][1] + N[i][1] * k); } c.closePath(); c.fillStyle = C.ink; c.fill(); };
   const crescent = (c, S, N) => { const n = S.length - 1, m = N[n >> 1], side = m[0] * 0.55 + m[1] * 0.83 > 0 ? 1 : -1, to = (i, v) => c.lineTo(S[i][0] + N[i][0] * side * S[i][2] * v, S[i][1] + N[i][1] * side * S[i][2] * v); c.beginPath(); for (let i = 0; i <= n; i++) to(i, 0.52 - 0.36 * Math.pow(Math.sin(Math.PI * clamp(i / n * 1.04 + 0.02)), 0.8)); for (let i = n; i >= 0; i--) to(i, 0.8); c.closePath(); c.fillStyle = C.ink; c.fill(); };
   function forearm(g, e, x, y, z, sd, ink, wrist = 0) { const q = [[e[0], e[1], 62 * z], [lerp(e[0], x, 0.48) + (sd > 5 ? 0 : 5), lerp(e[1], y, 0.48), 68 * z], [x, y, lerp(54, 48, wrist) * z]]; if (ink) tube(g, q, C.ink, { w: [3, 8.5], ink: C.ink, round: 1, blunt: 0.5 }); else tube(g, q, C.accent, { w: [1, 1], ink: C.ink, round: 1, blunt: 0.5, inside: (c, S, N) => (wrist ? crescent(c, S, N) : below(c, S, N, sd > 5 ? 0.3 : 0.12)) }); }
   /* the right arm from the shoulder to whatever it is doing */
@@ -335,8 +339,8 @@
     sleeve(g, q, 1, q.elbow); const Z = 1 + 0.08 * q.up, tray0 = q.kind === 0 ? 1 : 0, flesh = () => forearm(g, q.elbow, wr[0], wr[1], Z, 5, false, tray0), between = () => { g.restore(); flesh(); g.save(); g.translate(x, y); g.rotate(p.wrist); g.scale(z, z); };      // skin of the arm, between the ink and the skin of the hand
     forearm(g, q.elbow, wr[0], wr[1], Z, 5, true, tray0); if (q.kind === 1) flesh();
     at(g, x, y, p.wrist, z, () => {
-      if (q.kind === 0) { tray(g, between); if (p.give > 0.5) GIFT.forEach(([a, b], i) => { const v = clamp((q.mt - 1.2 - i * 0.05) / 0.2); if (v > 0) at(g, a, b - 14 * bump(v), F.hash(i * 5 + 1) * 0.9, 0.86, () => D.candy.draw(g)); }); else if (p.loose[3] < 0.5 && !p.crack) at(g, -16, -22 - q.a.h * q.toss, -0.1 + q.a.spin * q.toss, 1.3, () => D.candy.draw(g)); trayThumb(g); }
-      else if (q.kind === 1) fist(g, 'MINE', { index: p.index, thumb: p.thumb }); else if (q.kind === 2) paw(g, p.fingers, between); else hook(g, t, 'MINE', 1 - p.duck, between);
+      if (q.kind === 0) { tray(g, between); if (p.give > 0.5) GIFT.forEach(([a, b], i) => { const v = clamp((q.mt - 1.2 - i * 0.05) / 0.2); if (v > 0) at(g, a, b - 14 * bump(v), F.hash(i * 5 + 1) * 0.9, 0.86, () => D.candy.draw(g)); }); else if (p.loose[3] < 0.5 && !p.crack && q.candy) at(g, -16, -22 - q.a.h * q.toss, -0.1 + q.a.spin * q.toss, 1.3, () => D.candy.draw(g)); trayThumb(g); }
+      else if (q.kind === 1) { if (q.up < 0.5 && q.kept) at(g, 40, -34, -0.5, 1.4, () => D.candy.draw(g)); fist(g, 'MINE', { index: p.index, thumb: p.thumb }); } else if (q.kind === 2) paw(g, p.fingers, between); else hook(g, t, 'MINE', 1 - p.duck, between);
     });
   }
   /* everything he ever had from you */
@@ -429,7 +433,7 @@
     at(g, q.hx, q.hy, q.turn, q.hz, () => face(g, t, s, q)); if (duck) g.restore();
     if (duck) { front(g, t, q); at(g, q.hx, q.hy, q.turn, q.hz, () => { B.nose.draw(g, C.accent, C.ink); dot(g, -7, 30, 3.6, 2.5, C.ink, 0.5); dot(g, 7, 30, 3.6, 2.5, C.ink, -0.5); }); at(g, -122 + q.x * 0.6, -68 - q.rise, 0, 0.86, () => hook(g, t, '', 0)); at(g, 122 + q.x * 0.6, -68 - q.rise, 0, 0.86, () => hook(g, t, 'MINE', 0)); }
     else if (!back && !(p.over > 0.5)) rightArm(g, t, q);
-    if (p.loose[3] > 0.5) at(g, p.loose[0], p.loose[1] - q.up * 40, p.loose[2], 0.94, () => D.candy.draw(g));
+    if (q.loose) at(g, p.loose[0], p.loose[1] - q.up * 40, p.loose[2], 0.94, () => D.candy.draw(g));
     if (s.mood === 'hurt' && s.moodT < 0.7) for (let i = 0; i < 5; i++) { const u = s.moodT, a = -0.45 - i * 0.55, v = 190 + 90 * F.hash(i * 7 + 1); F.drop(g, q.hx + Math.cos(a) * v * u * -1, q.hy + 66 + Math.sin(a) * v * u + 520 * u * u, 10 * (1 - u), Math.atan2(Math.sin(a) * v + 1040 * u, -Math.cos(a) * v), C.pale, C.ink); }
     if (p.crack > 0.14 && p.crack < 0.75) for (const d of [-1, 1]) for (let i = 0; i < 5; i++) { const u = clamp((p.crack - 0.16 - i * 0.02) / 0.5), r0 = (24 - i * 2) * Math.sin(Math.min(1, u * 1.1) * Math.PI) * (1 - u * 0.3), x = d * (176 + i * 15 + u * (60 + i * 16)), y = -8 - i * 7 - u * (16 + i * 9); if (r0 > 2) { dot(g, x, y, r0 + 4, r0 * 0.86 + 4, C.ink); dot(g, x - 2, y - 2, r0, r0 * 0.86, C.pale); } }
   }

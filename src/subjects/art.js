@@ -281,10 +281,10 @@
   }
 
   /* for tube's inside: the dark side of a sleeve, one clean edge from the shoulder to the wrist. An arm that lies along the light has none, so it can never jump from one side to the other */
-  function lee(g, s, N, off) {
+  function lee(g, s, N, off, back = -30) {       // back: where the shade begins, behind (-) or before (+) the first point
     let a = 0; for (const n of N) a += (n[0] + n[1]) * 0.7; a /= N.length; const d = a > 0 ? 1 : -1, e = lerp(0.56, off, smooth(0, 0.3, Math.abs(a))), at1 = (i, k) => g.lineTo(s[i][0] + N[i][0] * s[i][2] * k * d, s[i][1] + N[i][1] * s[i][2] * k * d);
     const n = s.length - 1, past = (i, k, l) => g.lineTo(s[i][0] + (N[i][0] * s[i][2] * k * d) - N[i][1] * l, s[i][1] + (N[i][1] * s[i][2] * k * d) + N[i][0] * l);
-    g.fillStyle = INK; g.beginPath(); past(0, e, -30); for (let i = 0; i <= n; i++) at1(i, e); past(n, e, 30); past(n, 0.8, 30); for (let i = n; i >= 0; i--) at1(i, 0.8); past(0, 0.8, -30); g.closePath(); g.fill();
+    g.fillStyle = INK; g.beginPath(); past(0, e, back); for (let i = 0; i <= n; i++) at1(i, e); past(n, e, 30); past(n, 0.8, 30); for (let i = n; i >= 0; i--) at1(i, 0.8); past(0, 0.8, back); g.closePath(); g.fill();
   }
   /* heavy-lidded, drawn by someone who does not flatter. e: open 0..1.15, ang (+ angry), iris, look, flip, squeeze */
   function judge(g, x, y, f, e, glow, dark) {
@@ -405,9 +405,9 @@
     const kind = D.arm.kind, sunk = (1 - D.arm.up) * 330, flesh = skin().fill, cloth = tint(SMOCK, PAPER, C.deep); if (sunk > 325) return;
     if (kind !== 'thumb') {
       const x = p.hand[0], y = p.hand[1] + sunk, ey = p.elbow[1] + sunk * 0.6, c = Math.cos(p.wrist), d = Math.sin(p.wrist);
-      if (ey < -20 && part < 2) tube(g, [[p.elbow[0] - 14, ey + 170, 116], [p.elbow[0], ey + 30, 98]], cloth, { w: [2, 7], inside: (q, u, N) => lee(q, u, N, 0.16) });      // an arm that comes from above is two shapes
+      if (ey < -20 && part < 2) tube(g, [[p.elbow[0] - 14, ey + 170, 116], [p.elbow[0], ey + 30, 98]], cloth, { w: [2, 7], inside: (q, u, N) => { const d = N[0][0] > 0 ? -1 : 1, n = u.length - 1; q.fillStyle = INK; q.beginPath(); for (let i = 0; i <= n; i++) q.lineTo(u[i][0] + N[i][0] * u[i][2] * 0.02 * d, u[i][1]); for (let i = n; i >= 0; i--) q.lineTo(u[i][0] + N[i][0] * u[i][2] * 0.8 * d, u[i][1]); q.closePath(); q.fill(); } });      // an arm that comes from above is two shapes. The dark side is the inner one, under the forearm: outside is the light edge that shows where the arm goes, also in front of a black window
       if (part === 1) return;
-      tube(g, [[p.elbow[0], ey + 30, 96], [lerp(p.elbow[0], x, 0.5) + 16, lerp(ey, y, 0.5) + 8, 88], [x - d * 25, y + c * 25, 67]], cloth, { w: [2, 7], round: 1, blunt: 0.3, inside: (q, u, N) => lee(q, u, N, 0.16) });
+      tube(g, [[p.elbow[0], ey + 30, 96], [lerp(p.elbow[0], x, 0.5) + 16, lerp(ey, y, 0.5) + 8, 88], [x - d * 25, y + c * 25, 67]], cloth, { w: [2, 7], round: 1, blunt: 0.3, inside: (q, u, N) => lee(q, u, N, 0.16, -60) });
       const tip = [0, -36];
       at(g, x, y - breath * 1.4, p.wrist, NEAR, () => F.hand(g, p.fingers, skin(), { long: 1.12, slim: 0.8, shade: c > 0.3, prop: kind === 'brush' ? () => at(g, tip[0], tip[1], p.prop[0], 1, () => brushTool(g, t)) : null }));
       if (p.drip > 0.4 && kind === 'brush') { const a = p.wrist + p.prop[0], bx = x + (Math.sin(p.wrist) * 36 + Math.sin(a) * 112) * NEAR, by = y - (36 * c + Math.cos(a) * 112) * NEAR; for (let i = 0; i < 2; i++) { const u = (t * 1.1 + i * 0.5) % 1; F.drop(g, bx, by + u * u * 150, 5.5 * Math.min(1, u * 5), Math.PI / 2, tint(PAINT, INK, C.hot), tint(PAINT, PAPER, INK)); } }
@@ -540,7 +540,7 @@
        cross  0..1 both eyes on what is on her nose      slit how far the two halves of the smile have slipped apart along the cut
        slide  [x, y, turn] the smile, tiptoeing off without her      bead 0..1 she sweats varnish */
   const REST = { curl: [0.12, 0.1, 0.14, 0.2], spread: 0.28, thumb: -0.32, tuck: 0.35, lean: -0.12 };
-  const PINCH = { curl: [0.56, 0.62, 0.5, 0.18], spread: 0.35, thumb: 0.55, tuck: 0.45, lean: 0 };
+  const PINCH = { curl: [0.84, 0.9, 0.88, 0.62], spread: 0.16, thumb: 0.62, tuck: 0.5, lean: 0 };       // round the handle of the big brush
   const GRIN = { w: 160, lift: 92, open: 15, skew: 0, wave: 0, run: 0 };
   const LEER = {
     idle: {
@@ -571,7 +571,7 @@
     attack: (mt) => ({
       low: track(mt, [[0.24, 0], [0.34, 1, 1], [0.86, 1], [1.1, 0]]), x: track(mt, [[0, -14], [0.26, 16], [0.36, -10, 1], [1.1, 0]]), y: track(mt, [[0, 14], [0.26, -8], [0.36, 40, 1], [1.1, 4]]), size: track(mt, [[0, 1.18], [0.26, 1.08], [0.36, 1.34, 1], [1.15, 1.02]]), turn: track(mt, [[0, -0.07], [0.26, 0.14], [0.36, -0.12, 1], [1.1, 0]]), out: mt < 1.1 ? 1 : 0, bow: track(mt, [[0, 1], [0.26, 0.6], [0.36, 1.5, 1], [1.15, 0]]),
       lid: [1.15, 1.15], ang: 0.6, iris: 0.5, storm: track(mt, [[0.5, 1], [1.1, 0]]), smile: { w: track(mt, [[0, 170], [0.26, 150], [0.36, 178, 1], [1.1, 160]]), lift: 92, open: track(mt, [[0, 26], [0.26, 40], [0.36, 74, 1], [1.1, 16]]), skew: 0, wave: 0, run: 0.7 },
-      zoom: track(mt, [[0, 1.36], [0.26, 1.26], [0.36, 1.56, 1], [0.8, 1.5], [1.15, 1.14]]), hand: track(mt, [[0, [170, -206]], [0.26, [206, -284]], [0.36, [90, -18], 1], [0.8, [98, -12]], [1.15, [170, -120]]]), wrist: track(mt, [[0, -0.12], [0.26, 0.35], [0.36, -0.75, 1], [0.8, -0.85], [1.15, -0.3]]), fingers: PINCH, elbow: track(mt, [[0.2, [262, -30]], [0.36, [230, -96], 1], [0.8, [232, -88]], [1.15, [240, 0]]]), back: 0, over: mt > 0.3 && mt < 0.95 ? 1 : 0, load: 1, aim: track(mt, [[0, -2.42], [0.26, -2.62]]), tap: 0, grip: 1, still: 0,
+      zoom: track(mt, [[0, 1.36], [0.26, 1.26], [0.36, 1.56, 1], [0.8, 1.5], [1.15, 1.14]]), hand: track(mt, [[0, [170, -206]], [0.26, [206, -284]], [0.36, [108, -14], 1], [0.8, [114, -10]], [1.15, [170, -120]]]), wrist: track(mt, [[0, -0.12], [0.26, 0.35], [0.36, -0.75, 1], [0.8, -0.85], [1.15, -0.3]]), fingers: PINCH, elbow: track(mt, [[0.2, [262, -30]], [0.36, [230, -96], 1], [0.8, [232, -88]], [1.15, [240, 0]]]), back: 0, over: mt > 0.3 && mt < 0.95 ? 1 : 0, load: 1, aim: track(mt, [[0, -2.42], [0.26, -2.62]]), tap: 0, grip: 1, still: 0,
     }),
     /* it opens, and goes on opening, until the top of her head is only a lid */
     roar: (mt, t) => ({ low: 0, x: Math.sin(t * 47) * 2.4, y: -30, turn: Math.sin(t * 3) * 0.04, size: 1.12, out: 1, bow: 1.4, lid: [1.25, 1.25], iris: 0.34, smile: { w: 176, lift: 74, open: 112 + Math.sin(t * 21) * 6, skew: 0, wave: 0, run: 1 }, hand: [180, -190], zoom: 1.28, wrist: 0.2 + Math.sin(t * 11) * 0.06, fingers: F.hand.claw, elbow: [262, -10], back: 0, over: 0, crack: 1, tap: 0, grip: 1, still: 0 }),
@@ -778,8 +778,10 @@
   /* the free arm: sleeve, wrist, and whatever the hand is up to */
   function freeArm(g, t, s, p) {
     const [x, y] = p.hand, c = Math.cos(p.wrist), d = Math.sin(p.wrist), tap = p.tap > 0.02 && s.mood === 'idle' ? p.tap * Math.max(0, Math.sin(t * 2.1)) * 0.12 : 0, f = tap ? F.mix(p.fingers, { curl: p.fingers.curl.map((v, i) => v + (i === 0 ? tap : 0)) }, 1) : p.fingers;
-    if (p.load > 0.12) at(g, x, y, p.wrist, 1, () => at(g, 0, -40, p.aim, (p.over > 0.5 ? 0.6 : 1.12) * smooth(0.1, 0.7, p.load), () => (p.over > 0.5 ? M.stick.draw(g, C.deep, C.ink) : bigBrush(g, t))));
-    at(g, x, y, p.wrist, -p.zoom, () => F.hand(g, f, LILY, { long: 1.3, slim: 0.8, back: p.back > 0.5, shade: c > 0.35 && p.back < 0.5, prop: p.sign > 0.12 ? () => { const k = smooth(0.1, 0.8, p.sign), z = 1 / p.zoom; at(g, 0, -40, 0.03 + (1 - k) * 0.5, -k * z, () => plaque(g), (0.4 + 0.6 * k) * z); } : null }), p.zoom); if (p.back > 0.5) at(g, x, y, p.wrist, -p.zoom, () => sinews(g, f, 0.8, C.ink), p.zoom);
+    // the hand on our right: from behind its thumb is on our right, with the palm to us it is on our left. m: mirrored or not. What it holds lies between palm and fingers and is never mirrored
+    const m = p.back > 0.5 ? -1 : 1, iz = 1 / p.zoom, held = p.sign > 0.12 ? () => { const k = smooth(0.1, 0.8, p.sign); at(g, 0, -40, -m * (0.03 + (1 - k) * 0.5), m * k * iz, () => plaque(g), (0.4 + 0.6 * k) * iz); }
+      : p.load > 0.12 ? () => { const k = (p.over > 0.5 ? 0.6 : 1.12) * smooth(0.1, 0.7, p.load) * iz; at(g, 0, -40 * iz, m * p.aim, m * k, () => (p.over > 0.5 ? M.stick.draw(g, C.deep, C.ink) : bigBrush(g, t)), k); } : null;
+    at(g, x, y, p.wrist, m * p.zoom, () => F.hand(g, f, LILY, { long: 1.3, slim: 0.8, back: p.back > 0.5, shade: c > 0.35 && p.back < 0.5, prop: held }), p.zoom); if (p.back > 0.5) at(g, x, y, p.wrist, -p.zoom, () => sinews(g, f, 0.8, C.ink), p.zoom);
     const z = p.zoom / 1.14; tube(g, [[p.elbow[0] + lerp(130, 200, p.low), p.elbow[1] + lerp(210, 26, p.low), 104 * z], [p.elbow[0] + lerp(30, 50, p.low), p.elbow[1] + lerp(70, 4, p.low), 96 * z], [p.elbow[0], p.elbow[1], 92 * z], [lerp(p.elbow[0], x, 0.5) + 6, lerp(p.elbow[1], y, 0.5) + 2, 81 * z], [x - d * 22 * z, y + c * 22 * z, 64 * z]], C.hot, { w: [2.4, 8], round: 1, blunt: 0.12, ink: C.ink, inside: (q, u, N) => { pleat(q, u, N); lee(q, u, N, 0.24); } });
     cuff(g, x - d * 14 * z, y + c * 14 * z, p.wrist, 37 * z);
     if (p.load > 0.5 && p.over < 0.5) for (let i = 0; i < 2; i++) { const u = (t * 1.2 + i * 0.5) % 1, a = p.wrist + p.aim, bx = x + d * 40 + Math.sin(a) * 178, by = y - c * 40 - Math.cos(a) * 178; F.drop(g, bx, by + u * u * 190, 7 * Math.min(1, u * 5), Math.PI / 2, RED, C.ink); }

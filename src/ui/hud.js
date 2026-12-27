@@ -1,6 +1,6 @@
 /* TIC TAC GO: BT.Hud, the head and the panel. Cut with the knife the people are cut with: flat colour, one black that is thin towards the light and thick away from it.
 
-   The head     one bar is their name, their health and how much that is. A boss shows the round he is in, and a small red mark for every round to come. Under the name, on a tab, their trick; when something is announced, that, on paper
+   The head     one bar is their name, their health and how much that is. A boss shows the round he is in, and a small red mark for every round to come. Under the name, on a tab, their trick; when something is announced, that, on paper. On the right, on a tab of its own, your candy
    The panel    INK x PRESS and GO!. It is black and asleep as long as nothing is lit. Something lit: the yellow of the page slides in under it. GO! pressed: PRESS swallows the button, both boxes grow, and they are the only thing that moves until they
                 run into each other. Beside them HOLD and what it costs; before you have written, in the same place, the mark in your hand, if there is anything special in your case. Your heart, how full it is; five slots, two pockets
 
@@ -14,7 +14,7 @@
      Hud.press(x, y) -> bool      true: something is under this finger, and it is ours until Hud.release(x, y) -> action | null          Hud.drag(x, y) -> {kind: 'aim', id, x, y} | null     a gadget is pulled out of its slot
      Hud.resting                  what the finger is on          Hud.tell(what) -> {name, text}     what that is about to do, in whole sentences. box: a shoebox with its lid on (a tap on one is {kind: 'box'})
      Hud.say(line, {mouth}) -> Promise       a small bubble beside their head. null: they stop            Hud.band(small, big) -> Promise       an announcement across the picture
-     Hud.spot(what) -> {x, y, w, h}          x, y is the middle, in stage pixels. go hold mark ink press sum hearts hp bite foe menu, or the name of a thing            Hud.zones()   everything one can touch, with a name for whoever listens
+     Hud.spot(what) -> {x, y, w, h}          x, y is the middle, in stage pixels. go hold mark ink press sum hearts hp bite foe menu chart, or the name of a thing            Hud.zones()   everything one can touch, with a name for whoever listens
      Hud.draw(g, t, dt)           with dt 0 nothing moves
    Everything is drawn in units of the stage (Stage.view.z): 1 on every phone. The noises of its own it makes itself: every heart that goes, the bar that breaks. All others are the director's and BT.Go's. */
 (function (BT) {
@@ -24,7 +24,7 @@
   const C = Object.assign({}, BT.Look.C, { sleep: '#2b2536', dream: '#5b5068', quiet: '#8f8699', card: '#fffaf0', back: '#37303f', deep1: '#7f0d16', rose: '#ffb7a6', bone: '#cfc6d6', dim: '#a79fb4', ochre: '#e5ad00' });
 
   const S = {      // the truth, as last told
-    name: '', boss: false, subject: null, hp: 1, hpMax: 1, phase: 1, ends: NONE, trick: '', omen: null, hearts: 1, heartsMax: 1, hand: NONE, next: null, special: false, worth: null, risk: null, ask: false, tent: null, mine: false, slots: [], pockets: [], charges: {}, disabled: NONE, over: false, flying: false,      // flying: an attack is on its way
+    name: '', boss: false, subject: null, hp: 1, hpMax: 1, phase: 1, ends: NONE, trick: '', omen: null, hearts: 1, heartsMax: 1, candy: null, hand: NONE, next: null, special: false, worth: null, risk: null, ask: false, tent: null, mine: false, slots: [], pockets: [], charges: {}, disabled: NONE, over: false, flying: false,      // flying: an attack is on its way
   };
   let theRun = null, C0 = null, now = 0;      // C0: the attack that is being counted
 
@@ -102,17 +102,20 @@
   const biting = () => (C0 || owed ? max(owed, C0 ? C0.now : 0) : S.worth ? S.worth.total : 0);
   /* the widest number that can come up in this round: 25K is short, 18.3K and 8,400 are not */
   const widest = (z) => (roundOf() >= 1e4 ? max(wide('0,000', z), wide('00.0K', z)) : wide(fmt(roundOf()).replace(/\d/g, '0'), z));
-  const barAt = (L) => { const y = L.safe + (L.tall ? 9 : 7), h = L.top - y - 10, x = L.flip ? 42 : 9, w = L.W - 51; return { x, y, w, h, z: round(h * 0.72), num: widest(round(h * 0.72)) + 20 + 11 * toCome() }; };
+  /* the map lies next to the menu, if there is a day with a map: what comes after this fight is worth knowing in the middle of it */
+  const charted = () => !!(theRun && !theRun.toy && theRun.map);
+  const barAt = (L) => { const y = L.safe + (L.tall ? 9 : 7), h = L.top - y - 10, m = charted() ? 38 : 0, x = L.flip ? 42 + m : 9, w = L.W - 51 - m; return { x, y, w, h, z: round(h * 0.72), num: widest(round(h * 0.72)) + 20 + 11 * toCome() }; };
   /* what is said under the name. a: loud and red, b: the sentence, paper: it lies on a strip of paper */
   function line() {
     if (S.hp <= 0 || S.flying) return null; const f = bar.flash; if (f && ran < f.until) return { a: f.text, b: '', paper: true }; const q = S.omen;
     if (q) { const sp = ((R().SUBJECTS || {})[q.id] || {}).special || {}, n = q.in || 1; return { a: n > 1 ? put(SAY.later, { n }) : SAY.next, b: sp.short || sp.name || '', name: sp.name, paper: true }; } return S.trick ? { b: S.trick, loud: bar.line < 1.4 } : null;
   }
   function drawHead(g, L, dt) {
-    bar.hurt += dt; bar.line += dt; bar.born += dt; const goal = leftOf(S.hp); bar.read = abs(bar.read - goal) < 1 ? goal : lerp(bar.read, goal, 1 - exp(-dt * 14)); const b = barAt(L), max1 = b.w - b.num, full = calm() ? 1 : clamp(bar.born / 0.34), u = bar.part * full, take = min(u, biting() / roundOf()), said = S.name ? line() : null, menu = pressed('menu');
-    keep(g, 'head', [S.name, S.hpMax, S.phase, u.toFixed(4), take.toFixed(4), round(bar.read), said && said.a, said && said.b, said && said.loud, menu, L.flip].join('~'), 0, L.top + 30, (q) => {
+    bar.hurt += dt; bar.line += dt; bar.born += dt; const goal = leftOf(S.hp); bar.read = abs(bar.read - goal) < 1 ? goal : lerp(bar.read, goal, 1 - exp(-dt * 14)); const b = barAt(L), max1 = b.w - b.num, full = calm() ? 1 : clamp(bar.born / 0.34), u = bar.part * full, take = min(u, biting() / roundOf()), said = S.name ? line() : null, menu = pressed('menu'), chart = pressed('chart'); purse.down = crowded(L, said);
+    keep(g, 'head', [S.name, S.hpMax, S.phase, u.toFixed(4), take.toFixed(4), round(bar.read), said && said.a, said && said.b, said && said.loud, menu, L.flip, charted(), chart, String(S.candy).length].join('~'), 0, L.top + 30, (q) => {
       area(q, [[-2, -2], [L.W + 2, -2], [L.W + 2, L.top - 3], [L.W * 0.6, L.top - 1], [-2, L.top + 2]], C.ink);
       { const x = L.flip ? 23 : L.W - 22, y = b.y + b.h / 2, c = menu ? C.card : C.quiet; if (theRun && theRun.toy) fell(q, SAY.skip, x, y - 1, 19, c, 'center'); else { area(q, [[x - 11, y - 9], [x + 11, y - 8.4], [x + 10, y - 5], [x - 11, y - 5.4]], c); area(q, [[x - 10.4, y - 1.6], [x + 11, y - 2], [x + 11, y + 1.6], [x - 11, y + 1.8]], c); area(q, [[x - 11, y + 5], [x + 10.4, y + 5.4], [x + 11, y + 9], [x - 10, y + 8.4]], c); } }
+      if (charted()) paintMap(q, L.flip ? 62 : L.W - 61, b.y + b.h / 2 + (chart ? 1 : 0), chart ? 0.92 : 1);
       if (!S.name) return; const P = cut(b, 2), z = b.z, y = b.y + b.h / 2, tx = b.x + 11, name = fit(S.name, z, max1 - 20); area(q, P, C.back); text(q, S.name, tx, y, name, C.quiet); text(q, fmt(round(bar.read)), b.x + b.w - 10, y, z, bar.hurt < 0.5 ? C.card : C.bone, 'right');
       const piece = (a, c, col, over) => { if (c - a < 0.002) return; q.save(); slice(q, b, max1, a, c); q.clip(); trace(q, P); q.clip(); q.fillStyle = col; q.fillRect(0, 0, L.W, L.top + 10); text(q, S.name, tx, y, name, over); q.restore(); }; piece(0, u - take, C.red, C.card); piece(u - take, u, C.yellow, C.ink);
       for (let i = toCome(); i > 0; i--) { const x = b.x + b.w - 10 - widest(z) - 11 * i; area(q, [[x + 2, b.y + 6], [x + 9, b.y + 6], [x + 6, b.y + b.h - 6], [x - 1, b.y + b.h - 6]], C.red); }
@@ -125,10 +128,20 @@
   }
   /* a stretch of the bar, both ends cut on the slant */
   const slice = (g, b, w, a, c) => { const l = a > 0 ? b.x + w * a : b.x - 20, r = b.x + w * c, k = 5; trace(g, [[l + (a > 0 ? k : 0), b.y - 4], [r + k, b.y - 4], [r - k, b.y + b.h + 4], [l - (a > 0 ? k : 0), b.y + b.h + 4]]); };
+  /* how wide the words may get. The candy lies on the same line, at the other end. If an announcement needs all of it, the candy hangs a little lower as long as that is there */
+  const crowd = { key: '', v: false }, spare = (L, q) => L.W - 34 - (q.a ? wide(q.a, 17) + (q.b ? 8 : 0) : 0);
+  function crowded(L, q) { if (S.candy === null || !q || !q.b) return false; const key = [L.W, S.candy, q.a, q.b].join('|'); if (crowd.key !== key) { crowd.key = key; crowd.v = wide(curly(q.b), 14.5, 'Pencil') > spare(L, q) - purseWide() - 4; } return crowd.v; }
+  const roomFor = (L, q) => spare(L, q) - (S.candy === null || crowded(L, q) ? 0 : purseWide() + 4);
   function tab(g, L, q) {
-    const y = L.top - 1, h = q.paper ? 25 : 21, z = 17, a = q.a ? wide(q.a, z) + (q.b ? 8 : 0) : 0, room = L.W - 34 - a; let s = curly(q.b), k = q.paper ? 17 : 16; const wideOf = () => wide(s, k, 'Pencil'); while (k > 14 && wideOf() > room) k -= 0.5; if (wideOf() > room) { while (s.includes(' ') && wide(s + '\u2026', k, 'Pencil') > room) s = s.replace(/[\s,]*\s\S*$/, ''); s += '\u2026'; }
+    const y = L.top - 1, h = q.paper ? 25 : 21, z = 17, a = q.a ? wide(q.a, z) + (q.b ? 8 : 0) : 0, room = roomFor(L, q); let s = curly(q.b), k = q.paper ? 17 : 16; const wideOf = () => wide(s, k, 'Pencil'); while (k > 14 && wideOf() > room) k -= 0.5; if (wideOf() > room) { while (s.includes(' ') && wide(s + '\u2026', k, 'Pencil') > room) s = s.replace(/[\s,]*\s\S*$/, ''); s += '\u2026'; }
     const w = 11 + a + (s ? wideOf() : 0) + 13, X = (x) => (L.flip ? L.W - x : x), P = [[X(-4), y], [X(w + 5), y], [X(w - 2), y + h], [X(-4), y + h + 0.6]]; if (L.flip) P.reverse(); area(g, [[X(-4), y - 5], [X(w + 6.4), y - 5], [X(w + 4), y + 3], [X(-4), y + 3]], C.ink); if (q.paper) card(g, P, C.card, 1, 4.6); else area(g, P, C.ink); const x0 = L.flip ? L.W - w + 2 : 11, m = y + h / 2 - (q.paper ? 0 : 1.4);
     if (q.a) text(g, q.a, x0, m, z, C.red); if (s) fell(g, s, x0 + a, m, k, q.paper ? C.ink : q.loud ? C.card : C.bone);
+  }
+  /* your candy, on a tab of its own under the lines. Some HOLDs cost it, some things of yours eat it: it says how much is left, and hops when that changes */
+  const purse = { pop: spring(), t: 9, up: false, low: 0, down: false }, purseWide = () => 47 + wide(String(S.candy), 19), purseAt = (L) => { const w = purseWide(), y = L.top - 1 + 25 * (1 - (1 - purse.low) ** 3); return { x: L.flip ? 0 : L.W - w, y, w, h: 25 }; };
+  function drawPurse(g, L, dt) {
+    if (S.candy === null || !S.name) return; purse.pop.step(dt); purse.t += dt; purse.low = calm() ? +purse.down : clamp(purse.low + (purse.down ? dt : -dt) / 0.16); const b = purseAt(L), X = (x) => (L.flip ? L.W - x : x), l = L.W - b.w, y = b.y, h = b.h, k = purse.pop.x, hot = purse.t < 0.6, P = [[X(l - 5), y - 4], [X(L.W + 4), y - 4], [X(L.W + 4), y + h], [X(l + 2), y + h - 0.6]]; if (L.flip) P.reverse(); area(g, P, C.ink);
+    const cx = X(l + 18), m = y + h / 2 - 2; at(g, cx, m, k, () => BT.Icons.draw(g, 'candy', 0, 0, 29)); at(g, X(l + 35 + (L.W - 9 - l - 35) / 2), m, k, () => text(g, String(S.candy), 0, 0, 19, hot ? (purse.up ? C.yellow : C.rose) : S.candy ? C.card : C.rose, 'center'));
   }
   function drain(hp, col) { const a = share(hp), b = bar.part; if (a < b - 0.0005) { if (!calm()) bar.bits.push({ a, b, t: 0, turn: bar.bits.length % 2 ? -1 : 1, col }); bar.hurt = 0; } S.hp = hp; bar.part = a; }
 
@@ -178,7 +191,9 @@
   function drawHold(g, L) {
     const b = L.hold, m = mid(b), z = L.tall ? 24 : 21; if (!asks()) { if (S.tent) return; const two = S.hand.filter((k) => k).length > 1; area(g, cut(b, 2), C.ochre); text(g, two ? SAY.write : SAY.hold, m.x, m.y, z - 4, '#b98700', 'center', two ? 'Thick' : 'KeyHold'); return; }
     const lost = S.risk ? S.risk.hearts : 0, dead = lost >= S.hearts && lost > 0, pay = !lost && S.risk ? S.risk.candy || 0 : 0, n = lost || pay, p = slip.push.x, k = slip.size.x; g.save(); g.translate(m.x, m.y + 3 * p); g.scale(k, k); g.translate(-m.x, -m.y); card(g, cut(b, 2), dead ? C.red : C.card, 1.4, 5 - 3 * p); const ink = dead ? C.card : C.ink, red = dead ? C.card : C.red, next = S.next && S.next !== 'x' && !dead ? (L.tall ? 28 : 24) : 0; if (next) glyph(g, S.next, b.x + b.w - 8 - next / 2, m.y, next);
-    if (!n) text(g, SAY.hold, m.x - next / 2, m.y, z + 3, ink, 'center', 'KeyHold'); else { const s = '\u2212' + n, zn = z + (next ? -3 : 1); text(g, SAY.hold, b.x + (next ? 9 : 12), m.y, (next ? z - 4 : z) * 0.96, ink, 'left', 'KeyHold'); const x = b.x + b.w - 12 - zn * 0.86 - (next && next + 2); if (pay) BT.Icons.draw(g, 'candy', x + zn * 0.43, m.y + 0.5, zn * 1.25); else small(g, x + zn * 0.43, m.y + 0.5, zn * 0.98, red); text(g, s, x - (pay ? 10 : 4), m.y, zn, pay ? ink : red, 'right'); } g.restore();
+    /* where a HOLD has a price in candy it also says how many of them you can still pay for, in small letters under the word */
+    const q = S.risk || {}, sub = q.holds === undefined || dead ? '' : pay ? put(SAY.enough, { n: q.holds }) : !q.holds && q.takes ? put(SAY.broke, { n: q.takes }) : '', up = sub ? (L.tall ? 6 : 5) : 0, zs = L.tall ? 14 : 12.5;
+    if (!n) { text(g, SAY.hold, m.x - next / 2, m.y - up, z + 3 - up * 0.7, ink, 'center', 'KeyHold'); if (sub) fell(g, sub, m.x - next / 2, b.y + b.h - 9.5, zs, red, 'center'); } else { const s = '\u2212' + n, zn = z + (next ? -3 : 1); text(g, SAY.hold, b.x + (next ? 9 : 12), m.y - up, (next || sub ? z - 4 : z) * 0.96, ink, 'left', 'KeyHold'); if (sub) fell(g, sub, b.x + (next ? 9 : 12), b.y + b.h - 9.5, zs, ink); const x = b.x + b.w - 12 - zn * 0.86 - (next && next + 2); if (pay) BT.Icons.draw(g, 'candy', x + zn * 0.43, m.y + 0.5, zn * 1.25); else small(g, x + zn * 0.43, m.y + 0.5, zn * 0.98, red); text(g, s, x - (pay ? 10 : 4), m.y, zn, pay ? ink : red, 'right'); } g.restore();
   }
   /* on the left what you write now, on the right, small, what comes next. When your turn begins that one moves over. Only a special one lies on white paper and says its name */
   let dealt = 9;
@@ -298,7 +313,7 @@
   const pressed = (kind, id) => !!(hold && hold.mode === 'tap' && hold.z && hold.z.kind === kind && (id === undefined || hold.z.id === id));
   function draw(g, t, dt) {
     if (!art) build(); dt = clamp(dt, 0, 0.05) * (Hud.speed || 1); clock(dt); Stage.screen(g); g.globalAlpha = 1; const z = Stage.view.z || 1; g.scale(z, z); const L = place();
-    drawBand(g, L, dt); drawHead(g, L, dt); drawSaid(g, L, dt); drawPanel(g, L, dt); if (S.name) { drawMark(g, L, dt); drawWrite(g, L); drawHeart(g, L, dt); } const lively = drawCase(g, L, dt); lively(); drawChips(g, L, dt);
+    drawBand(g, L, dt); drawHead(g, L, dt); drawPurse(g, L, dt); drawSaid(g, L, dt); drawPanel(g, L, dt); if (S.name) { drawMark(g, L, dt); drawWrite(g, L); drawHeart(g, L, dt); } const lively = drawCase(g, L, dt); lively(); drawChips(g, L, dt);
     if (hold && hold.mode === 'aim') at(g, hold.x / z, hold.y / z - 38, 1, () => icon(g, (hold.z.kind === 'pocket' ? 'pocket_' : '') + hold.z.id, 0, 0, 64));      // carried on a fingertip, held up where the thumb does not hide it
     if (Hud.focus) { const q = zones(L).find((o) => o.key === Hud.focus); if (q) { g.strokeStyle = C.card; g.lineWidth = 3; const a = q.x / z + 2, b = q.y / z + 2, c = (q.x + q.w) / z - 2, d = (q.y + q.h) / z - 2; g.beginPath(); [[a, b, 1, 1], [c, b, -1, 1], [c, d, -1, -1], [a, d, 1, -1]].forEach(([x, y, i, j]) => { g.moveTo(x + 12 * i, y); g.lineTo(x, y); g.lineTo(x, y + 12 * j); }); g.stroke(); } }      // keyboard: a bracket round the thing
     Stage.screen(g);
@@ -324,14 +339,14 @@
   }
   function hands(D) { S.hand = D.hand.slice(); S.next = D.bag[0] || null; S.special = theRun.marks.some((k) => k !== 'x') || S.hand.concat(S.next || 'x').some((k) => k && k !== 'x') || S.hand.filter((k) => k).length > 1; }
   function sync(run, soft) {
-    if (!art) build(); const D = run.duel, Q = R(), F = D && D.foe; soft = !!(soft && theRun === run && F && S.name === F.name.toUpperCase() && S.hpMax === F.hpMax); theRun = run; C0 = null; owed = 0; S.tent = null; bite++; eating = null; tail = S.flying = false; S.hearts = run.hearts; S.heartsMax = run.heartsMax; carry(run);
+    if (!art) build(); const D = run.duel, Q = R(), F = D && D.foe; soft = !!(soft && theRun === run && F && S.name === F.name.toUpperCase() && S.hpMax === F.hpMax); theRun = run; C0 = null; owed = 0; S.tent = null; bite++; eating = null; tail = S.flying = false; S.hearts = run.hearts; S.heartsMax = run.heartsMax; S.candy = run.toy ? null : run.candy; carry(run);
     if (!soft) { known.clear(); chips = []; shards = []; crash = null; life.bits = []; life.level = clamp(S.hearts / max(1, S.heartsMax)); bar.bits = []; bar.flash = null; } if (!D) { S.name = ''; S.worth = null; return; }
     const who = (Q.SUBJECTS || {})[F.subject] || {}, tw = who.twist || {}; Object.assign(S, { name: F.name.toUpperCase(), boss: F.boss, subject: F.subject, hp: F.hp, hpMax: F.hpMax, phase: F.boss ? F.phase : 1, ends: F.boss ? Q.TUNING.rounds[F.subject === 'principal' ? 'principal' : 'boss'].map((x) => Math.floor(F.hpMax * x)) : NONE, trick: tw.short || tw.text || '', omen: D.omen, ask: D.choosing && !D.over, mine: !D.over && D.turn > 0, over: !!D.over });
     hands(D); weigh(); bar.part = share(S.hp); if (!soft) { bar.read = leftOf(S.hp); bar.born = 9; open = awake() ? 1 : 0; grow = 0; for (const k of ['ink', 'press', 'go']) { num[k].x = num[k].to; num[k].pop.set(1); } go.size.set(1); slip.size.set(1); }
   }
   /* what stands here and the rules do not say. Asked when everything has come to rest */
   function wrong() {
-    const run = theRun, D = run && run.duel, out = []; if (!D || !S.name || C0) return out; const eq = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) out.push(`panel: ${what} ${JSON.stringify(a)}, rules ${JSON.stringify(b)}`); }; eq('health', S.hp, D.foe.hp); if (!eating) eq('hearts', S.hearts, run.hearts); if (D.over) return out;
+    const run = theRun, D = run && run.duel, out = []; if (!D || !S.name || C0) return out; const eq = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) out.push(`panel: ${what} ${JSON.stringify(a)}, rules ${JSON.stringify(b)}`); }; eq('health', S.hp, D.foe.hp); if (!eating) eq('hearts', S.hearts, run.hearts); if (S.candy !== null) eq('candy', S.candy, run.candy); if (D.over) return out;
     const w = S.tent ? S.tent.worth : R().worth(run); eq('ink', S.worth ? num.ink.to : 0, w.ink); eq('press', S.worth ? num.press.to : 0, w.press); eq('GO!', S.worth ? S.worth.damage : 0, w.damage); eq('asks', S.ask, D.choosing); eq('uses', S.charges, D.charges); eq('pockets', S.pockets.filter(Boolean), run.pockets); return out;
   }
 
@@ -354,6 +369,7 @@
       case 'page': S.worth = null; S.ask = false; S.mine = false; S.risk = null; return;
       case 'hurt': { const b = (eating = bitten(clamp(S.hearts - e.left, 0, S.heartsMax), e.left)); b.then(() => { if (eating === b) eating = null; }); return b; }
       case 'heart': { const me = bite, gain = () => { if (me !== bite) return; lose(-e.delta, e.left); if (e.max) S.heartsMax = e.max; }; return eating ? eating.then(gain) : gain(); }
+      case 'candy': if (S.candy !== null) { S.candy = max(0, e.left === undefined ? S.candy + e.delta : e.left); purse.t = 0; purse.up = e.delta > 0; purse.pop.kick(8); } return;
       case 'phase': owed = 0; tail = S.flying = false; if (e.solo) { bar.flash = { text: SAY.worse, until: ran + 2.2 }; return; } S.phase = e.n; S.omen = null; bar.part = share(S.hp); bar.read = 0; bar.born = 0; return;
       case 'twist': bar.line = 0; return;
       case 'omen': { S.omen = e; const q = line(); return q && q.name && !e.again ? band(q.a, q.name.toUpperCase()) : undefined; }
@@ -371,7 +387,7 @@
   /* what a button is about to do, in whole sentences */
   function tell(what) {
     if (what === 'hold' && !asks()) what = 'write'; const T = SAY.tell, w = S.worth, all = (...l) => l.filter(Boolean).join(' '); if (what === 'box') return { name: 'A shoebox', text: 'Something is in there. It opens when a boss is down.' };
-    if (what === 'hold') { const q = S.risk || {}, n = q.hearts || 0, red = (q.squares || []).length > 0, end = n > 0 && n >= S.hearts, calm1 = q.takes === 0; return { name: SAY.hold, text: all(calm1 ? T.still : T.hold, n ? put(red ? (end ? T.dead : T.risk) : end ? T.last : T.toll, { n }) : !calm1 && T.block, q.candy > 0 && put(T.price, { n: q.candy }), S.next && S.next !== 'x' && !end && put(T.next, { mark: (R().MARKS[S.next] || {}).name })) }; }
+    if (what === 'hold') { const q = S.risk || {}, n = q.hearts || 0, red = (q.squares || []).length > 0, end = n > 0 && n >= S.hearts, calm1 = q.takes === 0; return { name: SAY.hold, text: all(calm1 ? T.still : T.hold, n ? put(red ? (end ? T.dead : T.risk) : end ? T.last : T.toll, { n }) : !calm1 && T.block, q.candy > 0 && put(T.price, { n: q.candy }), q.candy > 0 && q.holds && S.candy !== null && put(T.left, { n: S.candy, k: q.holds }), q.holds === 0 && q.takes > 0 && put(T.broke, { n: q.takes }), S.next && S.next !== 'x' && !end && put(T.next, { mark: (R().MARKS[S.next] || {}).name })) }; }
     if (what === 'mark') { const k = S.hand.find((q) => q) || 'x', m = (R().MARKS || {})[k]; return m ? { name: m.name, text: typeof m.text === 'function' ? m.text(theRun) : m.text } : null; }
     if (what === 'write') return { name: SAY.write, text: !S.tent ? T.first : S.tent.run.duel.left > 0 ? T.pen + ' ' + T.more : T.pen }; if (what !== 'go' && what !== 'sum') return null; if (!w) return { name: what === 'go' ? SAY.go : SAY.ink + ' \u00d7 ' + SAY.press, text: what === 'go' ? T.dark : T.how };
     const n = { ink: brief(w.ink), press: brief(w.press), n: brief(w.damage), all: brief(w.total) }; return { name: w.ends === 'it' ? SAY.last : SAY.go, text: all(put(T.sum, n), !w.sure && T.luck, w.ends === 'it' ? T.all : w.total > w.damage ? put(T.chain, n) : shakes() ? T.shake : T.reel) };
@@ -383,8 +399,9 @@
       const x1 = L.flip ? 0 : L.right + 5, half = (L.ink.y + L.ink.h + L.hold.y) / 2; add('go', 'go', words('go'), { x: x1, y: L.py, w: L.W - L.right - 5, h: L.H - L.py });
       add('sum', 'sum', lit() ? `${SAY.ink} ${brief(num.ink.to)}, ${SAY.press} ${brief(num.press.to)}` : `${SAY.ink} \u00d7 ${SAY.press}`, { x: L.side - 10, y: L.py, w: L.right - 5, h: half - L.py }); const b = { x: L.hold.x - 3, y: half, w: L.hold.w + 6, h: L.c - 5 - half };
       if (asks()) add('hold', 'hold', words('hold'), b); else if (S.tent || !S.special) add('write', 'hold', words('write'), b); else if (showsMark()) add('mark', 'mark', words('mark'), b, { id: S.hand.find((k) => k) || 'x' }); add('hearts', 'hearts', `You have ${S.hearts} of ${s(S.heartsMax, 'heart')}`, { x: L.heart.x - 10, y: half, w: L.heart.w + 12, h: L.c - 5 - half });
-      add('foe', 'foe', `${S.name}, ${fmt(leftOf(S.hp))} of ${fmt(roundOf())} health${S.ends.length ? ` in round ${S.phase} of ${S.ends.length + 1}` : ''}. ${S.trick}`, { x: L.flip ? 46 : 0, y: 0, w: L.W - 46, h: L.top + 26 });
+      add('foe', 'foe', `${S.name}, ${fmt(leftOf(S.hp))} of ${fmt(roundOf())} health${S.ends.length ? ` in round ${S.phase} of ${S.ends.length + 1}` : ''}. ${S.trick}`, { x: L.flip ? 46 + (charted() ? 34 : 0) : 0, y: 0, w: L.W - 46 - (charted() ? 34 : 0), h: L.top + 26 }); if (S.candy !== null) { const b = purseAt(L); add('candy', 'candy', `You have ${S.candy} candy`, { x: b.x - 4, y: L.top + 6, w: b.w + 8, h: b.h + 6 }); }
     }
+    if (charted()) add('chart', 'chart', R().WORDS.map.open || 'The map', { x: L.flip ? 46 : L.W - 80, y: 0, w: 34, h: L.top + 6 });
     add('menu', 'menu', theRun && theRun.toy ? SAY.skip : 'Menu', { x: L.flip ? 0 : L.W - 46, y: 0, w: 46, h: L.top + 6 }); const low1 = (b) => ({ x: b.x - 2.5, y: L.c - 5, w: b.w + 5, h: L.H - L.c + 5 });
     S.slots.forEach((e, i) => { if (!e.ids) return; const id = e.ids.find(usable) || e.ids[0], away = e.ids.every((q) => S.disabled.includes(q)) ? ', taken away' : ''; if (e.shut) add('box', 'box', tell('box').name + away, low1(L.at[i]), { id }); else add(e.ids[0], 'knack', e.ids.map((q) => (T[q] || { name: q }).name).join(' and ') + (e.taped ? ', taped together' : '') + (left(id) === undefined ? '' : `, ${s(left(id), 'use')} left`) + away, low1(L.at[i]), { id, gadget: usable(id) }); });
     S.pockets.forEach((id, i) => { if (id) add('pocket' + i, 'pocket', `In your pocket: ${(K[id] || { name: id }).name}`, low1(L.pocket[i]), { id, gadget: true }); }); return out;
@@ -398,7 +415,7 @@
   }
   function spot1(what) {
     const L = place(), i = slotOf(what), j = S.pockets.indexOf(what), b = barAt(L), w = b.w - b.num, part = (a, c) => ({ x: b.x + w * a, y: b.y, w: max(6, w * (c - a)), h: b.h }); if (i >= 0) return mid(L.at[i]); if (j >= 0) return mid(L.pocket[j]); if (what === 'sum') return seam(L); const [A, B] = boxes(L, true), take = min(bar.part, biting() / roundOf());
-    return mid({ go: { x: L.gx - L.r, y: L.gy - L.r, w: 2 * L.r, h: 2 * L.r }, hold: L.hold, write: L.hold, mark: L.hold, ink: A, press: B, hearts: L.heart, hp: part(0, bar.part), bite: part(bar.part - take, bar.part), foe: { x: 0, y: L.top, w: 200, h: 22 }, menu: { x: L.flip ? 0 : L.W - 44, y: b.y, w: 44, h: b.h } }[what] || L.hold);
+    return mid({ go: { x: L.gx - L.r, y: L.gy - L.r, w: 2 * L.r, h: 2 * L.r }, hold: L.hold, write: L.hold, mark: L.hold, ink: A, press: B, hearts: L.heart, hp: part(0, bar.part), bite: part(bar.part - take, bar.part), foe: { x: 0, y: L.top, w: 200, h: 22 }, menu: { x: L.flip ? 0 : L.W - 44, y: b.y, w: 44, h: b.h }, chart: { x: L.flip ? 46 : L.W - 80, y: b.y, w: 34, h: b.h } }[what] || L.hold);
   }
   const spot = (what) => { const q = spot1(what), z = Stage.view.z || 1; return { x: q.x * z, y: q.y * z, w: q.w * z, h: q.h * z }; };
 
@@ -409,8 +426,18 @@
     const c = sweet; g.save(); g.rotate(-0.3); c.l.draw(g, p.pale, p.pale); c.r.draw(g, p.pale, p.pale); c.ball.draw(g, p.pale, p.pale); c.ball.within(g, (q) => { for (let i = 0; i < 6; i++) { q.save(); q.rotate(i * TAU / 6); c.leaf.fill(q, p.hot); q.restore(); } }); c.folds.fill(g, p.ink); c.shine.fill(g, p.pale); g.restore();
   }
 
+  /* a map that has been folded, 30 wide, its middle at x, y. The rooms with a story borrow it for their corner */
+  function paintMap(g, x, y, k = 1) {
+    at(g, x, y, k, () => {
+      g.rotate(-0.06); const X = [-13, -5, 4, 13], A = [-8, -11, -7, -10], B = [11, 8, 12, 9]; area(g, [[-15, -10], [-5, -13.5], [4, -9.5], [15, -12.5], [15.4, 11.6], [4.4, 15.4], [-5, 11], [-15, 14.4]], C.ink);
+      for (let i = 0; i < 3; i++) area(g, [[X[i], A[i]], [X[i + 1], A[i + 1]], [X[i + 1], B[i + 1]], [X[i], B[i]]], i % 2 ? '#e4d3ac' : '#fff3d6');
+      for (const [a, b] of [[-10.4, 5.4], [-7.4, 0.4], [-3, -0.6], [0.6, 3], [4.6, 1.8]]) { g.beginPath(); g.arc(a, b, 1.45, 0, TAU); g.fillStyle = C.red; g.fill(); }
+      area(g, [[5.2, -6], [6.8, -7.6], [11.4, -2.6], [9.8, -1.2]], C.blue); area(g, [[9.8, -7.8], [11.4, -6.4], [6.4, -1], [5, -2.4]], C.blue);
+    });
+  }
+
   const Hud = {
-    sync, play, count, draw, press, drag, release, spot, zones, say, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
+    paintMap, sync, play, count, draw, press, drag, release, spot, zones, say, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
     nudge() { go.size.kick(4); slip.size.kick(4); }, thump() { life.beat = 0; life.asked = 0; }, cancel() { hold = null; }, hush() { if (said) said.t = max(said.t, said.dur); }, used: (run, id) => !!(run && run.duel && run.duel.charges[id] === 0),
     /* forget the last fight before somebody else sits down */
     clear() { Object.assign(S, { name: '', worth: null, risk: null, omen: null, ask: false, tent: null, mine: false, hand: NONE }); C0 = crash = null; owed = 0; tail = false; chips = []; shards = []; life.bits = []; bar.bits = []; bar.flash = null; if (said) say(null); if (banner) { if (banner.ok) banner.ok(); banner = null; } timers.forEach((w) => w.ok()); timers = []; for (const k in kept) { Ink.drop(kept[k].cv); delete kept[k]; } },

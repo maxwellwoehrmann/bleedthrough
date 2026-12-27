@@ -43,7 +43,7 @@
      moves[mood] = [seconds, dip, over, at once]. SPAN: which part of that time a channel needs. PLAIN: things that are so or not so, they neither lean nor overshoot */
   const SPAN = { lead: [0, 0.2], cross: [0, 0.2], pupil: [0, 0.3], lid: [0, 0.34], low: [0, 0.34], slant: [0.04, 0.42], brow: [0.05, 0.55], mouth: [0.1, 0.66], turn: [0.1, 0.8], x: [0.1, 0.84], y: [0.1, 0.84], size: [0.1, 0.8], hand: [0.16, 0.94], elbow: [0.12, 0.88], wrist: [0.24, 1], fingers: [0.2, 0.8], aloft: [0.12, 0.94], aim: [0.14, 1] };
   const LATE = { hold: [0.6, 1], tuck: [0.72, 0.9], glass: [0.24, 0.6], hide: [0.3, 0.7], sabre: [0.28, 0.6] }, EARLY = { hold: [0, 0.24], tuck: [0, 0.1], glass: [0, 0.24], hide: [0, 0.4], sabre: [0.34, 0.74] };      // a hand takes hold when it has arrived, and lets go before it leaves
-  const PLAIN = new Set('lead cross pupil lid low open wince gloom fingers grab paw hold tuck wall gone drum tap roll slam quake sweat drip tome white helm nip sniff dust still horse_ bolt flush steam puff sabre glass hide grip off over walk ear doze chew grin march toes stare mutter'.split(' '));
+  const PLAIN = new Set('lead cross pupil lid low open wince gloom fingers grab paw hold tuck wall gone drum tap roll slam quake sweat drip tome white helm nip sniff dust still horse_ bolt flush steam puff sabre glass hide grip off over walk ear doze chew grin march toes stare mutter own'.split(' '));
   const swing = (u, dip, over) => { if (u <= 0) return 0; if (u >= 1) return 1; if (dip) { if (u < 0.28) return -dip * Math.sin(u / 0.28 * Math.PI); u = (u - 0.28) / 0.72; } u -= 1; return 1 + (over + 1) * u * u * u + over * u * u; };
   const copy = (v) => { if (typeof v !== 'object') return v; if (Array.isArray(v)) return v.map(copy); const o = {}; for (const k in v) o[k] = copy(v[k]); return o; };        // tune() may scribble on what it is given
   function actor(poses, moves, tune) {
@@ -254,7 +254,7 @@
     // the emperor's glove, side on: back of the hand, whatever shadow falls on it, the hem
     N.back = form('-24,-17! -4,-23 20,-23 35,-13 37,4 31,20 16,31 -4,33 -22,27! -26,6', { w: [1.8, 4.8], shade: 1.1, rough: 0.5 }); N.dusk = blot('15,-70! 10,-40 17,-24 10,-8 16,6 8,20 15,36 9,70! 120,70! 120,-70!', { rough: 0.8 }); N.hem = form('-40,-27! -24,-25! -21,0 -24,33! -40,35! -44,4', { w: [1.8, 4.6], shade: 1, rough: 0.5 });
     // the back of a hand that hangs over the page. 0,0 is the middle of the knuckles, the wrist is above
-    N.paw = form('-23,-70! -27,-50 -37,-30 -46,-10 -46,6 -36,14! -24,10! -12,13 0,8! 12,11 24,7! 36,13 46,8! 50,-6 42,-26 31,-46 25,-70!', { w: [2, 5], shade: 0.85, rough: 0.5 }); N.pawSh = blot('40,-90! 38,-44 34,-18 47,16! 90,16! 90,-90!');
+    N.paw = form('33,-114! 4,-104 -24,-86 -45,-62 -56,-40 -53,-22! -32,-20 -4,-12 24,-10 47,-14! 51,-30 53,-50 58,-68 61,-85!', { w: [2, 5], shade: 0.85, rough: 0.5 }); N.pawSh = blot('36,-140! 34,-88 39,-62 40,-40 47,-16 50,20! 90,20! 90,-140!');
     // what lands on him
     N.tome = [form('-104,34! -52,-34! 0,-54! 52,-34! 104,34! 60,20! 0,-14! -60,20!', { w: [2.6, 6], shade: 1.4, rough: 0.8 }), blot('0,-54! 14,-50! 20,-6! 0,-14!', { rough: 0.8 }), blot('56,24! 110,42! 56,-40! 72,4!'), form('-116,42! -58,-34! 0,-60! 58,-34! 116,42! 100,38! 52,-28! 0,-49! -52,-28! -100,38!', { w: [2, 5], shade: 1.4, rough: 0.8 })];
     N.fort = FORT.map((box, i) => F.sprite((g) => fort(g, i), box)); N.toys = [DRY, RICH].map((T) => F.sprite((g) => pony(g, T), [-74, -118, 62, 14]));
@@ -360,22 +360,22 @@
      0,0 is on the edge under the knuckles. lean: how far the wrist lies over to the right. c {fill, ink, glove}.
      o: drum(i) lifts finger i (3 is the index), grab 0..1 clings, free: it is in the air, and the thumb shows */
   const shady = (ink) => (g, s, M) => { const n = s.length - 1; g.beginPath(); for (let i = 0; i <= n; i++) { const k = 0.5 - 0.2 * Math.sin(Math.min(1, i / n * 1.15) * Math.PI); g.lineTo(s[i][0] - M[i][0] * s[i][2] * k * M.d, s[i][1] - M[i][1] * s[i][2] * k * M.d); } for (let i = n; i >= 0; i--) g.lineTo(s[i][0] - M[i][0] * s[i][2] * 0.7 * M.d, s[i][1] - M[i][1] * s[i][2] * 0.7 * M.d); g.closePath(); g.fillStyle = ink; g.fill(); };      // one calm shadow down the right side of a finger
-  const OVER = [[-35, -45, 0, -47, 23, 20.5], [-12, -17, 2, -18, 34, 24], [12.5, 12.5, 3, 12.5, 39, 25], [36, 40, 1, 43, 31, 23]];       // along the knuckles, the joint on the edge, the tip, how thick
+  const OVER = [[-40, -28, -48, 8, -48, 27, 20.5], [-15, -21, -18, 11, -17, 38, 23.5], [11, -17, 12.5, 12, 14, 43, 24], [35, -19, 40, 10, 42, 35, 22.5]], EDGE = 17;       // each finger: its knuckle, the joint on the edge of the paper, the tip, how thick. They are short on this side: most of a finger is spent on going round the corner
   const wristOf = (x, y, k, lean) => [x + Math.sin(lean) * 66 * k, y - (42 + Math.cos(lean) * 66) * k];
   function holds(g, x, y, k, lean, c, o = {}) {
-    const { fill, ink } = c, lift = o.drum || (() => 0), grab = o.grab || 0, cs = Math.cos(lean), sn = Math.sin(lean), turn = (a, b) => [a * cs - b * sn, -42 + a * sn + b * cs], q = { w: [2, 4.4], shade: 0.85, ink, blunt: 1.05, root: 34, inside: (c2, s, M) => { M.d = M[s.length >> 1][0] > 0 ? -1 : 1; shady(ink)(c2, s, M); } };
-    const half = (y0, fn) => { g.save(); g.beginPath(); g.rect(-160, y0, 320, 170); g.clip(); fn(); g.restore(); };
+    const { fill, ink } = c, lift = o.drum || (() => 0), grab = o.grab || 0, q = { w: [2, 4.4], shade: 0.85, ink, blunt: 1.05, root: 30, inside: (c2, s, M) => { M.d = M[s.length >> 1][0] > 0 ? -1 : 1; shady(ink)(c2, s, M); } };
+    const half = (y0, fn) => { g.save(); g.beginPath(); g.rect(-160, y0, 320, 200); g.clip(); fn(); g.restore(); };
+    const bent = (u, v, z) => { const a = (lean - 0.62) * smooth(-24, -80, v), e = Math.cos(a), f = Math.sin(a); z[0] = u * e - (v + 42) * f; z[1] = -42 + u * f + (v + 42) * e; };        // the knuckles stay over the edge, the wrist goes where the sleeve is
     at(g, x, y, 0, k, () => {
-      const P = OVER.map(([a, jx, jy, tx, ty, w], i) => { const u = lift(i), s = (i - 1.4) * grab * 3, [kx, ky] = turn(a, 0); return { u, w, kx, ky, jx: jx + s * 0.4, jy: jy - 5 * u, tx: tx + s, ty: ty - w * 0.42 - 19 * u + 3 * grab }; });
-      const finger = (f, col, z, dx = 0, dy = 0) => tube(g, [[f.kx + dx, f.ky + dy, f.w], [f.jx + dx, f.jy + dy, f.w * 1.07], [f.tx + dx, f.ty + dy, f.w * 0.84]], col, z);
-      if (!o.free) half(1, () => { for (const f of P) finger(f, ink, { w: [0, 0], blunt: 1.05 }, 4 + 8 * f.u, 5 + 6 * f.u); });
-      const thumb = () => { const [ax, ay] = turn(22, -34), [bx, by] = turn(50, -20); tube(g, [[ax, ay, 24], [bx, by, 21.5], [bx + 9 - 6 * sn, by + 23, 19], [bx + 4 - 10 * sn, by + 46, 14]], fill, q); };
-      if (o.free) thumb(); else half(-170, thumb);
-      at(g, 0, -42, lean, 1, () => { N.paw.draw(g, fill, ink); N.paw.within(g, () => at(g, 0, 0, -lean, 1, () => N.pawSh.fill(g, ink))); });
-      for (const f of P) {
-        finger(f, fill, q);        // the knuckle belongs to the hand: the line of a finger only begins where it leaves it
-      }
-      if (c.glove) at(g, 0, -42, lean, 1, () => { for (let i = 0; i < 3; i++) line(g, [[-15 + i * 13, -40, 0.8], [-19 + i * 19, -24, 4], [-22 + i * 23.5, -9, 0.8]], ink); });
+      const P = OVER.map(([kx, ky, jx, jy, tx, ty, w], i) => { const u = lift(i), s = (i - 1.4) * grab * 3; return { u, w, kx, ky, jx: jx + s * 0.4, jy: jy - 9 * u, tx: tx + s, ty: ty - w * 0.42 - 22 * u + 3 * grab }; });
+      const finger = (f, col, z, dx = 0, dy = 0) => tube(g, [[f.kx + dx, f.ky + dy, f.w * 1.2], [f.jx + dx, f.jy + dy, f.w * 1.05], [f.tx + dx, f.ty + dy, f.w * 0.84]], col, z);
+      if (!o.free) half(EDGE, () => { for (const f of P) finger(f, ink, { w: [0, 0], blunt: 1.05 }, 4 + 8 * f.u, 5 + 6 * f.u); });
+      const thumb = () => tube(g, [[30, -56, 30], [58, -40, 27], [67, -10, 24], [62, 24, 18]], fill, { ...q, root: 0 });
+      if (o.free) thumb(); else half(EDGE - 196, thumb);
+      N.paw.draw(g, fill, ink, bent); N.paw.within(g, () => N.pawSh.fill(g, ink), bent);
+      for (const f of P) finger(f, fill, q);        // the knuckle belongs to the hand: the line of a finger only begins where it leaves it
+      for (const f of P) line(g, [[f.jx - f.w * 0.36, f.jy + 1, 0.6], [f.jx - 1, f.jy - 3, 4], [f.jx + f.w * 0.26, f.jy + 0.5, 0.6]], ink);       // where it bends
+      if (c.glove) for (const b of [[4, -72, -8, -54, -20, -38], [16, -68, 9, -50, 3, -32], [28, -64, 26, -47, 24, -30]]) line(g, [[b[0], b[1], 0.8], [b[2], b[3], 4], [b[4], b[5], 0.8]], ink);
     });
   }
   /* the sock, on the end of the pencil, in his fist. It is white and it hangs. tilt: how the pencil leans in the picture */
@@ -553,7 +553,8 @@
       H.cheek.fill(g, C.ink); H.nostril.fill(g, C.ink);
       H.strap[0].fill(g, C.ink); H.strap[1].fill(g, C.ink); H.strapHi.fill(g, h.fire ? C.accent : C.hot); dot(g, 17, 46, 9, 9, C.ink); dot(g, 17, 46, 6, 6, C.accent); dot(g, -38, 60, 8, 8, C.ink); dot(g, -38, 60, 5, 5, C.accent);
       H.mane.fill(g, C.ink, sway); H.maneLn.fill(g, h.fire ? C.hot : C.deep, sway);
-      F.ball(g, { x: -8, y: 0, r: 13, look: h.look, pupil: h.pupil || 0.5, top: h.lid, bot: 0.1, ang: 0.12, blank: h.blank }, { fill: h.blank ? C.accent : C.pale, hi: C.pale, ink: C.ink, vein: C.hot });
+      if (h.lid > 0.55) { dot(g, -8, 0, 15.5, 14.5, C.ink); dot(g, -8, -0.4, 12.8, 12, C.pale); line(g, [[-20.5, 0.5, 1], [-14, 6.5, 4], [-5, 7, 4.4], [4.5, 1, 1]], C.ink); for (const [x, y] of [[-16, 5], [-9, 7.5], [-2, 6]]) line(g, [[x, y, 3.2], [x - 2.5, y + 6.5, 0.8]], C.ink); }        // asleep. A lid is as white as the rest of him: a black one looked like a hole in his head
+      else F.ball(g, { x: -8, y: 0, r: 13, look: h.look, pupil: h.pupil || 0.5, top: h.lid, bot: 0.1, ang: 0.12, blank: h.blank }, { fill: h.blank ? C.accent : C.pale, hi: C.pale, ink: C.ink, vein: C.hot });
     });
   }
   /* a row of them in its gum. h < 0: the lower row */
@@ -565,7 +566,7 @@
   /* ================================================================ NAPOLEON
      Head space: 0,0 is between his eyes; the head hangs at scene 0,-184. The hat has the same origin.
      Two hands. The big glove holds the page, on a brass arm with an elbow (off: folded away). The other one is in the coat (tuck), or it is out: hand [x, y] is the back
-     of it, aim where it points, paw how the fingers stand, elbow. sabre: a hilt in it. glass: it holds the spyglass. hide: it has the brim of the hat and pulls.
+     of it, aim where it points, paw how the fingers stand, elbow. sabre: a hilt in it. glass: it holds the spyglass. hide: it has the brim of the hat and pulls. own: it lies on his own chest, so its back is towards us and the thumb is on top.
        hat [x, y, turn] off its place      open the lids      flush how red      steam      puff the cheeks      toes on tiptoe      still the clockwork has stopped
        horse [x, y, turn, size], ear, doze its lid, chew, grin      over: the arm is drawn in front of the page      walk, white: see dying */
   const SALUTE = { f: [1, 1, 1, 0.98], th: 0.24, fan: 0.05 }, HEART = { f: [1, 1.03, 1, 0.98], th: 0.85, fan: 0.55 };
@@ -573,7 +574,7 @@
     idle: {
       x: 0, y: 0, turn: 0, size: 1, hat: [0, 0, 0], open: [0.62, 0.56], slant: [0.5, 0.5], pupil: 0.24, lead: [0, 0, 0], cross: 0, brow: [[0, 0.5], [0, 0.5]],
       mouth: { w: 19, l: 8, r: 6, top: -3, open: 4, skew: 0, tooth: 0, low: 0, grit: 0, tongue: 0, lip: 5 }, flush: 0, gloom: 0, steam: 0, puff: 0, sweat: 0, drip: 0, sniff: 0,
-      tuck: 1, hand: [66, -74], elbow: [124, -58], aim: -3, paw: FIST, sabre: 0, glass: 0, hide: 0, grip: 0, off: 0, over: 0, white: 0, walk: 0,
+      tuck: 1, hand: [66, -74], elbow: [124, -58], aim: -3, paw: FIST, sabre: 0, glass: 0, hide: 0, grip: 0, off: 0, over: 0, white: 0, walk: 0, own: 0,
       horse: [201, -128, -0.46, 0.8], ear: 1, doze: 0.36, chew: 1, grin: 0, still: 0, march: 0, tap: 0, toes: 0, stare: 0, mutter: 0,
     },
     /* salutes himself, on tiptoe */
@@ -637,7 +638,7 @@
     crossed: (mt, t) => { const lip = Stage.calm ? 0 : Math.sin(t * 31), k = smooth(0.5, 0.9, mt); return {
       x: track(mt, [[0, -10], [0.07, 34, 1], [0.22, 2], [0.36, 8]]), y: track(mt, [[0, -8], [0.07, 24, 1], [0.24, -4], [0.36, 0]]), turn: track(mt, [[0, -0.08], [0.07, 0.24, 1], [0.24, 0.03], [0.36, 0.075]]), size: 1.03, open: [1.3, 1.25], slant: [-0.1, 0.5], pupil: 0.16, cross: 1, brow: [[19, -0.35], [3, 0.9]],
       hat: [track(mt, [[0, 0], [0.09, 34, 1], [0.3, 14]]), track(mt, [[0, 0], [0.09, -44, 1], [0.34, -20]]), track(mt, [[0, 0], [0.09, 0.38, 1], [0.34, 0.24]])], flush: smooth(1, 1.8, mt), steam: smooth(1.5, 1.9, mt), puff: 0.3 * k, mouth: { w: 11, l: 6, r: 7, top: -2 + lip * 0.5, open: 3.4, skew: -0.4, tooth: 0, lip: 6 },
-      tuck: 0, hand: [track(mt, [[0, 120], [0.24, 62]]), track(mt, [[0, -96], [0.24, -70]])], elbow: [142, -46], aim: -3.02, paw: HEART, grip: 1, still: smooth(0.25, 0.45, mt), doze: 0.05, ear: 1, chew: 0, grin: smooth(0.4, 0.55, mt),
+      tuck: 0, hand: [track(mt, [[0, 120], [0.24, 62]]), track(mt, [[0, -96], [0.24, -70]])], elbow: [142, -46], aim: -3.02, paw: HEART, own: 1, grip: 1, still: smooth(0.25, 0.45, mt), doze: 0.05, ear: 1, chew: 0, grin: smooth(0.4, 0.55, mt),
     }; },
   };
   const EMPEROR_MOVES = { idle: [0.46, 0.1, 1.9], smug: [0.42, 0.2, 2.3], think: [0.46, 0.14, 1.9], rattled: [0.22, 0.1, 2.8], hurt: [0.05, 0, 0, 1], dread: [0.3, 0.14, 2.3], windup: [0.54, 0.2, 1.9], attack: [0.08, 0, 0, 1], roar: [0.36, 0.26, 2.3], dying: [0.07, 0, 0, 1], crossed: [0.05, 0, 0, 1] };
@@ -778,6 +779,7 @@
         if (red > 0.02) at(g, Math.sin(t * 1.4) * 4, lerp(120, -82, red) + drop * 0.6, 0, 1, () => B.flush.fill(g, C.hot));       // it climbs like a thermometer
         B.faceSh.fill(g, C.ink, jaw); B.brim.fill(g, C.ink);
         if (dim > 0.02) at(g, 0, (dim - 1) * 90 - 30, 0, 1, () => B.gloom.fill(g, C.ink));
+        if (p.hat[1] > 60) at(g, 0, -30, 0, 1, () => B.gloom.fill(g, C.ink));        // the hat has gone over his head: only hair looks out of the top, no slits of forehead
       }, jaw);
       line(g, [[-60, -60], [0, -70], [60, -60], [72, -22], [77, 8], [73, 32], [54, 56]].map(([x, y]) => { const o = [0, 0]; jaw(x, y, o); return [o[0], o[1], 3.4]; }), C.ink);       // or the red shines through round the edge of his hair
       B.jowl.fill(g, C.ink); if (dark) B.rim.fill(g, C.accent, jaw); B.side.fill(g, C.ink);
@@ -860,7 +862,7 @@
     };
     if (sword) { arm(); sabre(g, hx, hy, p.aim, dark, t, p.sabre); return; }
     if (p.hide > 0.5) { tug(g, brim[0], brim[1], brim[2]); arm(); return; }
-    at(g, hx, hy, aim, k, () => mitt(g, p.paw, aim, PAWS, PAWS, true)); arm(); const hold = (x, y, n) => at(g, x, y, Math.PI / 2, 0.84, () => fingers(g, 0, 0, 1, n, PAWS, true, () => 0));
+    const own = p.own > 0.5; at(g, hx, hy, aim, k, () => mitt(g, p.paw, own ? 1.6 - aim : aim, PAWS, PAWS, !own), own ? -k : k); arm(); const hold = (x, y, n) => at(g, x, y, Math.PI / 2, 0.84, () => fingers(g, 0, 0, 1, n, PAWS, true, () => 0));
     if (p.glass > 0.02) { spyglass(g, eye[0] + 31, eye[1] - 4, lens, look, p.glass); if (p.glass > 0.6) hold(lens[0] + 44, lens[1] - 19, p.glass); }
   }
   /* his free hand has the brim, and pulls: the back of it comes up from below, four knuckles lie over the edge. x, y is on the edge */

@@ -147,7 +147,7 @@
     /* company policy: the net protects the food from you */
     dread: (mt, t) => ({
       x: -2 + Math.sin(t * 36) * 1.2, y: -6, turn: -0.02, size: 1.03, top: [-0.12, -0.12], ang: [-0.2, -0.2], bot: [0, 0], pupil: 0.2, wide: 1, brow: [[20, -0.4], [22, -0.4]], mouth: { w: 15, l: 6, r: 6, top: 2, open: 3 }, cheeks: [0.7, 0.7], chew: 0, net: [6, 0], hood: 1,
-      rest: 0, wrist: [96, 4], rot: -0.75, fingers: { curl: [0.86, 0.92, 0.96, 0.9], spread: 0, thumb: 0.7, tuck: 0.6, lean: 0 }, elbow: [214, 40], sweat: 1, grip: 1,
+      rest: 0, wrist: [122, -24], rot: -0.75, fingers: { curl: [0.86, 0.92, 0.96, 0.9], spread: 0, thumb: 0.7, tuck: 0.6, lean: 0 }, elbow: [214, 40], sweat: 1, grip: 1,
     }),
     /* one eye shut. she was banned from three tables for this */
     windup: (mt, t) => { const k = smooth(0, 0.7, mt); return {
@@ -252,7 +252,7 @@
     if (p.splat > 0.05) splat(g, p.splat, t, s.mood === 'hurt' ? s.moodT : null);
     // the net, the curler, the good spork
     at(g, -dx * 0.3, p.net[0] - dy * 0.3, p.net[1] - dx * 0.004, 1, () => { wash(g, NET, PAPER, C.accent, (c) => P.net.draw(g, c, c === C.accent ? C.pale : c)); at(g, 2 - dx * 0.2, -86, 0.04, 1.06, () => (wet.k[NET] >= 0.5 ? P.curl2 : P.curl).draw(g)); });
-    if (p.spork < 0.5 && p.milk < 0.5) at(g, 112, -14 + p.net[0] * 0.4, 0.98 + Math.sin(t * 1.1) * 0.02 + (s.mood === 'rattled' ? Math.sin(t * 21) * 0.08 : 0) - dx * 0.012 + dy * 0.012, 0.74, () => sporkAt(g, t, 0, 0));
+    if (p.spork < 0.5) at(g, 112, -14 + p.net[0] * 0.4, 0.98 + Math.sin(t * 1.1) * 0.02 + (s.mood === 'rattled' ? Math.sin(t * 21) * 0.08 : 0) - dx * 0.012 + dy * 0.012 - p.flag * 1.2, 0.74, () => sporkAt(g, t, 0, 0));
     if (p.sweat > 0.1) for (let i = 0; i < 4; i++) { const u = (t * 1.3 + i * 0.25) % 1; F.drop(g, (i % 2 ? 1 : -1) * (108 + u * 44), -20 - i * 8 + u * u * 84, 7 * p.sweat * (1 - u * 0.5), i % 2 ? 1.1 : 2.04, PAPER, INK); }
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-42, 0, 27], [42, 0, 27]], mouth: [side * 11, 72 + m.top, Math.max(24, m.w)], chin: [0, 116 + drop], brow: [0, -54, 54], top: [0, -124, 84, 62], k: 1.05 });
     g.restore();
@@ -302,7 +302,7 @@
     const x = p.wrist[0], y = p.wrist[1] - breath * 1.4, c = Math.cos(p.rot), d = Math.sin(p.rot), skin = flesh();
     tube(g, [[x - d * 20, y + c * 20, 32], [x - d * 8, y + c * 8, 38]], skin.fill, { w: [2, 5], ink: INK, blunt: 0.1 }); sleeveOf(g, [[p.elbow[0] + 10, p.elbow[1] + 50, 96], [p.elbow[0], p.elbow[1], 90], [x - d * 24, y + c * 24, 60]], { w: [2.4, 3.4], blunt: 0.25 });
     at(g, x, y, p.rot, 1, () => {
-      const prop = p.spork > 0.5 ? () => at(g, 4, -30, 0, 1, () => sporkAt(g, t, p.bend, p.ammo, true)) : p.milk > 0.5 ? () => at(g, -2, -82, -p.rot, 1.16, () => { const q = [[4, -56], [-4, -88], [-34, -98], [-74, -52], [-96, 30]]; line(g, q.map((k) => [k[0], k[1], 12]), INK); line(g, q.map((k) => [k[0], k[1], 5.6]), PAPER); P.carton.draw(g); }) : p.flag > 0.5 ? () => { line(g, [[4, 0, 9], [0, -120, 8]], INK); line(g, [[4, 0, 3.6], [0, -120, 3]], PAPER); const f = (u) => Math.sin(t * 7 - u * 4) * 7 * u; g.beginPath(); for (const [u, y2] of [[0, -122], [0.5, -124], [1, -118], [1, -70], [0.5, -76], [0, -74]]) g.lineTo(2 + u * 62, y2 + f(u)); g.closePath(); g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = PAPER; g.fill(); } : null;
+      const prop = p.spork > 0.5 ? () => at(g, 4, -30, 0, 1, () => sporkAt(g, t, p.bend, p.ammo, true)) : p.milk > 0.5 ? () => at(g, -2, -82, -p.rot, 1.16, () => { const q = [[4, -56], [-4, -88], [-34, -98], [-74, -52], [-96, 30]]; line(g, q.map((k) => [k[0], k[1], 12]), INK); line(g, q.map((k) => [k[0], k[1], 5.6]), PAPER); P.carton.draw(g); }) : p.flag > 0.5 ? () => { line(g, [[3, -30, 9], [0, -120, 8]], INK); line(g, [[3, -30, 3.6], [0, -120, 3]], PAPER); const f = (u) => Math.sin(t * 7 - u * 4) * 7 * u; g.beginPath(); for (const [u, y2] of [[0, -122], [0.5, -124], [1, -118], [1, -70], [0.5, -76], [0, -74]]) g.lineTo(2 + u * 62, y2 + f(u)); g.closePath(); g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = PAPER; g.fill(); } : null;
       F.hand(g, p.fingers, skin, { long: 0.8, slim: 1.34, shade: false, prop }); dot(g, 0, 9, 18, 8, skin.fill);       // hand and arm are one piece
     });
   }
@@ -429,7 +429,7 @@
     /* the shutter comes down in the middle of her goodbye. she has done it to thousands */
     dying: (mt, t) => { const k = smooth(2.6, 4.4, mt), wave = smooth(0.3, 0.5, mt); return {
       x: 0, y: track(mt, [[0.1, -8], [0.4, 0], [0.66, 0], [0.72, 46, true], [0.86, 36]]), turn: track(mt, [[0.08, 0.05], [0.4, -0.06], [0.66, -0.06], [0.72, 0.09, true]]), size: 0.98, top: [0.1 + 0.3 * wave, 0.06 + 0.3 * wave], ang: [-0.36, -0.36], pupil: 0.2, brow: [26, 28], chew: 0, mouth: { w: 26, l: 14, r: 14, top: 0, open: 6 + 3 * Math.sin(t * 6) }, specs: track(mt, [[0.12, -0.2], [0.26, 0.8, true]]), net: [0, track(mt, [[0.1, 0], [0.9, -120]]), 0.4 * smooth(0.1, 0.9, mt)],
-      fist: [150, lerp(-60, -128, wave)], tip: 1.5, pour: 0, let: mt > 0.12 ? 1 : 0, load: 0, reach: 0.02, sweat: 0.5, sink: 290 * k * k, pops: 0.6, grip: 0, shutter: track(mt, [[0.5, 0], [0.68, 0.42], [2.7, 0.42], [2.86, 1, true]]),
+      fist: [168, lerp(-60, -128, wave)], tip: 1.5, pour: 0, let: mt > 0.12 ? 1 : 0, load: 0, reach: 0.02, sweat: 0.5, sink: 290 * k * k, pops: 0.6, grip: 0, shutter: track(mt, [[0.5, 0], [0.68, 0.42], [2.7, 0.42], [2.86, 1, true]]),
     }; },
   };
   /* ROUND TWO. Nobody has ever asked what is in the meatloaf. There is one face, and it is this one: her hairnet is on it, her glasses, and it knows how to hold a ladle.
@@ -569,8 +569,10 @@
     const l = ladle(t, p), ey = -34, wob = Math.sin(t * 1.8) * 2 + p.jowl * Math.sin(t * 23) * 4;
     drawLadle(g, t, l, p);
     const up = clamp(p.let * 2 - 1), rim = p.lid > 0.5 ? SHIELD.grip : 0;         // an open hand goes up on a raised arm, a fist comes in from the side, on the lid it has hold of the rim
-    tube(g, [[500, ey, 214], [330, ey - 22 + wob + 40 * up, 190], [lerp(lerp(330, l.x + rim, 0.62), l.x + 62, up), lerp(lerp(ey, l.y, 0.7) - 2, l.y + 142, up) + wob * 0.6, 142], [lerp(l.x + 50 + rim, l.x + 12, up), l.y + 8 + 58 * up, 96 - 6 * up]], C.pale, { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: (c, S, N) => F.combed(c, S, N, 0.16, C.ink, 5) });
-    if (p.let > 0.5) at(g, l.x, l.y + 24, 0.12, 1.22, () => { g.scale(-1, 1); F.hand(g, { curl: [0.06, 0, 0.02, 0.1], spread: 1.15, thumb: -1.1, tuck: 0.1, lean: 0 }, SKIN, { long: 0.82, slim: 1.42, shade: false }); }); else if (p.lid > 0.5) { l.x += tight() * 0.8; shield(g, t, l.x, l.y); mitt(g, t, { x: l.x + rim, y: l.y + 2, a: 0.1 }, SKIN); } else mitt(g, t, l, SKIN);
+    const skin = { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: (c, S, N) => F.combed(c, S, N, 0.16, C.ink, 5) }, elbow = [lerp(lerp(330, l.x + rim, 0.62), l.x + 62, up), lerp(lerp(ey, l.y, 0.7) - 2, l.y + 142, up) + wob * 0.6], wrist = [lerp(l.x + 50 + rim, l.x + 12, up), l.y + 8 + 58 * up];
+    if (up > 0.6) { tube(g, [[500, ey, 214], [330, ey - 22 + wob + 40 * up, 190], [elbow[0] + 10, elbow[1], 150]], C.pale, skin); tube(g, [[elbow[0], elbow[1] + 20, 150], [lerp(elbow[0], wrist[0], 0.5), lerp(elbow[1], wrist[1], 0.5), 124], [wrist[0], wrist[1], 90]], C.pale, skin); }      // bent as far as this, one tube would tear open at the elbow
+    else tube(g, [[500, ey, 214], [330, ey - 22 + wob + 40 * up, 190], [elbow[0], elbow[1], 142], [wrist[0], wrist[1], 96]], C.pale, skin);
+    if (p.let > 0.5) at(g, l.x, l.y + 24, 0.02, 1.22, () => { F.hand(g, { curl: [0.06, 0, 0.02, 0.1], spread: 1.15, thumb: -1.1, tuck: 0.1, lean: 0 }, SKIN, { long: 0.82, slim: 1.42, shade: false }); }); else if (p.lid > 0.5) { l.x += tight() * 0.8; shield(g, t, l.x, l.y); mitt(g, t, { x: l.x + rim, y: l.y + 2, a: 0.1 }, SKIN); } else mitt(g, t, l, SKIN);
     return l;
   }
 

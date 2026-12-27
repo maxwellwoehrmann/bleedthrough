@@ -154,9 +154,11 @@
   /* whole: it is exactly that much, whoever you are. Returns what really came back. With a Grudge Book nothing does. Only at zero hearts somebody else decides (the doctor's note) */
   function heal(S, n, src, whole) {
     const run = S.run, d = run.hearts > 0 && R.grudge(run) ? 0 : Math.min(run.heartsMax - run.hearts, whole ? n : cure(run, n));
-    if (d > 0) { run.hearts += d; S.emit({ t: 'heart', delta: d, left: run.hearts, src }); }
+    if (d > 0) { run.hearts += d; tallest(S); S.emit({ t: 'heart', delta: d, left: run.hearts, src }); }
     return Math.max(0, d);
   }
+  /* the most hearts you have had today: a gold star hangs on it */
+  const tallest = (S) => { if (!S.sim) S.run.stats.heartsTop = Math.max(S.run.stats.heartsTop || 0, S.run.hearts); };
   /* hearts somebody takes off you outside of a fight: the last one stays */
   function ache(S, n, src) {
     const run = S.run, d = Math.min(run.hearts - 1, n);
@@ -164,7 +166,7 @@
     return Math.max(0, d);
   }
   /* so many hearts more, for good, and they are full */
-  function grow(S, n, src) { const run = S.run; run.heartsMax += n; run.hearts += n; S.emit({ t: 'heart', delta: n, left: run.hearts, max: run.heartsMax, src }); }
+  function grow(S, n, src) { const run = S.run; run.heartsMax += n; run.hearts += n; tallest(S); S.emit({ t: 'heart', delta: n, left: run.hearts, max: run.heartsMax, src }); }
   /* A clean bill of health: whoever has not lost a heart on this floor gets some more for good, once a floor. In Study Hall and from the nurse (events.js). What counts is what a fight has taken: three O's, a full page, a special, a toll, a potato.
      What somebody pays with hearts in the hallway he has paid himself, and what has come back since does not make it undone. The diary of the day knows it (run.way), so a day that was put down before there was such a thing knows it, too.
      Should a diary not say what a fight has cost: then whoever is short of hearts has been bitten */
@@ -252,7 +254,7 @@
      Names and sentences are R.WORDS.feats. An id keeps its meaning for ever: whoever has it keeps it */
   const won = (run) => run.over === 'victory' || run.summer, S = (run) => run.stats, way = (run) => run.way || [], most = (o) => Math.max(0, ...Object.values(o || {}));
   const jail = (run, p) => way(run).filter((q) => q.kind === 'detention' && q.end === 'won' && (!p || q.period === p)).length;
-  const HEAVY = 5e5;
+  const HEAVY = 5e5, GROWN = 40, top = (run) => Math.max(run.hearts, S(run).heartsTop || 0);
   R.FEATS = {
     kindergarten: { life: (m) => !!((m.past || {}).timmy || {}).won },
     firstPage: { test: (run) => S(run).pages >= 1 },
@@ -287,10 +289,11 @@
     pajamas: { test: (run) => won(run) && run.kit === 'nothing' },
     honors8: { test: (run) => won(run) && run.honors >= 8 },
     summer3: { test: (run) => run.period >= R.TUNING.periods + 4 },
-    /* these four are there because something to bring hangs on them (kits.js, R.LADDER) */
+    /* these five are there because something to bring hangs on them (kits.js, R.LADDER) */
     double: { test: (run) => way(run).some((q) => q.foe === 'twins' && q.end === 'won'), life: (m) => !!((m.past || {}).twins || {}).won },
     rich: { test: (run) => S(run).candyMax >= 60, at: (run) => [S(run).candyMax, 60] },
     handy: { test: (run) => S(run).gadgets >= 25, at: (run) => [S(run).gadgets, 25] },
+    tall: { test: (run) => top(run) >= GROWN, at: (run) => [top(run), GROWN], life: (m) => ((m.best || {}).hearts || 0) >= GROWN, so: (m) => ((m.best || {}).hearts ? U.fmt(m.best.hearts) : '') },
     heavy: { test: (run) => S(run).bestHit >= HEAVY, at: (run) => [S(run).bestHit, HEAVY], life: (m) => ((m.best || {}).hit || 0) >= HEAVY, so: (m) => ((m.best || {}).hit ? U.fmt(m.best.hit) : '') },
   };
   Object.keys(R.FEATS).forEach((id) => { const f = R.FEATS[id], [name, text] = (W.feats || {})[id] || [id, '']; Object.assign(f, { id, name, text: W.put(text, { n: 30 }) }); if (!f.test) f.test = () => false; });

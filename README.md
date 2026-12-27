@@ -47,6 +47,7 @@ css/ assets/fonts/    how the sheets are laid out, and the pencil, the hand and 
 | `bun tools/lab.js --have eggTimer:1 --marks star` | what one thing is worth, in single fights against an empty bag |
 | `node tools/play.mjs --days 3` | plays the real game in a real browser, by touch, takes pictures, and fails on errors, on a screen that is stuck and on a page that disagrees with the rules |
 | `node tools/film.mjs out.jpg "go! 3/0.1"` | a film strip out of the real game, with a clock that moves only when it is told to. `"eye bot:9"` looks at every single frame and prints what flickers |
+| `node tools/people.mjs out.jpg gym --form boss` | one person in every mood, big and side by side (`--crop x,y,w,h --zoom 2` for a hand or a face) |
 | `node tools/first.mjs out.jpg --who slow` | Kindergarten, and a picture of every hint |
 | `bun tools/soft/look.js out.png --id gym "idle@3" "hurt@0.2"` | pictures without a browser, in a second. Next to it: `pad.js` the page, `strip.js` the head and the strip, `go.js` the big moments, `icons.js` things, `marks.mjs` marks, `film.js` whole entrances |
 

@@ -830,10 +830,10 @@
       const jaw = (x, y, o) => { o[0] = x * (1 - 0.0006 * drop * clamp((y - 90) / 40)); o[1] = y + drop * clamp((y - 92) / 40); };
       const see = D.look(s, t, p.x, -206), a = -(lean + turn), lx = lerp(lerp(see.x, p.lead[0], p.lead[2]), 0, big.k), ly = lerp(lerp(see.y, p.lead[1], p.lead[2]), 0.34, big.k), look = { x: lx * Math.cos(a) - ly * Math.sin(a), y: lx * Math.sin(a) + ly * Math.cos(a) };
       const shut = big.k > 0.05 || p.cross > 0.1 || s.mood === 'dread' || s.mood === 'hurt' ? 0 : Math.max(F.blink(t, 4.7) * (still ? 0 : 1), p.wink, blow > 0.4 && s.mood !== 'dying' ? 0.8 : 0), twitch = (F.beat(t, 5.3, 0.3) + F.beat(t, 7.9, 0.24)) * 0.16 * (still ? 0 : 1);
-      /* part 0: all of him. 1: what is under the line. 2: what is over it */
+      /* part 0: all of him. 1: what is under the line. 2: what is over it. When that half lies on its side the lower ear folds away behind the head, or it hangs over his teeth */
       const skull = (part) => {
         if (part !== 1) for (const [d, f, sh, w] of [[-1, D.earL, D.earLSh, W4.earL(turn + high[2], t) - turn - high[2]], [1, D.earR, D.earRSh, W4.earR(turn + high[2], t) - turn - high[2]]]) {
-          let r = d * (p.ears * -0.3 + (d > 0 ? twitch : 0)) + w * 0.9, k = 1; if (d > 0 && p.tug > 0.02) { const c = Math.cos(p.rot), n = Math.sin(p.rot), fx = p.wrist[0] + n * 76 * p.size2 - (p.x + 86 * Math.cos(lean + turn)), fy = p.wrist[1] - c * 76 * p.size2 - (-206 + p.y - high[1] * -1 + 86 * Math.sin(lean + turn)); r = lerp(r, Math.atan2(fy, fx) - (lean + turn) + 0.959, p.tug); k = lerp(1, clamp(Math.hypot(fx, fy) / 139, 0.7, 1.35), p.tug); }
+          let r = d * (p.ears * -0.3 + (d > 0 ? twitch : 0)) + w * 0.9 - (two && d > 0 ? 1.05 * big.k : 0), k = 1; if (d > 0 && p.tug > 0.02) { const c = Math.cos(p.rot), n = Math.sin(p.rot), fx = p.wrist[0] + n * 76 * p.size2 - (p.x + 86 * Math.cos(lean + turn)), fy = p.wrist[1] - c * 76 * p.size2 - (-206 + p.y - high[1] * -1 + 86 * Math.sin(lean + turn)); r = lerp(r, Math.atan2(fy, fx) - (lean + turn) + 0.959, p.tug); k = lerp(1, clamp(Math.hypot(fx, fy) / 139, 0.7, 1.35), p.tug); }
           at(g, d * 86, 2, r, k, () => { f.draw(g, C.hot, C.ink); sh.fill(g, d < 0 ? C.deep : C.ink); });
         }
         D.head.draw(g, C.hot, C.ink, jaw);

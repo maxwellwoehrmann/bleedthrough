@@ -271,7 +271,7 @@ See the one it was written down with, above.
 ## src/ui
 
 ### src/ui/hud.js
-The head (name, health bar, rounds to come, the trick, what is announced) and the panel (INK x PRESS, GO!, HOLD, the mark in your hand, heart, slots, pockets), all drawn on the stage canvas. It also draws the speech bubble and the announcement strip, runs the counting animation, and turns a finger into an action.
+The head (name, health bar, rounds to come, the trick, what is announced) and the panel (INK x PRESS, GO!, HOLD, the mark in your hand, heart, slots, pockets), the candy under the menu, and the button for the map next to the menu, all drawn on the stage canvas. It also draws the speech bubble and the announcement strip, runs the counting animation, and turns a finger into an action.
 Puts BT.Hud there: sync, play, count, draw, press, drag, release, cancel, spot, zones, say, band, tell, wrong, weigh, nudge, thump, hush, clear, used, paintCandy, and the switches ask, armed, speed, lefty, sound, focus, resting, busy, state.
 Needs BT.Ink, BT.Stage (view, epoch, calm, screen), BT.Look, BT.Rules (worth, risk, spots, tag, bondOf, synergies, WORDS.hud, TUNING), BT.Icons and BT.IconArt, BT.Board.glyph and at, BT.Paper.spark, BT.Type.KEYS, BT.Audio, BT.util.fmt.
 Before changing: S is what it was last told, not the run. play(event) moves it on, sync(run) snaps it to the truth, and wrong() lists every place where the two differ. Its clock only runs while draw is called, so a promise from play, say or band waits for frames. Whatever does not move is kept as a picture under a text key in keep(): a new thing that changes the look must go into that key. place() is the only layout, in stage units, and bar() in desk.js repeats its proportions by hand.
@@ -377,7 +377,7 @@ Before changing: beats are in BEAT, and transform_rumble is cut to fit them. Fro
 See the one it was written down with, above.
 
 ### src/cine/map.js
-The floor-plan map of a period: layout, the pre-painted sheet, lit rooms, face photos of the kids, the boss at the top, info slip, bottom strip, unfold and walk-in. Also the page wipe.
+The floor-plan map of a period: layout, the pre-painted sheet, lit rooms, face photos of the kids, the boss at the top, info slip, bottom strip, unfold and walk-in. Also the page wipe. With `look: true` the same map is only looked at, out of the middle of a fight or a story: nobody walks, the strip at the bottom is the way back.
 Puts BT.Cine.map (with plan, him, ahead, forget), Cine.ROOMS, Cine.pageWipe, kit.star, kit.emblem; ensures BT.Rules exists. Needs run.map/at/trail, R.pageSpec, R.spots, R.WORDS/SUBJECTS/VOICES/CONTRABAND, BT.Ink, Type, Look, Icons, Scenes, Hud, Audio, util.
 Before changing: scenes are borrowed (S.build is trapped, I.queue muted) and may be taken over by someone else; night colors are made by overriding fillStyle/strokeStyle/drawImage on the context. Layout is computed when the map opens, in units of a 390-wide sheet. Face sheets become data: URL images, with the canvas kept until that loads. In the last hallway the sheet is his suit: crown() finds the part of S.boss that paints the head, bust() lets only that through, front() lays it on top. A scene has to call Doodles.draw inside the same save as the head.
 
