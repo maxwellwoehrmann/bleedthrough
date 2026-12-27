@@ -223,11 +223,11 @@
       const look = () => { if (sc.telegraph) sc.telegraph(g, 0, a); }, throwIt = (p) => { if (sc.attack) sc.attack.draw(g, p, a); };
       try { look(); throwIt(0.5); } catch (e) { try { this.shapes(sc); this.lent = id; this.lentJobs = [look, () => throwIt(0.3), () => throwIt(0.6)]; } catch (e2) { oops('borrowing ' + id, e2); } }      // their rooms stay unpainted: only their hands are needed
     },
-    /* a few milliseconds of painting, most urgent first. True if anything was done */
+    /* a few milliseconds of painting, most urgent first. True if anything was done. The clock only knows what the script took, and the picture itself is painted by the chip afterwards: so while somebody is looking (ms is small then) there is one new picture a frame */
     work(ms, light) {
       const room = !light && this.ahead.find((n) => n.jobs.length);
-      const list = errands.length ? errands : this.mapJobs.length ? this.mapJobs : room ? room.jobs : light ? [] : this.lentJobs.length ? this.lentJobs : this.jobs, end = performance.now() + ms, any = list.length > 0;
-      while (list.length && performance.now() < end) { const job = list.shift(); try { const more = job(); if (Array.isArray(more)) list.unshift(...more); } catch (e) { oops('painting ahead ' + (room || this).id, e); } }
+      const list = errands.length ? errands : this.mapJobs.length ? this.mapJobs : room ? room.jobs : light ? [] : this.lentJobs.length ? this.lentJobs : this.jobs, end = performance.now() + ms, made = Ink.made, any = list.length > 0;
+      while (list.length && performance.now() < end && (ms > 12 || Ink.made === made)) { const job = list.shift(); try { const more = job(); if (Array.isArray(more)) list.unshift(...more); } catch (e) { oops('painting ahead ' + (room || this).id, e); } }
       return any;
     },
     /* phase two has pictures the scene left for later. Later is while somebody is thinking, not in the middle of the blow */
