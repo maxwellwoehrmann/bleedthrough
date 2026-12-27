@@ -119,7 +119,7 @@
     const page = opts.page || ((g, t, dt) => { if (BT.Board && BT.Board.draw) BT.Board.draw(g, t, dt); });
     const from = opts.ink && opts.ink.length ? opts.ink : [[-110, -120], [-20, -60], [90, -130], [120, 10], [-90, 60], [30, 110], [100, 130], [-130, 140]].map(([x, y]) => ({ x, y }));
     const ALL = 1.52;                                                  // when the ink has everything, counted in crossings
-    let front, her, art, state, hit, todo, type = null, worn = []; const wear = Cine.kit.wear;
+    let front, her, art, state, hit, todo, type = null, worn = [], rolling = false; const wear = Cine.kit.wear;
     const above = () => canvas(Stage.view.W * Stage.view.dpr, (Stage.view.desk + 4) * Stage.view.dpr);      // she sits behind the desk: what is below its edge lies under the page
     const kidAt = (u) => ({ ...state, mood: 'windup', moodT: u, morph: beat(u), glow: P.accent, look: { x: 0, y: -40 } });
     const bossAt = (u) => { const q = Math.max(0, u - BEAT.burst[0]); return { ...state, mood: q < 1.6 ? 'roar' : 'idle', moodT: q < 1.6 ? q : q - 1.6 }; };
@@ -132,7 +132,7 @@
     function asleep(f) { const open = F.blink; F.blink = () => 1; try { return f(); } finally { F.blink = open; } }
 
     function begin() {
-      hit = {}; state = { mood: 'windup', moodT: 0, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 40 }, lift: 0, beat: 0, calm: Stage.calm, ...(opts.s || {}) };
+      hit = {}; rolling = false; state = { mood: 'windup', moodT: 0, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 40 }, lift: 0, beat: 0, calm: Stage.calm, ...(opts.s || {}) };
       /* [the moment it has to be there, how it is made], the first moment first. Making one can bring more: [jobs], for the same moment */
       const v = Stage.view, q = Stage.pageToScreen(0, 0), hide = opts.page ? null : [v.desk - 1, v.stripY + 20], order = opts.orders; todo = []; const by = (u, ...f) => f.forEach((one) => todo.push([u, one, false])), hers = (...f) => f.forEach((one) => todo.push([BEAT.soak[0], one, true]));
       by(BEAT.flood[0], () => { front = inkFront({ x: q.x, y: q.y, hw: 160 * v.p, hh: 150 * v.p, climb: 1, seed: 71, bands: [[BLUE, 0], [DARK, 0.4], [P.ink, 0.46]], open: ALL, hide, later: true }); return front.jobs.splice(0); });
@@ -152,9 +152,9 @@
     }
     const step = (which) => {                                          // the next one, or the next of hers, or of all the others
       const i = !todo ? -1 : which === undefined ? 0 : todo.findIndex((q) => q[2] === which); if (i < 0 || !todo.length) return null; const [[u, f, mine]] = todo.splice(i, 1), more = f(); if (!Array.isArray(more) || !more.length) return null;
-      todo.splice(i, 0, ...more.map((q) => [u, q, mine])); return more.map(() => () => step(which));
+      todo.splice(i, 0, ...more.map((q) => [u, q, mine])); return more.map(() => aside(which));
     };
-    const jobs = (which = false) => (todo || []).filter((q) => q[2] === which).map(() => () => step(which));
+    const aside = (which) => () => (rolling ? null : step(which)), jobs = (which = false) => (todo || []).filter((q) => q[2] === which).map(() => aside(which));      // once the film runs it knows best when there is time
     /* what is still missing at this moment. While it is dark nobody waits for anything */
     function ready(u) {
       while (todo.length && todo[0][0] <= u) step();
@@ -176,7 +176,7 @@
     function draw(g, t, dt, now) {
       const v = Stage.view, calm = Stage.calm ? 0 : 1, u = now, out = u >= BEAT.burst[0], landed = u - BEAT.land;
       if (!opts.quiet) once('go', () => sfx('transform_rumble'));
-      if (todo.length) ready(u);
+      rolling = true; if (todo.length) ready(u);
       const kid = kidAt(u), boss = bossAt(u), night = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = P.ink; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); };
 
       if (!out) {
