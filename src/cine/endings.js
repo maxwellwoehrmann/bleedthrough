@@ -163,7 +163,7 @@
         puddle = blot('-330,4! -290,-20 -240,-10 -210,-34 -150,-22 -110,-52 -40,-34 10,-58 60,-30 120,-48 170,-18 220,-30 270,-8 330,6! 260,40 120,54 -80,50 -240,40!'); hole = blot('-58,-6! -50,-34 -26,-30 -14,-56! 8,-46 34,-58! 40,-30 62,-22! 54,4 68,26! 38,32 26,56! 2,46 -28,58! -34,34 -62,30!');
         if (age < 0.4) { Stage.shake(0.9); sfx('win_boss'); }
         /* the room they come back to is in color: that ink is put on while everybody still looks at somebody else */
-        if (I.haste) I.haste.push(() => { if (!him) return; const c = canvas(2, 2), g2 = c.getContext('2d'); S.classroom(g2, 0, Object.assign({}, base, { mood: 'rattled', flood: 1 })); S.student(g2, 0, Object.assign({}, base, { mood: 'rattled', flood: 1 })); I.drop(c); });
+        if (I.haste) ['classroom', 'student'].forEach((who) => I.haste.push(() => { if (!him) return; const c = canvas(2, 2); S[who](c.getContext('2d'), 0, Object.assign({}, base, { mood: 'rattled', flood: 1 })); I.drop(c); }));
 
       },
       draw(g, t, dt, u) {
@@ -204,7 +204,7 @@
           /* the same line the stroke took */
           const f = (BT.Game && BT.Game.face) || { x: v.cx, y: lerp(v.top, v.desk, 0.5), w: 90, h: 90 }, w = Math.min(v.W * 0.94, f.w * 2.8), h = clamp(f.h * 2.2, 90, v.desk - v.top), l = Math.hypot(w, h); C = { x: f.x, y: clamp(f.y, v.top + 70, v.desk - 46), a: Math.atan2(h, w), l: l / 2, far: Math.hypot(v.W, v.H) };
           front = K.bleed({ x: v.cx, y: v.desk, hw: 20, hh: 20, seed: 83, ink: P.ink, hot: SUN });
-          if (I.haste) I.haste.push(() => { if (!him) return; const c = canvas(2, 2), g2 = c.getContext('2d'), k = Object.assign({}, base, { mood: 'rattled', flood: 1 }); S.classroom(g2, 0, k); S.student(g2, 0, k); I.drop(c); });
+          if (I.haste) ['classroom', 'student'].forEach((who) => I.haste.push(() => { if (!him) return; const c = canvas(2, 2); S[who](c.getContext('2d'), 0, Object.assign({}, base, { mood: 'rattled', flood: 1 })); I.drop(c); }));
         },
         draw(g, t, dt, u) {
           under(g); const v = Stage.view, D = v.dpr, st = Object.assign({}, base, { moodT: age + Math.min(u, CUT), hurt: Math.max(0, base.hurt - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - HOME), hurt: 0, lift: 1 - smooth(HOME + 0.5, HOME + 0.8, u), look: { x: 0, y: 60 } });
