@@ -648,6 +648,7 @@
   function tellSquare({ r, c }) { const D = run.duel, q = D.cells[r * D.size.cols + c], W = R.WORDS.hud.tent; UI.live(R.WORDS.put(W.at, { r: r + 1, c: c + 1 }) + ' ' + (q.m === 'X' ? W.x : q.m ? W.o : q.shut ? W.shut : D.plan.includes(q.i) ? W.red : W.free)); }
   function key(e) {
     if (UI.open || Cine.active || e.metaKey || e.ctrlKey || e.altKey) return; const press = /^(Enter| )$/.test(e.key), eat = () => e.preventDefault();
+    if (e.defaultPrevented) return;      // a sheet has closed with it already
     if (listening && (press || e.key === 'Escape')) { eat(); listening(); return; } if (mode !== 'page' || !finish || !run.duel) return;
     const el = document.activeElement, free = !el || el === document.body || el === Stage.canvas, d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key], D = run.duel;
     if (e.key === 'Escape') { eat(); if (aim) stopAim(); else onHud({ kind: 'menu' }); return; }
@@ -774,7 +775,7 @@
     await UI.stall(run, { on: (e) => booked(e && e.events) }); if (R.phase(run) === 'stall') booked(R.stall.leave(run)); await Cine.stall.leave(); mode = 'dark';
   }
   async function studyTime() { jot('study'); music('study'); await UI.study(run, { on: booked }); }
-  async function eventTime() { jot('event'); music('event'); await UI.event(run, { on: booked }); }
+  async function eventTime() { jot('event'); music('event'); const d = (run.event || {}).deal || {}, shown = [].concat(d.ids || d.id || []); await UI.event(run, { on: (ev) => booked(ev, shown) }); }      // what was held out to you there you have seen, taken or not
 
   /* The first day of somebody's life begins a few years earlier, at Timmy's desk (UI.kinder deals him). It is a fight like any other, written down in a place of its own, so whoever is called away picks it up on the same page.
      The way out is where the menu was */

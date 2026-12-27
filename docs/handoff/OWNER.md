@@ -50,3 +50,7 @@ We want the X and O art style on the page to be the same ink art style as the ch
 - The principal leans in front of his tie, and it is his
 - "What do you bring?" has to be calm and easy: no bed, no pillow. "Starting a new Go! Or day ... needs to always start with the 'what you bring' page". Something new to bring gets a moment of its own, and then that page, "with the new one highlighted in some way"
 - Eddie's lines from inside the stall stay as they are
+
+## Later the same day, 27 December. Word for word where it matters
+- "Implement a few forbidden knickknacks, each with a strong effect but with a significant drawback. Lets add an event to acquire these forbidden ones, and highlight them a rarity of red to show they're forbidden." Six of them (`src/rules/forbidden.js`); the event is the bottom drawer in the principal's office, and there is no other way to one
+- "I want the 'what do you bring' starter sets to unlock after specific requirements, not after each day. One should unlock for beating the principal for the first time. One should unlock by reaching a high damage threshold. These should be essentially locked behind achievements. The stronger starter should unlocked after the difficult achievements." Every one hangs on a gold star (`R.LADDER` in `src/rules/kits.js`), and a day that is only over gives nothing. What somebody had already been given stays theirs

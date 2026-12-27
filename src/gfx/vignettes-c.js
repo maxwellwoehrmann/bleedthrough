@@ -1,4 +1,4 @@
-/* TIC TAC GO: three more pictures of what happens in the hallway: secondgrader, capsule, trenchcoat.
+/* TIC TAC GO: four more pictures of what happens in the hallway: secondgrader, capsule, trenchcoat, drawer.
    The stage, the camera and the tools come from vignettes-a.js, and its head comment says how a picture is asked for and where it leaves room. */
 (function (BT) {
   'use strict';
@@ -298,4 +298,57 @@
     if (u > 0.8 && u < 1.42) { const y = 226 - (1 - pat) * 56 - smooth(1.3, 1.42, u) * 260; at(g, 26, y, 0.22, 1, () => Q.spade.draw(g)); if (pat > 0.7) for (const s of [-1, 1]) line(g, [[s * 60 + 10, 214, 1], [s * 78 + 10, 206, 5], [s * 96 + 10, 200, 1]], BONE); }
     const n = spring(u, 1.36, 0.22, 2.4); if (n > 0.02) { at(g, -40, 224, -0.1 + Math.sin(t * 1.4) * 0.02, n, () => { line(g, [[0, 12, 9], [0, -36, 9]], NIGHT); line(g, [[-0.6, 10, 3.4], [-0.6, -36, 3.4]], BONE); at(g, 0, -52, 0, 1.06, () => { cut(g, Q.note, BONE); pen(g, 'TO: YOU', 0, -8, 13.4, -0.02, HOT, 'Thick'); pen(g, 'FROM: YOU', 0, 9, 11.4, -0.02, NIGHT, 'Thick'); }); }); at(g, 44, 232, 0.1 + Math.sin(t * 4) * 0.08, n * 0.86, () => { tube(g, [[0, 14, 25], [0, -8, 23]], HOT, { w: [2.2, 5.6], ink: NIGHT, blunt: 0.2 }); g.translate(0, -8); peace(g, 1); }); dot(g, 45, 238, 26, 9, HOT); line(g, [[24, 240, 1], [44, 246, 4], [66, 239, 1]], NIGHT); }
   }
+
+  // ============================================================ THE BOTTOM DRAWER. He is out for coffee. His picture is not
+  const ALARM = '#d3122f';
+  /* the man on the wall. 0,0 is between his eyes. o: look, wide 0..1 he has seen it, smile -1..1, lid */
+  function payne(g, Q, o) {
+    Q.suit.draw(g, '#3f4a48', NIGHT); quad(g, [-11, 46, 11, 46, 15, 90, -15, 90], BONE); quad(g, [-6, 50, 6, 50, 9, 90, -9, 90], NIGHT); quad(g, [-4, 52, 4, 52, 6.6, 90, -6.6, 90], HOT); for (const y of [58, 68, 78]) quad(g, [-8, y + 4, 8, y - 3, 8, y + 1, -8, y + 8], NIGHT);
+    for (const s of [-1, 1]) { dot(g, s * 30, 5, 7, 11, NIGHT); dot(g, s * 29, 4, 4.4, 8, BONE); }
+    cut(g, Q.face, BONE, (g) => { Q.faceSh.fill(g, NIGHT); }); Q.hair.fill(g, NIGHT); line(g, [[-16, -40, 1], [-4, -46, 2.6], [10, -41, 1]], '#6d7a78');
+    for (const s of [-1, 1]) { peep(g, s, { x: s * 12, y: 1, r: 7.4 + o.wide * 2.6, look: o.look, pupil: o.wide > 0.4 ? 0.26 : 0.44, lid: o.lid }, { lid: BONE, rim: 2 }); const y = -11 - o.wide * 6; line(g, [[s * 4, y + 3 * (1 - o.wide), 1.6], [s * 13, y - 2, 4], [s * 22, y + 3, 1]], NIGHT); line(g, [[s * 8, 12, 0.8], [s * 14, 13.4, 1.8], [s * 19, 11, 0.6]], NIGHT); }
+    line(g, [[1, 4, 1], [5, 16, 2.2], [-1, 18, 1.4]], NIGHT); if (o.wide > 0.5) line(g, [[-8, 29, 1.4], [0, 27.4, 3], [8, 29, 1.4]], NIGHT); else line(g, [[-13, 26 - o.smile * 4, 1.2], [0, 27 + o.smile * 4, 3.2], [13, 26 - o.smile * 4, 1.2]], NIGHT);
+  }
+  scene('drawer', {
+    picks: ['one', 'two', 'shut'], dur: [1.5, 1.5, 1.15], eye: (q) => (q.pick < 0 ? ((q.h || 340) < 160 ? 152 : 120) : lerp(120, 156, smooth(0, 0.4, q.u))),
+    make(Q) {
+      Q.back = bake((g) => {
+        g.fillStyle = ALARM; g.fillRect(-260, -60, 520, 420); for (let i = 0; i < 17; i++) { const a = Math.PI * (1 + (i + 0.5) / 17), w = 0.044, P = (b) => [Math.cos(b) * 520, 226 + Math.sin(b) * 520]; quad(g, [0, 226, ...P(a - w), ...P(a + w)], NIGHT); }
+        // files on everybody, up to the ceiling
+        for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s * 214, y = 4 + i * 38; quad(g, [x - 52, y - 18, x + 52, y - 18, x + 52, y + 20, x - 52, y + 20], NIGHT); quad(g, [x - 47, y - 14, x + 47, y - 14, x + 47, y + 16, x - 47, y + 16], TEAL); quad(g, [x - s * 30 - 12, y - 7, x - s * 30 + 12, y - 7, x - s * 30 + 12, y + 3, x - s * 30 - 12, y + 3], BONE); quad(g, [x - s * 30 - 9, y + 8, x - s * 30 + 9, y + 8, x - s * 30 + 9, y + 12, x - s * 30 - 9, y + 12], NIGHT); }
+        // the desk
+        quad(g, [-216, 146, 216, 146, 226, 172, -226, 172], NIGHT); quad(g, [-210, 150, 210, 150, 218, 166, -218, 166], SUN); quad(g, [-206, 172, 206, 172, 206, 350, -206, 350], NIGHT); quad(g, [-198, 176, -136, 176, -136, 350, -198, 350], '#b9791f'); quad(g, [136, 176, 198, 176, 198, 350, 136, 350], '#b9791f'); quad(g, [176, 176, 198, 176, 198, 350, 168, 350], NIGHT);
+        for (const x of [-186, -160, 150]) line(g, [[x, 186, 1], [x + 4, 240, 3], [x - 2, 300, 1]], NIGHT); quad(g, [-128, 178, 128, 178, 128, 196, -128, 196], '#b9791f'); dot(g, 0, 187, 13, 4.4, NIGHT); quad(g, [-132, 200, 132, 200, 132, 350, -132, 350], NIGHT);
+        // what he keeps on top: a cup that is not there any more, and an opinion
+        g.fillStyle = NIGHT; ring(g, -150, 158, 17, 4.4, 2.4, NIGHT); quad(g, [120, 96, 176, 88, 181, 124, 125, 132], NIGHT); quad(g, [124, 99.6, 173, 92.6, 177, 121, 128, 128], HOT); pen(g, 'NO', 150.6, 111, 22, -0.13, BONE, 'Thick'); quad(g, [147, 128, 156, 127, 160, 154, 149, 155], NIGHT);
+      }, all());
+      Q.frame = bake((g) => { quad(g, [-62, -74, 64, -76, 66, 82, -64, 84], NIGHT); quad(g, [-57, -69, 58, -71, 60, 76, -58, 78], SUN); for (const [x, y] of [[-49, -61], [50, -63], [51, 67], [-50, 69]]) dot(g, x, y, 4.6, 4.6, NIGHT); quad(g, [-45, -57, 46, -59, 48, 64, -46, 66], NIGHT); quad(g, [-41, -53, 42, -55, 44, 60, -42, 62], '#8fa39f'); }, [-70, -82, 72, 90]);
+      Q.suit = form('-50,90! -46,60 -24,48 -10,42! 10,42! 24,48 46,60 50,90!', { w: [2, 4] }); Q.face = form('0,-40 -22,-34 -29,-10 -26,18 -16,38 0,45 16,38 26,18 29,-10 22,-34', { w: [2, 4.6] }); Q.faceSh = blot('20,-60! 60,-60! 60,60! 9,60! 17,30 22,8');
+      Q.hair = blot('-30,-6! -33,-30 -20,-50 4,-54 26,-47 33,-28 30,-6! 25,-22 16,-32 3,-22! -8,-33 -22,-24');
+      Q.plate = bake((g) => { quad(g, [-34, -9, 34, -10, 35, 9, -35, 10], NIGHT); quad(g, [-31, -6, 31, -7, 32, 6, -32, 7], SUN); pen(g, 'MR. PAYNE', 0, 0.4, 11, 0, NIGHT, 'Thick'); }, [-38, -13, 38, 13]);
+      // the front of the drawer. 0,0 is the middle of its upper edge
+      Q.front = bake((g) => {
+        cut(g, form('-138,0! 0,-2 138,0! 133,92! 0,96 -133,92!', { w: [3.4, 8] }), '#d99b2b', (g) => { quad(g, [104, -10, 160, -10, 160, 110, 92, 110], NIGHT); for (const [x, y] of [[-122, 16], [-118, 60], [70, 74]]) line(g, [[x, y, 1], [x + 26, y + 4, 2.6], [x + 54, y + 1, 1]], NIGHT); });
+        quad(g, [-108, 13, 98, 5, 101, 45, -105, 54], NIGHT); quad(g, [-103, 17, 94, 9.6, 96, 41, -101, 49], BONE); pen(g, 'FORBIDDEN', -3.6, 30, 32, -0.036, ALARM, 'Thick'); for (const [x, y, a] of [[-104, 33, 1.42], [97, 25, 1.7]]) at(g, x, y, a, 1, () => { quad(g, [-15, -8, 15, -9, 14, 8, -14, 9], NIGHT); quad(g, [-12.6, -5.6, 12.6, -6.4, 11.6, 5.4, -11.8, 6.4], SUN); });
+        ring(g, 0, 68, 24, 8, 6, NIGHT);
+      }, [-146, -12, 146, 104]);
+    },
+    draw(g, t, q, Q) {
+      const u = q.u, shut = q.pick === 2, took = q.pick === 0 || q.pick === 1, c = q.clock % 5.4, two = q.both && q.both.length ? q.both : q.item ? [q.item] : [];
+      /* something in there has a cold */
+      const sneeze = part(c, 4.1, 4.5) * (1 - part(c, 4.5, 4.9)) * q.still, itch = smooth(3.2, 4.1, c) * (c < 4.1 ? q.still : 0), open = took ? 1 - inCubic(part(u, 0.78, 1.02)) : shut ? 1 - inCubic(part(u, 0.34, 0.66)) : 1, slam = took ? 1.02 : 0.66, hit = q.pick >= 0 ? Math.max(0, 1 - Math.abs(u - slam - 0.06) * 7) : 0, sunk = took ? smooth(0.2, 0.6, u) : shut ? smooth(0.05, 0.4, u) : 0;
+      g.save(); quake(g, t, hit * 0.9 + (c > 4.1 && c < 4.35 ? 0.35 * q.still : 0)); Q.back.draw(g);
+      /* he follows whatever moves: you, and then what you have in your hand */
+      const caught1 = took ? smooth(0.12, 0.3, u) : 0, swing = hit * 0.05 * Math.sin(t * 40) + 0.012 * Math.sin(t * 0.9), idle = [Math.sin(t * 0.7) * 0.5, 0.7]; at(g, -4, 60, swing, 0.96, () => { Q.frame.draw(g); g.save(); g.beginPath(); g.rect(-41, -53, 83, 113); g.clip(); at(g, 0, -2, 0, 0.92, () => payne(g, Q, { look: took ? [q.pick ? 0.6 : -0.6, 0.8] : q.see(-4, 58, idle), wide: caught1, smile: shut ? smooth(0.5, 0.8, u) : -0.1, lid: Math.max(blink(t, 4.3, 0.4) * (1 - caught1), shut ? 0.35 * smooth(0.6, 0.9, u) : 0) })); g.restore(); at(g, 0, 79, 0, 1, () => Q.plate.draw(g)); });
+      // the light that comes out, and what stands in it
+      const y0 = 204, y1 = 204 + 20 * open, L = open * (0.92 + 0.08 * Math.sin(t * 5.3)); quad(g, [-124, y0 - 4, 124, y0 - 4, 134, y1 + 8, -134, y1 + 8], NIGHT);
+      if (L > 0.03) { const top = y0 - 128 * L; g.save(); g.globalAlpha = 0.93; quad(g, [-112, y1, 112, y1, 150, top + 8, 96, top + 22, 52, top - 4, 6, top + 18, -44, top - 6, -92, top + 20, -152, top + 4], SUN); g.restore(); }
+      two.forEach((id, i) => { const mine = took && (two.length < 2 || i === q.pick), x0 = two.length < 2 ? 0 : i ? 72 : -72, bob = Math.sin(t * 1.7 + i * 2.2) * 3 * q.still, jump = (i ? 0.6 : 1) * sneeze * 15, tilt = (i ? 0.08 : -0.08) + Math.sin(t * 1.3 + i) * 0.03 + itch * 0.03 * Math.sin(t * 46); if (mine) return; const k = 1 - 0.3 * sunk; if (sunk < 0.98) thing(g, id, x0, 164 + bob - jump + 96 * sunk, 104 * k, t, tilt); });
+      if (sneeze > 0.05) for (let i = 0; i < 5; i++) { const a = -1.9 + i * 0.34, d = 34 + 40 * part(c, 4.1, 4.9), r = 6.4 * sneeze * (1 - 0.1 * i); dot(g, 6 + Math.cos(a) * d * 1.5, 176 + Math.sin(a) * d, r + 2.6, r + 2.6, NIGHT); dot(g, 6 + Math.cos(a) * d * 1.5, 176 + Math.sin(a) * d, r, r, BONE); }
+      at(g, 0, y1, 0, 0.94 + 0.06 * open, () => Q.front.draw(g));
+      if (hit > 0.05) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = -0.5 + i * 0.42, d = 146 + 20 * (1 - hit); line(g, [[s * d, 226 + i * 22, 5 * hit], [s * (d + 24), 226 + i * 22 + Math.sin(a) * 26, 1]], BONE); }
+      if (took) { const i = two.length < 2 ? 0 : q.pick, up = spring(u, 0.06, 0.5, 1.5), off = inCubic(part(u, 1.06, 1.5)), x0 = two.length < 2 ? 0 : i ? 72 : -72; if (two[i] && off < 1) { const y = lerp(164, 112, up) + 330 * off, z = 104 * (1 + 0.42 * up + 0.5 * off); bang(g, lerp(x0, 0, up), y, 92 * Math.max(0, up) * (1 - off), 7, BONE, NIGHT, 13); thing(g, two[i], lerp(x0, 0, up), y, z, t, (i ? 0.08 : -0.08) * (1 - up) + Math.sin(t * 9) * 0.04 * (1 - off)); } }
+      g.restore();
+    },
+  });
 })(window.BT = window.BT || {});

@@ -82,7 +82,7 @@
     return shelf;
   }
   /* functions on a thing that are not hooks: they are asked for by name */
-  const PLAIN = { price: 1, tag: 1, text: 1, aim: 1, use: 1, ready: 1, armed: 1, start: 1, afterWin: 1, bossDown: 1, earned: 1, also: 1 };
+  const PLAIN = { price: 1, tag: 1, text: 1, aim: 1, use: 1, ready: 1, armed: 1, start: 1, does: 1, but: 1, afterWin: 1, bossDown: 1, also: 1 };
   /* ============================================================ slots, tape, selling */
   const pairOf = (run, id) => run.taped.find((p) => p.includes(id)) || null;
   const used = (run) => run.trinkets.length - run.taped.length + (run.gum ? 1 : 0);
@@ -149,11 +149,11 @@
   function gainTape(S, n, src) { S.run.tape += n; S.emit({ t: 'tape', delta: n, left: S.run.tape, src }); }
 
   /* ============================================================ hearts */
-  /* what n hearts of healing are for you: a Cold halves them */
-  const cure = (run, n) => Math.max(1, Math.round(n * (kit(run).heal || 1)));
-  /* whole: it is exactly that much, whoever you are. Returns what really came back */
+  /* what n hearts of healing are for you: a Cold halves them, and whoever keeps a Grudge Book gets none (forbidden.js) */
+  const cure = (run, n) => (R.grudge(run) ? 0 : Math.max(1, Math.round(n * (kit(run).heal || 1))));
+  /* whole: it is exactly that much, whoever you are. Returns what really came back. With a Grudge Book nothing does. Only at zero hearts somebody else decides (the doctor's note) */
   function heal(S, n, src, whole) {
-    const run = S.run, d = Math.min(run.heartsMax - run.hearts, whole ? n : cure(run, n));
+    const run = S.run, d = run.hearts > 0 && R.grudge(run) ? 0 : Math.min(run.heartsMax - run.hearts, whole ? n : cure(run, n));
     if (d > 0) { run.hearts += d; S.emit({ t: 'heart', delta: d, left: run.hearts, src }); }
     return Math.max(0, d);
   }
@@ -248,9 +248,11 @@
      test(run)     earned today? Asked after every fight, every deal and at the end of the day
      life(meta)    earned over many days: the save knows, not the run. UI.meta asks these; test never does
      at(run)       [how far today got, how far it has to be]: what the report card says about the one you nearly had
+     so(meta)      the best you have ever done, in words, where the save knows it: what stands on the lock of the thing that hangs on it
      Names and sentences are R.WORDS.feats. An id keeps its meaning for ever: whoever has it keeps it */
   const won = (run) => run.over === 'victory' || run.summer, S = (run) => run.stats, way = (run) => run.way || [], most = (o) => Math.max(0, ...Object.values(o || {}));
   const jail = (run, p) => way(run).filter((q) => q.kind === 'detention' && q.end === 'won' && (!p || q.period === p)).length;
+  const HEAVY = 5e5;
   R.FEATS = {
     kindergarten: { life: (m) => !!((m.past || {}).timmy || {}).won },
     firstPage: { test: (run) => S(run).pages >= 1 },
@@ -285,6 +287,11 @@
     pajamas: { test: (run) => won(run) && run.kit === 'nothing' },
     honors8: { test: (run) => won(run) && run.honors >= 8 },
     summer3: { test: (run) => run.period >= R.TUNING.periods + 4 },
+    /* these four are there because something to bring hangs on them (kits.js, R.LADDER) */
+    double: { test: (run) => way(run).some((q) => q.foe === 'twins' && q.end === 'won'), life: (m) => !!((m.past || {}).twins || {}).won },
+    rich: { test: (run) => S(run).candyMax >= 60, at: (run) => [S(run).candyMax, 60] },
+    handy: { test: (run) => S(run).gadgets >= 25, at: (run) => [S(run).gadgets, 25] },
+    heavy: { test: (run) => S(run).bestHit >= HEAVY, at: (run) => [S(run).bestHit, HEAVY], life: (m) => ((m.best || {}).hit || 0) >= HEAVY, so: (m) => ((m.best || {}).hit ? U.fmt(m.best.hit) : '') },
   };
   Object.keys(R.FEATS).forEach((id) => { const f = R.FEATS[id], [name, text] = (W.feats || {})[id] || [id, '']; Object.assign(f, { id, name, text: W.put(text, { n: 30 }) }); if (!f.test) f.test = () => false; });
   function checkFeats(run) {
@@ -570,7 +577,7 @@
     const luck = R.luck(run, 'stall', run.period, run.stall.at, run.stall.rolls), hook = (kind, id) => (id ? { kind, id, sold: false } : null);
     const things = draw(run, luck, 3), pens = drawMarks(run, luck, 2), bag = drawContraband(run, luck, 2);
     /* your bag is full: then one of the three is a second one of something in it, as long as any of that can still get better. So there is always something to buy for whoever does not want to part with anything */
-    if (things.some((id) => room(run, id, 'trinket') === 'full') && !things.some((id) => room(run, id, 'trinket') === 'better')) { const mine = run.trinkets.filter((id) => !R.TRINKETS[id].signature && room(run, id, 'trinket') === 'better'); if (mine.length) things[luck.int(things.length)] = luck.pick(mine); }
+    if (things.some((id) => room(run, id, 'trinket') === 'full') && !things.some((id) => room(run, id, 'trinket') === 'better')) { const mine = run.trinkets.filter((id) => !R.TRINKETS[id].signature && !R.isForbidden(id) && room(run, id, 'trinket') === 'better'); if (mine.length) things[luck.int(things.length)] = luck.pick(mine); }
     run.stall.wares = [0, 1, 2].map((i) => hook('trinket', things[i])).concat([0, 1].map((i) => hook('mark', pens[i])), [0, 1].map((i) => hook('contraband', bag[i])));
   }
   R.stall = {
@@ -630,7 +637,7 @@
       if (!run.study) return null;
       const n = restHearts(run), no = kit(run).rest === false;
       return {
-        rest: { hearts: no ? 0 : Math.max(0, n), can: !no && n > 0, why: no ? 'itches' : n > 0 ? null : 'full' },
+        rest: { hearts: no ? 0 : Math.max(0, n), can: !no && n > 0, why: no ? 'itches' : n > 0 ? null : R.grudge(run) ? 'grudge' : 'full' },
         learn: run.trinkets.filter((id) => grade(run, id) < 3).map((id) => ({ id, from: grade(run, id), to: grade(run, id) + 1, same: !changes(run, id) })),
         /* go over one of your marks again: a second one just like it, in the place of a plain X */
         marks: run.marks.includes('x') ? penCase(run).filter((q) => q.id !== 'x') : [],

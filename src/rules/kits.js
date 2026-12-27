@@ -2,11 +2,11 @@
    Their words stand here, next to what they do, and R.WORDS gets them from here. Numbers in braces come from `n`: {hearts:heart} is "1 heart" or "6 hearts" (words.js).
 
    A KIT is data for run.js plus, if it does something in a fight, the same hooks a knickknack has (trinkets.js): run.js puts it on the shelf under the id 'kit_<id>'. It takes no slot, and nobody can confiscate it.
-     name text flavor     with: how the report card says it, "with a live frog"     short: where there is room for 18 letters     how: how it gets out from under the blanket (in so many words, `earned` is the rule)
+     name text flavor     with: how the report card says it, "with a live frog"     short: where there is room for 18 letters     how: how you get it (in so many words, the star is the rule)
      hearts candy slots pockets tape marks  what the day begins with (tuning.js where it is not said)
      heal rest price uses excuses         healing times this · false: no sleep in Study Hall · Eddie takes so much more · every gadget has so many more uses · Mom gets you out of so many fights a period
      start(run, give, luck)               the first thing in the morning; give(id, grade), luck = a die of its own        afterWin(S, node)  bossDown(S, luck)
-     earned(run)                          what puts it at the front of the queue for the bed. The backpack lies there from the start
+     star                                 the gold star it hangs on (R.FEATS, R.LADDER below). The backpack is there from the start
 
    CONTRABAND: `when` 'duel' or 'any' (also on the map), 'auto' works by itself. aim(S) lists the targets ([{}]: it needs none), use(S, target) does it, shout is what stands there in brush letters.
    Whatever lasts longer than the moment it is used lies on the shelf as 'pocket_<id>' and has hooks as above. What it has to remember lies in S.D.mem under its own name; armed(D, run): it is still at work.                 */
@@ -18,7 +18,7 @@
   const now = (S, n) => S.D.turn % n === 0, NTH = { 3: 'third', 4: 'fourth', 5: 'fifth' };
   const FROG = 2, SIGNED = 6, BROTHER = 5, SNEEZE = 3;
   /* who begins with fewer hearts than everybody else: so many fewer */
-  const fewer = (n) => R.TUNING.hearts.start - n, PEN = fewer(8), SHARED = fewer(10), NOTED = fewer(6);
+  const fewer = (n) => R.TUNING.hearts.start - n, PEN = fewer(5), SHARED = fewer(10), NOTED = fewer(6);
 
   R.KITS = {
     backpack: {
@@ -26,59 +26,64 @@
       styles: [], start(run) { run.desk.push({ kind: 'pick', of: 'trinket', ids: null, pass: R.TUNING.pay.pass, why: 'kit' }); },
     },
     grandpa: {
-      name: "Grandpa's Fountain Pen", short: "Grandpa's Pen", with: "Grandpa's fountain pen", text: 'Every GO! fully soaks the squares of your lines, but you have only {hearts:heart}.', flavor: 'It has never run dry. He says that like a warning.', how: 'GO!, and let it go off again by itself. Grandpa will hear about it.',
-      styles: ['soak'], hearts: PEN, n: { hearts: PEN }, earned: (run) => run.stats.chainMax >= 2, soaks: () => R.TUNING.soakMax,
+      name: "Grandpa's Fountain Pen", short: "Grandpa's Pen", with: "Grandpa's fountain pen", text: 'Every GO! fully soaks the squares of your lines, but you have only {hearts:heart}.', flavor: 'It has never run dry. He says that like a warning.', how: 'Fully soak 30 squares in one day. Grandpa will hear about it.',
+      styles: ['soak'], hearts: PEN, n: { hearts: PEN }, soaks: () => R.TUNING.soakMax,
     },
     /* it sits on a square, nobody else writes there, and every turn it hops to one next to it. An O is no place to sit */
     frog: {
-      name: 'A Live Frog', with: 'a live frog', text: 'It hops around. GO! with a line through it: PRESS \u00d7{x}. They never write where it sits.', flavor: 'You set it free from Biology. It has not said thank you.', how: 'Beat Bea, or what becomes of her.',
-      styles: ['cross', 'thief'], n: { x: FROG }, earned: (run) => beat(run, 'biology'), xpress: (S, t, x) => (x.lines.some((l) => l.i.includes(S.D.mem.frog)) ? FROG : 1), shuns: (S, t, c) => c.i === S.D.mem.frog,
+      name: 'A Live Frog', with: 'a live frog', text: 'It hops around. GO! with a line through it: PRESS \u00d7{x}. They never write where it sits.', flavor: 'You set it free from Biology. It has not said thank you.', how: 'One GO! that goes off a second time by itself. It hops, too.',
+      styles: ['cross', 'thief'], n: { x: FROG }, xpress: (S, t, x) => (x.lines.some((l) => l.i.includes(S.D.mem.frog)) ? FROG : 1), shuns: (S, t, c) => c.i === S.D.mem.frog,
       page(S) { const L = S.open('X'); S.D.mem.frog = L.length ? S.rng.pick(L).i : null; S.emit({ t: 'frog', at: S.D.mem.frog }); },
       turn(S) { const D = S.D, f = D.mem.frog; if (f === null || f === undefined || D.turn < 2) return; const L = near(S, D.cells[f]).filter((c) => c.m !== 'O' && !c.shut); if (!L.length) return; D.mem.frog = S.rng.pick(L).i; S.emit({ t: 'frog', at: D.mem.frog, from: f }); },
     },
     cast: {
-      name: 'A Broken Arm', with: 'a broken arm', text: 'Everybody you beat signs it: {ink} more INK for every line, but no sleeping in Study Hall.', flavor: 'You told everyone it was a shark. It was a beanbag.', how: 'Get expelled. There are stairs out there.',
-      styles: ['cross'], rest: false, n: { ink: SIGNED }, earned: (run) => run.over === 'over', lineInk: (S) => SIGNED * (S.run.mem.cast || 0), afterWin(S) { S.run.mem.cast = (S.run.mem.cast || 0) + 1; },
+      name: 'A Broken Arm', with: 'a broken arm', text: 'Everybody you beat signs it: {ink} more INK for every line, but no sleeping in Study Hall.', flavor: 'You told everyone it was a shark. It was a beanbag.', how: 'One GO! that hits for 500,000. Something will break.',
+      styles: ['cross'], rest: false, n: { ink: SIGNED }, lineInk: (S) => SIGNED * (S.run.mem.cast || 0), afterWin(S) { S.run.mem.cast = (S.run.mem.cast || 0) + 1; },
     },
     /* he likes it best where you have just been */
     brother: {
-      name: 'Your Little Brother', short: 'Little Brother', with: 'your little brother', text: 'Every {every} turn he writes an X next to yours, but after every fight he eats {eats} candy.', flavor: 'Mom had no sitter. Do not let go of his hood.', how: 'GO! with three lines at once.',
-      styles: ['stamp'], n: { every: NTH[BROTHER], eats: 1 }, earned: (run) => run.stats.linesMax >= 3,
+      name: 'Your Little Brother', short: 'Little Brother', with: 'your little brother', text: 'Every {every} turn he writes an X next to yours, but after every fight he eats {eats} candy.', flavor: 'Mom had no sitter. Do not let go of his hood.', how: 'Beat a boss without losing a heart. He was watching.',
+      styles: ['stamp'], n: { every: NTH[BROTHER], eats: 1 },
       turn(S, t) { if (!now(S, BROTHER)) return; const X = S.D.cells.filter((c) => c.m === 'X').sort((a, b) => b.at - a.at), L = X.map((c) => near(S, c).filter(free)).find((q) => q.length) || S.open('X'); if (!L.length) return; const c = S.rng.pick(L); if (S.put(c, 'x', t.id, { by: 'brother' })) S.pop(t.id, 'me too', at(c)); },
       afterWin(S) { S.candy(-Math.min(1, S.run.candy), 'brother'); },
     },
     toolbox: {
-      name: "Dad's Toolbox", with: "Dad's toolbox", text: 'Two gadgets, and every gadget works one more time in every fight, but only {slots} slots.', flavor: 'He thinks it is in the garage. He thinks the garage is locked.', how: 'Use five gadgets in one day.',
-      styles: [], slots: 4, uses: 1, n: { slots: 4 }, earned: (run) => run.stats.gadgets >= 5, start(run, give, luck) { luck.shuffle(R.pool('common').concat(R.pool('uncommon')).filter((id) => R.TRINKETS[id].kind === 'gadget' && !(R.TRINKETS[id].first > 3))).slice(0, 2).forEach((id) => give(id, 0)); },
+      name: "Dad's Toolbox", with: "Dad's toolbox", text: 'Two gadgets, and every gadget works one more time in every fight, but only {slots} slots.', flavor: 'He thinks it is in the garage. He thinks the garage is locked.', how: 'Use 25 gadgets in one day.',
+      styles: [], slots: 4, uses: 1, n: { slots: 4 }, start(run, give, luck) { luck.shuffle(R.pool('common').concat(R.pool('uncommon')).filter((id) => R.TRINKETS[id].kind === 'gadget' && !(R.TRINKETS[id].first > 3))).slice(0, 2).forEach((id) => give(id, 0)); },
     },
     halloween: {
-      name: 'Halloween Leftovers', short: 'Halloween Candy', with: 'Halloween leftovers', text: '{candy} candy, and every line has 1 INK more for each one you carry, but everything costs {more} more.', flavor: 'It is April.', how: 'Have 30 candy at once.',
-      styles: ['sweet'], candy: 28, price: 2, n: { candy: 28, more: 2 }, earned: (run) => run.stats.candyMax >= 30, lineInk: (S) => S.run.candy,
+      name: 'Halloween Leftovers', short: 'Halloween Candy', with: 'Halloween leftovers', text: '{candy} candy, and every line has 1 INK more for each one you carry, but everything costs {more} more.', flavor: 'It is April.', how: 'Have 60 candy at once.',
+      styles: ['sweet'], candy: 28, price: 2, n: { candy: 28, more: 2 }, lineInk: (S) => S.run.candy,
     },
     cold: {
-      name: 'A Cold', with: 'a cold', text: 'Every {every} turn you sneeze an O off the page, but whatever heals you heals you half.', flavor: 'Everybody gave you their seat. And the seats around it.', how: 'Get to period 3. It is going around.',
-      styles: ['thief', 'sore'], heal: 0.5, n: { every: NTH[SNEEZE] }, earned: (run) => run.period >= 3, turn(S, t) { if (!now(S, SNEEZE)) return; const L = their(S); if (!L.length) return; const c = S.rng.pick(L); S.pop(t.id, 'achoo', at(c)); S.rub([c], t.id); },
+      name: 'A Cold', with: 'a cold', text: 'Every {every} turn you sneeze an O off the page, but whatever heals you heals you half.', flavor: 'Everybody gave you their seat. And the seats around it.', how: 'Write on 25 red pencils in one day. Nobody knows where they have been.',
+      styles: ['thief', 'sore'], heal: 0.5, n: { every: NTH[SNEEZE] }, turn(S, t) { if (!now(S, SNEEZE)) return; const L = their(S); if (!L.length) return; const c = S.rng.pick(L); S.pop(t.id, 'achoo', at(c)); S.rub([c], t.id); },
     },
     /* as many as the page is wide, or it would be worth something on the first floor and nothing on the last */
     twin: {
-      name: 'Your Twin', with: 'your twin', text: 'In the first turn of a fight you write an X for every row of the page, but you share {hearts:heart}.', flavor: 'One of you is supposed to be at the dentist.', how: 'Beat Ida and Ada.',
-      styles: ['stamp', 'quick'], hearts: SHARED, n: { hearts: SHARED }, earned: (run) => beat(run, 'twins'), dealt(S, t, hand) { if (S.D.turn !== 1) return; S.pop(t.id); while (hand.length < S.D.size.rows) hand.push('x'); },
+      name: 'Your Twin', with: 'your twin', text: 'In the first turn of a fight you write an X for every row of the page, but you share {hearts:heart}.', flavor: 'One of you is supposed to be at the dentist.', how: 'Beat Ida and Ada. One of them says hello to one of you.',
+      styles: ['stamp', 'quick'], hearts: SHARED, n: { hearts: SHARED }, dealt(S, t, hand) { if (S.D.turn !== 1) return; S.pop(t.id); while (hand.length < S.D.size.rows) hand.push('x'); },
     },
     shoebox: {
-      name: 'A Shoebox. Something Is in It', short: 'A Shoebox', with: 'a shoebox', text: 'A rare knickknack at grade {grade}, never for sale, and after every boss it is something else.', flavor: 'It has air holes. You did not make them.', how: 'Beat two bosses in one day. Something will follow you home.',
-      styles: [], n: { grade: 'A' }, earned: (run) => run.stats.bosses >= 2,
+      name: 'A Shoebox. Something Is in It', short: 'A Shoebox', with: 'a shoebox', text: 'A rare knickknack at grade {grade}, never for sale, and after every boss it is something else.', flavor: 'It has air holes. You did not make them.', how: 'Beat Principal Payne. Something will follow you home.',
+      styles: [], n: { grade: 'A' },
       start(run, give, luck) { const id = R.shoebox(run, luck); give(id, 2); run.box = { id, shut: true }; },
       bossDown(S, luck) { const run = S.run, old = run.box && run.box.id; if (!old || !run.trinkets.includes(old)) return; const id = R.shoebox(run, luck); R.swapIn(run, old, id, 2); run.box = { id, shut: false }; S.emit({ t: 'trinket', id: old, got: 'gone', box: true }); S.emit({ t: 'trinket', id, got: 'new', grade: 2, box: true }); },
     },
     nothing: {
-      name: 'Nothing. You Forgot It Is a School Day', short: 'Nothing', with: 'nothing at all', text: '{slots} slots instead of {usual}, but no candy and no knickknack.', flavor: 'Pajamas. The ones with the ducks.', how: 'Beat the principal. Then sleep in.',
-      styles: [], candy: 0, slots: 6, n: { slots: 6, usual: 5 }, earned: (run) => run.over === 'victory' || run.summer,
+      name: 'Nothing. You Forgot It Is a School Day', short: 'Nothing', with: 'nothing at all', text: '{slots} slots instead of {usual}, but no candy and no knickknack.', flavor: 'Pajamas. The ones with the ducks.', how: 'Carry seven knickknacks at once. Something has to stay at home.',
+      styles: [], candy: 0, slots: 6, n: { slots: 6, usual: 5 },
     },
     note: {
-      name: 'A Note from Mom', with: 'a note from Mom', text: 'Once a period, walk past a Class or Detention and get paid all the same, but you have only {hearts:heart}.', flavor: 'It is signed "My Mom."', how: 'Sleep in Study Hall twice in one day. Somebody will call Mom.',
-      styles: [], hearts: NOTED, excuses: 1, n: { hearts: NOTED }, earned: (run) => (run.way || []).filter((q) => q.end === 'slept').length >= 2,
+      name: 'A Note from Mom', with: 'a note from Mom', text: 'Once a period, walk past a Class or Detention and get paid all the same, but you have only {hearts:heart}.', flavor: 'It is signed "My Mom."', how: 'Win three Detentions in one day. Somebody will call Mom.',
+      styles: [], hearts: NOTED, excuses: 1, n: { hearts: NOTED },
     },
   };
+
+  /* What each of them hangs on, and nothing else gets it: no day gives one away for being over. The easy stars come first and the hard ones last, and the stronger a thing is, the further down it stands
+     (`bun tools/gift.js --kits all --stars` measures both). Whoever adds one says in `how` what the star says */
+  R.LADDER = [['grandpa', 'soaked'], ['note', 'detention3'], ['twin', 'double'], ['nothing', 'collector'], ['frog', 'chain4'], ['halloween', 'rich'], ['toolbox', 'handy'], ['brother', 'spotless'], ['cold', 'rattler'], ['shoebox', 'graduate'], ['cast', 'heavy']];
+  R.LADDER.forEach(([id, star]) => { R.KITS[id].star = star; });
 
   /* ============================================================ contraband */
   /* the red pencils do not matter any more */

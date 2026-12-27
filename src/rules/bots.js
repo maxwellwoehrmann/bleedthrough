@@ -44,15 +44,16 @@
       apple: [4, 6, -2, -10, 1, -1], bicorneHat: [103, 184, -17, -3, 14, 48], stolenThunder: [66, 163, 0, 2, 15, 35], mastersBrush: [57, 97, -34, 7, -12, 122], dodgeball: [52, 79, -4, 7, -28, 172], twoFaces: [19, 62, 3, -4, -13, 45],
       ctrlV: [36, 59, 22, -6, -1, 16], beanstalk: [33, 51, -38, -1, 21, 0], metronome: [12, 36, -24, 25, 14, 31], newtonsApple: [28, 57, 59, -13, -4, 29], flask: [43, 88, -18, 6, -18, 36], infinitySign: [44, 117, 1, 1, 7, 6],
       mysteryMeat: [23, 90, -6, 3, 14, 9], pangaea: [28, 58, -23, 3, -29, 4], pocketVoid: [30, 83, 27, -4, -7, 45], ravenQuill: [29, 68, 24, -6, -7, 23], skeletonKey: [13, 24, 0, -4, 5, 3],
+      redButton: [85, 145, -30, -10, 0, 0], shakenSoda: [120, 180, -10, -5, 0, 0], grudgeBook: [73, 120, -10, -10, 0, 10], cheatSheet: [90, 160, -45, -20, 10, 0], superglue: [76, 126, 0, 0, 0, 15], raccoon: [10, 30, -20, -10, 0, 60],
     },
     mark: {
       bold: [6, -2, 1, 0], wet: [9, -1, 1, 0], dice: [6, -1, 1, 1], gold: [0, 1, -1, 0], trap: [0, 0, 0, 9], bomb: [2, -2, -2, 23], ghost: [2, -1, 2, 10], star: [6, -6, 1, 0], glue: [6, 6, -1, 4], twin: [17, 0, 1, 7],
       bridge: [13, -2, 1, 5], ivy: [10, -8, -1, 0], glass: [21, -9, 1, 1], copycat: [3, -1, -2, 0],
     },
     candy: { looseChange: [-0.2, -0.4, 1.3, 6.3], toothFairy: [1.7, 5.6, 0.1, -0.1], vendingKey: [0.1, -0.2, -2.2, -6.1], gold: [0.3, 0, 1.1, 0] },
-    heal: { nurseNote: [0.8, 2.8, 0.9, -0.4], apple: [0, 0, 2.1, 4.8] },
+    heal: { nurseNote: [0.8, 2.8, 0.9, -0.4], apple: [0, 0, 2.1, 4.8], redButton: [0, 0, -1.5, -1], shakenSoda: [0, 0, -1, -1] },
   }/*END*/;
-  const RAR = { plain: 0, common: 12, uncommon: 17, rare: 24, mythical: 34 }, LEFT = [1, 0.8, 0.55, 0.3, 0.1], PILOT = ['careful', 'hasty', 'miser'], NONE = [0, 0, 0, 0, 0, 0];
+  const RAR = { plain: 0, common: 12, uncommon: 17, rare: 24, mythical: 34, forbidden: 40 }, LEFT = [1, 0.8, 0.55, 0.3, 0.1], PILOT = ['careful', 'hasty', 'miser'], NONE = [0, 0, 0, 0, 0, 0];
   let who = 'careful';
   const table = (kind) => (kind === 'mark' ? 'mark' : 'trinket'), defs = (kind) => (kind === 'mark' ? R.MARKS : R.TRINKETS), entry = (kind, id) => ((BOOK[kind] || {})[id] || NONE);
 

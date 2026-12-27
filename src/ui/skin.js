@@ -161,8 +161,8 @@
   function ear(el, on) { el.setAttribute('aria-selected', on); return inked(el, on ? C.ink : C.paper, (g, w, h, s) => form(cut(w, h, s, 3), { w: [0.6, 1.4], shade: 0.9, rough: 0.7, step: 6, seed: s }).draw(g, on ? C.paper : '#2b2533', C.ink), { seed: 'ear' + el.dataset.id }); }
 
   // ---------------------------------------------------------------- how rare a knickknack is: a swipe of highlighter behind its name
-  /* Four markers. They differ in lightness as well as in hue, so whoever does not see red and green well tells them apart too, and none of them is the yellow of a line or the pale blue of soaked paper (BT.Type.KEYS). The lettering on them is always ink */
-  const RARE = { common: '#84db84', uncommon: '#7d9dfa', rare: '#dda8fc', mythical: '#ff8d30' };
+  /* Four markers, and the red one that means: not allowed here. They differ in lightness as well as in hue, so whoever does not see red and green well tells them apart too, and none of them is the yellow of a line or the pale blue of soaked paper (BT.Type.KEYS). The lettering on them is always ink */
+  const RARE = { common: '#84db84', uncommon: '#7d9dfa', rare: '#dda8fc', mythical: '#ff8d30', forbidden: '#ff4a48' };
   /* one stroke of a broad tip on somebody's canvas: x its left edge, y its middle, w how wide the word is, h how high the tip. It starts a little before the word and runs out a little after it, uneven at both ends, never quite level, and wetter where the pen was put down and lifted */
   function swipe(g, x, y, w, h, rarity, o = {}) {
     const col = RARE[rarity]; if (!col) return; const s = hash('swipe' + (o.seed || rarity)), q = rnd(s), b = h / 2, tilt = q.range(0.5, 1) * Math.min(h * 0.07, 0.3 + w * 0.01) * (s % 4 ? -1 : 1), lean = h * q.range(0.12, 0.2), a = x - h * q.range(0.2, 0.28), z = x + w + h * q.range(0.22, 0.34), n = Math.max(2, Math.round((z - a) / (h * 1.6)));

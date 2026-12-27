@@ -30,8 +30,8 @@
   let warm = null;
   function ahead(id) { const V = id && (BT.Vignettes || {})[id]; if (warm === id) return; const old = warm && (BT.Vignettes || {})[warm]; if (old && old.free) old.free(); warm = V && V.build ? id : null; if (warm) V.build(view().W, 300); }
   /* one of the pictures of BT.Vignettes. watch(el): they follow your thumb on it. show(pick, won, more): something has been chosen, and the picture says what came of it. Resolves when it has */
-  function vignette(id, over, item) {
-    const V = (BT.Vignettes || {})[id], q = { p: 0, pick: 0, won: true, item }; let from = 0, secs = 0, bad = 0, seen = 0; if (warm !== id) ahead(null); warm = null;
+  function vignette(id, over, item, both) {
+    const V = (BT.Vignettes || {})[id], q = { p: 0, pick: 0, won: true, item, both }; let from = 0, secs = 0, bad = 0, seen = 0; if (warm !== id) ahead(null); warm = null;
     const cv = pane((g, t, w, hh) => {
       if (secs) q.p = clamp((performance.now() - from) / 1000 / secs); if (q.look && performance.now() - seen > 1800) q.look = null; g.save();
       if (V && bad < 9) { try { if (V.draw) V.draw(g, t, Object.assign({ w, h: hh }, q)); else V(g, t, w, hh, q.p, q.pick); } catch (e) { if (!bad++) console.error('BT.Vignettes: ' + id, e); } } else empty(g, t, w, hh);
@@ -61,7 +61,7 @@
   const thingPic = (id, size) => icon(id, size) || K.pic(id, size);
   /* the picture for one thing you give or get. Where nobody has drawn it: a scrap with a question on it */
   function glyph(e, size) {
-    const id = e.id, k = e.kind; if (k === 'hearts' || k === 'heartsMax') return heart(size); if (k === 'candy') return K.candy(size * 0.9); if (k === 'nothing') return null;
+    const id = e.id, k = e.kind; if (k === 'catch') return still(size * 0.7, size, 'sketch', (g) => { g.translate(size * 0.35, size / 2); g.rotate(0.08); BT.Type.text(g, '!', 0, 1, size * 1.05, C.red, { align: 'center', dry: false }); }); if (k === 'hearts' || k === 'heartsMax') return heart(size); if (k === 'candy') return K.candy(size * 0.9); if (k === 'nothing') return null;
     const p = k === 'trinket' ? (id && R.TRINKETS[id] ? thingPic(id, size) : icon('pay_trinket', size)) : k === 'contraband' ? icon('pocket_' + id, size) || icon('pay_contraband', size) : k === 'mark' ? K.mark(id && R.MARKS[id] ? id : 'x', size) : icon(k === 'slot' ? 'gum' : k, size);
     return p || still(size, size, 'sketch', (g) => { g.translate(size / 2, size / 2); g.scale(size / 32, size / 32); form('-12,-13! 11,-14! 13,12! -11,13!', { w: [1, 3], seed: 81010, step: 2 }).draw(g, SUN, C.ink); BT.Type.text(g, '?', 0, 1, 20, C.ink, { align: 'center', dry: false }); });
   }
@@ -75,10 +75,11 @@
     (function walk(n) {
       if (n.nodeType === 3) { const css = getComputedStyle(n.parentElement); for (const m of n.data.matchAll(/\S+/g)) { r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const q = at(r.getBoundingClientRect()); if (q[2]) bits.push([m[0], q, `${css.fontStyle} ${css.fontSize} ${css.fontFamily}`, css.color]); } return; }
       if (/^(CANVAS|IMG)$/.test(n.tagName)) { const q = at(n.getBoundingClientRect()); if (q[2]) bits.push([n, q, 1]); return; } if (!n.classList || n.classList.contains('vh')) return;
-      if (n.classList.contains('skin')) { if (n.parentElement !== el) bits.push([n.firstChild, at(n.getBoundingClientRect()), n.classList.contains('boil') ? 3 : 1]); return; } n.childNodes.forEach(walk);
+      if (n.classList.contains('skin')) { if (n.parentElement !== el) bits.push([n.firstChild, at(n.getBoundingClientRect()), n.classList.contains('boil') ? 3 : 1]); return; }
+      if (n.classList.contains('swiped')) bits.push([null, at(n.getBoundingClientRect()), n.className.replace('swiped', '').trim()]); n.childNodes.forEach(walk);
     })(el);
     [s.transform, s.transition] = keep;
-    return { w: el.offsetWidth, h: el.offsetHeight, paint(g) { bits.forEach(([a, [x, y, w, hh], b, c]) => { if (typeof a !== 'string') { try { g.drawImage(a, 0, 0, a.naturalWidth || a.width, (a.naturalHeight || a.height) / b, x, y, w, hh); } catch (e) { /* not loaded */ } return; } g.font = b; g.fillStyle = c; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(a, x, y + g.measureText(a).fontBoundingBoxAscent); }); } };
+    return { w: el.offsetWidth, h: el.offsetHeight, paint(g) { bits.forEach(([a, [x, y, w, hh], b, c]) => { if (a === null) { K.swipe(g, x + 4, y + hh / 2, w - 8, hh * 0.92, b); return; } if (typeof a !== 'string') { try { g.drawImage(a, 0, 0, a.naturalWidth || a.width, (a.naturalHeight || a.height) / b, x, y, w, hh); } catch (e) { /* not loaded */ } return; } g.font = b; g.fillStyle = c; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(a, x, y + g.measureText(a).fontBoundingBoxAscent); }); } };
   }
   /* what is in the air: one canvas over everything, there only as long as something flies. fly({ms, wait, begin(), draw(g, p), end()}) */
   function aloft(host) {
@@ -114,7 +115,7 @@
   // ================================================================ a thing given or taken, in print
   const entry = (e) => (typeof e === 'string' ? { kind: /heart/i.test(e) ? 'hearts' : /candy/i.test(e) ? 'candy' : /\bmark/i.test(e) ? 'mark' : /contraband/i.test(e) ? 'contraband' : /tape/i.test(e) ? 'tape' : /knickknack|grade/i.test(e) ? 'trinket' : 'nothing', text: e } : e);
   const list = (q) => (q === undefined || q === null || q === '' ? [] : Array.isArray(q) ? q : [q]).filter(Boolean).map(entry), signed = (text, sign) => (/^\d/.test(text) ? sign + text : text);
-  const known = (e) => (e.id === undefined || e.id === null ? null : ({ trinket: R.TRINKETS, contraband: R.CONTRABAND, mark: R.MARKS }[e.kind] || {})[e.id] || null), named = (e) => { const d = known(e), t = e.text || ''; return d && !t.includes(d.name) ? (t ? t + ': ' : '') + d.name : t; };
+  const known = (e) => (e.id === undefined || e.id === null ? null : ({ trinket: R.TRINKETS, contraband: R.CONTRABAND, mark: R.MARKS }[e.kind] || {})[e.id] || null), named = (e) => { const d = known(e), t = e.text || ''; return d && !e.bare && !t.includes(d.name) ? (t ? t + ': ' : '') + d.name : t; };
   /* what it does, with the numbers it has now */
   const rule = (run, e) => { const d = known(e); return !d ? '' : e.kind === 'trinket' ? R.text(run, e.id) : say(d, 'text') || d.text || ''; };
   const deal = (e, cost, size = 22) => h(`span.deal.${e.kind === 'nothing' ? 'none2' : cost ? 'cost' : 'gain'}`, e.chance ? h('b.pc', e.chance + '%') : null, h('span.dl', glyph(e, size), h('span', { html: plain(signed(named(e), cost ? '\u2212' : '+')) })));
@@ -129,6 +130,8 @@
   function nameTag(b, name) { document.querySelectorAll('.room .nametag').forEach((x) => x.remove()); const row = b && b.closest('.row2'); if (!row || !name) return; const el = h('span.nametag', name); K.rare(el, (R.TRINKETS[b.dataset.id] || {}).name === name ? R.TRINKETS[b.dataset.id].rarity : null); row.append(el); const w = el.offsetWidth; el.style.left = clamp(b.offsetLeft + b.offsetWidth / 2 - w / 2, -4, Math.max(-4, row.clientWidth - w + 4)) + 'px'; el.style.top = b.offsetTop + b.offsetHeight + 'px'; }
   function choose(row, b, name) { requestAnimationFrame(() => nameTag(b, name)); row.querySelectorAll('.tile').forEach((x) => { const on = x === b, was = x.getAttribute('aria-selected') === 'true'; if (on === was) return; x.setAttribute('aria-selected', on); const pc = x.querySelector('.pic'); if (on) K.splash(pc, WHITE, { seed: x.dataset.id, bleed: 9 }); else pc.querySelectorAll('.skin').forEach((s) => s.remove()); }); }
   const lit = (text) => h('span.hl', h('span', text));
+  /* a scrap with nothing on it but the name of a knickknack: its own marker, and not the yellow one */
+  const barred = (q) => { const e = list(q.gives).find((v) => v.bare), d = e && known(e); return d && q.label === d.name ? K.rare(h('span', curl(d.name)), d.rarity) : null; };
   /* what can not be done is crossed out with a red pencil */
   const crossed = (el) => K.attach(el, (g, w, hh, s) => { const y = hh * 0.56; for (const [q, k] of [[`-5,${y + 3},2 ${w * 0.35},${y - 4},4.6 ${w + 6},${y + 1},2`, 0], [`4,${y - 3},1.6 ${w * 0.6},${y + 4},4 ${w - 4},${y - 5},1.4`, 1]]) brush(q, { rough: 1.2, dry: 0.12, seed: s + k }).fill(g, C.red); }, { seed: 'crossed' + el.textContent, bleed: 8 });
   /* the name of the place, on one or two swipes of black: it has to be read on top of any picture */
@@ -150,20 +153,21 @@
   const NOISE = {
     vending: { pay: [['candy_one', 0.1], ['machine_drop', 0.64]], 'shake+': [['machine_shake', 0], ['machine_drop', 0.58], ['machine_drop', 0.74]], 'shake-': [['machine_fall', 0]] }, lostfound: { take: [['rummage', 0.1], ['unpin', 0.6]], dig: [['rummage', 0.18]] }, firedrill: { out: [['alarm_bell', 0]], coats: [['rummage', 0], ['whoosh', 0.6]] }, photo: { smile: [['flash', 0.24]], face: [['flash', 0.24], ['land', 0.66]] },
     swap: { swap: [['swap', 0], ['bite', 0.42], ['paper_lift', 0.94], ['paper_lift', 1.04], ['paper_lift', 1.14]], leave: [['paper_land', 0.46]] }, nurse: { bandage: [['plaster', 0.42]], good: [['drip', 0.5]], clean: [['stamp', 0.3]] }, gum: { chew: [['gum_chew', 0.4], ['gum_pop', 0.66]], peel: [['gum_peel', 0.3]] }, closet: { tape: [['bleach', 0.4]], scrub: [['bleach', 0]] }, armwrestle: { candy: [['arm_strain', 0], ['arm_slam', 0.9]], thing: [['arm_strain', 0], ['arm_slam', 0.9]] },
-    answers: { 'copy+': [['paper_slide', 0.2]], 'copy-': [['paper_slide', 0.1], ['alarm_bell', 0.6]], back: [['paper_slide', 0.2]] }, secondgrader: { give: [['candy_one', 0.1]], walk: [['sob', 0.1]] }, forge: { sign: [['signature', 0.1]] }, capsule: { bury: [['dig', 0]], dig: [['dig', 0]] }, trenchcoat: { deal: [['swap', 0.1]] },
+    drawer: { one: [['rummage', 0.05], ['unpin', 0.5]], two: [['rummage', 0.05], ['unpin', 0.5]], shut: [['paper_slide', 0.1], ['paper_land', 0.5]] }, answers: { 'copy+': [['paper_slide', 0.2]], 'copy-': [['paper_slide', 0.1], ['alarm_bell', 0.6]], back: [['paper_slide', 0.2]] }, secondgrader: { give: [['candy_one', 0.1]], walk: [['sob', 0.1]] }, forge: { sign: [['signature', 0.1]] }, capsule: { bury: [['dig', 0]], dig: [['dig', 0]] }, trenchcoat: { deal: [['swap', 0.1]] },
   };
   /* A second try and a day that is somebody else's do not count. What is buried there stays there (UI.meta.see), so nobody promises that it comes back */
   const keeps = (run) => !run.practice && !!(run.daily || !run.dare), honest = (run, v) => (!v || v.id !== 'capsule' || keeps(run) ? v : Object.assign({}, v, { choices: v.choices.map((q) => (q.key !== 'bury' ? q : Object.assign({}, q, { gives: list(q.gives).map((e) => Object.assign({}, e, { text: 'It stays there. Today does not count' })) }))), after: v.after && Object.assign({}, v.after, { text: String(v.after.text || '').replace(/It is you\.$/, 'It is not you.') }) }));
   UI.css(`.event.full { background: #120e18; } .event .panel { padding: 0; animation: none; overflow: hidden; } .event .panel > .ptable { position: absolute !important; margin: 0 !important; z-index: 6; } .event .panel > .pbtn { position: absolute !important; margin: 0 !important; }
     .event .stagebox { min-height: 96px; } .event .story { margin-top: 20px; } .event .scrap { animation: deal .2s var(--pull) calc(var(--i) * 45ms) backwards; transition: transform .14s var(--slap), filter .14s; } .event .some .scrap[aria-pressed=false] { opacity: 1; filter: brightness(.41) sepia(1) hue-rotate(250deg) saturate(.45); } .event .scrap[aria-pressed=true] { transform: rotate(0) scale(1.02); }
     .event .came { margin-bottom: 4px; } .event .row2 .tile { min-height: 60px; } .event .scrap { justify-items: start; justify-content: stretch; grid-template-columns: 100%; }
-    .event .story :is(.tx, .tx :not(.key, .key *)), .event .nametag { color: #fffaf0 !important; } .event .row2 .badge { color: #a398ab !important; }`);
+    .event .story :is(.tx, .tx :not(.key, .key *)), .event .nametag { color: #fffaf0 !important; } .event .row2 .badge { color: #a398ab !important; }
+    .event .story .tx .but, .event .story .tx .but :not(.key, .key *) { color: #ff9087 !important; }`);
   UI.event = (run, { on } = {}) => (!R.event.view(run) ? Promise.resolve(false) : UI.night.screen({ label: 'Something happens', cls: 'room event' }, (p, done, lay) => {
     [...p.children].forEach((c) => c.remove()); const D = lay(run, null, { alpha: true }), { T, B } = D, low = view().H - B.y0; B.sync('case'); p.style.paddingBottom = low + 9 + 'px'; let dusk = 0, lamp = 0; const swing = (to, wait = 0) => T.wait(wait).then(() => { if (lamp === to) return; lamp = to; const a = dusk; return T.play(to ? 140 : 200, (q) => { dusk = lerp(a, to, q); }); });
     let v = honest(run, R.event.view(run)), at = null, extra = null, busy = false; const tell = (ev) => { if (on && ev && ev.length) on(ev); return ev || []; }, name = (q) => q.key || q.id || null, fly = aloft(p);
-    const pic = vignette(v.id, (g, t, w, hh) => { if (dusk < 0.01) return; g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lerp(255, 112, dusk) | 0},${lerp(255, 102, dusk) | 0},${lerp(255, 134, dusk) | 0})`; g.fillRect(0, 0, w, hh); g.restore(); }, (v.choices.flatMap((q) => list(q.gives)).find((e) => e.kind === 'trinket' && e.id) || {}).id).watch(p), told = curl(v.text), story = h('div.story.dusk', h('p.tx', told)), scraps = h('div.scraps'), tall = view().H > 760, yes = (s, fn, id) => B.yes(s, fn ? { tap: fn, id: id || 'ok' } : { on: false, asleep: s !== 'DO IT', tap: () => { sfx('tap'); if (at === null && !calm()) cards.forEach((c, i) => c.animate([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], { duration: 200, delay: i * 40 })); } });
+    const pic = vignette(v.id, (g, t, w, hh) => { if (dusk < 0.01) return; g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lerp(255, 112, dusk) | 0},${lerp(255, 102, dusk) | 0},${lerp(255, 134, dusk) | 0})`; g.fillRect(0, 0, w, hh); g.restore(); }, (held({ got: v.choices.flatMap((q) => list(q.gives)) }) || {}).id, v.choices.flatMap((q) => list(q.gives)).filter((e) => e.bare).map((e) => e.id)).watch(p), told = curl(v.text), story = h('div.story.dusk', h('p.tx', told)), scraps = h('div.scraps'), tall = view().H > 760, yes = (s, fn, id) => B.yes(s, fn ? { tap: fn, id: id || 'ok' } : { on: false, asleep: s !== 'DO IT', tap: () => { sfx('tap'); if (at === null && !calm()) cards.forEach((c, i) => c.animate([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], { duration: 200, delay: i * 40 })); } });
     const cards = v.choices.map((q, i) => {
-      const off = q.can === false, b = h('button.scrap', { 'data-id': 'choice' + i, 'aria-pressed': false, 'aria-disabled': off ? 'true' : null, style: `--r:${[-0.8, 0.7, -0.5][i % 3]}deg;--i:${i}`, onclick: () => pick(i) }, off ? crossed(h('span.lb.off', curl(q.label))) : h('span.lb', lit(curl(q.label))), off && q.why ? h('span.terms', h('span.ln.why', q.why)) : terms(q));
+      const off = q.can === false, b = h('button.scrap', { 'data-id': 'choice' + i, 'aria-pressed': false, 'aria-disabled': off ? 'true' : null, style: `--r:${[-0.8, 0.7, -0.5][i % 3]}deg;--i:${i}`, onclick: () => pick(i) }, off ? crossed(h('span.lb.off', curl(q.label))) : h('span.lb', barred(q) || lit(curl(q.label))), off && q.why ? h('span.terms', h('span.ln.why', q.why)) : terms(q));
       return paper(b, 'corner', { seed: v.id + i, from: [1, 2, 4][i % 3], curl: false, line: tall ? 40 : 32, gap: tall ? 26 : 23 });
     });
     /* first the thing, then which one of them. The words make room for that: they have been read by now */
@@ -171,7 +175,7 @@
       if (busy) return; const q = v.choices[i], b = cards[i]; if (q.can === false) { sfx('deny'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } if (at === i) { if (!q.needs || extra !== null) act(); return; }
       /* the words may get fewer, the picture stays as it is */
       if (at === null) story.style.minHeight = story.offsetHeight + 'px'; at = i; extra = null; sfx('paper_lift', { pitch: 3 }); cards.forEach((c, j) => c.setAttribute('aria-pressed', j === i)); scraps.classList.add('some'); swing(1);
-      if (q.needs && q.needs.ids && q.needs.ids.length) { which(q.needs); yes('WHICH ONE?'); } else { const g = list(q.gives).find(known); if (g) { story.replaceChildren(h('p.tx.about', { html: `<b>${esc(known(g).name)}.</b> ${plain(rule(run, g))}` })); K.gloss(story.firstChild); story.dataset.ask = 1; } else if (story.dataset.ask) { story.replaceChildren(h('p.tx', told)); delete story.dataset.ask; } yes('DO IT', act); }
+      if (q.needs && q.needs.ids && q.needs.ids.length) { which(q.needs); yes('WHICH ONE?'); } else { const g = list(q.gives).find((e) => known(e) && !e.bare); if (g) { story.replaceChildren(h('p.tx.about', { html: `<b>${esc(known(g).name)}.</b> ${plain(rule(run, g))}` })); K.gloss(story.firstChild); story.dataset.ask = 1; } else if (story.dataset.ask) { story.replaceChildren(h('p.tx', told)); delete story.dataset.ask; } yes('DO IT', act); }
     }
     function which(n) {
       const T = { trinket: (id) => [thingPic(id, 48), G[R.grade(run, id)] || '', R.TRINKETS[id].name, R.text(run, id)], mark: (id) => [K.mark(id, 46), '', R.MARKS[id].name, R.MARKS[id].text] }[n.what];
@@ -359,12 +363,14 @@
       /* what a day begins with, asked of the rules and not of the table: that way it is always true */
       const begun = {}, start = (id, q) => begun[id + q] || (begun[id + q] = (() => { const r = R.newRun({ seed: 1, kit: id, honors: q, first: !m.coached }); return { hearts: r.hearts, candy: r.candy, slots: r.slots }; })()), usual = start(all[0], 0);
       const num = (pic, v, was, unit) => h('span.num' + (v > was ? '.up' : v < was ? '.down' : ''), pic, h('b', String(v)), h('span', unit));
-      function how(id) { const k = KITS[id], q = (m.owed || []).indexOf(id); return q < 0 ? `${B.how} ${say(k, 'how') || B.locked}` : q ? W.put(B.owed, { n: q }) : B.next; }
+      function how(id) { return `${B.how} ${say(KITS[id], 'how')}`; }
+      /* the star it hangs on, and how far you have come where that can be said */
+      function hangs(id) { const f = R.FEATS[KITS[id].star]; return f ? W.put(B.star, { n: f.name }) + (f.so && f.so(m) ? ' ' + W.put(B.best, { n: f.so(m) }) : '') : null; }
       function tellIt() {
         const id = ids[at], k = KITS[id], ok = at < n; cells.forEach((b, i) => b.setAttribute('aria-selected', i === at)); go.querySelector('.t').textContent = ok ? (B.take || {})[id] || B.go : B.shut; go.querySelector('.s').hidden = !ok; if ((go.getAttribute('aria-disabled') === 'true') === ok) go.setOff(!ok);
         if (ok) { const v = start(id, honors), why = news.includes(id) && reason(id, m), sewn = m.patches && m.patches[id] >= 0 ? m.patches[id] : null;
           card.replaceChildren(name(k), h('p.tx', { html: plain(say(k, 'text')) }), why ? h('p.why1', curl(why)) : h('p.fl', sewn === null ? say(k, 'flavor') : curl(sewn ? W.put(B.sewnon, { n: R.HONORS[sewn - 1].name }) : B.sewn)), h('div.nums1', num(heart(22), v.hearts, usual.hearts, v.hearts === 1 ? 'heart' : 'hearts'), num(K.candy(19), v.candy, usual.candy, 'candy'), v.slots !== usual.slots ? num(null, v.slots, usual.slots, 'slots') : null)); }
-        else card.replaceChildren(h('span.nm', K.sign('lock', 22, C.ink), (B.hint || {})[id] || B.shut), h('p.tx', { html: plain(how(id)) }), h('p.fl', (m.owed || []).includes(id) ? null : B.every));
+        else card.replaceChildren(h('span.nm', K.sign('lock', 22, C.ink), (B.hint || {})[id] || B.shut), h('p.tx', { html: plain(how(id)) }), h('p.fl', hangs(id)));
         K.gloss(card.querySelector('.tx')); paper(card, 'corner', { seed: 'bring', from: 1, curl: false, line: 9999, gap: 99999 }); const extra = card.querySelector('.fl, .why1'), end = card.lastElementChild; if (end.offsetTop + end.offsetHeight > card.clientHeight - 9) extra.hidden = true; UI.live(card.textContent);
       }
       function pick(i) { if (busy || i < 0 || i >= ids.length || i === at) return; const was = at; at = i; chosen = performance.now(); if (L) { if (was < n) paint(was); shine(); } sfx(i < n ? 'kit_' + ids[i] : 'rustle', { vol: 0.8 }); cells[i].classList.remove('hop1'); void cells[i].offsetWidth; cells[i].classList.add('hop1'); tellIt(); }
@@ -387,12 +393,13 @@
       if (most) p.classList.add('hard1'); p.append(h('header.head', h('button.x', { 'aria-label': 'Back', 'data-id': 'leave', onclick: () => { sfx('tap'); done(null); } }, K.sign('back', 28)), h('div.ttl', K.word(B.title, { size: 36, color: C.accent, max: view().W - 76, tag: 'h2' }))), box, card, most ? ladder() : '', h('div.foot', go)); Promise.resolve().then(() => { lay(); tellIt(); });      // as soon as the page hangs there, and before anybody sees it
     });
   };
-  /* why it is yours: what you did, or only that a day was over (UI.meta: came) */
-  const reason = (id, m) => { const w = (m.came || {})[id], B = W.bring || {}; return w === 'how' ? (B.why || {})[id] : w === 'day' ? B.day : null; };
+  /* why it is yours: what you did for it */
+  const reason = (id, m) => (m.feats.includes(R.KITS[id].star) ? (W.bring.why || {})[id] : null);
 
   /* Something new, before the page comes up: a black shape with a lock on it, and then it bursts out of there. Two and a half seconds, the next one is quicker, and more than three come all at once. A finger shows all of it, and one more goes on.
      It is written down when it has been seen to its end, so whoever closes the game in the middle of it sees it again, and nobody sees it twice */
   async function unpack() {
+    UI.meta.late();
     const list = UI.meta.unseen(), seen = (ids) => { const m = UI.meta.get(), add = (a) => [...new Set((a || []).concat(ids))]; UI.meta.set({ shown: add(m.shown), fresh: add(m.fresh) }); };
     if (list.length > 3) { await outOfTheDark(list, 0); seen(list); } else for (let i = 0; i < list.length; i++) { await outOfTheDark([list[i]], i); seen([list[i]]); }
   }

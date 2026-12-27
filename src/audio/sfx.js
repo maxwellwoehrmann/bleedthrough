@@ -527,7 +527,7 @@
     /* a room one can walk into now: the tube light in there makes up its mind. Its hum sits on the chord, a little higher in every room */
 
     /* ================= something in the hallway =================
-       The noises behind the fourteen pictures. Nobody hears one more than once a day, so one take is enough and it may be a whole little scene */
+       The noises behind the pictures. Nobody hears one more than once a day, so one take is enough and it may be a whole little scene */
     const scene = (id, meta, r) => fx(id, Object.assign({ rr: 1, db: -3, pri: 0, jit: 20, gap: 300, poly: 1, rev: 0.22 }, meta), r);
     const tins = (chs, R, at, n, a, d) => { for (let i = 0; i < n; i++) { const t = at + d * pow(R(), 1.3), g = a * R.r(0.3, 1) * (1 - 0.6 * (t - at) / d), c = chs[R() * chs.length | 0], f = R.r(620, 1500); modes(c, [[f, 0.4 * g, 0.07, 0, t], [f * 1.71, 0.3 * g, 0.05, 1, t], [f * 2.93, 0.18 * g, 0.03, 0, t]]); burst(c, { a: 0.3 * g, t60: 0.008, at: t, eq: [['bp', 2600, 0.8]], R }); } return chs; };
     const shove = (chs, R, t, a) => chs.forEach((b, c) => { modes(b, [[168, 0.9 * a, 0.2, 0, t], [274, 0.8 * a, 0.16, 1, t], [431, 0.6 * a, 0.12, 0, t], [688, 0.36 * a, 0.09, 2, t]]); metalSet(b, R, t, 0.16 * a, 150, 0.3, 18, 14); smack(b, R, t, 1 * a, 1000 + 80 * c); });

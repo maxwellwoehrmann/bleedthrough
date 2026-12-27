@@ -1,4 +1,4 @@
-/* TIC TAC GO — how a knickknack is written. The things themselves are in knacks-hold (hold, long), knacks-cross (cross, stamp), knacks-soak (soak, quick), knacks-them (thief, sore, sweet and what belongs to no style) and trophies (what the bosses leave behind).
+/* TIC TAC GO — how a knickknack is written. The things themselves are in knacks-hold (hold, long), knacks-cross (cross, stamp), knacks-soak (soak, quick), knacks-them (thief, sore, sweet and what belongs to no style), trophies (what the bosses leave behind) and forbidden (what lies in the principal's drawer: strong, and it costs you something).
 
    You carry five, so every one of them has to be worth a slot. One idea each, and you can SEE it: most of them do something on the page, few of them only add a number. Every grade (C, B, A, A+) makes the same idea visibly bigger.
 
@@ -28,6 +28,8 @@
    RULES THAT BEND
      shapes(S,t,o)     what counts as a line of yours: o.min, o.skip, o.over, o.wrap, o.square, o.corners, o.hook, o.longer. See R.lines in page.js
      counts(S,t,c)     true: this square counts as an X of yours, whatever is on it          stays(S,t,c,x)   true: this X does not leave the page with the attack
+     sticks(S,t,x)     true: the stroke does not wash O's off
+     due(S,t)          hearts that will be gone for sure when the next turn begins: only HOLD asks, before it is pressed
      over(S,t,c,k)     true: this mark may be written on top of an O          again(S,t,c,k)   true: on top of an X of yours          coat(S,t,c,was)   it has been: was {k, up} stood there
      shuns(S,t,c)      true: they do not write here if they have any choice          fewer(S,t)   -1: they write one O less this turn
      saves(S,t,x)      they have three in a row: do something about it (S.rub) and return true, and nobody is bitten

@@ -61,7 +61,7 @@ b { font-weight: 400; }
 .nm { font-family: Thick; font-size: 21px; line-height: 1.1; display: block; }
 .kd { font-family: Pencil; font-size: 16px; line-height: 1.15; display: block; }
 .tx { font-size: 17px; line-height: 1.22; display: block; } .tx b, .tx ins { font-family: Thick; font-weight: 400; text-decoration: none; } .fl { font-style: italic; font-size: 16px; line-height: 1.2; display: block; }
-.tx del{ font: 1em/1 Thick; color: #85796b; text-decoration: none; } .tx del::after{ content: ''; display: inline-block; margin-left: 5px; border: 5px solid transparent; border-left: 8px solid currentColor; border-right: 0; } .tx ins { color: #c4300f; }
+.tx del{ font: 1em/1 Thick; color: #85796b; text-decoration: none; } .tx del::after{ content: ''; display: inline-block; margin-left: 5px; border: 5px solid transparent; border-left: 8px solid currentColor; border-right: 0; } .tx ins { color: #c4300f; } .but, .but b { color: #c4220f; } .does b { color: #1729b4 !important; } .dusk .does b, .event .story .does b { color: inherit !important; }
 .big { font-size: 21px; line-height: 1.25; } .none { font-size: 21px; padding: 24px 6px; }
 
 /* ---- buttons */

@@ -480,6 +480,8 @@
      o.known: words that can be touched (R.WORDS.known): those with a key are lettered in their own way (BT.Type.KEYS, o.night: on something dark), the loud ones are written and underlined in o.blue, and .known in what comes back says where all of them stand: [{id, x, y, w, h}] */
   function flow(g, text, x, y, w, o = {}) {
     const words = String(text).split(/\s+/).filter(Boolean), font = o.font || 'Pencil', KEYS = (BT.Type || {}).KEYS || {}; let size = o.size || 17, lines;
+    /* the words of what a forbidden thing wants (BT.Rules.BUTS): red, numbers and all */
+    const bad = (() => { const s = words.join(' ').replace(/\u2019/g, "'"), q = (BT.Rules && BT.Rules.BUTS || []).find((b) => s.includes(b)); if (!q) return null; const from = s.slice(0, s.indexOf(q)).split(' ').length - 1; return [from, from + q.split(' ').length - 1]; })(), isBad = (i) => !!bad && i >= bad[0] && i <= bad[1];
     /* a word that is lettered in a way of its own: what of it, and what stands behind it */
     const own = words.map((q, i) => { const v = o.known && o.known.find((k) => k.key && KEYS[k.key] && i >= k.from && i <= k.to); return v ? { q: v, k: KEYS[v.key], end: i === v.to ? /[.,:?]*$/.exec(q)[0] : '' } : null; });
     const parts = (q) => q.split(NUM).map((s, i) => [s, i % 2]).filter((s) => s[0]), sizeOf = (s, num) => { g.font = num ? `${size * 0.95}px Thick` : `${o.italic ? 'italic ' : ''}${size}px ${font}`; return g.measureText(s).width; }, keyOf = (s, k) => { g.font = `${size * k.z}px ${k.font}`; return g.measureText(s).width; };
@@ -493,9 +495,9 @@
       if (!o.dry) { let Z = X; for (let n = 0; n < l.length; n++) { const i = l[n], v = own[i]; if (v && v.k.on) { let m = n, z = W[i]; while (m + 1 < l.length && own[l[m + 1]] && own[l[m + 1]].q === v.q) { m++; z += W.sp + W[l[m]]; } const last = own[l[m]], x0 = Z + (i === v.q.from ? pad(i) : 0); BT.Type.under(g, v.q.key, x0, Y, z - (x0 - Z) - (l[m] === v.q.to ? pad(i) + plain(last.end) : 0), size, o.night); for (; n < m; n++) Z += W[l[n]] + W.sp; Z += W[l[m]] + W.sp; } else Z += W[i] + W.sp; } }
       l.forEach((i) => {
         const q = o.known && o.known.find((v) => i >= v.from && i <= v.to), v = own[i], x0 = X, end = v ? v.end : q && i === q.to ? (/[.,:?]*$/.exec(words[i])[0]) : '', core = end ? words[i].slice(0, -end.length) : words[i], num = o.known && !o.num && o.known.find((k) => k.num === i), tint = num && KEYS[num.key] && !KEYS[num.key].on ? KEYS[num.key][o.night ? 'n' : 'c'] : null;
-        const ink = (k) => (o.marked && k && o.marked(i) ? C.red : q && q.loud ? o.blue || C.blue : k ? tint || o.num || o.color || C.ink : o.color || C.ink), put = (str, c) => parts(str).forEach(([s, k]) => { const a = sizeOf(s, k); if (!o.dry) { g.fillStyle = c || ink(k); g.fillText(s, X, Y); } X += a; });
+        const ink = (k) => (isBad(i) || (o.marked && k && o.marked(i)) ? C.red : q && q.loud ? o.blue || C.blue : k ? tint || o.num || o.color || C.ink : o.color || C.ink), put = (str, c) => parts(str).forEach(([s, k]) => { const a = sizeOf(s, k); if (!o.dry) { g.fillStyle = c || ink(k); g.fillText(s, X, Y); } X += a; });
         if (v) { if (i === q.from) X += pad(i); const a = keyOf(core, v.k); if (!o.dry) { g.fillStyle = v.k[o.night ? 'n' : 'c']; g.fillText(core, X, Y); } X += a + (i === q.to ? pad(i) : 0); } else put(core);
-        if (q) { const last = known[known.length - 1]; if (last && last.q === q && last.j === j) last.w = X - last.x; else known.push({ q, j, id: q.id, loud: q.loud, x: x0, y: Y - size * 0.8, w: X - x0, h: size }); } if (end) put(end, o.color || C.ink); X += W.sp;
+        if (q) { const last = known[known.length - 1]; if (last && last.q === q && last.j === j) last.w = X - last.x; else known.push({ q, j, id: q.id, loud: q.loud, x: x0, y: Y - size * 0.8, w: X - x0, h: size }); } if (end) put(end, isBad(i) ? C.red : o.color || C.ink); X += W.sp;
       });
     });
     if (!o.dry) known.forEach((q) => { if (q.loud) line(g, `${q.x - 1},${q.y + size * 0.99},.7 ${q.x + q.w * 0.4},${q.y + size * 1.02},2 ${q.x + q.w + 1},${q.y + size * 0.98},.8`, o.blue || C.blue, { seed: q.x | 0, rough: 0.5 }); });

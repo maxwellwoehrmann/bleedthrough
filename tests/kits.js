@@ -14,7 +14,7 @@ const all = ({ test, eq, ok }) => {
   /* they write, whatever you do: the last free square is as good as any */
   const wait = (run) => { const L = R.moves(run), q = L[L.length - 1]; put(run, q.r, q.c); if (run.duel.choosing) R.hold(run); };
 
-  test("Grandpa's Fountain Pen: right through at once", () => { const run = lab('XXX.  ....  ....  ....', { kit: 'grandpa' }); eq(run.heartsMax, R.TUNING.hearts.start - 8); go(run); eq([0, 1, 2, 3].map((i) => run.duel.cells[i].soak), [2, 2, 2, 1], 'the line right through, the rest of the row damp like always'); });
+  test("Grandpa's Fountain Pen: right through at once", () => { const run = lab('XXX.  ....  ....  ....', { kit: 'grandpa' }); eq(run.heartsMax, R.TUNING.hearts.start - 5); go(run); eq([0, 1, 2, 3].map((i) => run.duel.cells[i].soak), [2, 2, 2, 1], 'the line right through, the rest of the row damp like always'); });
   test('A Live Frog: PRESS x2 where it sits, and they leave it alone', () => { const run = lab('XXX.  ....  ....  ....', { kit: 'frog' }); run.duel.mem.frog = 1; eq(go(run).go.press, 2); const b = lab('XXX.  ....  ....  ....', { kit: 'frog' }); b.duel.mem.frog = 9; eq(R.worth(b).press, 1); eq(R.step(b).open('O').length, 12); const was = b.duel.mem.frog; wait(b); ok(R.geo(4, 4).near[was].includes(b.duel.mem.frog), 'it hops one square'); });
   test('A Broken Arm: everybody signs', () => { const run = lab('XXX.  ....  ....  ....', { kit: 'cast', mem: { cast: 4 } }); eq(R.worth(run).ink, 54); const S = R.step(run); R.KITS.cast.afterWin(S); eq(run.mem.cast, 5); eq(R.KITS.cast.rest, false); });
   test('Your Little Brother: it stays his hand', () => {
@@ -50,7 +50,7 @@ const all = ({ test, eq, ok }) => {
 
   test('twelve and ten, and every word of them', () => {
     eq([Object.keys(R.KITS).length, Object.keys(R.CONTRABAND).length], [12, 10]); const fine = (s, max, id) => ok(typeof s === 'string' && s && s.length <= max && !/undefined|\{|!\.|\btimes\b(?! more)|[\u2013\u2014]/.test(s), `${id}, ${(s || '').length}: ${s}`);
-    for (const id in R.KITS) { const k = R.KITS[id]; fine(k.text, 110, id); fine(k.name, 40, id); fine(k.flavor, 90, id); fine(k.with, 32, id); ok(k.short.length <= 18, k.short); if (id !== 'backpack') { fine(k.how, 90, id); eq(typeof k.earned(R.newRun({})), 'boolean', id); } eq(R.WORDS.kits[id].name, k.name); ok(k.styles.every((q) => R.STYLES[q]), id); }
+    for (const id in R.KITS) { const k = R.KITS[id]; fine(k.text, 110, id); fine(k.name, 40, id); fine(k.flavor, 90, id); fine(k.with, 32, id); ok(k.short.length <= 18, k.short); if (id !== 'backpack') { fine(k.how, 90, id); ok(R.FEATS[k.star], id + ' hangs on nothing'); } eq(R.WORDS.kits[id].name, k.name); ok(k.styles.every((q) => R.STYLES[q]), id); }
     for (const id in R.CONTRABAND) { const q = R.CONTRABAND[id]; fine(q.text, 80, id); fine(q.flavor, 90, id); fine(q.shout, 30, id); ok(q.target && q.when && q.styles.every((k) => R.STYLES[k]), id); eq(R.WORDS.contraband[id].name, q.name); } eq(Object.keys(R.WORDS.kits).join(), Object.keys(R.KITS).join());
   });
   /* a pencil taped to a cat plays with every kit and everything there is in a pocket */

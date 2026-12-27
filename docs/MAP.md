@@ -35,7 +35,7 @@ Before changing: nothing may be written there that has not been compared with wh
 ## src/rules
 
 ### src/rules/words.js
-Everything a player reads that nobody says out loud: glossary, help, HUD, tips, calls, map notes, the fourteen hallway events, desk, Study Hall, report card, honors, gold stars. Puts R.WORDS (tables plus put, fill, curly, known, plainOf, gain).
+Everything a player reads that nobody says out loud: glossary, help, HUD, tips, calls, map notes, the fifteen hallway events, desk, Study Hall, report card, honors, gold stars. Puts R.WORDS (tables plus put, fill, curly, known, plainOf, gain).
 Needs nothing, but nearly every other file needs it, and it is first in line: if it does not parse, nothing after it works.
 Numbers stand in braces and are filled in by whoever owns the rule (R.EVENTS n, R.HONORS n, R.FEATS with 30). The keys are the contract: glossary keys decide how words are lettered and which knickknacks have a synergy, event and choice keys must be the same as in events.js. House rules for wording are in the head and are checked by tests/words.js.
 Line 127 splits with a lookbehind, the only one in src; Safari before 16.4 can not parse it.
@@ -89,6 +89,11 @@ Puts on BT: entries in `R.TRINKETS`, names in `R.EASY`, and hangs R.EASY into `R
 Needs trinkets.js at load; fight.js, `R.MARKS`, `R.TUNING.markWeights`, `R.heal` at play time.
 Know before changing: Loose Change and the Magnet show themselves only through a sign with `by` in S.D.signs; whoever replaces the signs has to keep those. Chalk Dust counts O's by their id, so whatever removes an O must go through S.rub, S.flip or the stroke.
 
+### src/rules/forbidden.js
+The six forbidden knickknacks (rarity `forbidden`, red): Red Button, Shaken Soda, Grudge Book, Cheat Sheet, Superglue, Stray Raccoon. Puts R.isForbidden, R.grudge (hearts never come back) and R.BUTS (every drawback sentence there is, so that whoever prints a card can print it red).
+Needs trinkets.js. `text` of such a card is does + but. They come only from the event `drawer` (events.js): R.pool('forbidden') is asked for there and nowhere else, and swap, capsule and Eddie's second offer leave them out by hand.
+Before changing: a heart that is taken at the start of a turn has to be told to HOLD as well (hook `due`). `tests/forbidden.js`; what one is worth over a day: `tools/gift.js`.
+
 ### src/rules/trophies.js
 Sixteen mythical knickknacks, one from every boss (Bicorne Hat to Skeleton Key), each one the power that boss has just used.
 Puts on BT: entries in `R.TRINKETS` with `signature` set to the id of the boss.
@@ -137,7 +142,7 @@ Before changing: the first style in a list is the one a thing is for; marks coun
 What it is for: the 12 things you can bring to school (KITS) and the 10 things that work once out of your pocket (CONTRABAND), with their words.
 Puts on R: KITS, CONTRABAND, and R.WORDS.kits and R.WORDS.contraband.
 Needs: R.worded and R.TUNING when it loads; R.heal, R.unpocket, R.pool, R.shoebox and R.swapIn from run.js when used. run.js lays a kit on the shelf as kit_<id> and everything that has an armed function as pocket_<id>, always, so its hooks have to ask for themselves whether it is at work.
-Before changing: a function that is not a hook has to be in the list PLAIN in run.js. Numbers on a card come from n and stand next to the constants the code uses; change both. earned decides when a kit is unlocked and reads run.stats and run.way. The ids are in people's saved games.
+Before changing: a function that is not a hook has to be in the list PLAIN in run.js. Numbers on a card come from n and stand next to the constants the code uses; change both. What a kit is unlocked by is a gold star: R.LADDER at the end of the file (easy ones first, the strongest kits last), the star itself is in R.FEATS (run.js), and `how` says the same in words. The ids are in people's saved games.
 
 ### src/rules/map.js
 Floor plan of a period: shape (rows, lanes, doors), furnish (what is in the rooms, with all promises about ways), pays, seat (who sits there), and walking. Puts R.STUDENTS, R.DETENTION, R.person, R.makeMap, R.unfold, R.node, R.here, R.ways, R.walk, R.routes, R.bossOrder.
@@ -151,7 +156,7 @@ See the one it was written down with, above.
 See the one it was written down with, above.
 
 ### src/rules/events.js
-The fourteen question mark rooms: costs, gives, chances and what really happens. Puts R.EVENTS and R.event (begin, view, choose, leave).
+The fifteen question mark rooms: costs, gives, chances and what really happens. Puts R.EVENTS and R.event (begin, view, choose, leave). Fourteen are shuffled like a deck; `drawer`, where the forbidden knickknacks are, is not in it (`apart`: 60 % of the rooms from period 2 on, until it has been there that day).
 Needs words (events, why), and run.js for hearts, marks, draws, tape, grades, slots, plus R.step from fight.js.
 The numbers stand twice: once in n (for the sentence) and once in the choice (for the rule), so change both. Dice belong to the room, so going back gives the same result. Certain costs are paid before go runs; what has to be picked up waits on the desk until you leave.
 

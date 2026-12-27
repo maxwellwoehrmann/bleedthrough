@@ -1,4 +1,4 @@
-/* TIC TAC GO — what happens in the hallway: fourteen rooms with a question mark on them. What they say is in words.js (R.WORDS.events),
+/* TIC TAC GO — what happens in the hallway: fourteen rooms with a question mark on them, and one more that is not in the deck (drawer). What they say is in words.js (R.WORDS.events),
    what they cost, give and how likely that is, is here.
 
    Every choice says exactly what it costs, what it gives and what the chances are. The dice belong to the room, not to the moment: going
@@ -8,7 +8,7 @@
      R.event.view(run)                 { id, title, text, choices: [{ i, key, label, costs, gives, can, why, needs }], done, after }
      R.event.choose(run, i, extra)     -> events. extra: the id when the choice has `needs: {what, ids}`
      R.event.leave(run)                what has to be picked up lies on the desk
-   costs and gives are lists of { kind, n, id, text, chance }, kind one of hearts heartsMax candy trinket contraband mark tape slot nothing.
+   costs and gives are lists of { kind, n, id, text, chance }, kind one of hearts heartsMax candy trinket contraband mark tape slot nothing, and catch: what a forbidden thing wants from you, in words. bare: the text says what the thing does, not what it is.
    after = { text, got, lost, won }, the same entries, luck included. won: true or false where luck had a say.
 
    The numbers are set against each other at three to four candy a heart (that is what the careful bot trades them at when fights cost what T.usual says) and
@@ -28,7 +28,11 @@
 
   /* knickknacks that are free to go: not half of a pair, not the shoebox */
   const loose = (run) => run.trinkets.filter((id) => R.canSell(run, id) && !R.pairOf(run, id));
+  /* nobody trades for a forbidden one, and the ground gives none back: they are to be had in one place only */
+  const honest = (run) => loose(run).filter((id) => !R.isForbidden(id)), nothing = (run) => say(loose(run).length ? 'forbidden' : 'thing');
   const bettable = (run) => loose(run).filter((id) => R.grade(run, id) > 0 && R.grade(run, id) < 3);
+  /* what lies in the bottom drawer, except for what you have already */
+  const contraband = (run) => R.pool('forbidden').filter((id) => !run.trinkets.includes(id));
   /* the special marks in your case, each kind once */
   const pens = (run) => R.penCase(run).map((q) => q.id).filter((id) => id !== 'x');
   /* something rare that you do not have yet, and you see what it is before you say yes */
@@ -64,9 +68,9 @@
       }),
     },
     swap: {
-      n: {}, can: (run) => loose(run).length > 0,
+      n: {}, can: (run) => honest(run).length > 0,
       choices: (run) => ({
-        swap: { costs: [is('trinket')], gives: [is('trinket')], needs: { what: 'trinket', ids: loose(run) }, go(E, id) { const kind = R.TRINKETS[id].rarity; E.drop(id); E.pick(3, kind, id); } },
+        swap: { costs: [is('trinket')], gives: [is('trinket')], needs: { what: 'trinket', ids: honest(run) }, go(E, id) { const kind = R.TRINKETS[id].rarity; E.drop(id); E.pick(3, kind, id); } },
         leave: { costs: [], gives: [is('nothing', 0)], go() {} },
       }),
     },
@@ -124,7 +128,7 @@
     capsule: {
       n: { hearts: 4 },
       choices: (run) => ({
-        bury: { costs: [is('trinket')], gives: [is('trinket')], needs: { what: 'trinket', ids: run.buried ? [] : loose(run) }, why: say(run.buried ? 'twice' : 'thing'), go(E, id) { E.run.buried = { id, grade: R.grade(E.run, id) }; E.drop(id); } },
+        bury: { costs: [is('trinket')], gives: [is('trinket')], needs: { what: 'trinket', ids: run.buried ? [] : honest(run) }, why: run.buried ? say('twice') : nothing(run), go(E, id) { E.run.buried = { id, grade: R.grade(E.run, id) }; E.drop(id); } },
         dig: { costs: [is('hearts', 4)], gives: [is('trinket')], go(E) { E.any('uncommon'); } },
       }),
     },
@@ -134,6 +138,11 @@
         deal: { costs: [is('hearts', 5)], gives: [thing(deal.id)], thing: deal.id, go(E) { E.trinket(deal.id); } },
         tell: { costs: [], gives: [is('candy', 4)], go(E) { E.candy(4); } },
       }),
+    },
+    /* The principal is out. Two forbidden things lie there, each with what it does and what it wants, and you may have one. It is not in the deck: from the second period on it can be behind any door with a question mark on it (begin), once a day */
+    drawer: {
+      n: {}, apart: 60, can: (run) => run.period >= 2 && contraband(run).length > 1, deal: (run, luck) => ({ ids: luck.shuffle(contraband(run)).slice(0, 2) }),
+      choices(run, deal) { const out = {}; ['one', 'two'].forEach((key, i) => { const id = deal.ids[i]; out[key] = { costs: [is('catch', 0)], gives: [is('trinket', 1, { id, bare: true })], thing: id, go(E) { E.trinket(id); } }; }); out.shut = { costs: [], gives: [is('nothing', 0)], go() {} }; return out; },
     },
   };
   Object.keys(R.EVENTS).forEach((id) => { const e = R.EVENTS[id], w = (W.events || {})[id] || {}; e.id = id; e.title = w.title || id; e.text = w.text || ''; });
@@ -166,6 +175,8 @@ marks(n, rarity) { const ids = rarity ? this.luck.shuffle(Object.keys(R.MARKS).f
 
   /* ---------- the room ---------- */
   const sure = (c, kind) => c.costs.reduce((n, e) => n + (e.kind === kind && !e.chance ? e.n : 0), 0);
+  /* the two sides of a forbidden thing: what it does, and what it wants */
+  const halves = (run, id) => { const t = R.TRINKETS[id]; if (!t.but) return null; const v = R.current(run, id); return { does: t.does(v, run), but: t.but(v, run) }; };
   function options(run) {
     const q = run.event, e = R.EVENTS[q.id], all = e.choices(run, q.deal || {}), words = ((W.events || {})[q.id] || {}).choices || {};
     return Object.keys(all).map((key, i) => {
@@ -173,8 +184,9 @@ marks(n, rarity) { const ids = rarity ? this.luck.shuffle(Object.keys(R.MARKS).f
       let can = c.can !== false, why = can ? null : c.why;
       if (can && p > run.candy) { can = false; why = say('candy', run.candy); }
       if (can && h >= run.hearts) { can = false; why = say('hearts', run.hearts); }
+      if (can && R.grudge(run) && c.gives.some((x) => x.kind === 'hearts' && !x.chance)) { can = false; why = say('grudge'); }
       if (can && c.needs && !c.needs.ids.length) { can = false; why = c.why || say('thing'); }
-      const nums = Object.assign({}, ((W.events || {})[q.id] || {}).n, e.n, c.thing ? { thing: R.TRINKETS[c.thing].name } : null); if (nums.heal) nums.heal = R.cure(run, nums.heal);      // a scrap says what it does for you, also when you have a Cold
+      const nums = Object.assign({}, ((W.events || {})[q.id] || {}).n, e.n, c.thing ? Object.assign({ thing: R.TRINKETS[c.thing].name }, halves(run, c.thing)) : null); if (nums.heal) nums.heal = R.cure(run, nums.heal);      // a scrap says what it does for you, also when you have a Cold
       const fill = (s) => W.put(s || '', nums), real = (x) => (x.kind === 'hearts' && nums.heal && x.n === e.n.heal ? { n: nums.heal } : null);
       /* the sentence belongs to the first entry; words.js writes one for each side of a scrap */
       const lines = (list, s, good) => list.map((x, k) => Object.assign({}, x, good ? real(x) : null, { text: k ? '' : fill(s) }));
@@ -184,10 +196,11 @@ marks(n, rarity) { const ids = rarity ? this.luck.shuffle(Object.keys(R.MARKS).f
   R.event = {
     /* which one it is was settled in the morning. What cannot happen to you, or already has, makes room for the next in line */
     begin(run, node) {
-      const deck = R.luck(run, 'events').shuffle(Object.keys(R.EVENTS)), from = (node.deal || 0) % deck.length, had = run.events;
+      const deck = R.luck(run, 'events').shuffle(Object.keys(R.EVENTS).filter((k) => !R.EVENTS[k].apart)), from = (node.deal || 0) % deck.length, had = run.events;
       const line = deck.slice(from).concat(deck.slice(0, from)), ok = (id) => !R.EVENTS[id].can || R.EVENTS[id].can(run);
       /* in a long summer they all come round again, the one you have not seen for longest first */
-      const id = line.find((k) => !had.includes(k) && ok(k)) || line.filter(ok).sort((a, b) => had.lastIndexOf(a) - had.lastIndexOf(b))[0], luck = R.luck(run, 'event', run.period, node.id);
+      const other = Object.keys(R.EVENTS).find((k) => R.EVENTS[k].apart && !had.includes(k) && ok(k) && R.luck(run, k, run.period, node.id)() * 100 < R.EVENTS[k].apart);
+      const id = other || line.find((k) => !had.includes(k) && ok(k)) || line.filter(ok).sort((a, b) => had.lastIndexOf(a) - had.lastIndexOf(b))[0], luck = R.luck(run, 'event', run.period, node.id);
       run.events = had.concat(id);
       run.event = { id, at: node.id, deal: R.EVENTS[id].deal ? R.EVENTS[id].deal(run, luck) : null, done: null, after: null };
       return id;

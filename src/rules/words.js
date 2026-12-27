@@ -114,6 +114,9 @@
       twoFaces: 'Let them fill the page first.', ctrlV: 'Copy the big one, not the small one after it.', beanstalk: 'Light a small line and wait. That is gardening.', metronome: 'The hit comes every time. Dizzy is only every other time.',
       newtonsApple: 'Leave the top row free, or nothing can fall.', flask: 'A line they make or stretch goes off in the same GO!', infinitySign: 'The whole attack again, chain and all.', mysteryMeat: 'It takes no slot, and it is gone after the fight.',
       pangaea: 'The two ends of a row are next to each other now.', pocketVoid: 'An X on each side of it, and that is three.', ravenQuill: 'A soaked row is yours, GO! after GO!', skeletonKey: 'Without a gadget in your bag it is only a key.',
+      /* what is not allowed */
+      redButton: 'One big GO! is cheaper than three small ones.', shakenSoda: 'A boss that gets up again shakes it again.', grudgeBook: 'More hearts for good: that still works.', cheatSheet: 'Two lines in one turn. Look for the crossing.',
+      superglue: 'One more X, and it is a line again.', raccoon: 'Go to Eddie first. What is spent it cannot eat.',
     },
     mark: {
       bold: 'It counts once, so any line will do.', wet: 'That alone makes it 20 INK.', dice: 'You see the dots before you press GO!', gold: 'Where two lines cross it pays for both.', trap: 'After that it is a plain X.', bomb: 'It blows up when you write it, not later.',
@@ -190,7 +193,7 @@
   W.synergy = { name: 'Synergy', found: 'New synergy!', again: 'Synergy', none: 'They have nothing in common. Both still work.', yes: 'Got it', book: 'Synergies', locked: 'Tape two knickknacks together that share this word.', unknown: 'Not found yet', about: 'Both are about', count: '{n} of {all} found', kept: 'It is in your Glossary now.',
     words: { candy: 'candy', hearts: 'hearts', soak: 'soaked', extra: 'extra X', hold: 'HOLD', theirs: "O's", ink: 'INK', press: 'PRESS', line: 'line', go: 'GO!' } };
   /* everything you have had in your hands, and what came of it */
-  W.glossaryBook = { title: 'Glossary', things: 'Things', synergies: 'Synergies', words: 'Words', not: 'Not yet', where: 'It is in somebody\'s desk. Nobody is saying whose.', sort: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', mythical: 'Taken from bosses' }, pens: 'The marker on a name says how rare it is.', boss: 'From a boss', marks: 'Marks', bags: 'Contraband' };
+  W.glossaryBook = { title: 'Glossary', things: 'Things', synergies: 'Synergies', words: 'Words', not: 'Not yet', where: 'It is in somebody\'s desk. Nobody is saying whose.', sort: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', mythical: 'Taken from bosses', forbidden: 'Forbidden' }, drawer: 'It is locked away in this school. You would have to be somewhere you should not be.', pens: 'The marker on a name says how rare it is.', boss: 'From a boss', marks: 'Marks', bags: 'Contraband' };
 
   /* ============================================================ what do you bring? The things themselves are in kits.js (R.KITS), and so is contraband (R.CONTRABAND): their words come from there, also into R.WORDS.kits and R.WORDS.contraband */
   W.bring = {
@@ -198,13 +201,14 @@
     /* what you say when you take it */
     take: { grandpa: 'Borrow it', frog: 'Pocket it', cast: 'Put it on', brother: 'Take him along', halloween: 'Take all of it', cold: 'Go anyway', twin: 'Go together', shoebox: 'Do not look', nothing: 'Just go', note: 'Pocket it' },
     /* what is not yours yet: what you can tell about it from the outside, and how you get it */
-    shut: 'Locked', rest: 'Not yours yet', how: 'To get it:', locked: 'Finish a day, however it ends.', every: 'Or just keep going. Every day you finish unlocks one.', next: 'You have earned it. It is yours after your next day.', owed: 'You have earned it. {n:other} first, one after every day.',
+    shut: 'Locked', rest: 'Not yours yet', how: 'To get it:', star: 'Gold star: {n}.', best: 'Your best so far: {n}.', won: 'And something new to bring!',
     hint: { grandpa: 'Something drips', frog: 'Something hops', cast: 'Something itches', brother: 'Something giggles', toolbox: 'Something clanks', halloween: 'Something crackles', cold: 'Something sneezes', twin: 'Something whispers', shoebox: 'Something scratches', nothing: 'Nothing is there', note: 'Something rustles' },
-    /* what is new, and what you did for it (kits.js, how). day: nothing in particular */
-    unlocked: 'New to bring', lots: '{n} new things to bring', day: 'You got it for finishing a day. Any ending counts.',
+    /* what is new, and what you did for it (kits.js, how) */
+    unlocked: 'New to bring', lots: '{n} new things to bring',
     why: {
-      grandpa: 'You got it because one GO! went off again by itself.', frog: 'You got it for beating Bea.', cast: 'You got it for being expelled.', brother: 'You got him for a GO! with three lines at once.', toolbox: 'You got it for using five gadgets in one day.', halloween: 'You got it for having 30 candy at once.',
-      cold: 'You got it for making it to period 3.', twin: 'You got one for beating Ida and Ada.', shoebox: 'You got it for beating two bosses in one day.', nothing: 'You got it for beating the principal.', note: 'You got it for sleeping in Study Hall twice in one day.',
+      grandpa: 'You got it for fully soaking 30 squares in one day.', note: 'You got it for winning three Detentions in one day.', twin: 'You got one for beating Ida and Ada.', nothing: 'You got it for carrying seven knickknacks at once.',
+      frog: 'You got it because one GO! went off again by itself.', halloween: 'You got it for having 60 candy at once.', toolbox: 'You got it for using 25 gadgets in one day.', brother: 'You got him for beating a boss without losing a heart.',
+      cast: 'You got it for one GO! of 500,000.', cold: 'You got it for writing on 25 red pencils in one day.', shoebox: 'You got it for beating the principal.',
     },
     sewn: 'You have already made it through a day with this.', sewnon: 'You have already made it through a day with this, on {n}.',
     /* the row for whoever wants it harder. harder: what each of them does, the short way. The long one is in W.honors */
@@ -390,9 +394,18 @@
         tell: { label: 'Tell on them', gives: '{candy} candy', costs: '', after: '"Run, legs," says the top half.' },
       },
     },
+    drawer: {
+      title: 'The Bottom Drawer',
+      text: "Principal Payne is out for coffee. The bottom drawer says FORBIDDEN, and it is not locked, because who would dare. Something in it has just sneezed.",
+      choices: {
+        one: { label: '{thing}', gives: '{does}', costs: '{but}', after: 'It is warm. You push the drawer shut with your knee and walk out slowly, like somebody who has never been in trouble. The portrait saw everything.' },
+        two: { label: '{thing}', gives: '{does}', costs: '{but}', after: 'It was on a list. You take the list as well. On the wall the portrait of the principal has stopped smiling. It never smiled.' },
+        shut: { label: 'Shut the drawer', gives: 'Nothing', costs: '', after: 'You shut it very gently. Something inside sighs.' },
+      },
+    },
   };
   /* why a scrap cannot be picked up, in four words */
-  W.why = { candy: 'You have {n} candy.', hearts: 'You have {n:heart}.', thing: 'You carry nothing.', bet: 'Nothing worth betting.', pen: 'Only plain ones left.', full: 'Your bag is full.', fullHearts: 'You feel fine.', twice: 'Once is enough.', bitten: 'You lost {n:heart} on this floor.' };
+  W.why = { candy: 'You have {n} candy.', hearts: 'You have {n:heart}.', thing: 'You carry nothing.', bet: 'Nothing worth betting.', pen: 'Only plain ones left.', full: 'Your bag is full.', fullHearts: 'You feel fine.', twice: 'Once is enough.', bitten: 'You lost {n:heart} on this floor.', grudge: 'Your Grudge Book says no.', forbidden: 'Nobody touches the forbidden ones.' };
 
   /* ============================================================ what lies on your desk: [what stands above it, more about it]. Nobody reads more than a heading while something lies there to be picked */
   W.desk = {
@@ -409,7 +422,7 @@
   /* ============================================================ Study Hall. asleep / learned: one of these when it is over */
   W.study = {
     title: 'Study Hall', leave: 'Tiptoe out',
-    rest: { label: 'Put your head down', itches: 'Not with that arm. It itches.', full: 'You are not tired. You have all your hearts.' },
+    rest: { label: 'Put your head down', itches: 'Not with that arm. It itches.', full: 'You are not tired. You have all your hearts.', grudge: 'You lie there and think about it all. Your Grudge Book says no.' },
     learn: { label: 'Open a book', thing: 'A knickknack, up a grade', none: 'You already know everything in here.' },
     clean: { label: 'A clean bill of health', text: 'No heart lost on this floor: {n} more, for good.', after: ['Not a scratch on you. It says so, with a stamp.', 'He looks you over with one eye, and signs it with the other.', 'It has a stamp and a signature. Neither of them is a doctor.'] },
     asleep: ['You were a horse in the dream. A good one.', 'You wake up with a staple in your cheek. You feel wonderful.', 'You dreamed of a hallway. It was this one.', 'You drooled on a map. Somewhere it is raining.', 'Somebody has put a jacket over you. Nobody admits it.', 'You missed the whole thing. It was the best part.', 'For eleven minutes nobody wanted anything from you.'],
@@ -453,5 +466,6 @@
     bothWays: ['Double Detention', 'Win two Detentions in one period.'], detention3: ['Repeat Offender', 'Win three Detentions in one day.'], goody: ['Good Influence', 'Win the day without setting foot in Detention.'], noStall: ['Iron Bladder', 'Win the day without visiting Eddie.'],
     hamster: ['Do Not Tell the Class', 'Beat Mr. Nibbles.'], breakfast: ['Saturday Regulars', 'Beat all eight of Detention. Take your time. They have time.'], classPhoto: ['Nobody Blinked', 'Beat all fifteen classmates, on any day, one way or the other.'],
     pajamas: ['Pajama Day', 'Win the day with nothing but your pajamas.'], honors8: ['Valedictorian', 'Win the day on Honors VIII.'], summer3: ['Endless Summer', 'Survive three periods of Summer School.'],
+    double: ['Seeing Double', 'Beat Ida and Ada.'], rich: ['Sitting on It', 'Have 60 candy at once.'], handy: ['There Is a Tool for That', 'Use 25 gadgets in one day.'], heavy: ['Property Damage', 'One GO! that hits for 500,000.'],
   };
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));
