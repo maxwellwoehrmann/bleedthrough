@@ -404,11 +404,14 @@ function shelf(most) {
     get held() { return held; }, get size() { return m.size; },
   };
 }
-/* a picture without its empty margin: {cv, x, y}. The margin is found on a copy an eighth the size, so next to nothing is read back */
+/* a picture without its empty margin: {cv, x, y}. The margin is found on a copy an eighth the size, so next to nothing is read back. The copies are made on three sheets that stay for the next one, and the last of
+   them lies where the processor can reach it */
+const LADDER = [];
+function rung(i, w, h) { let c = LADDER[i]; if (!c || c.width < w || c.height < h) { const W = Math.max(w, c ? c.width : 0), H = Math.max(h, c ? c.height : 0); drop(c); c = LADDER[i] = canvas(W, H); c.getContext('2d', i === 2 ? { willReadFrequently: true } : undefined); } const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); return g; }
 function crop(cv) {
-  let a = cv, w = cv.width, h = cv.height, k = 1; const same = { cv, x: 0, y: 0 }; if (w * h < 2048) return same;
-  if (w * h > 40000) for (; k < 8; k *= 2) { const c = canvas(w / 2, h / 2); c.getContext('2d').drawImage(a, 0, 0, w, h, 0, 0, w / 2, h / 2); if (a !== cv) drop(a); a = c; w /= 2; h /= 2; }
-  const b = ink(new Uint32Array(a.getContext('2d').getImageData(0, 0, a.width, a.height).data.buffer), a.width, a.height); if (a !== cv) drop(a);
+  let a = cv, w = cv.width, h = cv.height, k = 1, g = null; const same = { cv, x: 0, y: 0 }; if (w * h < 2048) return same;
+  if (w * h > 40000) for (let i = 0; k < 8; k *= 2, i++) { g = rung(i, Math.ceil(w / 2), Math.ceil(h / 2)); g.drawImage(a, 0, 0, w, h, 0, 0, w / 2, h / 2); a = g.canvas; w /= 2; h /= 2; }
+  const W = Math.ceil(w), H = Math.ceil(h), b = ink(new Uint32Array((g || a.getContext('2d')).getImageData(0, 0, W, H).data.buffer), W, H);
   if (!b) { drop(cv); return { cv: canvas(1, 1), x: 0, y: 0 }; }
   const x = b.l * k, y = b.t * k, X = Math.min(cv.width, b.r * k), Y = Math.min(cv.height, b.b * k); if ((X - x) * (Y - y) > cv.width * cv.height * 0.85) return same;
   const c = canvas(X - x, Y - y); c.getContext('2d').drawImage(cv, -x, -y); drop(cv); return { cv: c, x, y };
@@ -450,7 +453,6 @@ BT.Ink = {
   get later() { return later; }, set later(list) { later = list; },
 };
 /* And since the owner has said that the people's ink is the one he wants everywhere ("the same ink art style as the characters we face"), whoever asks for a brush gets the knife as well: icons, paper, rooms, the strip */
-{ const box = (cv) => { if (cv.width < 2 || cv.height < 2) return { cv, x: 0, y: 0 }; const im = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), b = ink(new Uint32Array(im.data.buffer), cv.width, cv.height); if (!b) return { cv: canvas(1, 1), x: 0, y: 0 }; const c = canvas(b.r - b.l, b.b - b.t); c.getContext('2d').putImageData(im, -b.l, -b.t); return { cv: c, x: b.l, y: b.t }; };
-  Object.assign(BT.Ink, { form: knife.form, blot: knife.blot, brush: knife.brush, feather: knife.feather, hatch: knife.hatch, bristles: knife.bristles, inkEdge: (cv) => cv, inkCut: box, edgeJobs: () => [] }); }
+{ Object.assign(BT.Ink, { form: knife.form, blot: knife.blot, brush: knife.brush, feather: knife.feather, hatch: knife.hatch, bristles: knife.bristles, inkEdge: (cv) => cv, inkCut: (cv) => crop(cv), edgeJobs: () => [] }); }
 Object.setPrototypeOf(knife, BT.Ink);      // everything else is the brush
 })(window.BT = window.BT || {});

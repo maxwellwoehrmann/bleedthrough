@@ -42,7 +42,7 @@
     return o.asleep || o.spent || dark ? { five: SLEEP, own: 0.3, key: 'z' } : five ? { five, own: 0, key: five.join('') } : null;
   }
   /* From here on whatever is painted on g is painted in those colors: every color is translated as it is asked for. So nothing has to be read back, which would hold up a phone until its graphics chip is done */
-  const PENS = ['fillStyle', 'strokeStyle'].map((k) => [k, Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, k)]), told = new Map();
+  const PENS = typeof CanvasRenderingContext2D === 'undefined' ? [] : ['fillStyle', 'strokeStyle'].map((k) => [k, Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, k)]), told = new Map();
   function dye(g, { five, own, key }) {
     let all = told.get(key); if (!all) { if (told.size > 24) told.clear(); told.set(key, all = new Map()); } const R = five.map(rgb);
     const say = (r, g, b) => { const l = luma(r, g, b), c = [r, g, b]; let j = 0; while (j < 3 && l > AT[j + 1]) j++; const u = clamp((l - AT[j]) / (AT[j + 1] - AT[j])); return c.map((v, q) => Math.round((R[j][q] + (R[j + 1][q] - R[j][q]) * u) * (1 - own) + v * own)); };
@@ -58,16 +58,16 @@
   /* nobody has drawn it: a tag with a question on it, so that a gap is seen and never a crash */
   function unknown(g, id) { if (!missing.has(id)) { missing.add(id); console.warn('BT.Icons: no picture of "' + id + '"'); } g.fillStyle = INK; g.fillRect(-26, -24, 57, 57); g.fillStyle = color.light; g.fillRect(-23, -23, 48, 48); g.fillStyle = INK; g.font = '44px Thick'; g.textAlign = 'center'; g.fillText('?', 1, 17); }
   /* an old one: it has no contour of its own, so its silhouette is laid down in ink behind it, a little to the lower right. It is painted next door, on a sheet that is kept for the next one */
-  let raw = null;
-  function old(g, id, n, k, look) {
-    if (raw && raw.width < n) { drop(raw); raw = null; } if (!raw) raw = canvas(Math.max(n, 160), Math.max(n, 160)); const q = raw.getContext('2d'), keep = Ink.boil; if (look) dye(q, look); q.save(); q.clearRect(0, 0, raw.width, raw.height); q.translate(n / 2, n / 2); q.scale(k, k); q.lineCap = q.lineJoin = 'round'; Ink.seed(20000 + hash(id) % 60000); Ink.boil = 0; let bad = false;
+  const NEAR = { willReadFrequently: true }; let raw = null;
+  function old(g, id, n, k, look, near) {
+    const keepsake = raw; if (near) raw = canvas(n, n); else if (raw && raw.width < n) { drop(raw); raw = null; } if (!raw) raw = canvas(Math.max(n, 160), Math.max(n, 160)); const q = raw.getContext('2d', near ? NEAR : undefined), keep = Ink.boil; if (look) dye(q, look); q.save(); q.clearRect(0, 0, raw.width, raw.height); q.translate(n / 2, n / 2); q.scale(k, k); q.lineCap = q.lineJoin = 'round'; Ink.seed(20000 + hash(id) % 60000); Ink.boil = 0; let bad = false;
     try { OLD[id](q, Object.assign({}, color)); } catch (e) { bad = true; console.error('BT.Icons: ' + id, e); } q.restore(); Ink.boil = keep; if (look) PENS.forEach(([p]) => { delete q[p]; });
-    const lay = (x, y) => g.drawImage(raw, 0, 0, n, n, x, y, n, n); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; lay((Math.cos(a) * 1.9 + 0.7) * k, (Math.sin(a) * 1.9 + 1) * k); } flood(g.canvas, INK); lay(0, 0); if (bad || n > 320) { drop(raw); raw = null; }
+    const lay = (x, y) => g.drawImage(raw, 0, 0, n, n, x, y, n, n); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; lay((Math.cos(a) * 1.9 + 0.7) * k, (Math.sin(a) * 1.9 + 1) * k); } flood(g.canvas, INK); lay(0, 0); if (bad || near || n > 320) { drop(raw); raw = near ? keepsake : null; }
   }
-  /* px: device pixels from edge to edge. span: how much of its surroundings the sprite has */
-  function bake(id, px, o, span = SPAN / BOX) {
-    let n = Math.ceil(px * span); if (n - px & 1) n++; const cv = canvas(n, n), g = cv.getContext('2d'), k = px / REACH, look = o.solid ? null : dress(o); if (look) dye(g, look);
-    if (!NEW[id] && OLD[id]) old(g, id, n, px / BOX, look); else { g.translate(n / 2, n / 2); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; g.save(); try { if (NEW[id]) NEW[id](g, BT.Cut.C, 0); else unknown(g, id); } catch (e) { console.error('BT.Icons: ' + id, e); } g.restore(); }
+  /* px: device pixels from edge to edge. span: how much of its surroundings the sprite has. near: it becomes a file and is never drawn on the glass, so it is painted where the processor can reach it */
+  function bake(id, px, o, span = SPAN / BOX, near) {
+    let n = Math.ceil(px * span); if (n - px & 1) n++; const cv = canvas(n, n), g = cv.getContext('2d', near ? NEAR : undefined), k = px / REACH, look = o.solid ? null : dress(o); if (look) dye(g, look);
+    if (!NEW[id] && OLD[id]) old(g, id, n, px / BOX, look, near); else { g.translate(n / 2, n / 2); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; g.save(); try { if (NEW[id]) NEW[id](g, BT.Cut.C, 0); else unknown(g, id); } catch (e) { console.error('BT.Icons: ' + id, e); } g.restore(); }
     if (o.solid) flood(cv, o.solid); if (look) PENS.forEach(([p]) => { delete g[p]; }); return cv;
   }
 
@@ -91,7 +91,7 @@
     if (!(z > 0)) return; const m = g.getTransform(), k = (Math.hypot(m.a, m.b) || 1) / (o.grown || 1), e = sprite(id, z * k, o), w = e.cv.width / (Math.abs(e.px - z * k) < 0.6 ? k : e.px / z); g.drawImage(e.cv, x - w / 2, y - w / 2, w, w);
   }
   const urls = new Map();
-  function packed(id, z, o, span) { const D = Math.min(3, window.devicePixelRatio || 1), px = clamp(Math.round(z * D), 8, 900), key = keyOf(id, o) + '|' + px + '|' + span; let u = urls.get(key); if (!u) { const cv = bake(id, px, o, span); u = { url: cv.toDataURL('image/png'), w: cv.width / px * z }; drop(cv); if (urls.size > 240) urls.delete(urls.keys().next().value); urls.set(key, u); } return u; }
+  function packed(id, z, o, span) { const D = Math.min(3, window.devicePixelRatio || 1), px = clamp(Math.round(z * D), 8, 900), key = keyOf(id, o) + '|' + px + '|' + span; let u = urls.get(key); if (!u) { const cv = bake(id, px, o, span, true); u = { url: cv.toDataURL('image/png'), w: cv.width / px * z }; drop(cv); if (urls.size > 240) urls.delete(urls.keys().next().value); urls.set(key, u); } return u; }
   const url = (id, z = 64, o = {}) => packed(id, z, o, SPAN / BOX).url;
   function img(id, z = 64, o = {}) { const el = new Image(), q = packed(id, z, o, NEW[id] ? 1.1 : SPAN / BOX); el.src = q.url; el.alt = ''; el.draggable = false; el.className = 'icon'; el.style.cssText = `width:${q.w}px;height:${q.w}px;max-width:none;margin:${(z - q.w) / 2}px;pointer-events:none`; return el; }
   function sheet(o = {}) {
