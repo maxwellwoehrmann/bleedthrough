@@ -136,6 +136,7 @@ A skin is `{fill, ink, nail, hi}`. Add to figure.js only what a second subject n
 ## Hands
 The owner looks at hands first. Before you call one done, look at a photograph of somebody holding the same thing.
 - Four fingers go ACROSS the thing, the thumb comes from the other side. Part of the hand is behind the thing, part in front. A pole comes out above and below the fist. What a real hand would hide is not drawn: no row of knuckles beside a sheet.
+- **A fist round a handle has its thumb behind it.** Four fingers in front, the thumb behind the handle and behind the fingers, at most its tip looks out above them. A thumb that lies curled on the front of the fingers looks like a sausage: the owner threw it out everywhere.
 - `hand()` points its fingers up and folds them down. It holds nothing that stands upright: that would lie along the fingers. Use `hold`.
 - **Back or palm?** On the back: the seams of a glove, nails of straight fingers, knuckles, the stone of a ring, the face of a watch, and the thumb comes out from behind or beside. On the palm: creases, ball of the thumb, the thumb in front, no nails except on a finger that curls towards us. Never both.
 - **Left or right?** Turn it until the fingers point up. Thumb on the left and we see the back: a right hand. Thumb on the left and we see the palm: a left hand. Who faces us has the left hand on the right side of the picture. "You", from your own eyes: the right hand comes from the right.

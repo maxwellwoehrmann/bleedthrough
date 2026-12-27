@@ -287,13 +287,12 @@
     const [a, b] = s, back = (k) => g.lineTo(a[0] * 9 - b[0] * 8 + N[0][0] * k * a[2] * d, a[1] * 9 - b[1] * 8 + N[0][1] * k * a[2] * d);        // and round the elbow
     g.beginPath(); back(off); for (let i = 0; i < n; i++) to(i, till ? lerp(off, 0.52, smooth(n - 16, n - 1, i)) : off); for (let i = n - 1; i >= 0; i--) to(i, 0.75); back(0.75); g.closePath(); g.fillStyle = INK; g.fill();
   }
-  /* what one sees of a fist in front of the handle it holds. The handle stands upright at x 0, r half its width: four fingers round it from the right, and the thumb, which comes from
-     behind on the left, goes over the handle above them and rests on the first */
+  /* a fist round the handle it holds. The handle stands upright at x 0, r half its width. Behind it goes the thumb: only its back and its tip look out. In front of it four fingers come round from the right */
+  const hook = (g, S, r) => F.hold.digit(g, [[r + 16, -8, 21], [r + 8, -26, 19.6], [-r * 0.2, -34, 17.4], [-r - 8, -29, 13.6]], S, { bare: 1, root: 0, round: 1 });
   function clench(g, S, r) {
     const Y = [-20, -4.6, 10.4, 23.6], T = [17, 17.6, 16.6, 14.4], E = [2, -2, -1, 3], digit = F.hold.digit;
-    digit(g, [[-r - 3, -18, 16], [-r - 4, -28, 17.4], [-r + 8, -35.4, 17.4], [r + 15, -33, 14.4]], S, { root: 0, round: 1 });
     tube(g, [[r + 25, 4, 45], [r + 6, 4, 45]], S.fill, { w: [0, 0] });          // no gap between a finger and the hand it grows from
-    for (let i = 3; i >= 0; i--) digit(g, [[r + 22, Y[i] + (i === 3 ? -5 : i ? 1.4 : 3), T[i] * 0.94], [r + 8, Y[i] - 0.4, T[i] * 1.06], [-r - 3 + E[i], Y[i] + 0.8, T[i] * 0.95]], S, { root: i ? 12 : 6 });
+    for (let i = 3; i >= 0; i--) digit(g, [[r + 22, Y[i] + (i === 3 ? -5 : i ? 1.4 : 3), T[i] * 0.94], [r + 8, Y[i] - 0.4, T[i] * 1.06], [-r - 3 + E[i], Y[i] + 0.8, T[i] * 0.95]], S, { bare: 1, root: i ? 12 : 6 });
   }
   /* the magnifying glass really magnifies: inside() is drawn again through it */
   function loupe(g, t, s, p, l, inside, lit) {
@@ -312,7 +311,7 @@
     for (const [w, col, o] of [[19, INK, 6], [6.4, tint(GEAR, PAPER, C.accent), 5.4]]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.arc(x, y, r + o, 0, TAU); g.stroke(); }
     if (p.beam > 0.35 && lit <= 0) sunbeam(g, t, p, l, s);
     const rod = () => at(g, gx, gy, a, 1, () => { tube(g, [[-45, 0, 11], [-20, 0, 12]], PAPER, { w: [2, 4], round: 1 }); tube(g, [[-24, 0, 17], [30, 0, 19], [52, 0, 17]], INK, { w: [2, 2], ink: PAPER, round: 1 }); line(g, [[-14, -4, 1], [10, -5, 2.6], [40, -4, 1]], PAPER); });
-    rod(); at(g, hx, hy, a - Math.PI / 2, 0.98, () => clench(g, palm(), 9));
+    at(g, hx, hy, a - Math.PI / 2, 0.98, () => hook(g, palm(), 9)); rod(); at(g, hx, hy, a - Math.PI / 2, 0.98, () => clench(g, palm(), 9));
   }
   /* sunlight in, trouble out */
   function sunbeam(g, t, p, l) {

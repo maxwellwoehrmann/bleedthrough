@@ -819,12 +819,6 @@
     const side = (i, d, l) => { const [x, y, w] = ROOTS[i], a = (p.lean || 0) + (p.spread || 0) * (i - 1.4) * 0.21, c = Math.cos(a), e = Math.sin(a), h = w * slim * 0.52 * d; return [x + e * l + c * h, y - c * l + e * h]; };       // l: so far up the finger
     for (let i = 0; i < 3; i++) { const a = side(i, 1, 13), b = side(i, 1, -3), q = side(i + 1, -1, -3); line(g, [[a[0], a[1], 2.8], [b[0], b[1], 3.8], [(b[0] + q[0]) / 2, Math.max(b[1], q[1]) + 22, 0.8]], ink); }
   }
-  /* a fist round something thin: hold.shaft with another thumb. It comes from behind the stick, goes round it above the fingers and rests on the first of them, so that all four fingertips are seen */
-  function clench(g, S, o, thing) {
-    F.hold.shaft(g, S, { ...o, part: 'behind' }, thing); const r = o.r, k = o.slim, Y = [-20, -5, 10, 23], T = [16.6, 17, 16, 13.6], E = [1, -3, -2, 3], digit = F.hold.digit;
-    digit(g, [[-r - 4, -20, 15 * k], [-r - 5, -31, 17 * k], [-r + 6, -38, 17 * k], [r + 16, -34, 13 * k]], S, { root: 0, round: 1 });
-    for (let i = 3; i >= 0; i--) digit(g, [[r + 23, Y[i] + (i === 3 ? -5 : i ? 1.6 : 3.4), T[i] * k * 0.92], [r + 9, Y[i] - 0.4, T[i] * k * 1.06], [-r - 4 + E[i], Y[i] + 0.8, T[i] * k * 0.94]], S, { root: i ? 12 : 5 });
-  }
   /* the free arm: sleeve, wrist, and whatever the hand is up to */
   function freeArm(g, t, s, p) {
     const [x, y] = p.hand, z = p.zoom, tap = p.tap > 0.02 && s.mood === 'idle' ? p.tap * Math.max(0, Math.sin(t * 2.1)) * 0.12 : 0, f = tap ? F.mix(p.fingers, { curl: p.fingers.curl.map((v, i) => v + (i === 0 ? tap : 0)) }, 1) : p.fingers;
@@ -841,7 +835,7 @@
     } else if (p.load > 0.3) {          // a fist, the way one holds what one is going to hit with: the brush comes out below the little finger and its end above the thumb
       const over = p.over > 0.5, k = 1.12 * smooth(0.1, 0.7, p.load), rot = over && STROKE.an !== null ? STROKE.an : p.wrist + p.aim + Math.PI, c = Math.cos(rot), d = Math.sin(rot), [gx, gy] = M.fist = up(34 * z), ex = p.elbow[0] - gx, ey = p.elbow[1] - gy, u = clamp(Math.atan2(ex * c + ey * d, ey * c - ex * d), 0.45, 1.5);
       M.aim = p.wrist + p.aim + Math.PI; M.zoom = z;
-      round(clench, gx, gy, rot, z, z, [72 * Math.sin(u), 72 * Math.cos(u)], smooth(0.3, 0.7, p.load), { r: 6 * k / z }, () => { at(g, 0, 0, Math.PI, k / z, () => M.stick.draw(g, C.deep, C.ink), (over ? 0.9 : k) / z); if (!over || STROKE.an === null) at(g, 0, 0, Math.PI, k / z, () => bristles(g)); });          // while she leans over the page the end of it is short, or it would be in her eye
+      round(F.hold.shaft, gx, gy, rot, z, z, [72 * Math.sin(u), 72 * Math.cos(u)], smooth(0.3, 0.7, p.load), { r: 6 * k / z }, () => { at(g, 0, 0, Math.PI, k / z, () => M.stick.draw(g, C.deep, C.ink), (over ? 0.9 : k) / z); if (!over || STROKE.an === null) at(g, 0, 0, Math.PI, k / z, () => bristles(g)); });          // while she leans over the page the end of it is short, or it would be in her eye
       if (p.load > 0.5 && !over) for (let i = 0; i < 2; i++) { const q = (t * 1.2 + i * 0.5) % 1; F.drop(g, gx - d * 178, gy + c * 178 + q * q * 190, 7 * Math.min(1, q * 5), Math.PI / 2, RED, C.ink); }
     } else if (p.cling > 0.6) round(F.hold.wrap, M.post[0], M.post[1], M.post[2], -z, z, [-46, 54], smooth(0.6, 0.95, p.cling), {});          // round the frame, from outside: her fingers on the gold, the thumb behind it
     // the hand on our right: from behind its thumb is on our right, with the palm to us it is on our left. m: mirrored or not

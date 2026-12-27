@@ -135,12 +135,13 @@
     const T = p.thumb, folded = p.curl[1] > 0.5, shut = smooth(0.5, 0.9, p.curl[1]), far = p.curl[0] > 0.5 ? 0 : 7;
     /* open it stands off, in a fist it lies across the fingers that are folded over the palm */
     const thumb = () => { const a = -0.35 - T * 0.75; tube(g, [[-14, -16, 21], [-22 + Math.sin(a) * 10, -26 - Math.cos(a) * 10, 19], [-21 + Math.sin(a) * 27, -26 - Math.cos(a) * 25 + (T < 0 ? 6 : 0), 15.5]].map((q, k) => mix(q, [[-17, -9, 21], [-17, -23, 18.5], [6 + far, -21, 15]][k], shut)), SKIN, c); dot(g, -11, -14 + 5 * shut, 9.5, 9 - 3 * shut, SKIN); };
-    if (o.back) thumb();                                               // from the back it comes out behind the hand
+    const tight = !!o.prop && folded;                                  // round a crayon the four fingers are in front and the thumb is behind it: only its tip looks out
+    if (tight) tube(g, [[-15, -22, 20], [-25, -38, 18], [-19, -55, 15.5]], SKIN, c); else if (o.back) thumb();                                               // from the back it comes out behind the hand
     g.fillStyle = C.ink; paw(3.4); g.fill('nonzero'); g.fillStyle = SKIN; paw(0); g.fill('nonzero');
     if (!folded) { for (let i = 3; i >= 0; i--) { tube(g, finger(i), SKIN, c); dot(g, KN[i][0] * 0.95, KN[i][1] + 10, 9, 10, SKIN); } }
     if (o.back && !folded) for (let i = 0; i < 4; i++) line(g, [[KN[i][0] - 4, KN[i][1] + 8, 0.6], [KN[i][0], KN[i][1] + 10, 2.4], [KN[i][0] + 4, KN[i][1] + 8, 0.6]], C.ink); else if (!folded) { line(g, [[-15, -14, 0.6], [-6, -20, 2.4], [-3, -32, 0.6]], C.ink); }
-    if (o.prop) o.prop(g); if (folded) { for (let i = 3; i >= 0; i--) { const q = finger(i), u = p.curl[i]; if (u < 0.6) { tube(g, q, SKIN, c); dot(g, KN[i][0], KN[i][1] + 10, 8.5, 9, SKIN); } else { const [x1, y1, w1] = q[2], cy = (y1 + q[0][1]) / 2 - 3, ry = 14.5; dot(g, x1 + 0.9, cy + 1, w1 * 0.55 + 3, ry + 3.4, C.ink); dot(g, x1, cy, w1 * 0.55, ry, SKIN); } } }
-    if (!o.back) thumb();
+    if (o.prop) o.prop(g); if (folded) { for (let i = 3; i >= 0; i--) { const q = finger(i), u = p.curl[i]; if (u < 0.6) { tube(g, q, SKIN, c); dot(g, KN[i][0], KN[i][1] + 10, 8.5, 9, SKIN); } else { const [x1, y1, w1] = q[2], cy = (y1 + q[0][1]) / 2 + (tight ? 3 : -3), ry = tight ? 18 : 14.5; dot(g, x1 + 0.9, cy + 1, w1 * 0.55 + 3, ry + 3.4, C.ink); dot(g, x1, cy, w1 * 0.55, ry, SKIN); } } }
+    if (!o.back && !tight) thumb();
     g.restore();
   }
   /* shoulder, elbow, wrist as one soft curve of points. off: how far the elbow stands away from the straight line */

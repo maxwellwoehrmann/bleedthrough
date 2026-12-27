@@ -121,8 +121,7 @@
 
   /* a very small fist round something upright at x 0: F.hold.shaft for people who are too small for it. A left hand, scale x by -1 for a right one. thing(g) is what goes through it */
   function mite(g, fill, ink, thing) {
-    dot(g, 5, 0.4, 6.6, 7.6, ink); dot(g, 5, 0.4, 5.2, 6.2, fill); thing(g); for (let i = 3; i >= 0; i--) { const y = -4.8 + i * 3.4, x = i === 3 ? -2.6 : -4; for (const [w, c] of [[5, ink], [2.6, fill]]) line(g, [[8, y, w], [x, y, w], [x - 1.2 - (w > 3 ? 0.8 : 0), y, w * 0.6]], c, w); }
-    for (const [w, c] of [[5.4, ink], [2.8, fill]]) line(g, [[-6.4, -1.6, w * 0.8], [-6, -6.4, w], [1.4, -8, w * 0.8]], c, w);
+    dot(g, 5, 0.4, 6.6, 7.6, ink); dot(g, 5, 0.4, 5.2, 6.2, fill); for (const [w, c] of [[5.4, ink], [2.8, fill]]) line(g, [[7, -4, w], [2, -8, w], [-5.6, -7.2, w * 0.8]], c, w); thing(g); for (let i = 3; i >= 0; i--) { const y = -4.8 + i * 3.4, x = i === 3 ? -2.6 : -4; for (const [w, c] of [[5, ink], [2.6, fill]]) line(g, [[8, y, w], [x, y, w], [x - 1.2 - (w > 3 ? 0.8 : 0), y, w * 0.6]], c, w); }
   }
 
   // ============================================================ 1 B4 HAS BEEN STUCK SINCE SPRING. He counts the days on the glass
@@ -536,9 +535,9 @@
       if (ko > 0) bird();
       cut(g, Q.cloth, NIGHT, (g) => Q.clothLn.fill(g, GRAPE));
       // his two hands: one keeps the powder up, one keeps you waiting
-      const px = -116, py = 92 + lift; tube(g, [[-52, 238, 40], [-72, 220, 38], [px + 33, py + 101, 31], [px + 22.5, py + 80, 25]], BONE, { w: [2, 6], ink: NIGHT, blunt: 0.2, inside: (g, s, N) => { stripes(g, s, N, { gap: 11, color: HOT, bow: 4 }); combed(g, s, N, 0.24, NIGHT, 7); } });
+      const px = -116, py = 92 + lift; tube(g, [[-52, 238, 40], [-72, 220, 38], [px + 15, py + 104, 31], [px + 3, py + 81, 25]], BONE, { w: [2, 6], ink: NIGHT, blunt: 0.2, inside: (g, s, N) => { stripes(g, s, N, { gap: 11, color: HOT, bow: 4 }); combed(g, s, N, 0.24, NIGHT, 7); } });
       // like a torch: the handle stands across his fist and looks out below it
-      at(g, px, py + 39, 0, -0.62, () => F.hold.shaft(g, SKIN, { r: 6.5, wrist: [-32, 60] }, (g) => { line(g, [[0, 58, 13], [0, -60, 13]], NIGHT); line(g, [[-1, 55, 7], [-1, -60, 7]], SUN); }), 0.62);
+      at(g, px, py + 39, 0, -0.62, () => F.hold.shaft(g, SKIN, { r: 6.5, wrist: [2, 62] }, (g) => { line(g, [[0, 58, 13], [0, -60, 13]], NIGHT); line(g, [[-1, 55, 7], [-1, -60, 7]], SUN); }), 0.62);
       quad(g, [px - 54, py - 10, px + 52, py - 12, px + 46, py + 8, px - 48, py + 10], NIGHT); quad(g, [px - 49, py - 6, px + 46, py - 8, px + 42, py + 3.4, px - 44, py + 5.4], TEAL); if (after < 0) { blot2(g, [px - 38, py - 8, px - 22, py - 24, px + 2, py - 27, px + 24, py - 22, px + 36, py - 9], NIGHT); blot2(g, [px - 30, py - 9, px - 18, py - 21, px + 2, py - 23, px + 20, py - 19, px + 28, py - 9], BONE); if (press > 0.3) bang(g, px, py - 20, 26 * press, 3, SUN); }
       Q.cam.draw(g, CX, CY);
       // the lens. You are in there, and you are the wrong way up

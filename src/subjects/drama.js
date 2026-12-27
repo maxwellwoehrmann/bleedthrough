@@ -96,17 +96,17 @@
     if (c.satin && !laid) for (const { i, u, X, Y, w: v, a } of D) if (i === 1 && u < 0.4) { const nx = -Math.cos(a) * v * 0.16, ny = -Math.sin(a) * v * 0.16, on = (j, q) => [lerp(X[j], X[j + 1], q) + nx, lerp(Y[j], Y[j + 1], q) + ny]; line(g, [[...on(0, 0.2), 0.8], [...on(0, 0.95), 4], [...on(1, 0.9), 0.8]], c.hi); }        // one gleam. That is how one knows that it is not a hand
     g.restore();
   }
-  /* the same glove round something upright: a stick, a torch, a handful of hair. Fingers that point up cannot hold a thing like that, so they go across it: the back of the hand is on the outside, four fingers come round the front, and the thumb from the far side closes over them.
+  /* the same glove round something upright: a stick, a torch, a handful of hair. Fingers that point up cannot hold a thing like that, so they go across it: the back of the hand is on the outside, four fingers come round the front, and the thumb goes round behind the thing: only its tip looks out.
      x, y the wrist, a which way the thing leans, d 1 an arm from the right (her left hand) .. -1 from the left, r half as thick as the thing. thing(g) draws it where it goes through, 0,0 the middle of the grip */
   const GRASP = 50, WRAPS = [[-22, 15.4, 0], [-6.4, 15.8, -3], [9, 15, -2], [22.8, 12.8, 3]], round = (H, a, z, d) => [H[0] - Math.cos(a - d * 0.12) * d * GRASP * z, H[1] - Math.sin(a - d * 0.12) * d * GRASP * z];
   function grasp(g, H, a, z, d, r, c, thing, bent) {
-    const [x, y] = round(H, a, z, d), sh = (c.shade === undefined ? 0.8 : c.shade) - a, k = { ink: c.ink, w: c.w, sx: Math.cos(sh) * d, sy: Math.sin(sh) }, end = Math.max(-r - 5, r - 34), over = Math.max(0, r - 10);
+    const [x, y] = round(H, a, z, d), sh = (c.shade === undefined ? 0.8 : c.shade) - a, k = { ink: c.ink, w: c.w, sx: Math.cos(sh) * d, sy: Math.sin(sh) }, end = Math.max(-r - 5, r - 34);
     g.save(); g.translate(x, y); g.rotate(a); g.scale(z * d, z);
     const back = hull([[GRASP, GRASP * -0.12 + 12, 28], [lerp(GRASP, r + 14, 0.5), 3, 42], [r + 14, 0.4, 57]], { step: 4, start: 0.8 }); rind(g, back, k, bent ? -1 : 0.02, 0.3); flesh(g, back, c.fill);
+    const thumb = hull([[r + 18, -7, 20], [r + 9, -25, 18.6], [-r * 0.2, -33, 16.4], [-r - 8, -28, 12.6]], { step: 4, start: 1 }); rind(g, thumb, k); flesh(g, thumb, c.fill);
     if (thing) thing(g);
     for (let i = 3; i >= 0; i--) { const [v, w, e] = WRAPS[i], f = hull([[r + 21, v + 1.4, w * 0.92], [r + 9, v - 0.6, w * 1.05], [end + e, v + 0.8, w * 0.92]], { step: 4 }); rind(g, f, k, 0.02, 0.34); flesh(g, f, c.fill); }
     for (const [v, u] of [[-14.4, -9], [1.2, 1.6], [16, 11]]) line(g, [[r + 20, v, 0.8], [r + 28, lerp(v, u, 0.4), 3.2], [r + 41, u, 0.8]], c.seam);        // the darts: this is the back of it
-    const thumb = hull([[-r - 5, -10, 14.6], [-r - 5, -21, 16.4], [-r + 6, -26 + over * 0.3, 15.6], [Math.min(r + 9, -r + 26), -20 + over * 0.4, 12]], { step: 4, start: 1 }); rind(g, thumb, k); flesh(g, thumb, c.fill);
     g.restore();
   }
   const hand = (u, a, h, th, front = 0, lean = 0, stiff = 0, stick = 0, brim = 0) => ({ u, a, h, th, front, lean, stiff, stick, brim });

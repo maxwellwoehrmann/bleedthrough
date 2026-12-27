@@ -376,9 +376,12 @@
     const h = reach(p, q), S = p.over ? [-316, 96] : [h.ex - 26, Math.max(96, h.ey + 60)], cuff = sleeveOf(g, S, [h.ex, h.ey], h.x, h.y, c), skin = { fill: c.skin, ink: C.ink, nail: c.nail, hi: c.nail, nails: true }, f = Math.abs(p.flip) < 0.2 ? 0.2 * Math.sign(p.flip || 1) : p.flip, back = p.back > 0.5;
     at(g, h.x, h.y, h.a, 1, () => { g.scale(KH * f, KH); if (p.wool > 0.5) reel(g, skin, c); else if (back && p.fingers.curl[2] > 0.6) finger(g, p.fingers, skin); else F.hand(g, p.fingers, skin, { back, under: back, slim: 0.86, long: 1.02, shade: false }); }); cuff();
   }
-  /* a fist with the thread in it, seen from the inside: it lies across the hand, wound three times round it, and all four fingers are folded over it. It leaves on the side of the thumb: REEL, from the wrist */
-  const REEL = [36, -58];
-  function reel(g, skin, c) { at(g, 0, REEL[1], -Math.PI / 2, 1, () => F.hold.shaft(g, skin, { r: 11, slim: 0.86, wrist: [REEL[1], 0] }, () => yarns(g, [-8, 0, 8].map((x) => [[x * 1.1, -33], [x, 0], [x * 1.1, 33]]), 5, c.wool, 4))); }
+  /* a fist with the thread in it, from the back: the fingers go away from you and the thumb is behind them. The thread is wound three times round the hand. REEL: where it leaves, from the wrist */
+  const REEL = [36, -40], AWAY = { curl: [0.62, 0.6, 0.62, 0.66], spread: 0.1, thumb: 0.5, tuck: 0.5, lean: 0 };
+  function reel(g, skin, c) {
+    F.hand(g, AWAY, { ...skin, nails: false }, { back: true, under: true, slim: 0.86, long: 1.02, shade: false });
+    yarns(g, [-9, 0, 9].map((y) => [[-33, REEL[1] + y + 1], [0, REEL[1] + y - 3], [33, REEL[1] + y + 1]]), 5, c.wool, 4);
+  }
   /* one finger pointed at somebody, from the back: the other three go away from you, so there is no more of them than their first joint, and no nail */
   function finger(g, f, skin) {
     F.hand(g, { ...f, curl: f.curl.map((u) => Math.min(u, 0.49)), spread: 0.2, thumb: -0.3, tuck: 0.1 }, { ...skin, nails: false }, { back: true, under: true, slim: 0.86, long: 1.02, shade: false });

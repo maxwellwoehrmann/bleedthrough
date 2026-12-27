@@ -107,14 +107,13 @@
   /* the plaster on his ring finger goes all the way round, so it is on every picture of that hand. Across it from a to b, l long */
   const plaster = (g, a, b, l) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), x = -(b[1] - a[1]) / d * l, y = (b[0] - a[0]) / d * l; form([a, b, [b[0] + x, b[1] + y], [a[0] + x, a[1] + y]].map(([u, v]) => `${u.toFixed(1)},${v.toFixed(1)}!`).join(' '), { w: [1.2, 2.6], rough: 0.3, step: 2 }).draw(g, HOT, NIGHT); };
   const HANDS = {
-    /* k: how far each finger is off the cloth */
+    /* four fingers over the edge of the coat, the thumb is behind the cloth and not seen. k: how far each finger is off it */
     grip(g, k = [0, 0, 0, 0]) {
       mass(g, [[-14, -49, 24], [5, -44, 26], [19, -30, 26], [26, -9, 26], [20, 14, 24]], 0.4);
       blot('-24,-36! -6,-36 8,-33 15,-25! 17,-6 14,16 8,29! -8,29! -24,-12!', { rough: 0.3 }).fill(g, NIGHT);                         // the corner of the coat, in his fist
       const Y = [-20, -6.4, 7.6, 20], E = [-24, -34, -31, -20], X = [30, 32.4, 29.4, 24], T = [14, 14.6, 14, 12];
       for (let i = 3; i >= 0; i--) { const e = k[i] * (i ? 1 : 0.3); digit(g, [[X[i], Y[i] + 1.5, T[i]], [X[i] - 14, Y[i] - 0.6 - e, T[i] * 1.02], [E[i] + 16 + e * 2, Y[i] - 0.4 - e * 4, T[i] * 0.98], [E[i] + e * 6, Y[i] + 1 - e * 4.4, T[i] * 0.86]], { round: 1, nail: 1 }); if (i === 2) plaster(g, [-6 + e * 3, 0.2 - e * 3], [-6.4 + e * 3, 14.4 - e * 3], 12); }
       for (const [x, y] of [[20, -20], [21, -6], [18, 8]]) dline(g, [[x - 2, y - 5, 0.6], [x + 0.6, y - 0.5, 2.2], [x - 1.4, y + 4, 0.6]], NIGHT);
-      digit(g, [[-10, -46, 17], [5, -38, 16.4], [13, -28, 14.6], [7, -19, 12]], { root: 12, nail: 1, turn: 0.2 });
     },
     clasp(g) {
       const Y = [-13, -0.5, 11.6, 21.4], X = [24, 27, 25, 28], T = [14, 14.6, 14, 12];

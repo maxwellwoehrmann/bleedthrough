@@ -48,11 +48,10 @@
 
   // ------------------------------------------------------------ hands
   /* round a shaft that stands upright at x 0 and is 40 wide. The palm looks at us from behind it, the arm comes from the left: so the four fingers
-     come round the right side and point left, and the thumb comes over from the palm and points right. First palm, then the shaft, then grasp */
-  const palm = (g) => skin(g, '-37,-4 -30,-15 -14,-20 12,-23 24,-16 25,2 22,24 4,28 -14,26 -29,20 -36,12', [2.2, 4.6]);
+     come round the right side and point left, and the thumb is behind the shaft: only its tip looks out. First palm, then the shaft, then grasp */
+  function palm(g) { skin(g, '-37,-4 -30,-13 -14,-18 12,-21 24,-14 25,2 22,24 4,28 -14,26 -29,20 -36,12', [2.2, 4.6]); skin(g, '18,-16 8,-27 -8,-30 -24,-28 -29,-23 -26,-17 -12,-15 4,-10', [2.2, 4.2]); }
   function grasp(g) {
     for (const [y, a, b, h] of [[20, 23, 1, 6], [8.6, 26, -3, 6.6], [-3.6, 27, -4, 6.8], [-15.6, 25, 0, 6.4]]) skin(g, `${a - 5},${y - h} ${a},${y - h * 0.5} ${a + 0.6},${y + h * 0.4} ${a - 5},${y + h} ${b + 5},${y + h} ${b},${y + h * 0.45} ${b - 0.6},${y - h * 0.4} ${b + 5},${y - h}`, [2, 3.6]);
-    skin(g, '-31,6 -28,-6 -20,-15 -8,-21 2,-24 7,-21 6,-16 0,-13 -9,-9 -14,-2 -18,6 -24,10', [2.2, 4.2]);
   }
   /* round a strap that runs up and down at x 0: the back of the hand, the arm from the left. The fingers go over the strap, the thumb lies along it and points up */
   function clasp(g) {

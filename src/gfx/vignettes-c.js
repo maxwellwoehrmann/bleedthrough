@@ -113,7 +113,7 @@
     const x = lerp(-178, -150, came), y = lerp(184, 206, came), a = lerp(-0.2, 0.17, came) + Math.sin(t * 2.1) * 0.04, S = 0.68, w = [-42, 62], X = x + (w[0] * Math.cos(a) - w[1] * Math.sin(a)) * S, Y = y + (w[0] * Math.sin(a) + w[1] * Math.cos(a)) * S;
     if (u < 0.7) bang(g, -120, 180, 62, 9, SUN, NIGHT, 11);
     BT.Hero.sleeve(g, [[X - 60, Y + 134, 64], [X - 26, Y + 62, 56], [X, Y, 44]], { start: 0, gap: 14 });
-    at(g, x, y, a, S, () => F.hold.shaft(g, YOU, { r: 26, wrist: w }, (g) => { g.save(); g.scale(1.12 / S, 1.12 / S); g.rotate(-Math.PI / 2); g.translate(91, 0); g.scale(-1, 1); hand(g, 56); g.restore(); }));
+    at(g, x, y, a, S, () => F.hold.show(g, YOU, { r: 26, wrist: w }, (g) => { g.save(); g.scale(1.12 / S, 1.12 / S); g.rotate(-Math.PI / 2); g.translate(91, 0); g.scale(-1, 1); hand(g, 56); g.restore(); }));
   }
   function caught(g, t, u, q, Q) {
     const X = COATX, run = part(u, 0.24, 1.6), fall = inCubic(part(u, 0.84, 1.04)), flat = u > 1.04, look = smooth(0.5, 0.62, u);
@@ -296,7 +296,7 @@
         if (knock > 0.5) for (const s of [-1, 1]) for (const d of [0, 1]) line(g, [[s * (88 + d * 5), 230 + d * 22, 1], [s * (100 + d * 6), 224 + d * 24, 5], [s * (114 + d * 6), 218 + d * 27, 1]], BONE); }
       if (dig && u < 0.36) { const k = pry; at(g, 116 - k * 14, 236 + k * 8, 0.9 - k * 0.5 + Math.sin(t * 40) * 0.03 * k, 1, () => { g.rotate(Math.PI * 0.12); Q.spade.draw(g, 0, 0); }); } if (dig && u > 0.29 && u < 0.38) bang(g, 0, 214, 118, 4, BONE, NIGHT, 13);
       if (dig && u > 0.5) { // take it, and go
-        const k = spring(u, 0.62, 0.3, 2), n = spring(u, 0.96, 0.24, 2.4), y = 128 - k * 6 + (1 - k) * 33 + Math.sin(t * 1.8) * 2; if (k > 0.02) { at(g, 104, 210, 0, 1, () => { tube(g, [[-34, 26, 28], [2, -4, 27], [1, -33 * k, 23]], HOT, { w: [2.4, 6], ink: NIGHT, blunt: 0.2 }); }); bang(g, 108, y + 6, 44 * k, 3, SUN, NIGHT, 12); at(g, 108, y + 26, 0, 0.46, () => F.hold.shaft(g, YOU, { r: 12, wrist: [-8, 62] }, (g) => thing(g, q.item, 0, -48, 113 * k, t))); }        // held up by its lower end, in a fist
+        const k = spring(u, 0.62, 0.3, 2), n = spring(u, 0.96, 0.24, 2.4), y = 128 - k * 6 + (1 - k) * 33 + Math.sin(t * 1.8) * 2; if (k > 0.02) { at(g, 104, 210, 0, 1, () => { tube(g, [[-34, 26, 28], [2, -4, 27], [1, -33 * k, 23]], HOT, { w: [2.4, 6], ink: NIGHT, blunt: 0.2 }); }); bang(g, 108, y + 6, 44 * k, 3, SUN, NIGHT, 12); at(g, 108, y + 26, 0, 0.46, () => F.hold.shaft(g, YOU, { r: 12, wrist: [6, 62] }, (g) => thing(g, q.item, 0, -48, 113 * k, t))); }        // held up by its lower end, in a fist
         if (n > 0.02) at(g, -4, 262, -0.07 + Math.sin(t * 1.5) * 0.02, n * 1.24, () => { cut(g, Q.note, BONE, null); pen(g, 'PUT IT BACK.', 0.5, 0.6, 10, -0.02, HOT, 'Thick'); at(g, 0, -22, 0.08, 1, () => { quad(g, [-13, -6, 13, -6, 12, 6, -12, 6], NIGHT); quad(g, [-11, -4, 11, -4, 10, 4, -10, 4], SUN); }); }); }
       if (bury) covered(g, t, u, q, Q);
       at(g, 142, 256, 0, 1.2, () => mole(g, t, ajar > 0.05 ? [-0.9, -0.1] : q.see(146, 230, [-0.3, 0.1]), Q, q.pick < 0 ? knock * 0.5 : dig && u > 0.3 && u < 0.8 ? 1 : 0)); g.restore();

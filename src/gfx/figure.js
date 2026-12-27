@@ -290,8 +290,8 @@
      Whoever holds something uses one of these. The rule for all of them: the fingers go ACROSS the thing, the thumb comes from the other side, and the thing is really in between (part of the hand is behind it, part in front).
 
        hold.shaft(g, skin, o, thing)   a fist round something upright at x 0 (pole, sign, brush, bottle, can, neck of a flask). The fingers come round the right side and point left
-                                       o: r half its width, thumb 'up' along it (default: over the fingers). An arm from the right shows the knuckles, one from the left (wrist x < 0) shows the palm
-       hold.back                       the same, but we see the back of the hand, over the thing. thumb 'none' hides it
+                                       o: r half its width, thumb 'up' along it (default: BEHIND the thing and behind the fingers, only its back and its tip look out; never in front of the fingers). An arm from the right shows the knuckles, one from the left (wrist x < 0) shows the palm
+       hold.back                       the same, but we see the back of the hand, over the thing. The thumb is behind it, 'none' hides it
        hold.sheet                      paper the one who looks is reading: thumb on it, fingers behind. The paper's left edge is x 0, the paper lies on the right of it
        hold.show                       can, bottle, phone, turned towards us: thumb up along its left side, fingertips round the right one. r half its width
        hold.wrap                       paper, map, book that is shown to us: four fingers come round the edge x 0, the thumb is on the far side
@@ -311,26 +311,26 @@
   const mass = (g, q, S, o) => tube(g, q, S.fill, Object.assign({ w: HW, ink: S.ink }, o));
   const hold = {
     shaft(g, S, o, thing) {
-      const r = o.r || 6, k = o.slim || 1, sq = o.squeeze || 0, w = o.wrist || [r + 30, 66], near = w[0] < 0, x0 = near ? -r + 4 : r + 16, end = Math.max(-r - 4, r - 36), th = Math.min(r + 4, -r + 24);
+      const r = o.r || 6, k = o.slim || 1, sq = o.squeeze || 0, w = o.wrist || [r + 30, 66], near = w[0] < 0, x0 = near ? -r + 4 : r + 16, end = Math.max(-r - 4, r - 36);
       if (o.part !== 'front') {
         mass(g, [[w[0], w[1], 33 * k], [lerp(w[0], x0, 0.55), lerp(w[1], 8, 0.6), 38 * k], [x0, 1, 58]], S, { inside: (g, s, N) => combed(g, s, N, near ? 0.36 : 0.18, S.ink, 5) });
         if (o.thumb === 'up') digit(g, [[r + 14, -14, 20 * k], [r + 6, -34, 19 * k], [r * 0.3, -56, 14 * k]], S, { bare: 1 });
+        else if (near && o.thumb !== 'none') digit(g, [[-r - 8, 4, 22 * k], [-r - 9, -18, 20 * k], [-r + 3, -33, 17.4 * k], [r * 0.5, -36, 13.4 * k]], S, { bare: 1, root: 9 });
+        else if (o.thumb !== 'none') digit(g, [[r + 18, -8, 21 * k], [r + 9, -27, 19.6 * k], [-r * 0.2, -34, 17.4 * k], [-r - 8, -29, 13.4 * k]], S, { bare: 1, root: 0, round: 1 });       // behind the thing and behind the fingers: only its back and its tip look out above them
       }
       if (thing) thing(g); if (o.part === 'behind') return;
       const Y = [-22, -6, 9.6, 23.8], T = [16.6, 17, 16, 13.6], E = [0, -3, -2, 3];
-      for (let i = 3; i >= 0; i--) digit(g, [[r + (near ? 16 : 23) - (i === 3 ? 3 : 0), Y[i] + (near ? 1 : i ? 1.6 : 3.4), T[i] * k * (near ? 1 : 0.92)], [r + (near ? 6 : 11), Y[i] - 0.4, T[i] * k * 1.06], [end + E[i] + sq, Y[i] + 0.8, T[i] * k * 0.94]], S, { root: near ? 0 : i ? 12 : 5, round: near, bare: o.thumb !== 'up' && i < (near ? 3 : 1) });
+      for (let i = 3; i >= 0; i--) digit(g, [[r + (near ? 16 : 23) - (i === 3 ? 3 : 0), Y[i] + (near ? 1 : i ? 1.6 : 3.4), T[i] * k * (near ? 1 : 0.92)], [r + (near ? 6 : 11), Y[i] - 0.4, T[i] * k * 1.06], [end + E[i] + sq, Y[i] + 0.8, T[i] * k * 0.94]], S, { root: near ? 0 : i ? 12 : 5, round: near, bare: near ? i < 3 : r < 13 });
       if (o.thumb === 'up') digit(g, [[r + 14, -20, 19 * k], [r + 5, -38, 18 * k], [r * 0.2, -56, 13.6 * k]], S, {});
-      else digit(g, near ? [[-r - 13, 11, 22 * k], [-r - 17, -11, 20 * k], [-r + 1, -24, 17 * k], [near && r > 12 ? -r + 28 : r + 2, -21, 13 * k]] : [[-r - 7, -2, 16 * k], [-r - 12, -17, 18 * k], [-r + 2 - Math.max(0, r - 12) * 0.2, -27 + Math.max(0, r - 12) * 0.35, 17 * k], [th, -24 + Math.max(0, r - 12) * 0.3, 13 * k]], S, near ? { root: 9 } : { root: 0, round: 1 });
     },
     /* the back of the hand, over what it holds */
     back(g, S, o, thing) {
       const r = o.r || 6, k = o.slim || 1, w = o.wrist || [r + 44, 44];
       if (o.part !== 'front') {
-        if (o.thumb !== 'none') digit(g, [[r + 16, -12, 21 * k], [r + 6, -34, 18 * k], [2, -52, 13.6 * k]], S, { bare: 1, root: 0 });
+        if (o.thumb !== 'none') digit(g, [[r + 18, -6, 21 * k], [r + 9, -25, 19.6 * k], [-r * 0.2, -32, 17.4 * k], [-r - 8, -27, 13.4 * k]], S, { bare: 1, root: 0, round: 1 });
       }
       if (thing) thing(g); if (o.part === 'behind') return;
       const Y = [-20, -5, 10, 23.4], T = [16.6, 17, 16, 13.6], E = [2, 0, 1, 4];
-      if (o.thumb !== 'none') digit(g, [[r + 18, -10, 21 * k], [r + 7, -34, 18 * k], [r * 0.4, -52, 13.6 * k]], S, { root: 0 });
       for (let i = 3; i >= 0; i--) digit(g, [[r + 14, Y[i], T[i] * k], [r - 2, Y[i] - 1, T[i] * k * 1.08], [-r - 7 + E[i], Y[i] + 0.4, T[i] * k * 0.9]], S, { bare: 1, root: 0 });
       mass(g, [[w[0], w[1], 33 * k], [lerp(w[0], r + 18, 0.5), lerp(w[1], 4, 0.6), 40 * k], [r + 17, 2, 57]], S, { inside: (g, s, N) => combed(g, s, N, 0.3, S.ink, 5) });
       for (let i = 0; i < 3; i++) line(g, [[r + 1, (Y[i] + Y[i + 1]) / 2, 3], [r + 12, (Y[i] + Y[i + 1]) / 2 + 0.6, 0.8]], S.ink);

@@ -403,7 +403,7 @@
     const [x, y, r] = jugAt(t, p, bob); draw(x, y, r);
   }
   function jugAt(t, p, bob) { const [x, y, r] = p.jug, q = seat(t, p), k = smooth(0.5, 1, p.handle); return [lerp((STAND[0] - X0 - SEAT[0] - q.roll) / q.z + X0, x + X0, k), lerp((STAND[1] - 30 - SEAT[1]) / q.z + 30 - 5 * q.rock, y + bob, k), r * k, k]; }
-  /* his fist round the handle of it: four fingers come from the right and go through it, the thumb meets them from the inside. Half of the hand is behind the handle, half in front. While he is still reaching for it the hand waits where the arm is */
+  /* his fist round the handle of it: four fingers come from the right and go through it, the thumb is behind it. Half of the hand is behind the handle, half in front. While he is still reaching for it the hand waits where the arm is */
   function pour(g, b, p, bob) {
     const [x, y, r, k] = jugAt(p.t, p, bob), c = Math.cos(r) * 1.06, d = Math.sin(r) * 1.06, G = [lerp(b.x - 33, x + 82 * c + 50 * d, k), lerp(b.y - 30, y + 170 * (1 - p.pot) + 82 * d - 50 * c, k)], o = { r: 5, wrist: [(b.x - G[0]) / HAND, (b.y - G[1]) / HAND] }, half = (part) => at(g, G[0], G[1], 0, HAND, () => F.hold.shaft(g, SKIN, { ...o, part }));
     half('behind'); cuff(g, b.x, b.y, b.a, b.d); brew(g, p.t, p, bob); half('front');
