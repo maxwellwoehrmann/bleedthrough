@@ -12,6 +12,8 @@
              page    (g, t, dt) => draws the notebook in page space. Default: BT.Board.draw
              s       fields to add to the state both forms are drawn with
              onBoss  called once, when he bursts out: swap the music here
+             orders  (states, boss) => [jobs]: what has to be painted before her (or him) can be seen like that. states: [[t, s], ...]. Without it he is painted once where nobody sees it
+     morphScene(..).jobs(her) -> [jobs], small ones: everything the film needs, worked out before it begins. her: only what she is drawn for. That moves her for a moment, so not while she is changing her face. What is not done by then is done while it runs, each thing before its moment, and most of it while it is dark
 
    Cine.inkFront({x, y, hw, hh, bands, open, seed, climb}) -> front
      Ink soaking outward from a box (stage pixels) until it has eaten the stage. One noise field, cut again each frame, about 1 ms.
@@ -20,6 +22,8 @@
      climb   0..1 how much more eagerly it runs upward
      front.paint(g, p, before, after)   p 0..1; before(g) and after(g) paint the old and the new picture, and are only called when they show
      front.free()
+     hide    [top, bottom] stage pixels that lie under something else as long as the ink runs: nothing is cut or painted there
+     later   true: nothing is worked out yet. front.jobs is a list of small jobs, and all of them have to be done before the first paint()
      With open >= 1 the old picture is gone before the new one appears. Nothing is painted off screen then, which is several times cheaper.
 
    The beats, in seconds, are in BEAT. Everything is a function of the time since the start, so any frame can be drawn on its own. */
@@ -35,7 +39,7 @@
 
   function inkFront(o) {
     const V = Stage.view, Q = 2, w = Math.ceil(V.W / Q), h = Math.ceil(V.H / Q), field = new Float32Array(w * h), S = o.seed || 60, climb = o.climb || 0, k = V.W / 390;
-    let far = 0;
+    let far = 0; const hide = o.hide || [0, 0], a0 = Math.max(0, Math.ceil(hide[0] / Q) + 2), a1 = Math.floor(hide[1] / Q) - 2, seen = a1 - a0 > 8 && a1 < h ? [[0, a0], [a1, h]] : [[0, h]];      // the rows that anybody can see
     const depth = (x, y) => {                                          // how late the ink gets to a pixel, in design px
       const X = x / k, Y = y / k, dx = Math.max(0, Math.abs(X - o.x / k) - o.hw / k), up = Y - o.y / k, dy = Math.max(0, Math.abs(up) - o.hh / k) * (up < 0 ? 1 - climb * 0.35 : 1 + climb * 0.3), d = Math.hypot(dx, dy);
       const wx = X + grad(X * 0.02, Y * 0.02, S + 1) * 30, wy = Y + grad(X * 0.02, Y * 0.02, S + 2) * 30, a = Math.atan2(up, X - o.x / k);
@@ -44,34 +48,39 @@
       return drop > 0.5 ? f - (drop - 0.5) * 420 * clamp(d / 140) : f;                                                                                                                // droplets thrown ahead
     };
     // the field is smooth, so work it out on every third pixel and fill in between
-    const G = 3, cw = Math.ceil(w / G) + 2, ch = Math.ceil(h / G) + 2, coarse = new Float32Array(cw * ch);
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) coarse[y * cw + x] = depth(x * G * Q, y * G * Q) * k;
-    for (let y = 0; y < h; y++) {
+    const G = 3, cw = Math.ceil(w / G) + 2, ch = Math.ceil(h / G) + 2, coarse = new Float32Array(cw * ch), jobs = []; let wet, dry, wg, dg, wi, di, A, B;
+    const rows = (n, most, f) => { for (let y = 0; y < most; y += n) jobs.push(() => { for (let j = y; j < Math.min(most, y + n); j++) f(j); }); };
+    rows(24, ch, (y) => { for (let x = 0; x < cw; x++) coarse[y * cw + x] = depth(x * G * Q, y * G * Q) * k; });
+    rows(160, h, (y) => {
       const j = Math.floor(y / G), v = y / G - j;
       for (let x = 0; x < w; x++) { const i = Math.floor(x / G), u = x / G - i, c = j * cw + i, f = (coarse[c] * (1 - u) + coarse[c + 1] * u) * (1 - v) + (coarse[c + cw] * (1 - u) + coarse[c + cw + 1] * u) * v; field[y * w + x] = f; if (f > far) far = f; }
-    }
-    const wet = canvas(w, h), dry = canvas(w, h), wg = wet.getContext('2d'), dg = dry.getContext('2d'), wi = wg.createImageData(w, h), di = dg.createImageData(w, h), A = new Uint32Array(wi.data.buffer), B = new Uint32Array(di.data.buffer);
+    });
+    jobs.push(() => { wet = canvas(w, h); wg = wet.getContext('2d'); wi = wg.createImageData(w, h); A = new Uint32Array(wi.data.buffer); });
+    if (!o.later) while (jobs.length) jobs.shift()();
+    const behind = () => { if (!dry) { dry = canvas(w, h); dg = dry.getContext('2d'); di = dg.createImageData(w, h); B = new Uint32Array(di.data.buffer); } };      // where the new picture shows. Only a front that shows both at once needs it
     const bands = (o.bands || [['#120e18', 0]]).map(([c, lag]) => [rgba(c), lag]), open = o.open === undefined ? 0.3 : o.open, total = 1 + open, n = bands.length;
     const reach = (p, lag) => { const k = p * total - lag; return k <= 0 ? -1e9 : lerp(-20, far + 12, k); };
     let off = null;
-    function cut(p) {
-      const E = bands.map(([, lag]) => reach(p, lag)), cols = bands.map((b) => b[0]), z = reach(p, open), first = E[0];
-      for (let i = 0, m = w * h; i < m; i++) {
+    function cut(p, both) {
+      if (both) behind(); const E = bands.map(([, lag]) => reach(p, lag)), cols = bands.map((b) => b[0]), z = reach(p, open), first = E[0];
+      for (const [t, b] of seen) for (let i = t * w, m = b * w; i < m; i++) {
         const f = field[i], d = first - f;
-        if (d <= 0) { A[i] = 0; B[i] = 0; continue; }
-        const q = z - f; B[i] = q <= 0 ? 0 : q >= 3 ? 0xff000000 : (q * 85) << 24;
+        if (d <= 0) { A[i] = 0; if (both) B[i] = 0; continue; }
+        if (both) { const q = z - f; B[i] = q <= 0 ? 0 : q >= 3 ? 0xff000000 : (q * 85) << 24; }
         let j = 0; while (j < n - 1 && E[j + 1] > f) j++;
         A[i] = d < 3 ? ((d * 85) << 24 | (cols[0] & 0xffffff)) >>> 0 : cols[j];
       }
-      wg.putImageData(wi, 0, 0); dg.putImageData(di, 0, 0);
+      put(wg, wi); if (both) put(dg, di);
     }
-    const full = (c, img) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(img, 0, 0, V.W * V.dpr, V.H * V.dpr); };
+    const put = (c, im) => { for (const [t, b] of seen) c.putImageData(im, 0, 0, 0, t, w, b - t); };
+    const full = (c, img) => { const X = V.W * V.dpr, ky = V.H * V.dpr / h; c.setTransform(1, 0, 0, 1, 0, 0); if (seen.length < 2) c.drawImage(img, 0, 0, X, V.H * V.dpr); else for (const [t, b] of seen) c.drawImage(img, 0, t, w, b - t, 0, t * ky, X, (b - t) * ky); };
     return {
+      jobs,
       paint(g, p, before, after) {
         const k = clamp(p) * total;
         if (k <= 0) return before(g);
         if (p >= 1) return after(g);
-        cut(p);
+        cut(p, k > open);
         if (k <= open) { if (k < 1) before(g); full(g, wet); return Stage.scene(g); }                       // nothing to see behind it yet
         if (k >= 1) { after(g); hollow(); full(g, wet); return Stage.scene(g); }                             // nothing left in front of it
         before(g); if (!off) off = canvas(V.W * V.dpr, V.H * V.dpr);
@@ -83,7 +92,7 @@
       free() { BT.Ink.drop(wet, dry, off); off = null; },
     };
     /* open the wet picture where the new one shows, so it can simply lie on top */
-    function hollow() { for (let i = 0, m = w * h; i < m; i++) { const a = B[i] >>> 24; if (a) A[i] = (A[i] & 0xffffff | (255 - a) << 24) >>> 0; } wg.putImageData(wi, 0, 0); }
+    function hollow() { for (let i = 0, m = w * h; i < m; i++) { const a = B[i] >>> 24; if (a) A[i] = (A[i] & 0xffffff | (255 - a) << 24) >>> 0; } put(wg, wi); }
   }
 
   // ------------------------------------------------------------------ the change
@@ -110,35 +119,47 @@
     const page = opts.page || ((g, t, dt) => { if (BT.Board && BT.Board.draw) BT.Board.draw(g, t, dt); });
     const from = opts.ink && opts.ink.length ? opts.ink : [[-110, -120], [-20, -60], [90, -130], [120, 10], [-90, 60], [30, 110], [100, 130], [-130, 140]].map(([x, y]) => ({ x, y }));
     const ALL = 1.52;                                                  // when the ink has everything, counted in crossings
-    let front, her, art, state, hit, todo, type = null, worn = []; const wear = Cine.kit.wear;
-    const full = () => canvas(Stage.view.W * Stage.view.dpr, Stage.view.H * Stage.view.dpr);
+    let front, her, art, state, hit, todo, type = null, worn = [], rolling = false; const wear = Cine.kit.wear;
+    const above = () => canvas(Stage.view.W * Stage.view.dpr, (Stage.view.desk + 4) * Stage.view.dpr);      // she sits behind the desk: what is below its edge lies under the page
     const kidAt = (u) => ({ ...state, mood: 'windup', moodT: u, morph: beat(u), glow: P.accent, look: { x: 0, y: -40 } });
     const bossAt = (u) => { const q = Math.max(0, u - BEAT.burst[0]); return { ...state, mood: q < 1.6 ? 'roar' : 'idle', moodT: q < 1.6 ? q : q - 1.6 }; };
     /* She herself. From BEAT.shut on her eyes are closed, the way she closes them herself: whoever is drawn here asks F.blink and winces when he is hit, so she gets both. That is not in her
        state for the room or for the hand, or they would wince with her */
     function kidAs(g, t, u) {
       const kid = kidAt(u); if (u < BEAT.shut) return S.student(g, t, kid);
-      const open = F.blink; F.blink = () => 1; try { S.student(g, t, { ...kid, morph: 0, hurt: 0.75 }); } finally { F.blink = open; }
+      asleep(() => S.student(g, t, { ...kid, morph: 0, hurt: 0.75 }));
     }
+    function asleep(f) { const open = F.blink; F.blink = () => 1; try { return f(); } finally { F.blink = open; } }
 
     function begin() {
-      hit = {}; state = { mood: 'windup', moodT: 0, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 40 }, lift: 0, beat: 0, calm: Stage.calm, ...(opts.s || {}) };
-      // the pictures are made one per frame while her eyes are lighting up, so nothing hitches. ready() finishes them early
-      todo = [
-        () => { const v = Stage.view, q = Stage.pageToScreen(0, 0); front = inkFront({ x: q.x, y: q.y, hw: 160 * v.p, hh: 150 * v.p, climb: 1, seed: 71, bands: [[BLUE, 0], [DARK, 0.4], [P.ink, 0.46]], open: ALL }); },
-        () => { her = inked(layer(full(), (c) => { wear.off(() => { S.student(c, 0.6, kidAt(0.6)); kidAs(c, 0.9, 0.9); }); }), BLUE); },       // her outline, as she is and with her eyes shut, in the player's blue
-        () => { BT.Ink.drop(layer(full(), (c) => { wear.off(() => { S.world(c, 0.3, bossAt(BEAT.burst[0])); S.boss(c, 0.3, bossAt(BEAT.burst[0])); }); })); },       // nobody sees this one. But whatever the two of them have to make first is made now, and not when he bursts out
-        () => {
-          seed(9000); const R = rnd(9), rays = []; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = i % 2 ? R.range(150, 250) : R.range(92, 116); rays.push(`${Math.cos(a) * r},${Math.sin(a) * r * 0.62}`); }
-          art = {
-            splat: merge(blot(rays.join(' '), { rough: 1.6 }), spatter(0, 0, -1.57, 5.5, 270, 40, 14, 5)),
-            slash: brush('-270,14,26 -210,2,96 -60,-6,132 90,-4,126 210,4,104 290,-6,70 380,-16,40', { rough: 2.6, dry: 0.26, bristle: 3 }),
-          };
-        },
-        () => { const q = canvas(4, 4).getContext('2d'); type = lettering(); type.lines.forEach((l, j) => BT.Type.text(q, l, 0, 0, type.size[j], P.accent)); if (small) BT.Type.text(q, small, 0, 0, type.small, P.pale); },       // ink the letters before they are needed
-      ];
+      hit = {}; rolling = false; state = { mood: 'windup', moodT: 0, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 40 }, lift: 0, beat: 0, calm: Stage.calm, ...(opts.s || {}) };
+      /* [the moment it has to be there, how it is made], the first moment first. Making one can bring more: [jobs], for the same moment */
+      const v = Stage.view, q = Stage.pageToScreen(0, 0), hide = opts.page ? null : [v.desk - 1, v.stripY + 20], order = opts.orders; todo = []; const by = (u, ...f) => f.forEach((one) => todo.push([u, one, false])), hers = (...f) => f.forEach((one) => todo.push([BEAT.soak[0], one, true]));
+      by(BEAT.flood[0], () => { front = inkFront({ x: q.x, y: q.y, hw: 160 * v.p, hh: 150 * v.p, climb: 1, seed: 71, bands: [[BLUE, 0], [DARK, 0.4], [P.ink, 0.46]], open: ALL, hide, later: true }); return front.jobs.splice(0); });
+      if (order) hers(() => order([[0.6, kidAt(0.6)]]), () => asleep(() => order([[0.9, { ...kidAt(0.9), morph: 0, hurt: 0.75 }]])));
+      hers(() => { her = above(); layer(her, (c) => { wear.off(() => S.student(c, 0.6, kidAt(0.6))); }); }, () => { Stage.scene(her.getContext('2d')); wear.off(() => kidAs(her.getContext('2d'), 0.9, 0.9)); inked(her, BLUE); });       // her outline, as she is and with her eyes shut, in the player's blue
+      /* whatever the two of them have to make first is made now, and not when he bursts out */
+      const B = BEAT.burst[0]; if (order) by(B - 0.1, ...[0, 0.35, 1.1, 1.75].map((a) => () => order([[0.3 + a, bossAt(B + a)]], true))); else by(B - 0.1, () => { BT.Ink.drop(layer(canvas(v.W * v.dpr, v.H * v.dpr), (c) => { wear.off(() => { S.world(c, 0.3, bossAt(B)); S.boss(c, 0.3, bossAt(B)); S.bossHand(c, 0.3, bossAt(B)); }); })); });
+      by(B, () => {
+        seed(9000); const R = rnd(9), rays = []; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = i % 2 ? R.range(150, 250) : R.range(92, 116); rays.push(`${Math.cos(a) * r},${Math.sin(a) * r * 0.62}`); }
+        art = {
+          splat: merge(blot(rays.join(' '), { rough: 1.6 }), spatter(0, 0, -1.57, 5.5, 270, 40, 14, 5)),
+          slash: brush('-270,14,26 -210,2,96 -60,-6,132 90,-4,126 210,4,104 290,-6,70 380,-16,40', { rough: 2.6, dry: 0.26, bristle: 3 }),
+        }; return [() => { void art.splat.p; }, () => { void art.slash.p; }];
+      }, () => {                                                       // ink the letters before they are needed, one at a time
+        const c = canvas(4, 4).getContext('2d'), out = [], one = (str, size, col) => new Set(str).forEach((ch) => out.push(() => { BT.Type.text(c, ch, 0, 0, size, col); })); type = lettering(); type.lines.forEach((l, j) => one(l, type.size[j], P.accent)); if (small) one(small, type.small, P.pale); return out;
+      });
     }
-    const ready = () => { while (todo.length) todo.shift()(); };
+    const step = (which) => {                                          // the next one, or the next of hers, or of all the others
+      const i = !todo ? -1 : which === undefined ? 0 : todo.findIndex((q) => q[2] === which); if (i < 0 || !todo.length) return null; const [[u, f, mine]] = todo.splice(i, 1), more = f(); if (!Array.isArray(more) || !more.length) return null;
+      todo.splice(i, 0, ...more.map((q) => [u, q, mine])); return more.map(() => aside(which));
+    };
+    const aside = (which) => () => (rolling ? null : step(which)), jobs = (which = false) => (todo || []).filter((q) => q[2] === which).map(() => aside(which));      // once the film runs it knows best when there is time
+    /* what is still missing at this moment. While it is dark nobody waits for anything */
+    function ready(u) {
+      while (todo.length && todo[0][0] <= u) step();
+      if (!todo.length || (u >= BEAT.flood[0] && !(u > BEAT.hush + 0.14 && u < BEAT.burst[0] - 0.05))) return; const end = performance.now() + (u < 0.3 ? 4 : 9); do step(); while (todo.length && performance.now() < end);
+    }
     function end() {
       if (!todo) return;
       once('color', () => { if (opts.onBoss) opts.onBoss(); });          // skipped: the music still has to change
@@ -154,8 +175,8 @@
 
     function draw(g, t, dt, now) {
       const v = Stage.view, calm = Stage.calm ? 0 : 1, u = now, out = u >= BEAT.burst[0], landed = u - BEAT.land;
-      once('go', () => sfx('transform_rumble'));
-      if (u < 0.3) { if (todo.length) todo.shift()(); } else ready();
+      if (!opts.quiet) once('go', () => sfx('transform_rumble'));
+      rolling = true; if (todo.length) ready(u);
       const kid = kidAt(u), boss = bossAt(u), night = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = P.ink; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); };
 
       if (!out) {
@@ -168,11 +189,15 @@
         // ---- and there he is
         const blast = span(BEAT.burst, u), open = calm ? span(BEAT.open, u) : smooth(0, 1, clamp((u - BEAT.burst[0]) / 0.5)), rise = span(BEAT.rise, u), far = Math.hypot(v.W, v.H) / v.s / 0.66;
         once('burst', () => { sfx('transform_burst'); Stage.shake(0.6); }); once('color', () => { if (opts.onBoss) opts.onBoss(); });
-        if (open < 1) { night(); if (calm) { Stage.scene(g); flare(g, 0, -180, 70 + far * Math.pow(blast, 0.8), u); g.fillStyle = P.accent; g.fill(); } }
+        /* he stands there whole, and what the star has not torn away yet lies on top of him: a lid with a hole in it. The same picture as he, cut out, and nobody has to cut */
+        const star1 = () => star(g, 0, -180, far * Math.pow(open, 1.5), calm ? u + 1 : 1), lid = () => g.rect(v.l - 90, v.t - 90, v.r - v.l + 180, v.b - v.t + 180);
         if (open > 0) {
-          g.save(); Stage.scene(g); if (open < 1) { flare(g, 0, -180, far * Math.pow(open, 1.5), calm ? u + 1 : 1); g.clip(); }
-          S.world(g, t, boss); Stage.scene(g); if (rise < 1 && calm) { const z = 1 + 0.16 * Math.sin(Math.PI * Math.sqrt(rise)); g.translate(0, 110 * (1 - outBack(rise))); g.scale(z, z); }
+          g.save(); S.world(Stage.scene(g), t, boss); Stage.scene(g); if (rise < 1 && calm) { const z = 1 + 0.16 * Math.sin(Math.PI * Math.sqrt(rise)); g.translate(0, 110 * (1 - outBack(rise))); g.scale(z, z); }
           S.boss(g, t, boss); g.restore();
+        }
+        if (open < 1) {
+          Stage.scene(g); const cut = (col, ...f) => { g.beginPath(); f.forEach((q) => q()); g.fillStyle = col; g.fill('evenodd'); }, blow = () => star(g, 0, -180, 70 + far * Math.pow(blast, 0.8), u);
+          if (!calm) cut(P.ink, lid, ...(open > 0 ? [star1] : [])); else if (blast < 1) { cut(P.ink, lid, blow); cut(P.accent, blow, ...(open > 0 ? [star1] : [])); } else cut(P.accent, lid, star1);
         }
         if (calm) blobs(g, u - BEAT.burst[0], P.ink);
       }
@@ -212,26 +237,33 @@
     /* Ink climbs her from the desk up. The blue is on her alone, and cannot touch what is blue already: the player's doodles. The black takes everything, and what it has not reached yet is still her */
     function soaking(g, t, u) {
       const v = Stage.view, k = span(BEAT.soak, u), top = v.t - 170, blue = k < 0.7 ? lerp(60, -112, outCubic(k / 0.7)) : lerp(-112, top, Math.pow((k - 0.7) / 0.3, 1.5));
-      worn = wear.off(() => kidAs(g, t, u));
-      g.save(); tide(g, t, blue, 12); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(her, 0, 0); g.restore(); wear.on(g, t, worn); extra(g, t, u);
-      if (k > 0.45) { tide(g, t, lerp(90, top, Math.pow((k - 0.45) / 0.55, 2.2)), 30); g.fillStyle = P.ink; g.fill(); }
+      /* under the black edge nobody sees her, nor the blue: from there on nothing is painted */
+      const black = k > 0.45 ? lerp(90, top, Math.pow((k - 0.45) / 0.55, 2.2)) : 1e3, deep = Math.min(her.height, Math.ceil((v.desk + (black + 45) * v.s) * v.dpr)); if (deep <= 0) worn = []; else { g.save(); if (deep < her.height) { g.beginPath(); g.rect(v.l - 90, v.t - 400, v.r - v.l + 180, (deep / v.dpr - v.desk) / v.s - v.t + 400); g.clip(); } worn = wear.off(() => kidAs(g, t, u)); g.restore(); }
+      const y = Math.max(0, Math.floor((v.desk + (blue - 185) * v.s) * v.dpr)), h = deep - y; if (h > 0) { g.save(); tide(g, t, blue, 12); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(her, 0, y, her.width, h, 0, y, her.width, h); g.restore(); }      // no finger is longer than that
+      wear.on(g, t, worn); extra(g, t, u);
+      if (k > 0.45) { tide(g, t, black, 30); g.fillStyle = P.ink; g.fill(); }
     }
-    /* the dark, in pieces. a: seconds since the burst */
+    /* the dark, in pieces. a: seconds since the burst. Whatever is dark goes into one path, up to the next blue one: the same drops one upon the other, and a quarter of the painting */
     function blobs(g, a, ink) {
-      Stage.scene(g);
+      Stage.scene(g); let dark = false; const drops = () => { if (!dark) g.beginPath(); dark = true; }, pour = () => { if (dark) { g.fillStyle = ink; g.fill(); } dark = false; };
       for (let i = 0; i < 26; i++) {
         const R = rnd(i * 17 + 3), life = R.range(0.34, 0.62), q = a - 0.03; if (q < 0 || q > life) continue;
         const way = i / 26 * TAU + R.range(-0.1, 0.1), fast = R.range(560, 980), from = R.range(60, 150), x = Math.cos(way) * (from + q * fast), y = -180 + Math.sin(way) * (from + q * fast) * 0.9 + q * q * 620, r = R.range(6, 21) * (1 - q / life);
-        F.drop(g, x, y, r, Math.atan2(Math.sin(way) * fast + q * 1240, Math.cos(way) * fast), i % 5 === 0 ? BLUE : ink, ink);
+        if (!(r > 0)) continue; const turn = Math.atan2(Math.sin(way) * fast + q * 1240, Math.cos(way) * fast); drops(); bead(g, x, y, r, turn, 1.8); if (i % 5 === 0) { pour(); g.beginPath(); bead(g, x, y, r, turn, 0); g.fillStyle = BLUE; g.fill(); }
       }
+      pour();
     }
-    /* jagged star, re-cut 14 times a second. flare() starts a path with one, star() adds one to the path */
-    function star(g, x, y, r, u, dir = 1) {
+    /* the outline of F.drop, added to the path. k: how much wider, for what lies under it */
+    function bead(g, x, y, r, dir, k) {
+      const c = Math.cos(dir - Math.PI / 2), s = Math.sin(dir - Math.PI / 2), X = (a, b) => x + a * c - b * s, Y = (a, b) => y + a * s + b * c, top = -r * 2.3 - k * 1.6, w = r + k;
+      g.moveTo(X(0, top), Y(0, top)); g.bezierCurveTo(X(r * 0.5, -r), Y(r * 0.5, -r), X(w, -r * 0.4), Y(w, -r * 0.4), X(w, r * 0.25), Y(w, r * 0.25)); g.arc(X(0, r * 0.25), Y(0, r * 0.25), w, dir - Math.PI / 2, dir + Math.PI / 2); g.bezierCurveTo(X(-w, -r * 0.4), Y(-w, -r * 0.4), X(-r * 0.5, -r), Y(-r * 0.5, -r), X(0, top), Y(0, top)); g.closePath();
+    }
+    /* jagged star, re-cut 14 times a second, added to the path */
+    function star(g, x, y, r, u) {
       const n = 22, sd = Math.floor(u * 14);
-      for (let i = 0; i < n * 2; i++) { const a = dir * i / (n * 2) * TAU, q = r * (i % 2 ? 0.7 : 1 + 0.35 * hash(i * 5 + sd)), X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }
+      for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU, q = r * (i % 2 ? 0.7 : 1 + 0.35 * hash(i * 5 + sd)), X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }
       g.closePath();
     }
-    function flare(g, x, y, r, u) { g.beginPath(); star(g, x, y, r, u); }
     /* the player's own ink, leaving: it runs up the paper and over the edge, and spits */
     function runs(g, t, u) {
       const k = span(BEAT.climb, u); if (k <= 0 || u > 1.4) return;
@@ -256,7 +288,7 @@
       const k = u - BEAT.title[0]; if (k < 0 || !shout) return;
       const v = Stage.view, T = type || (type = lettering()), z = T.z, out = smooth(BEAT.title[1] - 0.16, BEAT.title[1], u), foot = small ? 44 * z : 0; Stage.screen(g);
       g.save(); g.translate(v.cx - out * v.W * 1.2, v.pageY + 6); g.rotate(-0.075);
-      g.save(); g.beginPath(); g.rect(-v.W, -v.W, v.W * 0.1 + v.W * 2 * clamp(k / 0.13), v.W * 2); g.clip(); g.scale(z, (T.tall + foot) / 114); art.slash.fill(g, P.ink); g.restore();
+      g.save(); if (k < 0.13) { g.beginPath(); g.rect(-v.W, -v.W, v.W * 0.1 + v.W * 2 * clamp(k / 0.13), v.W * 2); g.clip(); } g.scale(z, (T.tall + foot) / 114); art.slash.fill(g, P.ink); g.restore();
       let y = -(T.tall + foot) / 2, seen = 0;
       T.lines.forEach((l, j) => {
         const first = seen; seen += l.length; y += T.size[j] * 0.44;
@@ -267,10 +299,10 @@
       g.restore();
     }
 
-    return { dur: DUR, begin, draw, end };
+    return { dur: DUR, begin, jobs, draw, end };
   }
 
   Cine.inkFront = inkFront;
-  Cine.morphScene = morphScene;                                        // for tools: {dur, begin(), draw(g, t, dt, u), end()}
+  Cine.morphScene = morphScene;                                        // for the director and for tools: {dur, begin(), jobs(), draw(g, t, dt, u), end()}
   Cine.morph = (S, opts) => Cine.play(morphScene(S, opts));
 })(window.BT = window.BT || {});

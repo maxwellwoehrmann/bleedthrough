@@ -179,8 +179,8 @@
     /* everything that has to be done before this room can be seen like that. states: [[t, s], ...]. boss: the other one, and his world */
     orders(n, states, boss) {
       const { jobs: { born } } = n, list = [], wide = [], keep = Ink.queue, seen = this.seen(n, states, boss);
-      /* the big pictures are full of shapes of their own */
-      seen.pics.forEach((p) => { if (p.raw) wide.push(() => needs(born, () => Ink.drop(p.raw().c)).shapes); }); Ink.queue = list; try { seen.pics.forEach(ask); } finally { Ink.queue = keep; }
+      /* the big pictures are full of shapes of their own, as long as they are not painted */
+      seen.pics.forEach((p) => { if (p.raw && p.dirty) wide.push(() => needs(born, () => Ink.drop(p.raw().c)).shapes); }); Ink.queue = list; try { seen.pics.forEach(ask); } finally { Ink.queue = keep; }
       return seen.shapes.concat(wide, list);
     },
     /* somebody stands at the door and the room is not ready: the least there has to be before he may look, a small job for everything. Pictures are there with clean edges; those get rough while he is looking */
@@ -380,22 +380,38 @@
     const d = door, t0 = performance.now(), full = () => performance.now() - t0 > 20;      // a quick phone does all of it in one frame
     while (d.steps.length) { try { d.steps.shift()(); } catch (e) { door = null; d.bad(e); return; } if (full()) return; }
     try { if (!d.list) d.list = Scenes.least(act.s); if (d.list.length && !full()) Ink.toil(d.list, 24); } catch (e) { oops('behind the door', e); d.list = []; }
-    if ((d.list.length && t0 - d.from < 400) || !d.shown++) return; door = null; d.ok();
+    if (d.list.length && t0 - d.from < 400) return;
+    /* the paper on the desk and the panel have large pictures of their own: each of them gets a frame to itself, under the sheet */
+    if (d.first === undefined) d.first = [Board, Hud]; if (d.first.length && mode === 'page') { try { d.first.shift().draw(Stage.g, now, 0); } catch (e) { oops('behind the door', e); } return; }
+    if (!d.shown++) return; door = null; d.ok();
   }
   function walkIn(P, boss, steps) {
     const edge = Array.from({ length: 15 }, (_, i) => Ink.noise1(i * 1.3, 77) * 12), n = 14; if (walked) { stats.doors.push(Math.round(performance.now() - walked)); walked = 0; }
     const from = performance.now(); let ruled = 0; const wipe = { dur: 0.42, draw(g, t, p) {
       const shut = !!door; if (shut) { wipe.u = p = 0; ruled = (performance.now() - from) / 1000; } if (Stage.calm) { g.save(); g.globalAlpha = 1 - p; g.fillStyle = INK; g.fillRect(0, 0, Stage.view.W, Stage.view.H); g.restore(); return; }      // less motion: no sheet of white paper, the dark simply lets go
-      const v = Stage.view, y = shut ? v.H + 90 : v.H * (1 - p * p * p * 1.25), Y = (i) => y + edge[i] + (i / n - 0.5) * 90 * (1 - p) - 60 * Math.sin(p * Math.PI) * Math.sin(i / n * Math.PI);
-      const sheet = (e) => { g.beginPath(); g.moveTo(-4, -4); g.lineTo(v.W + 4, -4); for (let i = n; i >= 0; i--) g.lineTo(i / n * v.W + (i === n ? 4 : i === 0 ? -4 : 0), Y(i) + e); g.closePath(); };
-      g.save(); sheet(16); g.fillStyle = P.ink; g.fill(); sheet(6); g.fillStyle = Light.C.yellow; g.fill(); sheet(0); g.clip(); g.fillStyle = Light.C.cream; g.fillRect(0, 0, v.W, v.H); rules(g, v, ruled + p * 0.42); g.restore();
+      const v = Stage.view; if (shut) { g.fillStyle = Light.C.cream; g.fillRect(0, 0, v.W, v.H); return rules(g, v, ruled); }
+      /* the sheet without a knife: the paper down to its edge, the lines a little further, and the yellow and the dark along the edge hide where they end */
+      const y = v.H * (1 - p * p * p * 1.25), Y = (i) => y + edge[i] + (i / n - 0.5) * 90 * (1 - p) - 60 * Math.sin(p * Math.PI) * Math.sin(i / n * Math.PI), E = []; for (let i = 0; i <= n; i++) E.push([i / n * v.W + (i === n ? 4 : i === 0 ? -4 : 0), Y(i)]);
+      const sheet = () => { g.beginPath(); g.moveTo(-4, -4); g.lineTo(v.W + 4, -4); for (let i = n; i >= 0; i--) g.lineTo(E[i][0], E[i][1]); g.closePath(); }, along = (a, b, col) => { g.beginPath(); E.forEach(([x, q]) => g.lineTo(x, q + a)); for (let i = n; i >= 0; i--) g.lineTo(E[i][0], E[i][1] + b); g.closePath(); g.fillStyle = col; g.fill(); };
+      sheet(); g.fillStyle = Light.C.cream; g.fill(); rules(g, v, ruled + p * 0.42, { E, sheet }); along(5, 16, P.ink); along(0, 6, Light.C.yellow);
     } }; const open = steps ? new Promise((ok, bad) => { door = { steps, list: null, from, shown: 0, ok, bad }; }) : null; Cine.wipe(wipe); return open;
   }
-  /* the light behind the door turns out to be the page: its lines shoot across, one after the other, while it is already being torn away. s: seconds since */
-  function rules(g, v, s) {
+  /* the light behind the door turns out to be the page: its lines shoot across, one after the other, while it is already being torn away. s: seconds since. torn: the edge it has now, [[x, y], ...], and the sheet as a path */
+  function rules(g, v, s, torn) {
     const n = run && run.duel ? run.duel.size.rows : 3, w = 13 * v.W / 390 * Math.min(1, 4 / n), shoot = (i) => { const u = clamp((s + 0.05 - i * 0.045) / 0.14); return 1 - (1 - u) * (1 - u) * (1 - u); }; g.fillStyle = INK;
+    const E = torn && torn.E, low = E ? Math.min(...E.map((q) => q[1])) : 1e9, high = E ? Math.max(...E.map((q) => q[1])) : 1e9, at = (x) => { let i = 1; while (i < E.length - 1 && E[i][0] < x) i++; const [a, b] = [E[i - 1], E[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
     const stroke = (pts) => { g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill(); };
-    for (let i = 1, k = 0; i < n; i++) { const x = v.W * i / n, y = v.H * i / n, a = shoot(k++), b = shoot(k++); if (a > 0) stroke([[x - 1, -6], [x + 1, -6], [x + w * 0.55, v.H * 0.5 * a], [x, v.H * a + 6], [x - w * 0.45, v.H * 0.5 * a]]); if (b > 0) stroke([[-6, y - 1], [v.W * 0.5 * b, y - w * 0.45], [v.W * b + 6, y], [v.W * 0.5 * b, y + w * 0.55], [-6, y + 1]]); }
+    /* a line down the page ends just under the edge, as wide as it is there */
+    const down = (x, a) => {
+      const H = v.H * a, R = [[x + 1, -6], [x + w * 0.55, H * 0.5], [x, H + 6]], L = [[x - 1, -6], [x - w * 0.45, H * 0.5], [x, H + 6]], cut = E ? at(x) + 6 : 1e9; if (cut < -6) return; if (cut >= H + 6) return stroke([L[0], R[0], R[1], R[2], L[1]]);
+      const side = (q) => { const i = q[1][1] < cut ? 1 : 0, [a, b] = [q[i], q[i + 1]]; return [...q.slice(0, i + 1), [a[0] + (b[0] - a[0]) * (cut - a[1]) / (b[1] - a[1]), cut]]; }; stroke([...side(R), ...side(L).reverse()]);
+    };
+    /* and one across it is only cut where the edge really runs through it */
+    const over = (y, b) => {
+      if (E && y - w > high) return; const line = [[-6, y - 1], [v.W * 0.5 * b, y - w * 0.45], [v.W * b + 6, y], [v.W * 0.5 * b, y + w * 0.55], [-6, y + 1]]; if (!E || y + w < low) return stroke(line);
+      g.save(); torn.sheet(); g.clip(); stroke(line); g.restore();
+    };
+    for (let i = 1, k = 0; i < n; i++) { const a = shoot(k++), b = shoot(k++); if (a > 0) down(v.W * i / n, a); if (b > 0) over(v.H * i / n, b); }
   }
   Cine.pageWipe = walkIn;
 
@@ -726,19 +742,18 @@
     boardFor = D; jot('room'); music(boss ? null : run.toy ? 'kinder' : solo(D) ? 'detention' : 'class', id);
     await open; if (!boss) { if (!night) await pause(0.25); return ev; }      // out of the poster there is no page to wait for
     /* You have come for whoever is in there, and there is only a kid. For a moment. Then the ink comes through, and then so does everything else */
-    act.feel('smug', 0.8); await pause(0.55); act.must('windup', 60); const v = Stage.view, ink = [[-90, -60], [70, 20], [0, 90]].map(([x, y]) => ({ x, y: y * v.pageH / 400 })), change = rehearse(Scenes.sc, { title: S.bossTitle, ink, onBoss: () => music('boss', id, { fade: 0.25, intensity: 0.45 }) });
-    await hear(R.line(run, 'transform')); sting('transform'); await change.play(); act.seat(true); before(() => Hud.sync(run), { hearts: had.hearts }); return ev;
+    const v = Stage.view, ink = [[-90, -60], [70, 20], [0, 90]].map(([x, y]) => ({ x, y: y * v.pageH / 400 })), change = rehearse(Scenes.sc, { title: S.bossTitle, ink, onBoss: () => music('boss', id, { fade: 0.25, intensity: 0.45 }) });
+    act.feel('smug', 0.8); await pause(0.55); act.must('windup', 60);
+    pause(0.4).then(change.hers); await hear(R.line(run, 'transform')); sting('transform'); await change.play(); act.seat(true); before(() => Hud.sync(run), { hearts: had.hearts }); return ev;
   }
-  /* The metamorphosis makes its pictures in its first frames, which is when everybody is looking. While the last words are
-     being said there is time: it is walked through those frames on a canvas nobody sees, one picture at a time */
+  /* The metamorphosis needs pictures of its own, and once it runs everybody is looking. It hands them out as small jobs (Cine.morphScene), and those are done while the last words are being said, before anything
+     else that waits in this room. What is missing then is painted while the film runs, each thing before its moment.
+     hers(): she has made her face and keeps it, now she can be drawn for it as well */
   function rehearse(sc, opts) {
-    const nil = Ink.canvas(8, 8).getContext('2d'), S = Object.assign({}, sc), size = () => Stage.view.W * 1e4 + Stage.view.H + Stage.view.dpr; let m = null, left = 0, at = 0;
-    for (const k of ['classroom', 'student', 'studentHand', 'world', 'boss', 'bossHand', 'morphBeat']) { const f = sc[k]; if (f) S[k] = (g, ...a) => { if (g !== nil) f.call(sc, g, ...a); }; }
-    rehearsing = true; const make = () => { const own = m = Cine.morphScene(S, Object.assign({}, opts, { onBoss: () => { if (own === m) opts.onBoss(); }, page: (g, t, dt) => { if (g !== nil) Board.draw(g, t, dt); } })); m.begin(); left = 6; at = size(); };
-    const walk = () => { if (left <= 0) return; left--; const loud = A.sfx; A.sfx = null; try { m.draw(nil, now, 0, 0.01); } finally { A.sfx = loud; } };
+    const size = () => Stage.view.W * 1e4 + Stage.view.H + Stage.view.dpr; let m = null, at = 0, sits = false; rehearsing = true;
+    const make = () => { const own = m = Cine.morphScene(sc, Object.assign({}, opts, { quiet: true, onBoss: () => { if (own === m) opts.onBoss(); }, orders: Scenes.jobs.born ? (states, boss) => Scenes.orders(Scenes, states.map(([, s]) => [now, s]), boss) : null })); m.begin(); at = size(); errands.push(...m.jobs()); if (sits) errands.push(...m.jobs(true)); };
     const stale = () => { const old = m; m = null; try { old.end(); } catch (e) { oops('rehearsing', e); } make(); };        // somebody turned the phone
-    make(); for (let i = 0; i < left; i++) Scenes.jobs.push(() => { if (m && !m.on) walk(); });
-    return { play: () => { if (size() !== at) stale(); m.on = true; return Cine.play({ dur: m.dur, begin() { sfx('transform_rumble'); while (left > 0) walk(); }, draw: (g, t, dt, u) => m.draw(g, t, dt, u), end: () => { rehearsing = false; m.end(); } }); } };
+    make(); return { hers: () => { sits = true; errands.unshift(...m.jobs(true)); }, play: () => { if (size() !== at) stale(); return Cine.play({ dur: m.dur, begin() { sfx('transform_rumble'); }, draw: (g, t, dt, u) => m.draw(g, t, dt, u), end: () => { rehearsing = false; m.end(); } }); } };
   }
 
   /* picked up where it was put down: the room, the page and the face as they were */
