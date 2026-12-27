@@ -13,6 +13,7 @@
 
    HOW IT IS MADE. plan() says where everything is. The print is the whole sheet with every dark room on it, painted once, in helpings. Live are only the
    things that want something from you: the rooms you can go to, whoever waits at the top, your line, you.
+   Live does not mean painted anew: walls, doors, stairs, scraps, the pen and the rooms behind you are pictures that are stamped (see Shelf), many strokes of one color are one fill, and he at the top comes in helpings (see Him.next).
    Faces are cut out of the real drawings (BT.Scenes[id].student), so they are always right. A scene may be somebody else's at the same moment: see borrow().
    In the last hallway the sheet is his suit and the way up is his tie. Only his head is borrowed there (see bust), and it lies on top of the sheet (see front).
    Nobody in the dark is dimmed. Orange, red or pink under a teal lamp is brown, and a brown angry face is a picture nobody wants to see: see inks().
@@ -123,14 +124,21 @@
   }
   /* Only the head. A scene paints a whole man, and in the last hallway he has a body already: the map is it. Whoever paints a head says at the end of it where the eyes are (see measure),
      and all of that head lies between one save and its restore. crown() goes through it without a drop of paint and tells which save that is, bust() lets only that much through */
+  const STROKES = ['fill', 'stroke', 'fillRect', 'strokeRect', 'clearRect', 'fillText', 'strokeText', 'drawImage'];
   const counted = (g, on, off) => { const names = { save: on, restore: off }, back = Object.keys(names).map((k) => { const own = Object.prototype.hasOwnProperty.call(g, k), was = g[k]; g[k] = function () { if (k === 'restore') names[k](); was.call(g); if (k === 'save') names[k](); }; return () => { if (own) g[k] = was; else delete g[k]; }; }); return () => back.forEach((f) => f()); };
   function crown(g, paint) {
     let n = 0, k = -1; const open = [], free = counted(g, () => open.push(n++), () => open.pop()), D = BT.Doodles, F = measure(() => { const mine = D && D.draw; if (mine) D.draw = (q, t, f) => { if (k < 0 && f && f.eyes && f.eyes.length && !f.echo) k = open[open.length - 1]; mine(q, t, f); }; try { paint(g); } finally { free(); if (mine) D.draw = mine; } }); return { k, F };
   }
   function bust(g, k, paint) {
     let n = 0, on = false; const open = [], free = counted(g, () => { open.push(n); if (n++ === k) on = true; }, () => { if (open.pop() === k) on = false; });
-    const back = ['fill', 'stroke', 'fillRect', 'strokeRect', 'clearRect', 'fillText', 'strokeText', 'drawImage'].map((f) => { const own = Object.prototype.hasOwnProperty.call(g, f), was = g[f]; g[f] = function () { if (on) was.apply(g, arguments); }; return () => { if (own) g[f] = was; else delete g[f]; }; });
+    const back = STROKES.map((f) => { const own = Object.prototype.hasOwnProperty.call(g, f), was = g[f]; g[f] = function () { if (on) was.apply(g, arguments); }; return () => { if (own) g[f] = was; else delete g[f]; }; });
     try { return paint(g); } finally { back.forEach((f) => f()); free(); }
+  }
+  /* The i-th of n helpings of somebody: he is gone through from the first stroke to the last, and only those whose turn it is reach the canvas. of: how many strokes he had the last time */
+  function slice(g, of, i, n, paint) {
+    if (n < 2) return paint(g); const a = i ? Math.round((of || 0) * i / n) : 0, b = i === n - 1 ? 1e9 : Math.round((of || 0) * (i + 1) / n); let k = 0;
+    const back = STROKES.map((f) => { const own = Object.prototype.hasOwnProperty.call(g, f), was = g[f]; g[f] = function () { if (k >= a && k < b) was.apply(g, arguments); k++; }; return () => { if (own) g[f] = was; else delete g[f]; }; });
+    try { return paint(g); } finally { back.forEach((f) => f()); Him.strokes = k; }
   }
   /* what has to be done before somebody can be drawn without a hitch: points, and whatever is baked. A trial run with every picture switched off tells which ones they need */
   function warm(h, who, moods) {
@@ -199,7 +207,7 @@
   /* An eye that is only painted on a mask does not shine. And one of them has never shown his eyes to anybody. In the dark there is something under that hair */
   const MASK = { drama: 0 }, FRINGE = { music: 1 };
   // ---- whoever waits at the top. The real one, alive, on a small canvas of his own, a dozen times a second
-  const Him = { id: null, h: null, cv: null, tick: -1, F: null, due: null,
+  const Him = { id: null, h: null, cv: null, tick: -1, F: null, due: null, strokes: 0,
     jobs(id, L, near) {
       if (Him.id === id) return []; Him.close(); Him.id = id; const me = {}; Him.me = me; const mine = (f) => () => { const l = Him.me === me ? f() : null; return Array.isArray(l) ? l.map(mine) : l; };
       /* once he can stand he goes through it in the dark, without paint, so that his pictures are printed before anybody looks */
@@ -209,23 +217,25 @@
     /* near 0..1: how far you have come. x, y: what he looks at, in units of the sheet.
        He waits in the dark, with the moon on one side of him and his eyes on you. The light has a hard edge, from the top on the right to the bottom on the left, and with every
        stop it moves on across his face: behind it he has all his colors, in front of it he is night. There is nothing in between, and at the last stop he is all there.
-       paint() does all of it at once. helpings() is the same as a list, a helping for a frame: he is painted twice, by night and by day, and that is too much for one frame. They paint on the back of
-       what everybody sees, and the last one turns it over */
-    paint(L, t, o) { Him.due = null; Him.helpings(L, t, o).forEach((f) => f()); },
-    /* once a frame: the next helping, or the first one of the next picture if it is time for that. Thirty frames a second get two each, or he would slow down. Fewer than twenty get one: there he is what makes them slow */
-    next(L, t, dt, tick, o) {
-      if (!Him.cv) { Him.tick = tick; Him.paint(L, t, o); return; } if (!Him.due || !Him.due.length) { if (tick === Him.tick) return; Him.tick = tick; Him.due = Him.helpings(L, t, o); Him.share = dt < 0.055 && Him.due.length * dt * 12 > 1.2 ? 2 : 1; }
+       paint() does all of it at once. helpings() is the same as a list of four, a helping for a frame: he is a hundred or two hundred strokes, twice if his light is half on, and that is too much for one
+       frame. They paint on the back of what everybody sees, and the last one turns it over */
+    paint(L, t, o) { Him.due = null; Him.helpings(L, t, Object.assign({ whole: true }, o)).forEach((f) => f()); },
+    /* once a frame: the next helping, or the first one of the next picture if it is time for that (rate: so many pictures a second). Thirty frames a second get two each, or he would slow down. Fewer than twenty
+       get one: there he is what makes them slow */
+    next(L, t, dt, rate, o) {
+      const tick = Math.floor(t * rate);
+      if (!Him.cv) { Him.tick = tick; Him.paint(L, t, o); return; } if (!Him.due || !Him.due.length) { if (tick === Him.tick) return; Him.tick = tick; Him.due = Him.helpings(L, t, o); Him.share = dt < 0.055 ? clamp(Math.round(Him.due.length * dt * rate), 1, 4) : 1; }
       for (let i = Him.share; i > 0 && Him.due && Him.due.length; i--) Him.due.shift()();
     },
     helpings(L, t, o) {
       const D = Stage.view.dpr * L.U, w = Math.ceil(W * D), hh = Math.ceil((L.wall + (L.long ? 84 : 14)) * D), fit = (c) => { if (!c) return canvas(w, hh); if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; } return c; }, cv = Him.back = fit(Him.back);
       const g = cv.getContext('2d'), P = K.palette(Him.id), zone = L.wall - L.st, my = L.st + zone * 0.5, near = o.near, lit = near > 0.98, turn = Stage.calm ? 0 : t * 0.03, px = (c = g) => c.setTransform(1, 0, 0, 1, 0, 0); let F = null; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       const den = (g, wall, ray) => { px(g); g.fillStyle = wall; g.fillRect(0, 0, w, hh); g.setTransform(D, 0, 0, D, 0, 0); fan(g, W / 2, my, 13, 0.12 + turn - 0.13, 0.26, 320, ray); };
-      const him = (g) => { if (Him.h && Him.up) try { quiet(() => {
+      const him = (g, i, n) => { if (Him.h && Him.up) try { quiet(() => {
         const S = Him.h.S; if (!Him.F) { const T = NIL(); T.setTransform(1, 0, 0, 1, 0, 0); Him.F = measure(() => S.boss(T, 5, face('idle'))) || { eyes: [[-40, -200, 20], [40, -200, 20]], chin: [0, -110], top: [0, -280] }; }
         const G = Him.F, high = Math.max(90, Math.abs(G.chin[1] - G.top[1])), wide = G.eyes[1] ? Math.abs(G.eyes[1][0] - G.eyes[0][0]) : 0, z = Math.min(zone * 0.8 / high, 118 / Math.max(1, wide)) * (L.long ? lerp(0.86, 0.98, near) : lerp(0.9, 1.12, near)) * (o.big || 1), ex = G.eyes.reduce((n, e) => n + e[0], 0) / G.eyes.length, ey = G.eyes[0][1], ox = W / 2 - ex * z, oy = my - ey * z + (1 - near) * 5 + (o.drop || 0) * zone;
         g.setTransform(D * z, 0, 0, D * z, D * ox, D * oy); const st = face(o.mood || 'idle', { moodT: o.moodT || 0, calm: Stage.calm, talk: o.talk || 0, look: { x: (o.x - ox) / z, y: (o.y - oy) / z } });
-        if (!L.long) { F = measure(() => S.boss(g, t, st)); return; }
+        if (!L.long) { F = measure(() => slice(g, strokes, i, n, (q) => S.boss(q, t, st))); return; }
         /* In the last hallway his chin lies on the collar of the map. When he leans in he comes closer from there, a third of the way he would go in his own street, so that he hides his knot and nobody's door */
         const T = NIL(), a = o.seen || (T.setTransform(z, 0, 0, z, ox, oy), o.seen = crown(T, (q) => S.boss(q, t, st))); T.setTransform(1, 0, 0, 1, 0, 0); if (!a.F) return;
         const mid = (F, i) => F.eyes.reduce((n, e) => n + e[i], 0) / F.eyes.length, size = (F) => Math.hypot(mid(F, 0) - F.top[0], mid(F, 1) - F.top[1]), r = size(a.F) / size(G) / z, k = (1 + (r - 1) * 0.45) / r, X = mid(a.F, 0), Y = mid(a.F, 1), y0 = L.wall - 13 - (G.chin[1] - mid(G, 1)) * z, x1 = W / 2 + (X - W / 2) * 0.7, y1 = y0 + clamp((Y - mid(G, 1) * z - oy) * 0.34, -8, 20);
@@ -233,16 +243,16 @@
       }); } catch (e) { console.warn('Cine.map: ' + Him.id + ' lost his footing', e); Him.up = false; } };
       /* in the last hallway his head is a sheet of its own, because it goes on top of the map (see front) */
       const bx = Math.floor((W / 2 - 132) * D), bw = Math.ceil(264 * D), page = () => { const c = Him.cutBack = fit(Him.cutBack), q = c.getContext('2d'); px(q); q.clearRect(bx, 0, bw, hh); return q; }, over = (g, c) => { px(g); g.drawImage(c, bx, 0, bw, hh, bx, 0, bw, hh); };
-      const stand = (g, night) => { const q = L.long ? page() : g; if (night) Him.night.dip(q, () => him(q)); else him(q); if (L.long && !lit) over(g, Him.cutBack); };
+      const stand = (g, night, i = 0, n = 1) => { const q = L.long ? page() : g; if (night) Him.night.dip(q, () => him(q, i, n)); else him(q, i, n); if (L.long && !lit) over(g, Him.cutBack); };
       const sky = L.long ? [P.hot, CELL] : [P.deep, P.ink];        // up there it is red behind him: anything gray would look like another jacket
       /* everything up and left of the edge. x: where it crosses the height of his eyes */
       const slash = (x) => { g.setTransform(D, 0, 0, D, 0, 0); g.moveTo(-9, -9); for (let y = -9; y < hh / D + 10; y += 7) g.lineTo(x + (my - y) * 0.55 + noise1(y * 0.13, 95300) * 7, y); g.lineTo(-9, hh / D + 10); g.closePath(); };
       const sun = !lit && near > 0.02, edge = W / 2 + (near - 0.5) * 130 + smooth(0.86, 1, near) * 160, reach = zone * 0.28 + 24;       // reach: how far the edge gets away from its middle
-      const helpings = [], part = !lit && (() => { g.save(); px(); g.beginPath(); g.rect(sun ? Math.max(0, Math.floor((edge - reach) * D)) : 0, 0, w, hh); g.clip(); });
+      const helpings = [], strokes = Him.strokes, cut = o.whole || L.long ? 1 : sun ? 2 : 4, each = (fn) => { for (let i = 0; i < cut; i++) helpings.push(() => fn(i)); }, add = (fn) => { const f = helpings.pop(); helpings.push(() => { f(); fn(); }); }, part = !lit && (() => { g.save(); px(); g.beginPath(); g.rect(sun ? Math.max(0, Math.floor((edge - reach) * D)) : 0, 0, w, hh); g.clip(); });
       if (!lit) {
         /* he is painted in black, white and one color between, and then the light falls on it: the moon, the gloom, and his eyes, which make their own */
         Him.night = Him.night || inks(P, { ink: '#000000', deep: GLOOM, hot: '#ffffff', accent: '#ffffff', pale: '#ffffff' }); if (o.due) { const q = NIL(); q.save(); Him.night.dip(q, () => him(q), { w, h: hh, due: o.due }); q.restore(); px(q); return helpings; }       // others measure on that one: leave it straight
-        helpings.push(() => { part(); den(g, GLOOM, '#000000'); stand(g, true); g.restore(); }, () => { part();
+        each((i) => { part(); if (!i) den(g, GLOOM, '#000000'); stand(g, true, i, cut); g.restore(); }); add(() => { part();
         const fall = (how, c, path) => { g.globalCompositeOperation = how; g.fillStyle = c; g.beginPath(); path(); px(); g.fill('evenodd'); }, all = () => { px(); g.rect(-9, -9, w + 18, hh + 18); };
         const eyes = () => { px(); if (F) F.eyes.forEach((e, i) => { const r = Math.max(4 * D, e[2]); if (i === MASK[Him.id] || e[0] < -r || e[0] > w + r || r > w * 0.3) return; g.moveTo(e[0] + r, e[1]); g.ellipse(e[0], e[1], r, r * 0.86, 0, 0, TAU); }); };
         const x = F ? clamp(Math.min(...F.eyes.map((e) => e[0])) / D - 4, W / 2 - 34, W / 2 - 14) : W / 2 - 24;
@@ -250,22 +260,22 @@
         if (F && FRINGE[Him.id]) F.eyes.forEach((e, i) => { px(); g.fillStyle = P.hot; g.beginPath(); g.ellipse(e[0], e[1] + e[2] * 0.3, e[2] * 0.62, e[2] * 0.25 * (Stage.calm || t % 3.7 > 0.13 ? 1 : 0.2), i ? -0.22 : 0.22, 0, TAU); g.fill(); });
         });
       }
-      if (lit) helpings.push(() => { drop(Him.sun); Him.sun = null; den(g, ...sky); stand(g); });
+      if (lit) each((i) => { if (!i) { drop(Him.sun); Him.sun = null; den(g, ...sky); } stand(g, false, i, cut); });
       else if (sun) {       // on a sheet of its own, and cut out once: a soft edge through twenty layers of paint would show all of them
-        helpings.push(() => { const c = Him.sun = fit(Him.sun), q = c.getContext('2d'); q.save(); px(q); q.beginPath(); q.rect(0, 0, Math.ceil((edge + reach) * D), hh); q.clip(); den(q, ...sky); stand(q); q.restore(); }, () => { if (!Him.sun) return; g.save(); g.beginPath(); slash(edge); px(); g.clip(); g.drawImage(Him.sun, 0, 0); g.restore(); });
+        each((i) => { const c = Him.sun = fit(Him.sun), q = c.getContext('2d'); q.save(); px(q); q.beginPath(); q.rect(0, 0, Math.ceil((edge + reach) * D), hh); q.clip(); if (!i) den(q, ...sky); stand(q, false, i, cut); q.restore(); }); add(() => { if (!Him.sun) return; g.save(); g.beginPath(); slash(edge); px(); g.clip(); g.drawImage(Him.sun, 0, 0); g.restore(); });
       }
       const last = () => {
       if (!F && SHAPES[Him.id]) { const [who, E] = SHAPES[Him.id], q = Him.shape && Him.shape.id === Him.id ? Him.shape : (Him.shape = (I.seed(95200), { id: Him.id, s: blot(who, { rough: 0.8 }) })), z = zone / 118; g.setTransform(D * z, 0, 0, D * z, D * W / 2, D * (L.wall - 34 * z)); q.s.fill(g, P.ink); const b = t % 3.7 < 0.13 ? 0.1 : 1; if (E[4]) for (const i of E[0] === E[2] ? [0] : [0, 2]) { oval(g, E[i], E[i + 1], E[4], E[4] * b, P.hot); oval(g, E[i] + E[4] * 0.2, E[i + 1] + E[4] * 0.3, E[4] * 0.42, E[4] * 0.42 * b, P.pale); } }
       px(); if (L.long) Him.jaw = F && [F.chin[0] / D, F.chin[1] / D, Math.hypot(F.chin[0] - F.eyes[0][0], F.chin[1] - F.eyes[0][1]) / D / 150]; if (L.long && !lit) { const q = Him.cutBack.getContext('2d'); q.save(); px(q); q.beginPath(); q.rect(bx, 0, bw, hh); q.clip(); q.globalCompositeOperation = 'source-in'; over(q, cv); q.restore(); }      // the same light on both sheets
         Him.back = Him.cv; Him.cv = cv; if (L.long) { const c = Him.cut; Him.cut = Him.cutBack; Him.cutBack = c; }
       };
-      if (helpings.length) { const f = helpings.pop(); helpings.push(() => { f(); last(); }); } else helpings.push(last); return helpings;
+      add(last); return helpings;
     },
     /* the last hallway is his tie, so his chin has to be in front of it, and it throws a hard shadow on the knot */
     front(g, L) {
       if (!Him.cut || !Him.up) return; const h = Him.cut.height / (Stage.view.dpr * L.U), j = Him.jaw; if (j) quad(g, [-85, -52, 85, -52, 78, -31, 52, -6, 22, 3, -20, 3, -51, -6, -78, -31].map((v, i) => (i % 2 ? j[1] + 8 : j[0] + 4) + v * j[2]), NIGHT); g.drawImage(Him.cut, 0, 0, W, h);
     },
-    close() { Him.me = null; if (Him.h) Him.h.free(); if (Him.night) Him.night.wash(); drop(Him.cv, Him.sun, Him.cut, Him.back, Him.cutBack); Him.h = Him.cv = Him.back = Him.sun = Him.cut = Him.cutBack = Him.due = Him.jaw = Him.F = Him.id = Him.night = null; Him.up = false; Him.tick = -1; } };
+    close() { Him.me = null; if (Him.h) Him.h.free(); if (Him.night) Him.night.wash(); drop(Him.cv, Him.sun, Him.cut, Him.back, Him.cutBack); Him.h = Him.cv = Him.back = Him.sun = Him.cut = Him.cutBack = Him.due = Him.strokes = Him.jaw = Him.F = Him.id = Him.night = null; Him.up = false; Him.tick = -1; } };
 
   // ============================================================ painted once, shown often
   /* Many strokes of one color are one fill. trail() writes down what dline would have written, sub path after sub path, ray() a straight one from (x, y, width) to (x, y, width) */
@@ -780,12 +790,12 @@
         const near = clamp(((at ? at.r + 1 : 0) + (mode === 'walk' || mode === 'in' ? 1 : 0)) / L.n);
         if (mode === 'idle' && !only && !sel && !voice && !calm && idle > 4.5 && now.length > 1) { const k = Math.floor((idle - 4.5) / 0.32); if (k % 9 < now.length && S.nudge !== k) { S.nudge = k; const a = now[k % 9]; a.v = (a.v || 0) + 1.7; } }
         // ---- whoever waits
-        const aim = to || sel || at || { x: me.x, y: me.y }, ease = 1 - Math.pow(0.0015, dt); look.x += (aim.x - look.x) * ease; look.y += (aim.y - look.y) * ease; S.near = S.near === undefined ? near : S.near + (near - S.near) * (1 - Math.pow(0.02, dt)); const tick = Math.floor(t * (mode === 'in' && to.boss ? 30 : 12));
+        const aim = to || sel || at || { x: me.x, y: me.y }, ease = 1 - Math.pow(0.0015, dt); look.x += (aim.x - look.x) * ease; look.y += (aim.y - look.y) * ease; S.near = S.near === undefined ? near : S.near + (near - S.near) * (1 - Math.pow(0.02, dt)); 
         /* what the camera sees of the sheet: x0, y0, x1, y1. A close camera sees very little of it */
         const sight = (() => { if (!cam || cam.z === 1) return null; const { a, z, e } = cam, fy = a.boss ? L.wall * 0.55 : a.y, fx = a.boss ? W / 2 : a.x - (fight && mode === 'back' ? 6 : 0), cy = (L.h - L.strip) * 0.5; cam.sx = lerp(fx, W / 2, e); cam.sy = lerp(fy, cy, e); cam.fx = fx; cam.fy = fy; return [fx - cam.sx / z, fy - cam.sy / z, fx + (W - cam.sx) / z, fy + (L.h - cam.sy) / z]; })();
         const seen = (x0, y0, x1, y1) => !sight || (x1 > sight[0] && x0 < sight[2] && y1 > sight[1] && y0 < sight[3]), sees = (a) => a.boss || seen(a.x - a.w * 0.6 - 16, a.y - a.h * 0.6 - 16, a.x + a.w * 0.6 + 16, a.y + a.h * 0.6 + 16), him = seen(0, 0, W, L.wall + (L.long ? 84 : 14));
         Shelf.left = mode === 'walk' || mode === 'in' ? 0 : 1; Shelf.close = !!cam && cam.z > 1.2; const folded = mode === 'unfold' && m < OPEN && !calm && q.P.shots;
-        if (!Him.cv || (him && !folded)) Him.next(L, t, dt, tick, { near: nearly(L, S.near), x: look.x, y: look.y, mood, moodT, talk: voice && voice.t < voice.talk ? 1 : 0 });
+        if (!Him.cv || (him && !folded)) Him.next(L, t, dt, mode === 'in' && to.boss ? 30 : 12, { near: nearly(L, S.near), x: look.x, y: look.y, mood, moodT, talk: voice && voice.t < voice.talk ? 1 : 0 });
         const slide = !only || calm ? 0 : mode === 'shut' ? inCubic(clamp(m / 0.2)) * L.h : (1 - outCubic(clamp(m / 0.26))) * L.h;      // only looking: it comes up from below and goes back there
         const world = (g) => {
           if (him) peep(g, L); q.P.draw(g); if (L.long && him) Him.front(g, L);
