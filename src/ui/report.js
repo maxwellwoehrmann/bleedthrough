@@ -11,7 +11,7 @@
      UI.el.page(best, w)      -> a canvas with the page of a GO on it, w wide on the glass. best: run.best */
 (function (BT) {
   'use strict';
-  const UI = BT.UI, K = BT.Skin, C = K.C, R = BT.Rules, U = BT.util, { h, ask } = UI, { button, head, kit, slots } = UI.el, { sfx, calm } = UI.fx, { plain } = UI.words, { form, blot, brush, canvas, rnd, clamp, lerp, outBack, drop } = BT.Ink, fmt = U.fmt;
+  const UI = BT.UI, K = BT.Skin, C = K.C, R = BT.Rules, U = BT.util, { h, ask } = UI, { button, head, slots } = UI.el, { sfx, calm } = UI.fx, { plain } = UI.words, { form, blot, brush, canvas, rnd, clamp, lerp, outBack, drop } = BT.Ink, fmt = U.fmt;
   const W = R.WORDS || {}, INK = '#120e18', NIGHT = '#17121c', CREAM = '#fffaf0', QUIET = '#a398ab', ASLEEP = '#3b3444', YELLOW = '#ffc914', BLUE = '#1729b4', RED = '#d3231b', BITE = '#ff5a48', SLIP = '#e9dfe6', PERIODS = 5;
   const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`, art = (id) => !!(BT.IconArt && BT.IconArt[id]), low = () => BT.Stage.view.H < 720, curly = (s) => (W.curly ? W.curly(s) : s), whole = (n) => (n < 1e7 ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : fmt(n));      // every figure of it, as long as there is room
   const SAY = Object.assign({ best: 'Best GO!', ever: 'Best GO! ever', on: ', on {who}', none: 'Not one GO! all day.', you: 'You got out', left: 'You left', early: 'early', hall: 'The hallway', got: 'got you', short: '{n} short', still: '{n} left', spare: '{n} left', turn: 'Your turn.', hold: 'Longest hold', row: 'Longest chain', days: 'Days', bosses: 'Bosses', stars: 'Stars', lately: 'Lately', records: 'Records', blank: 'Nothing yet. That is what today is for.' }, W.report), put = (s, v) => (W.put ? W.put(s, v) : s);
@@ -131,7 +131,7 @@
   // ================================================================ the report card
   UI.css(`
     .rep.full { background: ${NIGHT}; } .rep .panel { padding: calc(4px + var(--safe-top)) 14px calc(10px + var(--safe-bottom)); gap: 9px; } .rep .day1 { flex: 1; min-height: 0; margin: 0 -14px; position: relative; } .rep .day1 canvas { position: absolute; left: 0; top: 0; display: block; }
-    .rep .pen1 { font: 20px/1.12 Hand; color: ${BITE}; text-align: center; text-wrap: balance; padding: 0 4px; min-height: 22px; flex: none; } .rep .pen1.good { color: ${CREAM}; font: 18px/1.15 Pencil; } .rep .again { position: relative; } .rep .again .kit1 { position: absolute; left: 14px; top: 50%; margin-top: -29px; z-index: 1; pointer-events: none; transform: rotate(-7deg); }
+    .rep .pen1 { font: 20px/1.12 Hand; color: ${BITE}; text-align: center; text-wrap: balance; padding: 0 4px; min-height: 22px; flex: none; } .rep .pen1.good { color: ${CREAM}; font: 18px/1.15 Pencil; }
     .rep .foot { margin-top: 0; } .rep .foot.low > .btn { flex: 1 1 0; min-width: 0; min-height: 50px; font-size: 19px; padding-inline: 4px 10px; } .rep .foot.low { gap: 9px; }
     @media (max-height: 720px) { .rep .panel { gap: 6px; padding-bottom: calc(7px + var(--safe-bottom)); } .rep .pen1 { font-size: 18px; line-height: 1.05; } .rep .foot .btn.huge { min-height: 54px; } .rep .foot.low > .btn { min-height: 45px; } }
 
@@ -140,16 +140,15 @@
     .prec h3 { font: 22px/1.1 Thick; color: ${CREAM}; margin-bottom: 4px; } .prec li { display: grid; grid-template-columns: 44px auto minmax(0, 1fr); gap: 10px; align-items: center; min-height: 44px; border-top: 2px solid #2b2533; } .prec li .g { font: 23px/1 Thick; color: ${BITE}; } .prec li .r { font: 20px/1 Thick; color: ${CREAM}; text-align: right; } .prec .none { color: ${QUIET}; text-align: center; padding: 60px 20px; }
   `);
   UI.report = (s, o = {}) => ask({ full: true, label: 'Report card', cls: 'rep' }, (p, done) => {
-    const live = BT.Game && BT.Game.run, m = UI.meta.get(), V = BT.Stage.view, day = Object.assign({}, o.day || UI.dayOf(live)), hw = !!s.daily, won = s.won && !s.summer, gone = !s.won && !s.death, dare = day.dare, kits = R.KITS || {}, small = low(), rec = (o.records || []).includes('hit');
-    const fresh = (o.kits || []).find((id) => kits[id]), bring = fresh || (UI.meta.has(m.last.kit, m) ? m.last.kit : 'backpack'), withKit = (id) => 'with ' + ((kits[id] || {}).with || 'nothing'), short = (id) => (kits[id] || {}).short || (kits[id] || {}).name || id;
+    const live = BT.Game && BT.Game.run, m = UI.meta.get(), V = BT.Stage.view, day = Object.assign({}, o.day || UI.dayOf(live)), hw = !!s.daily, won = s.won && !s.summer, gone = !s.won && !s.death, dare = day.dare, rec = (o.records || []).includes('hit');
     /* ---- one sentence: what you can do better, or what has just been opened */
     const sent = dare ? UI.dared(s, day) : !won && !gone && live ? UI.remark(live, s) : o.honors ? `${R.HONORS[o.honors - 1].name} is open. ${R.HONORS[o.honors - 1].text}` : '', word = sent ? h('p.pen1' + (won || dare ? '.good' : ''), curly(sent)) : null, box = h('div.day1');
-    /* ---- what now. UI.next is the day that Again starts */
-    const plainDay = () => ({ kit: bring, honors: Math.min(m.honors || 0, m.last.honors || 0) }), go = (next) => { UI.next = next; if (fresh && next.kit === fresh) UI.meta.set({ shown: [...new Set((UI.meta.get().shown || []).concat(fresh))] }); done('again'); }, choose = async () => { const v = UI.bring ? await UI.bring({ meta: UI.meta.get() }) : plainDay(); if (v) go(v); };
-    const same = () => go({ seed: hw ? 'daily-' + s.daily : s.seed, daily: s.daily || null, kit: s.kit, honors: s.honors || 0, practice: hw, capsule: day.capsule || null, first: !!day.first, rough: !!day.rough, dare }), rematch = dare && !s.won && UI.behind(s, day), share = shareButton(s, day); UI.next = plainDay();
-    const main = rematch ? button('Again', same, { first: true, cls: 'huge', sub: 'same day, same dare' }) : button(won || hw ? 'New day' : 'Again', () => (won && UI.choices() ? choose() : go(plainDay())), { first: true, cls: 'huge', sub: fresh ? `new: ${short(fresh)}` : withKit(bring) }); main.classList.add('again'); if (fresh) { const c = kit(fresh, small ? 46 : 54); c.classList.add('kit1'); main.append(c); }
+    /* ---- what now. A new day asks first what you bring, and whatever is new to bring has its moment then (UI.bring). Whoever turns round there is back here. UI.next is the day that begins */
+    const go = (next) => { UI.next = next; done('again'); }, choose = async () => { const v = await UI.bring(); if (v) go(v); };
+    const same = () => go({ seed: hw ? 'daily-' + s.daily : s.seed, daily: s.daily || null, kit: s.kit, honors: s.honors || 0, practice: hw, capsule: day.capsule || null, first: !!day.first, rough: !!day.rough, dare }), rematch = dare && !s.won && UI.behind(s, day), share = shareButton(s, day), news = UI.meta.unseen(m).length > 0; UI.next = null;
+    const main = rematch ? button('Again', same, { first: true, cls: 'huge', sub: 'same day, same dare' }) : button('New day', choose, { first: true, cls: 'huge', id: 'newday', sub: news ? 'something new to bring' : 'what do you bring?' });
     const night = (label, fn, sub) => button(label, fn, { kind: 'night', sub });
-    p.append(...[box, word, h('div.foot', main), h('div.foot.low', share, won ? night('Summer', () => done('summer')) : rematch ? night('New day', () => go(plainDay())) : hw ? night('Second try', same) : UI.choices() ? night('Your bed', choose) : null, night('Go home', () => done('home')))].filter(Boolean));
+    p.append(...[box, word, h('div.foot', main), h('div.foot.low', share, won ? night('Summer', () => done('summer')) : rematch ? night('New day', choose) : hw ? night('Second try', same) : null, night('Go home', () => done('home')))].filter(Boolean));
 
     /* ---- the picture. As soon as it is known how much room there is */
     let A = null, cv = null, g = null, D = K.dpr(), t = 0, before = 0, fast = false, over = false; const heard = new Set();

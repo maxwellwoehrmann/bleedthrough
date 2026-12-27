@@ -115,7 +115,7 @@
   /* Before anything is counted: so they go off with the rest, and the button knows it. And before anybody else blows them away */
   trophy('chemistry', {
     id: 'flask', name: "Philosopher's Flask", styles: ['thief', 'cross'], values: { n: up(2, 3, 99, 99), ink: up(0, 0, 0, 20), far: up(0, 0, 0, 1) }, order: -5, flavor: 'Turns lead into gold and gold into detention.',
-    text: (v) => `GO! first turns ${v.far ? 'every O on the page into an X' : `${v.n > 9 ? 'all' : v.n} O's next to your lines into X's`}${v.ink ? ` with ${10 + v.ink} INK` : ''}.`,
+    text: (v) => `Every GO! turns ${v.far ? 'every O on the page into an X' : `${v.n > 9 ? 'all' : v.n} O's next to your lines into X's`}${v.ink ? ` with ${10 + v.ink} INK` : ''}, right before it hits.`,
     going(S, t, x) { const C = S.D.cells, L = (t.v.far ? C : [...new Set(x.lines.flatMap((l) => l.i).flatMap((i) => S.G.near[i]))].map((i) => C[i])).filter((c) => c.m === 'O'), pick = []; while (L.length && pick.length < t.v.n) { const c = best(S, L); L.splice(L.indexOf(c), 1); pick.push(c); } if (!pick.length) return; S.pop(t.id, 'fizz'); S.flip(pick, 'X', t.id); if (t.v.ink) pick.forEach((c) => { if (c.m === 'X') c.up += t.v.ink; }); },
   });
 
@@ -123,7 +123,7 @@
   trophy('math', {
     id: 'infinitySign', name: 'Infinity Sign', styles: ['quick'], values: { n: up(2, 3, 5, 8) }, order: 90, flavor: 'An eight that finally lay down.',
     text: (v) => `Every GO! hits them ${v.n < 3 ? 'twice' : v.n + ' times'}.`,
-    went(S, t, x) { for (let n = 1; n < t.v.n && !S.D.over; n++) { S.pop(t.id); S.hit(x.sum, 0, t.id); } },
+    went(S, t, x) { for (let n = 1; n < t.v.n && !S.D.over && !S.rose; n++) { S.pop(t.id); S.hit(x.sum, 0, t.id); } },
   });
 
   /* ============================================================ always */

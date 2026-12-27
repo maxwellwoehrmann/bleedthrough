@@ -91,8 +91,8 @@ function boss(g, t, s) { const p = G.pose(s, t); ... }          // drawing reads
 - **Phase two** (`s.enraged` 0..1) must be recognisable at 90 px. Change the big masses: Zeus' cream hair and beard turn storm
   teal, his face burns black, his eyes go blind white, his mouth lights up, the sky goes to ink and a second hand arrives.
   Swap parts one by one as the number passes thresholds. Never fade.
-- During the metamorphosis the student also gets `s.morph` 0..1 and `s.glow` (a color). Light the eyes in it from
-  `morph` 0.05 on. It is the first color in the room and the best second of the scene, so do not skip it.
+- During the metamorphosis the student also gets `s.morph` 0..1 and `s.glow` (a color). The eyes
+  shut early and stay shut, so nothing in it may look like an open eye.
 
 ## Telegraph and attack (page space)
 
@@ -107,8 +107,8 @@ function boss(g, t, s) { const p = G.pose(s, t); ... }          // drawing reads
 
 ## The metamorphosis
 
-`Cine.morph(scene, {title, ink, onBoss})` works from the contract alone: it soaks the student in the player's blue, blackens the
-outline, pulls it into a pillar and stands the boss up out of it. It uses your boss' `roar` pose at y about -196, so
+`Cine.morph(scene, {title, ink, onBoss})` works from the contract alone: it shuts the student's eyes, soaks them in the player's
+blue, lets everything go under in black and has the boss burst out. No eye may open in between (the owner's wish). It uses your boss' `roar` pose at y about -196, so
 **have the eyes near 0,-206**: they are the first thing the color shows. `morphBeat(g, t, p, s)` is your one extra beat
 (Zeus: a bolt hits her at p 0.27 to 0.4). Keep it under half a second.
 

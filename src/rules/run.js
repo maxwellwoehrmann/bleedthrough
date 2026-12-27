@@ -163,6 +163,14 @@
     if (d > 0) { run.hearts -= d; run.stats.heartsLost += d; S.emit({ t: 'heart', delta: -d, left: run.hearts, src }); }
     return Math.max(0, d);
   }
+  /* so many hearts more, for good, and they are full */
+  function grow(S, n, src) { const run = S.run; run.heartsMax += n; run.hearts += n; S.emit({ t: 'heart', delta: n, left: run.hearts, max: run.heartsMax, src }); }
+  /* A clean bill of health: whoever has not lost a heart on this floor gets some more for good, once a floor. In Study Hall and from the nurse (events.js). What counts is what a fight has taken: three O's, a full page, a special, a toll, a potato.
+     What somebody pays with hearts in the hallway he has paid himself, and what has come back since does not make it undone. The diary of the day knows it (run.way), so a day that was put down before there was such a thing knows it, too.
+     Should a diary not say what a fight has cost: then whoever is short of hearts has been bitten */
+  const bruises = (run) => { const L = (run.way || []).filter((q) => q.period === run.period && q.foe); return L.every((q) => q.lost >= 0) ? L.reduce((n, q) => n + q.lost, 0) : run.heartsMax - run.hearts; };
+  const health = (run) => { const lost = bruises(run), twice = !!run.usedPeriod.clean; return { hearts: T().hearts.clean, lost, can: !lost && !twice, why: twice ? 'twice' : lost ? 'bitten' : null }; };
+  function checkup(S, src) { const v = health(S.run); if (!v.can) return 0; S.run.usedPeriod = Object.assign({}, S.run.usedPeriod, { clean: 1 }); grow(S, v.hearts, src); return v.hearts; }
 
   /* ============================================================ the pencil case, pockets */
   /* A mark comes into the case, in the place of a plain one or of the one you name (out: a kind). False if there is no plain one left and nothing is named */
@@ -202,7 +210,7 @@
   const honor = (id, o) => { const w = (W.honors || {})[id] || {}; return Object.assign({ key: id, text: W.put(w.text || id, Object.assign({}, w.n, o.n)) }, o); };
   R.HONORS = [
     honor('lead', { lead: 1 }),
-    honor('hearts', { hearts: -4, n: { n: 4 } }),
+    honor('hearts', { hearts: -3, n: { n: 3 } }),
     honor('sharp', { sees: 0.15 }),
     honor('price', { price: 2, n: { n: 2 } }),
     honor('wit', { wit: 0.15 }),
@@ -561,6 +569,8 @@
   function stock(run) {
     const luck = R.luck(run, 'stall', run.period, run.stall.at, run.stall.rolls), hook = (kind, id) => (id ? { kind, id, sold: false } : null);
     const things = draw(run, luck, 3), pens = drawMarks(run, luck, 2), bag = drawContraband(run, luck, 2);
+    /* your bag is full: then one of the three is a second one of something in it, as long as any of that can still get better. So there is always something to buy for whoever does not want to part with anything */
+    if (things.some((id) => room(run, id, 'trinket') === 'full') && !things.some((id) => room(run, id, 'trinket') === 'better')) { const mine = run.trinkets.filter((id) => !R.TRINKETS[id].signature && room(run, id, 'trinket') === 'better'); if (mine.length) things[luck.int(things.length)] = luck.pick(mine); }
     run.stall.wares = [0, 1, 2].map((i) => hook('trinket', things[i])).concat([0, 1].map((i) => hook('mark', pens[i])), [0, 1].map((i) => hook('contraband', bag[i])));
   }
   R.stall = {
@@ -613,7 +623,7 @@
     price: (run, kind, id) => (kind === 'upgrade' ? upgradePrice(run) : kind === 'shake' ? shakePrice(run) : ask(run, kind, id)),
   };
 
-  /* ============================================================ Study Hall: sleep, or learn something. Never both */
+  /* ============================================================ Study Hall: sleep, learn something, or a clean bill of health. Never two of them */
   const restHearts = (run) => { const m = mods(run), n = cure(run, run.heartsMax * (m.rest || T().hearts.rest)); return Math.min(run.heartsMax - run.hearts, n); };
   R.study = {
     view(run) {
@@ -624,7 +634,14 @@
         learn: run.trinkets.filter((id) => grade(run, id) < 3).map((id) => ({ id, from: grade(run, id), to: grade(run, id) + 1, same: !changes(run, id) })),
         /* go over one of your marks again: a second one just like it, in the place of a plain X */
         marks: run.marks.includes('x') ? penCase(run).filter((q) => q.id !== 'x') : [],
+        /* { hearts, lost, can, why }: why is a key of R.WORDS.why */
+        clean: health(run),
       };
+    },
+    clean(run) {
+      if (phase(run) !== 'study' || !health(run).can) return [];
+      const S = R.step(run); checkup(S, 'study'); run.study = null; over(run, 'healthy');
+      const ev = S.close(); ev.feats = checkFeats(run); return ev;
     },
     rest(run) {
       const v = phase(run) === 'study' ? R.study.view(run) : null; if (!v || !v.rest.can) return [];
@@ -663,6 +680,6 @@
   Object.assign(R, {
     copies, count, owned, grade, setGrade, gradesRaised, val, tag, text, current, changes, loadout, mods, pageSpec, checkFeats,
     shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canExcuse, excuse, stopOver: over,
-    pairOf, spots, room, canSell, priceOf, sell, canTape, tapeUp, gainTape, remove, swapIn, cure, heal, ache, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
+    pairOf, spots, room, canSell, priceOf, sell, canTape, tapeUp, gainTape, remove, swapIn, cure, heal, ache, grow, bruises, health, checkup, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
   });
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

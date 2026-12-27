@@ -399,7 +399,7 @@
     line(g, [[...q(0), 4], [...q(0.25), 8], [...q(0.55), 8.5], [...q(0.85), 6.5], [...q(1), 2]], line1); if (!(smudge > 0.05)) line(g, [[X(-20), Y(top - 6), 0.8], [X(-2), Y(top - 11), 3], [X(18), Y(top - 6 + a * 4), 0.8]], line1);
     line(g, [[X(-22), Y(lerp(O[1], bot, 0.5)), 0.8], [X(0), Y(bot + 0.4), 3.6], [X(21), Y(lerp(I[1], bot, 0.55)), 0.8]], line1); for (const k of [0.04, 0.2]) { const p = q(k); line(g, [[...p, 4], [p[0] - 8 * s * f, p[1] - (k > 0.1 ? 9 : 5) * s, 0.6]], line1); }
   }
-  /* the face. q: a pose's face plus {look, lit 0..1, glow, tears}. ink, pale: the two colors of it. c: {dark, on, cheek, lips, iris} what the half that is not in the light is
+  /* the face. q: a pose's face plus {look, lit 0..1, glow, tears, mute: no mouth}. ink, pale: the two colors of it. c: {dark, on, cheek, lips, iris} what the half that is not in the light is
      painted in, and what is drawn on it. half: false leaves the split out */
   function face(g, q, ink, pale, half = true, c = { dark: ink, on: pale }) {
     const m = { ...q.mouth }, drop = Math.max(0, m.open - 14) * 0.9, jaw = (x, y, o) => { const k = smooth(36, 104, y); o[0] = x * (1 - drop * 0.0016 * k); o[1] = y + drop * k; }, lit = q.lit || 0, dark = q.gloom > 0.5 || lit > 0.4, on = c.on;
@@ -413,6 +413,7 @@
     // it only runs on the side people can see
     if (q.cry > 0.03 && !dark) for (const [x, l, w, late] of [[-61, 27, 8, 0.2], [-38, 58, 10.5, 0]]) { const k = smooth(0, 1, q.cry * 1.25 - late), y1 = 38 + l * k; if (k > 0.03) { line(g, [[x, 34, w * 1.5], [x, lerp(34, y1, 0.45), w * 0.7], [x, y1, w]], ink); dot(g, x, y1, w * 0.6, w * 0.76, ink); } }
     if (half) { S0.nose.fill(g, ink); g.save(); S0.half.clip(g); S0.nose.fill(g, on); g.restore(); } else S0.nose.fill(g, ink);
+    if (q.mute) return;
     g.save(); g.translate(1, 70); F.mouth(g, m, { ink, teeth: pale, tongue: c.lips || pale }, { n: 6, gapAt: m.open > 13 ? 2 : undefined });       // the gap shows when she means it
     if (half && !dark && on !== ink) {                         // black lips on a black cheek: what the light finds of them, a line that begins at the crack and gives out at the corner
       const low = (m.top + Math.max(0, m.open) - (m.l + m.r) * 0.125) / 0.75, B = (k) => { const v = 1 - k, a = v * v * v, b = 3 * v * v * k, d = 3 * v * k * k, e = k * k * k, W = m.w; return [a * W + b * W * 0.95 - d * W * 0.95 - e * W, a * m.r + b * lerp(m.r, low, 0.98) + d * lerp(m.l, low, 0.98) + e * m.l]; }, Q = [];
@@ -666,7 +667,7 @@
   /* the program */
   const PLAYBILL = [['strings', 3.4], ['woe', 2.9], ['strings', 2.2], ['hatfall', 3.9], ['behold', 2.5], ['cloak', 2.7], ['unmask', 3]], ENCORE = [['duet', 3.6], ['layers', 3.7], ['quarrel', 3.8], ['lean', 2.9]], long = (list) => list.reduce((n, q) => n + q[1], 0);
 
-  /* PHASE TWO. comedy and tragedy have come off. he has them on sticks now, one in each hand: his own best audience. Same two hands
+  /* PHASE TWO. comedy and tragedy have come off. he has them on sticks now, one in each hand, the way they do at a masked ball: holes and paint, nobody behind them and no mouth on them. Same two hands
        hr er, grip hl el as above; tr tl which way the sticks lean; gone: seconds since he threw the one in his right hand into the air */
   const DARK = {
     idle: { hr: [204, -74], wr: -1.45, er: [226, 14], grip: 1, hl: [-204, -84], wl: 1.45, el: [-226, 10], tr: 0.04, tl: -0.02, gone: 0, chat: 0.6 },
@@ -697,6 +698,8 @@
     P.shade = [blot('-130,-140! 20,-140! 13,-44! 2,-34 -10,-46! -30,-53 -58,-51 -82,-40! -115,12! -130,12!'), blot('130,-140! -20,-140! -13,-44! 6,-34 14,-46! 32,-53 60,-51 84,-40! 115,12! 130,12!')];
     P.nose = [form('-5,-14! -10,12 -17,28 -20,37 -13,44 -6,41! 7,39! -7,16! 8,-18!', { w: [2.6, 4.2], shade: -1.4, step: 2.5 }), form('6,-16! 10,12 17,28 21,37 14,44 7,41! 8,39! -7,16! 8,-18!', { w: [2.6, 4.2], shade: -1.4, step: 2.5 })];
     P.noseSh = blot('4,-18! -2,16! 8,35 21,30! 28,48! 18,18! 14,-18!', { rough: 0.6 });
+    P.ball = form('0,-30 46,-60 104,-74! 116,-34 98,18 66,40 32,30 0,8 -32,30 -66,40 -98,18 -116,-34 -104,-74! -46,-60', { w: [2.6, 6], shade: -1.2, rough: 0.6 });      // a mask for a ball, glad or sorry
+    P.holes = [all(['-88,2! -56,-40 -20,2! -56,-16', '88,2! 56,-40 20,2! 56,-16'], blot, { rough: 0.5 }), all(['-86,8! -62,-30 -18,-36! -26,4 -56,16', '86,8! 62,-30 18,-36! 26,4 56,16'], blot, { rough: 0.5 })];
     P.tears = form('57,39! 49,53 50,63 57,68 64,63 65,53', { w: [2, 3.4], shade: -1.2 }); P.tracks = all(['41,38,.8 38,64,4.8 43,98,.8', '79,33,.8 84,56,4.8 77,88,.8'], brush);
     // what the hat is for: a bald dome and three hairs, combed
     P.head = blot('-98,-60 -88,-112 -58,-146 0,-158 58,-146 88,-112 98,-60 104,-20 84,70 40,122 0,136 -40,122 -84,70 -104,-20', { rough: 1 }); P.hairs = all(['-14,-154,4 -34,-178,3.4 -22,-196,2.4 -8,-186,.8', '4,-156,4 8,-186,3.4 26,-198,2.4 34,-186,.8', '22,-152,4 40,-168,3 56,-166,.8'], brush, { rough: 0.3 });
@@ -781,7 +784,7 @@
     const z = p.size * (dark ? 0.9 : 1), away = p.mask, see = P.look(s, t, hx, hy), u = t - P.act.turn, turning = !STARING[s.mood] && !p.mask[1] && u > 0.05 && u < 0.22 ? Math.sin((u - 0.05) / 0.17 * Math.PI) : 0, bare = away[1] < -40, look = { x: lerp(see.x, p.lead[0], p.lead[2]), y: lerp(see.y, p.lead[1], p.lead[2]) }, shut = bare || load > 0.75 ? 0 : Math.max(STARING[s.mood] ? 0 : F.blink(t, 4.9), turning > 0.3 ? 1 : 0, hit > 0.3 && s.mood !== 'hurt' && s.mood !== 'dying' ? 1 : 0, s.mood === 'crossed' && s.moodT % 1.6 > 1.44 ? 1 : 0); P.last = look;
     g.save(); g.translate(hx, hy); g.rotate(k.turn); if (dark) g.translate(0, 12); g.translate(0, 110); g.scale(z * (1 + k.flat), z * (1 - k.flat * 1.1)); g.translate(0, -110);
     P.ruff.draw(g, C.pale, C.ink); P.ruffLn.fill(g, C.ink); P.head.fill(g, C.ink); if (!dark) P.hairs.fill(g, C.ink);
-    if (p.fall > 0) homework(g, t, p.fall < 0.38 ? 0.3 : 1, p.fall); else if (p.split > 0.08) homework(g, t, 1, 0, dark);
+    if (p.fall > 0) homework(g, t, p.fall < 0.38 ? 0.3 : 1, p.fall); else if (p.split > 0.08) homework(g, t, 1, 0, dark, true);      // while a mask is on, the mouth is on the mask
     if (dark) { if (p.fall < 1) at(g, p.split * 20 + p.fall * 60, -p.split * 92 - 150 * p.fall + 900 * p.fall * p.fall, p.split * 0.3 + p.fall * 1.2, 1, () => demon(g, t, s, p, look, shut, e, k.sc)); }
     else if (p.fall < 1) {
       if (bare) { eye(g, -1, p, look, 0); eye(g, 1, p, look, 0); }
@@ -816,16 +819,22 @@
     const a = to(E, H, 1 - 40 / L), b = to(E, H, 1 - 7 / L), q = hull([[...a, 47], [...b, 54]], { step: 6, end: 0 }), n = [(H[1] - E[1]) / L, -(H[0] - E[0]) / L]; rind(g, q, { ink: C.ink, w: [2, 5], sx: 0.36, sy: -0.93 }); flesh(g, q, C.pale);
     for (const [c, h, w] of [[a, 24, 3], [b, 27.5, 3.6]]) line(g, [[c[0] + n[0] * h, c[1] + n[1] * h, w * 0.7], [c[0] - n[1] * -3, c[1] + n[0] * -3, w], [c[0] - n[0] * h, c[1] - n[1] * h, w * 0.7]], C.ink); const m = to(a, b, 0.5); dot(g, m[0] + n[0] * 11 * d, m[1] + n[1] * 11 * d, 6.6, 6.6, C.ink); dot(g, m[0] + n[0] * 11 * d, m[1] + n[1] * 11 * d, 4.4, 4.4, C.accent);
   }
-  /* half a face on a stick. It is painted before the hand; what comes back is the stick, for inside the fist */
+  /* one of the two masks. sorry 0 it is the glad one. up 0..1 the ribbons stand on end */
+  function ballMask(g, t, sorry, up) {
+    for (const d of [-1, 1]) for (const j of [0, 1]) { const f = Stage.calm ? 0 : Math.sin(t * 5 + d + j * 1.7) * 9, y = lerp(44 + j * 26, -110 + j * 24, up); line(g, [[d * 104, -34, 6], [d * 132, lerp(-8, -60, up) + f * 0.4, 13 - j * 3], [d * (128 + j * 22) + f, y + f, 2]], C.ink); line(g, [[d * 104, -34, 2.6], [d * 132, lerp(-8, -60, up) + f * 0.4, 8 - j * 3], [d * (128 + j * 22) + f, y + f, 0.8]], sorry ? C.accent : C.deep); }
+    P.ball.draw(g, sorry ? C.hot : C.pale, C.ink); P.holes[sorry].fill(g, C.ink);
+    if (sorry) F.drop(g, 62, 40, 13, Math.PI / 2, C.accent, C.ink); else for (const d of [-1, 1]) dot(g, d * 74, 16, 11, 9, C.hot);
+  }
+  /* a mask on a stick. It is painted before the hand; what comes back is the stick, for inside the fist */
   function stickOf(g, t, s, k, d, H, w, z) {
-    const a = d > 0 ? k.tr : k.tl, cx = H[0] + Math.sin(w) * 40 * z, cy = H[1] - Math.cos(w) * 40 * z, x = cx + Math.sin(a) * 116, y = cy - Math.cos(a) * 116, chat = k.stick.chat * Math.abs(Math.sin(t * (d < 0 ? 9 : 5.2) + d)), scared = k.stick.chat === 0;
+    const a = d > 0 ? k.tr : k.tl, cx = H[0] + Math.sin(w) * 40 * z, cy = H[1] - Math.cos(w) * 40 * z, x = cx + Math.sin(a) * 116, chat = k.stick.chat * Math.abs(Math.sin(t * (d < 0 ? 9 : 5.2) + d)), y = cy - Math.cos(a) * 116 - chat * 7, scared = k.stick.chat === 0;
     const rod = (up) => { line(g, [[Math.sin(a) * -44, Math.cos(a) * 44, 8], [Math.sin(a) * up, Math.cos(a) * -up, 8]], C.ink); line(g, [[Math.sin(a) * -42, Math.cos(a) * 42, 3.6], [Math.sin(a) * up, Math.cos(a) * -up, 3.6]], C.accent); };
     const n = soft(k.took), u = (from, till) => lerp(from, till, n); if (n > 0.6) at(g, cx, cy, 0, 1, () => rod(80));
-    at(g, u(k.hx + d * 90, x), u(k.hy - 40, y), u(d * 0.5, a), u(1, 0.56), () => { g.translate(d * u(0, -52), u(0, -16)); side(g, t, s, scared ? { l: [0, 0, 0, 0, -80, 70, 26, -0.6, 12, 26], r: [0, 0, 0, 0, -80, 70, 26, -0.6, 14, 30], pupil: 0.18, grit: 0 } : { l: [0, 0, 8, 2, -66, -22, 10, -0.2, -52, 20 + chat * 20], r: [0, 0, 22, -12, -42, 40, 8, -0.8, 34, 10 + chat * 18], pupil: 0.3, grit: 0 }, d, k.sc && k.sc[0] === 'quarrel' ? { x: -d, y: 0 } : P.last, F.blink(t + d, 3.7)); });
+    at(g, u(k.hx + d * 90, x), u(k.hy - 40, y), u(d * 0.5, a), u(1, 0.56), () => ballMask(g, t, d > 0 ? 1 : 0, scared ? 1 : 0));
     return () => { const f = d < 0 ? -1 : 1; if (n < 0.6) return; g.save(); g.translate(0, -40); g.scale(f / z, 1 / z); g.rotate(-w); rod(22); g.restore(); };
   }
   /* he needs the hand, so she goes up in the air. He catches her. He has always caught her */
-  function tossed(g, t, s, k) { const u = k.stick.gone, x = 176 + Math.sin(u * 2.4) * 12, y = -120 - 620 * u + 500 * u * u; at(g, x, y, u * TAU * 1.62, 0.56, () => { line(g, [[0, 60, 13], [0, 290, 13]], C.ink); line(g, [[0, 60, 6], [0, 288, 6]], C.accent); g.translate(-52, -16); side(g, t, s, { l: LAUGH, r: [0, 0, 0, 0, -84, 80, 30, -0.6, 18, 44], pupil: 0.14, grit: 0 }, 1, { x: 0, y: 1 }, 0); }); }
+  function tossed(g, t, s, k) { const u = k.stick.gone, x = 176 + Math.sin(u * 2.4) * 12, y = -120 - 620 * u + 500 * u * u; at(g, x, y, u * TAU * 1.62, 0.56, () => { line(g, [[0, 60, 13], [0, 290, 13]], C.ink); line(g, [[0, 60, 6], [0, 288, 6]], C.accent); ballMask(g, t, 1, 1); }); }
 
   /* not here. try the matinee. one hand over the other, so that nothing can get out. busy: the other one is out there holding a mask */
   /* how far the curtain is shut. He is struck out behind it, and then it takes a moment to open */
@@ -888,14 +897,14 @@
     if (BT.Doodles && p.fall <= 0) BT.Doodles.draw(g, t, { eyes: [[-52, 2, 28], [52, 2, 28]], mouth: [0, 74, 66], chin: [0, 172 + wide], brow: [0, -62, 60], top: [0, -92, 86, 52], k: 1.3 });
     if (p.tear > 0.8 && w < 0.5) for (const j of [0, 0.5]) { const u = (t * 0.55 + j) % 1; F.drop(g, 74, 30 + u * u * 120, 9 * Math.min(1, u * 5), Math.PI / 2, C.hot, C.ink); }
   }
-  /* she has a test tomorrow. u: how long she has been sitting there uncovered, she looks up after a while. gone: seconds since the mask fell for good. under: the mask only hops, her chin is all you get */
-  function homework(g, t, u, gone = 0, under = false) {
+  /* she has a test tomorrow. u: how long she has been sitting there uncovered, she looks up after a while. gone: seconds since the mask fell for good. under: the mask only hops, her chin is all you get. mute: the mask does the talking */
+  function homework(g, t, u, gone = 0, under = false, mute = false) {
     const seen2 = u > 0.75, shy = gone > 1.5, look = !seen2 ? { x: 0.1 + 0.3 * Math.sin(t * 5), y: 0.9 } : gone > 0.62 && gone < 1.05 ? { x: gone < 0.84 ? -1 : 1, y: 0.1 } : { x: 0, y: 0.05 }, lids = gone > 1.06 && gone < 1.2 ? 0 : 1;
     at(g, 0, 8 + (seen2 ? -4 : 6), seen2 ? 0 : 0.1, 1.12, () => {
-      face(g, { open: seen2 ? [1.2 * lids, 1.2 * lids] : [0.5, 0.5], sq: shy ? [0.3, 0.3] : [0, 0], slant: [0, 0], iris: seen2 ? 0.5 : 1, wince: 0, look, brow: seen2 ? [[18, shy ? -0.6 : -0.2], [18, shy ? -0.6 : -0.2]] : [[0, 0.1], [0, 0.1]], mouth: shy ? { w: 22, l: -4, r: -8, top: 1, open: 8, lip: 6, skew: 0, tooth: 7, grit: 1 } : seen2 ? { w: 11, l: 1, r: 1, top: -3, open: 13, lip: 6, skew: 0, tooth: 0 } : { w: 16, l: 4, r: 2, top: 0, open: 2, lip: 6, skew: 0.3, tooth: 0 }, cry: 0, smudge: 0 }, C.ink, C.pale, false);
+      face(g, { open: seen2 ? [1.2 * lids, 1.2 * lids] : [0.5, 0.5], sq: shy ? [0.3, 0.3] : [0, 0], slant: [0, 0], iris: seen2 ? 0.5 : 1, wince: 0, look, brow: seen2 ? [[18, shy ? -0.6 : -0.2], [18, shy ? -0.6 : -0.2]] : [[0, 0.1], [0, 0.1]], mouth: shy ? { w: 22, l: -4, r: -8, top: 1, open: 8, lip: 6, skew: 0, tooth: 7, grit: 1 } : seen2 ? { w: 11, l: 1, r: 1, top: -3, open: 13, lip: 6, skew: 0, tooth: 0 } : { w: 16, l: 4, r: 2, top: 0, open: 2, lip: 6, skew: 0.3, tooth: 0 }, cry: 0, smudge: 0, mute }, C.ink, C.pale, false);
       g.lineWidth = 5; g.strokeStyle = C.deep; for (const x of [-42, 43]) { g.beginPath(); g.arc(x, seen2 ? 14 : 22, 37, 0, TAU); g.stroke(); } line(g, [[-6, 14, 4], [0, 9, 5], [7, 14, 4]], C.deep);
       for (const i of [0, 1]) { T.swag[i].fill(g, C.ink); if (!under) T.hair[i].fill(g, C.pale); } line(g, [[52, -66, 9], [118, -104, 9]], C.ink); line(g, [[54, -67, 5], [116, -103, 5]], C.accent); line(g, [[112, -101, 6], [122, -107, 6]], C.hot);        // pencil
-      if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-42, 14, 30], [43, 14, 30]], mouth: [1, 66, 26], chin: [0, 110], brow: [0, -40, 48], top: [0, -84, 76, 54] });        // it went right through
+      if (BT.Doodles && !mute) BT.Doodles.draw(g, t, { eyes: [[-42, 14, 30], [43, 14, 30]], mouth: [1, 66, 26], chin: [0, 110], brow: [0, -40, 48], top: [0, -84, 76, 54] });        // it went right through
     });
   }
   /* it comes down like a verdict. then a hand finds the gap */
@@ -958,7 +967,7 @@
   /* "Thea lifts one hand to her face, and lifts the face." what she puts back is his */
   function morphBeat(g, t, p, s) {
     const k = (p - 0.215) / 0.13; if (k < 0 || k > 1.12) return; const u = clamp(k / 0.42), e = u * u, out = clamp((k - 0.86) / 0.26), x = lerp(300, -12, e), y = lerp(-430, -190, e) + out * 60;
-    at(g, x, y, lerp(1.5, 0, e) + (k > 0.42 && k < 0.6 ? Math.sin(k * 90) * 0.03 : 0), lerp(0.7, 0.92, e) * (1 - out * out), () => { for (const d of [1, -1]) side(g, t, s, { l: LAUGH, r: WEEP, pupil: 0.16, grit: 0 }, d, { x: 0, y: 0 }, 0); });
+    at(g, x, y, lerp(1.5, 0, e) + (k > 0.42 && k < 0.6 ? Math.sin(k * 90) * 0.03 : 0), lerp(0.7, 0.92, e) * (1 - out * out), () => { for (const d of [1, -1]) side(g, t, s, { l: LAUGH, r: WEEP, pupil: 0.16, grit: 0 }, d, { x: 0, y: 0 }, 1); });
     if (k > 0.42 && k < 0.7) { const q = (k - 0.42) / 0.28; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = 130 + q * 120; line(g, [[-12 + Math.cos(a) * r, -190 + Math.sin(a) * r, 0.6], [-12 + Math.cos(a) * (r + 34), -190 + Math.sin(a) * (r + 34), 12 * (1 - q)], [-12 + Math.cos(a) * (r + 80), -190 + Math.sin(a) * (r + 80), 0.6]], i % 2 ? C.accent : C.pale); } }
   }
 

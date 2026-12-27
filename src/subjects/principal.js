@@ -572,15 +572,15 @@
   }
 
   /* ---- phase two: what is filed in him */
-  /* his mouth is a drawer too. the handle is the smile */
+  /* his mouth is a drawer too. the handle is a handle: a second smile under the first one looks like a second mouth */
   function jawDrawer(g, t, p, talk) {
     const w = 72, d = 9 + Math.sin(t * 1.1) * 2 + (p.mouth.open + talk) * 0.95, y = 104 + d, I = C.ink, skew = (p.mouth.skew || 0) * 8;
     quad(g, I, -w - 6, 72, w + 14, 72, w + 14 + skew, y + 58, -w - 9 + skew, y + 58); quad(g, C.hot, -w + 4, 82, w - 4, 82, w - 2, y + 8, -w + 2, y + 8); quad(g, I, w - 26, 81, w, 81, w, y + 9, w - 26 - d * 0.22, y + 9);        // it has a side, and the side is in the dark
     for (let i = 0; i < 9; i++) { const x = -w + 9 + i * 16; quad(g, C.pale, x - 6.6, 77, x + 6.6, 77, x + 5.6, 91 + (i % 2), x - 5.6, 91 + (i % 2)); }
     for (let i = 0; i < 6; i++) { const x = -52 + i * 21 + skew, h = 11 + (i * 5) % 9 + Math.sin(t * 2 + i) * 1.4; quad(g, I, x - 13, y + 6, x - 12, y - h - 3, x + 8, y - h - 3, x + 11, y + 6); quad(g, i % 2 ? C.pale : C.accent, x - 10, y + 6, x - 9.4, y - h, x + 5.6, y - h, x + 8, y + 6); }
     quad(g, I, -w - 4 + skew, y - 4, w + 5 + skew, y - 4, w + 10 + skew, y + 56, -w - 8 + skew, y + 56); quad(g, C.accent, -w + skew, y, w + skew, y, w + 4 + skew, y + 49, -w - 4 + skew, y + 49); quad(g, I, 48 + skew, y - 1, w + 3 + skew, y - 1, w + 7 + skew, y + 50, 40 + skew, y + 50);
-    quad(g, I, -29 + skew, y + 4, 27 + skew, y + 4, 27 + skew, y + 26, -29 + skew, y + 26); quad(g, C.pale, -26 + skew, y + 7, 24 + skew, y + 7, 24 + skew, y + 23, -26 + skew, y + 23); quad(g, C.hot, -18 + skew, y + 13, 12 + skew, y + 13, 12 + skew, y + 17, -18 + skew, y + 17);
-    const m = p.mouth, q = m.l < 0 ? 1 : 0.2; line(g, [[-40 + skew, y + 33 - 3 * q, 2], [-34 + skew, y + 33, 6], [-14 + skew, y + 33 + 7 * q, 5], [12 + skew, y + 33 + 7 * q, 5], [32 + skew, y + 33, 6], [38 + skew, y + 33 - 3 * q, 2]], I);
+    quad(g, I, -29 + skew, y + 4, 27 + skew, y + 4, 27 + skew, y + 26, -29 + skew, y + 26); quad(g, C.pale, -26 + skew, y + 7, 24 + skew, y + 7, 24 + skew, y + 23, -26 + skew, y + 23); quad(g, I, -19 + skew, y + 12, 6 + skew, y + 12, 6 + skew, y + 15, -19 + skew, y + 15); quad(g, I, -19 + skew, y + 17.5, 15 + skew, y + 17.5, 15 + skew, y + 19.5, -19 + skew, y + 19.5);
+    quad(g, I, -36 + skew, y + 30, 34 + skew, y + 30, 32 + skew, y + 43, -34 + skew, y + 43); quad(g, C.deep, -31 + skew, y + 33, 29 + skew, y + 33, 28 + skew, y + 37, -30 + skew, y + 37);
   }
 
   /* ---- phase three: the clock. it was his face the whole time */
@@ -597,9 +597,8 @@
     const gum = (e) => { g.beginPath(); for (let i = 0; i <= 16; i++) { const k = -1 + i / 8; g.lineTo(k * (W0 + e), U(k) - e); } for (let i = 16; i >= 0; i--) { const k = -1 + i / 8; g.lineTo(k * (W0 + e), U(k) + Hh(k) + e); } g.closePath(); g.fill(); };
     g.fillStyle = I; gum(7); line(g, [[-W0 - 12, U(1) - 14, 1], [-W0 - 9, U(1) + 2, 6], [-W0 + 2, U(1) + 14, 1]], I); line(g, [[W0 + 12, U(1) - 14, 1], [W0 + 9, U(1) + 2, 6], [W0 - 2, U(1) + 14, 1]], I);
     g.save(); g.beginPath(); for (let i = 0; i <= 16; i++) { const k = -1 + i / 8; g.lineTo(k * W0, U(k)); } for (let i = 16; i >= 0; i--) { const k = -1 + i / 8; g.lineTo(k * W0, U(k) + Hh(k)); } g.closePath(); g.clip();
-    const bird = p.cuckoo > 0.02; if (op > 6 && !bird) dot(g, 0, 104 + op * 0.62, 62, 10 + op * 0.34, C.hot);        // it needs the dark behind it
+    const bird = p.cuckoo > 0.02; if (op > 6 && !bird) dot(g, 0, 112 + op * 0.7, 84, 12 + op * 0.4, C.hot);        // a tongue, and the dark behind it. no lower teeth: red with a white row in it is a second mouth
     const th = op > 6 ? 0.62 - op * 0.004 : 1; for (let i = 0; i < 5; i++) { const a = -1 + i * 0.4 + 0.02, b = a + 0.36, m = (a + b) / 2, H1 = Hh(m) * th, mx = m * W0 * (Math.abs(m) > 0.7 ? 0.965 : 1); quad(g, C.pale, a * W0, U(a) - 2, b * W0, U(b) - 2, b * W0 - 1, U(b) + H1, a * W0 + 1, U(a) + H1); const sz = (op > 6 ? 30 : 36) * (Math.abs(m) > 0.7 ? 0.9 : 1), ty = U(m) + H1 * 0.5; if (i === 1) line(g, [[mx - sz * 0.27, ty - sz * 0.3, 5], [mx + sz * 0.27, ty - sz * 0.33, 6, 1], [mx + sz * 0.02, ty + sz * 0.05, 5.5], [mx - sz * 0.08, ty + sz * 0.38, 6]], I); else say(g, String(8 - i), mx, ty, sz, I); }
-    if (op > 9 && !bird) for (let i = 0; i < 4; i++) { const a = -0.46 + i * 0.235, b = a + 0.205, y = (k) => U(k) + Hh(k) - 4, h = Math.min(20, op * 0.8); quad(g, C.pale, a * W0, y(a), b * W0, y(b), b * W0 - 1, y(b) - h, a * W0 + 1, y(a) - h); }
     g.restore();
     // two winding holes
     const wildEye = s.calm ? 0 : p.spin;

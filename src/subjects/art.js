@@ -535,7 +535,7 @@
        hand   the free hand: x, y, wrist, fingers, elbow; back 1 we see its back; over: in front of the page; load 1 holds the brush, aim of the brush
        hang   the whole picture swings on its nail      crack     gum: how far it has been pulled off
        storm  0..1 how much of the blue sky behind her has gone black. that is all the shadow there is: her face keeps its color in every mood
-       off    [0..1, angle, y] the smile comes loose at one corner, hangs by the other and falls. It was never attached to anything
+       off    0..1 the smile runs back into the very small mouth it was painted over. It never hangs beside her: she has one mouth
        sign   0..1 the plaque comes up. museums have rules      low 1 the sleeve comes in from the side, 0 from under the desk
        cross  0..1 both eyes on what is on her nose      slit how far the two halves of the smile have slipped apart along the cut
        slide  [x, y, turn] the smile, tiptoeing off without her      bead 0..1 she sweats varnish */
@@ -545,16 +545,16 @@
   const LEER = {
     idle: {
       x: 0, y: 0, turn: 0, size: 1, out: 0, bow: 0, lid: [0.62, 0.62], ang: 0, iris: 1, smile: GRIN, hand: [-52, -36], wrist: -1.6, fingers: REST, elbow: [176, -56], back: 1, over: 1, load: 0, aim: -2.62,
-      zoom: 1.14, hang: 0, crack: 0.35, storm: 0, lead: [0, 0, 0], sink: 0, grip: 0, tap: 1, still: 1, off: [0, 0, 0], sign: 0, low: 1, cross: 0, slit: 0, slide: [0, 0, 0], bead: 0,
+      zoom: 1.14, hang: 0, crack: 0.35, storm: 0, lead: [0, 0, 0], sink: 0, grip: 0, tap: 1, still: 1, off: 0, sign: 0, low: 1, cross: 0, slit: 0, slide: [0, 0, 0], bead: 0,
     },
     /* a hand to the mouth, for manners. it does not cover it. nothing would */
     smug: (mt, t) => ({ low: 0.5, x: 6, y: -6, turn: 0.09, lid: [0.34, 0.3], smile: { ...GRIN, w: 184, lift: 112, open: 20, run: 0.6 }, hand: [104, -46 + Math.sin(t * 2.2) * 2], wrist: -0.72 + Math.sin(t * 2.2) * 0.03, fingers: { curl: [0.12, 0.2, 0.3, 0.4], spread: 0.4, thumb: -0.4, tuck: 0.3, lean: 0 }, elbow: [214, -44], tap: 0, still: 0 }),
     /* she can measure too */
     think: (mt, t) => ({ low: 0, x: -8, y: 0, turn: -0.08, lid: [0.86, 0], iris: 0.9, smile: { ...GRIN, w: 120, lift: 46, open: 7, skew: 0.5 }, hand: [146, -108 + (Math.floor(t * 1.4) % 2) * -26], wrist: 0.02, fingers: { curl: [1, 1, 1, 1], spread: 0, thumb: 0.02, tuck: -0.08, lean: 0 }, elbow: [214, 20], back: 0, over: 0, zoom: 1.32, tap: 0, still: 0 }),
     rattled: (mt, t) => ({ low: 0, x: -10 + Math.sin(t * 37) * 1.2, y: -4, turn: -0.05, size: 0.97, lid: [1.25, 1.2], iris: 0.42, smile: { w: 118, lift: 8, open: 17, skew: 0, wave: 1, run: 0 }, hand: [140 + Math.sin(t * 33) * 2, -120], wrist: 0.12, fingers: F.hand.open, elbow: [210, 24], back: 0, over: 0, hang: 0.03 * Math.sin(t * 9) * Math.exp(-mt * 1.2), tap: 0, grip: 1, still: 0 }),
-    /* knocks the smile clean off its hinge. she watches it go */
-    hurt: (mt, t, s) => { const f = monaHit(mt, s), hold = 0.12, u = Math.max(0, mt - hold), a = 0.7 + 0.42 * f; return {
-      low: 0, x: 16, y: -4, turn: 0.13 + 0.09 * f, size: 1.02, lid: [1.3, 1.3], ang: -0.3, iris: 0.24, lead: [-0.75, 0.85, 1], smile: { ...GRIN, w: 142 + 22 * f, lift: 66, open: 19, wave: 0 }, off: [1, mt < hold ? a : a + (0.24 + 0.3 * f) * Math.sin(u * 9) * Math.exp(-u * 2.6), 0],
+    /* knocks the smile clean off her. what is left of it is very small */
+    hurt: (mt, t, s) => { const f = monaHit(mt, s), hold = 0.12, u = Math.max(0, mt - hold); return {
+      low: 0, x: 16, y: -4, turn: 0.13 + 0.09 * f, size: 1.02, lid: [1.3, 1.3], ang: -0.3, iris: 0.24, lead: [0, 0.95, 1], smile: { ...GRIN, w: 142 + 22 * f, lift: 66, open: 19, wave: 0 }, off: mt < hold ? 1 : 1 + (0.1 + 0.2 * f) * Math.sin(u * 13) * Math.exp(-u * 3),
       hand: [156, -96], wrist: 0.5, fingers: F.hand.claw, elbow: [214, 30], back: 0, over: 0, hang: (0.05 + 0.08 * f) * Math.cos(mt * 9) * Math.exp(-mt * 1.6), crack: 1, tap: 0, grip: 1, still: 0 }; },
     /* a slash across a five hundred year old painting. the smile is in two pieces, and she cannot believe the nerve */
     crossed: (mt, t) => { const j = track(mt, [[0, 0], [0.06, 1, 1], [0.16, 0.5], [0.3, 0.42]]), w = Math.exp(-Math.max(0, mt - 0.06) * 8); return {
@@ -575,9 +575,9 @@
     }),
     /* it opens, and goes on opening, until the top of her head is only a lid */
     roar: (mt, t) => ({ low: 0, x: Math.sin(t * 47) * 2.4, y: -30, turn: Math.sin(t * 3) * 0.04, size: 1.12, out: 1, bow: 1.4, lid: [1.25, 1.25], iris: 0.34, smile: { w: 176, lift: 74, open: 112 + Math.sin(t * 21) * 6, skew: 0, wave: 0, run: 1 }, hand: [180, -190], zoom: 1.28, wrist: 0.2 + Math.sin(t * 11) * 0.06, fingers: F.hand.claw, elbow: [262, -10], back: 0, over: 0, crack: 1, tap: 0, grip: 1, still: 0 }),
-    /* the smile finally drops. it was load-bearing: next goes the nail */
-    dying: (mt, t) => { const k = smooth(0.2, 0.4, mt), d = Math.max(0, mt - 0.42), f = clamp((mt - 1.75) / 1.3); return {
-      low: 0, x: 0, y: 8 * k, turn: 0.05 * k, lid: [1.25 - 0.55 * f, 1.25 - 0.55 * f], ang: -0.5 * k, iris: 0.4, lead: [0, lerp(0.9, -0.55, smooth(0.8, 0.95, mt)), 0.9 * k], smile: { ...GRIN, w: 150, lift: 84 }, off: [k > 0 ? 1 : 0, track(mt, [[0.2, 0], [0.3, 0.95, true], [0.42, 1.12]]) + d * 1.5, 900 * d * d],
+    /* the smile finally goes. it was load-bearing: next goes the nail */
+    dying: (mt, t) => { const k = smooth(0.2, 0.4, mt), f = clamp((mt - 1.75) / 1.3); return {
+      low: 0, x: 0, y: 8 * k, turn: 0.05 * k, lid: [1.25 - 0.55 * f, 1.25 - 0.55 * f], ang: -0.5 * k, iris: 0.4, lead: [0, lerp(0.9, -0.55, smooth(0.8, 0.95, mt)), 0.9 * k], smile: { ...GRIN, w: 150, lift: 84 }, off: track(mt, [[0.16, 0], [0.32, 1.25, true], [0.44, 0.95], [0.56, 1]]),
       hand: [160, -96 - 30 * k], wrist: 0.7, fingers: F.hand.limp, elbow: [220, 30], back: 0, over: 0, hang: track(mt, [[0, 0], [0.88, 0.02], [1.0, -0.09, 1], [1.12, -0.05], [1.24, 0.26, 1], [1.5, 0.2], [1.8, 0.24]]), crack: 1, sink: 420 * f * f, tap: 0, grip: 1, still: 0,
     }; },
   };
@@ -685,11 +685,11 @@
   }
   function corners(g, warp) { const q = [0, 0]; for (const d of [-1, 1]) { warp(d * 214, -342, q); at(g, q[0], q[1], 0, 1, () => { W.corner.draw(g, C.accent, C.ink); W.petals.fill(g, C.ink); dot(g, 0, 0, 5, 5, C.ink); }); } }
 
-  /* the smile where it belongs, or swinging from its left corner over the very small mouth it was covering */
+  /* the smile where it belongs, or on its way back into the very small mouth it was covering. It is always one of the two */
   function smirk(g, p, m, t, o) {
-    const [off, a, y] = p.off; if (off < 0.01) { if (p.slit > 0.02) { const k = p.slit; at(g, 9 * k, 82 + 13 * k, 0.07 * k, 1, () => grin(g, m, t, { ...o, from: 0.02, cut: -1 })); at(g, -7 * k, 82 - 11 * k, 0.05 * k, 1, () => grin(g, m, t, { ...o, to: 0.02, cut: 1 })); } else at(g, p.slide[0], 82 + p.slide[1], p.slide[2], 1, () => grin(g, m, t, o)); return; }
-    at(g, 6, 84, -0.05, 1, () => { dot(g, 0, 0, 23, 19, C.ink); dot(g, 0, 0, 19, 15.4, o.hot); dot(g, 0, 1, 11, 9, C.ink); dot(g, -1, -5, 6, 3, o.teeth); });
-    const px = -m.w * 0.62, py = 82 - m.lift * 0.42; if (y < 460) at(g, px, py + y, a, 1, () => { at(g, -px, m.lift * 0.42, 0, 1, () => grin(g, m, t, o)); if (!y) { dot(g, 0, 4, 6, 6, C.ink); dot(g, -1, 3, 3.6, 3.6, C.accent); } });
+    const off = p.off; if (off < 0.01) { if (p.slit > 0.02) { const k = p.slit; at(g, 9 * k, 82 + 13 * k, 0.07 * k, 1, () => grin(g, m, t, { ...o, from: 0.02, cut: -1 })); at(g, -7 * k, 82 - 11 * k, 0.05 * k, 1, () => grin(g, m, t, { ...o, to: 0.02, cut: 1 })); } else at(g, p.slide[0], 82 + p.slide[1], p.slide[2], 1, () => grin(g, m, t, o)); return; }
+    if (off < 0.5) { const k = smooth(0, 0.5, off); at(g, 6 * k, 82 + 2 * k, 0, 1, () => grin(g, { ...m, w: lerp(m.w, 24, k), lift: lerp(m.lift, 0, k), skew: (m.skew || 0) * (1 - k), wave: 0 }, t, o)); return; }
+    at(g, 6, 84, -0.05, off, () => { dot(g, 0, 0, 23, 19, C.ink); dot(g, 0, 0, 19, 15.4, o.hot); dot(g, 0, 1, 11, 9, C.ink); dot(g, -1, -5, 6, 3, o.teeth); });
   }
   /* what she would fetch right now. The tag waits for the blow to land, and it does not argue */
   function worth(s) { const h = s.hp === undefined ? 1 : s.hp, now = s.mood === 'dying' ? 0 : h > 0.76 ? 11 : h > 0.5 ? 10 : Math.max(1, Math.round(1 + h * 16)); if (M.worth === undefined || now > M.worth || s.hurt > 0.2 || !now) M.worth = now; return M.worth ? ['$' + M.worth, 25] : ['FREE', 20]; }
@@ -701,7 +701,7 @@
       M.hair.fill(g, C.ink);
       M.face.draw(g, C.pale, C.ink, jaw);
       M.face.within(g, () => { M.warm.fill(g, C.accent, jaw); M.warm2.fill(g, C.accent, jaw); M.shade.fill(g, C.ink, jaw); }, jaw);
-      M.nose.fill(g, C.ink); M.noseSh.fill(g, C.ink); if (p.off[0] > 0.5 || p.smile.w < 126) M.lines.fill(g, C.ink); M.noseHi.fill(g, C.accent);      // that smile leaves no room for a cheek
+      M.nose.fill(g, C.ink); M.noseSh.fill(g, C.ink); if (p.off > 0.5 || p.smile.w < 126) M.lines.fill(g, C.ink); M.noseHi.fill(g, C.accent);      // that smile leaves no room for a cheek
       if (p.crack > 0.5) M.craze.fill(g, C.ink); dot(g, -58, 46, 6.6, 6.2, C.ink);       // the paint cracks when it hurts. the mole is Dot's
       M.part.fill(g, C.ink); M.waves.fill(g, C.deep); M.veil.fill(g, C.hot);
       stare(g, -44, 0, 1, { open: p.lid[0] * (1 - shut), ang: p.ang, iris: p.iris, look: toNose(1) }); stare(g, 44, 0, -1, { open: p.lid[1] * (1 - shut), ang: p.ang, iris: p.iris, look: toNose(-1) });
@@ -712,7 +712,7 @@
     }
     // ---- phase two. somebody took the varnish off and this was underneath
     const seam = [[3, -240], [-7, -128], [6, -60], [-4, 10], [5, 58], [-6, 130], [4, 260]], side = (d, fn) => { g.save(); g.beginPath(); for (const [x, y] of seam) g.lineTo(x, y); g.lineTo(d * 420, 260); g.lineTo(d * 420, -240); g.closePath(); g.clip(); fn(); g.restore(); }, slip = 11 + Math.sin(t * 1.7) * 3;
-    side(1, () => { g.translate(0, slip); M.hairLine.draw(g, C.pale, C.ink); M.scrawl.fill(g, C.ink); M.face.draw(g, C.pale, C.ink, jaw); M.sketch.fill(g, C.ink, jaw); M.hatch.fill(g, C.ink); stare(g, 43, 0, -1, { open: 1.05 * (1 - shut), iris: 1, look: eye }, { bare: 1, blank: 1, lid: C.pale }); if (!p.off[0]) at(g, p.slide[0] + 9 * p.slit, 82 + p.slide[1] + 13 * p.slit, p.slide[2], 1, () => grin(g, { ...grinNow, lift: grinNow.lift * 0.9 }, t, { teeth: C.pale, ink: C.ink, bare: 1, from: -0.06 })); });
+    side(1, () => { g.translate(0, slip); M.hairLine.draw(g, C.pale, C.ink); M.scrawl.fill(g, C.ink); M.face.draw(g, C.pale, C.ink, jaw); M.sketch.fill(g, C.ink, jaw); M.hatch.fill(g, C.ink); stare(g, 43, 0, -1, { open: 1.05 * (1 - shut), iris: 1, look: eye }, { bare: 1, blank: 1, lid: C.pale }); if (p.off < 0.01) at(g, p.slide[0] + 9 * p.slit, 82 + p.slide[1] + 13 * p.slit, p.slide[2], 1, () => grin(g, { ...grinNow, lift: grinNow.lift * 0.9 }, t, { teeth: C.pale, ink: C.ink, bare: 1, from: -0.06 })); });
     side(-1, () => {
       g.translate(0, -slip * 0.7); M.hair.fill(g, C.ink); M.waves.fill(g, C.hot); M.face.black(g, C.ink, jaw); M.face.within(g, () => M.cube.forEach(([f, c]) => f.draw(g, c, C.ink, jaw)), jaw); M.part.fill(g, C.ink); M.waves.fill(g, C.deep);
     });
@@ -740,7 +740,7 @@
     const see = M.look(s, t, hx, hy), eye = { x: lerp(clamp(see.x * 1.25, -1, 1), p.lead[0], p.lead[2]), y: lerp(see.y, p.lead[1], p.lead[2]) }, stareAt = cut[9] && near > 1.4 && rest > 0.5 ? { x: 0, y: 0.3 } : eye;
     const m = { ...p.smile }; if (rest > 0.01) { const more = calm ? 0 : ((t + 0.6) % 9.6) * 1.6 * rest; m.w += cut[7] + more; m.lift += cut[8] + more * 0.8; m.open += cut[9] * 8 * rest; m.run = Math.max(m.run, cut[9] * rest); } m.open += s.talk * 20 * Math.abs(Math.sin(t * 12));
     const ctx = { dark, tag: worth(s), eye: stareAt, shut: blow > 0.5 && s.mood !== 'hurt' && s.mood !== 'dying' && s.mood !== 'crossed' ? 1 : 0, grinNow: m, jawDrop: Math.max(0, m.open - 24) * 0.62 }, q = p;
-    const sit = (dark) => { ctx.dark = dark; const P = rest > 0.01 ? { ...q, lid: [lerp(q.lid[0], cut[5], rest), lerp(q.lid[1], cut[5], rest)], iris: lerp(q.iris, cut[6], rest) } : q; g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(size, size); head(g, t, s, P, ctx); if (dark) overlay(g, t, P, ctx); if (BT.Doodles) { const w = Math.min(m.w, 74), o = p.off[0] > 0.01; BT.Doodles.draw(g, t, { eyes: [[-44, 0, 29], [44, 0, 29]], mouth: o ? [6, 72, 30] : [0, 80 - m.open * 0.45, w], chin: [0, 118 + ctx.jawDrop], brow: [-24, -76, 56], top: [0, -112, 78, 60], k: 1.1 }); } g.restore(); };
+    const sit = (dark) => { ctx.dark = dark; const P = rest > 0.01 ? { ...q, lid: [lerp(q.lid[0], cut[5], rest), lerp(q.lid[1], cut[5], rest)], iris: lerp(q.iris, cut[6], rest) } : q; g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(size, size); head(g, t, s, P, ctx); if (dark) overlay(g, t, P, ctx); if (BT.Doodles) { const w = Math.min(m.w, 74), o = p.off > 0.4; BT.Doodles.draw(g, t, { eyes: [[-44, 0, 29], [44, 0, 29]], mouth: o ? [6, 72, 30] : [0, 80 - m.open * 0.45, w], chin: [0, 118 + ctx.jawDrop], brow: [-24, -76, 56], top: [0, -112, 78, 60], k: 1.1 }); } g.restore(); };
     /* the varnish tears open from the bridge of her nose, and the other one is underneath */
     const bust = () => { if (e <= 0.36 || e >= 0.64) return sit(dark); const k = (e - 0.36) / 0.28; sit(false); for (const [pad, c] of [[1.06, C.ink], [1, null]]) { g.save(); g.translate(hx, hy + 20); W.tear.clip(g, (x, y, o) => { o[0] = x * k * k * 3.2 * pad; o[1] = y * k * 3.2 * pad; }); if (c) { g.fillStyle = c; g.fillRect(-440, -440, 880, 900); } else { g.translate(-hx, -hy - 20); sit(true); } g.restore(); } };
     sitter(); if (!out) bust();
@@ -765,7 +765,7 @@
     const u = Math.sin(t * 1.7) * 3, w = { open: 1.1 * (1 - ctx.shut), iris: 0.75, look: p.cross > 0.01 ? { x: lerp(ctx.eye.x, 1, p.cross), y: lerp(ctx.eye.y, 0.5, p.cross) } : ctx.eye };
     at(g, -46, -14 - u, -0.14, 1.12, () => stare(g, 0, 0, 1, w, { lid: C.accent, iris: C.hot }));
     at(g, -2, -8 - u * 0.7, 0, 1.12, () => { M.profile.draw(g, C.pale, C.ink); dot(g, -33, 46, 4.4, 3, C.ink, 0.5); });       // seen from the side, whichever way she looks
-    if (p.off[0]) smirk(g, p, ctx.grinNow, t, { hot: C.hot, teeth: C.pale, ink: C.ink }); else at(g, p.slide[0] - 7 * p.slit, 68 - u + p.slide[1] - 11 * p.slit, -0.05 + p.slide[2], 1, () => grin(g, { ...ctx.grinNow, w: ctx.grinNow.w * 1.06, open: Math.max(20, ctx.grinNow.open * 1.15), lift: ctx.grinNow.lift * 1.12 }, t, { hot: C.hot, teeth: C.pale, ink: C.ink, to: 0.05 }));
+    if (p.off >= 0.01) smirk(g, p, ctx.grinNow, t, { hot: C.hot, teeth: C.pale, ink: C.ink }); else at(g, p.slide[0] - 7 * p.slit, 68 - u + p.slide[1] - 11 * p.slit, -0.05 + p.slide[2], 1, () => grin(g, { ...ctx.grinNow, w: ctx.grinNow.w * 1.06, open: Math.max(20, ctx.grinNow.open * 1.15), lift: ctx.grinNow.lift * 1.12 }, t, { hot: C.hot, teeth: C.pale, ink: C.ink, to: 0.05 }));
     bead(g, t, p, 68, -40); at(g, 34, -88, 0.3 + Math.sin(t * 2) * 0.05, 1, () => { M.tag.draw(g, C.accent, C.ink); say(g, ctx.tag[0], 0, 0, ctx.tag[1] + 1, -0.03, C.ink, 'Thick'); });
   }
 

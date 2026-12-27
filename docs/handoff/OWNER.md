@@ -35,3 +35,18 @@ We want the X and O art style on the page to be the same ink art style as the ch
 - "I want the scraps of paper things are written on to be a little more rough on the edges, like someone ripped pieces off a page", and the options that were not picked "crumpled up and tossed offscreen"
 - "I want the font to be more written like with a pencil ... a handwritten-looking font that is still legible"
 - Study Hall says only "recover __ hearts"
+
+## After the second playtest on a phone, 27 December. Word for word where it matters
+- "When I click to draw an X, it should be tentative (a little see-through to indicate that it is not committed) and the player should be able to tap on other squares to see potential damage. Then only when i click hold or go does it commit the X mark."
+- Taping: a tap on what you have chosen puts it back, and "I need to be able to read what each item does, their normal description"
+- A boss transforms like this: "they close their eyes, go into the darkness, and they pop out again transformed". No eyes that open in between
+- "I think the game is slightly too easy right now, mostly due to a health/damage inbalance. Make all enemies hit for slightly more damage to be a little more punishing for bad gameplay." Max hearts 25, and "an option at the nurse to raise max health by 5 points if the player gets there without taking damage on that floor"
+- Hearts are shown with their maximum, "24/30 for example"
+- Knickknack rarities "visual as if they were highlighted with a color (separate from grade)": boss orange, common green, uncommon blue, rare purple
+- In the bag "the knickknack is in front of the paper background", without a box
+- "O" and "three O's" are not in the Glossary: "obvious from playing the game"
+- Too much candy left over: "candies are just harder to come by overall", knickknacks "only drop from the mini boss battles" (Detention), "and the regular battles only give candy or new marks or contraband consumables. That way the ones Eddie sells are more valuable."
+- An effect has to be seen: the Inkblot folds the page, the little brother's X is crayon
+- The principal leans in front of his tie, and it is his
+- "What do you bring?" has to be calm and easy: no bed, no pillow. "Starting a new Go! Or day ... needs to always start with the 'what you bring' page". Something new to bring gets a moment of its own, and then that page, "with the new one highlighted in some way"
+- Eddie's lines from inside the stall stay as they are

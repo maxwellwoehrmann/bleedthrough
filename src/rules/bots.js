@@ -7,7 +7,7 @@
    Each looks at a run and returns the next action without changing anything, or null when the day is over:
      { type:'start' } { type:'excuse' } { type:'place', r, c, slot } { type:'go' } { type:'hold' } { type:'gadget', id, target } { type:'pocket', id, target } { type:'finish' }
      { type:'walk', id } { type:'take', id, out } { type:'pass' } { type:'tape', a, b } { type:'stall', op, ... } { type:'study', op, ... } { type:'event', i, extra } { type:'event', op:'leave' }
-   R.bots.apply(run, action)  does it and returns the events.      R.bots.style   null, or the styles they go for all day: ['hold'], ['cross', 'soak'] (the first one counts most)
+   R.bots.apply(run, action)  does it and returns the events.      R.bots.style   null, or the styles they go for all day: ['hold'], ['cross', 'soak'] (the first one counts most)      R.bots.loyal   true: nobody gives a knickknack away for another one
    R.bots.worth(run, kind, id, grade)  what something is worth to this bag, in candy        R.bots.cost(run, spec) -> { hearts, turns, way }  what a fight will cost him, as far as he knows. spec: R.pageSpec */
 (function (BT) {
   'use strict';
@@ -94,7 +94,7 @@
   }
   const has = (run, id) => worth(run, 'trinket', id, R.grade(run, id)), better = (run, id) => (R.grade(run, id) > 2 ? 0 : who === 'learner' ? 8 + 14 * luck(run, id + '+') : Math.max(RAR[R.TRINKETS[id].rarity] * 0.35, worth(run, 'trinket', id, R.grade(run, id) + 1) - has(run, id)));      // a better grade is always worth something, whatever he reckons
   /* what goes for it, if all slots are full, and what he gains by that: { out, gain }. What is taped or in the box stays */
-  function swap(run, id, dear = 0.5) { let best = null; for (const out of run.trinkets) { if (!R.canSell(run, out) || R.pairOf(run, out)) continue; const gain = worth(run, 'trinket', id, 0, out) - has(run, out) + R.priceOf(run, out) * dear; if (!best || gain > best.gain) best = { out, gain }; } return best; }
+  function swap(run, id, dear = 0.5) { let best = null; if (R.bots.loyal) return best; for (const out of run.trinkets) { if (!R.canSell(run, out) || R.pairOf(run, out)) continue; const gain = worth(run, 'trinket', id, 0, out) - has(run, out) + R.priceOf(run, out) * dear; if (!best || gain > best.gain) best = { out, gain }; } return best; }
   const poorest = (run) => top([...new Set(run.marks)], (x) => (x === 'x' ? 0 : -worth(run, 'mark', x, 0, x)));
   /* hearts are dearer the fewer there are. In candy */
   const fear = (h) => (h <= 0 ? -20 : h + 25 * (1 - Math.exp(-h / 6))), heals = (run, n) => HEART * (fear(Math.min(run.heartsMax, run.hearts + n)) - fear(run.hearts));
@@ -107,7 +107,7 @@
     if (!run.tape) return null; const L = run.trinkets.filter((id) => !R.pairOf(run, id) && !(run.box && run.box.id === id)).map((id) => [id, has(run, id)]), full = run.trinkets.length - run.taped.length + (run.gum ? 1 : 0) >= run.slots; let best = null;
     L.forEach(([a, x], i) => L.slice(i + 1).forEach(([b, y]) => { const syn = who !== 'casual' && who !== 'learner' && R.synergyOf(a, b, run); if ((!syn && !full) || !R.canTape(run, a, b)) return; const v = x + y + (syn ? BOND * (1 + Math.min(R.grade(run, a), R.grade(run, b)) / 2) : 0); if (!best || v > best.v) best = { v, a, b }; })); return best ? { type: 'tape', a: best.a, b: best.b } : null;
   }
-  const pocket = (run, id) => (id === 'juiceBox' ? Math.max(8, heals(run, 8)) : 8 + 4 * luck(run, id));
+  const pocket = (run, id) => (id === 'juiceBox' ? Math.max(8, heals(run, R.CONTRABAND.juiceBox.n.hearts)) : 8 + 4 * luck(run, id));
   function desk(run) {
     const q = R.lot(run); if (q.kind !== 'pick') return { type: 'take' }; const kind = table(q.of); if (q.of === 'contraband') return run.pockets.length < run.pocketMax ? { type: 'take', id: top(q.ids, (x) => pocket(run, x)) } : { type: 'pass' };
     if (kind === 'mark') { const full = R.room(run, 'bold', 'mark') === 'full', out = full ? poorest(run) : undefined, id = top(q.ids, (x) => worth(run, 'mark', x, 0, out)), gain = worth(run, 'mark', id, 0, out) - (full ? worth(run, 'mark', out, 0, out) : 0); return gain > q.pass ? { type: 'take', id, out } : { type: 'pass' }; }
@@ -126,13 +126,13 @@
     const t = v.upgrade.can ? top(v.upgrade.list, (q) => better(run, q.id)) : null; if (t) offer(better(run, t.id), v.upgrade.price, { type: 'stall', op: 'upgrade', id: t.id }); if (best) return best.act;
     return who !== 'learner' && v.shake.can && run.stall.rolls < (end ? 6 : 3) && run.candy > (end ? 10 : 20) + v.shake.price ? { type: 'stall', op: 'shake' } : { type: 'stall', op: 'leave' };
   }
+  const PRICE = { candy: 1, contraband: 8, tape: 14, slot: 18, nothing: 0, heartsMax: 4.5 };
   function study(run) {
-    const v = R.study.view(run), t = top(v.learn, (q) => better(run, q.id)), m = top(v.marks, (q) => worth(run, 'mark', q.id)), a = t ? better(run, t.id) : 0, b = m ? worth(run, 'mark', m.id) : 0, z = v.rest.can ? (who === 'learner' ? (run.hearts < run.heartsMax * 0.6 ? 99 : 0) : heals(run, v.rest.hearts)) : 0;
-    if (z && z >= Math.max(a, b)) return { type: 'study', op: 'rest' }; if (!a && !b) return { type: 'study', op: 'leave' }; return a >= b ? { type: 'study', op: 'learn', trinket: t.id } : { type: 'study', op: 'learn', mark: m.id };
+    const v = R.study.view(run), good = v.clean && v.clean.can ? (who === 'learner' ? 15 : v.clean.hearts * PRICE.heartsMax) : 0, t = top(v.learn, (q) => better(run, q.id)), m = top(v.marks, (q) => worth(run, 'mark', q.id)), a = t ? better(run, t.id) : 0, b = m ? worth(run, 'mark', m.id) : 0, z = v.rest.can ? (who === 'learner' ? (run.hearts < run.heartsMax * 0.6 ? 99 : 0) : heals(run, v.rest.hearts)) : 0;
+    if (good && good >= Math.max(a, b, z)) return { type: 'study', op: 'clean' }; if (z && z >= Math.max(a, b)) return { type: 'study', op: 'rest' }; if (!a && !b) return { type: 'study', op: 'leave' }; return a >= b ? { type: 'study', op: 'learn', trinket: t.id } : { type: 'study', op: 'learn', mark: m.id };
   }
   /* what a pick is worth before you have seen it: a good one of that kind, but not the best. Nothing is worth less than what you get for leaving it there */
   const usually = (run, kind, rarity) => { const full = kind === 'trinket' && R.room(run, 'gum', 'trinket') === 'full' && !run.tape, L = Object.keys(defs(kind)).filter((id) => rarity.includes(defs(kind)[id].rarity) && !defs(kind)[id].signature && !run.trinkets.includes(id)).map((id) => worth(run, kind, id)).sort((a, b) => b - a), w = L[Math.floor(L.length / 4)] || 0; return Math.max(2, full ? w - Math.min(...run.trinkets.map((id) => has(run, id))) : w); };
-  const PRICE = { candy: 1, contraband: 8, tape: 14, slot: 18, nothing: 0, heartsMax: 4.5 };
   function event(run) {
     const v = R.event.view(run); if (v.done !== null) return { type: 'event', op: 'leave' }; const thing = (e) => (e.kind === 'trinket' ? (e.id ? worth(run, 'trinket', e.id) : usually(run, 'trinket', ['common', 'uncommon']) * 0.8) : e.kind === 'mark' ? usually(run, 'mark', ['common', 'uncommon']) * 0.8 : e.kind === 'hearts' ? 0 : PRICE[e.kind] || 0);
     const odds = (e) => (e.chance ? e.chance / 100 : 1), sum = (c) => c.gives.reduce((n, e) => n + odds(e) * (e.kind === 'hearts' ? heals(run, e.n) : thing(e) * Math.max(1, e.n || 1)), 0) - c.costs.reduce((n, e) => n + odds(e) * (e.kind === 'hearts' ? -heals(run, -e.n) : e.kind === 'trinket' && c.needs ? Math.min(...c.needs.ids.map((x) => has(run, x))) : thing(e) * Math.max(1, e.n || 1)), 0);
@@ -142,11 +142,11 @@
   const LIFE = 130, falls = (h, c, bite) => 1 / (1 + Math.exp((h - 0.5 - c) * 1.7 / Math.sqrt(Math.max(1, c * bite * 1.3))));
   function map(run) {
     const by = {}, ways = R.ways(run); if (ways.length < 2) return { type: 'walk', id: ways[0].id }; if (who === 'learner') return { type: 'walk', id: top(ways, (n) => luck(run, n.id)).id }; run.map.rows.flat().forEach((n) => { by[n.id] = n; }); const max = run.heartsMax, rarity = ['common', 'uncommon', 'rare'], later = last(LEFT, run.period), known = {};
-    const pays = { trinket: usually(run, 'trinket', ['common']), mark: usually(run, 'mark', run.period > 1 ? rarity : ['common', 'uncommon']), candy: R.TUNING.pay.extra, contraband: PRICE.contraband, trophy: 0 }, drawer = usually(run, 'trinket', run.period > 1 ? ['uncommon', 'rare'] : ['uncommon']) + 4, learn = Math.max(6, ...run.trinkets.map((id) => better(run, id)));
+    const well = !R.bruises(run) && !run.usedPeriod.clean, pays = { trinket: usually(run, 'trinket', ['common']), mark: usually(run, 'mark', run.period > 1 ? rarity : ['common', 'uncommon']), candy: R.TUNING.pay.extra, contraband: PRICE.contraband, trophy: 0 }, drawer = usually(run, 'trinket', run.period > 1 ? ['uncommon', 'rare'] : ['uncommon']) + 4, learn = Math.max(6, ...run.trinkets.map((id) => better(run, id)));
     const fight = (n) => known[n.id] || (known[n.id] = (() => { const s = R.pageSpec(run, n); return { c: cost(run, s).hearts, bite: s.bite }; })());
     const walk = (n, h, candy, v, live) => {
       if (n.kind === 'class' || n.kind === 'detention' || n.kind === 'boss') { const { c, bite } = fight(n), dead = falls(h, c, bite); v -= live * dead * LIFE; live *= 1 - dead; h = Math.max(1, h - Math.min(c, h - 1)); v += live * (n.kind === 'detention' ? drawer + R.TUNING.pay.detention : n.kind === 'class' ? pays[n.pay] + R.TUNING.pay.class : 0); candy += n.kind === 'boss' ? 0 : 7; if (n.kind === 'detention') h += Math.max(0, max - h) * R.TUNING.hearts.detention; }
-      if (n.kind === 'study') { const nap = Math.min(max, h + max * R.TUNING.hearts.rest); if (HEART * (fear(nap) - fear(h)) > learn) h = nap; else v += live * learn; } if (n.kind === 'eddie') { v += live * Math.min(candy, 40) * 0.6; candy *= 0.3; } if (n.kind === 'event') v += live * 9;
+      if (n.kind === 'study') { const nap = Math.min(max, h + max * R.TUNING.hearts.rest), good = well && h > run.hearts - 1 ? R.TUNING.hearts.clean * PRICE.heartsMax : 0; if (good > learn && good > HEART * (fear(nap) - fear(h))) v += live * good; else if (HEART * (fear(nap) - fear(h)) > learn) h = nap; else v += live * learn; } if (n.kind === 'eddie') { v += live * Math.min(candy, 40) * 0.6; candy *= 0.3; } if (n.kind === 'event') v += live * 9;
       if (n.kind === 'boss' || !n.to.length || who === 'casual') return v + live * HEART * (n.kind === 'boss' ? fear(h + (max - h) * R.TUNING.hearts.boss) : fear(h)); return Math.max(...n.to.map((id) => walk(by[id], h, candy, v, live)));
     };
     return { type: 'walk', id: top(ways, (n) => walk(n, run.hearts, run.candy, 0, 1) * (who === 'human' ? 0.96 + 0.08 * luck(run, n.id) : 1)).id };
@@ -176,8 +176,8 @@
       case 'start': return R.startFight(run); case 'excuse': return R.excuse(run); case 'place': return R.place(run, a.r, a.c, a.slot); case 'go': return R.go(run); case 'hold': return R.hold(run); case 'gadget': return R.gadget(run, a.id, a.target); case 'pocket': return R.usePocket(run, a.id, a.target); case 'finish': { const f = R.finishPage(run); return (f && f.events) || []; }
       case 'walk': return R.walk(run, a.id); case 'take': return R.take(run, a.id, { out: a.out }); case 'pass': return R.pass(run); case 'tape': return R.tapeUp(run, a.a, a.b); case 'event': return a.op === 'leave' ? R.event.leave(run) : R.event.choose(run, a.i, a.extra);
       case 'stall': return a.op === 'buy' ? R.stall.buy(run, a.slot, { out: a.out }) : a.op === 'upgrade' ? R.stall.upgrade(run, a.id) : a.op === 'shake' ? R.stall.shake(run) : R.stall.leave(run);
-      case 'study': return a.op === 'rest' ? R.study.rest(run) : a.op === 'learn' ? R.study.learn(run, a.trinket ? { trinket: a.trinket } : { mark: a.mark }) : R.study.leave(run); default: return [];
+      case 'study': return a.op === 'rest' ? R.study.rest(run) : a.op === 'clean' ? R.study.clean(run) : a.op === 'learn' ? R.study.learn(run, a.trinket ? { trinket: a.trinket } : { mark: a.mark }) : R.study.leave(run); default: return [];
     }
   }
-  R.bots = { careful: day('careful'), human: day('human'), casual: day('casual'), learner: day('learner'), hasty: day('hasty'), miser: day('miser'), chaotic, apply, between, think, BOOK, PILOT, style: null, cost, bag: (run, n) => bag(shelf(run), pens(run), n), worth: (run, kind, id, g) => { who = 'careful'; return worth(run, kind, id, g); } };
+  R.bots = { careful: day('careful'), human: day('human'), casual: day('casual'), learner: day('learner'), hasty: day('hasty'), miser: day('miser'), chaotic, apply, between, think, BOOK, PILOT, style: null, loyal: false, cost, bag: (run, n) => bag(shelf(run), pens(run), n), worth: (run, kind, id, g) => { who = 'careful'; return worth(run, kind, id, g); } };
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

@@ -30,6 +30,12 @@ module.exports = ({ test, eq, ok }) => {
     const s = R.SUBJECTS[id], t = s.twist, p = s.special; read('trick of ' + id, t.text, 70); read('trick of ' + id + ', in short', t.short || t.text, 44); if (t.more) read(id + ', later', t.more, 60); if (t.boss) read(id + ', as a boss', t.boss, 48);
     if (p) { read('special of ' + id, p.text, 70); read('special of ' + id + ', in short', p.short, 36); read(id + ', in the second round', p.worse, 60); read(id, p.name, 18); }
   }));
+  test('what do you bring: every thing says what you say to it, what it is while it is locked, and why it is yours now', () => {
+    const B = W.bring, ids = Object.keys(R.KITS).filter((id) => id !== 'backpack'), some = (o, what) => Object.keys(o).forEach((id) => ok(ids.includes(id), `${what}: ${id} is nothing you can bring`));
+    some(B.take, 'take'); some(B.hint, 'hint'); some(B.why, 'why'); ids.forEach((id) => { read('take ' + id, B.take[id] || B.go, 16); read('locked ' + id, B.hint[id], 22); read('why ' + id, B.why[id], 60); ok(/^You got (it|him|one)\b/.test(B.why[id]), B.why[id]); });
+    ['title', 'then', 'rest', 'many', 'unlocked'].forEach((k) => read('bring, ' + k, B[k], 22)); [B.day, B.locked, B.every, B.next, W.put(B.owed, { n: 1 }), W.put(B.owed, { n: 3 }), B.what, B.none, B.sewn].forEach((s) => read('bring', s, 110)); read('bring, a few at once', W.put(B.lots, { n: 5 }), 24);
+    same('honors, the short way', B.harder, W.honors); R.HONORS.forEach((h) => read('honors, ' + h.key, W.put(B.harder[h.key], h.n || h), 42));
+  });
   test('what you bring, what is in your pocket, how you play', () => {
     all(R.KITS, (id, k) => { read('kit ' + id, k.text, 110); read(id, k.flavor, 90); if (id !== 'backpack') read(id + ', how', k.how, 90); ok(k.short.length <= 18, k.short); }); all(R.CONTRABAND, (id, k) => { read('contraband ' + id, k.text, 84); read(id, k.flavor, 90); read(id, k.shout, 30); });
     all(R.SYNERGIES, (id, s) => { const L = [0, 1, 2, 3].map((g) => R.synergyText(id, g)); L.forEach((t) => read('synergy ' + id, t, 84)); eq(new Set(L).size, 4, id + ' says something else at every grade'); read(id, s.flavor, 66); read(id, s.name, 18); ok(!W.known(s.name).length, s.name + ' is a word that means something else'); }); eq(W.help.rows.length, 5); W.help.rows.forEach((r) => { read('how you play', r[1], 36); read('how you play', r[2], 120); });
@@ -49,6 +55,9 @@ module.exports = ({ test, eq, ok }) => {
   test('the glossary knows its words', () => {
     all(W.glossary, (id, g) => { read(id, g.say, 130); g.words.forEach((q) => eq((W.known(q)[0] || {}).id, id, q)); }); const known = (s) => W.known(s).map((q) => q.id + (q.loud ? '!' : q.key ? '#' : '') + ':' + q.from + '-' + q.to).join(' ');
     eq(known('GO! without a HOLD: +1 PRESS.'), 'go#:0-0 hold#:3-3 press#:5-5'); eq(known('They go home and press flowers.'), ''); eq(known('An O next to a line: 10 more INK for your next GO!'), 'os#:1-1 beside:2-3 line#:5-5 ink#:8-8 go#:12-12'); eq(known('GO!: every fully soaked square has a 40% chance.'), 'go#:0-0 fully#:2-3');
+  });
+  test('the book leaves out what everybody knows after the first page, and has a word for every color of the marker', () => {
+    eq(Object.keys(W.glossary).filter((id) => W.glossary[id].unlisted), ['theirs', 'os']); eq((W.known("Three O's in a row")[0] || {}).id, 'theirs', 'it can still be touched in a text'); const B = W.glossaryBook; read('marker', B.pens, 46); read('marker', B.boss, 14); [...new Set(Object.values(R.TRINKETS).map((t) => t.rarity))].forEach((r) => ok(B.sort[r], 'no word for ' + r));
   });
   test('nobody explains anything in more than eight words', () => all(W.tips, (id, s) => { read('tip ' + id, W.put(s, { who: 'them' })); ok(s.split(' ').length < 9, id + ': ' + s); }));
   test('what a finger on HOLD and GO! is told', () => all(W.hud.tell, (id, s) => read('tell ' + id, W.put(s, { n: 12, all: 90, ink: 30, press: 2, mark: 'Wet X' }))));

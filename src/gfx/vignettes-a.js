@@ -652,7 +652,7 @@
   // ============================================================ 6 THE NURSE IS NOT A NURSE. She does care, though
   const SWAMP = '#35c653', MAW = [-140, 158, 96, 156, 106, 150, 108, 170, 60, 186, 0, 180, -60, 182, -110, 176, -140, 176];      // what is between the jaws: nobody should see the wall through her
   scene('nurse', {
-    picks: ['bandage', 'good'], dur: [1.2, 1.5], eye: (q) => (q.pick === 0 ? lerp(112, 178, smooth(0.25, 0.5, q.u)) : q.pick === 1 ? lerp(112, 172, smooth(0.3, 0.6, q.u)) : 112),
+    picks: ['bandage', 'good', 'clean'], dur: [1.2, 1.5, 1.1], eye: (q) => (q.pick === 0 || q.pick === 2 ? lerp(112, 178, smooth(q.pick ? 0.05 : 0.25, q.pick ? 0.25 : 0.5, q.u)) : q.pick === 1 ? lerp(112, 172, smooth(0.3, 0.6, q.u)) : 112),
     make(Q) {
       Q.back = bake((g) => {
         g.fillStyle = BONE; g.fillRect(S.l - 20, S.t - 20, 700, 500);
@@ -685,7 +685,7 @@
       Q.blouse = form('-34,52! -74,70 -104,112 -118,200! 118,200! 104,112 74,70 34,52! 0,72', { w: [3, 8] });
     },
     draw(g, t, q, Q) {
-      const u = q.u, stick = q.pick === 0, good = q.pick === 1; if (good && u > 0.62) return lovely(g, t, u - 0.62, q, Q);
+      const u = q.u, stick = q.pick === 0, good = q.pick === 1, well = q.pick === 2; if (good && u > 0.62) return lovely(g, t, u - 0.62, q, Q);
       g.save(); Q.back.draw(g); const c = q.clock % 6.8, hum = Math.sin(t * 1.5) * 1.6, near = stick ? smooth(0.02, 0.3, u) * (1 - smooth(0.5, 0.75, u)) : 0;
       /* she smiles a little more than she means to, and hides it. Then her stomach says something */
       const grin = smooth(2, 2.3, c) * (1 - smooth(3.5, 3.6, c)) * q.still, growl = q.pick < 0 && c > 4.6 && c < 5.5 ? 1 : 0, oops = smooth(4.7, 4.8, c) * (1 - smooth(5.9, 6.1, c)) * q.still, pat = stick && u > 0.62 ? Math.max(0, Math.sin((u - 0.62) * 22)) * (1 - part(u, 1.05, 1.2)) : 0;
@@ -705,12 +705,28 @@
         // that is what they are called
         { const k = (t * 0.24) % 1, y = 84 + inCubic(part(k, 0.35, 1)) * 120, r = 5.6 * smooth(0, 0.3, k); if (k < 0.9) drip(g, 62 - part(k, 0.35, 1) * 6, y, r, Math.PI / 2, BONE, NIGHT); }
         at(g, 122, 52, 0.3 + Math.sin(t * 1.5 - 0.6) * 0.03, 1, () => cut(g, Q.cap, BONE, (g) => { Q.capSh.fill(g, NIGHT); cross(g, -11.5, -2.5, 13, TEAL); })); });
-      // two hands and one very small plaster
-      const arm = (q, i) => tube(g, q, SWAMP, { w: [2.6, 8], ink: NIGHT, inside: (g, s, N) => { combed(g, s, N, 0.14, NIGHT, 4 + i); for (const k of [0.42, 0.62]) { const e = s[Math.floor(s.length * k)]; line(g, [[e[0] - 11, e[1] - 6, 1], [e[0] - 1, e[1] + 2, 5], [e[0] + 10, e[1] - 4, 1]], NIGHT); } } }), sleeve = () => cut(g, Q.puffy, BONE, (g) => Q.puffySh.fill(g, NIGHT));
-      const slap = stick ? part(u, 0.12, 0.44) : 0, on = stick && u > 0.44, k = inCubic(slap), hx = lerp(-58, 0, k), hy = lerp(240, 200, k) + hum * 1.4 + (good ? inCubic(part(u, 0, 0.1)) * 150 : 0), wide = lerp(44, 150, k), z = lerp(1, 2.7, k), hands = !good || u < 0.1;
-      if (hands && !on) { const ph = Math.sin(t * 2.6) * 2; arm([[84, 330, 42], [-20, 344, 42], [hx - wide - 12, hy + 32 * z * 0.7, 31 * z]], 0); arm([[128, 270, 46], [104, 322, 45], [hx + wide + 10, hy + 32 * z * 0.7, 31 * z]], 1); sleeve(); plaster(g, hx, hy + ph * 0.3, wide * 2, 26 * z, 0.04 + ph * 0.008); for (const s of [-1, 1]) grabber(g, hx + s * wide, hy + 6 + ph * s * 0.3, s, z * 0.92, t); }
-      if (on) { const b = spring(u, 0.44, 0.24, 2.6); if (u <= 0.56) sleeve(); if (u < 0.52) bang(g, 0, 208, 210, 4, BONE, NIGHT, 13); plaster(g, 0, 216, 366 * (0.94 + 0.06 * b), 88 * (1.1 - 0.1 * b), -0.13); if (u > 0.56) { const r = spring(u, 0.56, 0.16, 1.6), X = lerp(150, 70, r), Y = lerp(290, 172, r) + pat * 15; arm([[132, 268, 48], [160, 232, 46], [X + 36, Y + 14, 44]], 2); at(g, X, Y, 0.34, 1, () => grabber(g, 0, 0, 1, 1.8, t, 1)); sleeve(); } } else if (good && !hands) sleeve();
-      if (good) { const e = part(u, 0.1, 0.5), m = inCubic(e); if (u > 0.5) { const l = part(u, 0.5, 0.6); lids(g, 175 * l, 260 * l, 345 - 165 * l, 345 - 110 * l); } if (u < 0.55 && u > 0.1) { const X = lerp(40, 0, outCubic(e)), Y = lerp(270, 222, outCubic(e)) + Math.sin(t * 20) * m * 2, z = 0.7 + m * 3.2, hx2 = X + 86 * z, hy2 = Y + 44 * z; if (z < 2) { arm([[132, 272, 46], [Math.max(150, hx2 + 40), hy2 + 34, 42], [hx2 + 14, hy2 + 8, 31]], 3); sleeve(); } spoon(g, X, Y, z, t); if (z < 2) grabber(g, hx2, hy2, 1, 1, t); } }
+      /* Two hands and one very small plaster. Her arms have two bones each: from the shoulder one goes down to the elbow, and from there the other comes up to the hand, never the other way round.
+         arm(shoulder, elbow, wrist, i, over): [x, y, width] each. Both bones are inked before either is painted, so that there is no seam where they meet. over() lies on the upper one, under the lower one */
+      const bone = (q, i, w) => (w[1] ? F.tube : tube)(g, q, SWAMP, { w, ink: NIGHT, round: 1, inside: w[1] ? null : (g, s, N) => { const a = s[0], r = a[2] * 0.55; combed(g, [[a[0] + N[0][1] * r, a[1] - N[0][0] * r, a[2]], ...s], [N[0], ...N], 0.18, NIGHT, 4 + i); for (const k of [0.4, 0.68]) { const e = s[Math.floor(s.length * k)], z = e[2] / 42; line(g, [[e[0] - 11 * z, e[1] - 6 * z, 1], [e[0] - z, e[1] + 2 * z, 5 * z], [e[0] + 10 * z, e[1] - 4 * z, 1]], NIGHT); } } });
+      const arm = (S, E, H, i, over) => { const up = [S, [(S[0] + E[0]) / 2, (S[1] + E[1]) / 2, (S[2] + E[2]) / 2 + 2], E], low = [E, [lerp(E[0], H[0], 0.4), lerp(E[1], H[1], 0.4), Math.max(E[2], H[2]) + 1], H], w = [2.6, 8]; bone(up, i, w); if (!over) bone(low, i, w); bone(up, i, [0, 0]); if (over) { over(); bone(low, i, w); } bone(low, i, [0, 0]); };
+      const sleeve = () => cut(g, Q.puffy, BONE, (g) => Q.puffySh.fill(g, NIGHT)), behind = (paint) => { const P = new Path2D(); P.rect(S.l - 60, S.t - 60, 700, 640); P.addPath(Q.gown.out.p[0]); g.save(); g.translate(0, hum * 0.6); g.clip(P, 'evenodd'); g.translate(0, -hum * 0.6); paint(); g.restore(); };
+      const slap = stick ? part(u, 0.12, 0.44) : 0, on = stick && u > 0.44, k = inCubic(slap), fall = good || well ? inCubic(part(u, 0, 0.1)) * 150 : 0, hx = lerp(-34, 0, k), hy = lerp(240, 200, k) + hum * 1.4 + fall, wide = lerp(44, 150, k), z = lerp(1, 2.7, k), hands = !(good || well) || u < 0.1;
+      if (hands && !on) {
+        const ph = Math.sin(t * 2.6) * 2, tip = (s) => [hx + s * (wide + 13 * z), hy + 24 * z, 31 * z], bend = lerp(43, 70, k);
+        behind(() => arm([46, 262, 42], [lerp(-60, -150, k), lerp(316, 392, k) + hum * 0.5 + fall * 0.6, bend], tip(-1), 0));
+        arm([136, 264, 44], [lerp(108, 196, k), lerp(318, 392, k) + hum * 0.5 + fall * 0.6, bend], tip(1), 1); sleeve();
+        plaster(g, hx, hy + ph * 0.3, wide * 2, 26 * z, 0.04 + ph * 0.008); for (const s of [-1, 1]) grabber(g, hx + s * wide, hy + 8 + ph * s * 0.3, s, z * 0.92, t, 0, s < 0 ? 0.42 * (1 - k) : 0.1);
+      }
+      if (on) { const b = spring(u, 0.44, 0.24, 2.6); if (u <= 0.56) sleeve(); if (u < 0.52) bang(g, 0, 208, 210, 4, BONE, NIGHT, 13); plaster(g, 0, 216, 366 * (0.94 + 0.06 * b), 88 * (1.1 - 0.1 * b), -0.13); if (u > 0.56) { const r = spring(u, 0.56, 0.16, 1.6), X = lerp(150, 78, r), Y = lerp(290, 182, r) + pat * 15; arm([138, 262, 44], [168, 322 + pat * 4, 48], [X + 34, Y + 22, 44], 2, sleeve); at(g, X, Y, 0.34, 1, () => grabber(g, 0, 0, 1, 1.8, t, 1)); } } else if (good && !hands) sleeve();
+      /* nothing the matter with you. She signs for it all the same: a slip with a heart on it, and a tick that she presses onto it */
+      if (well && !hands) {
+        const y = lerp(490, 260, spring(u, 0.06, 0.15, 1.1)), hit = u >= 0.3, b = spring(u, 0.3, 0.16, 2.6), up = inCubic(part(u, 0.1, 0.2)), down = inCubic(part(u, 0.22, 0.3)), off = smooth(0.36, 0.52, u), X = lerp(lerp(lerp(150, 92, up), 20, down), 106, off), Y = lerp(lerp(lerp(340, 166, up), 220, down), 218, off);
+        at(g, -34, y, hit ? -0.07 : -0.05, 1, () => { cut(g, form('-108,-60! 104,-64! 108,60! -104,65!', { w: [2.6, 7], seed: 26 }), BONE); love(g, -56, -2, 2.5, HOT, -0.08); for (const [i, w] of [[0, 84], [1, 66]]) line(g, [[-8, -38 + i * 17, 1.6], [-8 + w * 0.5, -40 + i * 17, 3.4], [-8 + w, -38.6 + i * 17, 1.4]], TEAL);
+          if (hit) at(g, 46, 24, -0.12, 0.7 + 0.3 * b, () => { if (u < 0.37) bang(g, 0, 0, 60, 6, SUN, NIGHT, 11); ring(g, 0, 0, 29, 25, 5, TEAL); line(g, [[-15, -1, 4], [-4, 11, 8, 1], [18, -13, 3.4]], TEAL); }); });
+        arm([138, 262, 44], [lerp(178, 158, down * (1 - off)), 330, 47], [X + 28, Y + 20, 40], 2, sleeve);
+        at(g, X - 2, Y, 0, 1, () => { quad(g, [-10, -20, 11, -20, 9, 20, 17, 26, -16, 26, -8, 20], NIGHT); quad(g, [-34, 22, 35, 22, 35, 46, -34, 46], NIGHT); quad(g, [-30, 25.6, 31, 25.6, 31, 37, -30, 37], HOT); }); grabber(g, X, Y, 1, 1.35, t, 0, 0.1);
+      }
+      if (good) { const e = part(u, 0.1, 0.5), m = inCubic(e); if (u > 0.5) { const l = part(u, 0.5, 0.6); lids(g, 175 * l, 260 * l, 345 - 165 * l, 345 - 110 * l); } if (u < 0.55 && u > 0.1) { const X = lerp(40, 0, outCubic(e)), Y = lerp(270, 222, outCubic(e)) + Math.sin(t * 20) * m * 2, z = 0.7 + m * 3.2, hx2 = X + 86 * z, hy2 = Y + 44 * z, q = lerp(1, 1.8, clamp((z - 0.7) / 1.3)); if (z < 2) arm([136, 264, 44], [hx2 + 66 * q, hy2 + 40 * q, 44 * q], [hx2 + 14 * q, hy2 + 10 * q, 31 * q], 3, sleeve); spoon(g, X, Y, z, t); if (z < 2) grabber(g, hx2, hy2, 1, q, t); } }
       g.restore();
     },
   });
@@ -721,9 +737,9 @@
     at(g, x, y, turn, 1, () => { const P = (k) => { const a = w / 2 + k, b = h / 2 + k, r = h * 0.42; g.beginPath(); g.moveTo(-a + r, -b); g.quadraticCurveTo(0, -b + h * 0.05, a - r, -b); g.quadraticCurveTo(a, -b, a, 0); g.quadraticCurveTo(a, b, a - r, b); g.quadraticCurveTo(0, b - h * 0.05, -a + r, b); g.quadraticCurveTo(-a, b, -a, 0); g.quadraticCurveTo(-a, -b, -a + r, -b); g.closePath(); }; g.save(); g.translate(h * 0.04, h * 0.06); P(h * 0.06 + 2); g.fillStyle = NIGHT; g.fill(); g.restore(); P(0); g.fillStyle = SUN; g.fill(); g.save(); g.clip();
       quad(g, [-w * 0.17, -h, w * 0.17, -h, w * 0.16, h, -w * 0.16, h], BONE); for (const s of [-1, 1]) line(g, [[s * w * 0.165, -h * 0.5, Math.max(3, h * 0.06)], [s * w * 0.16, h * 0.5, Math.max(3, h * 0.07)]], NIGHT); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = -1; j < 2; j++) dot(g, s * w * (0.24 + i * 0.085), j * h * 0.24, h * 0.045, h * 0.045, NIGHT); love(g, 0, 0, h / 60, HOT, 0.1); quad(g, [-w, h * 0.3, w, h * 0.34, w, h, -w, h], NIGHT); g.restore(); P(0.4); g.strokeStyle = NIGHT; g.lineWidth = 1.8; g.stroke(); });
   }
-  /* four claws, being careful. side s, open: patting */
-  function grabber(g, x, y, s, z, t, open = 0) {
-    at(g, x, y, s * 0.12, z, () => { dot(g, s * 14 + 1, 9, 21, 19, NIGHT); dot(g, s * 14, 7.6, 17.6, 15.6, SWAMP); for (let i = 0; i < 3; i++) { const yy = -9 + i * 11, l = open ? 24 : 17; tube(g, [[s * 12, yy + 3, 14], [s * 1, yy - 2, 12.6], [-s * (l - 13), yy, 10]], SWAMP, { w: [1.8, 4.4], ink: NIGHT }); const e = -s * (l - 13); quad(g, [e, yy - 5.4, e - s * 16, yy + 2, e, yy + 5.4], NIGHT); quad(g, [e, yy - 2.8, e - s * 11, yy + 1.4, e, yy + 3], BONE); } if (!open) { tube(g, [[s * 12, 16, 14], [s * 3, 21, 11]], SWAMP, { w: [1.8, 4.4], ink: NIGHT }); quad(g, [s * 1, 17, -s * 12, 14, s * 1, 24], NIGHT); quad(g, [s * 1, 19, -s * 8, 15.6, s * 1, 22], BONE); } dot(g, s * 17, 7, 13.6, 13.4, SWAMP); }, z);
+  /* four claws, being careful. side s, open: patting, up: how much further the claws point upwards, for an arm that comes from below */
+  function grabber(g, x, y, s, z, t, open = 0, up = 0) {
+    at(g, x, y, s * (0.12 + up), z, () => { dot(g, s * 14 + 1, 9, 21, 19, NIGHT); dot(g, s * 14, 7.6, 17.6, 15.6, SWAMP); for (let i = 0; i < 3; i++) { const yy = -9 + i * 11, l = open ? 24 : 17; tube(g, [[s * 12, yy + 3, 14], [s * 1, yy - 2, 12.6], [-s * (l - 13), yy, 10]], SWAMP, { w: [1.8, 4.4], ink: NIGHT }); const e = -s * (l - 13); quad(g, [e, yy - 5.4, e - s * 16, yy + 2, e, yy + 5.4], NIGHT); quad(g, [e, yy - 2.8, e - s * 11, yy + 1.4, e, yy + 3], BONE); } if (!open) { tube(g, [[s * 12, 16, 14], [s * 3, 21, 11]], SWAMP, { w: [1.8, 4.4], ink: NIGHT }); quad(g, [s * 1, 17, -s * 12, 14, s * 1, 24], NIGHT); quad(g, [s * 1, 19, -s * 8, 15.6, s * 1, 22], BONE); } dot(g, s * 17, 7, 13.6, 13.4, SWAMP); }, z);
   }
   /* open wide */
   function spoon(g, x, y, z, t) { at(g, x, y, 0, z, () => { line(g, [[26, 4, 12], [64, 26, 13], [110, 60, 17]], NIGHT); line(g, [[26, 3, 6], [64, 25, 7], [110, 59, 10]], BONE); dot(g, 1, 2, 34, 23, NIGHT); dot(g, 0, 0, 30, 19, BONE); dot(g, 0, 2, 25, 14, NIGHT); g.save(); g.beginPath(); g.ellipse(0, 2, 23, 12.4, 0, 0, TAU); g.clip(); g.fillStyle = HOT; g.fillRect(-40, 0 + Math.sin(t * 9), 80, 30); g.restore(); dot(g, -8, 4, 5, 2.6, BONE, -0.2); }); }

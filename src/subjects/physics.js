@@ -564,7 +564,7 @@
   function apple(g, x, y, r, turn, o = {}) {
     const k = r / 60, sq = o.sq || 0;
     at(g, x, y, turn, k * (1 + sq * 0.14) * (o.thin || 1) * (o.neg ? -1 : 1), () => {
-      A.stem.fill(g, C.ink); A.leaf.draw(g, o.neg ? C.deep : C.accent, C.ink); A.vein.fill(g, C.ink);
+      A.stem.fill(g, C.ink); A.leaf.draw(g, o.neg ? C.deep : C.accent, C.ink); if (!o.neg) A.vein.fill(g, C.ink);      // upside down and purple, a leaf with a line in it is a pair of lips
       A.body.draw(g, o.neg ? NEG.apple : C.hot, C.ink); A.body.within(g, () => A.dark.fill(g, C.ink));
       A.dip.fill(g, C.ink); A.shine.fill(g, C.pale);
     }, k * (1 - sq * 0.14));
@@ -596,9 +596,9 @@
     N.face.draw(g, skin, C.ink, fold); if (Math.abs(p.wig[1]) > 3 || p.wig[2]) N.bald.fill(g, skin);
     mouth(g, t, p, J, jaw, skin, still, mark);
     N.face.within(g, () => { g.translate(Math.min(0, p.wig[2]) * 170, 0); N.shadow.fill(g, C.ink); });
-    const throb = 1 + Math.max(0, Math.sin(T * 5.4)) * 0.07 + p.stars * 0.2; at(g, 44, -100 - clamp(p.brow[0] - 12, 0, 30) * 0.8, 0.72, throb, () => { N.bump.draw(g, C.hot, C.ink); g.translate(0, -8); plaster(g); });
+    const throb = 1 + Math.max(0, Math.sin(T * 5.4)) * 0.07 + p.stars * 0.2, bump = () => at(g, 44, -100 - clamp(p.brow[0] - 12, 0, 40) * 0.9, 0.72, throb, () => { N.bump.draw(g, C.hot, C.ink); g.translate(0, -8); plaster(g); }); if (p.brow[0] <= 16) bump();
     N.wrinkles.fill(g, mark, fold); if (!fold) { N.nostril.fill(g, C.ink); N.noseHi.fill(g, C.pale); } else bellows(g, t, cr, skin);
-    eye(g, t, T, s, p, hx, hy, skin, still, blow, mark);
+    eye(g, t, T, s, p, hx, hy, skin, still, blow, mark); if (p.brow[0] > 16) bump();      // a high brow would lie right across it, and red, white and a black line is a mouth
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[2, -6, 38 + 14 * p.pop]], mouth: [66 - 20 * cr, 112 + jaw * 6, 34], chin: J(104, 160), brow: [6, -92, 50], top: [-60, -190, 80, 60], k: 1.15, own: SIDE });
     // ---- the wig rides on top and is a little late for everything
     const f = p.flare + blow * 0.6, q = 1 + f * 1.4;
@@ -649,7 +649,7 @@
     const k = clamp(p.grin + still * 0.6, -0.8, 1.4), W = 84 + k * 16 - Math.min(30, drop * 0.5), cy = 88 - k * 44 + drop * 0.1, top = 106 - Math.max(0, -k) * 14, low = top + 34 + drop * 0.95 + Math.max(0, k) * 6;
     const path = () => { g.beginPath(); g.moveTo(-W, cy); g.quadraticCurveTo(0, top * 2 - cy, W, cy); g.bezierCurveTo(W * 0.9, lerp(cy, low, 1.1), W * 0.4, low * 1.03, 0, low); g.bezierCurveTo(-W * 0.4, low * 1.03, -W * 0.9, lerp(cy, low, 1.1), -W, cy); g.closePath(); };
     path(); g.lineJoin = 'round'; g.lineWidth = 11; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.ink; g.fill();
-    g.save(); path(); g.clip(); if (p.tongue > 0.05) { const h = 8 + drop * 0.5 * p.tongue; dot(g, 4, low - 2, W * 0.66 + 4, h + 4, C.ink); dot(g, 4, low, W * 0.66, h, NEG.apple); line(g, [[2, low - h * 0.8, 0.6], [6, low - h * 0.4, 4], [4, low, 5]], C.ink); }
+    g.save(); path(); g.clip(); if (p.tongue > 0.05) { const h = 8 + drop * 0.5 * p.tongue; dot(g, 4, low - 2, W * 0.66 + 4, h + 4, C.ink); dot(g, 4, low, W * 0.66, h, NEG.apple); }      // no groove down the middle: round and slit is an eye
     const n = 9, U = (u) => { const v = 1 - u; return v * v * cy + 2 * v * u * (top * 2 - cy) + u * u * cy; }, mid = (u) => lerp(cy, low, Math.pow(4 * u * (1 - u), 0.42)), grit = clamp(Math.max(p.grit, still, 1 - drop / 16));
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, x = lerp(-W, W, u), w = W * 2 / n * (0.93 + 0.1 * F.hash(i * 7 + 3)), a = U(u) - 4, b = mid(u) + 5, room = b - a, cut = 0.56 + 0.07 * F.hash(i * 5 + 2);

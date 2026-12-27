@@ -35,11 +35,20 @@
     page(S, t) { if (S.D.page > 1) return; S.pop(t.id); for (let j = 0; j < t.v.n; j++) { const L = S.open('X'); if (L.length) S.put(S.rng.pick(L), 'x', t.id); } },
     wrote(S, t, c, src) { if (src !== 'hand') c.up += t.v.ink; } });
 
-  /* folded twice: every X is there once more on the right, below, and below on the right */
-  const quarters = (S, c) => { const { rows, cols } = S.D.size, r = rows - 1 - c.r, k = cols - 1 - c.c; return [S.at({ r: c.r, c: k }), S.at({ r, c: c.c }), S.at({ r, c: k })]; };
-  const prints = (S, t) => { const out = new Map(); for (const c of S.D.cells.filter(isX)) for (const q of quarters(S, c)) if (!out.has(q) && (free(q) || (t.v.over && q.m === 'O'))) out.set(q, c.k); return [...out]; };
-  mythical({ id: 'inkblot', name: 'Inkblot', styles: ['stamp', 'cross'], values: { uses: up(1, 1, 1, 2), over: up(0, 1, 1, 1), wet: up(0, 0, 1, 1) }, text: (v) => `${R.often(v.uses)}: fold the page twice. Three extra X's for every X${v.wet ? ', soaked' : ''}${v.over ? ", O's or not" : ''}.`, flavor: 'What do you see? There are no wrong answers. Except that.',
-    aim: (S, t) => (prints(S, t).length ? [{}] : []), use(S, t) { const L = prints(S, t); S.rub(L.map(([q]) => q), t.id); L.forEach(([q, k]) => S.put(q, k || 'x', t.id)); if (t.v.wet) S.soak(L.map(([q]) => q), 1, t.id); } });
+  /* The page is folded twice: the left half over the right one, and opened again, then the top over the bottom. What lies face to face prints, both ways: so after the first fold every X is there once more beside it, and after the second both of them once more below (or above).
+     Where something stands in the way there is no print, but the ink goes through to the last of the four squares all the same. folds: what each of the two leaves behind, [square, kind, the X it is a print of] */
+  const folds = (S, t) => {
+    const { rows, cols } = S.D.size, X = S.D.cells.filter(isX), got = new Set(), side = [], down = [], beside = (c) => S.at({ r: c.r, c: cols - 1 - c.c }), below = (c) => S.at({ r: rows - 1 - c.r, c: c.c });
+    const print = (L, q, k, c) => { if (got.has(q) || !(free(q) || (t.v.over && q.m === 'O'))) return; got.add(q); L.push([q, k, c]); };
+    X.forEach((c) => print(side, beside(c), c.k, c)); X.forEach((c) => print(down, below(c), c.k, c)); side.forEach(([q, k]) => print(down, below(q), k, q)); X.forEach((c) => print(down, below(beside(c)), c.k, c)); return { side, down };
+  };
+  mythical({ id: 'inkblot', name: 'Inkblot', styles: ['stamp', 'cross'], values: { uses: up(1, 1, 1, 2), over: up(0, 1, 1, 1), wet: up(0, 0, 1, 1) }, text: (v) => `${R.often(v.uses)}: fold the page twice. Every X prints three extra X's${v.wet ? ', soaked' : ''}${v.over ? ", over O's too" : ''}.`, flavor: 'What do you see? There are no wrong answers. Except that.',
+    aim(S, t) { const { side, down } = folds(S, t); return side.length + down.length ? [{}] : []; },
+    /* the prints of a fold are all there at once, and whoever has something to say about a new X says it when both folds are done */
+    use(S, t) {
+      const F = folds(S, t), all = []; for (const way of ['side', 'down']) { const L = F[way].filter(([q]) => free(q) || (t.v.over && q.m === 'O')), on = L.map(([q]) => q); S.emit({ t: 'fold', way, cells: L.map(([q, k, c]) => ({ r: q.r, c: q.c, from: at(c) })), src: t.id }); S.rub(on, t.id); L.forEach(([q, k]) => { if (S.lay(q, k || 'x', t.id)) all.push([q, q.id]); }); if (t.v.wet) S.soak(on, 1, t.id); }
+      S.emit({ t: 'fold', way: 'flat', cells: [], src: t.id }); all.forEach(([q, id]) => { if (q.id === id) S.settle(q, t.id); });
+    } });
 
   /* ============================================================ X's that stay, X's that move */
   /* would this X stay on the page if it went off? */
@@ -73,11 +82,11 @@
     wrote(S, t, c) { for (const q of [c, ...S.G.side[c.i].map((i) => S.D.cells[i])]) { const by = S.G.side[q.i], rest = by.filter((i) => !S.mine(S.D.cells[i])), last = S.D.cells[rest[0]]; if (by.length > 3 && rest.length === 1 && free(last) && S.mine(q)) { S.pop(t.id, undefined, at(q)); S.put(last, 'x', t.id); } } },
     ink: (S, t, c) => { const by = S.G.side[c.i]; return by.length > 3 && by.every((i) => S.mine(S.D.cells[i])) ? t.v.ink : 0; } });
   /* S.tapped: the X you have just written, and how many lines were lit until then. It is the second one that counts, not the third. And once a turn: five X's are two lines again, and with GO! in between that would never end */
-  uncommon({ id: 'extraCredit', name: 'Extra Credit', styles: ['cross', 'hold'], first: 4, values: { n: up(2, 3, 4, 5) }, text: (v) => `Light a second line, and write ${v.n} more X's at once.`, flavor: 'Interest starts in June.',
+  uncommon({ id: 'extraCredit', name: 'Extra Credit', styles: ['cross', 'hold'], first: 4, values: { n: up(2, 3, 4, 5) }, text: (v) => `Once a turn, when you light a second line: write ${v.n} more X's at once.`, flavor: 'Interest starts in June.',
     wrote(S, t, c, src) { if (src === 'hand') S.tapped = { c, lit: S.D.lit.length }; },
     lit(S, t) { const D = S.D, q = S.tapped; if (!q || !isX(q.c) || D.choosing || q.lit > 1 || D.lit.length < 2 || D.mem[t.id] === D.turn || D.cells.some((c) => c.m === 'O' && c.at > q.c.at)) return; D.mem[t.id] = D.turn; S.pop(t.id, '+' + t.v.n, at(q.c)); S.more(Array.from({ length: t.v.n }, () => next(S)), t.id); } });
   /* the star is there before anything is counted: it helps the GO! that has earned it */
-  rare({ id: 'goldChart', name: 'Gold Star Chart', styles: ['cross'], values: { n: up(1, 2, 3, 5) }, text: (v) => `GO! with two lines or more: +${v.n} PRESS for every GO!, all day.`, flavor: 'Your name is on it. In pencil, but still.',
+  rare({ id: 'goldChart', name: 'Gold Star Chart', styles: ['cross'], values: { n: up(1, 2, 3, 5) }, text: (v) => `Every GO! with two lines or more: +${v.n} PRESS from now on, all day.`, flavor: 'Your name is on it. In pencil, but still.',
     tag: (run) => (run.mem.goldChart ? '+' + run.mem.goldChart : null), going(S, t, x) { if (x.lines.length < 2) return; S.run.mem.goldChart = (S.run.mem.goldChart || 0) + t.v.n; S.pop(t.id, '+' + t.v.n); }, press: (S) => S.run.mem.goldChart || 0 });
 
   /* ============================================================ the copier: a second one of whatever lies in the slot to its right (behind the last one: in the first), with a memory of its own. If two things are taped together there, it copies

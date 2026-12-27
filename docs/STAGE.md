@@ -36,9 +36,9 @@ A frame, from the bottom up: the room, whoever sits there, `Board.draw`, their h
 Board.open(run | null)        the page of run.duel lies on the desk as it stands. null: an empty desk          Board.sync()  snap to the truth          Board.wrong() -> []  strings: what on the paper disagrees with the rules
 Board.play(event) -> Promise | undefined      everything on the paper: page turn plan mark more kind lit hold clear soak reel his full rub flip move shut unshut shatter signs omen special frog, spark and pop with r and c.
                                               Resolves when the next may begin, the picture keeps moving. A mark takes 0.12 s until the next may begin, a hand that writes 0.2
-Board.rest({r,c} | null)      a finger rests there: your mark pale at once, a moment later the lines it would light and what GO! would do then (R.whatif)
+Board.rest({r,c} | null, what)   your next mark lies there in pencil, not yet written: at once, and with what (R.whatif, and red: the pencils that would still be open) the lines it would light and what it stops
 Board.threat(on)              a finger rests on HOLD: the red pencils jump
-Board.queued({r,c} | null)    tapped too early, kept          Board.deny(r, c)  a tap that cannot count: the mark that is there shakes its head
+Board.caret({r,c} | null)     the square a mouse or the arrow keys are on     Board.nudge()  nothing lies there yet: the sheet hops     Board.deny(r, c)  a tap that cannot count: the mark that is there shakes its head
 Board.targets(list | null, {id})  Board.pick(x0, y0, x1, y1)      where a gadget may go, and which of these a tap or a swipe means
 Board.at(r, c) -> {x, y, size}   stage pixels, the middle of the square          Board.hit(x, y) -> {r, c} | null          Board.where() -> {x, y, w, h, tilt}   the paper, x and y its middle
 Board.count(part)             one part of a GO! is being counted (go.parts): that X answers          Board.hide(cells)  these X's are in the air: Go draws them          Board.photo() -> canvas  the page as it stands
@@ -55,6 +55,7 @@ Hud.count({ink, press, damage, stage: 'ink'|'press'|'slam'|'gone', part, k})    
                               what multiplies lands on PRESS with a bang. At 'slam' both boxes crash into one number, and in that frame it belongs to Go. Until the `hit` what has been counted hangs in yellow on their health
 Hud.ask = true                a decision is waiting: HOLD and GO! are awake. GO! is awake before you write as well, as long as something is lit          Hud.armed = id | null   that gadget is being aimed
 Hud.weigh()                   something has changed the page and no event has said so: the numbers count again (R.worth)
+Hud.dream(q | null)           a mark lies there in pencil: the panel says what it would be worth, and HOLD or WRITE is awake          Hud.land()  it is your turn and nothing moves
 Hud.resting  Hud.tell(that) -> {name, text}      what the finger is on, and what it is about to do, in whole sentences. The screen reader reads the same
 Hud.press(x, y) -> bool, Hud.drag(x, y), Hud.release(x, y) -> action | null      false: nothing is there, the tap is yours ("hurry")
    {kind:'go'} {kind:'hold'} {kind:'mark'} {kind:'knack',id} {kind:'use',id[,x,y]} {kind:'pocket',id[,x,y]} {kind:'hearts'} {kind:'foe'} {kind:'menu'} {kind:'sum'} (a tap on INK x PRESS: what the number is made of)
@@ -83,12 +84,12 @@ Kindergarten is a fight like any other against a run of its own (`UI.kinder()`, 
 
 ## A turn, seen by the director
 1. `turn`: the mark is dealt, the red pencils appear. `Light.set('write')`.
-2. A tap on a square: `R.place`. Your X is there at once. Tapping while things move is kept and played as soon as it can be. If something is still lit from before, GO! is awake as well: pressing it now costs no mark.
+2. A tap on a square puts your next X there in pencil, and nothing has happened yet. GO! and HOLD write it (`R.place`) and do what they do, in one scene. If nothing would be lit, WRITE is in HOLD's place and only writes it. Tapping while things move leaves the X there in pencil; a GO!, HOLD or WRITE that came too early is done as soon as it can be. If something is still lit from before, GO! without an X in pencil costs no mark.
 3. Nothing lit: they write, 0.35 s, back to 1. Something lit: `choose`, `Light.set('choose')`: GO! or HOLD.
 4. GO!: `Go.play`; they are reeling and lose their turn (`reel`): dizzy, no O, back to 1. HOLD: they write, and they look at your line while they do.
 5. Three O's: `Go.theirs`. Their health is gone: `Go.out`.
 A turn without a decision is over in 0.6 s after the tap. As soon as everything has come to rest the director asks `Board.wrong()` and `Hud.wrong()`; what comes back is trouble (`BT.Game.trouble`, read by the test players) and is put right with `Board.sync()`.
-Taps: a tap writes. A finger that stays longer than 0.5 s only looks. On a computer: arrows and Enter, G, H, Escape for the menu. Nobody ever drags anything through marks.
+Taps: a tap puts the X there in pencil, another square moves it, a tap on it takes it away, a finger that slides takes it along. On a computer: arrows and Enter, G, H or W, Escape for the menu. Nobody ever drags anything through marks.
 
 ## The poster
 The title is not on the canvas. It stands in index.html as a drawing, it is there in the very first frame, and it writes itself while everything else is still on its way. Three files share it:

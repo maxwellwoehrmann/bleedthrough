@@ -14,7 +14,7 @@
   /* what is in your pencil case comes back as what it was. A glass one that has just broken for good is not in there any more, and an O of theirs never was */
   const same = (S, k) => (k && S.run.marks.includes(k) ? k : 'x');
   /* Every link of a chain rolls again, so it goes on for as long as you are lucky, and nobody can be sure of it */
-  uncommon({ id: 'carbon', name: 'Carbon Paper', styles: ['soak', 'quick'], values: { p: up(55, 70, 50, 60), all: up(0, 0, 1, 1) }, text: (v) => (v.all ? `GO!: every X has a ${v.p}% chance to come back.` : `GO!: every fully soaked square has a ${v.p}% chance to get its X back.`), flavor: 'A copy of a copy of a problem.',
+  uncommon({ id: 'carbon', name: 'Carbon Paper', styles: ['soak', 'quick'], values: { p: up(55, 70, 50, 60), all: up(0, 0, 1, 1) }, text: (v) => (v.all ? `Every GO!: each X has a ${v.p}% chance to come back.` : `Every GO!: each fully soaked square has a ${v.p}% chance to get its X back.`), flavor: 'A copy of a copy of a problem.',
     cleared(S, t, x) { const L = x.went.filter((q) => free(q.c) && (t.v.all || S.drenched(q.c)) && S.rng() * 100 < t.v.p); if (!L.length) return; S.pop(t.id, L.length > 2 ? 'copy copy copy' : L.length > 1 ? 'copy copy' : 'copy'); L.forEach((q) => S.put(q.c, same(S, q.k), t.id)); } });
   common({ id: 'inkwell', name: 'Inkwell', styles: ['soak'], first: 4, values: { ink: up(25, 50, 80, 135) }, text: (v) => `Every X on a soaked square: +${v.ink} INK.`, flavor: 'The desk has a hole for it. Nobody knew what for.', ink: (S, t, c) => (c.soak ? t.v.ink : 0) });
   /* It counts all day, and it waits for a square that is not soaked yet */
@@ -35,7 +35,7 @@
      were falling. At the far edge it is over. mem: which way, by direction and square */
   const SIDE = { h: [1, 0], v: [0, 1], d: [0, 1], a: [0, 1] };
   rare({ id: 'dominoes', name: 'Dominoes', styles: ['soak', 'cross'], order: -5, values: { n: up(1, 1, 2, 1), o: up(0, 1, 1, 1), both: up(0, 0, 0, 1) }, flavor: 'Missing the double six. Nobody has noticed.',
-    text: (v) => `GO!: your lines fall over${v.both ? ' to both sides' : v.n > 1 ? ' and over' : ' onto the next row'}${v.o ? ", O's or not" : ''}, and go off ${v.n > 1 ? 'every time' : 'again'}.`,
+    text: (v) => `Every GO!: your lines fall over${v.both ? ' to both sides' : v.n > 1 ? ' and over' : ' onto the next row'}${v.o ? ", O's or not" : ''}, and go off ${v.n > 1 ? 'every time' : 'again'}.`,
     cleared(S, t, x) {
       const D = S.D, was = x.k ? D.mem[t.id] || {} : {}, way = {}, to = new Map(); if (x.k >= t.v.n) return;
       for (const l of x.lines) {

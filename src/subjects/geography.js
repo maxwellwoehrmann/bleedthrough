@@ -6,7 +6,7 @@
      ROOM     a wall map, and nothing else on it
      RHODES   poses, then parts, then draw
      EDGE     the world: an old chart with a sea on it, and everything leans when he does
-     ATLAS    poses, then parts, then draw. In round two he drops it, and it turns out to have a face
+     ATLAS    poses, then parts, then draw. In round two he has taken it off his neck, and holds it in one hand
      ISLE     what holds the page, because both his hands are busy
      PLATES   telegraph and attack, in page space
    The echo: hat and globe are the same shape. The ears, the brows, the nose with a stripe of sunblock on it, the gap in the teeth,
@@ -510,27 +510,29 @@
 
   /* ================================================================ ATLAS
      Head space: 0,0 is between his eyes, which hang at scene 0,-118. The globe's middle is at scene 0,-538 and it is 365 across the half.
-     In round two the globe is 146 across the half, sits at `orb` and does the frowning, and his own eyes look over the top of it.
+     In round two he has put it down from his neck. It is 88 across the half, he has got it in his right hand like a ball he may throw, and there is nothing in front of his face any more.
        x y turn squash      the head; squash 0..1 flattens it      yaw where his nose points      lift   how far he has got the world up (- is up)
        roll [x, y]          the world, leaving him                 tilt   everything he carries leans, and so does the sea
        lid bot slant pupil brow mouth        as for any boss       glad 1 closed eyes smile   cross 1 they look at the nose     nose   -1..1 it twitches
-       left right [x, y, turn]  the two hands, as they sit on the world when it is level: they go where it goes, unless free [l, r] is 1
-       curl spread thumb of the fingers, drum 1 they walk
-       shake strain, sweat, lead, sink, orb [x, y, r], squish the orb is flattened, tall lowers his face in round two, doze 1 the globe has shut its eyes
-       duck 0..1 he gets in under it (round two: its eyes are covered, for its own good)      flat 0..1 it got in on top of him
+       left right [x, y, turn]  the two hands, as they sit on the world when it is level: they go where it goes, unless free [l, r] is 1. Round two: where they are in the scene
+       curl spread thumb of the fingers, fist the same for the free hand in round two, drum 1 they walk
+       shake strain, sweat, lead, sink, orb [x, y, r] where the ball is in round two, squish it is flattened, doze 1 it lies on the desk and is nobody's any more
+       flat 0..1 it got in on top of him
        up 0..1 both hands in the air, empty
-       o   round two, the globe's own face: lid bot slant pupil brow lead as above, smile -1..1, wide 0..1, open, grit 1 teeth shut
        isle  what holds the page: heat 0..1 how close it is to going off, hop scene units off the page, puff how much it smokes
-     A mood with a 2 behind it is the same mood in round two. There he is no longer the one to be afraid of. He is afraid as well. */
-  const GRIN = { lid: [0.06, 0.02], bot: [0.14, 0.12], slant: 0.16, pupil: [0.24, 0.26], brow: [[2, 0.1], [6, 0]], lead: [0, 0, 0], cross: 0, smile: 1, wide: 0.7, open: 26, grit: 1 };
-  const SCARED = { x: 0, y: 0, turn: 0, lid: [0, 0], bot: [0, 0], slant: -0.35, pupil: [0.2, 0.2], lead: [0, 0.9, 1], brow: [[14, -0.6], [18, -0.65]], mouth: { w: 30, l: 11, r: 10, top: 0, open: 14, grit: 1, tooth: 8, low: 0, tongue: 0, skew: 0, lip: 9 }, left: [0, 0, 0], right: [0, 0, 0], curl: 0.2, sweat: 0.8, shake: 0.6 };
+     A mood with a 2 behind it is the same mood in round two. The world never had a face, and it does not get one there either: whatever happens, happens in his. */
+  /* a face in few words: smile -1..1, wide 0..1, open, grit 1 teeth shut. The rest as above */
+  const mien = (o) => ({ lid: o.lid, bot: o.bot || [0.14, 0.14], slant: o.slant, pupil: o.pupil || [0.16, 0.17], brow: o.brow, lead: o.lead || [0, 0, 0], cross: o.cross || 0, mouth: { w: 42 + 38 * o.wide, l: -14 * o.smile, r: -14 * o.smile, top: o.open > 46 ? -0.2 * o.open : -2, open: o.open, skew: 0.08, tooth: 13 + 0.07 * o.open, low: 10 + 0.04 * o.open, grit: o.grit === undefined ? 1 : o.grit, tongue: o.open > 60 ? 1.1 : 0, lip: 9 } });
+  /* the ball at x, y, and his hand on it. off: how far the hand has let go of it */
+  const ball = (x, y, r = 88, off = [0, 0, 0]) => ({ orb: [x, y, r], right: [x + 0.24 * r + off[0], y + 0.6 * r + off[1], -0.28 + off[2]] });
+  const MAD = { x: -24, y: 0, turn: -0.02, left: [-258, -138, 0.06], curl: 0.4, fist: 0.9, spread: 1, sweat: 0.15, shake: 0.7, stare: 0, ...ball(184, -98), ...mien({ lid: [0.22, 0.2], slant: 0.36, brow: [[-4, 0.5], [-3, 0.5]], smile: -0.3, wide: 0.6, open: 26 }) };
   const TITAN = {
     rest: {
       x: 6, y: 0, turn: -0.03, yaw: 0, squash: 0, lift: 0, roll: [0, 0], tilt: 0, lid: [0.2, 0.1], bot: [0.08, 0.12], slant: -0.14, pupil: [0.2, 0.22], brow: [[3, -0.3], [10, -0.4]], glad: 0, cross: 0,
       mouth: { w: 60, l: 7, r: 0, top: -2, open: 26, skew: 0.15, tooth: 14, low: 10, grit: 1, tongue: 0, lip: 9 }, nose: 0,
-      left: [-212, -188, 0.12], right: [216, -190, -0.12], free: [0, 0], curl: 0.14, spread: 1, thumb: -0.28, shake: 0.6, sweat: 0.5, stare: 1, lead: [0, 0, 0], sink: 0, drum: 0, orb: [0, -128, 146], squish: 0, tall: 0, doze: 0, duck: 0, flat: 0, up: 0, o: GRIN, isle: { heat: 0, hop: 0, puff: 0.7 },
+      left: [-212, -188, 0.12], right: [216, -190, -0.12], free: [0, 0], curl: 0.14, fist: 0.14, spread: 1, thumb: -0.28, shake: 0.6, sweat: 0.5, stare: 1, lead: [0, 0, 0], sink: 0, drum: 0, orb: [184, -98, 88], squish: 0, doze: 0, flat: 0, up: 0, isle: { heat: 0, hop: 0, puff: 0.7 },
     },
-    /* When the fly has gone and the sea has shut its eye, it slips. It always slips. Or his neck needs a word */
+    /* When the fly has gone and he has stopped staring, it slips. It always slips. Or his neck needs a word */
     idle: (mt, t, s) => {
       const [n, u] = slip(t), k = s.calm ? 0 : smooth(0.6, 1, mt), heave = Math.sin(t * 0.95); if (u > 2.6 || k < 0.01) return { lift: heave * 4 };
       if (n % 2) { const a = track(u, [[0, 0], [0.4, -0.2], [0.72, -0.2], [0.8, 0.17, 1], [1.5, 0.15], [1.9, 0]]) * k, c = hump(u, 0.76, 0.8, 0.95, 1.2) * k; return { lift: heave * 4 * (1 - k) - 7 * Math.abs(a) * 5, turn: -0.03 + a, x: 6 + a * 60, lid: [lerp(0.2, 0.62, clamp(Math.abs(a) * 5)) - 0.5 * c, lerp(0.1, 0.56, clamp(Math.abs(a) * 5)) - 0.5 * c], brow: [[3 + 14 * c, -0.3], [10 + 14 * c, -0.4]], tilt: -a * 0.35 }; }       // left. right. there it goes
@@ -591,48 +593,46 @@
       mouth: { w: lerp(56, 26, k) + 40 * oh, l: lerp(14, -12, oh), r: lerp(13, -18, oh), top: 0, open: lerp(26, 18, k) + 10 * oh, grit: lerp(1 - k, 1, oh), tooth: 9 + 4 * oh, low: 0, tongue: 0 }, left: [-212, lerp(-188, -130, k), 0.12 - 0.24 * k], right: [lerp(216, 206, k), lerp(-190, -112, k), -0.12 + 0.3 * k], free: [k, k], up: smooth(0.72, 0.98, mt), curl: 0.1, shake: 0.6 * (1 - k), sweat: 0.6 * (1 - oh), stare: 0, isle: { heat: 0, hop: 0, puff: 0.7 * (1 - k) },
     }; },
     // ---- round two
-    /* It grins. He looks from it to you and back. Now and then it has a go at his fingers */
+    /* It is off his neck. Four billion years, and that was all it took. Now and then he squeezes it, to see which of you gives first */
     idle2: (mt, t, s) => {
-      const [n, u] = nip(t), k = s.calm ? 0 : smooth(0.6, 1, mt), at2 = u < 2.4 && k > 0.01, d = n % 2 ? -1 : 1, eye = at2 ? hump(u, 0, 0.12, 0.95, 1.2) * k : 0, snap = at2 ? hump(u, 0.6, 0.66, 0.74, 0.9) * k : 0, off = at2 ? hump(u, 0.64, 0.7, 1.3, 1.9) * k : 0, you = 0.5 + 0.5 * Math.sin(t * 0.9 + 0.6) > 0.55 ? 1 : 0;
-      return { ...SCARED, lead: [lerp(0, d * 0.7, eye), lerp(you ? -0.1 : 0.95, 0.9, eye), 1], pupil: [lerp(0.2, 0.12, off), lerp(0.2, 0.12, off)], brow: [[14 + 8 * off, -0.6], [18 + 8 * off, -0.65]], turn: -0.02 + Math.sin(t * 0.7) * 0.02, left: [d < 0 ? -14 * off : 0, d < 0 ? -44 * off : 0, d < 0 ? 0.2 * off : 0], right: [d > 0 ? 40 * off : 0, d > 0 ? 10 * off : 0, d > 0 ? -0.3 * off : 0], curl: 0.2 + 0.5 * off,
-        orb: [d * 26 * snap, -128 + 8 * snap, 146 + 6 * snap], tilt: d * 0.12 * snap, o: { ...GRIN, lead: [d * 1.1, 0.35, eye], slant: 0.16 + 0.3 * eye, open: 26 + 34 * hump(u, 0.5, 0.62, 0.66, 0.7) * (at2 ? k : 0), grit: at2 && u > 0.45 && u < 0.7 ? 0 : 1, wide: 0.7 + 0.25 * snap } };
+      const [, u] = nip(t), k = s.calm || u > 2.4 ? 0 : smooth(0.6, 1, mt), z = hump(u, 0.45, 0.62, 1.1, 1.4) * k, at2 = hump(u, 0, 0.2, 0.4, 0.55) * k, w = Math.sin(t * 0.7);
+      return { ...MAD, ...ball(184, -98 + 4 * z), ...mien({ lid: [0.22 - 0.1 * z, 0.2 - 0.1 * z], slant: 0.36 + 0.14 * z, brow: [[-4 - 5 * z, 0.5 + 0.2 * z], [-3 - 5 * z, 0.5 + 0.2 * z]], lead: [0.95, 0.55, at2], pupil: [0.16 - 0.03 * z, 0.17 - 0.03 * z], smile: -0.3 - 0.3 * z, wide: 0.6 + 0.25 * z, open: 26 + 10 * z }), turn: -0.02 + 0.03 * w + 0.05 * z, x: -24 + 4 * w, squish: 0.2 * z + 0.05 * z * Math.sin(t * 31), curl: 0.4 + 0.25 * z, shake: 0.7 + 1.6 * z, left: [-258, -138 - 10 * z, 0.06 + 0.05 * w] };
     },
-    /* who is a big strong planet */
-    smug2: (mt, t) => ({ ...SCARED, y: -6 + Math.sin(t * 5.2) * 4, turn: Math.sin(t * 2.6) * 0.07, lid: [0.4, 0.34], bot: [0.24, 0.26], slant: -0.1, pupil: [0.22, 0.22], lead: [0, 0.7, 1], brow: [[12, -0.35], [16, -0.4]], tilt: Math.sin(t * 2.6) * 0.17, orb: [Math.sin(t * 2.6) * 12, -132 + Math.abs(Math.cos(t * 2.6)) * -8, 148], o: { ...GRIN, lid: [0.4, 0.36], bot: [0.24, 0.24], slant: 0.05, pupil: [0.22, 0.24], lead: [0, 0.3, 0.6], brow: [[-2, 0.1], [10, -0.2]], wide: 0.95, open: 30 }, shake: 0.2, sweat: 0.4, stare: 0 }),
-    /* they both have an idea. it is the same one */
-    think2: (mt, t) => ({ ...SCARED, lead: [0.7, -0.8, 1], lid: [0.1, 0.24], brow: [[18, -0.3], [4, 0.1]], turn: -0.05, tilt: -0.1, drum: 1, orb: [4, -124, 146], o: { ...GRIN, lid: [0, 0.2], slant: 0, lead: [0.7, -0.85, 1], brow: [[16, -0.3], [-4, 0.3]], smile: 0.15, wide: 0.24, open: 18 }, shake: 0.2, stare: 0 }),
+    /* look, one hand. It goes up, and it comes down again. It always comes down again */
+    smug2: (mt, t) => { const q = (t * 0.8) % 1, h = 4 * q * (1 - q), c = q < 0.08 || q > 0.92 ? 1 : 0; return { ...MAD, x: -30, turn: 0.05 * Math.sin(t * 2.5) - 0.03, tilt: Math.sin(t * 2.5) * 0.05, ...ball(188, -92 - 62 * h, 88, [0, 62 * h - 6 * c, 0]), squish: 0.1 * c, ...mien({ lid: [0.46, 0.42], bot: [0.24, 0.24], slant: 0.14, brow: [[4, 0.1], [18, -0.25]], pupil: [0.2, 0.21], lead: [0.8, 0.2 - 0.7 * h, 0.35], smile: 0.95, wide: 0.9, open: 30 }), left: [-262, -110, 0.1], curl: 0.2, fist: 0.5, shake: 0.2, sweat: 0 }; },
+    /* where on your page would it do the most good */
+    think2: (mt, t) => ({ ...MAD, turn: -0.07, ...ball(190, -88), ...mien({ lid: [0.1, 0.3], slant: 0.1, brow: [[14, -0.1], [-6, 0.45]], lead: [-0.5, 0.95, 0.9], smile: -0.3, wide: 0.05, open: 12, grit: 0 }), left: [-172, -44 - Math.abs(Math.sin(t * 5)) * 4, 0.42], curl: 0.3, fist: 0.55, drum: 1, shake: 0.2, sweat: 0 }),
     /* butterfingers */
-    rattled2: (mt, t) => { const y = track(mt, [[0, -40], [0.12, -66], [0.3, 26, 1], [0.38, 10], [0.5, -10], [0.62, 0]]), loose = hump(mt, 0, 0.05, 0.2, 0.28); return { ...SCARED, y: track(mt, [[0, -14], [0.12, -20], [0.3, 12, 1], [0.6, 0]]), lid: [-0.1, -0.1], pupil: [0.12, 0.13], lead: [0, 0.95, 1], brow: [[26, -0.7], [28, -0.75]], left: [-34 * loose, 26 * loose, -0.3 * loose], right: [34 * loose, 26 * loose, 0.3 * loose], curl: 0.05, spread: 1.3, orb: [Math.sin(mt * 16) * 10 * (1 - smooth(0.3, 0.7, mt)), -128 + y, 146], squish: track(mt, [[0.2, 0], [0.3, 0.18, 1], [0.42, -0.06], [0.6, 0]]), tilt: 0.16 * Math.sin(mt * 11) * (1 - smooth(0.4, 1, mt)), o: { ...GRIN, lid: [-0.1, -0.1], bot: [0, 0], slant: -0.35, pupil: [0.12, 0.13], brow: [[18, -0.5], [22, -0.55]], smile: -0.9, wide: 0.5, open: 26 + Math.sin(t * 27) * 3 }, shake: 2.2, sweat: 1, stare: 0, isle: { heat: 0.4, hop: track(mt, [[0, 26], [0.1, 38], [0.26, 0], [0.33, 9], [0.42, 0]]), puff: 1 } }; },
-    /* it goes the way of all balls */
-    hurt2: (mt, t, s) => { const f = titanHit(mt, s), hold = 0.4 + 0.26 * f, z = 1 - smooth(hold, hold + 0.09, mt), u = Math.max(0, mt - hold), bo = u ? Math.cos(u * 19) * Math.exp(-u * 5) : 1; return { ...SCARED,
-      y: 18 * f * z, lid: [z > 0.5 ? 1 : 0.1, z > 0.5 ? 1 : 0.1], lead: [0, 0.9, 1], brow: [[lerp(14, 2, z), -0.5], [lerp(18, 4, z), -0.6]], squash: 0.1 * z, flat: z, squish: -(0.2 + 0.16 * f) * bo, orb: [0, -132 + 6 * bo, 146], left: [14 * z, 8 * z, 0.12 * z], right: [-14 * z, 8 * z, -0.12 * z], curl: 0.05, spread: 1.2, tilt: 0.05 * Math.sin(u * 14) * Math.exp(-u * 4),
-      o: { ...GRIN, lid: [lerp(0.3, -0.1, z), lerp(0.1, -0.1, z)], bot: [0, 0], slant: -0.3, pupil: [0.13, 0.13], brow: [[10, -0.4], [14, -0.5]], smile: lerp(-0.4, -1, z), wide: lerp(0.5, 0.75, z), open: 34 }, shake: 2.6, sweat: 1, stare: 0, isle: { heat: 0.5, hop: 0, puff: 1 } }; },
-    /* do not look. neither of us is going to look */
-    dread2: (mt, t) => ({ ...SCARED, y: 10 + Math.sin(t * 33) * 1.2, duck: 1, lid: [-0.1, -0.1], pupil: [0.13, 0.14], lead: [0, 0.6, 0.5], brow: [[24, -0.7], [26, -0.75]], curl: 0.36, thumb: 0.1, o: { ...GRIN, smile: -0.8, wide: 0.5, open: 24 }, shake: 1.6, sweat: 1, stare: 0, isle: { heat: 0.2, hop: 0, puff: 0 } }),
-    /* it wants to be thrown. it is asking to be thrown */
-    windup2: (mt, t) => { const k = smooth(0, 0.8, mt), j = Stage.calm ? 0 : k, throb = 0.5 + 0.5 * Math.sin(t * 6.5); return { ...SCARED, y: 8 * k, lid: [0, 0], pupil: [0.13, 0.14], lead: [0, 0.8, 0.8], brow: [[22, -0.65], [24, -0.7]], orb: [Math.sin(t * 37) * 2.4 * j, -128 - 22 * k + Math.sin(t * 41) * 1.6 * j, 150 + 4 * throb * k], tilt: 0.1 * Math.sin(t * 3.1) * k, curl: 0.4, o: { ...GRIN, lid: [0.26, 0.24], bot: [0.16, 0.16], slant: 0.5, pupil: [0.13, 0.14], lead: [0, 0.4, 0.5], brow: [[-10, 0.75], [-8, 0.75]], smile: 0.75, wide: 0.9, open: 34 }, shake: 2.6 * k, sweat: 1, stare: 0, isle: { heat: 0.6 + 0.4 * k * (0.7 + 0.3 * throb), hop: 0, puff: 1.2 } }; },
-    /* up over his head, and down on the desk with its mouth open */
-    attack2: (mt) => ({ ...SCARED, y: track(mt, [[0, 8], [0.27, 26], [0.35, 26], [0.42, -20, 1], [0.6, -14], [1, 0]]), tall: track(mt, [[0, 0], [0.27, 60], [0.42, -8, 1], [1, 0]]), squash: track(mt, [[0.35, 0], [0.42, 0.14, 1], [0.7, 0]]), lid: [-0.1, -0.1], pupil: [0.12, 0.12], lead: [0, track(mt, [[0.1, 0.4], [0.27, -0.95], [0.42, 1, 1]]), 1], brow: [[24, -0.7], [26, -0.75]],
-      orb: track(mt, [[0, [0, -150, 152]], [0.27, [0, -282, 150]], [0.35, [0, -276, 154]], [0.42, [0, -72, 160], 1], [0.58, [0, -74, 158]], [0.78, [0, -144, 146]], [1.05, [0, -128, 146]]]), squish: track(mt, [[0.27, -0.06], [0.36, -0.16], [0.42, 0.34, 1], [0.58, 0.3], [0.74, -0.1], [0.95, 0]]), tilt: track(mt, [[0, 0], [0.27, -0.1], [0.42, 0.03, 1], [0.9, 0]]), curl: track(mt, [[0, 0.4], [0.27, 0.2], [0.42, 0, 1], [0.9, 0.2]]), spread: track(mt, [[0.35, 1], [0.42, 1.35, 1], [0.8, 1]]),
-      o: { lid: [track(mt, [[0, 0.2], [0.2, -0.1], [0.62, -0.1], [0.9, 0.36]]), track(mt, [[0, 0.2], [0.2, -0.1], [0.62, -0.1], [0.9, 0.36]])], bot: [track(mt, [[0.62, 0], [0.9, 0.24]]), track(mt, [[0.62, 0], [0.9, 0.24]])], slant: track(mt, [[0.6, 0.5], [0.9, 0.1]]), pupil: [0.12, 0.13], lead: [0, 1, track(mt, [[0.6, 1], [0.9, 0]])], brow: [[track(mt, [[0, -10], [0.2, 4], [0.42, -12, 1], [0.9, 2]]), track(mt, [[0.6, 0.75], [0.9, 0.1]])], [track(mt, [[0, -8], [0.2, 4], [0.42, -12, 1], [0.9, 8]]), track(mt, [[0.6, 0.75], [0.9, -0.1]])]], cross: 0, smile: track(mt, [[0.3, 0.8], [0.42, 0.35, 1], [0.8, 1]]), wide: track(mt, [[0, 0.9], [0.27, 0.9], [0.42, 1.12, 1], [0.8, 0.8]]), open: track(mt, [[0, 34], [0.12, 40], [0.27, 104], [0.35, 108], [0.42, 38, 1], [0.7, 34], [0.82, 46], [0.94, 26]]), grit: mt > 0.08 && mt < 0.385 ? 0 : 1 },
-      shake: track(mt, [[0, 2.6], [0.42, 4, 1], [0.7, 1]]), sweat: 1, stare: 0, isle: { heat: 1, hop: track(mt, [[0.41, 0], [0.46, 16, 1], [0.62, 0]]), puff: 1.2 } }),
-    /* The first time you see this the light has just come back on, and he has just dropped it. n: after that it only roars */
-    roar2: (mt, t, s, n) => { const u = n > 1 ? mt + 0.2 : mt, k = smooth(0.17, 0.27, u); return { ...SCARED, y: track(u, [[0, 26], [0.1, 22], [0.24, -10, 1], [0.5, -2]]), lid: [u < 0.13 ? 1 : -0.1, u < 0.13 ? 1 : -0.1], pupil: [0.11, 0.12], lead: [0, 0.95, 1], brow: [[26, -0.75], [28, -0.8]], turn: Math.sin(t * 29) * 0.012 * k,
-      orb: track(u, [[0, [0, -70, 140]], [0.1, [0, -76, 142]], [0.26, [0, -140, 172], 1], [0.42, [0, -120, 164]], [0.74, [0, -128, 158]], [0.86, [0, -116, 176], 1], [1.3, [0, -120, 168]], [1.7, [0, -124, 160]]]), squish: track(u, [[0, 0.36], [0.1, 0.3], [0.24, -0.16, 1], [0.4, 0.03], [0.5, 0]]), tilt: Math.sin(t * 3.3) * 0.08 * k, left: [-26 * (1 - k), 30 * (1 - k), 0], right: [26 * (1 - k), 30 * (1 - k), 0], curl: 0.3, spread: 1.25,
-      o: { lid: [u < 0.15 ? 1 : 0.02, u < 0.15 ? 1 : 0.02], bot: [0.08 * k, 0.08 * k], slant: 0.42 * k, pupil: [0.1, 0.1], lead: [0, 0.15, 0.8], brow: [[lerp(-6, 8, k), 0.65], [lerp(-6, 8, k), 0.65]], cross: 0, smile: lerp(-0.5, 0.55, k), wide: lerp(0.5, 1.14, k), open: lerp(16, 100 - 34 * hump(u, 0.56, 0.7, 0.76, 0.84) + 12 * hump(u, 0.8, 0.86, 1.1, 1.5) + Math.sin(t * 23) * 5, k), grit: k > 0.3 ? 0 : 1 }, shake: 3, sweat: 1, stare: 0, isle: { heat: 1, hop: 20 * hump(u, 0, 0.03, 0.05, 0.2), puff: 1.2 } }; },
-    /* it has never been so insulted. he has nothing to do with this. he has never seen this planet before */
-    crossed2: (mt, t) => { const z = track(mt, [[0, 0], [0.09, 1, 1], [0.24, 0.1], [0.36, 0]]), k = smooth(0.12, 0.34, mt), oh = smooth(0.5, 0.62, mt); return { ...SCARED, y: 8 * z, lid: [-0.1, -0.1], pupil: [0.15, 0.15], lead: [lerp(0, 0.95, oh), lerp(0.95, -0.6, oh), 1], brow: [[24, -0.7], [26, -0.75]], orb: [24 * z, -128 + 18 * z, 146], tilt: 0.02 + 0.16 * z, squish: 0.06 * z, curl: 0.26,
-      o: { ...GRIN, lid: [lerp(-0.1, 0.18, k), lerp(-0.1, 0.02, k)], bot: [0.1 * k, 0.02], slant: 0.04, pupil: [0.2, 0.21], cross: 1, brow: [[lerp(14, -6, k), 0.35], [18, -0.45]], smile: lerp(-0.7, -0.35, k), wide: lerp(0.6, 0.16, k), open: lerp(34, 13, k) }, shake: 0.6, sweat: 0.6, stare: 0, isle: { heat: 0.3, hop: 14 * z, puff: 0.3 } }; },
-    /* He puts it down, gently, on your desk. It goes to sleep. Nothing happens. He looks at it. He could have done that the whole time */
-    dying2: (mt, t) => { const k = smooth(0.12, 0.62, mt), oh = smooth(1.1, 1.26, mt), set = smooth(0.56, 0.62, mt); return { ...SCARED,
-      x: lerp(0, -14, k), y: -16 * k - 12 * Math.sin(clamp((mt - 1.06) * 4) * Math.PI), turn: track(mt, [[0, 0], [0.62, 0.13], [1.02, 0.13], [1.16, -0.07, 1]]), yaw: 0.6 * k * (1 - oh), lid: [lerp(0, 0.5, oh), lerp(0, 0.42, oh)], bot: [0.24 * oh, 0.24 * oh], pupil: [lerp(0.13, 0.19, k), lerp(0.13, 0.19, k)], lead: [track(mt, [[0.12, 0], [0.62, 0.75], [0.98, 0.75], [1.08, 0, 1]]), track(mt, [[0.62, 0.95], [0.98, 0.95], [1.08, 0.05, 1]]), 1], brow: [[lerp(20, 26, k) - 12 * oh, -0.5 + 0.2 * oh], [lerp(22, 32, k), -0.55 + 0.1 * oh]],
+    rattled2: (mt, t) => { const y = track(mt, [[0, -30], [0.12, -72], [0.3, 8, 1], [0.38, 0], [0.5, -10], [0.62, 0]]), loose = hump(mt, 0, 0.05, 0.2, 0.28); return { ...MAD, y: track(mt, [[0, -10], [0.12, -14], [0.3, 6, 1], [0.6, 0]]), turn: 0.05 * loose, ...ball(184 + Math.sin(mt * 16) * 10 * (1 - smooth(0.3, 0.7, mt)), -98 + y, 88, [18 * loose, 30 * loose - y * 0.5 * loose, -0.2 * loose]), squish: track(mt, [[0.2, 0], [0.3, 0.18, 1], [0.42, -0.06], [0.6, 0]]), ...mien({ lid: [-0.1, -0.1], bot: [0, 0], slant: -0.2, pupil: [0.12, 0.13], brow: [[20, -0.45], [24, -0.5]], lead: [lerp(1, 0, smooth(0.5, 0.8, mt)), 0.6, 0.8], smile: -0.9, wide: 0.35, open: 28 + Math.sin(t * 27) * 3 }), left: [-266, -140, -0.04], curl: 0.05, fist: 0.05, spread: 1.3, shake: 2.2, sweat: 0.8, isle: { heat: 0.4, hop: track(mt, [[0, 26], [0.1, 38], [0.26, 0], [0.33, 9], [0.42, 0]]), puff: 1 } }; },
+    /* it goes the way of all balls: the harder he is hit, the harder he holds on to it */
+    hurt2: (mt, t, s) => { const f = titanHit(mt, s), hold = 0.4 + 0.26 * f, z = 1 - smooth(hold, hold + 0.09, mt), u = Math.max(0, mt - hold), bo = u ? Math.cos(u * 19) * Math.exp(-u * 5) : 1; return { ...MAD, x: -24 - 14 * z, y: (14 + 12 * f) * z, turn: -(0.05 + 0.06 * f) * z, squash: (0.16 + 0.14 * f) * Math.max(0, bo), ...ball(184 - 10 * z, -98 + 10 * bo), squish: (0.2 + 0.14 * f) * bo, tilt: 0.05 * Math.sin(u * 14) * Math.exp(-u * 4),
+      ...mien({ lid: [lerp(0.4, -0.1, z), lerp(0.1, -0.1, z)], bot: [0, 0], slant: -0.1, pupil: [0.13, 0.13], brow: [[4, 0.2], [10, -0.1]], smile: lerp(-0.6, -1, z), wide: lerp(0.4, 0.9, z), open: 34 + 8 * f * z }), left: [-260, -140, 0], curl: lerp(0.4, 0.62, z), fist: lerp(0.9, 0.1, z), shake: 2.6, sweat: 0.8, isle: { heat: 0.5, hop: 0, puff: 1 } }; },
+    /* there is only one of them, and he is not going to be the one who drops it */
+    dread2: (mt, t) => ({ ...MAD, x: -14, y: 14 + Math.sin(t * 33) * 1.2, turn: 0.05, ...ball(150, -86 + Math.sin(t * 35) * 1.2), ...mien({ lid: [-0.1, -0.1], bot: [0, 0], slant: -0.3, pupil: [0.13, 0.14], brow: [[18, -0.6], [20, -0.65]], smile: -0.85, wide: 0.1, open: 14 }), left: [-244, -104, 0.2], curl: 0.5, fist: 0.5, shake: 1.6, sweat: 1, isle: { heat: 0.2, hop: 0, puff: 0 } }),
+    /* it wants to be thrown. Everything about it is made for being thrown */
+    windup2: (mt, t) => { const k = smooth(0, 0.8, mt), j = Stage.calm ? 0 : k, throb = 0.5 + 0.5 * Math.sin(t * 6.5); return { ...MAD, x: -24 - 16 * k, y: 8 * k, turn: 0.09 * k, ...ball(184 + 16 * k + Math.sin(t * 37) * 2.2 * j, -98 - 74 * k + Math.sin(t * 41) * 1.6 * j, 88 + 3 * throb * k), tilt: 0.1 * Math.sin(t * 3.1) * k, squish: 0.05 * throb * k, ...mien({ lid: [0.26, 0.24], bot: [0.18, 0.18], slant: 0.5, pupil: [0.13, 0.14], lead: [0, 0.5, 0.5], brow: [[-9, 0.75], [-8, 0.75]], smile: 0.2, wide: 0.95, open: 36 }), left: [-258, -120, 0.1], curl: 0.5, fist: 1, shake: 2.4 * k, isle: { heat: 0.6 + 0.4 * k * (0.7 + 0.3 * throb), hop: 0, puff: 1.2 } }; },
+    /* up over his head, and down on your desk, all of it */
+    attack2: (mt) => ({ ...MAD, x: track(mt, [[0, -40], [0.27, -54], [0.35, -52], [0.42, -10, 1], [0.6, -12], [1, -24]]), y: track(mt, [[0, 8], [0.27, -14], [0.35, -14], [0.42, 30, 1], [0.6, 24], [1, 0]]), turn: track(mt, [[0, 0.09], [0.27, 0.16], [0.35, 0.16], [0.42, -0.12, 1], [0.6, -0.1], [1, -0.02]]), squash: track(mt, [[0.35, 0], [0.42, 0.14, 1], [0.7, 0]]),
+      ...(([x, y, r]) => ball(x, y, r))(track(mt, [[0, [200, -172, 90]], [0.27, [196, -300, 92]], [0.35, [192, -296, 94]], [0.42, [150, -62, 112], 1], [0.58, [150, -60, 110]], [0.78, [178, -120, 90]], [1.05, [184, -98, 88]]])), squish: track(mt, [[0.27, -0.06], [0.36, -0.16], [0.42, 0.34, 1], [0.58, 0.3], [0.74, -0.1], [0.95, 0]]), tilt: track(mt, [[0, 0], [0.27, -0.1], [0.42, 0.03, 1], [0.9, 0]]), curl: track(mt, [[0, 0.5], [0.27, 0.3], [0.42, 0.1, 1], [0.9, 0.4]]),
+      ...mien({ lid: [track(mt, [[0, 0.2], [0.2, -0.05], [0.62, -0.05], [0.9, 0.36]]), track(mt, [[0, 0.2], [0.2, -0.05], [0.62, -0.05], [0.9, 0.36]])], bot: [0.1, 0.1], slant: track(mt, [[0.6, 0.5], [0.9, 0.3]]), pupil: [0.12, 0.13], lead: [0, 1, track(mt, [[0.6, 1], [0.9, 0]])], brow: [[track(mt, [[0, -9], [0.2, 4], [0.42, -10, 1], [0.9, -2]]), 0.7], [track(mt, [[0, -8], [0.2, 4], [0.42, -10, 1], [0.9, 4]]), track(mt, [[0.6, 0.7], [0.9, 0.1]])]], smile: track(mt, [[0.3, 0.1], [0.42, -0.2, 1], [0.8, 0.8]]), wide: track(mt, [[0, 0.9], [0.27, 0.8], [0.42, 1.1, 1], [0.8, 0.8]]), open: track(mt, [[0, 34], [0.12, 44], [0.27, 88], [0.35, 90], [0.42, 40, 1], [0.7, 34], [0.94, 28]]), grit: mt > 0.1 && mt < 0.385 ? 0 : 1 }),
+      left: track(mt, [[0, [-258, -120, 0.1]], [0.27, [-264, -100, 0.06]], [0.42, [-252, -160, 0], 1], [0.7, [-256, -150, 0.04]], [1, [-258, -138, 0.06]]]), fist: 1, shake: track(mt, [[0, 2.4], [0.42, 4, 1], [0.7, 1]]), sweat: 0.3, isle: { heat: 1, hop: track(mt, [[0.41, 0], [0.46, 16, 1], [0.62, 0]]), puff: 1.2 } }),
+    /* The first time you see this the light has just come back on. He has let it go, he has caught it again with one hand, and this is what he wanted to say the whole time. n: after that it is only said again */
+    roar2: (mt, t, s, n) => { const u = n > 1 ? mt + 0.2 : mt, k = smooth(0.1, 0.22, u); return { ...MAD, x: -24, y: track(u, [[0, 30], [0.1, 24], [0.22, -20, 1], [0.5, -14]]) + Math.sin(t * 41) * 2 * k, turn: Math.sin(t * 3.3) * 0.05 * k, squash: -0.05 * k,
+      ...ball(...track(u, [[0, [176, -50, 88]], [0.1, [176, -46, 88]], [0.24, [192, -126, 92], 1], [0.42, [188, -108, 88]]])), squish: track(u, [[0, 0.24], [0.1, 0.2], [0.24, -0.1, 1], [0.4, 0.14], [0.5, 0.12]]) + 0.04 * Math.sin(t * 29) * k, tilt: Math.sin(t * 3.3) * 0.08 * k,
+      ...mien({ lid: [lerp(0.5, 0.06, k), lerp(0.5, 0.04, k)], bot: [0.08, 0.08], slant: 0.42, pupil: [0.1, 0.1], lead: [0, 0.3, 0.8], brow: [[lerp(-8, 3, k), 0.68], [lerp(-8, 3, k), 0.68]], smile: lerp(-0.4, 0.1, k), wide: lerp(0.4, 1, k), open: lerp(20, 98 + Math.sin(t * 23) * 4, k), grit: k > 0.3 ? 0 : 1 }), left: [-262, lerp(-90, -168, k) + Math.sin(t * 21) * 5 * k, 0.12 * Math.sin(t * 9) * k], curl: 0.55, fist: 1, shake: 3, sweat: 0.5, isle: { heat: 1, hop: 20 * hump(u, 0, 0.03, 0.05, 0.2), puff: 1.2 } }; },
+    /* right across his face, and this time there is nothing in the way */
+    crossed2: (mt, t) => { const z = track(mt, [[0, 0], [0.09, 1, 1], [0.24, 0.1], [0.36, 0]]), k = smooth(0.12, 0.34, mt); return { ...MAD, x: -24 + 20 * z, y: 14 * z, turn: -0.02 + 0.12 * z, yaw: 0.6 * z, ...ball(184 + 10 * z, -98 + 14 * z), tilt: 0.02 + 0.16 * z, squish: 0.06 * z, ...mien({ lid: [lerp(-0.1, 0.18, k), lerp(-0.1, 0.02, k)], bot: [0.1 * k, 0.02], slant: 0.04, pupil: [0.2, 0.21], cross: 1, brow: [[lerp(14, -6, k), 0.35], [18, -0.45]], smile: lerp(-0.7, -0.35, k), wide: lerp(0.5, 0, k), open: lerp(34, 8, k), grit: 1 - k }), curl: 0.3, shake: 0.6, sweat: 0.3, isle: { heat: 0.3, hop: 14 * z, puff: 0.3 }, fist: 0.7 }; },
+    /* He puts it down, gently, on your desk. Nothing happens. He looks at it. He could have done that the whole time */
+    dying2: (mt, t) => { const k = smooth(0.12, 0.62, mt), oh = smooth(1.1, 1.26, mt), set = smooth(0.56, 0.62, mt); return { ...MAD,
+      x: lerp(-24, -30, k), y: 6 * k - 12 * Math.sin(clamp((mt - 1.06) * 4) * Math.PI), turn: track(mt, [[0, 0], [0.62, 0.13], [1.02, 0.13], [1.16, -0.07, 1]]), yaw: 0.6 * k * (1 - oh), ...ball(lerp(184, 158, k), lerp(-98, -72, k), lerp(88, 78, k), [14 * set, 4 * set, 0.1 * set]), squish: 0.16 * hump(mt, 0.56, 0.62, 0.64, 0.78), doze: k,
+      ...mien({ lid: [lerp(0, 0.5, oh), lerp(0, 0.42, oh)], bot: [0.24 * oh, 0.24 * oh], slant: -0.3, pupil: [lerp(0.13, 0.19, k), lerp(0.13, 0.19, k)], lead: [track(mt, [[0.12, 0], [0.62, 0.85], [0.98, 0.85], [1.08, 0, 1]]), track(mt, [[0.62, 0.8], [0.98, 0.8], [1.08, 0.05, 1]]), 1], brow: [[lerp(20, 26, k) - 12 * oh, -0.5 + 0.2 * oh], [lerp(22, 32, k), -0.55 + 0.1 * oh]], smile: 0, wide: 0, open: 10 }),
       mouth: { w: lerp(40, 24, k) + 46 * oh, l: lerp(12, -12, oh), r: lerp(12, -19, oh), top: 0, open: lerp(24, 13, k) + 17 * oh, grit: lerp(1 - k, 1, oh), tooth: 9 + 5 * oh, low: 0, tongue: 0, skew: 0.1 },
-      left: [-14 * set, 4 * set, -0.1 * set], right: [14 * set, 4 * set, 0.1 * set], up: smooth(0.72, 0.98, mt), curl: lerp(0.3, 0.06, set), spread: 1 + 0.25 * set, shake: 0.6 * (1 - k), sweat: 0.7 * (1 - oh), orb: [lerp(0, 96, k), lerp(-128, -66, k), lerp(146, 74, k)], squish: 0.16 * hump(mt, 0.56, 0.62, 0.64, 0.78), tall: 96 * k, doze: k, o: { ...GRIN, lid: [lerp(0.1, 1, k), lerp(0.1, 1, k)], smile: 0.8, wide: 0.2, open: 6 }, stare: 0, isle: { heat: 0.2 * (1 - k), hop: 0, puff: 0.7 * (1 - k) },
+      left: [-256, lerp(-138, -110, k), 0.06], fist: lerp(0.9, 0.06, set), up: smooth(0.72, 0.98, mt), curl: lerp(0.4, 0.06, set), spread: 1 + 0.25 * set, shake: 0.6 * (1 - k), sweat: 0.5 * (1 - oh), isle: { heat: 0.2 * (1 - k), hop: 0, puff: 0.7 * (1 - k) },
     }; },
   };
   const TITAN_HOW = { idle: [0.42, 0.05, 1.3], smug: [0.12, 0, 0.6], think: [0.36, 0.07, 1.5], rattled: [0.09, 0, 1.4, 0.3], hurt: [0.05, 0, 0, 0.2], dread: [0.14, 0, 1.2, 0.5], windup: [0.5, 0.1, 1], attack: [0.07, 0, 0, 0.1], roar: [0.2, 0.1, 1.6, 0.5], crossed: [0.05, 0, 0, 0.2], dying: [0.13, 0, 0.4, 0.4] };
   for (const m of Object.keys(TITAN_HOW)) TITAN_HOW[m + '2'] = TITAN_HOW[m]; TITAN_HOW.roar2 = [0.03, 0, 0, 0]; TITAN_HOW.smug2 = [0.36, 0.08, 1.3];
-  const TITAN_LATE = { lead: 0, pupil: 0, lid: 0, bot: 0, slant: 0, o: 0.03, brow: 0.02, yaw: 0.03, x: 0.05, y: 0.05, turn: 0.05, mouth: 0.05, squash: 0.05, lift: 0.08, tilt: 0.1, left: 0.09, right: 0.06, up: 0.02, curl: 0.09, spread: 0.09, orb: 0.07, isle: 0.05 };
+  const TITAN_LATE = { lead: 0, pupil: 0, lid: 0, bot: 0, slant: 0, brow: 0.02, yaw: 0.03, x: 0.05, y: 0.05, turn: 0.05, mouth: 0.05, squash: 0.05, lift: 0.08, tilt: 0.1, left: 0.09, right: 0.06, up: 0.02, curl: 0.09, spread: 0.09, orb: 0.07, isle: 0.05 };
   const titanHit = force(), leaving = once(1.6), slip = turns(11.2, 2, 4.2), nip = turns(7.3, 2, 3.4);
 
   function buildAtlas() {
@@ -662,7 +662,6 @@
     // the world: the underside he knows by heart
     A.globe = bake(paintGlobe, [-380, 60, 380, 378]);
     A.orb = bake(paintOrb, [-164, -164, 164, 164]);
-    A.ridge = form('-66,4! -48,-22! -34,-14! -14,-38! 4,-20! 22,-30! 40,-8! 62,10! 30,12 -20,16', { w: [2.4, 6], shade: 1.2, rough: 0.8 });
   }
   function paintGlobe(g) {
     seed(115400); const r = 365;
@@ -686,7 +685,7 @@
   }
 
   /* the ball drop: 0 it is on his back .. 1 it is in his hands */
-  const dropAt = (e) => clamp((e - 0.3) / 0.6);
+  const dropAt = (e) => clamp((e - 0.3) / 0.6), FACE_Y = -196;      // and where his eyes are then
   const stareAt = (t, s, p) => (s.mood === 'idle' && !s.calm ? F.beat(t, 11.2, 3.4, 0.26, 0.12, 0.6) * p.stare * (1 - clamp(s.hurt * 2)) : 0);
   /* everything he has to bear, worked out once a frame */
   function bear(s, t) {
@@ -695,39 +694,37 @@
     /* the page is loaded. He looks. He smiles with all his teeth. He holds on to the only thing there is to hold on to, and that is the world */
     const l1 = smooth(0.12, 0.34, load), l2 = smooth(0.4, 0.68, load), l3 = smooth(0.7, 1, load), every = lerp(2.9, 1.35, load), g0 = ((t + 0.9) % every) / every, peek = l1 * hump(g0, 0, 0.05, lerp(0.2, 0.55, load), lerp(0.28, 0.62, load));
     const breath = Math.sin(t * 1.9) * (1 - lean), strain = (p.shake + 1.4 * l3) * calm * (1 - lean) * (1 - k * 0.5), tr = (n) => noise1(t * 21, n) * 1.7 * strain, lift = p.lift + 30 * l3 * (1 - down) - 4 * s.beat, a = (leaning(t, s) + A.tilt(p.tilt + 0.075 * l3, t, cut)) * (dark ? 0.55 : 1);
-    const see = A.look(s, t, p.x, dark ? -300 : -118), away = l1 * (1 - peek) * 0.85, w = p.lead[2] * (1 - l1), lx = lerp(lerp(lerp(see.x, 0.55, away), -0.1, peek), p.lead[0], w), ly = lerp(lerp(lerp(see.y, -0.5, away), 1, peek), p.lead[1], w), across = s.cross > 0 && s.cross < 1 && s.mood !== 'crossed' ? 1 : 0, look = across ? { x: lerp(-1, 1, s.cross), y: lerp(-0.9, 0.9, s.cross) } : { x: lx, y: ly };
+    const see = A.look(s, t, p.x, dark ? FACE_Y : -118), away = l1 * (1 - peek) * 0.85, w = p.lead[2] * (1 - l1), lx = lerp(lerp(lerp(see.x, 0.55, away), -0.1, peek), p.lead[0], w), ly = lerp(lerp(lerp(see.y, -0.5, away), 1, peek), p.lead[1], w), across = s.cross > 0 && s.cross < 1 && s.mood !== 'crossed' ? 1 : 0, look = across ? { x: lerp(-1, 1, s.cross), y: lerp(-0.9, 0.9, s.cross) } : { x: lx, y: ly };
     const yaw = clamp(A.yaw((p.yaw + look.x * 0.4 + 0.5 * l3) * (1 - lean), t, cut), -1.2, 1.2);
-    const [ox, oy, or] = p.orb, orb = { x: ox + tr(8) + 20 * l3 * down, y: lerp(-538, oy + breath * 2 - 10 * l3, down) + lift * (dark ? 0 : 1), r: lerp(365, or, down), a: a + (dark ? p.tilt * 0.5 : 0) };
-    /* round one: hands go where the world goes. round two: they are wherever its cheeks are */
-    // in round two the left hand holds on higher up, and when it is bitten it goes up, not out: the volcano hid all of it but the fingertips
+    const [ox, oy, or] = p.orb, orb = { x: lerp(0, ox, down) + tr(8) + 14 * l3 * down, y: lerp(-538, oy + breath * 2 - 8 * l3, down) + lift * (dark ? 0 : 1), r: lerp(365, or, down), a: a + (dark ? p.tilt * 0.5 : 0) };
+    /* round one: hands go where the world goes. round two: one of them has the world, and the other one is free */
     const ca = Math.cos(a), sa = Math.sin(a), rest = TITAN.rest, hands = [0, 1].map((i) => {
-      const d = i ? 1 : -1, h = two ? (i ? rest.right : rest.left) : i ? p.right : p.left, e = two ? (i ? p.right : p.left) : [0, 0, 0], loose = clamp(p.free[i]), dy = h[1] + 538, X = lerp(h[0] * ca - dy * sa, h[0], loose), Y = lerp(-538 + h[0] * sa + dy * ca + lift, h[1], loose);
-      const or2 = orb.r * (1 + p.squish * 0.55), ob = orb.a * 0.8 * d, cx = orb.x + d * (or2 * 0.97 + 34) + e[0], cy = orb.y + orb.r * (0.62 - ob) + (i ? 26 : 14) + e[1], duck = p.duck;
-      return [lerp(X, lerp(cx, orb.x + d * 84, duck), down) + tr(3 + i), lerp(Y, lerp(cy, orb.y + 22, duck), down) + tr(5 + i), lerp(h[2] + a * (1 - loose), lerp(-0.52 * d + e[2], -0.42 * d, duck), down)].map((v, n) => lerp(v, [d * 208 + tr(3 + i), -168 + d * 6 + Math.sin(t * 2.2 + i) * 3 + tr(5 + i), -0.1 * d][n], clamp(p.up)));
+      const d = i ? 1 : -1, own = i ? p.right : p.left, h = two ? (i ? rest.right : rest.left) : own, there = two ? own : i ? MAD.right : MAD.left, loose = clamp(p.free[i]), dy = h[1] + 538, X = lerp(h[0] * ca - dy * sa, h[0], loose), Y = lerp(-538 + h[0] * sa + dy * ca + lift, h[1], loose), l = i ? 14 * l3 : 0;
+      return [lerp(X, there[0] + l, down) + tr(3 + i), lerp(Y, there[1] + breath * 2 - 8 * l3, down) + tr(5 + i), lerp(h[2] + a * (1 - loose), there[2] + orb.a * 0.4 * i, down)].map((v, n) => lerp(v, [d * (dark ? 246 : 208) + tr(3 + i), -168 + d * 6 + Math.sin(t * 2.2 + i) * 3 + tr(5 + i), -0.1 * d][n], clamp(p.up)));
     });
-    const fy = lerp(-118, -300 + p.tall, down), hy = fy + p.y * (dark ? 0.5 : 1) + breath * 1.6 + tr(2) - lean * 4 + 9 * l3 * (1 - down), jig = clamp((A.jowl(hy, t, cut) - hy) * 0.9, -20, 20);
+    const fy = lerp(-118, FACE_Y, down), hy = fy + p.y + breath * 1.6 + tr(2) - lean * 4 + 9 * l3 * (1 - down), jig = clamp((A.jowl(hy, t, cut) - hy) * 0.9, -20, 20);
     const since = A.pose.since, nap = A.pose.own && !cut && since < 0.16 ? Math.sin(since / 0.16 * Math.PI) : 0, hop = Math.max(0, A.hop(p.isle.hop + 26 * blow + 3 * s.beat, t, cut)), gust = clamp((hop - A.palm(hop, t, cut)) * 0.03 + 0.1 * Math.sin(t * 0.8) - 0.25 * l3, -1, 1);
-    return (A.r = { p, cut, calm, blow, k, dark, down, lean, l1, l2, l3, breath, tr, a, look, yaw, orb, hands, jig, nap, hop, gust, me: { x: p.x + 16 * (1 - down) * (1 - p.flat) + tr(1) + 18 * l3 * (1 - down), y: hy, k: lerp(1, 0.84, down) } });
+    return (A.r = { p, cut, calm, blow, k, dark, down, lean, l1, l2, l3, breath, tr, a, look, yaw, orb, hands, jig, nap, hop, gust, me: { x: p.x + 16 * (1 - down) * (1 - p.flat) + tr(1) + 18 * l3 * (1 - down), y: hy, k: lerp(1, 1.04, down) } });
   }
   function boss(g, t, s) {
     s = leaving(s, t); const r = bear(s, t), { p, calm, blow, dark, down, lean, orb, hands, me, breath } = r;
     g.save(); g.beginPath(); g.rect(-560, -720, 1120, 760); g.clip(); if (p.sink) g.translate(0, p.sink); if (blow) g.translate(noise1(t * 40, 6) * 11 * blow * calm, 8 * blow);       // from here down it is your desk
     // ---- the back that holds everything
-    at(g, 0, 40, r.a * 0.4, 1, () => { g.translate(0, -40 + breath * 2 - down * 96 + p.lift * 0.12 * (1 - down)); const night = dark && p.doze < 0.5; A.hump.draw(g, night ? C.ink : C.hot, night ? C.hot : C.ink); if (!night) shade(g, A.hump, () => A.humpSh.fill(g, C.ink)); });
-    const over = dark && p.duck > 0.5, arms = () => { arm(g, hands[0], -1, down, p.duck); arm(g, hands[1], 1, down, p.duck); }; if (dark && !over) arms();        // over: he holds its eyes shut, and then his arms are in front of it as well
+    at(g, 0, 40, r.a * 0.4, 1, () => { g.translate(0, -40 + breath * 2 - down * 60 + p.lift * 0.12 * (1 - down)); const night = dark && p.doze < 0.5; A.hump.draw(g, night ? C.ink : C.hot, night ? C.hot : C.ink); if (!night) shade(g, A.hump, () => A.humpSh.fill(g, C.ink)); });
+    const arms = () => { arm(g, hands[0], -1, down); arm(g, hands[1], 1, down); }; if (dark) arms();
     // ---- the face, and what is on top of it. In round one the arms come up in FRONT of his ears: behind them a hand was a hand with nobody on it
     face(g, t, s, r); if (!dark) arms();
-    if (!dark) {
-      at(g, orb.x + p.roll[0], orb.y + p.roll[1], orb.a, orb.r / 365, () => { A.globe.draw(g); greg(g, t, lean); lash(g, t, s, lean); });
-      // the forehead is behind the ocean, so that is where the rest of it goes
-      const sq = p.squash + blow * 0.1; if (BT.Doodles) at(g, me.x, me.y, p.turn + lean * 0.05, me.k * (1 + sq * 0.36), () => BT.Doodles.draw(g, t, { eyes: [[-56 + r.yaw * 6, 0, 28], [60 + r.yaw * 6, -2, 30]], mouth: [r.yaw * 6, 82, clamp(p.mouth.w * 0.85, 34, 60)], chin: [0, 122 + Math.max(0, p.mouth.open - 34) * 0.9], brow: [0, -92, 52], top: [0, -118, 100, 70], k: 1.35 }), me.k * (1 - sq));
-    } else orbFace(g, t, s, r);
-    if (over) arms(); hand(g, t, r, hands[0], -1); hand(g, t, r, hands[1], 1); if ((!dark && !down) || over) { wrist(g, hands[0], -1, down, p.duck); wrist(g, hands[1], 1, down, p.duck); }
+    const scrawl = () => { const sq = (dark ? p.squash * 0.4 : p.squash) + blow * 0.1; if (BT.Doodles) at(g, me.x, me.y, p.turn + lean * 0.05, me.k * (1 + sq * 0.36), () => BT.Doodles.draw(g, t, { eyes: [[-56 + r.yaw * 6, 0, 28], [60 + r.yaw * 6, -2, 30]], mouth: [r.yaw * 6, 82, clamp(p.mouth.w * 0.85, 34, 60)], chin: [0, 122 + Math.max(0, p.mouth.open - 34) * 0.9], brow: [0, -92, 52], top: [0, -118, 100, 70], k: 1.35 }), me.k * (1 - sq)); };
+    if (dark) { scrawl(); globe(g, r); } else {
+      at(g, orb.x + p.roll[0], orb.y + p.roll[1], orb.a, orb.r / 365, () => { A.globe.draw(g); greg(g, t, lean); });
+      scrawl();      // the forehead is behind the ocean, so that is where the rest of it goes
+    }
+    hand(g, t, r, hands[0], -1); hand(g, t, r, hands[1], 1); if (!dark && !down) { wrist(g, hands[0], -1, down); wrist(g, hands[1], 1, down); }
     g.restore();
   }
   /* shoulder, elbow, hand. On a narrow phone he keeps his elbows in, or there would be two hands and no arms */
-  function bones(h, d, down, duck = 0) {
-    const r = Stage.view.r, u = down * duck, sx = d * lerp(Math.min(236, r - 10), 380, down), sy = lerp(66, 20, down), ex = d * lerp(lerp(Math.min(300, r + 24), Math.min(330, r + 70), down), 178, u), ey = lerp(lerp(-62, -40, down), 74, u), wx = h[0] - Math.sin(h[2]) * 26, wy = h[1] + Math.cos(h[2]) * 34;
+  function bones(h, d, down) {
+    const r = Stage.view.r, sx = d * lerp(Math.min(236, r - 10), 380, down), sy = lerp(66, 20, down), ex = d * lerp(Math.min(300, r + 24), Math.min(330, r + 70), down), ey = lerp(-62, -40, down), wx = h[0] - Math.sin(h[2]) * 26, wy = h[1] + Math.cos(h[2]) * 34;
     // a hand that comes down takes its elbow with it: a forearm is never shorter than the one he stands there with, or it folds up into splinters
     const long = Math.hypot(Math.abs(ex) - 205, 91), dip = Math.max(0, wy + Math.sqrt(Math.max(0, long * long - (ex - wx) * (ex - wx))) - ey) * (1 - down); return { sx, sy: sy + dip, ex, ey: ey + dip, wx, wy, low: clamp(dip / 50) };
   }
@@ -736,20 +733,20 @@
     const n = s.length, to = (j, v) => g.lineTo(s[j][0] - N[j][0] * s[j][2] * v, s[j][1] - N[j][1] * s[j][2] * v); g.fillStyle = C.ink;
     for (let i = 0; i + 1 < n; i++) { const j = Math.min(n - 1, i + 2); g.beginPath(); to(i, off); to(j, off); to(j, 0.53); to(i, 0.53); g.closePath(); g.fill(); }
   }
-  function arm(g, h, d, down, duck) {
-    const { sx, sy, ex, ey, wx, wy, low } = bones(h, d, down, duck);
-    tube(g, [[sx, sy, 150], [lerp(sx, ex, 0.62), lerp(sy, ey, 0.5), 146], [ex, ey, 118], [lerp(ex, wx, 0.55) + d * 6, lerp(ey, wy, 0.55), 92], [wx, wy, 62]], C.hot, { w: [2.4, 6], ink: C.ink, inside: (c, u, n) => dusk(c, u, n, duck > 0.5 ? 0.3 : d < 0 ? 0.24 : lerp(0.1, 0.26, low)) });
+  function arm(g, h, d, down) {
+    const { sx, sy, ex, ey, wx, wy, low } = bones(h, d, down);
+    tube(g, [[sx, sy, 150], [lerp(sx, ex, 0.62), lerp(sy, ey, 0.5), 146], [ex, ey, 118], [lerp(ex, wx, 0.55) + d * 6, lerp(ey, wy, 0.55), 92], [wx, wy, 62]], C.hot, { w: [2.4, 6], ink: C.ink, inside: (c, u, n) => dusk(c, u, n, d < 0 ? 0.24 : lerp(0.1, 0.26, low)) });
   }
   /* the two edges of the wrist, over the seam between hand and arm, so that the outline runs through from the thumb to the elbow */
-  function wrist(g, h, d, down, duck) {
-    const { ex, ey } = bones(h, d, down, duck), c = Math.cos(h[2]), n = Math.sin(h[2]), P = (x, y, w) => [h[0] + (c * x - n * y) * 1.14, h[1] + (n * x + c * y) * 1.14, w], b = P(0, 30), q = Math.atan2(ey - b[1], ex - b[0]), X = [b[0] + Math.cos(q) * 30, b[1] + Math.sin(q) * 30], nx = -Math.sin(q), ny = Math.cos(q);
+  function wrist(g, h, d, down) {
+    const { ex, ey } = bones(h, d, down), c = Math.cos(h[2]), n = Math.sin(h[2]), P = (x, y, w) => [h[0] + (c * x - n * y) * 1.14, h[1] + (n * x + c * y) * 1.14, w], b = P(0, 30), q = Math.atan2(ey - b[1], ex - b[0]), X = [b[0] + Math.cos(q) * 30, b[1] + Math.sin(q) * 30], nx = -Math.sin(q), ny = Math.cos(q);
     for (const e of [-1, 1]) line(g, [P(e * 27, 6, 1.4), P(e * 29, 24, 3.8), [X[0] - e * nx * 39, X[1] - e * ny * 39, 1.2]], C.ink);
   }
   /* The back of a hand, wrist at 0,0, fingers up, thumb toward the middle of the picture. They are as sunburnt as the rest of him, in every round.
      One silhouette: first all of it in ink, then all of it in skin, so there is no seam where a finger grows out */
   const DIGIT = [[27, -58, 24, 60, 0.17], [8, -67, 25, 70, 0.0], [-12, -65, 24, 63, -0.17], [-30, -52, 20, 47, -0.37]];
   function hand(g, t, r, h, d) {
-    const p = r.p, walk = (i) => (p.drum > 0.5 && d > 0 ? Math.max(0, Math.sin(t * 8 - i * 1.1)) * 0.4 : Math.max(0, Math.sin(t * 1.7 + d + i * 0.8) - 0.7) * 0.6 * (1 - r.lean)), pull = clamp(0.35 + p.shake * 0.3 + r.l3), curl = lerp(p.curl, 0.5, r.l3);
+    const p = r.p, walk = (i) => (p.drum > 0.5 && d > 0 ? Math.max(0, Math.sin(t * 8 - i * 1.1)) * 0.4 : Math.max(0, Math.sin(t * 1.7 + d + i * 0.8) - 0.7) * 0.6 * (1 - r.lean)), pull = clamp(0.35 + p.shake * 0.3 + r.l3), curl = lerp(r.dark && d < 0 ? p.fist : p.curl, 0.5, r.l3);
     at(g, h[0], h[1], h[2], -d * 1.14, () => {
       const D = DIGIT.map(([x, y, w, l, a], i) => { const c = clamp(curl * (0.8 + 0.2 * i) + walk(i), 0, 1), k = l * (1 - 0.62 * c), q = a * p.spread + 0.05, sn = Math.sin(q), cs = Math.cos(q), bow = (i - 1.2) * -1.6 * (1 - c) + 2; return { w, c, q, pts: [[x - sn * 16, y + cs * 16, w * 1.02], [x + sn * k * 0.42 + bow, y - cs * k * 0.42, w * 1.04], [x + sn * k * 0.8 + bow, y - cs * k * 0.8, w * 0.95], [x + sn * k + bow * 0.4, y - cs * k, w * 0.86]] }; });
       const a = p.thumb, ux = Math.cos(a), uy = Math.sin(a), T2 = [[12, -12, 30], [34, -24, 27], [34 + ux * 27, -24 + uy * 27, 24], [34 + ux * 48, -24 + uy * 48 - 2, 20]], P1 = [[0, 14, 52], [0, -6, 58], [-1, -34, 73], [0, -50, 70]], P2 = [[0, 34, 50], [0, -6, 58], [-1, -34, 73], [0, -50, 70]];
@@ -763,19 +760,17 @@
     }, 1.14);
   }
   function face(g, t, s, r) {
-    const { p, lean, dark, me: f, yaw, look, l2, l3, blow } = r, shy = dark && p.doze < 0.5, here = s.mood === 'idle' && !s.calm && !dark ? (1 - lean) * (1 - r.l1) : 0, sat = itchAt(t) * here, tw = p.nose + sat * Math.sin(t * 13) * (Math.sin(t * 2.3) > -0.2 ? 1 : 0), sq = (dark ? p.squash * 0.4 : p.squash) + blow * 0.1;
+    const { p, lean, dark, me: f, yaw, look, l2, l3, blow } = r, here = s.mood === 'idle' && !s.calm && !dark ? (1 - lean) * (1 - r.l1) : 0, sat = itchAt(t) * here, tw = p.nose + sat * Math.sin(t * 13) * (Math.sin(t * 2.3) > -0.2 ? 1 : 0), sq = (dark ? p.squash * 0.4 : p.squash) + blow * 0.1;
     at(g, f.x, f.y, p.turn + lean * 0.05 + 0.06 * l3, f.k * (1 + sq * 0.36), () => {
       for (const d of [-1, 1]) { at(g, d * 172 - yaw * 4, -84, d * (0.25 + 0.03 * Math.sin(t * 2 + d)) - r.jig * 0.008 * d, d * 1.02, () => A.hair.draw(g), 1.02); at(g, d * 168 - yaw * 6, -22, d * (0.1 + 0.06 * Math.max(0, Math.sin(t * 1.3) - 0.8)) + r.jig * 0.012 * d, d, () => { A.ear.draw(g, C.hot, C.ink); A.earLn.fill(g, C.ink); }, 1); }
       const drop = Math.max(0, p.mouth.open + s.talk * 12 - 34) * 0.9, jaw = (x, y, o) => { const k = smooth(40, 118, y), q = smooth(10, 100, y); o[0] = x * (1 - drop * 0.0012 * k + r.jig * 0.004 * q); o[1] = y + drop * k + r.jig * q; };
       A.face.draw(g, C.hot, C.ink, jaw); A.face.within(g, () => { g.save(); g.translate(yaw * 5, 0); A.shades.fill(g, C.pale); g.restore(); }, jaw); shade(g, A.face, () => { A.faceSh.fill(g, C.ink); A.jaw.fill(g, C.ink, jaw); if (!dark) A.top.fill(g, C.ink); }, jaw);
-      /* round two: he looks over the top of it, so whatever he looks at has to be up here */
-      const brink = shy ? (r.orb.y - Math.sqrt(Math.max(0, r.orb.r * r.orb.r - 3000)) * (1 - p.squish) - 9 - f.y) / f.k : undefined;
-      g.save(); g.translate(yaw * 6, 0); A.lids.fill(g, C.ink); if (sq < 0.2 && !(brink < 90)) A.cheeks.fill(g, C.ink, jaw);       // no ends of them sticking out from behind something
-      const nx = lerp(look.x, 0, sat), ny = lerp(look.y, 0.62, sat), shut = lean > 0.1 || sat > 0.5 || p.glad > 0.5 || p.cross || s.mood === 'hurt' || p.duck > 0.1 || s.mood === 'dying' ? 0 : Math.max(F.blink(t, 3.3), blow > 0.4 ? 0.8 : 0, r.nap), paint = { fill: C.pale, hi: C.pale, ink: C.ink, vein: C.hot, skin: C.pale, shut: C.hot, lash: C.ink };
+      g.save(); g.translate(yaw * 6, 0); A.lids.fill(g, C.ink); if (sq < 0.2) A.cheeks.fill(g, C.ink, jaw);
+      const nx = lerp(look.x, 0, sat), ny = lerp(look.y, 0.62, sat), shut = lean > 0.1 || sat > 0.5 || p.glad > 0.5 || p.cross || s.mood === 'hurt' || s.mood === 'dying' ? 0 : Math.max(F.blink(t, 3.3), blow > 0.4 ? 0.8 : 0, r.nap), paint = { fill: C.pale, hi: C.pale, ink: C.ink, vein: C.hot, skin: C.pale, shut: C.hot, lash: C.ink };
       for (const [i, x, y, z] of [[0, -56, 0, 25], [1, 60, -2, 29]]) {
         const cross = sat * (i ? -0.85 : 0.85) + p.flat * (dark ? 0 : i ? 0.7 : -0.35), pop = sq > 0.2 && !dark, wince = shut < 0.5 && !pop && p.lid[i] < 0.9 && (sq > 0.05 || s.mood === 'hurt') && s.mood !== 'attack' && s.mood !== 'crossed' && s.mood !== 'idle' ? (i ? -1 : 1) : 0;
         if (pop) { g.save(); g.translate(x * 1.16, y); g.scale(1.05, 1.05 * (1 + sq * 0.36) / (1 - sq)); g.translate(-x, -y); } if (!wince && p.lid[i] < 0.9) dot(g, x, y, z + 6.4, z + 5.8, C.ink);
-        eyeball(g, { x, y, r: z, wince: dark && s.mood === 'hurt' && p.lid[i] > 0.9 ? (i ? -1 : 1) : wince, look: { x: lerp(lerp(nx, i ? -1.05 : 1.05, p.cross), 0, lean) + cross, y: lerp(lerp(ny, 0.5, p.cross), 0.3, lean) - p.flat * (dark || i ? 0 : 1.15) }, pupil: p.pupil[i] * (1 - lean * 0.4) * (1 - 0.3 * l2), top: Math.max(lerp(p.lid[i], -0.1, Math.max(l3, l2 * 0.4)) * (1 - lean), shut), bot: Math.max(p.bot[i] * (1 - l3), shut * 0.4), ang: (i ? -1 : 1) * lerp(p.slant, -0.3, l3), glad: p.glad > 0.5, floor: brink }, paint); if (pop) g.restore();
+        eyeball(g, { x, y, r: z, wince: dark && s.mood === 'hurt' && p.lid[i] > 0.9 ? (i ? -1 : 1) : wince, look: { x: lerp(lerp(nx, i ? -1.05 : 1.05, p.cross), 0, lean) + cross, y: lerp(lerp(ny, 0.5, p.cross), 0.3, lean) - p.flat * (dark || i ? 0 : 1.15) }, pupil: p.pupil[i] * (1 - lean * 0.4) * (1 - 0.3 * l2), top: Math.max(lerp(p.lid[i], -0.1, Math.max(l3, l2 * 0.4)) * (1 - lean), shut), bot: Math.max(p.bot[i] * (1 - l3), shut * 0.4), ang: (i ? -1 : 1) * lerp(p.slant, -0.3, l3), glad: p.glad > 0.5 }, paint); if (pop) g.restore();
       }
       const bz = sat * 8, bl = 12 * l3 + 5 * r.l1; brow(g, -56, 0, { up: p.brow[0][0] + bz + bl + s.talk * 3, ang: lerp(lerp(p.brow[0][1], 0, lean), -0.6, l3), s: 1.4 }, C.ink); brow(g, 58, 0, { up: p.brow[1][0] - bz * 0.6 + bl + s.talk * 3, ang: lerp(lerp(p.brow[1][1], 0, lean), -0.65, l3), s: 1.4, flip: -1 }, C.ink); g.restore();
       const m = { ...p.mouth }; m.open += s.talk * 18 * Math.abs(Math.sin(t * 11)); m.grit *= 1 - s.talk * 0.8; if (lean) { m.w += 26 * lean; m.l -= 18 * lean; m.r -= 14 * lean; m.open = lerp(m.open, 20, lean); }
@@ -795,40 +790,10 @@
     const hy = y - 14 + w(6); line(g, [[-50, y + 20, 15], [-54, hy + 6, 15], [-66, hy, 16], [-82, hy + 4, 10]], C.ink); line(g, [[-50, y + 20, 9], [-54, hy + 6, 9], [-66, hy, 10], [-81, hy + 4, 5]], C.accent); dot(g, -65, hy - 5, 4.6, 4.6, C.ink); dot(g, -65, hy - 5, 3.2, 3.2, C.pale); dot(g, -66 + Math.sin(t * 0.8) * 1.2, hy - 5, 1.5, 1.7, C.ink);
     g.restore(); line(g, [[-104, 284, 0.6], [-60, 281, 3.4], [10, 283, 3.8], [58, 281, 0.6]], C.ink); g.restore();
   }
-  /* now and then the ocean opens, and looks at you, and closes */
-  function lash(g, t, s, k) {
-    if (k < 0.02) return; const h = 40 * smooth(0, 0.6, k), w = 104, y = 236; g.save(); g.translate(-22, y);
-    const lens = (e) => { g.beginPath(); g.moveTo(-w - e, 6); g.bezierCurveTo(-w * 0.5, -h * 1.5 - e, w * 0.5, -h * 1.5 - e, w + e, 2); g.bezierCurveTo(w * 0.5, h * 1.2 + e, -w * 0.5, h * 1.2 + e, -w - e, 6); g.closePath(); };
-    lens(9); g.fillStyle = C.ink; g.fill(); lens(0); g.fillStyle = C.pale; g.fill(); g.save(); g.clip(); const q = { x: clamp(s.look.x / 300, -1, 1) * 16 * (1 - k), y: 6 + 5 * k }; dot(g, q.x, q.y, 34, 34, C.ink); dot(g, q.x, q.y, 30, 30, C.hot); dot(g, q.x, q.y, 13 - 4 * k, 13 - 4 * k, C.ink); dot(g, q.x - 11, q.y - 11, 5, 5, C.pale); lens(0); g.lineWidth = 9; g.strokeStyle = C.ink; g.stroke(); g.restore();
-    for (let i = 0; i < 7; i++) { const u = (i - 3) / 3, x = u * w * 0.8, b = -h * 1.05 * (1 - u * u * 0.8); line(g, [[x, b, 7], [x + u * 10, b - 10 * k, 5], [x + u * 16, b - 22 * k, 1]], C.ink); }
-    g.restore();
-  }
-  /* round two: it was only ever pretending to be a floor */
-  function orbFace(g, t, s, r) {
-    const { p, orb: o, lean, blow, l2, l3 } = r, f = p.o, k = o.r / 146, doze = p.doze > 0.5, breath = Math.sin(t * 2.3), roll = lean > 0.02 ? 0 : Math.sin(t * 0.9) * 0.06 * (1 - clamp(p.squish * 5)), sy = 1 - p.squish - 0.05 * blow, sx = 1 + p.squish * 0.55;
-    const gx = lerp(lerp(clamp(s.look.x / 260, -1, 1), 0.6, r.l1 * 0.6), f.lead[0], f.lead[2]), gy = lerp(lerp(0.5, -0.3, r.l1 * 0.6), f.lead[1], f.lead[2]), grow = k * (1 + breath * 0.008 + lean * 0.05);
-    at(g, o.x, o.y, o.a + roll, grow * sx, () => {
-      A.orb.draw(g);
-      const shut = doze ? 1 : lean > 0.1 || p.flat || p.duck || f.cross ? 0 : Math.max(F.blink(t, 4.4, 1.7), blow > 0.4 ? 0.8 : 0), c = { fill: C.pale, hi: C.pale, ink: C.ink, vein: C.hot, skin: C.deep };
-      for (const [i, x, y, z] of [[0, -58, -42, 31], [1, 54, -46, 35]]) {
-        const top = Math.max(lerp(f.lid[i], -0.05, l3) * (1 - lean), shut), ouch = s.mood === 'hurt' && p.flat < 0.5; dot(g, x + 1, y + 1.4, z + 12.4, z + 12, C.ink); dot(g, x, y, z + 8, z + 7.6, top > 0.93 || ouch ? C.deep : C.hot);
-        eyeball(g, { x, y, r: z, wince: ouch ? (i ? -1 : 1) : 0, look: { x: lerp(lerp(gx, i ? -1.05 : 1.05, f.cross), 0, lean) + p.flat * (i ? 0.8 : -0.8), y: lerp(lerp(gy, 0.75, f.cross), 0.3, lean) }, pupil: f.pupil[i] * (1 - lean * 0.4) * (1 - 0.35 * l2), top, bot: Math.max(f.bot[i] * (1 - l3), shut && !doze ? 0.4 * shut : 0), ang: (i ? -1 : 1) * lerp(f.slant, -0.3, Math.max(l3, p.flat)), glad: 0 }, c);
-      }
-      for (const [i, x] of [[0, -58], [1, 56]]) at(g, x, -84 - f.brow[i][0] * 0.7 - 10 * l3, (i ? -1 : 1) * (0.2 + lerp(f.brow[i][1], -0.5, l3) * 0.35) - (i ? 0.1 : 0), i ? -1.02 : 1.02, () => A.ridge.black(g, C.ink), 1.02);
-      plates(g, t, s, f, lean, doze, l2);
-      if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-58, -42, 32], [54, -46, 34]], mouth: [0, 30, 62], chin: [0, 92], brow: [0, -96, 50], top: [0, -128, 84, 54], k: 1.35 });
-      if (l2 > 0.05) bead(g, t, l2, C.pale, C.ink, -112, -60, 96);
-    }, grow * sy);
-  }
-  /* its mouth is a fault line, and it grinds: two rows of teeth that slide past each other over something hot */
-  function plates(g, t, s, f, lean, doze, l2) {
-    const w = 60 + 52 * lerp(f.wide, 0.95, l2) + lean * 8, open = doze ? 3 : clamp(f.open + s.talk * 22 * Math.abs(Math.sin(t * 9)) + (f.grit > 0.5 ? Math.abs(Math.sin(t * 1.4)) * 3 : 0) + lean * 10, 3, 118), slide = doze ? 0 : Math.sin(t * 1.4) * 0.05 + (f.grit > 0.5 ? Math.sin(t * 24) * 0.006 : 0), y0 = 34, up = 30 * lerp(f.smile, 0.3, l2), n = 7;
-    const edge = (u, d) => { const e = Math.pow(Math.max(0, 1 - u * u), 0.6); return y0 - up * u * u + (d < 0 ? -0.42 : 0.62) * open * e; }, path = () => { g.beginPath(); for (let i = 0; i <= 14; i++) { const u = i / 7 - 1; g.lineTo(u * w, edge(u, -1)); } for (let i = 14; i >= 0; i--) { const u = i / 7 - 1; g.lineTo(u * w, edge(u, 1)); } g.closePath(); };
-    g.lineJoin = 'round'; path(); g.lineWidth = 15; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = doze ? C.ink : C.hot; g.fill(); if (doze) return;
-    g.save(); path(); g.clip(); if (open > 34) dot(g, 0, y0 + open * 0.34, w * 0.5, open * 0.3, C.ink);
-    for (const d of [-1, 1]) { g.beginPath(); for (let i = 0; i < n + 1; i++) { const u = (i + (d < 0 ? 0 : 0.5)) / n * 2 - 1 + slide * d, h = 1 / n * 1.04, gap = edge(clamp(u, -1, 1), 1) - edge(clamp(u, -1, 1), -1), len = Math.min(gap * 0.92, 21 + 6 * hash(i * 5 + d) + open * 0.06) + 5; g.moveTo((u - h) * w, edge(clamp(u - h, -1, 1), d) + d * 4); g.lineTo(u * w + hash(i * 9 + d) * 3, edge(clamp(u, -1, 1), d) - d * len); g.lineTo((u + h) * w, edge(clamp(u + h, -1, 1), d) + d * 4); } g.closePath(); g.lineWidth = 4.6; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.pale; g.fill(); }
-    g.restore();
-    for (const d of [-1, 1]) line(g, [[d * (w - 2), y0 - up - 12, 0.8], [d * (w + 9), y0 - up + 1, 6.4], [d * (w + 2), y0 - up + 15, 0.8]], C.ink);
+  /* round two: it was only ever as big as he made it look */
+  function globe(g, r) {
+    const { p, orb: o, blow, breath } = r, sy = 1 - p.squish - 0.05 * blow, sx = 1 + p.squish * 0.55, k = o.r / 146 * (1 + breath * 0.006);
+    at(g, o.x, o.y, o.a, k * sx, () => A.orb.draw(g), k * sy);
   }
 
   /* ================================================================ ISLE

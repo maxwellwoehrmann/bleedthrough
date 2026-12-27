@@ -3,9 +3,8 @@
    they sit behind, so nothing is ever stretched. A skin repaints itself when its element changes size. */
 (function (BT) {
   'use strict';
-  const { form, blot, brush, merge, canvas, inkEdge, rnd, noise1, TAU } = BT.Ink;
+  const { form, blot, brush, merge, canvas, inkEdge, rnd, noise1, lerp, TAU } = BT.Ink;
   const C = { ink: '#120e18', paper: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#14837a', blue: '#1729b4', red: '#d3231b', soot: '#3a3444', dim: '#b4acbd' };
-  const RARITY = { common: C.soot, uncommon: C.deep, rare: C.hot, mythical: C.accent };
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   const hash = (s) => BT.util.hash(String(s)) % 90000 + 50000;
 
@@ -151,7 +150,38 @@
     host.append(el); paper(el, { fill: '#e9dfe6', seed: o.text, jitter: 3 }); const r0 = host.getBoundingClientRect(), box = by && (by.closest('.scrap, .slip, .leaf, .tell, .story') || by), r = box && box.getBoundingClientRect(), hh = el.offsetHeight, top = r ? r.top - r0.top - hh - 9 : 6; el.style.top = (top > 3 ? top : r && r.bottom - r0.top + hh + 12 < r0.height ? r.bottom - r0.top + 9 : 6) + 'px'; if (BT.UI && BT.UI.live) BT.UI.live((o.head ? o.head + '. ' : '') + o.text); if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx('card_hover');
   }
 
+  // ---------------------------------------------------------------- tabs and switches
+  /* Something that is dark on light while it is chosen and light on dark otherwise. WebKit painted the words of such a tab only once, in the color they had when the book was opened, and every tap after that changed the paper and left the words: light on light. So paper and
+     word are one picture that is painted as a whole: paint(g, w, h, seed) what lies under it, color the word. The text itself stays where it is for whoever has it read out, and nobody sees it (.inked in css/game.css) */
+  function inked(el, color, paint, o) {
+    const s = [...el.children].filter((q) => !q.classList.contains('skin')).pop(); el.classList.add('inked');
+    return attach(el, (g, w, h, seed) => { paint(g, w, h, seed); if (!s) return; const f = getComputedStyle(s), z = parseFloat(f.fontSize); g.font = `${z}px ${f.fontFamily}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = color; const m = g.measureText(s.textContent), up = m.fontBoundingBoxAscent || z * 0.8, low = m.fontBoundingBoxDescent || z * 0.2; g.fillText(s.textContent, s.offsetLeft + (s.offsetWidth - m.width) / 2, s.offsetTop + (s.offsetHeight - up - low) / 2 + up); }, o);
+  }
+  /* one of the tabs on top of a book */
+  function ear(el, on) { el.setAttribute('aria-selected', on); return inked(el, on ? C.ink : C.paper, (g, w, h, s) => form(cut(w, h, s, 3), { w: [0.6, 1.4], shade: 0.9, rough: 0.7, step: 6, seed: s }).draw(g, on ? C.paper : '#2b2533', C.ink), { seed: 'ear' + el.dataset.id }); }
+
+  // ---------------------------------------------------------------- how rare a knickknack is: a swipe of highlighter behind its name
+  /* Four markers. They differ in lightness as well as in hue, so whoever does not see red and green well tells them apart too, and none of them is the yellow of a line or the pale blue of soaked paper (BT.Type.KEYS). The lettering on them is always ink */
+  const RARE = { common: '#84db84', uncommon: '#7d9dfa', rare: '#dda8fc', mythical: '#ff8d30' };
+  /* one stroke of a broad tip on somebody's canvas: x its left edge, y its middle, w how wide the word is, h how high the tip. It starts a little before the word and runs out a little after it, uneven at both ends, never quite level, and wetter where the pen was put down and lifted */
+  function swipe(g, x, y, w, h, rarity, o = {}) {
+    const col = RARE[rarity]; if (!col) return; const s = hash('swipe' + (o.seed || rarity)), q = rnd(s), b = h / 2, tilt = q.range(0.5, 1) * Math.min(h * 0.07, 0.3 + w * 0.01) * (s % 4 ? -1 : 1), lean = h * q.range(0.12, 0.2), a = x - h * q.range(0.2, 0.28), z = x + w + h * q.range(0.22, 0.34), n = Math.max(2, Math.round((z - a) / (h * 1.6)));
+    const at = (X) => y + tilt * ((X - a) / Math.max(1, z - a) * 2 - 1), long = (up) => Array.from({ length: n + 1 }, (_, i) => { const X = lerp(a, z, i / n) - up * lean * 0.5; return [X, at(X) + up * (b + noise1(i * 0.8 + (up > 0 ? 40 : 0), s) * h * 0.05)]; });
+    /* an end from top to bottom, d: how far each hair of the tip got. sharp points stay sharp */
+    const tip = (X, d) => d.map((v, i) => { const u = (i + 1) / (d.length + 1); return [X + lean * (0.5 - u) + v * h, at(X) + (u - 0.5) * h * 0.94]; }), body = new Path2D(), r = h * 0.09, P = long(-1).concat(tip(z, [q.range(0.02, 0.06), q.range(-0.1, -0.04), q.range(0.03, 0.09), q.range(-0.05, 0.02), q.range(-0.13, -0.07), q.range(-0.02, 0.03)]), long(1).reverse(), tip(a, [q.range(0, 0.04), q.range(-0.05, 0), q.range(0.02, 0.06)]).reverse());
+    P.forEach((p, i) => { const m = P[(i + 1) % P.length], k = P[(i + P.length - 1) % P.length], e = (t) => { const l = Math.hypot(t[0] - p[0], t[1] - p[1]) || 1, f = Math.min(r, l / 2) / l; return [p[0] + (t[0] - p[0]) * f, p[1] + (t[1] - p[1]) * f]; }, u = e(k), v = e(m); i ? body.lineTo(u[0], u[1]) : body.moveTo(u[0], u[1]); body.quadraticCurveTo(p[0], p[1], v[0], v[1]); }); body.closePath();
+    g.save(); if (!o.flat) g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fill(body); g.clip(body); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.2; for (const [X, W] of [[a - h, h * q.range(1.3, 1.45)], [z - h * q.range(0.3, 0.42), h]]) { g.beginPath(); g.moveTo(X + lean * 0.5, y - h); g.lineTo(X + W + lean * 0.5, y - h); g.lineTo(X + W - lean * 0.5, y + h); g.lineTo(X - lean * 0.5, y + h); g.fill(); } g.restore();
+  }
+  /* the same behind the name in an element. Every line of it gets a stroke of its own, and nothing has to be painted again when it changes its size. Without a rarity it is wiped off. -> el */
+  const pens = {};
+  function rare(el, rarity) {
+    if (!el) return el; let s = el.classList.contains('swiped') ? el : el.querySelector(':scope > .swiped'); if (!RARE[rarity]) { if (s && s !== el) s.replaceWith(...s.childNodes); return el; }
+    if (!s) { s = document.createElement('span'); s.append(...[...el.childNodes].filter((q) => !(q.classList && q.classList.contains('skin')))); el.append(s); }
+    const long = Math.min(3, Math.max(1, Math.round(s.textContent.length / 6))), key = rarity + long + hash(s.textContent) % 3; if (!pens[key]) { const h = 60, w = [0, 150, 300, 450][long], c = canvas(w + 40, h + 14), g = c.getContext('2d'); swipe(g, 20, h / 2 + 7, w, h * 0.92, rarity, { seed: key, flat: true }); pens[key] = `url(${c.toDataURL()})`; }
+    s.className = 'swiped ' + rarity; s.style.backgroundImage = pens[key]; return el;
+  }
+
   /* a mark out of your pencil case, the way it is written on the page */
   function mark(id, size, o) { const D = dpr(), c = canvas(size * D, size * D), g = c.getContext('2d'); g.scale(D, D); BT.Board.glyph(g, id, size / 2, size / 2, size * 0.94, o || {}); c.className = 'sketch'; c.style.width = c.style.height = size + 'px'; c.setAttribute('aria-hidden', 'true'); return c; }
-  BT.Skin = { mark, gloss, letters: listen, tell, hush, C, RARITY, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr };
+  BT.Skin = { mark, gloss, letters: listen, tell, hush, C, RARE, rare, swipe, inked, ear, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr };
 })(window.BT = window.BT || {});

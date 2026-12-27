@@ -45,7 +45,7 @@
   /* ============================================================ the glossary
      say: one or two sentences for somebody who is ten. words: how it stands on a card, up to four words in a row, in small letters unless it is always written large (PRESS is PRESS, and "press" is only a word).
      All of them can be touched. key: what a knickknack can be about. Each of those is lettered in a way of its own, wherever it stands (BT.Keys), so that somebody who looks for more of the same finds it at a glance, and two knickknacks
-     that share one do something together under a strip of tape (synergy.js). quiet: it looks like any other word. The rest is underlined */
+     that share one do something together under a strip of tape (synergy.js). quiet: it looks like any other word. The rest is underlined. unlisted: it can be touched in a text, but the book does not list it, because everybody knows it after the first page */
   W.glossary = {
     fully: { name: 'Fully soaked', key: 'soak', words: ['fully soaked', 'fully soaks', 'fully soak'], say: 'As wet as paper gets. An X here has 30 INK, and it adds 2 PRESS.' },
     damp: { name: 'Damp', key: 'soak', words: ['damp'], say: 'Soaked once. An X here has 20 INK. Once more, and the square is fully soaked.' },
@@ -59,8 +59,8 @@
     stroke: { name: 'Stroke', words: ['stroke', 'strokes'], say: "GO! runs along the whole row, from edge to edge. It washes their O's away, and it soaks every square." },
     dizzy: { name: 'Dizzy', words: ['dizzy', 'reeling'], say: 'Whoever you hit writes nothing in that turn. Never twice in a row: the second time only the red pencil falls.' },
     red: { name: 'Red pencil', words: ['red pencil', 'red pencils'], say: 'Here they make it three in a row next. Write there first, or GO! If there is no red pencil, nobody hits you.' },
-    theirs: { name: "Three O's", key: 'theirs', words: ["three o's"], say: "Three O's in a row hit you, and that costs hearts. A red pencil shows you the square a turn before." },
-    os: { name: 'O', key: 'theirs', words: ['o', "o's"], say: "Theirs. Three in a row hit you. The stroke of a GO! washes away every O in its way." },
+    theirs: { name: "Three O's", unlisted: true, key: 'theirs', words: ["three o's"], say: "Three O's in a row hit you, and that costs hearts. A red pencil shows you the square a turn before." },
+    os: { name: 'O', unlisted: true, key: 'theirs', words: ['o', "o's"], say: "Theirs. Three in a row hit you. The stroke of a GO! washes away every O in its way." },
     extra: { name: 'Extra X', key: 'extra', words: ['extra x', "extra x's"], say: 'An X that writes itself. The one a turn that is yours, you still have.' },
     surprise: { name: 'Surprise mark', words: ['surprise mark'], say: 'A special mark. Which one? You will see when you have it.' },
     special: { name: 'Special mark', words: ['special mark', 'special marks'], say: 'An X that can do something. It lies in your pencil case between the plain ones, and you see it coming.' },
@@ -70,7 +70,7 @@
     pencilcase: { name: 'Pencil case', words: ['pencil case'], say: 'Your marks are in it, eight of them. You write them one after the other, and you see which one comes next.' },
     slanted: { name: 'Slanted', words: ['slanted'], say: 'From corner to corner, like a slide.' },
     beside: { name: 'Next to', quiet: true, words: ['next to'], say: 'All eight squares around it, the slanted ones too.' },
-    knickknack: { name: 'Knickknack', quiet: true, words: ['knickknack', 'knickknacks'], say: 'A thing for your bag. It works in every fight, all day.' },
+    knickknack: { name: 'Knickknack', quiet: true, words: ['knickknack', 'knickknacks'], say: 'A thing for your bag. It works in every fight, all day. Detention, bosses and Eddie have them.' },
     line: { name: 'Line', key: 'line', words: ['line', 'lines'], say: "Three X's in a row or more: across, down or slanted. However long it is, it is one line." },
     page: { name: 'Page', quiet: true, words: ['page'], say: 'It stays until the fight is over. When every square is full and nothing is lit it is turned, and that costs hearts.' },
     grade: { name: 'Grade', quiet: true, words: ['grade'], say: 'C, B, A, A+. The better the grade, the more it does. Two of the same thing melt into one, a grade better.' },
@@ -112,7 +112,7 @@
       /* what the bosses leave behind */
       bicorneHat: 'Choose the row you have begun. They finish it.', stolenThunder: 'Use it in the middle. At the edge half of it misses.', mastersBrush: 'The best O is the one in the middle of your own line.', dodgeball: 'Wait until there is one in every row.',
       twoFaces: 'Let them fill the page first.', ctrlV: 'Copy the big one, not the small one after it.', beanstalk: 'Light a small line and wait. That is gardening.', metronome: 'The hit comes every time. Dizzy is only every other time.',
-      newtonsApple: 'Leave the top row free, or nothing can fall.', flask: 'What it turns goes off in the same GO!', infinitySign: 'The whole attack again, chain and all.', mysteryMeat: 'It takes no slot, and it is gone after the fight.',
+      newtonsApple: 'Leave the top row free, or nothing can fall.', flask: 'A line they make or stretch goes off in the same GO!', infinitySign: 'The whole attack again, chain and all.', mysteryMeat: 'It takes no slot, and it is gone after the fight.',
       pangaea: 'The two ends of a row are next to each other now.', pocketVoid: 'An X on each side of it, and that is three.', ravenQuill: 'A soaked row is yours, GO! after GO!', skeletonKey: 'Without a gadget in your bag it is only a key.',
     },
     mark: {
@@ -135,7 +135,7 @@
   /* ============================================================ how you play. [which little picture (src/ui/menus.js), what it is about, the rule] */
   W.help = {
     rows: [
-      ['tic', 'You write an X, they write an O.', 'One each, turn by turn. Every boss brings a bigger page.'],
+      ['tic', 'You write an X, they write an O.', 'Tap a square to try it. WRITE makes it real. Every boss brings a bigger page.'],
       ['lit', 'Three in a row light up.', 'Every X is 10 INK. The line is PRESS: three are 1, four are 3, five are 6. INK × PRESS is how hard it hits.'],
       ['choose', 'GO!, or HOLD?', 'GO! hits them, and they are too dizzy to write. HOLD, and you can make it bigger first. But then it is their turn.'],
       ['soak', 'GO! runs along the whole row.', "It washes their O's away and soaks the paper. An X on soaked paper hits much harder."],
@@ -146,21 +146,24 @@
 
   /* ============================================================ a fight. In the panel and the head (src/ui/hud.js) */
   W.hud = {
-    ink: 'INK', press: 'PRESS', hold: 'HOLD', go: 'GO!', last: 'KO!', then: 'then', next: 'NEXT TURN', later: 'IN {n} TURNS', worse: 'NOW IT GETS WORSE', strong: 'STRONG AGAIN', skip: 'skip',
-    /* a finger rests on HOLD, on GO! or on INK x PRESS, and for whoever only listens: the same in whole sentences. still: it is not their turn (a hall pass, a bribe). toll, last, price: what a HOLD costs that has nothing to do with a red pencil */
+    ink: 'INK', press: 'PRESS', hold: 'HOLD', write: 'WRITE', go: 'GO!', last: 'KO!', then: 'then', next: 'NEXT TURN', later: 'IN {n} TURNS', worse: 'NOW IT GETS WORSE', strong: 'STRONG AGAIN', skip: 'skip',
+    /* a finger rests on HOLD, on GO! or on INK x PRESS, and for whoever only listens: the same in whole sentences. still: it is not their turn (a hall pass, a bribe). toll, last, price: what a HOLD costs that has nothing to do with a red pencil. pen, more, first: WRITE, awake and asleep */
     tell: {
       hold: 'Nothing goes off yet. They write, then you write.', still: 'Nothing goes off yet, and they do not write. You do.', block: 'They pay attention now, and block what they can.',
       risk: 'A red pencil is still open: they hit you first. That costs {n:heart}.', dead: 'A red pencil is still open: they hit you first, and that is the end of you.', toll: 'It costs you {n:heart}.', last: 'It costs you {n:heart}, and that is all you have.', price: 'It costs you {n} candy.',
       next: 'Next you write: {mark}.', dark: "Three X's in a row light up. Then GO! sends them.", how: 'Ten INK for every X in a lit line, and more where the paper is soaked. PRESS is how hard the line presses: three in a row are 1, four are 3, five are 6.',
       sum: '{ink} INK \u00d7 {press} PRESS: it hits them for {n}.', luck: 'At least.', all: 'That is all they have left.', chain: 'Then it goes off again: {all} in all.', reel: 'They will be too dizzy to write.', shake: 'They were dizzy just now. This time they write all the same.',
+      pen: 'So far it is only pencil. This writes it for good, and then it is their turn.', more: 'You still have another one first.', first: 'Tap a square first. Nothing is written before you say so.',
     },
+    /* a mark lies there in pencil, and the arrow keys walk over the page: for whoever only listens */
+    tent: { at: 'Row {r}, column {c}.', hit: 'GO! would hit them for {n}.', none: 'Nothing lights up. It is only pencil so far.', stop: 'It stops a red pencil.', x: 'Your X.', o: 'Their O.', red: 'A red pencil.', free: 'Free.', shut: 'Nobody can write here.' },
   };
-  /* the six things to know, at most eight words each. When: src/ui/coach.js */
+  /* the seven things to know, at most eight words each. When: src/ui/coach.js. both: the same as pen, when the X has already lit something */
   W.tips = {
-    write: 'You are X. Tap a square.', go: 'Three in a row. Press GO!', press: 'INK × PRESS is how hard it hits.', red: 'A red pencil: write there first.', hold: 'Or HOLD, and light a second line.', soak: 'Soaked squares hit harder. Write there.',
+    write: 'You are X. Tap a square.', pen: 'Only pencil. Look around, then press WRITE.', both: 'Only pencil. GO! or HOLD writes it.', go: 'Three in a row. Press GO!', press: 'INK × PRESS is how hard it hits.', red: 'A red pencil: write there first.', hold: 'Or HOLD, and light a second line.', soak: 'Soaked squares hit harder. Write there.',
   };
-  /* right beside a finger: it has only looked; it has poked them, again and again */
-  W.fight = { finger: { look: 'TAP TO WRITE', poke: ['BOOP', 'HEY', 'RUDE', 'QUIT IT', 'MOM', 'FINE.'] } };
+  /* right on the page: WRITE is asleep and somebody has pressed it. And beside a finger that has poked them, again and again */
+  W.fight = { finger: { look: 'TAP A SQUARE', poke: ['BOOP', 'HEY', 'RUDE', 'QUIT IT', 'MOM', 'FINE.'] } };
   /* and in the big moments (src/gfx/go.js). lines: by how many go off at once, more: from thirteen on. long: by the length of the longest one. chain: by the link, when it goes off again by itself. tic tac go: the two strokes of the final blow and what
      stands behind them. round: a boss gets up again. last: what is stamped on it when somebody has had enough */
   W.calls = {
@@ -187,10 +190,27 @@
   W.synergy = { name: 'Synergy', found: 'New synergy!', again: 'Synergy', none: 'They have nothing in common. Both still work.', yes: 'Got it', book: 'Synergies', locked: 'Tape two knickknacks together that share this word.', unknown: 'Not found yet', about: 'Both are about', count: '{n} of {all} found', kept: 'It is in your Glossary now.',
     words: { candy: 'candy', hearts: 'hearts', soak: 'soaked', extra: 'extra X', hold: 'HOLD', theirs: "O's", ink: 'INK', press: 'PRESS', line: 'line', go: 'GO!' } };
   /* everything you have had in your hands, and what came of it */
-  W.glossaryBook = { title: 'Glossary', things: 'Things', synergies: 'Synergies', words: 'Words', not: 'Not yet', where: 'It is in somebody\'s desk. Nobody is saying whose.', sort: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', mythical: 'Taken from bosses' }, marks: 'Marks', bags: 'Contraband' };
+  W.glossaryBook = { title: 'Glossary', things: 'Things', synergies: 'Synergies', words: 'Words', not: 'Not yet', where: 'It is in somebody\'s desk. Nobody is saying whose.', sort: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', mythical: 'Taken from bosses' }, pens: 'The marker on a name says how rare it is.', boss: 'From a boss', marks: 'Marks', bags: 'Contraband' };
 
   /* ============================================================ what do you bring? The things themselves are in kits.js (R.KITS), and so is contraband (R.CONTRABAND): their words come from there, also into R.WORDS.kits and R.WORDS.contraband */
-  W.bring = { title: 'What do you bring?', sub: 'It is 7:41. The bus left at 7:40.', go: 'Take it', locked: 'Finish a day, however it ends.', honors: 'Honors', none: 'A normal day. Allegedly.' };
+  W.bring = {
+    title: 'What do you bring?', go: 'Take it', then: 'and start the day', fresh: 'New', honors: 'Honors',
+    /* what you say when you take it */
+    take: { grandpa: 'Borrow it', frog: 'Pocket it', cast: 'Put it on', brother: 'Take him along', halloween: 'Take all of it', cold: 'Go anyway', twin: 'Go together', shoebox: 'Do not look', nothing: 'Just go', note: 'Pocket it' },
+    /* what is not yours yet: what you can tell about it from the outside, and how you get it */
+    shut: 'Locked', rest: 'Not yours yet', how: 'To get it:', locked: 'Finish a day, however it ends.', every: 'Or just keep going. Every day you finish unlocks one.', next: 'You have earned it. It is yours after your next day.', owed: 'You have earned it. {n:other} first, one after every day.',
+    hint: { grandpa: 'Something drips', frog: 'Something hops', cast: 'Something itches', brother: 'Something giggles', toolbox: 'Something clanks', halloween: 'Something crackles', cold: 'Something sneezes', twin: 'Something whispers', shoebox: 'Something scratches', nothing: 'Nothing is there', note: 'Something rustles' },
+    /* what is new, and what you did for it (kits.js, how). day: nothing in particular */
+    unlocked: 'New to bring', lots: '{n} new things to bring', day: 'You got it for finishing a day. Any ending counts.',
+    why: {
+      grandpa: 'You got it because one GO! went off again by itself.', frog: 'You got it for beating Bea.', cast: 'You got it for being expelled.', brother: 'You got him for a GO! with three lines at once.', toolbox: 'You got it for using five gadgets in one day.', halloween: 'You got it for having 30 candy at once.',
+      cold: 'You got it for making it to period 3.', twin: 'You got one for beating Ida and Ada.', shoebox: 'You got it for beating two bosses in one day.', nothing: 'You got it for beating the principal.', note: 'You got it for sleeping in Study Hall twice in one day.',
+    },
+    sewn: 'You have already made it through a day with this.', sewnon: 'You have already made it through a day with this, on {n}.',
+    /* the row for whoever wants it harder. harder: what each of them does, the short way. The long one is in W.honors */
+    many: 'Honors: harder days', none: 'This is a normal one. Press + for more.', less: 'Easier', more: 'Harder', what: 'Every step makes the day harder, and what came before it stays. Beat the principal and the next step opens.', closed: 'Beat the principal on {n} to open it.',
+    harder: { lead: 'They begin with one more O.', hearts: 'You have {n:heart} less.', sharp: 'There are more red pencils.', price: 'Eddie wants {n} more for everything.', wit: 'They write where it hurts.', study: 'Sleeping in Study Hall heals {pct}%.', bite: "Three O's cost {n:heart} more.", hp: 'Everybody has {pct}% more health.' },
+  };
 
   /* ============================================================ the map. text: where nobody sits, and you have to decide without a face. go: on the yellow button */
   W.stops = {
@@ -198,7 +218,7 @@
     detention: { name: 'Detention', go: 'Go in anyway' },
     event: { name: 'Something', text: 'Something is going on down there. Nobody will say what.', go: 'Go and look' },
     eddie: { name: 'Eddie', text: 'He sells. He buys. He sits in stall three.', go: 'Knock twice' },
-    study: { name: 'Study Hall', text: 'Put your head down and heal, or learn something. Not both.', go: 'Find a quiet desk' },
+    study: { name: 'Study Hall', text: 'Sleep, learn, or get a clean bill of health. One of them.', go: 'Find a quiet desk' },
     boss: { name: 'The boss', go: 'Deep breath' },
   };
   /* what is pinned to a room */
@@ -221,7 +241,7 @@
     'left. no. other left', 'more stairs down than up', 'viola waxed these', 'dash was here. and here. and', 'moe slept here (october)', 'warm spot. do not ask', 'that door is painted on', 'I counted. 9 toilets, 1 door',
     'there is no pool on the roof', 'ask the spider. she is nice', 'lost: 1 tooth. keep it', 'kevin??', 'I cried here (allergies)', 'the lunch line starts here', 'gwen can see this corner', 'that clock is wrong. always was',
     'free gum. look under it', 'if you hear an organ, walk', 'the printer wants a day off', 'last seen: my left shoe', 'timmy was here. he ate it', 'norm fell off his books here', 'rhodes, if you read this: UP', 'somebody lives in here',
-    'mom says hi', 'the fish knows', 'wrong door. do not ask', 'the left fountain. LEFT', 'they painted over the window', 'I ran here once. ask gwen', 'X marks nothing here', 'brick says hi. give him candy',
+    'mom says hi', 'the fish knows', 'wrong door. do not ask', 'the left fountain. LEFT', 'they painted over the window', 'I ran here once. ask gwen', 'X marks nothing here', 'brick says hi. give him candy', 'detention has the good stuff',
   ];
 
   /* ============================================================ who they are, in one line: under their trick on the map, in the yearbook */
@@ -303,6 +323,7 @@
       choices: {
         bandage: { label: 'A bandage, please', gives: '{heal:heart} back', costs: '', after: 'It has a heart on it, and it helps. She only licked it once.' },
         good: { label: '"The good stuff"', gives: 'All your hearts back', costs: '{candy} candy', after: 'You have never felt better, or seen such lovely hair. Do not look at her hands.' },
+        clean: { label: 'A clean bill of health', gives: '{clean:heart} more, for good', costs: '', after: 'She looks you over twice. Not a scratch. "What a pity," she says, and stamps it.' },
       },
     },
     gum: {
@@ -371,7 +392,7 @@
     },
   };
   /* why a scrap cannot be picked up, in four words */
-  W.why = { candy: 'You have {n} candy.', hearts: 'You have {n:heart}.', thing: 'You carry nothing.', bet: 'Nothing worth betting.', pen: 'Only plain ones left.', full: 'Your bag is full.', fullHearts: 'You feel fine.', twice: 'Once is enough.' };
+  W.why = { candy: 'You have {n} candy.', hearts: 'You have {n:heart}.', thing: 'You carry nothing.', bet: 'Nothing worth betting.', pen: 'Only plain ones left.', full: 'Your bag is full.', fullHearts: 'You feel fine.', twice: 'Once is enough.', bitten: 'You lost {n:heart} on this floor.' };
 
   /* ============================================================ what lies on your desk: [what stands above it, more about it]. Nobody reads more than a heading while something lies there to be picked */
   W.desk = {
@@ -390,6 +411,7 @@
     title: 'Study Hall', leave: 'Tiptoe out',
     rest: { label: 'Put your head down', itches: 'Not with that arm. It itches.', full: 'You are not tired. You have all your hearts.' },
     learn: { label: 'Open a book', thing: 'A knickknack, up a grade', none: 'You already know everything in here.' },
+    clean: { label: 'A clean bill of health', text: 'No heart lost on this floor: {n} more, for good.', after: ['Not a scratch on you. It says so, with a stamp.', 'He looks you over with one eye, and signs it with the other.', 'It has a stamp and a signature. Neither of them is a doctor.'] },
     asleep: ['You were a horse in the dream. A good one.', 'You wake up with a staple in your cheek. You feel wonderful.', 'You dreamed of a hallway. It was this one.', 'You drooled on a map. Somewhere it is raining.', 'Somebody has put a jacket over you. Nobody admits it.', 'You missed the whole thing. It was the best part.', 'For eleven minutes nobody wanted anything from you.'],
     learned: ['Something went in. You can hear it rolling around.', 'You understood it. Do not tell anybody.', 'It was on the last page. It is always on the last page.', 'Somebody had drawn a horse in chapter four. That helped.', 'He woke up with one eye and saw you reading. He will tell nobody.', 'You read it twice. The second time with your eyes open.', 'You close the book. Nobody saw you open it.', 'It turns out you had it upside down. It helped anyway.'],
   };

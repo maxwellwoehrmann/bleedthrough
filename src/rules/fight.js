@@ -25,8 +25,8 @@
   /* what they say matters more or less. From 5 on it is news, and that can not wait (say) */
   const WORD = { intro: 9, bossIntro: 9, win: 9, defeat: 9, enrage: 8, final: 8, last: 7, late: 6, wake: 5, over: 5, page: 4, again: 3, bigScore: 3, telegraph: 3, special: 2, hold: 2, hit: 2, pass: 2, toll: 2 };
 
-  const square = (r, c, i) => ({ r, c, i, m: null, k: null, id: 0, soak: 0, up: 0, at: 0, hand: false, shut: 0, why: null });
-  const wipe = (c) => { c.m = null; c.k = null; c.id = 0; c.up = 0; c.at = 0; c.hand = false; };      // what has soaked in stays: it is in the paper
+  const square = (r, c, i) => ({ r, c, i, m: null, k: null, id: 0, soak: 0, up: 0, at: 0, hand: false, by: null, shut: 0, why: null });      // by: somebody else has written it for you, and it looks like that (your little brother)
+  const wipe = (c) => { c.m = null; c.k = null; c.id = 0; c.up = 0; c.at = 0; c.hand = false; c.by = null; };      // what has soaked in stays: it is in the paper
   const copyDuel = (D) => Object.assign({}, D, { cells: D.cells.map((c) => Object.assign({}, c)), foe: Object.assign({}, D.foe), tw: JSON.parse(JSON.stringify(D.tw)), mem: JSON.parse(JSON.stringify(D.mem)), hand: D.hand.slice(), bag: D.bag.slice(), plan: D.plan.slice(), lit: D.lit.slice(), signs: D.signs.slice(), omen: D.omen ? Object.assign({}, D.omen) : null, charges: Object.assign({}, D.charges), disabled: D.disabled.slice(), ghosts: D.ghosts.slice() });
   /* 1.5 O's a turn: one, two, one, two */
   R.pencils = (os, turn) => Math.floor(os * turn + 1e-9) - Math.floor(os * (turn - 1) + 1e-9);
@@ -69,15 +69,15 @@
       if (run.hearts <= 0 && D && !this.fire('dying')) { D.over = 'loss'; D.lostTo = src; D.short = q.n - took + 1; this.say('win'); this.emit({ t: 'loss' }); return; }
       if (src === 'line') this.say(run.hearts <= 3 ? 'last' : D.lit.length ? 'page' : 'hit', run.hearts <= 3 || D.lit.length ? 1 : 0.6); this.fire('wounded', q);
     }
-    /* No single blow carries a boss past the end of a round. The next link of a chain hits him in the next one */
+    /* No single GO! carries a boss past the end of a round, chain and all (rose): he goes down, and he gets up again. What is still lit then is there for the next one */
     rounds() { const f = this.D.foe; return f.boss ? T().rounds[f.subject === 'principal' ? 'principal' : 'boss'].map((x) => Math.floor(f.hpMax * x)) : []; }
     floor() { const f = this.D.foe; return this.rounds().slice(f.phase - 1).find((hp) => hp < f.hp) || 0; }
     tier(n) { const x = n / this.D.foe.hpMax; return x < 0.08 ? 0 : x < 0.2 ? 1 : x < 0.38 ? 2 : x < 0.65 ? 3 : x < 1.3 ? 4 : 5; }
     hit(n, k, src) {
-      const D = this.D, f = D.foe, floor = this.floor(), was = f.hp; n = Math.min(T().cap, Math.floor(n)); if (D.over || n <= 0) return; f.hp = Math.max(floor, was - n); D.dealt += n; this.hits.push(n); if (!floor) D.excess += Math.max(0, n - was);
+      const D = this.D, f = D.foe, floor = this.floor(), was = f.hp; n = Math.min(T().cap, Math.floor(n)); if (D.over || n <= 0 || this.rose) return; f.hp = Math.max(floor, was - n); D.dealt += n; this.hits.push(n); if (!floor) D.excess += Math.max(0, n - was);
       this.emit({ t: 'hit', damage: n, hp: f.hp, hpMax: f.hpMax, tier: this.tier(n), k: k || 0, src, rest: n > was - f.hp });
       if (f.hp <= 0) { D.over = 'win'; this.say('defeat'); this.emit({ t: 'win' }); return; }
-      const marks = this.rounds(); while (f.phase <= marks.length && f.hp <= marks[f.phase - 1]) { f.phase++; f.enraged = true; this.emit({ t: 'phase', n: f.phase }); this.say(f.phase > 2 && (this.subject.say || {}).final ? 'final' : 'enrage', undefined, { as: 'enrage' }); this.foe('phase', f.phase); }
+      const marks = this.rounds(); while (f.phase <= marks.length && f.hp <= marks[f.phase - 1]) { f.phase++; f.enraged = true; this.rose = !!this.blowing; this.emit({ t: 'phase', n: f.phase }); this.say(f.phase > 2 && (this.subject.say || {}).final ? 'final' : 'enrage', undefined, { as: 'enrage' }); this.foe('phase', f.phase); }
       const s = this.subject; if (s.solo) { const at = (s.twist || {}).worse || [0.5]; while ((f.worse || 0) < at.length && f.hp <= f.hpMax * at[f.worse || 0]) { f.worse = (f.worse || 0) + 1; f.enraged = true; this.emit({ t: 'phase', n: f.worse + 1, solo: true }); this.say('enrage'); this.foe('phase', f.worse + 1); } }
     }
     mend(n) { const f = this.D.foe, x = Math.min(f.hpMax - f.hp, Math.ceil(n)); if (x > 0 && f.hp > 0) { f.hp += x; this.emit({ t: 'foeheal', amount: x, hp: f.hp, hpMax: f.hpMax }); } }
@@ -91,17 +91,19 @@
     /* may this mark go here? Some may be written on top of an O */
     fits(c, k) { k = this.kind(k); return !!c && !c.shut && (!c.m || (c.m === 'O' && ((k && R.MARKS[k].over) || this.fire('over', c, k))) || (c.m === 'X' && this.fire('again', c, k))); }
     /* an X appears: by hand (slot) or by itself (src says why). What it does at once is up to its kind */
-    put(c, k, src, o) {
+    put(c, k, src, o) { const q = this.lay(c, k, src, o); if (q) this.settle(q, src); return q; }
+    /* the two halves of it, for whoever writes several at once (a page that is folded): first all of them are there, and only then has anybody a say in it */
+    lay(c, k, src, o) {
       const D = this.D, was = k; if (D.over || !this.fits(c, k)) return null; k = this.kind(k); if (src === 'hand') D.last = k; const on = c.m === 'O', own = c.m === 'X' ? { k: c.k, up: c.up } : null; if (on) this.emit({ t: 'rub', cells: [{ r: c.r, c: c.c, id: c.id, who: 'O' }], src: k || src }); wipe(c);
-      c.m = 'X'; c.k = k && k !== 'x' ? k : null; c.id = D.nextId++; c.at = ++D.seq; c.hand = src === 'hand'; this.emit(Object.assign({ t: 'mark', r: c.r, c: c.c, who: 'X', k: c.k, id: c.id, src }, was !== k ? { was } : null, o));
-      if (on) this.fire('robbed', c); if (own) this.fire('coat', c, own); if (++this.born > 24) return c;                      // marks that make marks that make marks
-      if (c.k && R.MARKS[c.k].wrote) R.MARKS[c.k].wrote(this, c); this.fire('wrote', c, src); this.foe('wrote', c, src); return c;
+      c.m = 'X'; c.k = k && k !== 'x' ? k : null; c.id = D.nextId++; c.at = ++D.seq; c.hand = src === 'hand'; c.by = (o && o.by) || null; this.emit(Object.assign({ t: 'mark', r: c.r, c: c.c, who: 'X', k: c.k, id: c.id, src }, was !== k ? { was } : null, o));
+      if (on) this.fire('robbed', c); if (own) this.fire('coat', c, own); return c;
     }
+    settle(c, src) { if (++this.born > 24) return; if (c.k && R.MARKS[c.k].wrote) R.MARKS[c.k].wrote(this, c); this.fire('wrote', c, src); this.foe('wrote', c, src); }      // marks that make marks that make marks: at some point it is enough
     scrawl(c, k, src, o) { const D = this.D; if (D.over || !c || c.m || c.shut) return null; wipe(c); c.m = 'O'; c.k = k || null; c.id = D.nextId++; c.at = ++D.seq; this.emit(Object.assign({ t: 'mark', r: c.r, c: c.c, who: 'O', k: c.k, id: c.id, src: src || 'foe' }, o)); return c; }
     rub(cells, src) { const L = cells.filter((c) => c && c.m); if (!L.length) return 0; this.emit({ t: 'rub', cells: L.map((c) => ({ r: c.r, c: c.c, id: c.id, who: c.m })), src }); L.forEach(wipe); return L.length; }
-    flip(cells, to, src) { const L = cells.filter((c) => c && c.m && c.m !== to); if (!L.length) return 0; L.forEach((c) => { c.m = to; c.k = null; c.up = 0; c.hand = false; }); this.emit({ t: 'flip', cells: L.map((c) => ({ r: c.r, c: c.c, id: c.id, to })), src }); if (to === 'X') for (const c of L) if (++this.born < 25) this.fire('wrote', c, src); return L.length; }
+    flip(cells, to, src) { const L = cells.filter((c) => c && c.m && c.m !== to); if (!L.length) return 0; L.forEach((c) => { c.m = to; c.k = null; c.up = 0; c.hand = false; c.by = null; }); this.emit({ t: 'flip', cells: L.map((c) => ({ r: c.r, c: c.c, id: c.id, to })), src }); if (to === 'X') for (const c of L) if (++this.born < 25) this.fire('wrote', c, src); return L.length; }
     /* marks change places all at once: [{from, to}] with to = null for off the page */
-    move(list, src) { const kept = list.map((q) => Object.assign({}, q.from)); this.emit({ t: 'move', moves: list.map((q) => ({ id: q.from.id, from: pos(q.from), to: q.to ? pos(q.to) : null })), src }); list.forEach((q) => wipe(q.from)); list.forEach((q, j) => { if (q.to) { const { m, k, id, up, at, hand } = kept[j]; Object.assign(q.to, { m, k, id, up, at, hand }); } }); }
+    move(list, src) { const kept = list.map((q) => Object.assign({}, q.from)); this.emit({ t: 'move', moves: list.map((q) => ({ id: q.from.id, from: pos(q.from), to: q.to ? pos(q.to) : null })), src }); list.forEach((q) => wipe(q.from)); list.forEach((q, j) => { if (q.to) { const { m, k, id, up, at, hand, by } = kept[j]; Object.assign(q.to, { m, k, id, up, at, hand, by }); } }); }
     /* it turns into another kind where it stands. k 'x': a plain X */
     turns(c, k) { const was = c.k; c.k = k && k !== 'x' ? k : null; this.emit({ t: 'kind', r: c.r, c: c.c, id: c.id, k: c.k, was }); }
     /* a mark that is gone for good: there is a plain X in the case again */
@@ -154,13 +156,14 @@
     /* The page as it goes off, for the report card: run.best is the attack that hit hardest today */
     photo(x) { const D = this.D; if (!x.k) D.mem.top = null; if (!D.mem.top || x.damage > D.mem.top.damage) D.mem.top = { rows: D.size.rows, cols: D.size.cols, marks: D.cells.map((c) => (c.m === 'X' ? c.k || 'x' : c.m)), soaks: D.cells.map((c) => c.soak), lines: x.lines.map((l) => l.i.slice()), ink: x.ink, press: x.press, damage: x.damage, held: x.held }; }
     /* GO. One link after the other, until nothing is lit any more */
-    blow(how) {
+    blow(how) { this.blowing = true; try { return this.links(how); } finally { this.blowing = this.rose = false; } }
+    links(how) {
       const D = this.D, held = D.held, st = this.run.stats, gone = {}, face = (l) => l.key + '/' + l.i.map((i) => D.cells[i].id).join('.'); let k = 0, last = null; D.sum = 0;
       for (;;) {
         const x = { k, held, how, lines: this.rows('X').filter((l) => (gone[face(l)] || 0) < 2) }; if (!x.lines.length || D.over || k > T().links) break; if (!k) { D.goes++; this.fire('going', x); this.marks('going', x); x.lines = this.rows('X'); if (!x.lines.length) break; }
         x.lines.forEach((l) => { gone[face(l)] = (gone[face(l)] || 0) + 1; }); this.count(x); last = x; if (!this.sim) { this.emit({ t: 'go', how, k, held, lines: x.lines.map((l) => Object.assign(this.told(l), { ink: l.ink, press: l.press })), parts: x.parts, ink: x.ink, press: x.press, damage: x.damage }); this.photo(x); st.linesMax = Math.max(st.linesMax || 0, x.lines.length); }
         for (const c of x.cells) if (c.m === 'X' && c.k && R.MARKS[c.k].off) R.MARKS[c.k].off(this, c, x);
-        D.sum += x.damage; this.clear(x); this.hit(x.damage, k++); if (D.over) break; this.marks('went', x); this.fire('cleared', x); this.foe('cleared', x); if (D.over) break; D.lit = []; this.refresh(true);
+        D.sum += x.damage; this.clear(x); this.hit(x.damage, k++); if (D.over) break; this.marks('went', x); this.fire('cleared', x); this.foe('cleared', x); if (D.over) break; D.lit = []; this.refresh(true); if (this.rose) break;
       }
       if (!last) return false; D.held = 0; D.links = k; last.links = k; last.sum = D.sum;
       if (!this.sim) { if (D.sum > st.bestHit && D.mem.top) this.run.best = Object.assign({}, D.mem.top, { sum: D.sum, links: k, foe: D.foe.subject, boss: !!D.foe.boss, period: this.run.period }); st.bestHit = Math.max(st.bestHit, D.sum); st.damage = Math.min(T().cap, st.damage + D.sum); st.heldMax = Math.max(st.heldMax || 0, held); st.goes = (st.goes || 0) + 1; st.chainMax = Math.max(st.chainMax || 0, k); if (k > 1) this.emit({ t: 'chain', n: k, sum: D.sum }); }

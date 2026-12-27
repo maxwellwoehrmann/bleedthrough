@@ -949,7 +949,7 @@
     if (!dark) P.bag.fill(g, C.ink); P.nose.fill(g, C.ink); if (h.mouth.w < 29) dot(g, -46, 68, 3.4, 3.4, C.ink);
     const m = { ...h.mouth }; m.open += s.talk * 15 * Math.abs(Math.sin(t * 11));
     g.save(); g.translate(-8, 68); F.mouth(g, m, { ink: C.ink, teeth: C.pale, tongue: C.hot }, { n: 9, fang: h.bare > 0.3 ? -9 : 7 }); if (h.bare > 0.3) braces(g, m, C.ink, C.accent); else counted(g, m, 7, C.ink); if (m.r < -1) line(g, [[m.w + 3, m.r - 9, 0.8], [m.w + 8, m.r, 3.8], [m.w + 3, m.r + 8, 0.8]], C.ink); g.restore();
-    if (h.bare > 0.3) { eyebrow(g, 38, -4, { up: h.brow[0], ang: h.brow[1], w: 0.8, s: 1.2, flip: -1 }, C.ink); dot(g, 10, -84, 6, 5.6, C.ink); dot(g, 10, -84, 3.8, 3.4, C.hot); }
+    if (h.bare > 0.3) { eyebrow(g, 38, -4, { up: h.brow[0], ang: h.brow[1], w: 0.8, s: 1.2, flip: -1 }, C.ink); dot(g, -53, 46, 6, 5.6, C.ink); dot(g, -53, 46, 3.8, 3.4, C.hot); }      // and a spot, on the cheek. one dot in the middle of a forehead is something else
     const fw = blown(nudged(sw, h.brow[0] + 9), h.bare); P.fringe.fill(g, C.ink, fw); P.fringeHi.fill(g, C.deep, fw);
     if (h.other > 0.05) { g.save(); P.fringe.clip(g, fw); dot(g, 41, -6, 52 * clamp(h.other * 2), 40 * clamp(h.other * 2), C.ink); g.restore(); oculus(g, { x: 36, y: 4, flip: -1, s: 1.34, open: h.other * (1 - shut), sq: 0, ang: h.ang, tilt: 0.2, iris: h.iris * (h.bare > 0.02 || h.cross > 0.1 ? 1 : 0.86), look: at1(-1), lash: 1 }, tone); }
     if (h.sweat > 0.05) { const u = (t * 0.62) % 1, z = h.sweat * Math.min(1, u * 6, (1 - u) * 5); F.drop(g, -62 - 9 * Math.sin(u * 1.6), -40 + 92 * u * u, 9.5 * z, Math.PI / 2, C.pale, C.ink); }

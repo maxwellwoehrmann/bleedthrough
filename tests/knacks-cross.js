@@ -49,6 +49,16 @@ test('the photocopier has a memory of its own', () => {
   const chart = page('XXX.. XXX.. ..... ..... .....', { photocopier: 2, goldChart: 0 }), ev = R.go(chart); eq([chart.mem.goldChart, chart.mem['copy/goldChart']], [1, 3]); eq(of(ev, 'pop').map((e) => e.id + e.text), ['photocopier+3', 'goldChart+1']); eq([R.tag(chart, 'photocopier'), R.tag(chart, 'goldChart')], ['+3', '+1']); draw(chart, '..... ..... ..... ..... .....'); draw(chart, '..... ..... ..... XXX.. .....'); eq(R.worth(chart).press, 5);
   const two = page('..... ..... ..... ..... .....', { photocopier: 0, stamp: 0 }, { mem: { stamp: 11, 'copy/stamp': 11 } }); R.place(two, 1, 1); ok(count(two) > 4, 'two stamps: ' + pic(two)); eq([two.mem.stamp, two.mem['copy/stamp']], [0, 0]);
 });
+test('the inkblot tells the page how it is folded', () => {
+  const at = (c) => c.r * 5 + c.c, run = page('X...O ..... ..... ..... .....', { inkblot: 2 }), ev = R.gadget(run, 'inkblot', {}), L = ev.filter((e) => /^(fold|rub|mark|soak)$/.test(e.t) && e.src === 'inkblot');
+  eq(L.map((e) => e.t + (e.way ? ' ' + e.way : '')), ['fold side', 'rub', 'mark', 'soak', 'fold down', 'mark', 'mark', 'soak', 'fold flat'], 'first the fold, then what it leaves'); const F = of(ev, 'fold');
+  eq(F.map((e) => e.cells.map((c) => [at(c), at(c.from)])), [[[4, 0]], [[20, 0], [24, 4]], []], 'every print and where it comes from'); eq(of(ev, 'mark').filter((e) => e.src === 'inkblot').map(at), [4, 20, 24]);
+  const none = page('X...X ..... ..... ..... .....', { inkblot: 0 }), two = of(R.gadget(none, 'inkblot', {}), 'fold'); eq(two.map((e) => [e.way, e.cells.length]), [['side', 0], ['down', 2], ['flat', 0]], 'it is folded twice, also if the first one leaves nothing');
+});
+test('the inkblot and somebody who answers every new X', () => {
+  const run = page('X.... ..... ..... ..... ....O', { inkblot: 0 }), was = R.SUBJECTS.nobody.twist, seen = []; R.SUBJECTS.nobody.twist = { name: '', text: '', wrote(S, c) { seen.push(count(run)); const q = S.D.cells.find((e) => e.m === 'O'), to = S.D.cells[20]; if (q && !to.m) S.move([{ from: q, to }], 'nobody'); } };
+  try { const ev = R.gadget(run, 'inkblot', {}); eq(pic(run), 'X...X ..... ..... ..... X...O', 'no O is rubbed out without the grade for it'); ok(seen.length, 'they were asked'); eq(seen[0], 3, 'both folds are done before anybody answers'); eq(of(ev, 'fold').length, 3); } finally { R.SUBJECTS.nobody.twist = was; }
+});
 test('the photocopier next to a gadget: that much more often', () => { eq(page('X... .... .... ....', { photocopier: 1, magnet: 0 }).duel.charges.magnet, 5); eq(page('X... .... .... ....', { photocopier: 0, inkblot: 0 }).duel.charges.inkblot, 2); });
 test('the photocopier copies whatever there is, without a mishap', () => { for (const id of Object.keys(R.TRINKETS)) if (id !== 'photocopier') for (const g of [0, 3]) { const run = page('X.O.. .X... O.X.. ..... .....', { photocopier: g, [id]: g }, { spec: { os: 1, hp: 3000 }, seed: 3 }), dice = U.rng(7); for (let n = 0; n < 24 && !run.duel.over; n++) play(run, dice); } });
 test('the photocopier copies every hook the fight asks for', () => {

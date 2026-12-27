@@ -1,5 +1,6 @@
 /* TIC TAC GO: the marks, cut with the same knife as the people who write them. Plain functions on a canvas context. One square is 100 units, 0,0 its middle. Needs BT.Ink and BT.Figure, nothing else.
      X(g, {v 0..4 which hand, k 0..1 as far as it is written, wet 0..1 just written: a broader gleam})      O(g, {v, k, wet})   from k 0.56 on it has a mouth, at 1 it snaps
+     crayon(g, {v, k})   an X that a five-year-old has written for you
      redPencil(g, {v, t})   they can finish here next: the O they would write, in red pencil, its mouth open      over(g, {v, k})   their O right over your X      soak(g, n 1..3, {seed})   under the grid lines      lit(g, {v, t, bare: a spear lies under it, so no yellow edge of its own})
      ready(g, [[x, y], ...], {t, k, unit, fat}) or ready.all(g, lines, o)   the yellow blade under a line that is ready: the middles of its squares, unit the side of a square, k 0..1 it shoots out, fat 0.32 of a square on small pages .. 0.4 on 7x7. After the grid, before the marks
      col, ink, gleam: other colours (gleam null: none)      thin, thick: the contour on the lit and on the dark side      glint, flash: the light that runs down a blade, for GO! as well
@@ -62,6 +63,25 @@
     if (o.k !== undefined && o.k <= 0) return; const { h, k1, k2, A, B } = strokes(o), col = o.col || C.blue, w = { thin: o.thin, thick: o.thick, ink: o.ink }; g.save(); g.scale(FIT, FIT);
     cut(g, A, col, { ...w, inside: (q) => { dress(h.a, 1, k1, o, true)(q); if (B) shift(q, 2, 3.6, B, o.ink); } }); if (B) cut(g, B, col, { ...w, inside: dress(h.b, -1, k2, o) }); g.restore();
   }
+
+  // ---------------------------------------------------------------- the X somebody small has written for you
+  /* Wax crayon, pressed hard, crooked, and no line goes where it was meant to. It is blue, so it is yours. Wax keeps the paper under it dry: there is a pale edge round it, and so it can be read on soaked paper and on the yellow as well.
+     k 0..1 as far as he is: a stroke, a hop, the other stroke, and the crayon goes. crayon.at(v, k) -> {x, y, up 0..1} where its point is in the meantime. crayon.stub(g, s) the crayon itself, its point at 0,0 */
+  /* from where to where, how far the arm swings out on the way, and what the hand does meanwhile: it trembles */
+  const kid = (x0, y0, x1, y1, bow, sd) => { const P = [], l = Math.hypot(x1 - x0, y1 - y0), n = Math.round(l / 3), a = -(y1 - y0) / l, b = (x1 - x0) / l; for (let i = 0; i <= n; i++) { const u = i / n, h = bow * Math.sin(u * Math.PI) + 5.4 * noise1(u * 5.2 + sd, sd) + 2.6 * noise1(u * 13 + sd, sd + 5); P.push([lerp(x0, x1, u) + a * h, lerp(y0, y1, u) + b * h]); } return { P, N: normals(P, false) }; };
+  const KID = [[kid(-41, -45, 40, 47, 5, 3), kid(43, -37, -46, 38, -6, 8)], [kid(-46, -34, 47, 36, -6, 14), kid(32, -49, -36, 47, 5, 21)], [kid(-38, -46, 44, 41, -5, 27), kid(47, -41, -41, 45, 6, 33)], [kid(-47, -40, 38, 46, 6, 39), kid(41, -48, -47, 33, -4, 44)], [kid(-35, -48, 46, 43, 4, 52), kid(46, -34, -43, 47, 7, 57)]];
+  const WAX = { w: 21, body: '#2c50e0', edge: '#1b36c2', bare: '#fffaf0' }, HOP = [0.42, 0.56, 0.93], shaky = (u) => clamp(u + 0.035 * Math.sin(u * 21));      // the first stroke is done, the second begins, it is done
+  const told = (k) => [shaky(clamp(k / HOP[0])), k >= 1 ? 1 : shaky(clamp((k - HOP[1]) / (HOP[2] - HOP[1])))], upto = (P, u) => Math.max(2, Math.round(u * P.length));
+  const thread = (g, { P, N }, off, wide, col, rough, from, to, sd) => { g.strokeStyle = col; g.lineWidth = wide; g.beginPath(); for (let i = from; i < to; i++) { const z = off + rough * noise1(i * 0.45 + off * 3, sd); g.lineTo(P[i][0] + N[i][0] * z, P[i][1] + N[i][1] * z); } g.stroke(); };
+  function wax(g, q, u, sd) {
+    const { P, N } = q, e = upto(P, u), w = WAX.w, n = 6, Q = rnd(sd); for (let j = 0; j < n; j++) { const v = (j + 0.5) / n * 2 - 1, from = Math.floor(Q() * 2.6), to = P.length - Math.floor(Q() * 2.6), wide = w / n * Q.range(1.2, 1.7); thread(g, q, v * w * 0.45, wide, j === n - 1 || j === 2 ? WAX.edge : WAX.body, 1.5, from, Math.min(e, to), sd); }
+    /* the grain of the paper: where it lies low there is no wax */
+    g.fillStyle = WAX.bare; g.beginPath(); for (let i = 1; i < P.length - 1; i++) for (let j = 0; j < 5; j++) { const rim = j > 2, r = Q() < 0.16 ? Q.range(1.9, 2.9) : Q.range(0.7, 1.6), v = rim ? (Q() < 0.5 ? -1 : 1) * Q.range(0.36, 0.56) * w : Q.range(-0.4, 0.4) * w, l = r * Q.range(1, 2.4), hit = Q() < (rim ? 0.42 : 0.34 + 0.34 * noise1(i * 0.22, sd + j)), t = Q.range(-0.5, 0.5); if (!hit || i >= e - 1) continue; const x = P[i][0] + N[i][0] * v, y = P[i][1] + N[i][1] * v, c = N[i][1], d = -N[i][0]; g.moveTo(x - c * l, y - d * l); g.lineTo(x + N[i][0] * r + c * l * t, y + N[i][1] * r + d * l * t); g.lineTo(x + c * l, y + d * l); g.lineTo(x - N[i][0] * r * 0.8, y - N[i][1] * r * 0.8); g.closePath(); } g.fill();
+  }
+  function crayon(g, o = {}) { const v = (o.v || 0) % 5, u = told(o.k === undefined ? 1 : clamp(o.k)); g.save(); g.scale(0.97, 0.97); g.lineCap = g.lineJoin = 'round'; KID[v].forEach((q, i) => { if (u[i] > 0) thread(g, q, 0, WAX.w + 4, WAX.bare, 1.6, 0, upto(q.P, u[i]), 9 + i); }); KID[v].forEach((q, i) => { if (u[i] > 0) wax(g, q, u[i], 11 + v + 20 * i); }); g.restore(); }
+  crayon.at = (v, k) => { const q = KID[v % 5], [a, b] = told(k), end = (s, u) => s.P[Math.min(s.P.length - 1, Math.round(u * (s.P.length - 1)))]; if (k < HOP[0]) { const p = end(q[0], a); return { x: p[0], y: p[1], up: 0 }; } if (k >= HOP[1]) { const p = end(q[1], b); return { x: p[0], y: p[1], up: clamp((k - HOP[2]) / (1 - HOP[2])) }; } const u = smooth(0, 1, (k - HOP[0]) / (HOP[1] - HOP[0])), p = end(q[0], 1), r = end(q[1], 0); return { x: lerp(p[0], r[0], u), y: lerp(p[1], r[1], u), up: Math.sin(u * Math.PI) * 0.5 }; };
+  const STUB = [[[0, 0], [6.5, -13], [6.5, -54], [-6.5, -54], [-6.5, -13]], [[6.5, -20], [6.5, -46], [-6.5, -46], [-6.5, -20]], [[6.5, -13], [6.5, -54], [2.6, -54], [2.6, -9]]].map((q) => poly(q));
+  crayon.stub = (g, s = 1) => { g.save(); g.rotate(0.62); g.scale(s, s); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = C.ink; g.stroke(STUB[0]); g.fillStyle = WAX.body; g.fill(STUB[0]); g.fillStyle = C.cream; g.fill(STUB[1]); g.fillStyle = C.ink; g.fillRect(-6.5, -47, 13, 2.2); g.fillRect(-6.5, -21, 13, 2.2); g.fill(STUB[2]); g.restore(); };
 
   // ---------------------------------------------------------------- the O
   /* one pull all the way round, against the clock, a hair where it begins. By the time it is back it is so fat that it can bite its own tail */
@@ -132,5 +152,5 @@
     lines.forEach((l) => { const a = l[0], e = l[l.length - 1], s = spear(a, [lerp(a[0], e[0], Math.max(k, 0.02)), lerp(a[1], e[1], Math.max(k, 0.02))], z, o.fat); cut(g, s.path, C.yellow, { thin: z * 0.018, thick: z * 0.07 }); line(g, s.gleam.map((q) => [q[0], q[1], q[2] * z, q[3]]), C.cream, 1); if (k >= 1 && o.flash !== false) glint(g, s.path, s.a[0], s.a[1], s.b[0], s.b[1], u, z * 0.2); });
   };
 
-  BT.Marx = { C, X, O, redPencil, over, soak, lit, ready, glint, flash, pull, outline, band, cut, gleam, line, HANDS, RINGS, FIT };
+  BT.Marx = { C, X, O, crayon, redPencil, over, soak, lit, ready, glint, flash, pull, outline, band, cut, gleam, line, HANDS, RINGS, FIT };
 })(window.BT = window.BT || {});

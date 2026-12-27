@@ -7,7 +7,7 @@
      LADY     poses, then parts, then draw. MEATLOAF: phase two, and nobody asked for it
      CLEAN PLATE   telegraph and attack, in page space
    The echo: hairnet, curler, mole, spork (now a ladle), chewing, eyelids like roller shutters,
-   and lunch, which looks back at you. It gets promoted.
+   and lunch, which looks back at Patty. It gets promoted: in round two it wears the hairnet.
    Everybody here is round, slow and heavy: a long wait, a tip, then all of it at once. Nothing has a corner except the tray. */
 (function (BT) {
   'use strict';
@@ -345,7 +345,7 @@
     L.sky = Stage.crisp((g, v) => paintKitchen(g, 0, v)); L.night = Stage.crisp((g, v) => paintKitchen(g, 1, v), 0.6);
   }
   /* how far round two has got, 0..1. the game turns the number over at once, in the dark, so the change is played here, from the first frame of the roar:
-     up to 0.3 somebody pulls her under the counter. 0.28 to 0.6 it gets up. 0.5 to 0.66 its paw lands on your page. from 0.6 on she is back, and she is not standing on her own */
+     up to 0.3 somebody pulls her under the counter. 0.28 to 0.6 it gets up, with everything on that she had on. 0.5 to 0.66 its paw lands on your page. from 0.6 on it has the ladle */
   const change = { t: -9, k: 0 };
   function risen(t, s) {
     if (t === change.t) return change.k; const dt = t - change.t, to = s.enraged; change.t = t;
@@ -432,30 +432,29 @@
       fist: [150, lerp(-60, -128, wave)], tip: 1.5, pour: 0, let: mt > 0.12 ? 1 : 0, load: 0, reach: 0.02, sweat: 0.5, sink: 290 * k * k, pops: 0.6, grip: 0, shutter: track(mt, [[0.5, 0], [0.68, 0.42], [2.7, 0.42], [2.86, 1, true]]),
     }; },
   };
-  /* ROUND TWO. It wears her like a glove: one paw is on your page, the other one is inside her. She has no hands left at all.
-       x y lean the meatloaf, gape its jaw, lid [l, r], pupil, wide, lead where it looks, sly 0..1 it looks at her
-       her [x, y] turn big: how it holds her up, puff 0..1 her cheeks are full, m [w, corners, open, grit] what it does with her mouth, sl [l, r] where her sleeves fly, glad 0..1 how open her eyes are */
+  /* ROUND TWO. Nobody has ever asked what is in the meatloaf. There is one face, and it is this one: her hairnet is on it, her glasses, and it knows how to hold a ladle.
+       x y lean the meatloaf, gape its jaw, lid [l, r], pupil, wide, lead where it looks, sly 0..1 it looks at what is in the ladle
+       fist where the ladle hand is, tip its angle (0 straight up, + to the right), bowl its tilt, load how much is in it, spit 0..1 how hard that comes out, let 1 the hand has let go, bead cold sweat */
   const BEAST = {
-    idle: { x: 0, y: 0, lean: 0, gape: 9, lid: [0.3, 0.3], pupil: 0.2, wide: 0, lead: [0, 0, 0], sly: 0, cross: 0, her: [0, 0], turn: 0.04, big: 1, puff: 0, bead: 0, m: [34, 12, 15, 1], sl: [0.35, 0.35], page: 0 },
-    /* it makes her smile. the eyes were not asked */
-    smug: (mt, t) => ({ lean: -0.05, x: -6, gape: 20, lid: [0.56, 0.5], sly: smooth(0.3, 0.7, Math.sin(t * 1.1)), her: [Math.sin(t * 3.1) * 7, -8 + Math.abs(Math.cos(t * 3.1)) * -7], turn: Math.sin(t * 3.1) * 0.15, m: [44, -15, 12, 1], sl: [-0.5 + Math.sin(t * 6.2) * 0.4, -0.5 - Math.sin(t * 6.2) * 0.4] }),
-    /* it asks her. she has no opinion */
-    think: (mt, t) => ({ lean: 0.09, x: 4, gape: 3, lid: [0.12, 0.42], sly: 1, her: [6, -2 + Math.sin(t * 2.2) * 3], turn: -0.2, m: [17, 8, 4, 0], sl: [0.5, 0.1] }),
-    rattled: (mt, t) => ({ x: -8, y: -10, lean: -0.05, gape: 34, lid: [-0.05, -0.05], pupil: 0.12, wide: 0.7, her: [10 + Math.sin(t * 29) * 3, -22], turn: 0.13 + Math.sin(t * 31) * 0.03, m: [27, 9, 34, 0], sl: [-1.1, -1.1] }),
-    /* it hits itself with her */
-    hurt: (mt, t, s) => { const b = force(s), k = 1 - smooth(0.5, 1.2, mt) * 0.5; return { x: -12 * b, lean: -0.14 * b, gape: 24, lid: [0.92, 0.1], pupil: 0.13, wide: 0.5, her: [-30 * b * k, 12 * b], turn: -0.3 * b * k, m: [17, 7, 9, 0], sl: [-0.9, -1.2] }; },
-    /* and that is what she is for */
-    dread: (mt, t) => ({ x: -8 + Math.sin(t * 33) * 1.4, y: 6, gape: 10, lid: [-0.05, -0.05], pupil: 0.14, wide: 0.8, her: [-80 + Math.sin(t * 35) * 2, 46], turn: -0.05, big: 1.16, m: [25, 12, 17, 1], sl: [-1.2, -1.2], page: 1 }),
-    windup: (mt, t) => { const k = smooth(0, 0.75, mt), j = Stage.calm ? 0 : k; return { x: -10, y: 4, lean: -0.05, gape: 13 + 7 * k, lid: [0.46, 0.5], pupil: 0.16, her: [16 + Math.sin(t * 39) * 1.7 * j, -26 + Math.sin(t * 43) * 1.7 * j], turn: 0.17, big: 0.98 + 0.05 * k, puff: k, m: [12 - 3 * k, 3, 1, 0], sl: [-0.2 - 0.9 * k, -0.2 - 0.9 * k], page: 1 }; },
+    idle: { x: 0, y: 0, lean: 0, gape: 9, lid: [0.3, 0.3], pupil: 0.2, wide: 0, lead: [0, 0, 0], sly: 0, cross: 0, fist: [204, -62], tip: 0.1, bowl: 0, load: 1, spit: 0, let: 0, bead: 0, page: 0 },
+    /* it has cooked this itself. it is this itself */
+    smug: (mt, t) => ({ lean: -0.05, x: -6, gape: 20, lid: [0.56, 0.5], sly: smooth(0.3, 0.7, Math.sin(t * 1.1)), fist: [204, -70 + Math.abs(Math.cos(t * 3.1)) * -9], tip: 0.08 + Math.sin(t * 3.1) * 0.13, load: 1.3 }),
+    /* a little more salt, perhaps. or a little more of somebody */
+    think: (mt, t) => ({ lean: 0.09, x: 4, gape: 3, lid: [0.12, 0.42], sly: 1, fist: [198, -64 + Math.sin(t * 2.2) * 3], tip: -0.1, load: 1.2 }),
+    rattled: (mt, t) => ({ x: -8, y: -10, lean: -0.05, gape: 34, lid: [-0.05, -0.05], pupil: 0.12, wide: 0.7, fist: [208 + Math.sin(t * 29) * 3, -86], tip: 0.3 + Math.sin(t * 31) * 0.03, load: 0.5 }),
+    /* everything that was in the ladle is on the wall */
+    hurt: (mt, t, s) => { const b = force(s), k = 1 - smooth(0.5, 1.2, mt) * 0.5; return { x: -12 * b, lean: -0.14 * b, gape: 24, lid: [0.92, 0.1], pupil: 0.13, wide: 0.5, fist: [214 + 6 * b * k, -52], tip: 0.1 + 0.5 * b * k, bowl: 0.5 * b * k, load: 0, spit: b }; },
+    /* thirty years in this kitchen, and all of them as lunch */
+    dread: (mt, t) => ({ x: -8 + Math.sin(t * 33) * 1.4, y: 6, gape: 10, lid: [-0.05, -0.05], pupil: 0.14, wide: 0.8, fist: [190 + Math.sin(t * 35) * 2, -46], tip: -0.24, load: 0.4, bead: 1, page: 1 }),
+    windup: (mt, t) => { const k = smooth(0, 0.75, mt), j = Stage.calm ? 0 : k; return { x: -10, y: 4, lean: -0.05, gape: 13 + 7 * k, lid: [0.46, 0.5], pupil: 0.16, fist: [212 + Math.sin(t * 39) * 1.7 * j, -72 - 14 * k + Math.sin(t * 43) * 1.7 * j], tip: 0.12 + 0.16 * k, load: 1 + 0.9 * k, page: 1 }; },
     attack: (mt) => ({
       x: track(mt, [[0, -10], [0.17, -26], [0.27, 26, 1], [0.75, 20], [1.2, 0]]), y: track(mt, [[0, 4], [0.17, -10], [0.27, 26, 1], [0.75, 22], [1.2, 0]]), lean: track(mt, [[0, -0.05], [0.17, -0.12], [0.27, 0.1, 1], [0.75, 0.08], [1.2, 0]]), gape: track(mt, [[0, 20], [0.17, 30], [0.25, 62, 1], [0.7, 54], [0.82, 9, 1], [1.2, 9]]), lid: [-0.02, -0.02], pupil: 0.14, wide: 0.6,
-      her: track(mt, [[0, [16, -26]], [0.17, [38, -44]], [0.26, [-34, 48], 1], [0.72, [-30, 44]], [1.15, [0, 0]]]), turn: track(mt, [[0, 0.17], [0.17, 0.32], [0.26, -0.2, 1], [0.72, -0.16], [1.15, 0.04]]), big: track(mt, [[0, 1.03], [0.17, 0.97], [0.26, 1.34, 1], [0.72, 1.28], [1.1, 1]]), puff: track(mt, [[0.18, 1.12], [0.25, -0.35, 1], [0.8, 0]]),
-      m: track(mt, [[0.18, [9, 3, 1, 0]], [0.25, [38, 3, 66, 0], 1], [0.7, [34, 6, 52, 0]], [1.1, [34, 12, 15, 1]]]), sl: track(mt, [[0.16, [-1.1, -1.1]], [0.26, [-1.5, -1.5], 1], [1.1, [0.35, 0.35]]]), page: 1,
+      fist: track(mt, [[0, [212, -86]], [0.17, [218, -112]], [0.26, [220, -30], 1], [0.72, [218, -36]], [1.15, [204, -62]]]), tip: track(mt, [[0, 0.28], [0.17, 0.42], [0.26, -0.36, 1], [0.72, -0.3], [1.15, 0.1]]), bowl: track(mt, [[0.17, 0], [0.26, -0.5, 1], [0.72, -0.4], [1.15, 0]]), load: track(mt, [[0, 1.9], [0.24, 1.9], [0.27, 0.2, 1], [0.8, 0.2], [1.2, 1]]), page: 1,
     }),
-    roar: (mt, t) => ({ y: -10, x: Math.sin(t * 43) * 2, gape: 84 + Math.sin(t * 24) * 6, lid: [-0.05, -0.05], pupil: 0.12, wide: 0.7, her: [8 + Math.sin(t * 14) * 9, -20 + Math.sin(t * 19) * 5], turn: Math.sin(t * 14 - 0.6) * 0.16, m: [31, 9, 46 + Math.sin(t * 27) * 4, 0], sl: [-1 + Math.sin(t * 15) * 0.4, -1 - Math.sin(t * 15) * 0.4] }),
-    /* it comes off in slices, and what it was wearing hangs over the counter */
-    dying: (mt, t) => { const k = smooth(0.3, 1.3, mt); return { gape: 20, lid: [0.3 + 0.6 * k, 0.3 + 0.6 * k], her: [-24 * k, 146 * k], turn: -0.13 * k + Math.sin(t * 1.3) * 0.03, m: [24, 13, 7 + 3 * Math.sin(t * 6), 0], sl: [0.9, 0.9] }; },
-    crossed: (mt) => { const j = track(mt, [[0, 0], [0.06, 1, 1], [0.16, 0.5], [0.3, 0.42]]); return { x: 22 * j, y: 10 * j, lean: 0.09 * j, gape: 5, lid: [0.02, 0.02], pupil: 0.17, wide: 0.35, cross: smooth(0.05, 0.16, mt), her: [18 * j, 16 * j], turn: 0.24 * j, m: [13, 7, 2, 0], sl: [0.5, 0.5] }; },
+    roar: (mt, t) => ({ y: -10, x: Math.sin(t * 43) * 2, gape: 84 + Math.sin(t * 24) * 6, lid: [-0.05, -0.05], pupil: 0.12, wide: 0.7, fist: [212 + Math.sin(t * 14) * 6, -98 + Math.sin(t * 19) * 5], tip: 0.16 + Math.sin(t * 14 - 0.6) * 0.14, load: 1.4 }),
+    /* it comes off in slices, and what it was wearing stays on the counter */
+    dying: (mt, t) => { const k = smooth(0.3, 1.3, mt); return { gape: 20, lid: [0.3 + 0.6 * k, 0.3 + 0.6 * k], fist: [206, -62 + 300 * k * k], tip: 0.1 + 0.5 * k, load: 0.6 * (1 - k), let: 0 }; },
+    crossed: (mt) => { const j = track(mt, [[0, 0], [0.06, 1, 1], [0.16, 0.5], [0.3, 0.42]]); return { x: 22 * j, y: 10 * j, lean: 0.09 * j, gape: 5, lid: [0.02, 0.02], pupil: 0.17, wide: 0.35, cross: smooth(0.05, 0.16, mt), fist: [208 + 8 * j, -58], tip: 0.1 + 0.2 * j, load: 0.7 }; },
   };
   const BEAST_SPEED = { hurt: 0.05, dread: 0.2, attack: 0.06, rattled: 0.16, windup: 0.4, roar: 0.16, smug: 0.5, think: 0.5, dying: 0.12, crossed: 0.04 };
   /* s.load: there is a thing on the page and it is not lunch. a glance, then she stops chewing and serving, then she holds on to the ladle with all she has */
@@ -465,28 +464,27 @@
     return { ...p, x: lerp(p.x, -26, c), y: p.y + 8 * c - 4 * peek * (1 - c), turn: lerp(p.turn, -0.13, c), size: p.size * (1 - 0.05 * c), top: [lerp(p.top[0], 0.02, w), lerp(p.top[1], 0.02, w)], ang: [lerp(p.ang[0], -0.14, b), lerp(p.ang[1], -0.14, b)], bot: [p.bot[0] * (1 - b), p.bot[1] * (1 - b)], pupil: p.pupil * (1 - 0.35 * w), wide: Math.max(p.wide, 0.6 * c), brow: [lerp(p.brow[0], 20, b), lerp(p.brow[1], 24, b)], lead: F.mix(p.lead, [-0.1, 0.95, 1], peek), chew: p.chew * (1 - b), pour: p.pour * (1 - b), sweat: Math.max(p.sweat, b * 0.5 + 0.5 * c), jowl: p.jowl + 0.3 * c, grip: Math.max(p.grip, c), specs: p.specs * (1 - b),
       mouth: { ...m, w: lerp(m.w, 40 - 8 * c, b), l: lerp(m.l, 6 + 6 * c, b), r: lerp(m.r, 4 + 8 * c, b), top: lerp(m.top, 0, b), open: lerp(m.open, 13, b), grit: Math.max(m.grit, b) }, fist: F.mix(p.fist, [84 + j, -58], c), tip: lerp(p.tip, 0.5 + j * 0.01, c), reach: lerp(p.reach, 0.72, c), bowl: p.bowl * (1 - b), load: lerp(p.load, 0.8, c) };
   }
-  /* the same for the two of them: it stops grinning at her, and in the end it holds her in between */
+  /* the same for what comes after her: it stops grinning, and in the end the ladle is in between */
   function shy(p, n, t) {
     if (n < 0.02) return p; const [peek, b, c] = steps(n, t), j = Stage.calm ? 0 : c * Math.sin(t * 33) * 1.6;
-    return { ...p, x: p.x - 14 * c, y: p.y + 6 * c, lean: lerp(p.lean, -0.06, c), gape: lerp(p.gape, 12, b), sly: p.sly * (1 - Math.max(b, peek)), lead: F.mix(p.lead, [0.2, 1, 1], peek), lid: [lerp(p.lid[0], 0, b), lerp(p.lid[1], 0, b)], pupil: p.pupil * (1 - 0.3 * b), wide: Math.max(p.wide, 0.6 * c), bead: b, page: b > 0.5 ? 1 : p.page, her: F.mix([p.her[0] * (1 - b), p.her[1] * (1 - b)], [-62 + j, 26], c), turn: lerp(p.turn, -0.03, Math.max(b, c)), big: lerp(p.big, 1.08, c), m: F.mix(p.m, [29, 13, 15, 1], b), sl: F.mix(p.sl, [-1.1, -1.1], c) };
+    return { ...p, x: p.x - 14 * c, y: p.y + 6 * c, lean: lerp(p.lean, -0.06, c), gape: lerp(p.gape, 12, b), sly: p.sly * (1 - Math.max(b, peek)), lead: F.mix(p.lead, [0.2, 1, 1], peek), lid: [lerp(p.lid[0], 0, b), lerp(p.lid[1], 0, b)], pupil: p.pupil * (1 - 0.3 * b), wide: Math.max(p.wide, 0.6 * c), bead: Math.max(p.bead, b), page: b > 0.5 ? 1 : p.page, fist: F.mix(p.fist, [190 + j, -50], c), tip: lerp(p.tip, -0.24, c), load: lerp(p.load, 0.5, c) };
   }
   const LADY_SPEED = { crossed: 0.04,  hurt: 0.05, dread: 0.1, attack: 0.07, rattled: 0.16, windup: 0.6, roar: 0.2, smug: 0.5, think: 0.5, dying: 0.08 };
   const SKIN = { fill: C.pale, ink: C.ink, nail: C.hot, gloss: C.pale }, MEAT = { fill: C.hot, ink: C.ink, nail: C.accent, gloss: C.pale };
 
   function buildLady() {
     seed(95000); const nerve = late(7, 1), calm = (s) => (s.mood === 'idle' || s.mood === 'smug' || s.mood === 'think' ? s.load || 0 : 0), lady = steady(LADY, LADY_SPEED), beast = steady(BEAST, BEAST_SPEED);
-    Q = { pose: (s, t) => uneasy(lady(s, t), nerve(t, calm(s)), t), beast: (s, t) => shy(beast(s, t), nerve(t, calm(s)), t), look: F.gaze(300), sprites: [], px: late(21, 0.42), py: late(24, 0.46), pr: late(17, 0.34), sl: late(13, 0.24), sr: late(11, 0.22), lx: late(13, 0.22), ly: late(16, 0.22), spout: [60, -118] }; const E = { rough: 0.9, step: 7 }, bake = (draw, box, o) => { const s = F.sprite(draw, box, o); Q.sprites.push(s); return s; };
+    Q = { pose: (s, t) => uneasy(lady(s, t), nerve(t, calm(s)), t), beast: (s, t) => shy(beast(s, t), nerve(t, calm(s)), t), look: F.gaze(300), sprites: [], px: late(21, 0.42), py: late(24, 0.46), pr: late(17, 0.34), lx: late(13, 0.22), ly: late(16, 0.22), spout: [60, -118] }; const E = { rough: 0.9, step: 7 }, bake = (draw, box, o) => { const s = F.sprite(draw, box, o); Q.sprites.push(s); return s; };
     Q.body = form('-520,80! -510,-30 -430,-104 -330,-156 -230,-182 -130,-196! 140,-196! 240,-184 336,-156 440,-104 516,-30 530,80!', { w: [4, 9], rough: 1.4, step: 8 });
     Q.bodySh = all(['-110,-210! -150,-120 -146,-60 -170,80! 190,80! 176,-60 172,-120 130,-210!', '250,-190! 290,-120 270,-60 290,80! 540,80! 530,-60 440,-130!', '-440,-120! -390,-90 -420,-40 -406,80! -330,80! -346,-40 -316,-100 -340,-160!'], blot, E);
     Q.shadow = blot('-190,240! -186,120 -150,60 -120,20! -138,-30 -128,-86 -92,-128! -70,-150 -44,-146 -30,-160! -6,-176 26,-172 40,-158! 66,-164 92,-146 96,-126! 132,-96 142,-40 128,4 118,30! 180,58 260,90 320,240!', { rough: 1.6, step: 8 });
     Q.tag = bake((g) => { form('-47,-20! 47,-20! 47,20! -47,20!', { w: [2, 4.4], rough: 0.4 }).draw(g, C.pale, C.ink); g.fillStyle = C.hot; g.fillRect(-46, -19, 92, 9); hand(g, 'TRAINEE', 0, 6, 19, 0, C.ink, 'Thick'); }, [-54, -26, 54, 28], { still: true, zoom: 1.2 });
-    Q.collar = form('-150,92! -190,124 -186,164 -128,196 -44,206 -10,202! 0,172! 12,202! 48,206 128,195 188,164 192,122 150,92!', { w: [2.6, 7], shade: 1.4, rough: 0.8, step: 6 }); Q.piping = all(['-176,132,1 -164,160,5.4 -112,181,6.4 -26,190,4', '178,130,1 166,159,5.4 114,180,6.4 28,190,4'], brush, { rough: 0.5 });
+    Q.collar = form('-150,92! -190,124 -186,164 -128,196 -44,206 -10,202! 0,172! 12,202! 48,206 128,195 188,164 192,122 150,92!', { w: [2.6, 7], shade: 1.4, rough: 0.8, step: 6 });
     // a face that slid down and stayed there
     Q.head = form('-80,-74 -96,-30 -104,8 -136,42 -158,88 -142,132 -92,156 0,162 94,156 146,130 162,86 138,40 108,6 98,-32 82,-74 0,-104', { w: [2.6, 7], rough: 0.9, step: 6 });
     Q.dark = blot('52,-110! 82,-50 90,24! 122,60 120,108 84,142 30,176! 200,176! 200,-120!', E);
     Q.folds = all(['-40,58,1 -66,80,7 -72,112,4 -62,134,.8', '42,58,1 68,78,7 74,110,4 64,132,.8', '-30,140,.6 0,146,4.6 32,139,.6'], brush, { rough: 0.6 });
     Q.hair = form('-98,-24! -124,-38 -132,-68 -114,-102 -78,-128 -30,-142 32,-142 80,-128 116,-102 134,-68 126,-38 100,-24! 88,-54 44,-70 0,-68 -44,-70 -86,-54', { w: [3, 7], rough: 0.9, step: 6 }); Q.hairSh = blot('62,-150! 84,-98 92,-20! 150,-20! 150,-150!', E);
-    Q.wild = form('-98,-24! -140,-10! -124,-40! -170,-46! -134,-66! -164,-96! -118,-92! -130,-134! -84,-114! -72,-156! -36,-124! -6,-164! 14,-122! 54,-158! 62,-116! 112,-140! 104,-98! 156,-104! 126,-70! 168,-54! 124,-40! 146,-12! 100,-24! 88,-54 44,-70 0,-68 -44,-70 -86,-54', { w: [2.6, 6], rough: 0.9, step: 6 });
     Q.sprites.push(Q.curler = roll(C.hot, C.ink));
     Q.net = netting('-104,-22! -134,-36 -144,-68 -124,-108 -82,-138 -30,-154 32,-154 84,-138 126,-108 146,-68 136,-36 106,-22! 92,-52 46,-67 0,-65 -46,-67 -90,-52', 42);
     Q.specs = bake((g) => {
@@ -536,11 +534,8 @@
   function ladle(t, p) {
     const s = p.pour > 0.02 ? serving(t) : null, x = p.fist[0] + tight() * smooth(90, 170, p.fist[0]), y = p.fist[1] + Math.sin(t * 0.9) * -2, a = p.tip + (s ? Math.sin(t * 0.7) * 0.03 : 0), len = 214 * p.reach; return { s, x, y, a, len, bx: x + Math.sin(a) * len, by: y - Math.cos(a) * len, tilt: p.bowl + (s ? s.tip * p.pour : 0), load: p.load * (s ? lerp(1, s.load, clamp(p.pour)) : 1) };
   }
-  /* what is for lunch. yellow, round, and it has two eyes: the same lump in the scoop and out of it. y: what it lies on, r how big, wide: it cannot believe this */
-  function mash(g, y, r, t, squash, wide) {
-    glob(g, 0, y - r * 0.42, r, t, 3, wide ? LOOSE : GRAVY, squash, 0); if (r <= 34) return; const shut = !wide && t % 3.7 < 0.14, z = wide ? 1.12 : 1;
-    for (const [x, k] of [[-15, 0.27 * z], [11, 0.22 * z]]) { dot(g, x * z, y - r * 0.6, r * k + 3.4, r * k + 3.4, C.ink); dot(g, x * z, y - r * 0.6, r * k, shut ? 1.4 : r * k, C.pale); if (!shut) dot(g, x * z + (wide ? 0 : Math.sin(t * 0.8) * 3.4), y - r * 0.57, r * k * (wide ? 0.32 : 0.42), r * k * (wide ? 0.32 : 0.42), C.ink); }
-  }
+  /* what is for lunch: the same lump in the scoop and out of it. y: what it lies on, r how big, wide: it is on its way */
+  const mash = (g, y, r, t, squash, wide) => glob(g, 0, y - r * 0.42, r, t, 3, wide ? LOOSE : GRAVY, squash, 0);
   function drawLadle(g, t, l, p) {
     if (p.lid > 0.5 || p.reach < 0.1) return;
     at(g, l.x, l.y, l.a, 1, () => { g.save(); g.translate(0, 214 - l.len); g.beginPath(); g.rect(-20, -210, 40, 250 - 214 + l.len + 30); g.clip(); Q.shaft.draw(g); g.restore(); });
@@ -580,98 +575,91 @@
   }
 
   function boss(g, t, s) {
-    const e = risen(t, s), worn = e > 0.6, e2 = worn ? 1 : 0, b = e > 0.02 ? Q.beast(s, t) : null, p = worn ? glove(Q.pose(s, t), b) : Q.pose(s, t), jig = s.calm ? 0 : 1, blow = s.hurt * s.hurt, breath = Math.sin(t * 0.95), see = notice(t, s) * (1 - e2);
+    const e = risen(t, s), b = e > 0.02 ? Q.beast(s, t) : null, p = Q.pose(s, t), jig = s.calm ? 0 : 1, blow = s.hurt * s.hurt, breath = Math.sin(t * 0.95), see = notice(t, s);
     g.save(); g.beginPath(); g.rect(-560, -620, 1120, 632); g.clip(); if (p.sink) g.translate(0, p.sink); if (blow) g.translate(noise1(t * 36, 6) * 11 * blow * jig, -5 * blow);       // all of this is behind the counter
-    if (s.mood !== Q.was) { if (s.moodT > 0.2) { Q.lx.cut(); Q.ly.cut(); } Q.was = s.mood; } const dx = worn ? clamp(Q.px.v * 0.05, -26, 26) : clamp(p.x - Q.lx(t, p.x), -26, 26) * jig, dy = worn ? clamp(Q.py.v * 0.05, -26, 26) : clamp(p.y - Q.ly(t, p.y), -26, 26) * jig, turned = s.moodT > 0.02 && s.moodT < 0.1 && TURNS[s.mood] ? 1 : 0;
-    const heave = breath * -3.2, under = worn ? 0 : track(e, [[0, 0], [0.09, -20], [0.13, -14], [0.32, 470]]); let hand2 = null;
-    if (e > 0.28) loaf(g, t, s, b, clamp((e - 0.28) / 0.34));
-    if (worn) hand2 = sleeve(g, t, s, b, clamp((e - 0.6) / 0.4)); else if (under > 460) { g.restore(); return; }
+    if (s.mood !== Q.was) { if (s.moodT > 0.2) { Q.lx.cut(); Q.ly.cut(); } Q.was = s.mood; } const dx = clamp(p.x - Q.lx(t, p.x), -26, 26) * jig, dy = clamp(p.y - Q.ly(t, p.y), -26, 26) * jig, turned = s.moodT > 0.02 && s.moodT < 0.1 && TURNS[s.mood] ? 1 : 0;
+    const heave = breath * -3.2, under = track(e, [[0, 0], [0.09, -20], [0.13, -14], [0.32, 470]]);
+    if (e > 0.28) loaf(g, t, s, b, clamp((e - 0.28) / 0.34)); if (e > 0.6) spoon(g, t, s, b, clamp((e - 0.6) / 0.4));
+    if (under > 460) { g.restore(); if (p.shutter > 0.01) shutterDown(g, p.shutter, t); return; }      // from here on there is only what she has cooked
     // ---- the mountain
-    if (!worn) {
+    {
       if (under) g.translate(0, under); at(g, 104 + p.x * 0.6 + Math.sin(t * 0.55) * 7, -218 + heave * 1.6 + p.y * 0.7, 0.05 + Math.sin(t * 0.55) * 0.012, 1.22 + p.mouth.open * 0.0012, () => Q.shadow.fill(g, C.ink)); shapeOf(g, [[-126, -262], [-50, -262], [-50, -120], [-140, -120]], C.ink);       // no daylight between her and the pot
       g.save(); g.translate(0, heave); Q.body.draw(g, C.deep, C.ink); Q.body.within(g, () => Q.bodySh.fill(g, C.ink)); g.restore();
       const room = tight() < -8 ? 1 - smooth(1, 1.05, p.size) : 1; if (room > 0.03) at(g, -195 - tight() * 0.86, -150 + heave, -0.08, (0.86 + tight() * 0.0035) * room, () => Q.tag.draw(g));       // a word is there or it is not: when her cheek needs the place, it goes
     }
     // ---- the face at the top of it
-    const chewing = p.chew * (1 - see), ch = t * 3.1, side = Math.sin(ch) * chewing, bite = Math.max(0, Math.sin(ch * 2)) * chewing, scared = e2 * (s.mood === 'dying' ? 0.2 : s.mood === 'hurt' || s.mood === 'crossed' ? 0 : 1);
-    const size = worn ? hand2.k : 0.95 * p.size * (1 + see * 0.12 - blow * 0.04), hx = worn ? hand2.x : p.x, hy = worn ? hand2.y : -200 + p.y + heave * 0.8 + see * 16;
-    g.save(); g.translate(hx, hy); g.rotate(worn ? hand2.a : p.turn * (1 - see) + Math.sin(t * 0.55) * 0.018); g.scale(size, size);
+    const chewing = p.chew * (1 - see), ch = t * 3.1, side = Math.sin(ch) * chewing, bite = Math.max(0, Math.sin(ch * 2)) * chewing;
+    const size = 0.95 * p.size * (1 + see * 0.12 - blow * 0.04), hx = p.x, hy = -200 + p.y + heave * 0.8 + see * 16;
+    g.save(); g.translate(hx, hy); g.rotate(p.turn * (1 - see) + Math.sin(t * 0.55) * 0.018); g.scale(size, size);
     const wob = (0.25 + p.jowl + blow * 1.4) * jig, drop = Math.max(0, p.mouth.open + s.talk * 12 - 10) * 0.7, flab = (x, y, o) => { const k = clamp((y - 6) / 110), w = Math.sin(t * 13 - y * 0.03 + (x > 0 ? 1.4 : 0)) * wob * 4.6 * k, c = Math.exp(-((y - 78) * (y - 78)) / 2600); o[0] = x * (1 - 0.15 * smooth(14, 96, y)) + (w + p.puff * 58 * c * clamp(Math.abs(x) / 60)) * Math.sign(x) + side * 13 * c + (x * side > 0 ? side * 9 * c : 0) - dx * 0.62 * k; o[1] = y - 9 * k - dy * 0.5 * k + drop * smooth(70, 150, y) + Math.sin(t * 0.95 - 0.7) * 2 * k + bite * 5 * k; };
-    Q.collar.draw(g, C.pale, C.ink); if (worn) Q.piping.fill(g, C.deep); dot(g, 1, 193, 8.4, 8.4, C.ink); dot(g, 0, 192, 5, 5, C.hot);
+    Q.collar.draw(g, C.pale, C.ink); dot(g, 1, 193, 8.4, 8.4, C.ink); dot(g, 0, 192, 5, 5, C.hot);
     // hair, and what holds it
-    const loose = Math.max(p.pops, e2 * 0.7); (worn ? Q.wild : Q.hair).draw(g, C.accent, C.ink); if (!worn) { Q.hair.within(g, () => Q.hairSh.fill(g, C.ink)); at(g, p.net[0] - dx * 0.3, p.net[1] - dy * 0.35, p.net[2] - dx * 0.004, 1, () => Q.net.draw(g, C.ink, C.ink)); }
+    const loose = p.pops; Q.hair.draw(g, C.accent, C.ink); Q.hair.within(g, () => Q.hairSh.fill(g, C.ink)); at(g, p.net[0] - dx * 0.3, p.net[1] - dy * 0.35, p.net[2] - dx * 0.004, 1, () => Q.net.draw(g, C.ink, C.ink));
     [[-66, -100, -0.5], [0, -122, 0.02], [68, -100, 0.52]].forEach(([x, y, r], i) => at(g, x * (1 + loose * 0.24) - dx * 0.35, y - dy * 0.4 - loose * (10 + 8 * Math.abs(Math.sin(t * 9 + i * 2))), r + loose * Math.sin(t * 8 + i) * 0.3, 0.92, () => Q.curler.draw(g)));
     if (p.steam > 0.3) for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const u = (t * 1.7 + i / 3) % 1; dot(g, d * (112 + u * 96), -6 - u * 34 + i * 4, 6 + u * 20 * (1 - u * 0.5) + 3, 5 + u * 17 * (1 - u * 0.5) + 3, C.ink); dot(g, d * (112 + u * 96), -6 - u * 34 + i * 4, 6 + u * 20 * (1 - u * 0.5), 5 + u * 17 * (1 - u * 0.5), C.pale); }
     Q.head.draw(g, C.pale, C.ink, flab); Q.head.within(g, () => { Q.dark.fill(g, C.ink, flab); }, flab); Q.folds.fill(g, C.ink, flab);
     // eyes
-    const lk = Q.look(s, t, hx, hy), pot2 = scared * (b && b.page ? 0 : smooth(-0.3, -0.1, Math.sin(t * 1.3))), look = { x: lerp(lerp(lerp(lk.x, p.lead[0], p.lead[2]), 0, see), -0.95, pot2), y: lerp(lerp(lerp(lk.y, p.lead[1], p.lead[2]), 0.3, see), -0.55, pot2) }, shut = see > 0.1 || s.mood === 'dread' || s.mood === 'hurt' || s.mood === 'crossed' ? 0 : Math.max(turned, F.blink(t, 5.2), blow > 0.45 && s.mood !== 'dying' ? 0.75 : 0), big = clamp(p.specs) * 0.22, paint = { lid: C.deep, white: C.pale, ink: C.ink, iris: C.hot, skin: C.pale, liner: 1.15, lashes: true };
+    const lk = Q.look(s, t, hx, hy), look = { x: lerp(lerp(lk.x, p.lead[0], p.lead[2]), 0, see), y: lerp(lerp(lk.y, p.lead[1], p.lead[2]), 0.3, see) }, shut = see > 0.1 || s.mood === 'dread' || s.mood === 'hurt' || s.mood === 'crossed' ? 0 : Math.max(turned, F.blink(t, 5.2), blow > 0.45 && s.mood !== 'dying' ? 0.75 : 0), big = clamp(p.specs) * 0.22, paint = { lid: C.deep, white: C.pale, ink: C.ink, iris: C.hot, skin: C.pale, liner: 1.15, lashes: true };
     for (const [i, d] of [[0, -1], [1, 1]]) {
-      shutter(g, d, { x: d * 47, y: 0, r: 30 * (1 + big), cross: p.cross, top: Math.max(lerp(lerp(p.top[i], -0.05, see), Math.min(p.top[i], 0.1), scared), shut), ang: lerp(p.ang[i] * (1 - see), -0.22, scared), look, pupil: p.pupil * (1 - scared * 0.4 - see * 0.35), bot: p.bot[i] * (1 - scared), wide: Math.max(p.wide, scared * 0.6, see * 0.5) }, paint);
+      shutter(g, d, { x: d * 47, y: 0, r: 30 * (1 + big), cross: p.cross, top: Math.max(lerp(p.top[i], -0.05, see), shut), ang: p.ang[i] * (1 - see), look, pupil: p.pupil * (1 - see * 0.35), bot: p.bot[i], wide: Math.max(p.wide, see * 0.5) }, paint);
       line(g, [[d * 20, 40, 0.8], [d * 48, 48, 4.4], [d * 84, 34, 0.8]], C.ink);
-      const up = lerp(p.brow[i], 26, scared) + see * 16, an = scared * 12 - p.ang[i] * 26; if (p.specs > 0.3) line(g, [[d * 16, -44 - up * 0.7 - an, 1.4], [d * 44, -58 - up, 5.6], [d * 74, -50 - up * 0.9 + an * 0.4, 4], [d * 92, -34 - up * 0.6 + an * 0.6, 0.8]], C.ink);       // drawn on, both of them. Under the glasses, unless she has those on
+      const up = p.brow[i] + see * 16, an = -p.ang[i] * 26; if (p.specs > 0.3) line(g, [[d * 16, -44 - up * 0.7 - an, 1.4], [d * 44, -58 - up, 5.6], [d * 74, -50 - up * 0.9 + an * 0.4, 4], [d * 92, -34 - up * 0.6 + an * 0.6, 0.8]], C.ink);       // drawn on, both of them. Under the glasses, unless she has those on
     }
     Q.nose.draw(g, C.pale, C.ink); Q.nose.within(g, () => Q.noseSh.fill(g, C.ink)); dot(g, -14, 68, 6, 3.6, C.ink, 0.2);
     dot(g, -86, 82, 6, 6, C.ink);
     // mouth
-    const m = { ...p.mouth }; m.open += s.talk * 15 * Math.abs(Math.sin(t * 9)) + bite * 5; m.l += side * 7; m.r -= side * 7; if (see) { m.l = lerp(m.l, -21, see); m.r = lerp(m.r, -24, see); m.w += 16 * see; m.top += 4 * see; m.open += 20 * see; m.grit = Math.max(m.grit, see); } if (worn && m.grit > 0.5 && !s.talk) m.open += Math.sin(t * 25) * 1.6 * jig;
+    const m = { ...p.mouth }; m.open += s.talk * 15 * Math.abs(Math.sin(t * 9)) + bite * 5; m.l += side * 7; m.r -= side * 7; if (see) { m.l = lerp(m.l, -21, see); m.r = lerp(m.r, -24, see); m.w += 16 * see; m.top += 4 * see; m.open += 20 * see; m.grit = Math.max(m.grit, see); }
     g.save(); g.translate(side * 12, 112 + bite * 3); lips(g, m); g.restore();
-    if (worn) drool(g, t, s, m, b);
     // her glasses: up in her hair, dark, until she wants to see what this is
     const sy = p.specs > 0 ? lerp(-60, 8, p.specs) : -60 + p.specs * 40;
-    at(g, 0, sy, p.specs < 0 ? p.specs * 0.3 : 0.02, 0.98, () => { if (p.specs < 0.4 && !worn) for (const d of [-1, 1]) { shapeOf(g, [[d * 20, -8], [d * 38, -18], [d * 86, -28], [d * 82, -4], [d * 72, 11], [d * 54, 21], [d * 30, 17]], C.ink); line(g, [[d * 54 - 14, 4, 0.8], [d * 54 - 4, -9, 5], [d * 54 + 14, -15, 0.8]], C.pale); } Q.specs.draw(g); });
-    if (Math.max(p.sweat, scared) > 0.15) for (let i = 0; i < 5; i++) { const u = (t * 1.2 + i * 0.2) % 1, d = i % 2 ? 1 : -1; F.drop(g, d * (104 + u * 46), -30 - i * 7 + u * u * 110, 8.4 * (1 - u * 0.55), d > 0 ? 1.1 : 2.04, C.pale, C.ink); }
+    at(g, 0, sy, p.specs < 0 ? p.specs * 0.3 : 0.02, 0.98, () => { if (p.specs < 0.4) night(g); Q.specs.draw(g); });
+    if (p.sweat > 0.15) for (let i = 0; i < 5; i++) { const u = (t * 1.2 + i * 0.2) % 1, d = i % 2 ? 1 : -1; F.drop(g, d * (104 + u * 46), -30 - i * 7 + u * u * 110, 8.4 * (1 - u * 0.55), d > 0 ? 1.1 : 2.04, C.pale, C.ink); }
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-47, 0, 31], [47, 0, 31]], mouth: [side * 12, 108 + m.top, Math.max(34, m.w)], chin: [0, 164 + drop], brow: [0, -78, 62], top: [0, -104, 92, 74], k: 1.25, own: MOULD });
     g.restore();
-    if (!worn) rightArm(g, t, s, p);
-    if (p.spit > 0.05 && s.mood === 'hurt') { const a = worn ? hand2.a : p.turn, v = 116 * size; spit(g, t, hx - Math.sin(a) * v, hy + Math.cos(a) * v, p.spit, worn ? 0.8 : 1, s.moodT, worn ? 78 : 156, worn ? 150 : 128); }
+    rightArm(g, t, s, p);
+    if (p.spit > 0.05 && s.mood === 'hurt') { const v = 116 * size; spit(g, t, hx - Math.sin(p.turn) * v, hy + Math.cos(p.turn) * v, p.spit, 1, s.moodT, 156, 128); }
     g.restore();
     if (p.shutter > 0.01) shutterDown(g, p.shutter, t);
   }
+  /* what is behind her glasses while they are up in her hair */
+  const night = (g) => { for (const d of [-1, 1]) { shapeOf(g, [[d * 20, -8], [d * 38, -18], [d * 86, -28], [d * 82, -4], [d * 72, 11], [d * 54, 21], [d * 30, 17]], C.ink); line(g, [[d * 54 - 14, 4, 0.8], [d * 54 - 4, -9, 5], [d * 54 + 14, -15, 0.8]], C.pale); } };
   /* a woman like that should have a jelly on her head */
   const MOULD = { horns: [{ on: 'top', s: ['=-.86,.36,1.1! -.9,-.02,1 -.7,-.12,1! -.66,-.42,1 -.46,-.5,1! -.3,-.76,1 0,-.8,1.1 .3,-.76,1 .46,-.5,1! .66,-.42,1 .7,-.12,1! .9,-.02,1 .86,.36,1.1! 0,.48,1.1 -.88,.35,1!', '-.44,-.46,.8 -.36,0,.9 -.4,.38,.7', '0,-.76,.8 .02,-.2,.9 0,.42,.7', '.44,-.46,.8 .38,0,.9 .42,.38,.7', '-1.24,.44,1 0,.62,1.3 1.24,.42,1'], drip: [[0, 0.5, 26], [4, 0.72, 34]] }] };
 
-  /* she used to have a mind of her own. b: what the hand inside her is doing */
-  function glove(p, b) { return { ...p, x: 0, y: 0, turn: 0, size: 1, chew: 0, net: [0, 0, 0], specs: b.m[1] < 0 ? 0 : p.specs * 0.5, puff: b.puff, cross: Math.max(p.cross, b.cross), lid: 0, bot: [0, 0], brow: [26, 26], pupil: 0.15, wide: 0.7, mouth: { w: b.m[0], l: b.m[1], r: b.m[1], top: -b.puff * 4, open: b.m[2], grit: b.m[3] } }; }
-  /* its right arm, up to the wrist, and then her: a frock with nobody in it, and two sleeves with nothing in them. returns where her head sits */
-  function sleeve(g, t, s, b, k) {
-    const jig = s.calm ? 0 : 1, up = outBack(clamp(k)), limp = s.mood === 'idle' ? stare(t, s) : 0; if (s.mood !== Q.wore) { if (s.moodT > 0.2) for (const f of [Q.px, Q.py, Q.pr, Q.sl, Q.sr]) f.cut(); Q.wore = s.mood; }          // a still picture has no time to settle
-    const x = Q.px(t, 98 + b.her[0] + Math.sin(t * 0.9) * 4 + 6 * limp), y = Q.py(t, -246 + b.her[1] + Math.sin(t * 1.3 + 0.8) * 4 + 16 * limp) + (1 - up) * 420, k0 = 0.57 * b.big, vx = clamp(Q.px.v / 900, -0.5, 0.5), a = Q.pr(t, b.turn + Math.sin(t * 0.7) * 0.03 + 0.34 * limp) + vx * 0.5 + Math.sin(t * 31) * 0.012 * jig, c = Math.cos(a), d = Math.sin(a), P2 = (u, v) => [x + (u * c - v * d) * k0, y + (u * d + v * c) * k0];
-    const w = P2(0, 330), ex = lerp(262, w[0], 0.12), ey = lerp(26, w[1], 0.1);
-    tube(g, [[480, 96, 200], [ex + 86, ey + 24, 164], [ex, ey, 138], [lerp(ex, w[0], 0.55), lerp(ey, w[1], 0.4) + 6, 118], [w[0] + 9, w[1] + 16, 104 * b.big], [...P2(0, 200), 88 * b.big]], C.hot, { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: under });
-    const fly = clamp(-Q.py.v / 700, -0.7, 0.7) + Math.sin(t * 2.3) * 0.06, L2 = Q.sl(t, b.sl[0] + fly + vx), R2 = Q.sr(t, b.sl[1] + fly - vx), wag = (v) => Math.sin(t * 2.1 + v * 0.02) * 5 + vx * 26;
-    g.save(); g.translate(x, y); g.rotate(a); g.scale(k0, k0);
-    for (const [q, r] of [[-1, L2], [1, R2]]) { const sx = q * 92, sy = 196, m = r * 0.6 + 0.1, l1 = 62, l2 = 74, mx = sx + q * Math.cos(m) * l1, my = sy + Math.sin(m) * l1, ez = r * 1.25 + 0.1, tx = mx + q * Math.cos(ez) * l2, ty = my + Math.sin(ez) * l2; tube(g, [[q * 40, 190, 70], [sx, sy, 72], [mx, my, 70], [tx, ty, 84]], C.deep, { w: [5, 12], ink: C.ink, blunt: 0.16, inside: (h, S, N) => F.combed(h, S, N, 0.3, C.ink, 4) }); at(g, tx, ty, Math.atan2(ty - my, tx - mx), 1, () => { dot(g, 2, 0, 22, 53, C.ink); dot(g, 2, 0, 16, 46, C.pale); dot(g, 6, 0, 11, 35, C.ink); }); }
-    const skirt = (e) => { g.beginPath(); g.moveTo(-74 - e, 176); g.quadraticCurveTo(-78 - e, 250, -104 - e + wag(0), 330 + e); for (let i = 0; i < 6; i++) g.quadraticCurveTo(-86 + i * 34.6 + wag(i * 40), 352 + e + (i % 2) * 5, -69.4 + i * 34.6 + wag(i * 40), 330 + e); g.lineTo(104 + e + wag(200), 330); g.quadraticCurveTo(80 + e, 250, 76 + e, 176); g.closePath(); };
-    skirt(9); g.fillStyle = C.ink; g.fill(); skirt(0); g.save(); g.clip(); shapeOf(g, [[22, 170], [44, 250], [34, 300], [62, 370], [-160, 370], [-130, 170]], C.deep); line(g, [[-50, 236, 1], [-60, 280, 8], [-74, 330, 1]], C.ink); line(g, [[-14, 246, 1], [-16, 290, 6], [-22, 326, 1]], C.ink);
-    g.beginPath(); g.moveTo(-140, 306); g.quadraticCurveTo(0, 330, 150, 304); g.lineTo(150, 390); g.lineTo(-140, 390); g.closePath(); g.lineWidth = 9; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.pale; g.fill(); g.restore(); g.restore();
-    return { x, y, a, k: k0, limp };
+  /* its right arm, and the ladle. k 0..1 how far it has come up */
+  function spoon(g, t, s, b, k) {
+    if (s.mood !== Q.wore) { if (s.moodT > 0.2) for (const f of [Q.px, Q.py, Q.pr]) f.cut(); Q.wore = s.mood; }          // a still picture has no time to settle
+    const near = tight(), limp = s.mood === 'idle' ? stare(t, s) : 0, x = Q.px(t, b.fist[0] + near * 1.2 + Math.sin(t * 0.9) * 3), y = Q.py(t, b.fist[1] + Math.sin(t * 1.3 + 0.8) * 3 + 12 * limp) + (1 - outBack(clamp(k))) * 420, a = Q.pr(t, b.tip + Math.sin(t * 0.7) * 0.02 + 0.3 * limp) + clamp(Q.px.v / 900, -0.4, 0.4), len = 186, l = { x, y, a, len, bx: x + Math.sin(a) * len, by: y - Math.cos(a) * len, tilt: b.bowl, load: b.load };
+    drawLadle(g, t, l, { lid: 0, reach: 1 });
+    tube(g, [[500, 60, 200], [360 + near, y * 0.4 + 26, 176], [lerp(330 + near, x, 0.6), lerp(y * 0.4 + 22, y, 0.62) + 8, 136], [x + 50, y + 8, 100]], C.hot, { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: under });
+    mitt(g, t, l, MEAT); if (b.spit > 0.05 && s.mood === 'hurt') spit(g, t, l.bx, l.by, b.spit, 0.8, s.moodT, 50, 60);
   }
   /* the dark side of an arm that turns a corner: always the same edge */
   const under = (g, S, N) => { const n = S.length, to = (i, k) => g.lineTo(S[i][0] + N[i][0] * k * S[i][2], S[i][1] + N[i][1] * k * S[i][2]); g.fillStyle = C.ink; for (let i = 0; i + 1 < n; i++) { const j = Math.min(n - 1, i + 2); g.beginPath(); to(i, -0.2); to(j, -0.2); to(j, -0.75); to(i, -0.75); g.closePath(); g.fill(); } };
-  /* what is in her cheeks, before and after */
-  function drool(g, t, s, m, b) {
-    if (b.puff > 0.35) for (let i = 0; i < 2; i++) { const u = (t * 1.3 + i * 0.5) % 1, x = (i ? 1 : -1) * (m.w + 3), y = 112 + m.l; line(g, [[x, y, 11], [x + (i ? 5 : -5), y + 26 + u * 22, 13]], C.ink); line(g, [[x, y, 5], [x + (i ? 5 : -5), y + 26 + u * 22, 7]], C.accent); }
-  }
-  /* now and then it stops, leans in and looks at you. what is on its hand goes limp */
+  /* now and then it stops, leans in and looks at you. the ladle forgets itself */
   const stare = (t, s) => (s.mood === 'idle' && !s.calm ? F.beat(t, 8.9, 3.1, 0.2, 0.14, 2.2) : 0);
 
   /* ================================================================ THE MEATLOAF
-     It has her hairnet on. Local space: 0,0 between its eyes. k 0..1 how far it has got up, b its pose */
+     It has her hairnet on, and her glasses up in it. Local space: 0,0 between its eyes. k 0..1 how far it has got up, b its pose */
   function loaf(g, t, s, b, k) {
     const m = s.mood, mt = s.moodT, rise = outBack(clamp(k)), jig = s.calm ? 0 : 1, blow = s.hurt * s.hurt, breath = Math.sin(t * 1.3), end = m === 'dying' ? smooth(0.06, 1.5, mt) : 0, near = stare(t, s) * k;
-    const gape = b.gape * (1 - near * 0.6) + s.talk * 5 + Math.max(0, breath) * 4, lean = b.lean + near * 0.05, x = -84 + b.x + near * 12 + noise1(t * 38, 9) * 12 * blow * jig, y = -262 + (1 - rise) * 430 + breath * 4 + b.y + near * 12;
+    const gape = b.gape * (1 - near * 0.6) + s.talk * 5 + Math.max(0, breath) * 4, lean = b.lean + near * 0.05, x = -26 + b.x + near * 12 + noise1(t * 38, 9) * 12 * blow * jig, y = -194 + (1 - rise) * 430 + breath * 4 + b.y + near * 12;
     const flesh = (dx, dy, o) => { const u = clamp((dy + 150) / 380), w = Math.sin(t * 2.4 - dy * 0.016) * (5 + blow * 16) * (1 - u * 0.5); o[0] = dx * (1 + breath * 0.012 * u) + w; o[1] = dy + Math.sin(t * 2.4 + dx * 0.02) * 3 + (dy > 60 ? gape * 0.24 : 0); };
+    const worn = () => {      // everything on it that was hers
+      Q.loafNet.draw(g, C.ink, C.pale); for (const [cx, cy, r] of [[-92, -124, -0.5], [6, -144, 0], [100, -122, 0.5]]) at(g, cx, cy, r + Math.sin(t * 2 + cx) * 0.05, 0.9, () => Q.curler.draw(g)); at(g, 2, -88, -0.04, 1.16, () => { night(g); Q.specs.draw(g); });
+    };
     const whole = () => {
       Q.loaf.draw(g, C.hot, C.ink, flesh); Q.loaf.within(g, () => { Q.loafSh.fill(g, C.ink, flesh); Q.burnt.fill(g, C.ink, flesh); }, flesh); Q.glaze.draw(g, C.accent, C.ink, flesh);
-      line(g, [[-140, -92, 1], [-96, -124, 8], [-30, -134, 1]], C.pale); Q.loafNet.draw(g, C.ink, C.pale); for (const [cx, cy, r] of [[-92, -124, -0.5], [6, -144, 0], [100, -122, 0.5]]) at(g, cx, cy, r + Math.sin(t * 2 + cx) * 0.05, 0.9, () => Q.curler.draw(g));
+      line(g, [[-140, -92, 1], [-96, -124, 8], [-30, -134, 1]], C.pale); if (end <= 0) worn();
       const sly = b.sly * (1 - near), lk = lerp(lerp(lerp(clamp((s.look.x - x) / 260, -1, 1), b.lead[0], b.lead[2]), 0.95, sly), 0.1, near), ly = lerp(lerp(lerp(clamp((s.look.y - y) / 300, -1, 1), b.lead[1], b.lead[2]), 0.15, sly), 0.1, near), awake = near > 0.1 || m === 'crossed' || m === 'dread' ? 0 : 1, paint = { lid: C.hot, white: C.pale, ink: C.ink, iris: C.accent, skin: C.hot, liner: 1.3 }, blinkL = F.blink(t, 3.3), blinkR = F.blink(t, 4.7, 1);       // not at the same time. never at the same time
       const lid = (i, bl) => Math.max(m === 'hurt' || m === 'dying' || blow < 0.5 ? lerp(b.lid[i], -0.05, near) : 0.9, bl * awake), pu = b.pupil * (1 - near * 0.35), wide = Math.max(b.wide, near * 0.5), look = { x: lk, y: ly };
       shutter(g, -1, { x: -64, y: -8, r: 41, top: lid(0, blinkL), ang: 0.2 * (1 - b.cross), cross: b.cross, look, pupil: pu, wide, bot: 0 }, paint); shutter(g, 1, { x: 50, y: -20, r: 30, top: lid(1, blinkR), ang: 0.2 * (1 - b.cross), cross: b.cross, look: { x: lk * 0.8 + 0.2 * (1 - near), y: ly }, pupil: pu * 1.3, wide, bot: 0 }, paint);
       maw(g, t, -8, 62, 116, gape); if (b.bead > 0.1) for (const [i, bx, by] of [[0, -128, -46], [1, 96, -40]]) { const u = (t * 0.7 + i * 0.5) % 1; F.drop(g, bx + (i ? 1 : -1) * u * 8, by + u * u * 90, 13 * b.bead * (1 - u * 0.4), Math.PI / 2, C.pale, C.ink); }
-      if (BT.Doodles && k > 0.6) BT.Doodles.draw(g, t, { eyes: [[-64, -8, 42], [50, -20, 32]], mouth: [-8, 58, 74], chin: [0, 120 + gape], brow: [-4, -76, 62], top: [6, -112, 100, 60], k: 1.5, echo: m === 'crossed' || m === 'dying' });      // struck out is only the one who cooked it
+      if (BT.Doodles && k > 0.6) BT.Doodles.draw(g, t, { eyes: [[-64, -8, 42], [50, -20, 32]], mouth: [-8, 58, 74], chin: [0, 120 + gape], brow: [-4, -76, 62], top: [6, -112, 100, 60], k: 1.5 });
     };
     g.save(); g.translate(x, y); g.rotate(-0.05 + lean + Math.sin(t * 0.8) * 0.02);
     if (end <= 0) whole(); else for (let i = 0; i < 4; i++) { const u = smooth(0, 1, clamp(end * 2.2 - i * 0.34)), l = -200 + i * 100; if (u > 0.98) continue; if (u < 0.002) { g.save(); g.beginPath(); g.rect(l - 1, -220, 420, 480); g.clip(); whole(); g.restore(); break; } g.save(); g.translate(l + 100, 210); g.rotate(-u * u * 1.35); g.translate(-l - 100 - u * 40, -210 + u * u * 110); g.beginPath(); g.rect(l - 1, -220, 102, 480); g.clip(); whole(); g.restore(); }        // sliced
+    if (end > 0) { const d = smooth(0.3, 0.62, end); g.translate(-4 * d, 208 * d * d); g.scale(lerp(1, 0.92, d), lerp(1, 0.62, d)); worn(); }
     g.restore();
   }
   /* onions for teeth */
@@ -684,7 +672,7 @@
 
   function bossHand(g, t, s) {
     const p = Q.pose(s, t), e = risen(t, s), meat = e > 0.45, off = s.mood === 'dying' ? (meat ? smooth(0.9, 1.5, s.moodT) : smooth(30, 240, p.sink)) : e >= 1 ? 0 : meat ? 1 - inCubic(clamp((e - 0.5) / 0.16)) : smooth(0.06, 0.26, e); g.save(); if (p.sink) g.translate(0, p.sink * 0.4);
-    pageHand(g, t, off ? { ...s, lift: Math.max(s.lift, off) } : s, p, meat); if (e > 0.02) { slam(g, clamp((e - 0.66) / 0.3)); g.restore(); return; }          // from here on she has only what it gives her
+    pageHand(g, t, off ? { ...s, lift: Math.max(s.lift, off) } : s, p, meat); if (e > 0.02) { slam(g, clamp((e - 0.66) / 0.3)); g.restore(); return; }          // from here on it is its paw that lies there
     g.restore();
   }
   /* the desk noticed */

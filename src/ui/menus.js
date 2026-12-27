@@ -5,7 +5,6 @@
    UI.kindOf(run)                 -> 'Homework' | 'Second try' | 'A dare' | '' for a day of your own      UI.whereabouts(run) -> 'period 2, 21 hearts', in Summer School 'July, 26 hearts'
    UI.fate(run)                   -> what becomes of the day that is running when another one begins, one sentence, or '' if nothing is lost.   UI.leave(run, question, yes) asks, and is true if it may go
    UI.office()                    -> 'kindergarten' | null      what the school keeps: yearbook, records, and the way back to Timmy
-   UI.choices()                   -> is there anything to choose from yet? Before that a new day goes straight to class
    UI.pause(run, {on})            -> 'resume' | 'home' (saved, back to the title) | 'quit' (day thrown away, already confirmed).  The hall pass: in a fight and on the map
                                      on(events): somebody who writes down what is sold or taped in the bag (src/ui/card.js). Without it the bag is only looked at
    UI.rules()                     -> null
@@ -21,9 +20,9 @@
   UI.today = today;
   /* which day this is, how far it has got, and what becomes of it when another one begins. Everybody who starts a day asks here first, and nobody loses one without having been told */
   UI.kindOf = (run) => (run.daily ? (run.practice ? 'Second try' : 'Homework') : run.dare ? 'A dare' : '');
-  UI.whereabouts = (run) => (run.kinder ? 'Kindergarten, Timmy' : `${run.summer ? 'July' : 'period ' + run.period}, ${run.hearts} ${run.hearts === 1 ? 'heart' : 'hearts'}`);
+  UI.whereabouts = (run) => (run.kinder ? 'Kindergarten, Timmy' : run.unpacked ? 'a new day' : `${run.summer ? 'July' : 'period ' + run.period}, ${run.hearts} ${run.hearts === 1 ? 'heart' : 'hearts'}`);
   const beaten = (run) => !!run && !!(run.summer || run.over === 'victory'), earnedOn = (run) => (UI.meta.get().history.find((q) => q.seed === run.seed && q.won) || {}).grade || 'S';       // he is crossed out, and that grade is theirs for good
-  UI.fate = (run, it = 'The day') => (!run || (run.over && !beaten(run)) ? '' : beaten(run) ? `Your ${earnedOn(run)} stays. Only July goes in the bin.` : run.daily ? (run.practice ? 'Your second try goes in the bin.' : 'Your homework is handed in as it is.') : `${it} you are in the middle of goes in the bin.`);
+  UI.fate = (run, it = 'The day') => (!run || run.unpacked || (run.over && !beaten(run)) ? '' : beaten(run) ? `Your ${earnedOn(run)} stays. Only July goes in the bin.` : run.daily ? (run.practice ? 'Your second try goes in the bin.' : 'Your homework is handed in as it is.') : `${it} you are in the middle of goes in the bin.`);
   UI.leave = async (run, what = 'Start a new day?', yes = 'New day', it) => { const f = UI.fate(run, it); return !f || UI.confirm(`${what} ${f}`, yes, 'Keep it'); };
 
   UI.css(`
@@ -81,23 +80,20 @@
     },
   });
 
-  /* what has turned up on your bed since you last looked there */
-  const unseen = (m) => m.kits.filter((id) => !(m.shown || []).includes(id));
-  UI.choices = () => { const m = UI.meta.get(); return (m.honors || 0) > 0 || m.kits.length > 0; };
   const kitName = (id) => { const q = (R.KITS || {})[id] || {}; return q.short || q.name || id; };
 
   // ================================================================ title
   /* The poster is src/cine/title.js, and this is what its words mean. GO! goes on with the day that was put down; if there is none it begins one, and for somebody new that is Kindergarten. One small line in the disc says where you were, or else the
      one thing worth knowing before you go. Whatever else there is to say stands on the sheet behind its word */
   UI.title = ({ canContinue, run, bygone } = {}) => new Promise((done) => {
-    const T = BT.Cine.title, m = UI.meta.get(), live = canContinue && !run.over, sort = live ? UI.kindOf(run).toLowerCase() : '', news = unseen(m), short = (s, or) => (s.length < 27 ? s : or), go = async (v) => { await T.go(); done(v); }, old = () => go({ action: 'continue' });      // a day you survived is only kept for its report card, and for the summer
-    const line = live ? (sort ? `${sort}, ${run.summer ? 'July' : 'period ' + run.period}` : UI.whereabouts(run)) : canContinue ? 'summer school' : bygone ? 'new rules, so a new day' : news.length ? (news.length > 1 ? `${news.length} new things on your bed` : 'new on your bed') : m.lost ? short(`found: ${name(m.lost.id)}`, 'something turned up') : m.capsule ? 'you buried something here' : null;
+    const T = BT.Cine.title, m = UI.meta.get(), live = canContinue && !run.over, sort = live ? UI.kindOf(run).toLowerCase() : '', news = UI.meta.unseen(m), short = (s, or) => (s.length < 27 ? s : or), go = async (v) => { await T.go(); done(v); }, old = () => go({ action: 'continue' });      // a day you survived is only kept for its report card, and for the summer
+    const line = live ? (sort ? `${sort}, ${run.summer ? 'July' : 'period ' + run.period}` : UI.whereabouts(run)) : canContinue ? 'summer school' : bygone ? 'new rules, so a new day' : news.length ? (news.length > 1 ? `${news.length} new things to bring` : 'something new to bring') : m.lost ? short(`found: ${name(m.lost.id)}`, 'something turned up') : m.capsule ? 'you buried something here' : null;
     const fresh = async () => {
       if (canContinue && !(await UI.leave(run, 'Start a new day?', 'New day', 'The one'))) return; await T.go();
-      const pick = UI.choices() && UI.bring ? await UI.bring({ meta: UI.meta.get() }) : { kit: 'backpack', honors: 0 }; if (pick) done(Object.assign({ action: 'new' }, pick)); else { T.enter(); ask1(); }
+      const pick = UI.meta.kinder() ? {} : await UI.bring(); if (pick) done(Object.assign({ action: 'new' }, pick)); else { T.enter(); ask1(); }
     };
     const daily = async () => { const d = await UI.daily({ going: canContinue ? run : null }); if (d === 'on') await old(); else if (d) await go(Object.assign({ action: 'daily', honors: 0 }, d)); }, office = async () => { if ((await UI.office()) === 'kindergarten') await go({ action: 'kindergarten' }); };
-    const ask1 = () => T.ask({ line: line && line.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, "'"), does: { go: canContinue ? old : fresh, 'new day': canContinue ? fresh : null, homework: daily, records: office, settings: async () => { if ((await UI.settings({ door: true })) === 'brought') await go({ action: 'brought' }); } }, names: { go: `GO! ${live ? 'Back to class' : canContinue ? 'On with it' : 'Start a day'}${line ? ', ' + line : ''}` } }); ask1(); UI.anew = () => { if (T.still && T.up && !UI.open) done({ action: 'brought' }); };      // the poster once more, because of what lies in the drawer now
+    const ask1 = () => T.ask({ line: line && line.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, "'"), does: { go: canContinue ? old : fresh, 'new day': canContinue && !run.unpacked ? fresh : null, homework: daily, records: office, settings: async () => { if ((await UI.settings({ door: true })) === 'brought') await go({ action: 'brought' }); } }, names: { go: `GO! ${live ? 'Back to class' : canContinue ? 'On with it' : 'Start a day'}${line ? ', ' + line : ''}` } }); ask1(); UI.anew = () => { if (T.still && T.up && !UI.open) done({ action: 'brought' }); };      // the poster once more, because of what lies in the drawer now
   });
   /* what the school keeps about you. Whatever does not fit on the poster stands under it */
   UI.office = () => ask({ label: 'Records', back: null, cls: 'office' }, (p, done) => {
@@ -181,7 +177,7 @@
   UI.settings = ({ door } = {}) => ask({ label: 'Settings', back: null, cls: 'settings' }, (p, done) => {
     const P = UI.prefs;
     const slider = (label, key, test) => { const v = h('span.v'), i = h('input', { type: 'range', min: 0, max: 10, step: 1, 'aria-label': label, value: Math.round(P[key] * 10), oninput: () => { UI.setPref(key, i.value / 10); show(); }, onchange: () => sfx(test) }), show = () => { v.textContent = +i.value ? i.value : 'off'; wrap.style.setProperty('--v', i.value / 10); }, wrap = h('span.slide', i); const row = h('label.set', h('span.lb', label), wrap, v); K.attach(wrap, (g, w, hh, s) => { brush(`2,${hh / 2},4 ${w * 0.4},${hh / 2 - 1},8 ${w - 2},${hh / 2},5`, { rough: 1.2, seed: s }).fill(g, C.ink); }, { bleed: 0 }); show(); return row; };
-    const choice = (label, list, get, set) => { const box = h('span.seg', { role: 'radiogroup', 'aria-label': label }), paint = () => [...box.children].forEach((b, i) => { const on = list[i][1] === get(); b.setAttribute('aria-checked', on); const s = b.querySelector('.skin'); if (s) s.remove(); if (on) K.slab(b, C.ink, { seed: label + i, frames: 1 }); }); list.forEach(([t, v]) => box.append(h('button', { role: 'radio', onclick: () => { sfx('tap'); set(v); paint(); } }, h('span', t)))); paint(); return h('div.set', h('span.lb', label), box); };
+    const choice = (label, list, get, set) => { const box = h('span.seg', { role: 'radiogroup', 'aria-label': label }), paint = () => [...box.children].forEach((b, i) => { const on = list[i][1] === get(); b.setAttribute('aria-checked', on); K.inked(b, on ? C.paper : C.ink, (g, w, hh, s) => { if (on) K.pull(g, w, hh, C.ink, s); }, { seed: label + i }); }); list.forEach(([t, v]) => box.append(h('button', { role: 'radio', onclick: () => { sfx('tap'); set(v); paint(); } }, h('span', t)))); paint(); return h('div.set', h('span.lb', label), box); };
     const sheet = h('div.form.leaf', slider('Music', 'music', 'tap'), slider('Sounds', 'sfx', 'stamp'),
       choice('Speed', [['1\u00d7', 1], ['1.5\u00d7', 1.5], ['2\u00d7', 2]], () => P.speed, (v) => UI.setPref('speed', v)),
       choice('Motion', [['Auto', null], ['Full', false], ['Calm', true]], () => P.calm, (v) => UI.setPref('calm', v)),

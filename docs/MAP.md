@@ -142,7 +142,7 @@ Before changing: a function that is not a hook has to be in the list PLAIN in ru
 ### src/rules/map.js
 Floor plan of a period: shape (rows, lanes, doors), furnish (what is in the rooms, with all promises about ways), pays, seat (who sits there), and walking. Puts R.STUDENTS, R.DETENTION, R.person, R.makeMap, R.unfold, R.node, R.here, R.ways, R.walk, R.routes, R.bossOrder.
 Needs tuning, R.luck and R.phase from run.js, R.stall and R.event when a room is entered, R.SUBJECTS for people.
-Everything is drawn from the seed; one more or one fewer throw of the dice changes every day and the shared homework. Period 5 is a fixed hallway (Eddie, Study Hall, principal), from 6 on it is summer and people come back. There is a spare plan if the dice refuse four thousand times.
+Everything is drawn from the seed; one more or one fewer throw of the dice changes every day and the shared homework. Period 5 is a fixed hallway (Eddie, Study Hall, principal), from 6 on it is summer and people come back. There is a spare plan if the dice refuse four thousand times. A Class never pays a knickknack, Detention always does; from every first door a Detention can be reached. On the first morning of somebody's life there is none before the third stop.
 
 ### src/rules/map.js
 See the one it was written down with, above.
@@ -159,12 +159,12 @@ The numbers stand twice: once in n (for the sentence) and once in the choice (fo
 The school day: a run as plain JSON, what you carry, prices, taping, pockets, honors, gold stars, a new day, picking up a saved one, draws, desk, pay after a fight, Eddie's stall, Study Hall, report card.
 Puts on BT, all on `BT.Rules`: fmt, EDITION, GRADES, luck, HONORS, FEATS, pencilsText, shoebox, stall, study, and by the list at the end newRun, mend, phase, loadout, pageSpec, draw, drawMarks, drawTrophies, take, pass, finishPage, excuse, enterSummer, summary, sell, tapeUp, usePocket, heal, ache, room, spots and more.
 Needs at load `BT.util` and `R.WORDS` (names and sentences of honors and stars are fixed then); at play time R.TUNING, R.KITS, R.CONTRABAND, R.synergies/SYNERGIES, R.fits, R.builds, R.here, R.node, R.unfold, R.bossOrder, R.step, R.Step.
-Know before changing: run.v must equal R.EDITION or mend() throws a saved day away; new fields need a default in newRun, mend fills them in from there. loadout() is cached by run.tv, the length of the shelf and D.disabled/ghosts: whatever changes grades, tape or the shelf has to raise run.tv. Everything random outside of a fight goes through R.luck(run, what, where), so that the daily homework is the same for everybody. A function on a thing that is not a hook has to be named in PLAIN.
+Know before changing: run.v must equal R.EDITION or mend() throws a saved day away; new fields need a default in newRun, mend fills them in from there. loadout() is cached by run.tv, the length of the shelf and D.disabled/ghosts: whatever changes grades, tape or the shelf has to raise run.tv. Everything random outside of a fight goes through R.luck(run, what, where), so that the daily homework is the same for everybody. A function on a thing that is not a hook has to be named in PLAIN. R.health(run) says whether a clean bill of health can be had; it reads what fights have cost on this floor from run.way. With a full bag Eddie always has a second one of something you carry, if any of it can still get better.
 
 ### src/rules/fight.js
 One fight: the class Step with all its verbs (put, scrawl, rub, flip, move, soak, shut, more, hit, hurt, say), counting INK x PRESS (count), GO! with its chain (blow, clear), HOLD (keep), their turn (look, wish, theirs, bite), full pages, boss rounds and announcements. Puts R.Step, step, startFight, startPage, canPlace, place, canGo, go, canHold, hold, worth, risk, whatif, targets, gadget, moves, turnOf, line, lineFor, fresh, copyDuel, imagine, pencils.
 Needs BT.util (rng, hash, fmt), tuning, page (R.lines, R.geo, R.presses), marks, trinkets, subjects, and run.js (pageSpec, loadout, phase, val).
-The events it returns are complete and in order, and the screen draws only from them. Looks into the future (worth, risk, whatif) run the very same code on a copy with sim on: every change to stats, voice or the dice has to be guarded by sim, and everything in the duel must survive JSON. All real steps share one die that is loaded from run.rng, so two real steps may never be open at once.
+The events it returns are complete and in order, and the screen draws only from them. Looks into the future (worth, risk, whatif) run the very same code on a copy with sim on: every change to stats, voice or the dice has to be guarded by sim, and everything in the duel must survive JSON. put is lay and then settle: whoever writes several X's at once lays them all first. One GO! ends at most one round of a boss (rose, blow). All real steps share one die that is loaded from run.rng, so two real steps may never be open at once.
 The last link of a chain is what the went hooks and the linesMax statistic get, not the first attack.
 
 ### src/rules/pilot.js
@@ -218,7 +218,7 @@ Fonts Hand, Thick, Pencil must be loaded. In make(), amp is fixed at 0, so the w
 ### src/gfx/look-1.js
 The X, O, red pencil, soaked paper and yellow ready blade, drawn on a square of 100 units. Puts BT.Marx (not BT.Look).
 Needs BT.Ink.knife and BT.Figure.line. Hand variants v 0..4 (HANDS, RINGS) must stay in step with whoever passes v.
-Outlines are cached on the stroke objects. Paths are Path2D.
+Outlines are cached on the stroke objects. Paths are Path2D. crayon is the little brother's X.
 
 ### src/gfx/looks.js
 The chosen look of the plain X, the O, soaked paper and lit/ready lines; keeps a cache of finished marks (about 24 MB, then emptied).
@@ -241,12 +241,12 @@ Draws only through the B object board.js hands it. A picture that throws is swit
 ### src/gfx/board.js
 The page: layout, layers, event playback, animations, light, finger preview, targeting. Puts BT.Board.
 Needs BT.Ink, Stage, Light, Marks, Look, Rules, Scenes, Audio, util, Signs (looked up lazily).
-Cached layers are keyed by a name built from their content (S.names): anything new that shows on them must go into the key. Delayed callbacks check S and S.gen; clock.drop() resolves waiters.
+Cached layers are keyed by a name built from their content (S.names): anything new that shows on them must go into the key, m.by (who wrote it) too. The event fold shuts and opens the page (S.press, S.film 'fold'): marks of the same src land inside it, everybody else's wait until it is flat. Delayed callbacks check S and S.gen; clock.drop() resolves waiters.
 
 ### src/gfx/go.js
 The big moments as films on one clock: GO! counted and landing, chains, their three O's, a boss rising, the final blow.
 Puts BT.Go (play, theirs, down, out, draw, letters, wide, rush, clear, free, covers, hand, busy). Needs Ink, Stage, Board, Hud, Look, Light, Scenes, Doodles, Rules.WORDS, util.
-Before changing: it wraps BT.Doodles.draw to learn where their face is, and shakes by moving the canvas element (style.transform). Game events are told from cues inside the film (in the final blow, 'win' from paint). See docs/STAGE.md.
+Before changing: it wraps BT.Doodles.draw to learn where their face is, and shakes by moving the canvas element (style.transform). Game events are told from cues inside the film (in the final blow, 'win' from paint). See docs/STAGE.md. A film that throws ends itself: every event it owes is told once and its promise resolves. tests/films.js holds that.
 
 ## src/cine
 
@@ -273,21 +273,21 @@ Before changing: S is what it was last told, not the run. play(event) moves it o
 
 ### src/ui/skin.js
 The inked look of everything that is HTML: paper, brush slabs, lettering, stamps and signs, painted on a canvas behind an element at its exact size and painted again by a ResizeObserver when the size changes. Also the glossary words in a text that can be touched, and the note that explains them.
-Puts on BT: BT.Skin (attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, mark, gloss, letters, tell, hush, pull, cut, measure, dpr, C, RARITY).
+Puts on BT: BT.Skin (attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, mark, gloss, letters, tell, hush, pull, cut, measure, dpr, C, RARE, rare, swipe, inked, ear). rare and swipe are the highlighter behind a knickknack's name: common green, uncommon blue, rare purple, from a boss orange.
 Needs BT.Ink, BT.Type, BT.util.hash, BT.Stage, and at the time of drawing BT.Hud.paintCandy, BT.Board.glyph, BT.Icons and BT.Rules.WORDS (known, curly, glossary, plainOf). The font Thick has to be there, or the widths are wrong.
-Before changing it: the skin is a span with the class skin that is put first in the element. Whoever empties an element with replaceChildren has to keep that span or paint again. The seed of the drawing comes from the class and the text if none is given. gloss cuts text nodes apart, so call it after the text is final.
+Before changing it: the skin is a span with the class skin that is put first in the element. Whoever empties an element with replaceChildren has to keep that span or paint again. The seed of the drawing comes from the class and the text if none is given. gloss cuts text nodes apart, so call it after the text is final. Whatever is dark on light while it is chosen and light on dark otherwise goes through inked or ear, never through a CSS colour alone: the iPhone did not repaint the word.
 
 ### src/ui/sheets.js
-The core of BT.UI: the stack of sheets and full screens (UI.ask, each one a promise), the DOM helper h, buttons, portraits, toasts, stars, UI.confirm (a sheet of its own, not the one of the browser), settings, keyboard, the invisible buttons over the HUD, and UI.meta, which is everything that survives a day.
+The core of BT.UI: the stack of sheets and full screens (UI.ask, each one a promise), the DOM helper h, buttons, portraits, toasts, stars, UI.confirm (a sheet of its own, not the one of the browser), settings, keyboard, the invisible buttons over the HUD, and UI.meta, which is everything that survives a day (meta.unseen(m): what you own and have not been shown; meta.kinder(): does a day of your own begin in Kindergarten; came, shown and fresh: how you got a thing, whether you have seen its moment, whether it is still marked New).
 Puts on BT: BT.UI with ask, h, el, fx, words, css, confirm, toast, star, stars, live, prefs, setPref, applyPrefs, onPref, mount, open, shutAt, meta.
 Needs BT.Skin and BT.util.store before it, BT.Rules (TRINKETS, KITS, FEATS, MARKS, CONTRABAND, summary, mend) at run time, and UI.today, UI.kitOf, UI.signs from menus.js and school.js.
 Before changing it: a click in a layer only counts if its finger also came down in that layer, and UI.confirm ignores the first 450 ms. The save has a version (v: 5) and a rebuild for older ones. The constant DAY is 4 while R.EDITION in rules/run.js is 5: whoever raises the edition has to raise DAY as well, or better read R.EDITION, because handIn and start compare a stored day with it.
 
 ### src/ui/menus.js
 Everything that can be opened from outside a fight or in the middle of it: what the words on the title poster do, records (the office), show your work, how you play, the hall pass (pause), settings with copy and bring a save, and what a tap on the panel comes to.
-Puts on BT.UI: title, office, sum, rules, pause, settings, bring1, handle, choices, today, kindOf, whereabouts, fate, leave, el.kit, el.heart. Adds the four drawings office_yearbook, office_glossary, office_records and office_kinder to BT.IconArt.
+Puts on BT.UI: title, office, sum, rules, pause, settings, bring1, handle, today, kindOf, whereabouts, fate, leave, el.kit, el.heart. Adds the four drawings office_yearbook, office_glossary, office_records and office_kinder to BT.IconArt.
 Needs UI.ask, UI.el, UI.fx, UI.words, UI.css, UI.meta, UI.prefs, UI.setPref, UI.copy, UI.confirm, UI.live, UI.bring, UI.daily, UI.yearbook, UI.records, UI.glossary, UI.bag, UI.foe, UI.peek, BT.Cine.title, BT.util.store, BT.Game.save, R.worth and R.imagine.
-Before changing: UI.leave and UI.fate are the only guard against losing a running day, and everything that starts a day must ask them. Go home and Drop out keep their places on purpose. The save word is made before the tap, because a phone only allows copying at the moment of a tap. If BT.util.store.keeps is false the texts say that nothing is kept.
+Before changing: UI.leave and UI.fate are the only guard against losing a running day, and everything that starts a day must ask them. GO! and new day always ask UI.bring, unless the day begins in Kindergarten. Go home and Drop out keep their places on purpose. The save word is made before the tap, because a phone only allows copying at the moment of a tap. If BT.util.store.keeps is false the texts say that nothing is kept.
 
 ### src/ui/school.js
 What the school keeps on file: the photographs of everybody (drawn once, stored as small JPEG under face.<id>), the red pen, the patches, dares in a link, copying to the clipboard, the daily homework and the yearbook.
@@ -313,14 +313,14 @@ Before changing it: what has been learnt is kept in the save as notes. In Kinder
 ### src/ui/card.js
 One card for everything (knickknack, taped pair, mark, contraband, person), the bag with its shelves, selling, taping and moving, and the small note above the page in a fight.
 Puts on BT.UI: card (with card.gain and card.whyNot), bag, case and thing (both are the bag), foe, who, peek (with peek.hush and peek.on). It writes UI.shutAt and calls UI.onPeek.use and UI.onPeek.more, which src/game.js sets.
-Needs BT.Rules (text, grade, spots, canSell, priceOf, sell, canTape, tapeUp, shift, usePocket, pocketTargets, targets, pageSpec, synergyOf), BT.Skin, BT.Acts for the moving pictures, UI.tiny (desk.js), UI.bondOf, UI.keyword and UI.found (found.js), UI.photo and UI.face, BT.Hud.used.
-Before changing: selling, taping and moving exist only if on is given and the phase is map, page, desk, stall or study. The bag changes run directly, so whoever opened it has to bring its own numbers up to date afterwards. One listener on the document puts the small note away at the next touch, wherever it lands. Two things count as the same if their first id is the same.
+Needs BT.Rules (text, grade, spots, canSell, priceOf, sell, canTape, tapeUp, shift, usePocket, pocketTargets, targets, pageSpec, synergyOf, keysOf), BT.Skin, BT.Icons, BT.Board.glyph, BT.Paper (pair, tape), BT.Acts for the moving pictures, UI.tiny (desk.js), UI.bondOf, UI.keyword and UI.found (found.js), UI.photo and UI.face, BT.Hud.used.
+Before changing: selling, taping and moving exist only if on is given and the phase is map, page, desk, stall or study. The bag changes run directly, so whoever opened it has to bring its own numbers up to date afterwards. One listener on the document puts the small note away at the next touch, wherever it lands. Two things count as the same if their first id is the same. Pictures on a card go through stand(), which paints them together with their shadow; there is never a ground under them. While somebody tapes, sel holds what is chosen (none, one or two); null means nobody is taping.
 
 ## src
 
 ### src/game.js
 `BT.Game`, the director: one frame, the thumb, the keyboard, showing events (`present`, one after the other, `Board.play` and `Hud.play` and `feel`), and the day (`day()` asks `R.phase(run)` what comes next and calls the screen for it). `forever()` begins, `title()` is the poster, `save()` after everything that changes.
-Before changing: rules never happen in here. A promise that may never come has to go through `guard`. `debug()`, `spot()` and `button()` are what the tools and tests hold on to.
+Before changing: rules never happen in here. A promise that may never come has to go through `guard`. `debug()`, `spot()` and `button()` are what the tools and tests hold on to. run.unpacked: Kindergarten is over and nobody has chosen yet. The pale X (tent, dream, ponder) lives here, is never saved, and commit, hold and go write it. title() puts a lost day away once its report is written.
 
 ## src/audio
 
@@ -364,9 +364,9 @@ Needs the 'toy' instrument (also its count instrument).
 ## src/cine
 
 ### src/cine/morph.js
-The boss metamorphosis (about 4.7 s) and the ink front it uses; the player's doodles stay through it.
+The boss metamorphosis (about 3.8 s): she shuts her eyes, ink rises, it is dark for half a second, he bursts out. No eye opens in between (the owner's wish). The player's doodles go under with her and come back on the boss.
 Puts BT.Cine.morph, morphScene (for tools), inkFront. Needs BT.Ink, BT.Stage, BT.Figure, BT.Cine.kit.wear, BT.Type, BT.Board; a BT.Scenes entry (classroom, world, student, studentHand, boss, bossHand, palette, optional morphBeat).
-Before changing: beats are in BEAT, with a HUSH during which later beats' clock stands still. onBoss is also fired from end() so a skip still changes the music.
+Before changing: beats are in BEAT, and transform_rumble is cut to fit them. From BEAT.shut on F.blink is overridden while the student is drawn. morphBeat runs 0.33 s earlier than its own numbers say. onBoss is also fired from end(), so a skip still changes the music.
 
 ### src/cine/map.js
 See the one it was written down with, above.
@@ -374,7 +374,7 @@ See the one it was written down with, above.
 ### src/cine/map.js
 The floor-plan map of a period: layout, the pre-painted sheet, lit rooms, face photos of the kids, the boss at the top, info slip, bottom strip, unfold and walk-in. Also the page wipe.
 Puts BT.Cine.map (with plan, him, ahead, forget), Cine.ROOMS, Cine.pageWipe, kit.star, kit.emblem; ensures BT.Rules exists. Needs run.map/at/trail, R.pageSpec, R.spots, R.WORDS/SUBJECTS/VOICES/CONTRABAND, BT.Ink, Type, Look, Icons, Scenes, Hud, Audio, util.
-Before changing: scenes are borrowed (S.build is trapped, I.queue muted) and may be taken over by someone else; night colors are made by overriding fillStyle/strokeStyle/drawImage on the context. Layout is computed when the map opens, in units of a 390-wide sheet. Face sheets become data: URL images, with the canvas kept until that loads.
+Before changing: scenes are borrowed (S.build is trapped, I.queue muted) and may be taken over by someone else; night colors are made by overriding fillStyle/strokeStyle/drawImage on the context. Layout is computed when the map opens, in units of a 390-wide sheet. Face sheets become data: URL images, with the canvas kept until that loads. In the last hallway the sheet is his suit: crown() finds the part of S.boss that paints the head, bust() lets only that through, front() lays it on top. A scene has to call Doodles.draw inside the same save as the head.
 
 ### src/cine/map.js
 See the one it was written down with, above.
@@ -463,7 +463,7 @@ Same 64 unit box and FIT convention; `P.mono` variants must stay legible.
 ### src/gfx/acts.js
 The half-second animation of each knickknack and pocket item, by cutting up the finished icon sprite.
 Puts `BT.Acts` (draw, warm, again, secs, has). Needs `BT.Ink`, `BT.Icons` (draw, PALETTES), optionally `BT.Stage.calm` and `BT.Things`.
-Cut coordinates depend on the old icon art: if `BT.Things[id]` exists, an act that cuts is replaced by the generic hop. ROOM holds scale/nudge per act; at u 0 and 1 it must equal the plain icon.
+Cut coordinates depend on the old icon art: if `BT.Things[id]` exists, an act that cuts is replaced by the generic hop. ROOM holds scale/nudge per act; at u 0 and 1 it must equal the plain icon. inkblot clips by itself, because acts with cuts are switched off for pictures from BT.Things.
 
 ### src/gfx/stickers.js
 Eight die-cut stickers: printing, drawing, peeling, slapping on, backing hole, DOM image as data URL.
@@ -546,13 +546,13 @@ Before changing: `mover`, `spring`, `late`, `wash`/`seep` are a separate copy of
 ### src/subjects/lunch.js
 Lunch: Patty, the Lunch Lady and meatloaf phase, cafeteria/kitchen, CLEAN PLATE telegraph/attack. Sets `BT.Scenes.lunch` with the same hooks as math.
 Needs BT.Ink.knife (+ BT.Ink.sample/pts), BT.Figure (poser, hand, combed, mix), BT.Stage, BT.Light (optional), BT.Doodles (optional), fonts 'Hand'/'Thick'.
-Before changing: colour flood is stateful (`wet`, needs the captured canvas transform); phase two is delayed by `risen()`; `steady()` mutates LADY_SPEED/PATTY_SPEED.hurt; springs are cut on mood change.
+Before changing: colour flood is stateful (`wet`, needs the captured canvas transform); phase two is delayed by `risen()`; `steady()` mutates LADY_SPEED/PATTY_SPEED.hurt; springs are cut on mood change. In round two only the meatloaf has a face; it wears her things and holds the ladle.
 
 ### src/subjects/geography.js
 Geography art: Rhodes (student), Atlas (boss), classroom, sea/chart world, the volcano isle holding the page, and the quake telegraph and attack. All canvas drawing and posing.
 Puts `BT.Scenes.geography` (moods ['crossed'], palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack{dur,hit,draw}, morphBeat).
 Needs BT.Ink (knife, sample, queue), BT.Figure, BT.Stage (calm, view, crisp), optional BT.Doodles, fonts 'Hand' and 'Thick'.
-Before changing: state is module-wide (R K W A L, wet/born), build() and free() must pair. A mood key with "2" is round two (s.enraged > 0.5); keys absent from poses.rest are dropped by F.mix. Color pictures (K.late) are baked only once the flood starts and freed by world().
+Before changing: state is module-wide (R K W A L, wet/born), build() and free() must pair. A mood key with "2" is round two (s.enraged > 0.5); keys absent from poses.rest are dropped by F.mix. Color pictures (K.late) are baked only once the flood starts and freed by world(). In round two he holds the world as a ball in one hand; it has no face.
 
 ### src/subjects/astronomy.js
 Art and animation for Astronomy: the room, pupil Luna, the swirl world, boss The Event Horizon, its pull attack (telegraph, attack) and morphBeat.
@@ -570,7 +570,7 @@ Know: its own poser `cast` requires every pose key to appear in the *_PARTS tabl
 Drama subject: Thea (classroom, page hand) and the two-faced Phantom (world, boss, phase two with masks on sticks), plus the X/O swap attack with little curtains.
 Puts on BT: `Scenes.drama` = { moods, palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat }.
 Needs: BT.Ink (knife, area), BT.Figure, BT.Stage, BT.Doodles (optional), fonts 'Hand' and 'Thick'; BT.Board does the actual mark flipping during the attack.
-Before changing: build() must run before any draw, state lives in module variables (R T W P L S0); play()/perform() are shared by body and hand and are keyed on t; L.late and L.color are painted lazily; a mood/pose key needs matching entries in the CUE and TEMPO tables.
+Before changing: build() must run before any draw, state lives in module variables (R T W P L S0); play()/perform() are shared by body and hand and are keyed on t; L.late and L.color are painted lazily; a mood/pose key needs matching entries in the CUE and TEMPO tables. The masks on sticks are ball masks without eyes or mouths. Nobody in the game ever has a second mouth (the owner saw two).
 
 ### src/subjects/computers.js
 Computers subject: Chip (classroom, page hand, can pyramid) and Blue Screen (wall of monitors, phase two brick skull), plus the Ctrl+Z telegraph and attack.
@@ -635,7 +635,7 @@ Before changing: whether he is up comes from the game rules during a duel and fr
 
 ### src/ui/desk.js
 The table after a fight: candy and hearts fall in, then the picks one after the other, then the tape. It is one canvas (BT.Paper.table) with invisible real buttons on top. It also makes the little films of what a mark does, played by the real rules on a page of three by three.
-Puts on BT.UI: desk, desk.ahead, tiny, and night, the tool box shop.js and rooms.js are built from (screen, open, bar, about, plan, card, scrap, fly, glide, pic, sweet, heart, aim, layOut, only and more).
+Puts on BT.UI: desk, desk.ahead, tiny, and night, the tool box shop.js and rooms.js are built from (screen, open, bar, about, plan, card, scrap, fly, glide, pic, sweet, heart, aim, layOut, only, more and marker, the swipe behind a knickknack's name).
 Needs BT.Paper, BT.Ink, BT.Type, BT.Icons, BT.Acts, BT.Board.glyph, BT.Look, BT.Hud.paintCandy and BT.Hud.lefty, UI.ask, UI.case, UI.live, UI.meta, and BT.Rules (lot, take, pass, room, spots, priceOf, canTape, step, newRun).
 Before changing: nothing is remembered here, the desk can be opened again from run alone, and that is what happens when the window changes its size. The strip counts hearts and candy itself (B.hearts, B.candy): they change through sweets, pay and heal, not because run has changed. Rehearsing a mark puts a person called nobody into R.SUBJECTS for a moment and builds a duel by hand, so a new field in the real duel has to be added there too.
 
@@ -646,10 +646,10 @@ Needs UI.night from desk.js, UI.case, UI.tiny, BT.Cine.stall (spots, stock, pick
 Before changing it: the inside of the screen is built again whenever the window changes its size; look, seen, deals and told live outside of that and survive. busy has to be put back after every deal, or the counter is dead. The first words he says depend on the period (R.TUNING.periods is 5, and the fifth is the long hallway).
 
 ### src/ui/rooms.js
-The quiet rooms: something happens in the hallway (UI.event), Study Hall (UI.study), and the bed in the morning where one chooses what to bring (UI.bring). Also the moving pictures for them, crumpling and pocketing of paper, the eyelids and the whole drawing of the bed.
+The quiet rooms: something happens in the hallway (UI.event), Study Hall (UI.study), and the page where one chooses what to bring (UI.bring). Also the moving pictures for them, crumpling and pocketing of paper, and the eyelids. UI.bring() first shows what is new, one moment each (outOfTheDark), then the page; it gives {kit, honors} or null. Its argument meta is only for tools and skips the moment.
 Puts on BT: UI.event, UI.study, UI.bring (each with ahead), BT.Rooms for the preview pages.
 Needs sheets.js, UI.night from desk.js, UI.patch, BT.Vignettes, BT.Icons, BT.Paper, BT.Ink (spread, pixels, push, alphaOf, edgeJobs, feather), and R.event, R.study, R.take, R.lot, R.KITS, R.HONORS.
-Before changing it: event and study open again from the run alone, and are built again on every change of size. In study the choice (now) and the result (end) live outside of the builder, in event everything lives inside. The bed is painted in small jobs over many frames; free has to be called or the canvases stay. One setInterval looks every 700 ms whether the title is up.
+Before changing it: event and study open again from the run alone, and are built again on every change of size. In study the choice (now) and the result (end) live outside of the builder, in event everything lives inside. Study Hall has three scraps: sleep, a clean bill of health, learn. One setInterval looks every 700 ms whether the title is up.
 
 ### src/ui/found.js
 The celebration when two taped knickknacks share a word for the first time, and the glossary: things, synergies, words.
@@ -660,8 +660,8 @@ Before changing: a synergy is written into the save before it is shown, so an in
 ### src/ui/report.js
 The report card at the end of a day, drawn as one picture that is also the picture to send, the text that goes with it, and the records.
 Puts on BT: UI.report (and report.day for the tools), UI.dayPic, UI.shareText, UI.records, UI.next, UI.el.page.
-Needs sheets.js, menus.js and school.js (UI.copy, UI.dare.write, UI.dared, UI.behind, UI.face, UI.remark, UI.dayOf, UI.choices, UI.nice), UI.bring, BT.Go.letters, BT.Look, BT.Cine, BT.Icons.order, and the sum that R.summary makes together with what UI.meta.finish gave back.
-Before changing it: the picture is a list of parts and small jobs, each part with a time at which it comes; the same function makes the glass and the 1080 x 1350 picture, so sizes go through S(). On homework no face and no name may be shown. Sharing tries Web Share, then the clipboard, then a sheet with the text selected.
+Needs sheets.js, menus.js and school.js (UI.copy, UI.dare.write, UI.dared, UI.behind, UI.face, UI.remark, UI.dayOf, UI.nice), UI.bring, BT.Go.letters, BT.Look, BT.Cine, BT.Icons.order, and the sum that R.summary makes together with what UI.meta.finish gave back.
+Before changing it: the picture is a list of parts and small jobs, each part with a time at which it comes; the same function makes the glass and the 1080 x 1350 picture, so sizes go through S(). New day opens UI.bring over the report, and UI.next is only set when something has been chosen. On homework no face and no name may be shown. Sharing tries Web Share, then the clipboard, then a sheet with the text selected.
 
 ## src/audio/songs
 

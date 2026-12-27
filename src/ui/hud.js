@@ -8,7 +8,8 @@
      Hud.play(event)              all events are safe. A promise if the next has to wait
      Hud.count({ink, press, stage: 'ink'|'press'|'slam'|'gone', part, k})     ink and press after this part. An X makes INK hop, a line stamps PRESS, whoever has an id (or stands on a square, or is them) throws a tag into the box it adds to:
                                   the number jumps when the tag lands, 0.16 s later. slam: the boxes crash at spot('sum'), in that frame the number is BT.Go's. What has been counted hangs in yellow on their health until the `hit`
-     Hud.ask = true               a decision is waiting, HOLD is awake          Hud.weigh()   the page has changed and no event has said so
+     Hud.ask = true               a decision is waiting, HOLD is awake          Hud.weigh()   the page has changed and no event has said so            Hud.land()   it is your turn and nothing moves
+     Hud.dream(q)                 a mark lies there in pencil: from now on the panel says what it would be worth (q: dream in src/game.js). HOLD is awake if there would be something to hold, and if not, WRITE is, in the same place. null: not any more. (null, true): it is being written, the events say what comes of it
      Hud.armed = id | null        that one is being aimed                      Hud.nudge()   GO! and HOLD hop          Hud.thump()   the heart beats once
      Hud.press(x, y) -> bool      true: something is under this finger, and it is ours until Hud.release(x, y) -> action | null          Hud.drag(x, y) -> {kind: 'aim', id, x, y} | null     a gadget is pulled out of its slot
      Hud.resting                  what the finger is on          Hud.tell(what) -> {name, text}     what that is about to do, in whole sentences. box: a shoebox with its lid on (a tap on one is {kind: 'box'})
@@ -23,7 +24,7 @@
   const C = Object.assign({}, BT.Look.C, { sleep: '#2b2536', dream: '#5b5068', quiet: '#8f8699', card: '#fffaf0', back: '#37303f', deep1: '#7f0d16', rose: '#ffb7a6', bone: '#cfc6d6', dim: '#a79fb4', ochre: '#e5ad00' });
 
   const S = {      // the truth, as last told
-    name: '', boss: false, subject: null, hp: 1, hpMax: 1, phase: 1, ends: NONE, trick: '', omen: null, hearts: 1, heartsMax: 1, hand: NONE, next: null, special: false, worth: null, risk: null, ask: false, mine: false, slots: [], pockets: [], charges: {}, disabled: NONE, over: false, flying: false,      // flying: an attack is on its way
+    name: '', boss: false, subject: null, hp: 1, hpMax: 1, phase: 1, ends: NONE, trick: '', omen: null, hearts: 1, heartsMax: 1, hand: NONE, next: null, special: false, worth: null, risk: null, ask: false, tent: null, mine: false, slots: [], pockets: [], charges: {}, disabled: NONE, over: false, flying: false,      // flying: an attack is on its way
   };
   let theRun = null, C0 = null, now = 0;      // C0: the attack that is being counted
 
@@ -83,7 +84,7 @@
   // ---------------------------------------------------------------- where things are
   function place() {
     const v = Stage.view, z = v.z || 1, W = v.W / z, H = v.H / z, py = v.stripY / z, end = H - v.safe.bottom / z, tall = end - py > 155, flip = !!Hud.lefty, m = 10, GAP = 26, BIG = 36, box = (x, y, w, h) => ({ x: flip ? W - x - w : x, y, w, h });
-    const r = tall ? 66 : 52, right = W - 2 * r - 23, a = py + (tall ? 12 : 8), h1 = tall ? 60 : 48, wp = round((right - m - GAP) * 0.41), wi = right - m - GAP - wp, b = a + h1 + (tall ? 9 : 6), hh = tall ? 42 : 36, zh = tall ? 50 : 42, x1 = m + zh + 6, c = b + hh + (tall ? 8 : 6), side = flip ? W - right : m;
+    const r = tall ? 66 : 52, right = W - 2 * r - 23, a = py + (tall ? 12 : 8), h1 = tall ? 60 : 48, wp = round((right - m - GAP) * 0.41), wi = right - m - GAP - wp, b = a + h1 + (tall ? 9 : 6), hh = tall ? 42 : 36, zh = tall ? 50 : 42, x1 = m + zh + 11, c = b + hh + (tall ? 8 : 6), side = flip ? W - right : m;
     const L = { W, H, z, py, end, tall, flip, top: v.top / z, safe: v.safe.top / z, desk: v.desk / z, right, r, gx: flip ? r + 11 : W - r - 11, gy: py + (tall ? 12 : 8) + r, side, ink: { x: side, y: a, w: wi, h: h1 }, press: { x: side + wi + GAP, y: a, w: wp, h: h1 }, heart: box(m, b + (hh - zh) / 2 - 3, zh, zh), hold: box(x1, b, right - x1, hh), c };
     /* the counter: as large as the panel lets it, the heart keeps its place */
     { const x = flip ? m : x1, w = W - m - x1 - BIG, wp2 = round(w * 0.41), y = a - 3, h = b + hh - y; L.INK = { x, y, w: w - wp2, h }; L.PRESS = { x: x + w - wp2 + BIG, y, w: wp2, h }; }
@@ -138,11 +139,11 @@
   const lit = () => !!S.worth, awake = () => lit() || !!C0 || tail;
   function drawPanel(g, L, dt) {
     const on = awake(), few = low(); if (on) { shut = null; open = calm() ? 1 : walk(open, 1, dt / 0.17); } else if (open > 0) { if (!shut) shut = { crash: !!crash }; open = calm() ? 0 : walk(open, 0, dt / (shut.crash ? 0.11 : 0.15)); } if (C0 || tail) grow = calm() ? 1 : walk(grow, 1, dt / 0.09); else if (lit()) grow = calm() ? 0 : walk(grow, 0, dt / 0.12); else if (open <= 0) grow = 0; shake *= exp(-dt * 16);
-    for (const k of ['ink', 'press', 'go']) { const q = num[k]; q.x = C0 || abs(q.to - q.x) <= 1 || calm() ? q.to : lerp(q.x, q.to, 1 - exp(-dt * 34)); q.pop.step(dt); q.y.step(dt); q.turned = max(0, q.turned - dt); } go.breath = lerp(S.ask && !few && !calm() ? 0.5 - 0.5 * cos(now * TAU * 1.1) : 0.3, go.breath, exp(-dt * 12)); go.size.step(dt); go.sent = max(0, go.sent - dt); go.push.to = pressed('go') || S.flying || go.sent > 0 ? 1 : 0; go.push.step(dt); slip.push.to = pressed('hold') ? 1 : 0; slip.push.step(dt); slip.size.step(dt);
+    for (const k of ['ink', 'press', 'go']) { const q = num[k]; q.x = C0 || abs(q.to - q.x) <= 1 || calm() ? q.to : lerp(q.x, q.to, 1 - exp(-dt * 34)); q.pop.step(dt); q.y.step(dt); q.turned = max(0, q.turned - dt); } go.breath = lerp(asks() && !few && !calm() ? 0.5 - 0.5 * cos(now * TAU * 1.1) : 0.3, go.breath, exp(-dt * 12)); go.size.step(dt); go.sent = max(0, go.sent - dt); go.push.to = pressed('go') || S.flying || go.sent > 0 ? 1 : 0; go.push.step(dt); slip.push.to = pressed('hold') ? 1 : 0; slip.push.step(dt); slip.size.step(dt);
     const ground = [[-3, L.py + 1], [L.W * 0.3, L.py - 2], [L.W * 0.62, L.py + 1.5], [L.W + 3, L.py - 3], [L.W + 3, L.H + 3], [-3, L.H + 3]];
     if (open < 1) keep(g, 'night', [L.flip, L.tall].join(), L.py - 8, L.H - L.py + 8, (q) => {
       q.save(); q.translate(0, -3); area(q, ground, C.ink); q.restore(); const z = L.tall ? 17 : 15, word = (b, k, s, f, n = 1) => { const m = mid(b); area(q, cut(b, k), C.sleep); text(q, s, m.x, m.y, z * n, C.dream, 'center', f); };      // the three words have the same letters here as on every card (BT.Type.KEYS)
-      word(L.ink, 0, SAY.ink, 'KeyInk', 1.12); word(L.press, 1, SAY.press, 'KeyPress', 0.92); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, 0.95, C.sleep); word(L.hold, 2, SAY.hold, 'KeyHold', 1.04); disc(q, L.gx, L.gy, L.r * 0.97, 0, C.sleep); shout(q, L.gx, L.gy, L.r * 1.36, C.ink);
+      word(L.ink, 0, SAY.ink, 'KeyInk', 1.12); word(L.press, 1, SAY.press, 'KeyPress', 0.92); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, 0.95, C.sleep); word(L.hold, 2, SAY.write, 'Thick', 1.04); disc(q, L.gx, L.gy, L.r * 0.97, 0, C.sleep); shout(q, L.gx, L.gy, L.r * 1.36, C.ink);
     });
     if (open > 0) {
       g.save(); const e = open * open * (3 - 2 * open), k = 22;
@@ -167,9 +168,15 @@
     const w = S.worth, ko = w && w.ends === 'it', q = num.go; shout(g, x, y - R1 * 0.27, R1 * 1.36, C.yellow, ko); if (!w && !tail) return; const s = brief(abs(q.to - q.x) < 1 ? q.to : round(q.x)) + (w && (!w.sure || w.total > w.damage) ? '+' : ''); at(g, x, y + R1 * 0.42, q.pop.x, () => text(g, s, 0, 0, fit(broad(q.to) + (s.endsWith('+') ? '+' : ''), R1 * 0.66, R1 * 1.42), C.card, 'center'));
   }
   /* HOLD, and what it costs for sure. If the next mark is a special one it lies there as well: that is what waiting is good for. As long as there is nothing to decide its place belongs to the mark in your hand, if there is anything special in your case */
-  const showsMark = () => S.special && !S.ask && !S.over && !S.flying;
+  const asks = () => S.ask || !!(S.tent && S.tent.hold), showsMark = () => S.special && !S.ask && !S.tent && !S.over && !S.flying;
+  /* WRITE is another button that lies in the same place: yours, so it is blue, with the mark on it. Nobody shall look for HOLD in it */
+  function drawWrite(g, L) {
+    if (!S.tent || asks() || S.flying) return; const b = L.hold, m = mid(b), z = L.tall ? 25 : 22, p = slip.push.x, k = slip.size.x, w = wide(SAY.write, z), i = z * 1.15; g.save(); g.translate(m.x, m.y + 3 * p); g.scale(k, k); g.translate(-m.x, -m.y); card(g, cut(b, 2), C.blue, 1.4, 5 - 3 * p, open > 0.5 ? C.ink : C.card); text(g, SAY.write, m.x - w / 2 + i / 2, m.y, z, C.card); nib(g, m.x - w / 2 - i / 2, m.y, i); g.restore();
+  }
+  /* a pencil, its point down */
+  const nib = (g, x, y, z) => at(g, x, y, z / 100, () => { g.rotate(0.62); area(g, [[-17, -50], [17, -50], [17, 22], [0, 56], [-17, 22]], C.card); area(g, [[-17, -34], [17, -34], [17, -25], [-17, -25]], C.blue); area(g, [[-7, 42], [7, 42], [0, 57]], C.ink); area(g, [[-17, 20], [17, 20], [15, 25], [-15, 25]], C.blue); });
   function drawHold(g, L) {
-    const b = L.hold, m = mid(b), z = L.tall ? 24 : 21; if (!S.ask) { area(g, cut(b, 2), C.ochre); text(g, SAY.hold, m.x, m.y, z - 4, '#b98700', 'center', 'KeyHold'); return; }
+    const b = L.hold, m = mid(b), z = L.tall ? 24 : 21; if (!asks()) { if (S.tent) return; const two = S.hand.filter((k) => k).length > 1; area(g, cut(b, 2), C.ochre); text(g, two ? SAY.write : SAY.hold, m.x, m.y, z - 4, '#b98700', 'center', two ? 'Thick' : 'KeyHold'); return; }
     const lost = S.risk ? S.risk.hearts : 0, dead = lost >= S.hearts && lost > 0, pay = !lost && S.risk ? S.risk.candy || 0 : 0, n = lost || pay, p = slip.push.x, k = slip.size.x; g.save(); g.translate(m.x, m.y + 3 * p); g.scale(k, k); g.translate(-m.x, -m.y); card(g, cut(b, 2), dead ? C.red : C.card, 1.4, 5 - 3 * p); const ink = dead ? C.card : C.ink, red = dead ? C.card : C.red, next = S.next && S.next !== 'x' && !dead ? (L.tall ? 28 : 24) : 0; if (next) glyph(g, S.next, b.x + b.w - 8 - next / 2, m.y, next);
     if (!n) text(g, SAY.hold, m.x - next / 2, m.y, z + 3, ink, 'center', 'KeyHold'); else { const s = '\u2212' + n, zn = z + (next ? -3 : 1); text(g, SAY.hold, b.x + (next ? 9 : 12), m.y, (next ? z - 4 : z) * 0.96, ink, 'left', 'KeyHold'); const x = b.x + b.w - 12 - zn * 0.86 - (next && next + 2); if (pay) BT.Icons.draw(g, 'candy', x + zn * 0.43, m.y + 0.5, zn * 1.25); else small(g, x + zn * 0.43, m.y + 0.5, zn * 0.98, red); text(g, s, x - (pay ? 10 : 4), m.y, zn, pay ? ink : red, 'right'); } g.restore();
   }
@@ -229,6 +236,8 @@
     g.save(); g.translate(b.x + noise1(now * 40, 3) * e * 6, b.y + 1 + noise1(now * 40, 4) * e * 4); g.scale(z, z); g.lineJoin = 'miter'; g.miterLimit = 3; if (dark) { g.lineWidth = 9; g.strokeStyle = C.card; g.stroke(A.out.p[0]); }
     A.out.fill(g, C.ink); if (white) A.inn.fill(g, C.card); else { A.inn.fill(g, low() ? C.deep1 : C.ink); g.save(); A.inn.clip(g); const y = h.level > 0.995 ? -60 : lerp(24, -40, h.level), s = 7; area(g, [[-60, y + s], [60, y - s], [60, 70], [-60, 70]], C.red); g.restore(); g.save(); A.out.clip(g); art.dark.fill(g, C.ink); g.restore(); if (h.level > 0.72) art.shine.fill(g, C.rose); }
     const s = String(max(0, S.hearts)); text(g, s, -2, -4, s.length > 2 ? 36 : s.length > 1 ? 45 : 54, white ? C.red : C.card, 'center'); g.restore();
+    /* and out of how many. Smaller, at its foot, and it does not beat */
+    const m = '/' + S.heartsMax, k = L.tall ? 17 : 16, x = b.x + b.w * 0.5 + 8 - wide(m, k), y = b.y + b.w * 0.36; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = C.ink; g.font = `${k}px Thick`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.strokeText(m, x, y + k * 0.355); text(g, m, x, y, k, C.card);
   }
 
   // ---------------------------------------------------------------- what you carry
@@ -289,7 +298,7 @@
   const pressed = (kind, id) => !!(hold && hold.mode === 'tap' && hold.z && hold.z.kind === kind && (id === undefined || hold.z.id === id));
   function draw(g, t, dt) {
     if (!art) build(); dt = clamp(dt, 0, 0.05) * (Hud.speed || 1); clock(dt); Stage.screen(g); g.globalAlpha = 1; const z = Stage.view.z || 1; g.scale(z, z); const L = place();
-    drawBand(g, L, dt); drawHead(g, L, dt); drawSaid(g, L, dt); drawPanel(g, L, dt); if (S.name) { drawMark(g, L, dt); drawHeart(g, L, dt); } const lively = drawCase(g, L, dt); lively(); drawChips(g, L, dt);
+    drawBand(g, L, dt); drawHead(g, L, dt); drawSaid(g, L, dt); drawPanel(g, L, dt); if (S.name) { drawMark(g, L, dt); drawWrite(g, L); drawHeart(g, L, dt); } const lively = drawCase(g, L, dt); lively(); drawChips(g, L, dt);
     if (hold && hold.mode === 'aim') at(g, hold.x / z, hold.y / z - 38, 1, () => icon(g, (hold.z.kind === 'pocket' ? 'pocket_' : '') + hold.z.id, 0, 0, 64));      // carried on a fingertip, held up where the thumb does not hide it
     if (Hud.focus) { const q = zones(L).find((o) => o.key === Hud.focus); if (q) { g.strokeStyle = C.card; g.lineWidth = 3; const a = q.x / z + 2, b = q.y / z + 2, c = (q.x + q.w) / z - 2, d = (q.y + q.h) / z - 2; g.beginPath(); [[a, b, 1, 1], [c, b, -1, 1], [c, d, -1, -1], [a, d, 1, -1]].forEach(([x, y, i, j]) => { g.moveTo(x + 12 * i, y); g.lineTo(x, y); g.lineTo(x, y + 12 * j); }); g.stroke(); } }      // keyboard: a bracket round the thing
     Stage.screen(g);
@@ -305,14 +314,17 @@
   let inked = '';
   /* What GO! would do now, and what HOLD would cost. Numbers that have changed hop: first INK, then PRESS, then what both of them make */
   function weigh() {
-    const Q = R(), run = theRun, D = run && run.duel; if (C0) return; const w = D && !D.over ? Q.worth(run) : null; show(w && w.lines ? w : null); S.risk = S.worth && D.choosing ? Q.risk(run) : null;
+    const Q = R(), run = theRun, D = run && run.duel; if (C0) return; const q = S.tent, w = q ? q.worth : D && !D.over ? Q.worth(run) : null; show(w && w.lines ? w : null); S.risk = !S.worth ? null : q ? q.risk : D.choosing ? Q.risk(run) : null;
   }
+  /* it is your turn, and nothing moves. After a GO! at the beginning of a turn no event says so */
+  function land() { tail = S.flying = false; }
+  function dream(q, quiet) { const was = S.tent; S.tent = q || null; if (q && !was) { slip.size.set(calm() ? 1 : 0.86); slip.size.to = 1; } if (!quiet && (q || was)) weigh(); }
   function show(w) {
     const was = S.worth; S.worth = w; if (!w) return; owed = 0; if (!was) { num.ink.x = num.press.x = num.go.x = 0; } for (const [k, v, z] of [['ink', w.ink, 5], ['press', w.press, 6], ['go', w.damage, 6]]) { const q = num[k]; q.any = true; if (q.to !== v) { q.to = v; q.pop.kick(z); } } if (!was) go.size.kick(3);
   }
   function hands(D) { S.hand = D.hand.slice(); S.next = D.bag[0] || null; S.special = theRun.marks.some((k) => k !== 'x') || S.hand.concat(S.next || 'x').some((k) => k && k !== 'x') || S.hand.filter((k) => k).length > 1; }
   function sync(run, soft) {
-    if (!art) build(); const D = run.duel, Q = R(), F = D && D.foe; soft = !!(soft && theRun === run && F && S.name === F.name.toUpperCase() && S.hpMax === F.hpMax); theRun = run; C0 = null; owed = 0; bite++; eating = null; tail = S.flying = false; S.hearts = run.hearts; S.heartsMax = run.heartsMax; carry(run);
+    if (!art) build(); const D = run.duel, Q = R(), F = D && D.foe; soft = !!(soft && theRun === run && F && S.name === F.name.toUpperCase() && S.hpMax === F.hpMax); theRun = run; C0 = null; owed = 0; S.tent = null; bite++; eating = null; tail = S.flying = false; S.hearts = run.hearts; S.heartsMax = run.heartsMax; carry(run);
     if (!soft) { known.clear(); chips = []; shards = []; crash = null; life.bits = []; life.level = clamp(S.hearts / max(1, S.heartsMax)); bar.bits = []; bar.flash = null; } if (!D) { S.name = ''; S.worth = null; return; }
     const who = (Q.SUBJECTS || {})[F.subject] || {}, tw = who.twist || {}; Object.assign(S, { name: F.name.toUpperCase(), boss: F.boss, subject: F.subject, hp: F.hp, hpMax: F.hpMax, phase: F.boss ? F.phase : 1, ends: F.boss ? Q.TUNING.rounds[F.subject === 'principal' ? 'principal' : 'boss'].map((x) => Math.floor(F.hpMax * x)) : NONE, trick: tw.short || tw.text || '', omen: D.omen, ask: D.choosing && !D.over, mine: !D.over && D.turn > 0, over: !!D.over });
     hands(D); weigh(); bar.part = share(S.hp); if (!soft) { bar.read = leftOf(S.hp); bar.born = 9; open = awake() ? 1 : 0; grow = 0; for (const k of ['ink', 'press', 'go']) { num[k].x = num[k].to; num[k].pop.set(1); } go.size.set(1); slip.size.set(1); }
@@ -320,7 +332,7 @@
   /* what stands here and the rules do not say. Asked when everything has come to rest */
   function wrong() {
     const run = theRun, D = run && run.duel, out = []; if (!D || !S.name || C0) return out; const eq = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) out.push(`panel: ${what} ${JSON.stringify(a)}, rules ${JSON.stringify(b)}`); }; eq('health', S.hp, D.foe.hp); if (!eating) eq('hearts', S.hearts, run.hearts); if (D.over) return out;
-    const w = R().worth(run); eq('ink', S.worth ? num.ink.to : 0, w.ink); eq('press', S.worth ? num.press.to : 0, w.press); eq('GO!', S.worth ? S.worth.damage : 0, w.damage); eq('asks', S.ask, D.choosing); eq('uses', S.charges, D.charges); eq('pockets', S.pockets.filter(Boolean), run.pockets); return out;
+    const w = S.tent ? S.tent.worth : R().worth(run); eq('ink', S.worth ? num.ink.to : 0, w.ink); eq('press', S.worth ? num.press.to : 0, w.press); eq('GO!', S.worth ? S.worth.damage : 0, w.damage); eq('asks', S.ask, D.choosing); eq('uses', S.charges, D.charges); eq('pockets', S.pockets.filter(Boolean), run.pockets); return out;
   }
 
   /* one event of the rules */
@@ -358,10 +370,10 @@
   const shakes = () => { const D = theRun && theRun.duel, n = D && D.reeled !== undefined ? D.turn - D.reeled : 0; return n > 0 && n <= R().TUNING.reel; };
   /* what a button is about to do, in whole sentences */
   function tell(what) {
-    const T = SAY.tell, w = S.worth, all = (...l) => l.filter(Boolean).join(' '); if (what === 'box') return { name: 'A shoebox', text: 'Something is in there. It opens when a boss is down.' };
+    if (what === 'hold' && !asks()) what = 'write'; const T = SAY.tell, w = S.worth, all = (...l) => l.filter(Boolean).join(' '); if (what === 'box') return { name: 'A shoebox', text: 'Something is in there. It opens when a boss is down.' };
     if (what === 'hold') { const q = S.risk || {}, n = q.hearts || 0, red = (q.squares || []).length > 0, end = n > 0 && n >= S.hearts, calm1 = q.takes === 0; return { name: SAY.hold, text: all(calm1 ? T.still : T.hold, n ? put(red ? (end ? T.dead : T.risk) : end ? T.last : T.toll, { n }) : !calm1 && T.block, q.candy > 0 && put(T.price, { n: q.candy }), S.next && S.next !== 'x' && !end && put(T.next, { mark: (R().MARKS[S.next] || {}).name })) }; }
     if (what === 'mark') { const k = S.hand.find((q) => q) || 'x', m = (R().MARKS || {})[k]; return m ? { name: m.name, text: typeof m.text === 'function' ? m.text(theRun) : m.text } : null; }
-    if (what !== 'go' && what !== 'sum') return null; if (!w) return { name: what === 'go' ? SAY.go : SAY.ink + ' \u00d7 ' + SAY.press, text: what === 'go' ? T.dark : T.how };
+    if (what === 'write') return { name: SAY.write, text: !S.tent ? T.first : S.tent.run.duel.left > 0 ? T.pen + ' ' + T.more : T.pen }; if (what !== 'go' && what !== 'sum') return null; if (!w) return { name: what === 'go' ? SAY.go : SAY.ink + ' \u00d7 ' + SAY.press, text: what === 'go' ? T.dark : T.how };
     const n = { ink: brief(w.ink), press: brief(w.press), n: brief(w.damage), all: brief(w.total) }; return { name: w.ends === 'it' ? SAY.last : SAY.go, text: all(put(T.sum, n), !w.sure && T.luck, w.ends === 'it' ? T.all : w.total > w.damage ? put(T.chain, n) : shakes() ? T.shake : T.reel) };
   }
   /* every place one can touch, in stage pixels, with a name for the keyboard and the screen reader (BT.UI) */
@@ -370,7 +382,7 @@
     if (S.name) {
       const x1 = L.flip ? 0 : L.right + 5, half = (L.ink.y + L.ink.h + L.hold.y) / 2; add('go', 'go', words('go'), { x: x1, y: L.py, w: L.W - L.right - 5, h: L.H - L.py });
       add('sum', 'sum', lit() ? `${SAY.ink} ${brief(num.ink.to)}, ${SAY.press} ${brief(num.press.to)}` : `${SAY.ink} \u00d7 ${SAY.press}`, { x: L.side - 10, y: L.py, w: L.right - 5, h: half - L.py }); const b = { x: L.hold.x - 3, y: half, w: L.hold.w + 6, h: L.c - 5 - half };
-      if (S.ask) add('hold', 'hold', words('hold'), b); else if (showsMark()) add('mark', 'mark', words('mark'), b, { id: S.hand.find((k) => k) || 'x' }); add('hearts', 'hearts', `You have ${s(S.hearts, 'heart')}`, { x: L.heart.x - 10, y: half, w: L.heart.w + 12, h: L.c - 5 - half });
+      if (asks()) add('hold', 'hold', words('hold'), b); else if (S.tent || !S.special) add('write', 'hold', words('write'), b); else if (showsMark()) add('mark', 'mark', words('mark'), b, { id: S.hand.find((k) => k) || 'x' }); add('hearts', 'hearts', `You have ${S.hearts} of ${s(S.heartsMax, 'heart')}`, { x: L.heart.x - 10, y: half, w: L.heart.w + 12, h: L.c - 5 - half });
       add('foe', 'foe', `${S.name}, ${fmt(leftOf(S.hp))} of ${fmt(roundOf())} health${S.ends.length ? ` in round ${S.phase} of ${S.ends.length + 1}` : ''}. ${S.trick}`, { x: L.flip ? 46 : 0, y: 0, w: L.W - 46, h: L.top + 26 });
     }
     add('menu', 'menu', theRun && theRun.toy ? SAY.skip : 'Menu', { x: L.flip ? 0 : L.W - 46, y: 0, w: 46, h: L.top + 6 }); const low1 = (b) => ({ x: b.x - 2.5, y: L.c - 5, w: b.w + 5, h: L.H - L.c + 5 });
@@ -386,7 +398,7 @@
   }
   function spot1(what) {
     const L = place(), i = slotOf(what), j = S.pockets.indexOf(what), b = barAt(L), w = b.w - b.num, part = (a, c) => ({ x: b.x + w * a, y: b.y, w: max(6, w * (c - a)), h: b.h }); if (i >= 0) return mid(L.at[i]); if (j >= 0) return mid(L.pocket[j]); if (what === 'sum') return seam(L); const [A, B] = boxes(L, true), take = min(bar.part, biting() / roundOf());
-    return mid({ go: { x: L.gx - L.r, y: L.gy - L.r, w: 2 * L.r, h: 2 * L.r }, hold: L.hold, mark: L.hold, ink: A, press: B, hearts: L.heart, hp: part(0, bar.part), bite: part(bar.part - take, bar.part), foe: { x: 0, y: L.top, w: 200, h: 22 }, menu: { x: L.flip ? 0 : L.W - 44, y: b.y, w: 44, h: b.h } }[what] || L.hold);
+    return mid({ go: { x: L.gx - L.r, y: L.gy - L.r, w: 2 * L.r, h: 2 * L.r }, hold: L.hold, write: L.hold, mark: L.hold, ink: A, press: B, hearts: L.heart, hp: part(0, bar.part), bite: part(bar.part - take, bar.part), foe: { x: 0, y: L.top, w: 200, h: 22 }, menu: { x: L.flip ? 0 : L.W - 44, y: b.y, w: 44, h: b.h } }[what] || L.hold);
   }
   const spot = (what) => { const q = spot1(what), z = Stage.view.z || 1; return { x: q.x * z, y: q.y * z, w: q.w * z, h: q.h * z }; };
 
@@ -398,10 +410,10 @@
   }
 
   const Hud = {
-    sync, play, count, draw, press, drag, release, spot, zones, say, band, tell, wrong, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
+    sync, play, count, draw, press, drag, release, spot, zones, say, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
     nudge() { go.size.kick(4); slip.size.kick(4); }, thump() { life.beat = 0; life.asked = 0; }, cancel() { hold = null; }, hush() { if (said) said.t = max(said.t, said.dur); }, used: (run, id) => !!(run && run.duel && run.duel.charges[id] === 0),
     /* forget the last fight before somebody else sits down */
-    clear() { Object.assign(S, { name: '', worth: null, risk: null, omen: null, ask: false, mine: false, hand: NONE }); C0 = crash = null; owed = 0; tail = false; chips = []; shards = []; life.bits = []; bar.bits = []; bar.flash = null; if (said) say(null); if (banner) { if (banner.ok) banner.ok(); banner = null; } timers.forEach((w) => w.ok()); timers = []; for (const k in kept) { Ink.drop(kept[k].cv); delete kept[k]; } },
+    clear() { Object.assign(S, { name: '', worth: null, risk: null, omen: null, ask: false, tent: null, mine: false, hand: NONE }); C0 = crash = null; owed = 0; tail = false; chips = []; shards = []; life.bits = []; bar.bits = []; bar.flash = null; if (said) say(null); if (banner) { if (banner.ok) banner.ok(); banner = null; } timers.forEach((w) => w.ok()); timers = []; for (const k in kept) { Ink.drop(kept[k].cv); delete kept[k]; } },
     get ask() { return S.ask; }, set ask(v) { if (!!v === S.ask) return; S.ask = !!v; if (v) { S.mine = true; if (theRun && theRun.duel) S.risk = R().risk(theRun); } }, get busy() { return timers.length > 0 || chips.length > 0 || !!crash; }, get state() { return S; }, armed: null, speed: 1, lefty: false, sound: true, focus: null,
   };
   BT.Hud = Hud;

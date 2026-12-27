@@ -2,6 +2,7 @@
 
    Everything is drawn with 0,0 in the middle of the square, `size` is the side of the square in the units g is in. Nobody draws a mark any other way.
      Look.X(g, size, { v 0..4 which hand, k 0..1 as far as it is written, soak })        Look.O(g, size, { v, k })        finished ones (k 1) are pictures that are painted once: cheap. One that is being written is drawn live
+     Look.crayon(g, size, { v, k })    an X that somebody small has written for you
      Look.red(g, size, { v, t })       the O they can finish with next, in red pencil. It blushes under itself: draw it before the grid if you can
      Look.soak(g, size, n, { seed })   the paper: n 1 damp, 2 soaked right through (0 nothing). Under the grid
      Look.lit(g, size, { v, t, i, twice })   an X in a line that is ready to go. i: which one of its line, twice: it is in two lines
@@ -23,6 +24,8 @@
     C, get art() { return art(); },
     v: (id) => Math.abs(Math.imul((id | 0) + 11, 2654435761) >>> 7) % 5,
     X(g, size, o = {}) { if (o.k === undefined || o.k >= 1) still(g, 'X', size, o); else if (o.k > 0) live(g, size, () => art().X(g, { v: o.v || 0, k: o.k, wet: 1 })); },
+    /* the same X in wax crayon: your little brother has written it. k: with the crayon that does it, a stroke, a hop and a stroke. It is the picture that takes its time, so k may run evenly */
+    crayon(g, size, o = {}) { const k = o.k === undefined ? 1 : o.k; if (k >= 1) still(g, 'crayon', size, { v: o.v }); else if (k > 0) live(g, size, () => { const M = art().crayon, p = M.at(o.v || 0, k); M(g, { v: o.v || 0, k }); g.translate(p.x + p.up * 14, p.y - p.up * 34); M.stub(g, (k > 0.93 ? 1 - p.up * 0.6 : 1) * (size < 60 ? 1.15 : 1)); }); },
     O(g, size, o = {}) { if (o.k === undefined || o.k >= 1) still(g, 'O', size, o); else if (o.k > 0) live(g, size, () => art().O(g, { v: o.v || 0, k: o.k })); },
     red(g, size, o = {}) { live(g, size, () => { if (art().alarm) art().alarm(g, { v: o.v || 0, t: o.t || 0 }); art().redPencil(g, { v: o.v || 0, t: o.t || 0 }); }); },
     soak(g, size, n, o = {}) { if (n > 0) live(g, size, () => art().soak(g, n > 1 ? 3 : 1, { seed: o.seed || 0 })); },

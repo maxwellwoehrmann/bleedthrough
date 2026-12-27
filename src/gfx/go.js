@@ -21,30 +21,36 @@
 
   // ================================================================ a film
   class Film {
-    constructor(stage, how) { Object.assign(this, { stage: stage || {}, how, t: 0, v: 1, cues: [], links: [], open: 0, told: false }); this.cast = castOf(this.stage); this.done = new Promise((ok) => { this.ok = ok; }); }
-    at(t, f, heard) { this.cues.push({ t, f, heard, n: this.cues.length }); return this; }
+    constructor(stage, how, events = []) { Object.assign(this, { stage: stage || {}, how, t: 0, v: 1, cues: [], links: [], open: 0, told: false, owes: new Set(events), bad: 0 }); this.cast = soft(castOf, this.stage) || null; this.done = new Promise((ok) => { this.ok = ok; }); }
+    at(t, f, heard) { this.cues.push({ t: t >= 0 ? t : 0, f, heard, n: this.cues.length }); return this; }      // (a time nobody can work out is now. Never is not a time)
     sound(t, id, o) { return this.at(t, () => this.stage.sfx && this.stage.sfx(id, o), true); }
-    tell(e) { return this.stage.play ? this.stage.play(e) : undefined; }
+    /* Everything that has happened is told, and told once. What is left over is told at the end (settle), and only then does whoever has asked for the film get his answer */
+    tell(e) { if (!this.owes.delete(e) || !this.stage.play) return; const r = soft(this.stage.play, e); if (r && r.catch) r.catch((err) => console.error('BT.Go', err)); }
+    settle() { if (this.told) return; [...this.owes].forEach((e) => this.tell(e)); this.told = true; this.ok(); }
+    /* a film that cannot be made or cannot be painted: it is over at once, and the fight goes on */
+    fail() { films.forEach((f) => f !== this && f.free()); films = []; this.cues = []; this.settle(); this.free(); soft(lamp, 'write'); return this.done; }
     feel(mood, secs) { const a = this.stage.act; if (a && a.must) a.must(mood, secs); }
     /* films that wait for the next one (it ends them) go when it is there */
-    roll() { this.cues.sort((a, b) => a.t - b.t || a.n - b.n); films.forEach((f) => f.free()); films = [this]; this.step(0); return this.done; }
+    roll() { if (!(this.open >= 0 && this.open < 1e3)) throw new Error('a film without an end'); this.cues.sort((a, b) => a.t - b.t || a.n - b.n); films.forEach((f) => f.free()); films = [this]; this.step(0); return this.done; }
     step(dt) {
       if (this.v < 2.6 && !this.own && this.stage.hurry && soft(this.stage.hurry)) this.v = 2.6; const was = this.t; this.t += dt * this.v * (Go.speed || 1);
       while (this.cues.length && this.cues[0].t <= this.t) { const c = this.cues.shift(); if (!(c.heard && this.t - was > 0.25 && c.t < this.t - 0.12)) soft(c.f, this); }
-      if (!this.told && this.t >= this.open) { this.told = true; this.ok(); }
+      if (this.t >= this.open) this.settle();
     }
     /* straight to the end. Everything that is still to come happens, only nobody hears it */
-    end() { this.t = Math.max(this.t, this.open); const l = this.cues; this.cues = []; l.forEach((c) => { if (!c.heard) soft(c.f, this); }); if (!this.told) { this.told = true; this.ok(); } }
-    free() { this.end(); Ink.drop(...(this.trash || [])); this.trash = null; }
+    end() { this.t = Math.max(this.t, this.open); const l = this.cues; this.cues = []; l.forEach((c) => { if (!c.heard) soft(c.f, this); }); this.settle(); }
+    free() { this.end(); const l = this.trash || []; this.trash = null; soft(() => Ink.drop(...l)); }
     /* a canvas as large as the glass (or w x h of it), given back when the film is over */
     sheet(name, w = V().W, h = V().H) { const d = V().dpr, W = Math.ceil(w * d), HH = Math.ceil(h * d), all = (this.sheets = this.sheets || {}); let c = all[name]; if (!c || c.width !== W || c.height !== HH) { c = all[name] = canvas(W, HH); (this.trash = this.trash || []).push(c); } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, HH); g.setTransform(d, 0, 0, d, 0, 0); return g; }
     /* and one that goes on beyond the edges: for a picture that is about to slip */
     wider() { const g = this.sheet('who', V().W + MORE * 2, V().H + MORE * 2); g.translate(MORE, MORE); return g; }
   }
+  /* make: puts a film together. It is handed only what really is an event, and whatever goes wrong while it does it, there is an answer */
+  const film = (how, make) => (events, stage) => { const list = (events || []).filter(Boolean), F = new Film(stage, how, list); try { return make(F, list, F.stage) || F.done; } catch (e) { console.error('BT.Go.' + how, e); return F.fail(); } };
   const lay = (g, c, x = 0, y = 0) => { const d = V().dpr; g.drawImage(c.canvas || c, x, y, (c.canvas || c).width / d, (c.canvas || c).height / d); };
 
   // ================================================================ whoever sits there
-  const castOf = (st) => { const D = (st.run || {}).duel, sc = D && BT.Scenes && BT.Scenes[D.foe.subject]; return sc ? { sc, boss: st.boss === undefined ? !!D.foe.boss : !!st.boss, s: (st.act && st.act.s) || { mood: 'idle', moodT: 0, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 190 }, lift: 0, beat: 0, load: 0, flood: D.foe.boss ? 1 : 0 } } : null; };
+  const castOf = (st) => { const D = (st.run || {}).duel, sc = D && D.foe && BT.Scenes && BT.Scenes[D.foe.subject]; return sc ? { sc, boss: st.boss === undefined ? !!D.foe.boss : !!st.boss, s: (st.act && st.act.s) || { mood: 'idle', moodT: 0, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 190 }, lift: 0, beat: 0, load: 0, flood: D.foe.boss ? 1 : 0 } } : null; };
   function part(g, F, what, t) { const c = F.cast, v = V(), f = c && c.sc[(c.boss ? { room: 'world', who: 'boss', hand: 'bossHand' } : { room: 'classroom', who: 'student', hand: 'studentHand' })[what]]; if (!f) return; g.save(); g.translate(v.cx, v.desk); g.scale(v.s, v.s); soft(() => f.call(c.sc, g, t, c.s)); g.restore(); }
   const feels = (c, mood, moodT, hurt, more) => { if (c) Object.assign(c.s, { mood, moodT, hurt }, more); };
   /* Everybody tells BT.Doodles, in every frame, where his eyes, his mouth, his brow and his chin are. That is a face, from ear to ear and from the hair to the chin */
@@ -135,7 +141,7 @@
   // ================================================================ GO!: what is counted, when it lands
   const FREEZE = [0.06, 0.07, 0.085, 0.1, 0.12, 0.14], BREATH = [0.12, 0.13, 0.22, 0.34, 0.45, 0.54], AFTER = [0.4, 0.46, 0.58, 0.72, 0.82, 0.88], FAT = [44, 48, 56, 70, 96, 136, 160, 184], OPEN = [122, 140, 168, 215, 300, 420];
   const FAR = { h: -0.09, v: PI / 2 + 0.07, d: 0.72, a: PI - 0.72 }, SIGN = { h: [1, 0], v: [0, 1], d: [1, 1], a: [-1, 1] }, NEAR = { h: -0.13, v: PI / 2 + 0.06, d: 1.02, a: PI - 1.02 };      // how a line of the page cuts a face: seen from here, and from close by
-  const last = (l) => l[l.length - 1], cell = (F, r, c) => { const q = B().at && B().at(r, c); if (q) return q; const v = V(), D = (F.stage.run || {}).duel, z = v.grid / (D ? D.size.cols : 3); return { x: v.x0 + (c + 0.5) * z, y: v.y0 + (r + 0.5) * z, size: z }; };
+  const last = (l) => l[l.length - 1], cell = (F, r, c) => { const q = B().at && B().at(r, c); if (q) return q; const v = V(), D = (F.stage.run || {}).duel, z = v.grid / (D && D.size ? D.size.cols : 3); return { x: v.x0 + (c + 0.5) * z, y: v.y0 + (r + 0.5) * z, size: z }; };
   /* The counting, moment by moment. Line by line: every X, then what the line is worth. Then everybody who adds something, each of them once with all of it, and then everybody who multiplies: they get the longest moments, because that is what you have
      bought them for. [{ p: what Hud and Board are told, all: the parts it stands for, x: it is an X, ink, press: what has come together then }] */
   function score(go) {
@@ -189,7 +195,7 @@
   }
   /* the marks on them, wet: in the same place as the blow, only as big as a face. They come with the head, and close like a cut, one after the other. No more than three blows at once. before: only those of the links before that one */
   function wet(g, F, u, thin = 1, before = 1e9) {
-    const end = F.hold ? 1e9 : last(F.links).end; for (const L of F.links) {
+    if (!F.links.length) return; const end = F.hold ? 1e9 : last(F.links).end; for (const L of F.links) {
       if (!L.cuts || u < L.first || L.i >= before || F.links.some((q) => q.i > L.i + 2 && q.cuts && u >= q.free)) continue; const v = u - L.free, on = v <= 0 ? 0 : outCubic(v / 0.09), f = L.f, fat = f.h * (L.cuts.length > 2 ? 0.74 : 1);
       for (const c of L.cuts) { if (u < c.u) continue; const shut = clamp((u - end + (L.more ? 0.3 : 0.24) - c.i * 0.05) / 0.12), sx = lerp(1, clamp(Math.max(f.w, f.h) * 1.5 / (c.back + c.ahead), 0.3, 0.8), on), sy = lerp(L.cam.full ? 0.9 : 1, clamp(fat * (0.165 + 0.012 * (c.n - 3)) / c.w, 0.2, 0.62), on) * (1 - inCubic(shut)) * (v > 0 ? thin : 1); stroke(g, c, { sx, sy, dx: c.x * on * c.ahead * 0.04, dy: c.y * on * c.ahead * 0.04 }); }
     }
@@ -202,7 +208,7 @@
   /* how far their clock is behind ours: it stands while the picture stands, and has caught up half a second later */
   const lag = (F, u) => F.links.reduce((l, L) => (L.cuts && u > L.first ? l + (Math.min(u, L.free) - L.first) * (1 - ease(L.free, L.free + 0.5, u)) : l), 0);
   /* what their face does. It is theirs again as soon as the film is over */
-  function act(F, L, u) { const c = F.cast, P = u < L.leave ? F.links[L.i - 1] : L; if (!c) return; if (!P) { const q = L.strokes[0].page[0][1], v = V(); return feels(c, L.tier > 1 ? 'dread' : 'rattled', Math.max(0, u - L.fear), 0, { look: { x: (q.x - v.cx) / v.s, y: (q.y - v.desk) / v.s } }); } const e = u < P.first ? (u - P.leave) * 3 : 0.15 + Math.max(0, u - P.free), h = last(P.hits), foe = F.stage.run.duel.foe; if (h && !c.boss) c.s.flood = Math.max(c.s.flood, clamp(1 - h.hp / foe.hpMax));      // (the blow brings the color)
+  function act(F, L, u) { const c = F.cast, P = u < L.leave ? F.links[L.i - 1] : L; if (!c) return; if (!P) { const q = L.strokes[0].page[0][1], v = V(); return feels(c, L.tier > 1 ? 'dread' : 'rattled', Math.max(0, u - L.fear), 0, { look: { x: (q.x - v.cx) / v.s, y: (q.y - v.desk) / v.s } }); } const e = u < P.first ? (u - P.leave) * 3 : 0.15 + Math.max(0, u - P.free), h = last(P.hits), foe = ((F.stage.run || {}).duel || {}).foe; if (h && foe && !c.boss) c.s.flood = Math.max(c.s.flood, clamp(1 - h.hp / foe.hpMax) || 0);      // (the blow brings the color)
     feels(c, 'hurt', e, clamp(1 - Math.max(0, u - P.free) * 1.9)); }
 
   // ---------------------------------------------------------------- on the page
@@ -268,22 +274,22 @@
   function top(g, F, t, head) { if (!H().draw) return; const v = V(); g.save(); if (head) { g.beginPath(); g.rect(-9, -9, v.W + 18, v.top + 11); g.clip(); } soft(() => H().draw(g, t, 0)); g.restore(); Stage.screen(g); }
 
   // ---------------------------------------------------------------- and all of it in its order
-  function play(events, stage = {}) {
-    const F = new Film(stage, 'play'), links = F.links, before = [], hold = (F.hold = stage.then === 'win' || stage.then === 'phase'), link = (go, flick) => { const L = { i: links.length, k: go.k || 0, go, flick, clear: null, hits: [], rest: [] }; links.push(L); return L; }; let L = null, sum = 0, at = 0;
+  const play = film('play', (F, events, stage) => {
+    const links = F.links, before = [], hold = (F.hold = stage.then === 'win' || stage.then === 'phase'), link = (go, flick) => { const L = { i: links.length, k: go.k || 0, said: go, go: Object.assign({}, go, { ink: go.ink || 0, press: go.press || 0, damage: go.damage || 0, parts: (go.parts || []).filter(Boolean), lines: (go.lines || []).filter((l) => l && l.cells && l.cells.length) }), flick, clear: null, hits: [], rest: [] }; links.push(L); return L; }; let L = null, sum = 0, at = 0;
     /* a hit that nobody has counted (a knickknack hits back): one flick of the brush, in full light, over in a third of a second */
-    const lone = events.some((e) => e.t === 'go') ? [] : events.filter((e) => e.t === 'hit'); if (lone.length) L = link({ damage: lone.reduce((n, e) => n + e.damage, 0), parts: [], lines: [] }, true);
+    const lone = events.some((e) => e.t === 'go') ? [] : events.filter((e) => e.t === 'hit'); if (lone.length) L = link({ damage: lone.reduce((n, e) => n + (e.damage || 0), 0), parts: [], lines: [] }, true);
     for (const e of events) { if (e.t === 'go') L = link(e); else if (!L) before.push(e); else if (e.t === 'clear' && e.who !== 'O' && !L.clear) L.clear = e; else (e.t === 'hit' ? L.hits : L.rest).push(e); }
-    if (!links.length) { events.forEach((e) => F.tell(e)); return Promise.resolve(); }
+    if (!links.length) { F.settle(); return F.done; }
     before.forEach((e) => { F.at(at, () => F.tell(e)); at += e.t === 'mark' ? 0.12 : 0.08; }); if (!lone) lamp('go'); if (links[0].k) sum = sofar;      // a boss has got up again in the middle of a chain
     F.rest = faceOf(seen); F.covers = (u) => u >= links[0].dark && (!F.told || hold); F.paint = paintGo;
     for (const L of links) {
-      const go = L.go, k = L.k, gone = L.clear ? L.clear.cells : [], now = { ink: go.ink, press: go.press, damage: go.damage, k }; L.more = L.i < links.length - 1; L.sum = sum += go.damage; L.tier = clamp(L.hits.length ? L.hits[0].tier : 0, 0, 5); L.beats = score(go);
+      const go = L.go, k = L.k, gone = (L.clear && L.clear.cells) || [], now = { ink: go.ink, press: go.press, damage: go.damage, k }; L.more = L.i < links.length - 1; L.sum = sum += go.damage; L.tier = clamp(L.hits.length ? L.hits[0].tier | 0 : 0, 0, 5); L.beats = score(go);
       /* its strokes on the page, all of them, and on the face, no more than eight */
-      if (L.flick) { const v = V(), m = { x: v.cx, y: v.y0 + v.grid / 2, size: 60 }; L.paths = [{ dir: go.damage % 2 ? 'd' : 'a', page: [[m, m]], n: 3 }]; } else L.paths = [].concat(...go.lines.map((l) => strokesOf(F, l))); L.strokes = L.paths.length > 8 ? L.paths.slice().sort((a, b) => b.n - a.n).slice(0, 8) : L.paths; L.strokes.forEach((s, i) => { s.i = i; });
+      if (!L.flick) L.paths = [].concat(...go.lines.map((l) => strokesOf(F, l))); if (L.flick || !L.paths.length) { const v = V(), m = { x: v.cx, y: v.y0 + v.grid / 2, size: 60 }; L.paths = [{ dir: go.damage % 2 ? 'd' : 'a', page: [[m, m]], n: 3 }]; } L.strokes = L.paths.length > 8 ? L.paths.slice().sort((a, b) => b.n - a.n).slice(0, 8) : L.paths; L.strokes.forEach((s, i) => { s.i = i; });
       L.cells = gone.map((c) => { const j = go.lines.findIndex((q) => q.cells.some((e) => e.r === c.r && e.c === c.c)), [a, b] = j < 0 ? [] : strokesOf(F, go.lines[j])[0].page[0]; return Object.assign({ id: c.id, a: a ? Math.atan2(b.y - a.y, b.x - a.x) : 0 }, cell(F, c.r, c.c)); }); timing(L, at, hold && !L.more); at = L.next;
 
       if (!L.flick) {
-        F.at(L.at, () => F.tell(go)); if (!k) F.sound(L.at, 'go_press').at(L.fear, () => F.feel(L.tier > 1 ? 'dread' : 'rattled', 4)); let step = 0, line = -1;
+        F.at(L.at, () => F.tell(L.said)); if (!k) F.sound(L.at, 'go_press').at(L.fear, () => F.feel(L.tier > 1 ? 'dread' : 'rattled', 4)); let step = 0, line = -1;
         L.beats.forEach((q, i) => { if (q.p.line !== line) { line = q.p.line; step = 0; } const n = step++; F.at(q.u, () => { if (B().count) q.all.forEach((p) => { if (p.r !== undefined) B().count(p); }); count({ ink: q.ink, press: q.press, damage: Math.round(q.ink * q.press), stage: q.p.ink ? 'ink' : 'press', part: q.p, k }); }).sound(q.u, ...(q.x ? ['go_ink', { line, wet: q.p.soak | 0, k, step: n }] : q.who ? ['go_knack', { what: q.p.xpress ? 2 : q.p.ink ? 0 : 1, k, lag: Math.max(0, Math.min(0.16, (L.beats[i + 1] ? L.beats[i + 1].u + 0.1 : L.join) - q.u - 0.02)) }] : ['go_stamp', { len: q.p.len, wet: !!q.p.soaked, line, k }])); });      // lag: what somebody adds is in the air until then
         /* the X's lie down. What will be needed in the frame of contact is made ready now, while nothing moves */
         F.at(L.join, () => { if (B().hide) B().hide(gone); count(Object.assign({ stage: 'slam' }, now)); F.wider(); F.sheet('poster'); L.strokes.forEach((s) => { const c = place(L, s, F.rest, null); blade(c.back + c.ahead, c.w, c.a, c.seed); }); }).sound(L.join, 'go_crash', { tier: L.tier, k }).sound(L.dark, 'hush', { secs: L.first - L.dark, tier: L.tier }).at(L.dark + 0.02, () => { count(Object.assign({ stage: 'gone' }, now)); lamp('hit'); });
@@ -297,15 +303,15 @@
     if (!lone.length && !hold) { const S = [].concat(...links.map((L) => (L.clear ? L.clear.soaks || [] : []))), deep = S.filter((c) => c.n > 1).length; if (S.length) F.sound(last(links).end - 0.12, 'soak', { n: Math.min(4, S.length), deep, gap: 0.04, vol: 0.8, pan: -0.4, to: 0.4 }); }
     if (events.some((e) => e.t === 'reel')) F.sound(last(links).free + 0.17, 'go_reel');
     sofar = sum; F.open = last(links).end; if (!hold && !lone) F.at(F.open - 0.16, () => lamp('write')); return F.roll();
-  }
+  });
   const count = (o) => { if (H().count) soft(() => H().count(o)); };
 
   // ================================================================ three O's: they hit you
   /* One after the other they jump, run together and are one. It ducks, it comes out of the page straight at the glass, and for a moment you see nothing but it, and through its hole whoever has done that to you. Then it falls on your heart */
   const HOLE = 0.19;      // how wide the hole of an O is (half of it)
-  function theirs(events, stage = {}) {
-    const F = new Film(stage, 'theirs'), his = events.find((e) => e.t === 'his') || { lines: [], hearts: 0 }, gone = events.find((e) => e.t === 'clear' && e.who === 'O'), seenAt = new Set(), all = (gone ? gone.cells : [].concat(...his.lines.map((l) => l.cells))).filter((c) => { const k = c.r + ',' + c.c, n = !seenAt.has(k); seenAt.add(k); return n; }).map((c) => Object.assign({ r: c.r, c: c.c, id: c.id, v: BT.Look.v(c.id || 0) }, cell(F, c.r, c.c)));
-    if (!all.length) { events.forEach((e) => F.tell(e)); return Promise.resolve(); } const v = V(), n = all.length, step = Math.min(0.06, 0.24 / n), run = 0.05 + n * step + 0.06, one = run + 0.09, up = one + 0.07, hit = up + 0.1, off = hit + 0.1, home = off + 0.14, size = all[0].size;
+  const theirs = film('theirs', (F, events, stage) => {
+    const his = events.find((e) => e.t === 'his') || { lines: [], hearts: 0 }, gone = events.find((e) => e.t === 'clear' && e.who === 'O'), seenAt = new Set(), all = ((gone && gone.cells) || [].concat(...(his.lines || []).map((l) => (l && l.cells) || []))).filter((c) => { if (!c) return false; const k = c.r + ',' + c.c, n = !seenAt.has(k); seenAt.add(k); return n; }).map((c) => Object.assign({ r: c.r, c: c.c, id: c.id, v: BT.Look.v(c.id || 0) }, cell(F, c.r, c.c)));
+    if (!all.length) { F.settle(); return F.done; } const v = V(), n = all.length, step = Math.min(0.06, 0.24 / n), run = 0.05 + n * step + 0.06, one = run + 0.09, up = one + 0.07, hit = up + 0.1, off = hit + 0.1, home = off + 0.14, size = all[0].size;
     const mid = { x: all.reduce((a, c) => a + c.x / n, 0), y: all.reduce((a, c) => a + c.y / n, 0) }, z = v.W / 390, zoom = Math.min(2.2 * v.W, 116 * z / HOLE), heart = () => { const q = H().spot && soft(() => H().spot('hearts')); return q ? { x: q.x, y: q.y, w: q.w || 50 } : { x: 36 * v.z, y: v.stripY + 104 * v.z, w: 50 }; };
     lamp('theirs'); F.at(0, () => F.tell(his)).at(0.03, () => { if (B().hide) B().hide(all); }); all.forEach((c, i) => F.sound(0.05 + i * step, 'go_o', { step: i, of: n })); F.sound(up, 'go_fly', { tier: 2 }).sound(hit, 'go_glass').at(hit, () => { if (stage.buzz) stage.buzz(40); });
     F.at(one, () => { if (gone) F.tell(gone); }); let w = home + 0.02; events.forEach((e) => { if (e === his || e === gone) return; if (e.t === 'hurt') F.at(home, () => F.tell(e)); else F.at((w += 0.02), () => F.tell(e)); }); F.open = Math.max(home + 0.2, w + 0.04); F.covers = () => false;
@@ -320,31 +326,32 @@
       const k = clamp((u - off) / (home - off)), e = Math.pow(k, 1.7), h = heart(); ring(g, lerp(still ? mid.x : X, h.x, e), lerp(still ? mid.y : Y, h.y, Math.pow(k, 2.2)), lerp(still ? size * 1.2 : zoom, h.w * 0.9, Math.pow(k, 0.55)));
     };
     F.after = (u) => { const t = u - hit, s = u - home; if (!calm()) { if (t >= 0.1 && t < 0.3) jolt(Math.sin(t * 90) * 9 * Math.exp(-(t - 0.1) * 16), Math.cos(t * 80) * 13 * Math.exp(-(t - 0.1) * 16)); else if (s >= 0 && s < 0.25) jolt(0, Math.cos(s * 80) * 7 * Math.exp(-s * 18)); } }; return F.roll();
-  }
+  });
 
   // ================================================================ a boss gets up again
   /* The blow has landed and there is nobody left to see. Half a second of an empty desk, long enough to believe it. Then a hand comes down on the edge of the page, and there he is again: bigger, worse, and in front of all of his own light */
-  function down(events, stage = {}) {
-    const was = films[0], F = new Film(stage, 'down'), v = V(), z = v.W / 390, e0 = events.find((e) => e.t === 'phase') || { n: 2 }, foe = ((stage.run || {}).duel || {}).foe || {}, all = e0.solo ? 1 : (foe.subject === 'principal' ? 2 : 1), rage = clamp((e0.n - 1) / all), f = was && was.rest ? was.rest : faceOf(seen), links = was && was.links ? was.links : [], text = e0.solo ? '' : BT.Rules.WORDS.put(calls('round'), { n: e0.n });
+  const down = film('down', (F, events, stage) => {
+    /* was: the blow before it, if there was one. A round may also end without one, or right after another round, and then there is no ink on them */
+    const was = films[0], v = V(), z = v.W / 390, e0 = events.find((e) => e.t === 'phase') || { n: 2 }, foe = ((stage.run || {}).duel || {}).foe || {}, all = e0.solo ? 1 : (foe.subject === 'principal' ? 2 : 1), n = e0.n || 2, rage = clamp((n - 1) / all), f = was && was.rest ? was.rest : faceOf(seen), links = was ? was.links : [], text = e0.solo || !calls('round') ? '' : BT.Rules.WORDS.put(calls('round'), { n });
     const fall = 0.26, slap = 0.56, up = 0.76, shut = 1.28, end = 1.6, c0 = links.length && last(links).cuts ? last(last(links).cuts) : { a: -0.09, x: 1, y: 0, cx: f.x, cy: f.y, seed: 2, dir: 'h' }, up1 = { a: -PI / 2 + 0.04, x: 0, y: -1, cx: f.x, cy: f.y, seed: 3, dir: 'v' }, base = v.desk + 30, since = F.cast ? F.cast.s.moodT : 0; F.own = true; F.covers = (u) => !F.told; F.rest = f;
     F.sound(0.04, 'go_fall').sound(slap, 'arm_slam').at(slap, () => { if (stage.buzz) stage.buzz(20); }).sound(up, 'go_up').at(up - 0.01, () => { F.tell(e0); if (stage.buzz) stage.buzz([30, 40, 90]); }); let w = up + 0.3; events.forEach((e) => { if (e !== e0) F.at(e.t === 'say' ? shut : Math.min((w += e.t === 'mark' ? 0.06 : 0.03), end - 0.01), () => F.tell(e)); }); F.at(shut + 0.1, () => lamp('write')); F.open = end;
     F.paint = (g, F, u, t) => {
       const c = F.cast; black(g); painted = true; const gone = u >= fall && u < up, big = !calm() && u >= up, k = !big ? 1 : u < shut ? lerp(1.34, 1.24, outCubic((u - up) / 0.4)) : lerp(1.24, 1, ease(shut, end, u)), rise = u < up ? 0 : calm() ? 1 : outBack(clamp((u - up) / 0.11)), open = !big ? 0 : u < shut ? 1 : 1 - ease(shut, shut + 0.16, u), lampK = 1 - clamp((u - (end - 0.2)) / 0.2);
       if (c) { if (u < up) feels(c, 'hurt', since + u, 0); else feels(c, 'roar', u - up, 0, { enraged: rage, look: { x: 0, y: 190 } }); }
       if (u >= shut || (calm() && u >= up)) part(g, F, 'room', t); if (open > 0) { light(g, up1, open, v.W, C.red, 7); g.save(); g.beginPath(); g.rect(f.x - v.W * open, -60, v.W * 2 * open, v.H + 120); g.clip(); needles(g, f.x, f.y, 26, 150 * z, 9, C.ink, 2.4 * open); g.restore(); }
-      if (!gone) { g.save(); if (u < fall) { if (u < 0.12) light(g, c0, 1 - u / 0.12, 220, ground(), c0.seed); const q = Math.max(0, u - 0.08) / (fall - 0.08); g.translate(f.x, base); g.rotate(0.14 * q * q); g.translate(-f.x, -base + (v.desk - v.top + 90) * q * q); part(g, F, 'who', t); if (was && was.links) wet(g, was, was.t + u); } else { g.translate(f.x, f.y + (1 - rise) * (v.desk - v.top)); g.scale(k, k); g.translate(-f.x, -f.y); part(g, F, 'who', t); } g.restore(); }
+      if (!gone) { g.save(); if (u < fall) { if (u < 0.12) light(g, c0, 1 - u / 0.12, 220, ground(), c0.seed); const q = Math.max(0, u - 0.08) / (fall - 0.08); g.translate(f.x, base); g.rotate(0.14 * q * q); g.translate(-f.x, -base + (v.desk - v.top + 90) * q * q); part(g, F, 'who', t); if (links.length) wet(g, was, was.t + u); } else { g.translate(f.x, f.y + (1 - rise) * (v.desk - v.top)); g.scale(k, k); g.translate(-f.x, -f.y); part(g, F, 'who', t); } g.restore(); }
       page(g, F, t, lampK, null, u < 0.14 || u >= slap); top(g, F, t);
       if (text && u >= up + 0.16) { const q = u - up - 0.16, p = clamp(q / 0.07), off = clamp((u - shut - 0.04) / 0.09), s = Math.min(84 * z, (v.W - 70 * z) / wide(text, 1)); word(g, text, v.W / 2, v.desk + s * 0.62, s, C.cream, { fat: 0.12, rot: -0.03, kx: lerp(1.2, 1, outCubic(p)), ky: lerp(2.2, 1, outCubic(p)) * (1 - inCubic(off)) }); }
     };
     F.after = (u) => { if (calm()) return; const a = u - slap, b = u - up; if (b >= 0 && b < 0.5) jolt(Math.sin(b * 71) * 12 * Math.exp(-b * 9), Math.cos(b * 90) * 15 * Math.exp(-b * 9)); else if (a >= 0 && a < 0.15) jolt(0, Math.cos(a * 90) * 7 * Math.exp(-a * 20)); }; return F.roll();
-  }
+  });
 
   // ================================================================ the final blow
   /* Everything stops. Close by, in the dark: they see it coming. TIC. TAC. The X of the game, right across their face. Then nothing at all for half a second. And the X was a cut: the picture falls into four pieces, GO! stands behind it, and they leave the way only they do.
      Two taps give the two strokes, a third one breaks the silence. Without them all of it comes by itself */
   const HALF = 0.5, HAND = 0;      // where the first stroke of an X is finished, and which of the five X's it is, by who has drawn it
-  function out(events, stage = {}) {
-    const was = films[0], F = new Film(stage, 'out'), v = V(), z = v.W / 390, f = was && was.rest ? was.rest : faceOf(seen), struck = was && was.links && last(was.links).f ? last(was.links).f : f; F.own = true; F.covers = () => true; F.rest = f;
+  const out = film('out', (F, events, stage) => {
+    const was = films[0], v = V(), z = v.W / 390, f = was && was.rest ? was.rest : faceOf(seen), struck = (was && was.links.length && last(was.links).f) || f; F.own = true; F.covers = () => true; F.rest = f;
     const cx = v.W * 0.5, cy = v.H * 0.43, close = Math.min(v.W * 0.96 / f.w, v.H * 0.56 / f.h), S = Math.min(v.W * 1.36, v.H * 0.8), T = (F.T = { one: 0.6, two: 1.05, cut: 1.74 }), hold = 0.12, HUSH = 0.1, D1 = { a: PI / 4, x: 0.707, y: 0.707, cx, cy, dir: 'd', seed: 4, w: S * 0.22 }, D2 = { a: PI * 0.75, x: -0.707, y: 0.707, cx, cy, dir: 'a', seed: 3, w: S * 0.22 }; T.end = T.cut + 1.05; F.open = 60;
     /* the two pictures of the X: one stroke, both strokes */
     const mark = (n) => { const id = 'x' + n, c = F.sheets && F.sheets[id]; if (c) return c; const d = v.dpr, W = S * 1.3, g = F.sheet(id, W, W); g.translate(W / 2, W / 2); g.scale(S / 100, S / 100); BT.Look.art.X(g, { v: HAND, k: n > 1 ? 1 : HALF, wet: 1, px: S }); return F.sheets[id]; };
@@ -353,7 +360,7 @@
     F.at(0, () => { lamp('hit'); if (stage.sfx) stage.sfx('hush', { secs: 0.6, tier: 5 }); }).at(0.02, () => mark(1)).at(0.06, () => mark(2)); events.forEach((e) => { if (e.t !== 'win') F.at(0.01, () => F.tell(e)); }); const wins = events.filter((e) => e.t === 'win');
     /* a tap: the next stroke, now. The first one after the last blow does not count: it was meant for that one */
     F.tap = () => { const u = F.t; if (u < 0.16) return; if (u < T.one - 0.05) T.one = u + 0.05; else if (u > T.one + 0.06 && u < T.two - 0.05) T.two = u + 0.05; else if (u > T.two + 0.3 && u < T.cut) T.cut = u; else if (u > T.cut + 0.35) return F.finish(); else return; T.two = Math.min(Math.max(T.two, T.one + 0.2), T.one + 0.45); T.cut = Math.min(Math.max(T.cut, T.two + 0.3), T.two + 0.69); T.end = T.cut + 1.05; };
-    F.finish = () => { if (F.told) return; if (!done[2]) { T.cut = Math.min(T.cut, F.t); return; } F.told = true; F.ok(); };
+    F.finish = () => { if (F.told) return; if (!done[2]) { T.cut = Math.min(T.cut, F.t); return; } F.settle(); };
     /* what somebody has scribbled on the face would be blue on blue under the X: it is gone for these two strokes, and back for the way home */
     const near = (g, k, t) => { const L = BT.Doodles && BT.Doodles.list; g.translate(cx, cy); g.scale(k, k); g.translate(-struck.x, -struck.y); if (L) BT.Doodles.list = null; try { part(g, F, 'who', t); } finally { if (L) BT.Doodles.list = L; } };
     F.paint = (g, F, u, t) => {
@@ -383,12 +390,12 @@
       g.restore();
     }
     F.after = (u) => { if (calm()) return; const n = u >= T.cut ? T.cut : u >= T.two ? T.two + hold : u >= T.one ? T.one + hold : 9e9, s = u - n; if (s >= 0 && s < 0.3) jolt(Math.sin(s * 77) * 8 * Math.exp(-s * 14), Math.cos(s * 90) * 14 * Math.exp(-s * 14)); }; return F.roll();
-  }
+  });
 
   // ================================================================ every frame
   function draw(g, t, dt) {
     const F = films[0], mine = !!F && Go.covers; owe = mine ? dt : 0; painted = false; if (!F) { fresh = false; glass(); return; } F.step(dt); const f = films[0]; Stage.screen(g);
-    if (f) { g.save(); soft(() => f.paint(g, f, f.t, t)); g.restore(); Stage.screen(g); if (f.after) soft(() => f.after(f.t)); }
+    if (f) { g.save(); try { f.paint(g, f, f.t, t); f.bad = 0; } catch (e) { painted = false; if (!f.bad++) console.error('BT.Go.' + f.how, e); for (let i = 0; i < 9; i++) g.restore(); } g.restore(); Stage.screen(g); if (f.after) soft(() => f.after(f.t)); if (f.bad > 5) f.end(); }      // (a picture that cannot be painted: them and the page, as they are, instead. Six of them and the film is over)
     /* the last picture of a film: they are in it, and the page, and nobody else has painted them */
     if (mine && !painted) { const c = f || F; part(g, c, 'room', t); part(g, c, 'who', t); page(g, c, t, 0, null, true); top(g, c, t); } if (f && f.told && !(f.covers && f.covers(f.t)) && !f.cues.length && f.t > f.open + 0.3) { f.free(); films = films.filter((q) => q !== f); } fresh = false; glass();
   }

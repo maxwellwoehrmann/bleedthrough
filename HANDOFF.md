@@ -15,10 +15,11 @@ Decided last: every X counts once for INK; the stroke of a GO! soaks the whole r
 Open `index.html`, or `python3 -m http.server`. `bun tools/one-file.js OUT.html` puts the whole game into one file to send around. The preview of a file in an app forgets everything when it is closed: Settings, "Copy my save" and "Bring a save" (`BT.util.store.code`, `tests/saving.js`) carry a game over. On claude.ai the game runs as an artifact and keeps the save in the player's account (`src/core/keep.js`, `tests/keep.js`; capabilities `db`, `user`, `ui: {claims: 'all'}`): `bun tools/artifact.js OUT` lays the files out in an empty folder and prints the list to publish. No build, no dependencies. Tests: `tests/all.sh` (needs bun). Browser tools need Playwright: `tools/play.mjs` (whole days), `tools/film.mjs` (film strips). `tools/ten.js` is the yardstick for knickknacks.
 
 ## Where it stands
-- **Tests**: `tests/all.sh` is green, all 21 files, nothing left open. Whole days in a real browser (`tools/play.mjs`) without an error.
-- **Knickknacks**: in their bands on 5x5 (`tools/ten.js`), with small exceptions. What saves hearts (Gum, Laminator, Magnet, Boxing Glove ...) or pays over a day is measured differently. In mixed bags Snowball, Bicorne Hat, Stolen Thunder and Inkblot grow very strong at A+: look at them again. 4x4, 6x6 and sets of three have not been measured again.
-- **The day** (`src/rules/tuning.js`, measured with `tools/sim.js`): the bot "human" comes past boss 1 to 4 on about 99, 85, 70 and 48 % of its days and wins about 35 % (wanted: 90-95, 78-84, 62-68, 48-55, 35-42).
-  Not as wanted: the careful bot wins too seldom (about 40 %, wanted 60-70) and the casual one too often (about 40 %, wanted 13-18), so playing well counts for too little. In periods 3 and 4 about 40 % of the Classes end with a single GO! (wanted: under 10 %). Hearts at the door are about 80 % (wanted 45-75). Somebody's first day hardly ever gets past period 3.
+- **Tests**: `tests/all.sh` is green, all 22 files, nothing left open. Whole days in a real browser (`tools/play.mjs`) without an error.
+- **After the owner's second playtest** (docs/handoff/OWNER.md, the last part): the X is tentative until GO!, HOLD or WRITE; no GO! carries a boss past more than one round; 25 hearts and every bite one more; Classes never pay a knickknack, Detention does; a clean bill of health (+5 hearts at most) in Study Hall and at the nurse; rarity is a highlighter behind the name; every day starts with "What do you bring?".
+- **Knickknacks**: in their bands on 5x5 (`tools/ten.js`) before the second playtest, with small exceptions; not measured again since. What saves hearts (Gum, Laminator, Magnet, Boxing Glove ...) or pays over a day is measured differently. In mixed bags Snowball, Bicorne Hat, Stolen Thunder and Inkblot grow very strong at A+: look at them again.
+- **The day** (`src/rules/tuning.js`, measured with `tools/sim.js`, 40 to 120 days each): the bot "human" comes past boss 1 to 4 on 94, 81, 64 and 43 % of its days and wins 23 % (wanted: 22 to 28). One that never trades a knickknack away (`--loyal`) wins about 35 %, "careful" 38 %, "casual" 24 % (wanted: clearly less than "human"). Candy left at the end of a long day: about 20 (30 before).
+  Not as wanted: in periods 3 and 4 just under half of the Classes end with a single GO!. Not measured with the new numbers: Summer School, honors, single kits. If it turns out too hard, lower the principal first (last entry of `bosses`).
 - **Pictures**: every knickknack and everything for the pocket is drawn in the new style (`things-0.js` to `things-6.js`). Kits and the small signs for pay still use the old art (`things-7.js` is empty).
 - **Lettering**: pencil (`tools/pencil.py`), and one lettering for each of the ten key words (`tools/keys.py`, `BT.Type.KEYS`). The font files the game no longer uses (IM Fell, League Spartan, Potta One, `seven.ttf`) are still in `assets/fonts` because the old drawing tools in `tools/soft` load them; they do not go into the one file.
 - **Sound**: the drafts are in the game (`tests/sounds.js`). Nobody has listened to it on a phone.
@@ -26,6 +27,8 @@ Open `index.html`, or `python3 -m http.server`. `bun tools/one-file.js OUT.html`
 `docs/handoff/unmerged/`: the day tools, the pictures and the sound from there are in the game now. The knickknack drafts are older than the game, do not merge them. `people/` and `signs/` have not been looked at.
 
 ## Small things nobody has done yet
+- X's that appear without showing where they come from: Snowball, the pair bonus `extra` and Homemade Volcano most of all (random squares, no picture); Newton's Apple, Boomerang, Carbon Paper, Dominoes (the card says that something moves, nothing does); Twin X, Ivy X and Beanstalk a little. The owner asked for a picture for the Inkblot, these are the same thing.
+- The sound `quilt` is not used any more. If the window changes its size while the map is open, the map is not laid out again.
 - The map has scribbles ("if lost", "mom says hi"): idea of the last director, to calm it down. Not asked for by the owner.
 
 Pictures of the current look: `docs/handoff/images/`. The X and O comparison there is what the owner was shown.
@@ -38,7 +41,7 @@ Pictures of the current look: `docs/handoff/images/`. The X and O comparison the
 - Eddie's lines from inside the stall ("Close the door. No, with you INSIDE it.", `src/rules/voices.js`) stay as they are.
 
 ## Waiting for the owner
-- The public link https://claude.ai/artifact/Krok74NGSPtB9fR6snFet9 still has the old game. Ask before replacing it. The owner plays the new one on a private page of their own.
+- The public link https://claude.ai/artifact/Krok74NGSPtB9fR6snFet9 still has the old game. Ask before replacing it. The owner plays the new one on a page of their own.
 - Before many people see it: a few names are brands (Band-Aid, White-Out).
 - Two rules no document settles: may Molly finish her line on a flask (it explodes, does the line still bite?), and does the square under Bridge X give 10 INK (today it does not)?
 

@@ -264,7 +264,7 @@
       develop(all.filter(seen1).map((id) => [id, id === 'principal']), () => page.isConnected && !p.parentNode.classList.contains('leaving'), (id) => { if (cells[id]) cells[id].querySelector('.print').again(); });
     };
     const stars = () => { const F = R.FEATS, ids = Object.keys(F), got = (id) => m.feats.includes(id); body.replaceChildren(h('ul.in.scroll', { tabindex: 0 }, ids.slice().sort((a, b) => got(b) - got(a)).map((id) => h('li.st' + (got(id) ? '.got' : ''), star(42, got(id)), h('div', h('div.nm', F[id].name), h('p.tx', { html: plain(F[id].text) })))))); };
-    const go = { foes, stars }, ears = h('div.ears', { role: 'tablist' }), turn = (id) => { [...ears.children].forEach((b) => { const on = b.dataset.id === id; b.setAttribute('aria-selected', on); K.paper(b, { fill: on ? '#fffaf0' : '#2b2533', seed: 'ear' + b.dataset.id, jitter: 3, w: [0.6, 1.4] }); }); go[id](); }; if (whom) tab = 'foes';
+    const go = { foes, stars }, ears = h('div.ears', { role: 'tablist' }), turn = (id) => { [...ears.children].forEach((b) => K.ear(b, b.dataset.id === id)); go[id](); }; if (whom) tab = 'foes';
     [['foes', 'Faces'], ['stars', 'Stars']].forEach(([id, label]) => ears.append(h('button.ear', { role: 'tab', 'data-id': id, onclick: () => { sfx('page_turn'); turn(id); } }, h('span', label)))); p.append(head('Yearbook', { back: () => done(null) }), ears, body); turn(tab);
   });
 })(window.BT = window.BT || {});

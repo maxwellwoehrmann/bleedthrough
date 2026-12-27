@@ -28,7 +28,7 @@ Looking changes nothing: `R.turnOf(run)` 'write' | 'choose' | null · `R.canPlac
 { size:{rows,cols}, cells:[...], page (1, and one more every time it was full), turn, held (HOLDs in a row), lit:[line keys], choosing: a decision is waiting,
   hand:[mark|null] (what you write now), left: how many you still write this turn, bag:[...] (bag[0] comes next), plan:[square numbers] red pencils, takes: so many O's they write next,
   foe:{subject,boss,solo,name,hp,hpMax,bite,os,lead,wit,sees,phase,enraged}, omen: null|{id,in,cells,...}, signs:[...], charges:{gadget:n}, disabled:[], over:null|'win'|'loss', tw:{}, mem:{} }
-cell: { r,c,i, m:null|'X'|'O', k: kind of mark or null, id (stays with the mark when it moves), soak: 0..2 layers in the paper (R.TUNING.soakMax; a knickknack may let it get deeper), up: extra INK it has grown, hand, shut: turns nobody can write here, why }
+cell: { r,c,i, m:null|'X'|'O', k: kind of mark or null, id (stays with the mark when it moves), soak: 0..2 layers in the paper (R.TUNING.soakMax; a knickknack may let it get deeper), up: extra INK it has grown, hand, shut: turns nobody can write here, why, by: null|'brother' whose hand it was, if it was not yours. Only a look: it counts like any other X. A save from before does not have it }
 ```
 
 | event | payload |
@@ -38,7 +38,8 @@ cell: { r,c,i, m:null|'X'|'O', k: kind of mark or null, id (stays with the mark 
 | `plan` | `{plan, src?}` some red pencils mean nothing any more. src 'hit': your GO! has knocked them out of their hand |
 | `reel` | `{}` they are too dizzy to write in this turn |
 | `more` | `{hand, src}` one more mark to write in this turn |
-| `mark` | `{r,c,who,k,id,src,slot?,was?}` a mark appears. src: 'hand' 'foe' 'lead' or the name of what wrote it. was: it has turned into k on the way down (a copycat) |
+| `mark` | `{r,c,who,k,id,src,slot?,was?,by?}` a mark appears. src: 'hand' 'foe' 'lead' or the name of what wrote it. was: it has turned into k on the way down (a copycat). by 'brother': somebody else has held the pen, and it looks like it for as long as it lies there |
+| `fold` | `{way:'side'\|'down'\|'flat', cells:[{r,c,from:{r,c}}], src}` the page is folded, left half over the right one, or top over bottom. cells: what leaves a print there, and which X it comes from (none: it is folded all the same). The `rub`, `mark` and `soak` of the same src that follow happen inside the shut page and are seen when it opens. 'flat': no more folds, and only now has anybody else a say in the new X's |
 | `kind` | `{r,c,id,k,was}` a mark on the page is another kind from now on. k null: a plain X |
 | `lit` | `{lines:[{cells,dir,len,key}], fresh:[keys], worth}` everything that is lit now. dir 'h' 'v' 'd' 'a' (falling, rising), or 'square' 'corners' 'hook' |
 | `choose` | `{risk}` GO! or HOLD |

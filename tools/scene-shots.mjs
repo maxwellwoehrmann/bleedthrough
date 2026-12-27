@@ -59,7 +59,7 @@ for (const [w, h] of PHONES) {
     const dur = await p.evaluate(() => (preview.scene.attack ? preview.scene.attack.dur : 0)), strip = async (form, times, s) => { let row = ''; for (const t of times) row += pic(await frame(p, { form, t }), w * s, h * s, `${t.toFixed(2)} s`); return `<h2>${form}${form === 'attack' ? ` · ${dur} s` : ''}</h2><div class="r">${row}</div>`; };
     action += await strip('telegraph', [2, 2.3, 2.6], 0.4);
     if (dur) action += await strip('attack', [0.04, 0.14, 0.24, 0.31, 0.38, 0.46, 0.58, 0.72, 0.86, 0.98].map((x) => x * dur), 0.4);
-    if (!solo) action += await strip('morph', [0.2, 0.55, 0.85, 1.08, 1.25, 1.4, 1.52, 1.62, 1.74, 1.86], 0.4) + await strip('morph', [2, 2.2, 2.4, 2.5, 2.62, 2.8, 2.95, 3.3, 3.85, 4.1], 0.4);
+    if (!solo) action += await strip('morph', [0.2, 0.55, 0.85, 1.08, 1.25, 1.4, 1.52, 1.62, 1.74, 1.86], 0.4) + await strip('morph', [2, 2.2, 2.4, 2.5, 2.62, 2.8, 2.95, 3.2, 3.5, 3.75], 0.4);
   }
   await p.close();
 }

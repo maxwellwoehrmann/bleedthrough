@@ -2,7 +2,8 @@
 
    Board.open(run | null)       the page of run.duel lies there as it stands. null: an empty desk        Board.sync()   snap to the truth        Board.wrong() -> []   what on the paper disagrees with the rules        Board.free()   let go of every picture
    Board.play(event) -> Promise | undefined    one event of the rules (PLAY). It resolves when the next may begin, the picture keeps moving
-   Board.rest({r,c} | null)     a finger rests there: your mark pale at once, and a moment later what it would light and what GO! would do        Board.queued({r,c} | null)  a tap that is kept        Board.deny(r, c)  a tap that cannot count
+   Board.rest({r,c} | null, what)     your next mark lies there in pencil, see-through and not yet written: at once, and with what (R.whatif, and red: the pencils that would still be open) the lines it would light, paler than what is lit, and what it stops
+   Board.caret({r,c} | null)    the square a mouse or the arrow keys are on        Board.deny(r, c)  a tap that cannot count        Board.nudge()   nothing lies there yet: the sheet hops
    Board.threat(on)             a finger rests on HOLD: the red pencils jump        Board.targets(list | null, {id})  Board.pick(x0, y0, x1, y1)   where a gadget may go, and which one that thumb meant
    Board.count(part)            one part of a GO! is being counted: that X answers        Board.hide(cells | null)   they are in the air, somebody else draws them        Board.photo() -> canvas   the page as it stands, in full light: draw it at where()
    Board.at(r, c) Board.hit(x, y) Board.where()   stage pixels        Board.glyph(g, kind, x, y, size, {col, v})   a mark as it looks on the page        Board.warm() -> bool   paints one picture ahead
@@ -53,14 +54,14 @@
 
   // ================================================================ marks
   const SOAK = 0.26, damp = (i) => (S.soak[i] ? S.soak[i].n : 0);
-  const make = (q, i) => ({ id: q.id, i, who: q.who || q.m || 'X', k: q.k && q.k !== 'x' ? q.k : null, up: q.up || 0, v: Look.v(q.id), t0: -9, glow: 0, anims: [], seed: q.id * 13 % 97 });
+  const make = (q, i) => ({ id: q.id, i, who: q.who || q.m || 'X', k: q.k && q.k !== 'x' ? q.k : null, by: q.by || null, up: q.up || 0, v: Look.v(q.id), t0: -9, glow: 0, anims: [], seed: q.id * 13 % 97 });
   const alone = new Set(), safe = (name, f) => { if (alone.has(name)) return undefined; try { return f(); } catch (e) { alone.add(name); console.error('BT.Board: ' + name, e); return undefined; } };      // a picture that goes wrong is left out from then on
   /* an O that somebody has brought up differently: his horse, her ears. The O itself is the one of everybody */
   const dressed = (g, m) => { const flip = m.i % S.cols > (S.cols - 1) / 2; lay(g, pic('O' + m.k + m.v + flip, S.z * 1.5, (q) => { q.scale(S.z / 100, S.z / 100); const M = { v: m.v, flip, pale: false, red: C.red, dark: '#8d0f10', C: Marks.C, F: (s, w, o) => Ink.form(s, Object.assign({ w: w || [1.4, 3.4], step: 3 }, o)), o(k = 1, x = 0, y = 0) { q.save(); q.translate(x, y); q.scale(k, k); Look.O(q, 100, { v: m.v }); q.restore(); } }; safe('O ' + m.k, () => Marks.OKIND[m.k](q, M)); })); };
   /* the mark as it is, its middle at 0,0. k: as far as it is written */
   function ink(g, m, k = 1) {
     const z = S.z; if (m.who === 'O') { if (m.k && Marks.OKIND && Marks.OKIND[m.k] && k >= 1) dressed(g, m); else Look.O(g, z, { v: m.v, k }); return; }
-    if (!m.k) { Look.X(g, z, { v: m.v, k }); if (m.up && k >= 1) foot(g, m.up); return; }
+    if (!m.k) { Look[m.by === 'brother' ? 'crayon' : 'X'](g, z, { v: m.v, k }); if (m.up && k >= 1) foot(g, m.up); return; }
     if (!safe('X ' + m.k, () => { Marks.draw(g, m.k, z, { v: m.v, k, up: m.up, px: S.px }); return true; })) Look.X(g, z, { v: m.v, k }); if (m.up && k >= 1 && m.k !== 'dice') foot(g, m.up);
   }
   /* ink it has grown, at its foot */
@@ -101,6 +102,8 @@
     const x = m.who === 'X', T = o.dur || (x ? X_IN : O_IN), delay = o.delay || 0; m.t0 = clock.t + delay; if (calm()) return; m.glow = clock.t + delay + 0.55;
     anim(m, T, (P, u) => { P.k = x ? Math.max(0.05, u) : 0.05 + 0.95 * (1 - Math.pow(1 - u, 1.4)); if (o.from) { const s = 1 + o.from * (1 - u) * (1 - u); P.sx *= s; P.sy *= s; } }, { delay, pre: away, done: () => { if (!S) return; anim(m, 0.2, punch(x ? 0.17 : 0.13)); bump(m.i, x ? 0.9 : 0.7); spray(m.i, x ? C.blue : C.red); } });
   }
+  /* somebody small writes it for you. He takes his time, and nobody waits for him: it is there already, and it counts */
+  const SMALL = 0.66; function scribble(m) { m.t0 = clock.t; if (calm()) return; m.till = clock.t + SMALL; m.glow = m.till + 0.5; anim(m, SMALL, (P, u) => { P.k = clamp(u, 0.01, 0.999); }, { pre: away, done: () => { if (S) anim(m, 0.2, punch(0.1)); } }); [0, 0.56].forEach((u) => clock.in(u * SMALL, () => { if (S && S.on[m.i] === m) sfx('pencil_line', m.i, { secs: 0.25, pitch: -5 }); })); }
   /* comes down in one piece: a stamp */
   const drops = (m, delay, from = 0.8) => { m.t0 = clock.t + delay; if (calm()) return; m.glow = clock.t + delay + 0.6; anim(m, 0.1, (P, u) => { const s = 1 + from * (1 - u * u); P.sx *= s; P.sy *= s; P.a = clamp(u * 4); }, { delay: Math.max(0, delay - 0.1), pre: away, done: () => anim(m, 0.18, punch(-0.12)) }); };
   const leave = (m, dur, fn, delay = 0) => { if (S.on[m.i] === m) S.on[m.i] = null; m.anims = []; if (calm()) return; S.gone.push(m); anim(m, dur, fn, { delay, done: () => { if (S) S.gone = S.gone.filter((q) => q !== m); } }); };
@@ -108,8 +111,8 @@
   const say = (i, text, back = C.ink, col = C.cream, o) => { if (text !== undefined && text !== null && text !== '') S.tags.push(Object.assign({ i, text: String(text).toUpperCase(), back, col, t0: clock.t, dur: 0.6, z: clamp(S.z * 0.24, 17, 26) * S.u }, o)); };
 
   // ================================================================ open, sync, wrong
-  const fresh = () => ({ on: Array(S.rows * S.cols).fill(null), soak: Array(S.rows * S.cols).fill(null), gone: [], lines: new Map(), plan: new Map(), fallen: [], shut: new Map(), signs: NONE, signT: 0, omen: null, frog: null, bolt: null, moments: [], his: null, slits: [], tags: [], sprays: [], finger: null, queue: null, targets: null, grab: null, away: new Set(), batch: null, film: null });
-  const D = () => S.run.duel, layout = () => { Object.assign(S, measure(S.rows, S.cols)); S.px = Marks ? Marks.step(S.z * S.D) : 0; S.rim = rim(S); S.lattice = lines(S); S.names = {}; };
+  const fresh = () => ({ on: Array(S.rows * S.cols).fill(null), soak: Array(S.rows * S.cols).fill(null), gone: [], lines: new Map(), plan: new Map(), fallen: [], shut: new Map(), signs: NONE, signT: 0, omen: null, frog: null, bolt: null, moments: [], his: null, slits: [], creases: [], press: null, tags: [], sprays: [], finger: null, caret: null, targets: null, grab: null, away: new Set(), batch: null, film: null });
+  const D = () => S.run.duel, layout = () => { Object.assign(S, measure(S.rows, S.cols)); if (S.finger) S.finger.box = null; S.px = Marks ? Marks.step(S.z * S.D) : 0; S.rim = rim(S); S.lattice = lines(S); S.names = {}; };
   const lineOf = (l) => ({ key: l.key || l.cells.map(id).sort((a, b) => a - b).join('.'), c: l.cells.map(id), dir: l.dir || way(l.cells), t0: -9, off: 0 });
   const way = (L) => { if (L.length < 2) return null; const a = L[0], dr = Math.sign(L[1].r - a.r), dc = Math.sign(L[1].c - a.c); return L.every((q, i) => !i || (q.r - L[i - 1].r === dr && q.c - L[i - 1].c === dc)) ? (dr ? (dc ? (dr === dc ? 'd' : 'a') : 'v') : 'h') : null; };
   Board.open = (run) => {
@@ -119,7 +122,7 @@
   const pictures = (q) => [q.paper, q.glass, q.strips, q.ghost, q.old, q.big, q.small];
   Board.free = () => { clock.drop(); if (S) pictures(S).forEach((c) => drop(c)); S = null; empty(); Look.clear(); Light.lit = false; };
   Board.sync = () => {
-    if (!S || !D()) return; const d = D(); if (d.size.rows !== S.rows || d.size.cols !== S.cols) return void Board.open(S.run); const was = new Map(S.on.filter(Boolean).map((m) => [m.id, m.v])), keep = { finger: S.finger, targets: S.targets }; clock.drop(); Object.assign(S, fresh(), keep, { line: null, until: 0, gen: (S.gen || 0) + 1 });
+    if (!S || !D()) return; const d = D(); if (d.size.rows !== S.rows || d.size.cols !== S.cols) return void Board.open(S.run); const was = new Map(S.on.filter(Boolean).map((m) => [m.id, m.v])), keep = { finger: S.finger, caret: S.caret, targets: S.targets }; clock.drop(); Object.assign(S, fresh(), keep, { line: null, until: 0, gen: (S.gen || 0) + 1 });
     d.cells.forEach((c, i) => { if (c.m) { const m = make(c, i); if (was.has(c.id)) m.v = was.get(c.id); S.on[i] = m; } if (c.shut) S.shut.set(i, { why: c.why, t0: -9 }); if (c.soak) S.soak[i] = { n: c.soak, was: 0, t0: -9 }; });
     if (d.lit.length) { let L = NONE; try { L = BT.Rules.imagine(S.run).rows('X'); } catch (e) { /* then by their names */ } d.lit.forEach((key) => { const q = L.find((l) => l.key === key), c = q ? q.i : (key.match(/\d+/g) || NONE).map(Number); S.lines.set(key, lineOf({ key, cells: c.map(pos), dir: q && q.dir })); }); }
     (d.plan || NONE).forEach((i) => S.plan.set(i, { t0: -9, v: penOf(i) })); S.signs = d.signs || NONE; S.signT = -9; S.omen = d.omen ? Object.assign({ t0: -9 }, d.omen) : null; if (d.mem && d.mem.frog !== undefined && d.mem.frog !== null) S.frog = { i: d.mem.frog, from: null, t0: -9 }; Light.lit = S.lines.size > 0;
@@ -127,7 +130,7 @@
   const penOf = (i) => (i * 7 + S.seed) % 5;      // whose hand holds the red pencil there, and will hold the pen
   Board.wrong = () => {
     if (!S || !D() || D().over) return []; const d = D(), out = [], say2 = (what, a, b) => { if (a !== b) out.push(`${what}: ${a || '-'} is drawn, ${b || '-'} is there`); };
-    d.cells.forEach((c, i) => { const m = S.on[i]; say2('square ' + i, m ? m.who + (m.k || '') + '#' + m.id : '', c.m ? c.m + (c.k || '') + '#' + c.id : ''); say2('soaked ' + i, damp(i), c.soak); say2('shut ' + i, S.shut.has(i), !!c.shut); });
+    d.cells.forEach((c, i) => { const m = S.on[i]; say2('square ' + i, m ? m.who + (m.k || '') + '#' + m.id + (m.by || '') : '', c.m ? c.m + (c.k || '') + '#' + c.id + (c.by || '') : ''); say2('soaked ' + i, damp(i), c.soak); say2('shut ' + i, S.shut.has(i), !!c.shut); });
     say2('lit', [...S.lines.values()].filter((l) => !l.off).map((l) => l.key).sort().join(' '), d.lit.slice().sort().join(' ')); say2('red pencils', [...S.plan.keys()].sort((a, b) => a - b).join(), (d.plan || NONE).slice().sort((a, b) => a - b).join()); if (S.away.size) out.push('somebody has not put down ' + [...S.away].join()); return out;
   };
   Object.defineProperty(Board, 'busy', { get: () => !!S && (!!S.film || clock.q.some((e) => e.wait) || S.on.some((m) => m && m.anims.length)) });
@@ -137,7 +140,7 @@
   Stage.onResize((v, lost) => { if (lost) { empty(); Look.clear(); if (Marks) Marks.sweep(); } if (S) { S.film = null; layout(); } });
 
   // ================================================================ events
-  const LATE = 0.5, BLOCK = { stamp: 1, mirrorTape: 0.5, inkblot: 0.8, butterfly: 0.6, projector: 0.5 };      // whoever puts many X's down at once, and how hard
+  const LATE = 0.5, BLOCK = { stamp: 1, mirrorTape: 0.5, butterfly: 0.6, projector: 0.5 };      // whoever puts many X's down at once, and how hard
   /* the whole row, column or slanted line a stroke runs through: from edge to edge */
   function ray(l) {
     const [dr, dc] = { h: [0, 1], v: [1, 0], d: [1, 1], a: [1, -1] }[l.dir] || [0, 0]; if (!dr && !dc) return null; let r = Math.floor(l.c[0] / S.cols), c = l.c[0] % S.cols; const inside = (y, x) => y >= 0 && x >= 0 && y < S.rows && x < S.cols, on = []; while (inside(r - dr, c - dc)) { r -= dr; c -= dc; } for (; inside(r, c); r += dr, c += dc) on.push(r * S.cols + c);
@@ -162,20 +165,22 @@
     turn(e) { S.nth = 0; S.spent = null; plan(e.plan || NONE); S.omen = e.omen ? (S.omen && S.omen.id === e.omen.id ? Object.assign(S.omen, e.omen) : Object.assign({ t0: clock.t }, e.omen)) : null; S.on.forEach((m, i) => { const c = D().cells[i]; if (m && c && c.id === m.id) m.up = c.up || 0; }); return 0; },
     plan(e) { plan(e.plan || NONE, e.src); return 0; },
     mark(e) {
-      const i = id(e), x = e.who === 'X', red = S.plan.get(i), m = make(e, i), t = clock.t, step = (S.nth = (S.nth || 0) + 1); if (S.on[i]) leave(S.on[i], 0.1, shrink); if (S.queue && S.queue.i === i) S.queue = null; if (S.finger && S.finger.i === i) Board.rest(null); S.away.delete(i); S.on[i] = m;
-      if (red) { fall(i, x ? 'cut' : 'taken'); if (!x) m.v = red.v; }
+      const i = id(e), x = e.who === 'X', red = S.plan.get(i), m = make(e, i), t = clock.t, step = (S.nth = (S.nth || 0) + 1); if (S.on[i]) leave(S.on[i], 0.1, shrink); if (S.finger) { if (x && e.src === 'hand' && S.finger.i === i) { S.finger.done = t; S.finger.gone = t + 0.6; } else if (S.finger.i === i) Board.rest(null); } S.away.delete(i); S.on[i] = m;
+      if (red) { if (x && printing(e)) S.plan.delete(i); else fall(i, x ? 'cut' : 'taken'); if (!x) m.v = red.v; }
       if (x && e.src in BLOCK) { const B = S.batch && S.batch.src === e.src && t < S.batch.land ? S.batch : block(e.src); if (B.hand === undefined) B.hand = S.hand; B.cells.push(i); drops(m, Math.max(0, B.land - t)); return 0; }
+      if (x && S.press && e.src === S.press.src) { m.glow = S.press.end + 0.5; if (t >= S.press.end) printed([i]); return 0; } if (x && e.by === 'brother') { scribble(m); return 0.06; }
+      if (x && S.press && t < S.press.end) { write(m, { dur: 0.1, from: 0.35, delay: S.press.end - t }); return 0; }      // somebody else writes something as well: when the paper is flat again
       if (e.src === 'hand') { S.hand = i; write(m); sfx(red ? 'blocked' : 'draw_x', i); return 0.12; } if (x) { write(m, { dur: 0.1, from: 0.35 }); sfx('draw_back', i, { step }); return 0.08; }
       const way = !calm() && BT.Signs && BT.Signs.enter ? BT.Signs.enter(e, seen(t)) : null; if (way) { m.t0 = t; m.glow = t + 0.6; anim(m, way.dur, way.fn, { done: () => { if (S) { anim(m, 0.18, punch(-0.14)); bump(i, 0.9); spray(i, C.red); } } }); sfx('draw_o', i, { vol: 0.8 }); return way.wait; }
       write(m, e.src === 'lead' ? { dur: 0.16 } : {}); sfx('draw_o', i, { vol: e.src === 'lead' ? 0.4 : 0.8 }); return e.src === 'lead' ? 0.09 : 0.2;
     },
     lit(e) {
-      const now = new Set(e.lines.map((l) => l.key)), t = clock.t, gap = Math.min(0.08, 0.36 / Math.max(1, e.fresh ? e.fresh.length : 1)); let j = 0; S.lines.forEach((l, k) => { if (!now.has(k) && !l.off) l.off = t; });
-      e.lines.forEach((l) => { const old = S.lines.get(l.key); if (old && !old.off) return; const q = lineOf(l); q.t0 = t + gap * j++; S.lines.delete(l.key); S.lines.set(l.key, q); q.c.forEach((i, n) => { const m = S.on[i]; if (m) anim(m, 0.28, punch(0.26), { delay: q.t0 - t + 0.04 * n }); }); });
+      if (S.finger && S.finger.done !== undefined) S.finger.gone = clock.t + SHOOT; const now = new Set(e.lines.map((l) => l.key)), t = clock.t, gap = Math.min(0.08, 0.36 / Math.max(1, e.fresh ? e.fresh.length : 1)); let j = 0; S.lines.forEach((l, k) => { if (!now.has(k) && !l.off) l.off = t; });
+      e.lines.forEach((l) => { const old = S.lines.get(l.key); if (old && !old.off) return; const q = lineOf(l); q.t0 = t + gap * j++ + q.c.reduce((a, i) => Math.max(a, S.on[i] && S.on[i].till ? S.on[i].till - t : 0), 0); S.lines.delete(l.key); S.lines.set(l.key, q); q.c.forEach((i, n) => { const m = S.on[i]; if (m) anim(m, 0.28, punch(0.26), { delay: q.t0 - t + 0.04 * n }); }); });
       Light.lit = [...S.lines.values()].some((l) => !l.off); if (!j) return 0; const fresh = [...S.lines.values()].filter((l) => !l.off && l.t0 >= t), was = S.lines.size - fresh.length, one = fresh[fresh.length - 1]; fresh.slice(0, 3).forEach((l, n) => clock.in(l.t0 - t, () => sfx('lit', l.c[l.c.length >> 1], { step: was + n + 1, n: l.c.length }))); bump(one.c[1], 1); return calm() ? 0.05 : 0.12 + gap * j;
     },
     hold() { S.lines.forEach((l) => { if (!l.off) l.c.forEach((i, n) => { const m = S.on[i]; if (m && !m.anims.length) anim(m, 0.3, punch(-0.13), { delay: 0.02 * n }); }); }); return 0.12; },
-    go(e) { S.going = e.lines.map(lineOf); S.finger = S.queue = S.targets = null; return 0; },
+    go(e) { S.going = e.lines.map(lineOf); S.targets = null; done(); return 0; },
     clear(e) {
       S.tags = []; const t = clock.t, gone = (c, f, dur, delay) => { const i = id(c), m = S.on[i]; if (!m) return; if (S.away.has(i)) { S.on[i] = null; m.anims = []; } else leave(m, dur, f, delay); };
       if (e.who === 'O') { if (S.his) S.his.off = t; e.cells.forEach((c, n) => gone(c, shrink, 0.18, 0.02 * n)); S.away.clear(); return 0.1; }
@@ -184,10 +189,17 @@
       e.wiped.forEach((c) => { const i = id(c), q = L.find((k) => k.on.includes(i)), a = q ? q.dir : 0.5; gone(c, (P, u) => { P.dir = a; P.on = 1; P.cut = Math.max(0.001, u); }, 0.3, q ? 0.018 * far(i, q) : 0); }); e.soaks.forEach((c) => { const i = id(c), q = L.find((k) => k.on.includes(i)); bloom(i, c.n, 0.06 + (q ? 0.03 * far(i, q) : 0)); }); return 0.16;
     },
     /* three of theirs: they stand in ink now, one after the other */
-    his(e) { S.plan.clear(); S.fallen = []; S.finger = S.queue = S.targets = null; S.his = { lines: e.lines.map(lineOf), t0: clock.t }; S.his.lines.forEach((l) => l.c.forEach((i, n) => { const m = S.on[i]; if (m) anim(m, 0.3, punch(0.34), { delay: 0.05 + 0.07 * n }); })); return 0.26; },
-    soak(e) { e.cells.forEach((c, n) => bloom(id(c), c.n, 0.03 * n)); const a = id(e.cells[0]), z = id(e.cells[e.cells.length - 1]); sfx('soak', a, { n: e.cells.length, deep: e.cells.filter((c) => c.n > 1).length, to: clamp((mid(z).x - S.W / 2) / (S.W * 0.65), -0.8, 0.8) }); return 0.14; },
+    his(e) { S.plan.clear(); S.fallen = []; S.targets = null; done(); S.his = { lines: e.lines.map(lineOf), t0: clock.t }; S.his.lines.forEach((l) => l.c.forEach((i, n) => { const m = S.on[i]; if (m) anim(m, 0.3, punch(0.34), { delay: 0.05 + 0.07 * n }); })); return 0.26; },
+    /* The inkblot: one half of the page comes over the other, and what lies face to face prints. It tells of the fold first, and of everything it leaves behind while the paper is still shut (printing): so it is there when it opens, and not before.
+       Whoever wants no movement sees where the crease is, and then the prints */
+    fold(e) {
+      if (e.way === 'flat') return 0; const t = clock.t, side = e.way !== 'down', still = calm(), all = still ? CREASE : SHUT + LIE + OPEN + REST, end = t + (still ? CREASE : SHUT + LIE + OPEN); S.press = { src: e.src, open: t + (still ? CREASE : SHUT + LIE), end }; S.until = t + all; S.creases.forEach((q) => { q.off += all; }); S.creases.push({ side, t0: still ? t : t + SHUT, off: end + 0.3 }); if (still) return 0.3;
+      const L = e.cells.map(id), a = L.length ? mid(L[0]).x : S.W / 2; S.film = { kind: 'fold', t0: t, dur: SHUT + LIE + OPEN, side }; sfx('paper_turn', null, { vol: 1 }); clock.in(SHUT, () => { S.kick.vy += 170 * S.u; S.kick.vr += side ? 0.05 : 0; Stage.shake(0.3); sfx('block', null, { vol: 0.9 }); if (L.length) sfx('stain', L[0], { vol: 0.8 }); });
+      clock.in(SHUT + LIE, () => sfx('paper_lift', null, { vol: 1.2, pan: clamp((a - S.W / 2) / S.W, -0.6, 0.6) })); clock.in(SHUT + LIE + OPEN, () => printed(L)); return SHUT;
+    },
+    soak(e) { if (printing(e)) { e.cells.forEach((c, n) => bloom(id(c), c.n, Math.max(0, S.press.open - clock.t) + 0.05 + 0.02 * n)); return 0; } e.cells.forEach((c, n) => bloom(id(c), c.n, 0.03 * n)); const a = id(e.cells[0]), z = id(e.cells[e.cells.length - 1]); sfx('soak', a, { n: e.cells.length, deep: e.cells.filter((c) => c.n > 1).length, to: clamp((mid(z).x - S.W / 2) / (S.W * 0.65), -0.8, 0.8) }); return 0.14; },
     rub(e) {
-      outage(e.cells.map(id));
+      outage(e.cells.map(id)); if (printing(e)) { e.cells.forEach((c) => { S.on[id(c)] = null; }); return 0; }      // printed over
       const L = e.cells.map((c) => S.on[id(c)]).filter(Boolean), T = BT.Signs; if (!L.length) return 0;
       /* a hole on the page: they go round it once and are gone */
       if (e.src === 'pocketVoid' && T && !calm()) { const holes = [...S.shut].filter((q) => q[1].why === 'void').map((q) => q[0]); if (holes.length) { L.forEach((m, n) => { const a = mid(m.i), far = (i) => Math.hypot(mid(i).x - a.x, mid(i).y - a.y), h = holes.reduce((x, y) => (far(y) < far(x) ? y : x)), b = mid(h); leave(m, 0.42, (P, u) => T.swallow(P, u, { x: b.x - a.x, y: b.y - a.y }), 0.04 * n); }); sfx('erase', L[0].i, { vol: 0.7 }); return 0.36; } }
@@ -197,7 +209,7 @@
       const boom = e.src === 'bomb' && !calm() ? S.on.filter((m) => m && m.k === 'bomb').sort((a, b) => b.id - a.id)[0] : null; if (boom) { const o = mid(boom.i); spray(boom.i, C.ink, { n: 12, r: 0.62, l: 0.9 }); Stage.shake(0.3); bump(boom.i, 2); L.forEach((m) => { const p = mid(m.i), d = Math.hypot(p.x - o.x, p.y - o.y) || 1; m.anims = []; leave(m, 0.36, (P, u) => { const k = S.z * 2.4 * outCubic(u); P.x += (p.x - o.x) / d * k; P.y += (p.y - o.y) / d * k + S.z * 1.6 * u * u; P.rot += (p.x < o.x ? -5 : 5) * u; const s = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4; P.sx *= s; P.sy *= s; }); }); sfx('bomb', boom.i); return 0.22; }
       L.forEach((m, n) => leave(m, 0.24, (P, u, q) => { P.x += Math.sin(u * 26 + q.seed) * S.z * 0.06 * (1 - u); if (u > 0.35) shrink(P, (u - 0.35) / 0.65); }, 0.03 * n)); sfx('erase', L[0].i, { vol: 0.7 }); return 0.14;
     },
-    flip(e) { outage(e.cells.map(id)); e.cells.forEach((c, n) => { const i = id(c), m = S.on[i]; if (!m) return; const turn = () => { m.who = c.to; m.k = null; m.up = 0; }; if (calm()) return turn(); m.glow = clock.t + 0.7; anim(m, 0.24, (P, u) => { if (u >= 0.5 && m.who !== c.to) turn(); P.sx *= Math.max(0.05, Math.abs(Math.cos(u * Math.PI))); P.lift = Math.sin(u * Math.PI) * S.z * 0.16; }, { delay: n * 0.05, done: () => { turn(); if (S) { anim(m, 0.18, punch(0.14)); spray(i, c.to === 'X' ? C.blue : C.red); } } }); }); sfx('pop', id(e.cells[0])); return 0.24 + 0.05 * (e.cells.length - 1); },
+    flip(e) { outage(e.cells.map(id)); e.cells.forEach((c, n) => { const i = id(c), m = S.on[i]; if (!m) return; const turn = () => { m.who = c.to; m.k = m.by = null; m.up = 0; }; if (calm()) return turn(); m.glow = clock.t + 0.7; anim(m, 0.24, (P, u) => { if (u >= 0.5 && m.who !== c.to) turn(); P.sx *= Math.max(0.05, Math.abs(Math.cos(u * Math.PI))); P.lift = Math.sin(u * Math.PI) * S.z * 0.16; }, { delay: n * 0.05, done: () => { turn(); if (S) { anim(m, 0.18, punch(0.14)); spray(i, c.to === 'X' ? C.blue : C.red); } } }); }); sfx('pop', id(e.cells[0])); return 0.24 + 0.05 * (e.cells.length - 1); },
     move(e) {
       outage(e.moves.map((q) => id(q.from)));
       const T = 0.22, L = e.moves.map((q) => ({ m: S.on[id(q.from)], a: id(q.from), b: q.to ? id(q.to) : null })).filter((q) => q.m); if (!L.length) return 0; L.forEach((q) => { S.on[q.a] = null; });
@@ -220,8 +232,10 @@
     },
     frog(e) { S.frog = e.at === null || e.at === undefined ? null : { i: id(e.at), from: e.from === undefined || e.from === null ? null : id(e.from), t0: clock.t }; return 0; },
     spark(e) { const i = id(e), m = S.on[i]; if (m) { if (/^\+\d+$/.test(e.text)) m.up += +e.text; anim(m, 0.28, punch(0.2)); } if (e.k !== 'dice') say(i, e.text, C.blue); return 0.04; },
-    pop(e) { if (e.r === undefined || e.id in BLOCK) return 0; if (e.from && BT.Signs) { S.bolt = { a: id(e.from), b: id(e), t0: clock.t }; return 0.1; } say(id(e), e.text); return e.text ? 0.04 : 0; },
+    pop(e) { if (e.r === undefined || e.id in BLOCK) return 0; if (e.from && BT.Signs) { S.bolt = { a: id(e.from), b: id(e), t0: clock.t }; return 0.1; } const m = S.on[id(e)], wait = m && m.till ? m.till - clock.t : 0; if (wait > 0) { clock.in(wait, () => { if (S && S.on[m.i] === m) say(m.i, e.text); }); return 0; } say(id(e), e.text); return e.text ? 0.04 : 0; },
   };
+  /* What the folded page leaves behind happens inside of it, and nobody waits for it. When it lies flat again the prints stand up for a moment */
+  const SHUT = 0.2, LIE = 0.12, OPEN = 0.26, REST = 0.07, CREASE = 0.62, printing = (e) => !!S.press && e.src === S.press.src && clock.t < S.press.end, under = (e) => !!S.press && (/^(mark|rub|soak)$/.test(e.t) && e.src === S.press.src || (clock.t < S.press.open && /^(mark|pop|spark)$/.test(e.t))), printed = (L) => { if (S) L.forEach((i) => { const m = S.on[i]; if (!m) return; anim(m, 0.24, punch(0.2)); spray(i, C.blue, { n: 6 }); }); };
   /* An X has been taken out of a lit line: it goes out now, and not when somebody says so (duel.lit is what is left when all of this is over) */
   const outage = (cells) => { const now = new Set(D().lit); let any = false; S.lines.forEach((l) => { if (!l.off && !now.has(l.key) && l.c.some((i) => cells.includes(i))) { l.off = clock.t; any = true; } }); if (any) Light.lit = [...S.lines.values()].some((l) => !l.off); };
   /* ink goes into the paper */
@@ -232,7 +246,7 @@
   /* A block comes down as one, a trick has to get where it is going: whatever happens after that waits for it, in its order */
   Board.play = (e) => {
     if (!S || !PLAY[e.t]) return (S && S.line) || undefined;      // nothing to see here: it is true as soon as the page has got that far
-    const me = S, gen = S.gen, same = S.batch && e.t === 'mark' && e.src === S.batch.src && clock.t < S.batch.land, till = S.until || 0; if (!S.line && (same || till <= clock.t)) return now(e);
+    const me = S, gen = S.gen, same = under(e) || (S.batch && e.t === 'mark' && e.src === S.batch.src && clock.t < S.batch.land), till = S.until || 0; if (!S.line && (same || till <= clock.t)) return now(e);
     const p = (S.line ? S.line.then(() => clock.wait(till - clock.t)) : clock.wait(till - clock.t)).then(() => (S === me && S.gen === gen ? now(e) : undefined)); S.line = p; p.then(() => { if (S === me && S.line === p) S.line = null; }); return p;
   };
 
@@ -246,9 +260,17 @@
   };
 
   // ================================================================ the thumb
-  const ask = (what, ...a) => { try { return BT.Rules[what](S.run, ...a); } catch (e) { return null; } };
-  Board.rest = (q) => { if (!S) return; const i = q ? id(q) : -1, F = S.finger; if (F && F.i === i) return; S.finger = null; if (!q || S.film) return; const d = D(), k = d && d.hand ? d.hand.find((x) => x) : null; S.finger = { i, r: Math.floor(i / S.cols), c: i % S.cols, k: k && k !== 'x' ? k : null, v: Look.v(d ? d.nextId : 1), t0: clock.t, what: undefined }; };
-  Board.queued = (q) => { if (S) S.queue = q ? { i: id(q), t0: clock.t, v: Look.v(D() ? D().nextId : 1) } : null; };
+  /* What lies there in pencil already has the shape it will have when it is written, so the pen goes over it and nothing jumps. done: that is what is happening just now, and it stays below until the ink is there and the lines are lit (gone) */
+  Board.rest = (q, what) => {
+    if (!S) return; if (!q) { S.finger = null; return; } const i = id(q), d = D(), k = d && d.hand ? d.hand.find((x) => x) : null; let F = S.finger; if (!F || F.i !== i || F.done !== undefined) F = S.finger = { i, t0: clock.t };
+    Object.assign(F, { k: k && k !== 'x' ? k : null, v: Look.v(d ? d.nextId : 1), t1: clock.t, what: what || null, box: null, new: NONE, theirs: null }); if (!what) return; F.theirs = Signs() ? Signs().foresee(S.run, q.r, q.c) : null;
+    F.new = what.lit.filter((l) => !S.lines.has(lineOf({ cells: l }).key) && ![...S.lines.values()].some((o) => !o.off && o.c.length === l.length && l.every((c) => o.c.includes(id(c))))).map((l) => lineOf({ cells: l }));
+  };
+  /* does it stop this red pencil? */
+  const stops = (i) => { const F = S.finger; return !!F && F.done === undefined && (F.i === i || !!(F.what && F.what.red) && !F.what.red.some((c) => id(c) === i)); };
+  const done = () => { if (S.finger && S.finger.done !== undefined) S.finger = null; };
+  Board.caret = (q) => { if (S) S.caret = q ? id(q) : null; };
+  Board.nudge = () => { if (S && !calm()) { S.kick.vy -= 150 * S.u; S.kick.vr += 0.12; } };
   Board.threat = (on) => { if (!S) return false; S.threat = on ? { t0: clock.t } : null; return on && S.plan.size > 0; };
   Board.deny = (r, c) => { if (!S) return; const i = r * S.cols + c, m = S.on[i], no = (P, u) => { P.x += Math.sin(u * 20) * S.z * 0.07 * (1 - u); }; if (m) { if (!m.anims.length) anim(m, 0.28, no); } else if (S.shut.has(i)) S.shut.get(i).no = clock.t; sfx('deny', i); };
   Board.targets = (list) => { if (!S) return; S.aimed = list && list.length ? (S.targets ? S.aimed : clock.t) : 0; S.targets = list && list.length ? list : null; S.grab = null; };
@@ -263,16 +285,16 @@
   // ================================================================ on the paper, under the lines
   /* How the pictures move: they would go on for ever, here they go to and fro over a few that are painted once. red: from, to, seconds there and back */
   const RED = [-0.2417, 0.2417, 0.967], FRAMES = 8, tri = (x) => { x = ((x % 1) + 1) % 1; return x < 0.5 ? x * 2 : 2 - x * 2; };
-  const red = (v, f) => { const [a, b] = RED; return pic('red' + v + '.' + f, S.z * 1.3, (q) => Look.red(q, S.z, { v, t: lerp(a, b, f / (FRAMES - 1)) })); }, SPLIT = 0.26;
+  const red = (v, f) => { const [a, b] = RED; return pic('red' + v + '.' + f, S.z * 1.3, (q) => Look.red(q, S.z, { v, t: lerp(a, b, f / (FRAMES - 1)) })); }, SPLIT = 0.26, CUT = 0.42;      // CUT: a mark in pencil has cut it so far, and no further
   /* The O they can finish with, in red pencil. A finger on HOLD: it jumps. What has soaked in there stays to be seen: damp paper through the pencil, wet paper round it */
   function reds(g, t) {
     S.plan.forEach((q, i) => {
-      if (t < q.t0 || (S.finger && S.finger.i === i)) return; const f = calm() ? 0 : Math.round(tri(t / RED[2] + i * 0.13) * (FRAMES - 1)), u = up(q.t0, 0.16), H = S.threat, j = H && !calm() ? Math.abs(Math.sin((t - H.t0) * 9 + i)) : 0;
+      if (t < q.t0) return; if (stops(i)) { const u = CUT * up(S.finger.t0, 0.1); at(g, i, (h) => { h.globalAlpha = 0.62; halves(h, { cut: Math.max(0.001, u), dir: 0.8, on: 0 }, (w) => lay(w, red(q.v, 0))); }); return; } const f = calm() ? 0 : Math.round(tri(t / RED[2] + i * 0.13) * (FRAMES - 1)), u = up(q.t0, 0.16), H = S.threat, j = H && !calm() ? Math.abs(Math.sin((t - H.t0) * 9 + i)) : 0;
       at(g, i, (h) => { if (u < 1) { h.beginPath(); h.moveTo(0, 0); h.arc(0, 0, S.z, -1.2, -1.2 - TAU * Math.max(0.02, u), true); h.closePath(); h.clip(); } if (j) { h.translate(0, -j * S.z * 0.09); h.scale(1 + j * 0.08, 1 + j * 0.08); } const n = damp(i); if (n > 1) h.scale(0.84, 0.84); else if (n) h.globalCompositeOperation = 'multiply'; lay(h, red(q.v, f)); });
     });
   }
   /* and how it goes. 'taken': their pen writes over it. 'cut': you have written there. 'drop': you have struck first, and it falls out of their hand */
-  const fall = (i, how) => { const q = S.plan.get(i); if (!q) return; S.plan.delete(i); if (!calm()) S.fallen.push({ i, v: q.v, how, t0: clock.t }); };
+  const fall = (i, how) => { const q = S.plan.get(i); if (!q) return; S.plan.delete(i); if (!calm()) S.fallen.push({ i, v: q.v, how, t0: clock.t - (how === 'cut' && S.finger && S.finger.i === i ? CUT * SPLIT : 0) }); };
   function fallen(g, t, taken) {
     if (!S.fallen.length) return; if (taken) S.fallen = S.fallen.filter((q) => t - q.t0 < (q.how === 'taken' ? O_IN : SPLIT)); for (const q of S.fallen) {
       if ((q.how === 'taken') !== taken) continue; const u = clamp((t - q.t0) / SPLIT), c = red(q.v, 0); at(g, q.i, (h) => { if (taken) return lay(h, c); if (q.how === 'cut') return halves(h, { cut: Math.max(0.001, u), dir: 0.8, on: 0 }, (w) => lay(w, c)); if (q.how === 'drop') { h.translate(0, S.z * (1.5 * u * u - 0.35 * u)); h.rotate(u * 1.1); } const s = 1 - inCubic(u); h.scale(s, s); lay(h, c); });
@@ -335,7 +357,7 @@
   /* an X in such a line, the way its artist lets it wait */
   function shine(g, m, q, t) {
     const P = m.P, z = S.z; if (P.hide || P.cut || m.who !== 'X' || P.k < 1) return put(g, m); if (calm()) t = 0; g.save(); g.translate(P.x, P.y - P.lift); if (P.rot) g.rotate(P.rot); g.scale(P.sx, P.sy);
-    if (m.k) { const s = calm() ? 1 : 1 + 0.035 * Math.max(0, Math.sin(t * 6.9 - q.j * 0.9)); g.scale(s, s); ink(g, m); }
+    if (m.k || m.by) { const s = calm() ? 1 : 1 + 0.035 * Math.max(0, Math.sin(t * 6.9 - q.j * 0.9)); g.scale(s, s); ink(g, m); }
     else lay(g, pic('lit' + m.v, z * 1.5, (h) => Look.lit(h, z, { v: m.v, t: 0 }))); if (m.up && !m.k) foot(g, m.up); g.restore();
   }
   /* three O's of theirs lie on a blade of ink */
@@ -346,15 +368,18 @@
   const print = (g, t) => { const q = S.print; if (!q) return; const u = (t - q.t0) / 0.22; if (u >= 1) { S.print = null; return; } const w = S.z * 0.11 * (1 - u), e = S.z * (0.05 + 0.1 * outCubic(u)); g.lineJoin = 'miter'; g.strokeStyle = C.ink; g.lineWidth = w + 3 * S.u * (1 - u); g.strokeRect(q.x - q.w / 2 - e, q.y - q.h / 2 - e, q.w + e * 2, q.h + e * 2); g.strokeStyle = C.blue; g.lineWidth = w; g.strokeRect(q.x - q.w / 2 - e, q.y - q.h / 2 - e, q.w + e * 2, q.h + e * 2); };
 
   // ================================================================ finger, targets, words
-  const PROMISE = '#ffe58c', pale = (g, i, v, k, a = 1) => { g.save(); if (k) g.globalAlpha = 0.45 * a; else if (a < 1) g.globalAlpha = a; at(g, i, (h) => Board.glyph(h, k, 0, 0, S.z, k ? { v } : { v, col: '#a3b1f3' })); g.restore(); };
-  function finger(g, t) {
-    const F = S.finger, Q = S.queue; if (Q && !S.on[Q.i]) pale(g, Q.i, Q.v, null); if (!F) return; const age = t - F.t0;
-    if (F.what === undefined && age > 0.2) { const w = (F.what = ask('whatif', F.r, F.c)); F.t1 = t; F.theirs = w && Signs() ? Signs().foresee(S.run, F.r, F.c) : null; F.new = w ? w.lit.filter((l) => !S.lines.has(lineOf({ cells: l }).key) && ![...S.lines.values()].some((o) => !o.off && o.c.length === l.length && l.every((c) => o.c.includes(id(c))))).map((l) => lineOf({ cells: l })) : NONE; if (F.new.length) { S.ghost = onto(large(S.ghost), (q) => { Look.ready(q, F.new.map(told), where()); q.globalCompositeOperation = 'source-in'; q.fillStyle = PROMISE; q.fillRect(0, S.cy, S.W, S.bottom + ROOM - S.cy); q.globalCompositeOperation = 'source-over'; }); F.box = around(F.new); } }
-    if (F.new && F.new.length) { const u = calm() ? 1 : clamp((t - F.t1) / 0.1); g.save(); if (u < 1) g.globalAlpha = u; part(g, S.ghost, F.box); g.restore(); grid(g); F.new.forEach((l) => l.c.forEach((i) => { const m = S.on[i]; if (m && m.who === 'X' && !m.anims.length) at(g, i, (h) => ink(h, m)); })); } if (F.what) F.what.also.forEach((q) => { if (q.who === 'X' && id(q) !== F.i) pale(g, id(q), 1, q.k, 0.7); });
-    const m = S.on[F.i]; if (!m || m.who === 'O') pale(g, F.i, F.v, F.k, calm() ? 1 : clamp(0.4 + age / 0.1)); if (F.theirs) Signs().promise(g, F.theirs, seen(t, calm() ? 1 : clamp((t - F.t1) / 0.12)));
+  /* one picture, so that nothing of it lies over itself when it is see-through */
+  const PROMISE = '#ffe58c', pale = (g, i, v, k, a) => at(g, i, (h) => { h.globalAlpha = a; lay(h, pic('pale' + (k || '') + v, S.z * 1.5, (q) => Board.glyph(q, k, 0, 0, S.z, { v }))); });
+  /* the lines it would light: the same strips, paler, below whatever is lit already */
+  function maybe(g, t) {
+    const F = S.finger; if (!F || !F.new.length) return; const u = calm() ? 1 : clamp((t - F.t1) / 0.1); if (!F.box) { S.ghost = onto(large(S.ghost), (q) => { Look.ready(q, F.new.map(told), where()); q.globalCompositeOperation = 'source-in'; q.fillStyle = PROMISE; q.fillRect(0, S.cy, S.W, S.bottom + ROOM - S.cy); q.globalCompositeOperation = 'source-over'; }); F.box = around(F.new); }
+    g.save(); if (u < 1) g.globalAlpha = u; part(g, S.ghost, F.box); g.restore(); grid(g); F.new.forEach((l) => l.c.forEach((i) => { const m = S.on[i]; if (m && m.who === 'X' && !m.anims.length) at(g, i, (h) => ink(h, m)); }));
   }
-  /* what GO! would do then, in the colours of GO!, above the thumb and not under it */
-  function price(g, t) { const F = S.finger, w = F && F.what && F.what.worth; if (!w || !F.new.length || !w.damage) return; const p = mid(F.i), u = calm() ? 1 : outBack(clamp((t - F.t1) / 0.14)); tag(g, BT.util.fmt(w.damage), p.x, p.y - Math.max(S.z * 0.5 + 20 * S.u, 60 * S.u), 26 * S.u, C.ink, C.yellow, u); }
+  /* It breathes a little, so that nobody takes it for ink. Whatever would come with it (a stamp, a mirror) lies there as well, and what they would do about it */
+  function finger(g, t) {
+    const F = S.finger; if (!F) return; if (t >= F.gone) { S.finger = null; return; } if (F.what && F.what.also) F.what.also.forEach((q) => { if (q.who === 'X' && id(q) !== F.i && !S.on[id(q)]) pale(g, id(q), 1, q.k, 0.4); });
+    if (F.done === undefined ? !S.on[F.i] : t - F.done < X_IN) pale(g, F.i, F.v, F.k, (damp(F.i) > 1 ? 0.7 : 0.55) + (calm() || F.done !== undefined ? 0 : 0.09 * Math.sin((t - F.t0) * 4.2))); if (F.theirs && F.done === undefined) Signs().promise(g, F.theirs, seen(t, calm() ? 1 : clamp((t - F.t1) / 0.12)));
+  }
   const meant = () => { const L = S.targets || NONE, out = new Set(); L.forEach((q) => { if (q.r !== undefined) out.add(id(q)); else if (q.from) { if (!S.grab) out.add(id(q.from)); else if (S.grab.r === q.from.r && S.grab.c === q.from.c) { out.add(id(q.from)); out.add(id(q.to)); } } else for (let i = 0; i < S.on.length; i++) if (q.row === Math.floor(i / S.cols) || q.col === i % S.cols) out.add(i); }); return out; };
   function aim(g, t) {
     if (!S.targets) return; const o = calm() ? 0 : 1.4 * Math.sin(t * 7) * S.u; meant().forEach((i) => { if (S.targets[0].row === undefined && S.targets[0].col === undefined) { const p = mid(i); corners(g, p.x, p.y, S.z, S.z, S.grab && S.grab.r === Math.floor(i / S.cols) && S.grab.c === i % S.cols ? C.cream : C.blue, o - 2 * S.u); } });
@@ -378,11 +403,11 @@
     S.on.forEach((m, i) => { if (!m) return; if (S.away.has(i)) { m.still = false; return; } const on = hot.has(i); if (!(m.still = !m.anims.length && !on && (m.glow <= t || calm()))) { pose(m, t); loose.push([m, on || !k || flat ? 1 : clamp((m.glow - t) / 0.25), on && hot.get(i)]); } });
     /* two pictures that lie still, and what is just going into the paper between them */
     const a = S.soak.map((q) => (q ? (t >= q.t0 + SOAK || q.t0 < 0 ? q.n : q.was) : 0)).join(''); if (S.names.paper !== a) { S.names.paper = a; S.paper = onto(large(S.paper), (h) => { h.fillStyle = C.cream; h.fill(S.rim); S.soak.forEach((q, i) => { const n = q ? (t >= q.t0 + SOAK || q.t0 < 0 ? q.n : q.was) : 0; if (n) at(h, i, (w) => Look.soak(w, S.z, n, { seed: seedOf(i) })); }); }); }
-    const b = S.on.map((m, i) => (m && m.still ? m.who + (m.k || '') + m.v + '+' + m.up + (m.who === 'X' ? damp(i) : '') : '')).join() + [...S.shut].map(([i, q]) => (resting(q, t) ? i + q.why : '')).join(); if (S.names.glass !== b) { S.names.glass = b; S.glass = onto(large(S.glass), (h) => { grid(h); S.shut.forEach((q, i) => { if (resting(q, t)) at(h, i, (w) => safe('cover ' + q.why, () => Marks.cover(w, q.why, S.z * 0.94))); }); S.on.forEach((m, i) => { if (m && m.still) at(h, i, (w) => ink(w, m)); }); }); }
-    blit(g, S.paper); if (S.signs.length) signs(g, t); if (S.omen && !flat) omen(g, t, false); soaks(g, t); reds(g, t); fallen(g, t, true); blit(g, S.glass); S.shut.forEach((q, i) => { if (resting(q, t)) return; const u = clamp((t - q.t0) / 0.14); if (u > 0) at(g, i, (h) => { if (t - q.no < 0.28) h.translate(Math.sin((t - q.no) * 70) * S.z * 0.06 * (1 - (t - q.no) / 0.28), 0); safe('cover ' + q.why, () => Marks.cover(h, q.why, S.z * lerp(1.3, 0.94, outCubic(u)))); }); });
+    const b = S.on.map((m, i) => (m && m.still ? m.who + (m.k || '') + (m.by || '') + m.v + '+' + m.up + (m.who === 'X' ? damp(i) : '') : '')).join() + [...S.shut].map(([i, q]) => (resting(q, t) ? i + q.why : '')).join(); if (S.names.glass !== b) { S.names.glass = b; S.glass = onto(large(S.glass), (h) => { grid(h); S.shut.forEach((q, i) => { if (resting(q, t)) at(h, i, (w) => safe('cover ' + q.why, () => Marks.cover(w, q.why, S.z * 0.94))); }); S.on.forEach((m, i) => { if (m && m.still) at(h, i, (w) => ink(w, m)); }); }); }
+    blit(g, S.paper); if (S.signs.length) signs(g, t); if (S.omen && !flat) omen(g, t, false); soaks(g, t); reds(g, t); fallen(g, t, true); const F = !flat && S.creases.length; if (F) creases(g, t, false); blit(g, S.glass); if (F) creases(g, t, true); S.shut.forEach((q, i) => { if (resting(q, t)) return; const u = clamp((t - q.t0) / 0.14); if (u > 0) at(g, i, (h) => { if (t - q.no < 0.28) h.translate(Math.sin((t - q.no) * 70) * S.z * 0.06 * (1 - (t - q.no) / 0.28), 0); safe('cover ' + q.why, () => Marks.cover(h, q.why, S.z * lerp(1.3, 0.94, outCubic(u)))); }); });
     fallen(g, t, false); if (k) loose.forEach(([m, w, on]) => { if (w < 1 && !on) put(g, m); });
     const e = Math.max(k, S.targets && !flat ? up(S.aimed, 0.12) : 0); if (e > 0.01) { let p = S.rim; if (S.targets) { p = new Path2D(S.rim); meant().forEach((i) => { const q = mid(i); p.rect(q.x - S.z / 2, q.y - S.z / 2, S.z, S.z); }); } g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = Light.shade('page', e); g.fill(p, 'evenodd'); g.restore(); }
-    strips(g, t); theirs(g, t); loose.forEach(([m, w, on]) => { if (!w) return; if (on) shine(g, m, on, t); else put(g, m, w); }); slits(g, t); for (const m of S.gone.slice()) { pose(m, t); put(g, m); } sprays(g, t); if (S.print) print(g, t);
+    if (!flat) maybe(g, t); strips(g, t); theirs(g, t); loose.forEach(([m, w, on]) => { if (!w) return; if (on) shine(g, m, on, t); else put(g, m, w); }); slits(g, t); for (const m of S.gone.slice()) { pose(m, t); put(g, m); } sprays(g, t); if (S.print) print(g, t);
     hopper(g, t); if (S.signs.length && !S.his) signsOver(g, t); if (S.shut.size && !flat && !S.his && Signs()) Signs().lurk(g, seen(t)); if (S.omen && !flat && !S.his) omen(g, t, true); if (S.bolt) { const u = (t - S.bolt.t0) / 0.34; if (u >= 1) S.bolt = null; else Signs().bolt(g, S.bolt.a, S.bolt.b, u, seen(t)); } if (S.moments.length) { S.moments = S.moments.filter((q) => t - q.t0 < q.s); S.moments.forEach((q) => { if (t >= q.t0) Signs().moment(g, q.e, clamp((t - q.t0) / q.s), seen(t)); }); } if (!flat) finger(g, t);
   }
   const still = (g) => page(g, clock.t, true), bare = (g, q) => { g.fillStyle = C.cream; g.fill(rim(q)); lines(q).forEach((l) => l.fill(g, C.ink)); };
@@ -406,14 +431,37 @@
     g.save(); over(); g.clip(flap); g.fillStyle = PALE; g.fill(S.rim); g.save(); g.clip(S.rim); S.film.back.forEach((q, i) => { if (q && q.n) at(g, i, (w) => Look.soak(w, S.z, q.n, { seed: seedOf(i) })); }); g.restore(); g.strokeStyle = C.ink; g.lineWidth = 3.4 * S.u; g.stroke(S.rim); g.restore(); g.save(); g.clip(S.rim); g.fillStyle = C.ink; g.translate(px, py); g.rotate(an); g.fillRect(-1.6 * S.u, -2000, 3 * S.u, 4000); g.restore();
   }
 
+  /* Where the page has been folded, for as long as anybody wants to know: dashes, as on a sheet that says fold here. If a line of the grid runs there it is cut into dashes instead (cut). Then they close again */
+  function creases(g, t, cut) {
+    S.creases = S.creases.filter((q) => t < q.off); g.save(); g.clip(S.rim); for (const q of S.creases) {
+      const on = (q.side ? S.cols : S.rows) % 2 === 0; if (t < q.t0 || on !== cut) continue; const k = calm() ? 1 : clamp((q.off - t) / 0.2), [x, y] = middle(), a = q.side ? S.top : S.left, b = q.side ? S.bottom + ROOM : S.right, w = (on ? 11 : 3) * S.u, n = Math.round((b - a) / (12 * S.u) / 2) * 2 + 1, l = (b - a) / n, h = l * (on ? 0.7 : 1) * k;
+      g.fillStyle = on ? C.cream : C.ink; g.beginPath(); for (let i = 0; i < n; i += 2) { const m = a + (i + 0.5) * l - h / 2; if (q.side) g.rect(x - w / 2, m, w, h); else g.rect(m, y - w / 2, h, w); } g.fill();
+    } g.restore();
+  }
+  const middle = () => [S.x0 + S.cols * S.z / 2, S.y0 + S.rows * S.z / 2];
+  /* One half of the page comes over: the left one, or the top one. It stands up towards you, so it gets larger, and then you see its back, and what is on it through the paper. The other half lies still. What is under the page is the desk.
+     The half that moves is a picture (S.old) that is cut into strips, each a little larger than the one before. It is painted again when something on it changes: that is how the prints get there */
+  function folds(g, t) {
+    const F = S.film, s = t - F.t0, side = F.side, ease = (u) => u * u * (3 - 2 * u), u = s < SHUT ? Math.pow(s / SHUT, 1.6) : s < SHUT + LIE ? 1 : 1 - ease(clamp((s - SHUT - LIE) / OPEN)), a = Math.PI * u, cos = Math.cos(a), sin = Math.sin(a), [X, Y] = middle(), low = S.bottom + ROOM, far = side ? X - S.left : Y - S.top, eye = 1500 * S.u, across = side ? (S.top + low) / 2 : S.W / 2;
+    /* what is on its back it has had there before. The prints are only seen when it opens */
+    const back = cos < 0, wet = S.soak.some((q) => q && q.t0 >= 0 && t < q.t0 + SOAK), name = S.on.map((m) => (m ? m.id : '')).join() + S.soak.map((q) => (q ? q.n : '')).join() + Math.round(Light.page * 30) + (wet ? t : ''); if (!F.name || (!back && F.name !== name)) { F.name = name; S.old = onto(large(S.old), (q) => page(q, t)); }
+    const big = (d) => 1 / (1 - d * sin / eye), reach = (d) => (side ? X : Y) - d * cos * big(d), line = (d, v) => { const p = big(d), c = across + ((v < 0 ? (side ? S.top : S.left) : (side ? low : S.right)) - across) * p; return side ? [reach(d), c] : [c, reach(d)]; };
+    g.save(); g.beginPath(); if (side) g.rect(X, -200, S.W, 4000); else g.rect(-50, Y, S.W + 100, 4000); g.clip(); page(g, t); g.restore(); if (u <= 0) return;
+    const shape = new Path2D(); [line(0, -1), line(far, -1), line(far, 1), line(0, 1)].forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y))); shape.closePath(); const night = Light.shade('page', Math.max(Light.page, 0.75 * sin));
+    if (back && u < 1) { g.save(); g.clip(S.rim); g.translate(side ? 5 * S.u + far * 0.09 * sin : 6 * S.u, side ? 9 * S.u : 5 * S.u + far * 0.09 * sin); g.fillStyle = C.ink; g.fill(shape); g.restore(); }
+    g.save(); g.clip(shape); g.fillStyle = PALE; g.fill(shape);
+    const n = 24, D = S.D; for (let i = 0; i < n; i++) { const d0 = far * i / n, d1 = far * (i + 1) / n, p = big((d0 + d1) / 2), r0 = reach(d0), r1 = reach(d1), k = (r0 - r1) / (d1 - d0), o = Math.abs(k) > 0.05 ? 0.7 / Math.abs(k) : 0; if (Math.abs(k) < 0.01) continue; g.save(); if (side) { g.transform(k, 0, 0, p, r0 - k * (X - d0), across * (1 - p)); part(g, S.old, [X - d1 - o, S.cy, d1 - d0 + o, S.bottom + ROOM - S.cy]); } else { g.transform(p, 0, 0, k, across * (1 - p), r0 - k * (Y - d0)); part(g, S.old, [0, Y - d1 - o, S.W, d1 - d0 + o]); } g.restore(); }
+    if (back) { g.globalAlpha = u >= 1 ? 0.62 : 0.78; g.fillStyle = PALE; g.fill(shape); g.globalAlpha = 1; } g.globalCompositeOperation = 'multiply'; g.fillStyle = back ? night : Light.shade('page', 0.75 * sin); g.fill(shape); g.restore(); g.strokeStyle = C.ink; g.lineWidth = 3.2 * S.u; g.lineJoin = 'miter'; g.stroke(shape);
+  }
+
   // ================================================================ a frame
   /* stage pixels, with the shaking of the stage and the give of the sheet */
   function base(g) { const v = Stage.view, k = S.kick; Stage.page(g); g.scale(1 / v.p, 1 / v.p); g.translate(-v.cx, -v.pageY); if (Math.abs(k.y) + Math.abs(k.r) * 200 > 0.05) { const x = S.W / 2, y = (S.top + S.bottom) / 2; g.translate(x, y + k.y); g.rotate(k.r); g.translate(-x, -y); } }
   Board.draw = (g, t, dt = 0) => {
     const v = Stage.view; Stage.screen(g); g.fillStyle = C.ink; g.fillRect(0, v.desk - 1.5, v.W, v.stripY - v.desk + ROOM); if (!S) return; if (S.D !== v.dpr || S.W !== v.W) layout(); clock.tick(dt * Board.speed); if (!S) return; spring(dt * Board.speed); const now = clock.t, F = S.film, u = F ? (now - F.t0) / F.dur : 0; g.save(); base(g);
-    if (F && u < 1) { if (F.kind === 'in') comes(g, now, u); else if (F.kind === 'unfold') unfolds(g, now); else turns(g, now, u); } else { if (F) { S.film = null; if (F.kind === 'in') S.kick.vy += 60 * S.u; [S.old, S.big, S.small].forEach((c) => c && drop(c)); S.old = S.big = S.small = null; } S.seen = true; page(g, now); } g.restore();
+    if (F && u < 1) { if (F.kind === 'in') comes(g, now, u); else if (F.kind === 'unfold') unfolds(g, now); else if (F.kind === 'fold') folds(g, now); else turns(g, now, u); } else { if (F) { S.film = null; if (F.kind === 'in') S.kick.vy += 60 * S.u; [S.old, S.big, S.small].forEach((c) => c && drop(c)); S.old = S.big = S.small = null; } S.seen = true; page(g, now); } g.restore();
   };
-  Board.over = (g, t) => { if (!S) return; const now = clock.t; g.save(); base(g); if (!S.film) { aim(g, now); tags(g, now); price(g, now); } g.restore(); };
+  Board.over = (g, t) => { if (!S) return; const now = clock.t; g.save(); base(g); if (!S.film) { if (S.caret !== null) { const p = mid(S.caret); corners(g, p.x, p.y, S.z, S.z, C.cream, -2 * S.u); } aim(g, now); tags(g, now); } g.restore(); };
   /* While nobody needs it: what comes next is painted now, one picture at a time */
   Board.warm = () => {
     if (!S || Board.busy) return false; const name = [S.px, S.z].join(); if (S.warmOf !== name) { S.warmOf = name; S.jobs = []; const z = S.z, dry = (f) => S.jobs.push(() => { const g = (S.dry = S.dry || canvas(1, 1)).getContext('2d'); g.setTransform(S.D, 0, 0, S.D, 0, 0); f(g); }); for (let v = 0; v < 5; v++) { dry((g) => Look.X(g, z, { v })); dry((g) => Look.O(g, z, { v })); } new Set((S.run.marks || NONE).filter((k) => k && k !== 'x')).forEach((k) => dry((g) => safe('X ' + k, () => Marks.draw(g, k, z, { px: S.px })))); for (let v = 0; v < 5; v++) S.jobs.push(() => red(v, 0)); }

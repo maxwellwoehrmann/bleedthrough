@@ -17,6 +17,8 @@
   /* every third turn: the third, the sixth ... */
   const now = (S, n) => S.D.turn % n === 0, NTH = { 3: 'third', 4: 'fourth', 5: 'fifth' };
   const FROG = 2, SIGNED = 6, BROTHER = 5, SNEEZE = 3;
+  /* who begins with fewer hearts than everybody else: so many fewer */
+  const fewer = (n) => R.TUNING.hearts.start - n, PEN = fewer(8), SHARED = fewer(10), NOTED = fewer(6);
 
   R.KITS = {
     backpack: {
@@ -24,8 +26,8 @@
       styles: [], start(run) { run.desk.push({ kind: 'pick', of: 'trinket', ids: null, pass: R.TUNING.pay.pass, why: 'kit' }); },
     },
     grandpa: {
-      name: "Grandpa's Fountain Pen", short: "Grandpa's Pen", with: "Grandpa's fountain pen", text: 'GO! fully soaks the squares of your lines at once, but you have only {hearts:heart}.', flavor: 'It has never run dry. He says that like a warning.', how: 'GO!, and let it go off again by itself. Grandpa will hear about it.',
-      styles: ['soak'], hearts: 22, n: { hearts: 22 }, earned: (run) => run.stats.chainMax >= 2, soaks: () => R.TUNING.soakMax,
+      name: "Grandpa's Fountain Pen", short: "Grandpa's Pen", with: "Grandpa's fountain pen", text: 'Every GO! fully soaks the squares of your lines, but you have only {hearts:heart}.', flavor: 'It has never run dry. He says that like a warning.', how: 'GO!, and let it go off again by itself. Grandpa will hear about it.',
+      styles: ['soak'], hearts: PEN, n: { hearts: PEN }, earned: (run) => run.stats.chainMax >= 2, soaks: () => R.TUNING.soakMax,
     },
     /* it sits on a square, nobody else writes there, and every turn it hops to one next to it. An O is no place to sit */
     frog: {
@@ -42,7 +44,7 @@
     brother: {
       name: 'Your Little Brother', short: 'Little Brother', with: 'your little brother', text: 'Every {every} turn he writes an X next to yours, but after every fight he eats {eats} candy.', flavor: 'Mom had no sitter. Do not let go of his hood.', how: 'GO! with three lines at once.',
       styles: ['stamp'], n: { every: NTH[BROTHER], eats: 1 }, earned: (run) => run.stats.linesMax >= 3,
-      turn(S, t) { if (!now(S, BROTHER)) return; const X = S.D.cells.filter((c) => c.m === 'X').sort((a, b) => b.at - a.at), L = X.map((c) => near(S, c).filter(free)).find((q) => q.length) || S.open('X'); if (!L.length) return; const c = S.rng.pick(L); S.pop(t.id, undefined, at(c)); S.put(c, 'x', t.id); },
+      turn(S, t) { if (!now(S, BROTHER)) return; const X = S.D.cells.filter((c) => c.m === 'X').sort((a, b) => b.at - a.at), L = X.map((c) => near(S, c).filter(free)).find((q) => q.length) || S.open('X'); if (!L.length) return; const c = S.rng.pick(L); if (S.put(c, 'x', t.id, { by: 'brother' })) S.pop(t.id, 'me too', at(c)); },
       afterWin(S) { S.candy(-Math.min(1, S.run.candy), 'brother'); },
     },
     toolbox: {
@@ -60,7 +62,7 @@
     /* as many as the page is wide, or it would be worth something on the first floor and nothing on the last */
     twin: {
       name: 'Your Twin', with: 'your twin', text: 'In the first turn of a fight you write an X for every row of the page, but you share {hearts:heart}.', flavor: 'One of you is supposed to be at the dentist.', how: 'Beat Ida and Ada.',
-      styles: ['stamp', 'quick'], hearts: 20, n: { hearts: 20 }, earned: (run) => beat(run, 'twins'), dealt(S, t, hand) { if (S.D.turn !== 1) return; S.pop(t.id); while (hand.length < S.D.size.rows) hand.push('x'); },
+      styles: ['stamp', 'quick'], hearts: SHARED, n: { hearts: SHARED }, earned: (run) => beat(run, 'twins'), dealt(S, t, hand) { if (S.D.turn !== 1) return; S.pop(t.id); while (hand.length < S.D.size.rows) hand.push('x'); },
     },
     shoebox: {
       name: 'A Shoebox. Something Is in It', short: 'A Shoebox', with: 'a shoebox', text: 'A rare knickknack at grade {grade}, never for sale, and after every boss it is something else.', flavor: 'It has air holes. You did not make them.', how: 'Beat two bosses in one day. Something will follow you home.',
@@ -74,7 +76,7 @@
     },
     note: {
       name: 'A Note from Mom', with: 'a note from Mom', text: 'Once a period, walk past a Class or Detention and get paid all the same, but you have only {hearts:heart}.', flavor: 'It is signed "My Mom."', how: 'Sleep in Study Hall twice in one day. Somebody will call Mom.',
-      styles: [], hearts: 24, excuses: 1, n: { hearts: 24 }, earned: (run) => (run.way || []).filter((q) => q.end === 'slept').length >= 2,
+      styles: [], hearts: NOTED, excuses: 1, n: { hearts: NOTED }, earned: (run) => (run.way || []).filter((q) => q.end === 'slept').length >= 2,
     },
   };
 
@@ -82,7 +84,7 @@
   /* the red pencils do not matter any more */
   const calm = (S) => { if (!S.D.plan.length) return; S.D.plan = []; S.emit({ t: 'plan', plan: [] }); };
   const splash = (S, c) => [c].concat(near(S, c)), marked = (q, c) => (q.row !== undefined ? c.r === q.row : c.c === q.col);
-  const HEAL = 8, STINK = 3, GLOW = 40;
+  const HEAL = 7, STINK = 3, GLOW = 40;
   R.CONTRABAND = {
     juiceBox: {
       name: 'Juice Box', text: '{hearts:heart} back.', flavor: 'Emergency sugar. Break glass. It is cardboard.', shout: 'SLURP',

@@ -36,10 +36,10 @@
 
   R.EVENTS = {
     vending: {
-      n: { candy: 3, win: 60, lose: 40, hearts: 5 },
+      n: { candy: 3, win: 60, lose: 40, hearts: 4 },
       choices: () => ({
         pay: { costs: [is('candy', 3)], gives: [is('contraband', 1)], go(E) { E.contraband(1); } },
-        shake: { costs: [odds(40, is('hearts', 5))], gives: [odds(60, is('contraband', 2))], go(E) { if (E.chance(60)) { E.contraband(2); return 'won'; } E.ache(5); return 'lost'; } },
+        shake: { costs: [odds(40, is('hearts', 4))], gives: [odds(60, is('contraband', 2))], go(E) { if (E.chance(60)) { E.contraband(2); return 'won'; } E.ache(4); return 'lost'; } },
       }),
     },
     lostfound: {
@@ -50,10 +50,10 @@
       }),
     },
     firedrill: {
-      n: { heal: 4, candy: 20, hearts: 2 },
+      n: { heal: 4, candy: 14, hearts: 2 },
       choices: () => ({
         out: { costs: [], gives: [is('hearts', 4)], go(E) { E.heal(4); } },
-        coats: { costs: [is('hearts', 2)], gives: [is('candy', 20)], go(E) { E.candy(20); } },
+        coats: { costs: [is('hearts', 2)], gives: [is('candy', 14)], go(E) { E.candy(14); } },
       }),
     },
     photo: {
@@ -70,46 +70,48 @@
         leave: { costs: [], gives: [is('nothing', 0)], go() {} },
       }),
     },
+    /* the third scrap is there for everybody, and crossed out for whoever has been bitten on this floor (R.health, run.js) */
     nurse: {
-      n: { heal: 6, candy: 9 },
+      n: { heal: 6, candy: 9, clean: R.TUNING.hearts.clean },
       choices: (run) => ({
         bandage: { costs: [], gives: [is('hearts', 6)], go(E) { E.heal(6); } },
         good: { costs: [is('candy', 9)], gives: [is('hearts', run.heartsMax - run.hearts)], can: run.hearts < run.heartsMax, why: say('fullHearts'), go(E) { E.heal(E.run.heartsMax, true); } },
+        clean: { costs: [], gives: [is('heartsMax', R.health(run).hearts)], can: R.health(run).can, why: say(R.health(run).why, R.health(run).lost), go(E) { E.checkup(); } },
       }),
     },
     gum: {
-      n: { max: 3, candy: 14 },
+      n: { max: 3, candy: 10 },
       choices: () => ({
         chew: { costs: [is('candy', 0)], gives: [is('heartsMax', 3)], go(E) { E.grow(3); E.run.mem.broke = 1; } },
-        peel: { costs: [], gives: [is('candy', 14)], go(E) { E.candy(14); } },
+        peel: { costs: [], gives: [is('candy', 10)], go(E) { E.candy(10); } },
       }),
     },
     closet: {
-      n: { hearts: 4, candy: 10 },
+      n: { hearts: 4, candy: 9 },
       choices: (run) => ({
         tape: { costs: [is('hearts', 4)], gives: [is('tape')], go(E) { E.tape(1); } },
-        scrub: { costs: [is('mark')], gives: [is('candy', 10)], needs: { what: 'mark', ids: pens(run) }, why: say('pen'), go(E, id) { E.lose(id); E.candy(10); } },
+        scrub: { costs: [is('mark')], gives: [is('candy', 9)], needs: { what: 'mark', ids: pens(run) }, why: say('pen'), go(E, id) { E.lose(id); E.candy(9); } },
       }),
     },
     armwrestle: {
-      n: { bet: 6, back: 16, win: 50, lose: 50 },
+      n: { bet: 6, back: 14, win: 50, lose: 50 },
       choices: (run) => ({
-        candy: { costs: [is('candy', 6)], gives: [odds(50, is('candy', 16))], go(E) { if (!E.chance(50)) return 'lost'; E.candy(16); return 'won'; } },
+        candy: { costs: [is('candy', 6)], gives: [odds(50, is('candy', 14))], go(E) { if (!E.chance(50)) return 'lost'; E.candy(14); return 'won'; } },
         thing: { costs: [odds(50, is('trinket'))], gives: [odds(50, is('trinket'))], needs: { what: 'trinket', ids: bettable(run) }, why: say('bet'), go(E, id) { const won = E.chance(50); E.raise(id, won ? 1 : -1); return won ? 'won' : 'lost'; } },
       }),
     },
     answers: {
-      n: { lose: 50, hearts: 7 }, can: (run) => pens(run).length > 0 && run.marks.includes('x'),
+      n: { lose: 50, hearts: 6 }, can: (run) => pens(run).length > 0 && run.marks.includes('x'),
       choices: (run) => ({
-        copy: { costs: [odds(50, is('hearts', 7))], gives: [is('mark')], needs: { what: 'mark', ids: pens(run) }, go(E, id) { E.copy(id); if (!E.chance(50)) return 'won'; E.ache(7); return 'lost'; } },
+        copy: { costs: [odds(50, is('hearts', 6))], gives: [is('mark')], needs: { what: 'mark', ids: pens(run) }, go(E, id) { E.copy(id); if (!E.chance(50)) return 'won'; E.ache(6); return 'lost'; } },
         back: { costs: [], gives: [is('mark')], go(E) { E.marks(1); } },
       }),
     },
     secondgrader: {
-      n: { candy: 8, hearts: 1, found: 17 },
+      n: { candy: 8, hearts: 1, found: 11 },
       choices: (run) => ({
         give: { costs: [is('candy', 8)], gives: [is('mark')], go(E) { E.marks(1, 'rare'); } },
-        walk: { costs: [is('hearts', 1)], gives: [is('candy', 17)], go(E) { E.candy(17); } },
+        walk: { costs: [is('hearts', 1)], gives: [is('candy', 11)], go(E) { E.candy(11); } },
       }),
     },
     forge: {
@@ -127,9 +129,9 @@
       }),
     },
     trenchcoat: {
-      n: { hearts: 4, candy: 4 }, deal: rareDeal,
+      n: { hearts: 5, candy: 4 }, deal: rareDeal,
       choices: (run, deal) => ({
-        deal: { costs: [is('hearts', 4)], gives: [thing(deal.id)], thing: deal.id, go(E) { E.trinket(deal.id); } },
+        deal: { costs: [is('hearts', 5)], gives: [thing(deal.id)], thing: deal.id, go(E) { E.trinket(deal.id); } },
         tell: { costs: [], gives: [is('candy', 4)], go(E) { E.candy(4); } },
       }),
     },
@@ -144,7 +146,9 @@
     candy(n) { this.S.candy(n, 'event'); this.note(n < 0 ? this.lost : this.got, 'candy', Math.abs(n), Math.abs(n) + ' candy'); }
     heal(n, whole) { const d = R.heal(this.S, n, 'event', whole); if (d) this.note(this.got, 'hearts', d, W.put('{n:heart}', { n: d })); }
     ache(n) { const d = R.ache(this.S, n, 'event'); if (d) this.note(this.lost, 'hearts', d, W.put('{n:heart}', { n: d })); }
-    grow(n) { this.run.heartsMax += n; this.run.hearts += n; this.S.emit({ t: 'heart', delta: n, left: this.run.hearts, max: this.run.heartsMax, src: 'event' }); this.note(this.got, 'heartsMax', n, W.put('{n:heart}, for good', { n })); }
+    grow(n) { R.grow(this.S, n, 'event'); this.more(n); }
+    more(n) { this.note(this.got, 'heartsMax', n, W.put('{n:heart}, for good', { n })); }
+    checkup() { const n = R.checkup(this.S, 'event'); if (n) this.more(n); }
     tape(n) { R.gainTape(this.S, n, 'event'); this.note(this.got, 'tape', n, W.put('{n:strip} of tape', { n })); }
 copy(id) { R.addMark(this.S, id); this.n.mark = R.MARKS[id].name; this.note(this.got, 'mark', 1, R.MARKS[id].name, id); }
     lose(id) { R.dropMark(this.S, id); this.n.mark = R.MARKS[id].name; this.note(this.lost, 'mark', 1, R.MARKS[id].name, id); }

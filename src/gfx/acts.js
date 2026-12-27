@@ -474,6 +474,15 @@
       g.beginPath(); g.arc(3, -12, 21, 0, TAU); if (h) { g.save(); g.clip(); put(GLEAM, lerp(24, -20, at(0.36, 0.62)), -12, 0, 1.15); g.restore(); }
     });
   }
+  { // one half over the other, a wet thud, and open again
+    const EDGE = [[-29.4, -25.6], [-1.4, -19], [-1.4, 27.4], [-28.4, 20.8]], BACK = S('L', EDGE.map((p) => p + '!').join(' ')), WET = S('T', '-2,-9! 2,-9! 0.6,6! -0.8,6!'), half = (x) => { g.beginPath(); g.rect(x, -64, 64, 128); g.clip(); all(); };
+    add('inkblot', 0.8, 0.4, () => {
+      const c = cos(PI * (soft(at(0.02, 0.32)) - soft(at(0.52, 0.86)))), up = 1 - abs(c), q = beat(0.32, 0.56) * k;
+      hang(0, 32, 0, 1 + 0.06 * q, 1 - 0.07 * q); g.save(); half(-0.4); g.restore();
+      for (let i = 0; i < 5; i++) { const a = i * 0.5 - 1; flash(WET, 0.32, 0.6, 2 + 38 * cos(a), 2 + 38 * sin(a), a + PI / 2, 0.9); }
+      g.save(); g.transform(edge(c), -0.2 * up * (c < 0 ? -1 : 1), 0, 1 + 0.06 * up, 0, 0); if (c < 0) put(BACK, 0, 0); g.save(); if (c < 0) { g.beginPath(); EDGE.forEach((p) => g.lineTo(p[0], p[1])); g.clip(); g.globalAlpha = 0.22; } half(-63.6); g.restore(); g.restore();
+    });
+  }
   { // nothing. What
     const FING = cut('-17,-10 -19,-30 -8,-43 36,-43 39,-14 23,-5 2,-8 -8,-8'), THUMB = cut('-35,-17 -22,-20 -11,-1 -10,9 -19,11 -35,0'), BOTH = join(FING, THUMB), SWEAT = S('T', '0,-7! 4,1 3,6 -3,6 -4,1');
     add('cheatSheet', 0.48, 0.44, () => {

@@ -31,26 +31,27 @@
     cap: 1e60,
     /* ---------- you ---------- */
     marks: 8,                                   // how many marks are in your pencil case
-    /* rest: the share of all of them that a sleep in Study Hall gives back. boss, detention: the share of the MISSING ones that beating one gives back. first: on somebody's first day ever */
-    hearts: { start: 30, rest: 0.3, boss: 0.5, detention: 0.1, first: 33 },
+    /* rest: the share of all of them that a sleep in Study Hall gives back. boss, detention: the share of the MISSING ones that beating one gives back. first: on somebody's first day ever.
+       clean: a clean bill of health, in Study Hall or from the nurse: so many more for good, for whoever has not lost one in a fight on this floor (R.bruises). Once a floor */
+    hearts: { start: 25, rest: 0.3, boss: 0.5, detention: 0.1, first: 28, clean: 5 },
     /* what a fight usually costs, by period, as a share of all hearts: the map says so (pageSpec.usual) */
-    usual: { class: [0.1, 0.14, 0.17, 0.18], detention: [0.2, 0.25, 0.28, 0.3], boss: [0.3, 0.36, 0.38, 0.4, 0.5] },
+    usual: { class: [0.13, 0.14, 0.17, 0.18], detention: [0.2, 0.25, 0.28, 0.3], boss: [0.3, 0.36, 0.38, 0.4, 0.5] },
     candy: 10,                                  // in your pocket in the morning
     slots: 5, pockets: 2,
 
     /* ---------- the fights: [period - 1][row] ----------
        Every boss unfolds a bigger page, and the next period goes on with it: 3x3, 4x4, 5x5, 6x6, and 7x7 at the end */
     fights: [
-      [foe(3, 140, 2, 1, 0, 0.3, 0.45), foe(3, 200, 2, 1, 0, 0.35, 0.5), foe(3, 260, 2, 1, 1, 0.4, 0.5), foe(3, 320, 2, 1, 1, 0.45, 0.55)],
-      [foe(4, 1750, 2, 1, 1, 0.3, 0.38), foe(4, 2300, 2, 1, 1, 0.3, 0.38), foe(4, 2950, 2, 1, 1, 0.35, 0.43), foe(4, 3600, 2, 1, 2, 0.35, 0.43), foe(4, 4300, 2, 1, 2, 0.4, 0.43)],
-      [foe(5, 6000, 3, 1, 2, 0.55, 0.55), foe(5, 7500, 3, 1, 2, 0.6, 0.55), foe(5, 9500, 3, 1, 2, 0.6, 0.6), foe(5, 12000, 3, 1, 3, 0.65, 0.6), foe(5, 14500, 3, 1, 3, 0.65, 0.6)],
-      [foe(6, 28000, 4, 1.2, 3, 0.7, 0.6), foe(6, 36000, 4, 1.2, 3, 0.7, 0.65), foe(6, 45000, 4, 1.25, 3, 0.75, 0.65), foe(6, 56000, 4, 1.25, 4, 0.75, 0.65), foe(6, 70000, 4, 1.34, 4, 0.8, 0.65)],
+      [foe(3, 130, 3, 1, 0, 0.3, 0.45), foe(3, 190, 3, 1, 0, 0.35, 0.5), foe(3, 250, 3, 1, 1, 0.4, 0.5), foe(3, 300, 3, 1, 1, 0.45, 0.55)],
+      [foe(4, 1600, 3, 1, 1, 0.3, 0.35), foe(4, 2100, 3, 1, 1, 0.3, 0.35), foe(4, 2650, 3, 1, 1, 0.35, 0.38), foe(4, 3250, 3, 1, 2, 0.35, 0.38), foe(4, 3900, 3, 1, 2, 0.4, 0.4)],
+      [foe(5, 8000, 4, 1, 2, 0.55, 0.55), foe(5, 10000, 4, 1, 2, 0.6, 0.55), foe(5, 12500, 4, 1, 2, 0.6, 0.6), foe(5, 16000, 4, 1, 3, 0.65, 0.6), foe(5, 19500, 4, 1, 3, 0.65, 0.6)],
+      [foe(6, 38000, 5, 1.2, 3, 0.7, 0.6), foe(6, 48000, 5, 1.2, 3, 0.7, 0.65), foe(6, 60000, 5, 1.25, 3, 0.75, 0.65), foe(6, 75000, 5, 1.25, 4, 0.75, 0.65), foe(6, 95000, 5, 1.34, 4, 0.8, 0.65)],
     ],
     talk: { turns: 11, pull: 0.35, min: 0.5, max: 5 },      // word gets around (run.js): so many turns a fight should last, and how far the next floor goes to meet you
     detention: [1.2, 1.2, 1.2, 1.1].map((hp, i) => ({ hp, bite: 1, wit: i > 2 ? 0.05 : 0.1, sees: i > 2 ? 0 : 0.05, lead: 0 })),      // what is different there, by period
-    bosses: [foe(4, 1200, 3, 1, 1, 0.5, 0.55), foe(5, 4400, 3, 1, 2, 0.6, 0.6), foe(6, 18000, 4, 1, 3, 0.7, 0.65), foe(7, 42000, 5, 1.25, 4, 0.8, 0.7), foe(7, 66000, 6, 1.34, 5, 0.9, 0.75)],
+    bosses: [foe(4, 1100, 4, 1, 1, 0.5, 0.5), foe(5, 3900, 4, 1, 2, 0.6, 0.55), foe(6, 20000, 5, 1, 3, 0.7, 0.65), foe(7, 54000, 6, 1.25, 4, 0.8, 0.7), foe(7, 120000, 7, 1.34, 5, 0.9, 0.75)],
     periods: 5,                                 // the fifth is the long hallway, after that it is summer
-    gentle: [{ hp: 0.8, bite: 0, wit: -0.1, sees: -0.1 }, { hp: 0.85, bite: -1, wit: -0.05, sees: -0.05 }],      // the first periods of somebody's first day ever
+    gentle: [{ hp: 0.8, bite: -1, wit: -0.1, sees: -0.1 }, { hp: 0.85, bite: -2, wit: -0.05, sees: -0.05 }],      // the first periods of somebody's first day ever
     /* and all that anybody offers you in it: plain numbers and rules of one step. The last four are what lies in the drawer in Detention, and in Eddie's coat. The other hundred things come when you know what a page is */
     easy: { knacks: [], marks: ['bold', 'wet', 'dice', 'star', 'twin'] },      // knacks: R.EASY, every file of them adds its own
     rough: { fights: 2, hp: 0.5 },              // yesterday ended in the first period? They have heard about you: so many Classes begin with so much health
@@ -67,14 +68,14 @@
       miss: 2,                                  // from every start at least so many rooms are out of reach
       /* 11 people have to last all day, and nobody comes twice. By period: fewest fights and most Classes on any way through, and most Classes on the whole map */
       fights: [[2, 3], [2, 3], [2, 2], [2, 2]], most: [6, 5, 5, 3],
-      jail: [{ min: 0, max: 1 }, { min: 2, max: 2 }, { min: 2, max: 2 }, { min: 2, max: 3 }],      // Detentions on the map: eight people, eight rooms
+      jail: [{ min: 2, max: 2 }, { min: 2, max: 2 }, { min: 2, max: 2 }, { min: 2, max: 3 }],      // Detentions on the map: eight people. They are the only rooms that pay a knickknack, so from every start at least one can be reached, and from the second period on two of them lie on one way
       pair: [[1, 3], [1, 3], [1, 3], [2, 4]],   // on which rows the two Detentions lie that can be had on one way. On the last row, right before the boss, it is for show-offs
       different: 4,                             // so many ways that are not just the same stops in another order
       drafts: 3,                                // so many floor plans are drawn, the best one is kept
       /* what a room can be, by row. The first row is Classes, the last one Study Hall, Eddie or a risk, and Detention is dealt out before all of them */
       rooms: { first1: { class: 60, event: 40 }, first2: { class: 40, event: 30, eddie: 20, study: 10 }, 1: { class: 52, event: 48 }, 2: { class: 40, event: 32, eddie: 26, study: 16 }, 3: { class: 42, event: 24, eddie: 30, study: 20 } },
       last: { study: 24, eddie: 54, event: 36 },     // a bed right before the boss is no question: whoever sees one takes it
-      pays: { mark: 36, trinket: 32, candy: 16, contraband: 16 },
+      pays: { mark: 40, candy: 28, contraband: 32 },      // Classes. Never a knickknack: those are in Detention, with a boss, and in Eddie's coat
       /* the first day ever: who may sit in the first Classes, and the boss they lead to. One plain trick each, and the page stays a page */
       easy: ['myth', 'history', 'biology', 'lunch', 'art', 'gym', 'chemistry'], firstBoss: ['history', 'biology', 'art'],
       tame: ['history', 'myth', 'biology', 'art', 'lunch', 'math', 'gym', 'computers', 'chemistry'],      // who may be the first boss of a day
@@ -82,8 +83,8 @@
 
     /* ---------- money ---------- */
     pay: {
-      class: 5, detention: 9, boss: 14, extra: 8,                   // about 38 a period. extra: a Class that pays in candy
-      clean: 2,                                 // for a fight in which nobody has bitten you
+      class: 4, detention: 5, boss: 9, extra: 6,                    // about 25 a period. extra: a Class that pays in candy
+      clean: 1,                                 // for a fight in which nobody has bitten you
       pass: 2,                                  // for leaving what is on the desk
     },
     picks: { trinket: 3, trophy: 3, mark: 3, contraband: 2 },      // how many to choose from
@@ -94,12 +95,12 @@
     markWeights: [[70, 26, 4], [55, 35, 10], [42, 40, 18], [32, 42, 26], [25, 42, 33]],
     better: [[0, 84, 16, 0], [0, 62, 34, 4], [0, 42, 48, 10], [0, 26, 58, 16]],  // Detention, by period: the later, the harder it bites and the better the drawer
     lean: 0.4,                                  // how often one of the things you may pick from goes with what you carry. After two picks in a row where nothing did: always
-    /* one wish a visit: a period brings about 38, so a rare thing or a grade and something small, and you always leave wanting the rest */
+    /* one wish a visit: a period brings about 25, so a rare thing or a grade and something small, and you always leave wanting the rest */
     price: { common: 9, uncommon: 14, rare: 22, mythical: 32, mark_common: 8, mark_uncommon: 12, mark_rare: 17, contraband: 7 },
     gradeWorth: [0, 6, 14, 24],                 // what a grade adds to what a knickknack is worth
     sell: 0.5,                                  // share of its worth that you get for it
-    upgrade: [11, 14, 18, 23, 29, 36, 44, 53],  // the first, second ... upgrade of the day
-    upgrades: 2,                                // and so many in one visit
+    upgrade: [11, 14, 17, 21, 25, 30, 35, 40],  // the first, second ... upgrade of the day
+    upgrades: 3,                                // and so many in one visit: that is what somebody with a full bag spends his candy on
     shake: [2, 3, 4, 6, 8],                     // shaking his coat, again and again in one visit
     tapeFrom: [2, 3],                           // the bosses who leave a strip of tape behind. Eddie sells none, and one lies behind the bleach: three a day, and no more
     retired: [],

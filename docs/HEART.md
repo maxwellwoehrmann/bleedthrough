@@ -12,7 +12,7 @@ Nothing else is explained up front. Everything else is somebody's trick, a knick
 ## The rules, exactly
 **The page** stays for the whole fight. It is square: 3×3 in the first period, and every boss unfolds a bigger one: the first 4×4, the second 5×5, the third 6×6, the fourth 7×7. The next period goes on with the size its boss brought, and the principal plays on 7×7.
 
-**Your turn.** You write one X on a free square (the next mark in your pencil case, nearly always a plain X). Then it is their turn. If something of yours is lit after your X, you decide first: GO! or HOLD.
+**Your turn.** You write one X on a free square (the next mark in your pencil case, nearly always a plain X). It lies there pale first: you may put it somewhere else as often as you like, and the panel says what it would do there. Only GO!, HOLD or, if nothing would be lit, WRITE puts it down for good. Then it is their turn. (In the rules it is still one step after the other: write, and if something of yours is lit after your X, GO! or HOLD.)
 At the start of your turn, if something is still lit, you may also press GO! first and then write your X. GO! never costs your X.
 
 **Lit.** Three or more X's in a row, column or diagonal, without a gap. A run counts once, however long it is.
@@ -33,6 +33,8 @@ After a GO! they are reeling: they do not write in this turn, and a red pencil t
 **Three O's in a row** hit you for their bite in hearts. Their three O's leave the page. What you hold stays.
 
 **A full page**: what is lit goes off. If nothing is, the page is turned: that costs a heart or two, a fresh page lies there, and the soaked squares have bled through, one layer lighter.
+
+**Bosses get up again.** A boss has two rounds, the principal three. No GO! carries anybody past the end of a round, however hard or often it hits. What is still lit then is there for the next one.
 
 **The fight is over** when their health is gone (the final blow: a big blue X across their face), or your hearts.
 

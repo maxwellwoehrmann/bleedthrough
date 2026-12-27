@@ -658,7 +658,7 @@
         else if (act === 'sniff') { p.sniff = k; p.open = mix(p.open, [0.3, 0.34], k); p.y -= 5 * k; p.brow[0][0] += 5 * k; p.brow[1][0] += 9 * k; }
       } else {
         const v = clamp((u - 2 * SLOT) / 3), h = on * smooth(0, 0.16, v) * (1 - smooth(0.88, 1, v)); p.still = h; p.tap *= 1 - h;
-        if (n % 2) { p.hat = [p.hat[0], p.hat[1] + 50 * h, p.hat[2]]; p.y += 5 * h; p.stare = h; p.doze = lerp(p.doze, 0.1, h); p.chew *= 1 - h; }                                                              // the hat comes down, and it is the hat that looks at you
+        if (n % 2) { p.hat = [p.hat[0], p.hat[1] + 50 * h, p.hat[2]]; p.y += 5 * h; p.stare = h; p.doze = lerp(p.doze, 0.1, h); p.chew *= 1 - h; }                                                              // the hat comes down, and the rosette winds itself up
         else { p.horse = mix(p.horse, [168, -142, -0.36, 0.9], h); p.doze = lerp(p.doze, 0.12, h); p.mutter = h; p.open = mix(p.open, [1.12, 1.12], h); p.pupil = lerp(p.pupil, 0.08, h); p.slant = mix(p.slant, [0.15, 0.15], h); p.lead = [0.06, 0.34, h]; p.brow = mix(p.brow, [[6, 0], [6, 0]], h); p.stare = h; }       // clockwork stops. The horse leans in and tells him something about you
       }
     }
@@ -793,7 +793,7 @@
       if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-31, -4, 21], [31, -4, 21]], mouth: [0, 55 + m.top, Math.max(24, m.w)], chin: [0, 76 + drop], brow: [0, -38, 40], k: 0.9, only: FACE });
       if (p.sweat > 0.1) for (let i = 0; i < 4; i++) { const d = i % 2 ? 1 : -1, u = (t * 1.6 + i * 0.27) % 1; F.drop(g, d * (84 + u * 60), -14 - i * 7 - Math.sin(u * 2.6) * 26 + u * u * 60, 6.8 * p.sweat * (1 - u * 0.5), d > 0 ? 0.5 + u : Math.PI - 0.5 - u, C.pale, C.ink); }
       if (p.hide > 0.02) { B.face.within(g, () => at(g, 0, lerp(-110, 0, p.hide), 0, 1, () => B.gloom.fill(g, C.ink)), jaw); eyes(); }      // the brim takes the light off his eyes. Cheeks, nose and chin stay in it
-      hat(g, t, p, look, e, live, dx, dy, da);
+      hat(g, t, p, e, live, dx, dy, da);
       if (BT.Doodles) at(g, p.hat[0] + dx * 0.4, p.hat[1] - 14 + dy * 0.4, p.hat[2] + da * 0.6, 1, () => { const y = 14 - p.hat[1]; BT.Doodles.draw(g, t, { eyes: [[0, y - 4, 21]], mouth: [0, y + 55, 20], chin: [0, y + 76], brow: [0, y - 38, 40], top: [2, -88, 50], k: 1.25, only: HAT, own: HATFUL, echo: true }); });
     });
 
@@ -808,7 +808,7 @@
     }
     g.restore();
   }
-  /* the rosette already looks like an eye. somebody noticed */
+  /* doodles go on his face. only what grows on a head goes on the hat */
   const FACE = ['glasses', 'moustache', 'tooth', 'pox', 'cross'], HAT = ['horns'], HATFUL = { horns: [{ on: 'top', s: ['=-2.7,1.02,1! -2.35,1.72,.9! -1.95,.94,1! -1.5,1.7,.9! -1.05,.86,1! -.55,1.6,.9! 0,.84,1! .5,1.62,.9! 1,.86,1! 1.5,1.7,.9! 1.95,.94,1! 2.35,1.74,.9! 2.7,1.04,1! 0,.76,1 -2.74,1.02,1!', '-1.1,-.62,1.2 -.5,-1.14,2 .9,-.72,1.4', '2.9,.5,1 3.12,.9,1.4 2.84,1.22,1', '-2.9,.5,1 -3.12,.9,1.4 -2.84,1.22,1'], drip: [[0, 0.2, 18], [0, 0.62, 30], [1, 0.4, 0]] }] };
   /* The arm that is out: from under the epaulette straight to the corner of the page. It is exactly long enough. With lift and off he takes it back, and the hand goes behind his back, where an emperor keeps it */
   function holding(p, s) {
@@ -888,8 +888,8 @@
       for (let i = 3; i >= 0; i--) tube(g, [[15, -11 + i * 8.8, 10.4], [2, -12 + i * 8.8, 11], [-9, -11 + i * 8.8, 10]], C.pale, { ...glove, root: 10 }); tube(g, [[12, -13, 11], [2, -21, 11], [-8, -20.5, 9]], C.pale, { ...glove, root: 10 });
     });
   }
-  /* so vast it has opinions. the rosette watches you when he does not. dx, dy, da: how far it is behind him */
-  function hat(g, t, p, look, e, live, dx, dy, da) {
+  /* so vast it has its own weather. dx, dy, da: how far it is behind him */
+  function hat(g, t, p, e, live, dx, dy, da) {
     const dark = e > 0.5, calm = 1 - p.still;
     at(g, p.hat[0] + dx * 0.4, p.hat[1] - 14 + dy * 0.4, p.hat[2] + da * 0.6 + Math.sin(t * 1.9) * 0.008 * calm, 1, () => {
       // a hat this size bends: the ends come after the middle, and lie flat when it sits on the ground
@@ -897,17 +897,15 @@
       B.hatBack.draw(g, C.ink, C.ink, flop); B.hat.draw(g, C.ink, C.ink, flop);
       B.hatLit.fill(g, lit, flop); B.hatFold.fill(g, lit, flop); B.braidBk.fill(g, C.ink, flop); B.braid.fill(g, C.accent, flop); B.braidLn.fill(g, C.ink, flop);
 
-      const wink = F.blink(t, 5.3, 1.7), stare = Math.max(p.stare, dark ? 1 : 0), ey = p.stare > 0.5 && p.stare > 0 ? { x: Math.sin(t * 1.7) * 0.8, y: 0.6 } : look;
-      at(g, 2, -88, Math.sin(t * 0.6) * 0.06 + da, 1 + 0.12 * stare, () => {
-        B.cockade[0].draw(g, C.hot, C.ink); B.cockade[1].fill(g, C.pale);
-        at(g, ey.x * 7, ey.y * 6, 0, 1, () => { B.cockade[2].fill(g, C.deep); if (stare > 0.2) { dot(g, 0, 0, 2 + 2 * (1 - stare), 11 * stare, C.ink); } });
-        if (stare > 0.2 && wink > 0.1) { g.fillStyle = C.hot; g.beginPath(); g.ellipse(0, -25 + 25 * wink, 27, 25 * wink, 0, 0, TAU); g.fill(); line(g, [[-24, -25 + 50 * wink, 1], [0, -22 + 50 * wink, 4], [24, -25 + 50 * wink, 1]], C.ink); }
-      });
+      at(g, 2, -88, Math.sin(t * 0.6) * 0.06 + da + p.stare * Math.sin(t * 1.7) * 0.5, 1 + 0.12 * Math.max(p.stare, dark ? 1 : 0), () => rosette(g));
       dot(g, 1, -39, 8.4, 8.4, C.ink); dot(g, 1, -39, 5.6, 5.6, C.accent);
       if (e > 0.7) { const k = smooth(0.7, 1, e), o = [0, 0]; for (const [x, y, z, i] of [[-206, -2, 0.9, 0], [-176, -11, 1.1, 1], [-138, -20, 0.7, 0], [128, -22, 0.8, 0], [158, -16, 1.15, 1], [192, -6, 0.8, 0]]) { flop(x, y, o); at(g, o[0], o[1] - 3, -p.hat[2], z, () => B.ice[i].draw(g, C.pale, C.ink), z * k); } }      // and it freezes in the middle
       if (e > 0.3) for (const [x, y, w, h, sd] of [[-300, 40, 50, 150, 1], [300, 40, 50, 150, 4], [-226, -40, 46, 128, 2], [236, -34, 42, 116, 5]]) { const f = clamp((e - 0.3) * 2 - sd * 0.06), o = [0, 0]; if (f < 0.05) continue; flop(x, y, o); at(g, o[0], o[1], x < 0 ? -0.5 : 0.5, 1, () => blaze(g, 0, 16, w * (0.5 + 0.5 * f), h * f, t, sd, x < 0 ? 0.3 : -0.3)); }      // it burns from both ends
     });
   }
+
+  /* his initial goes in the middle: rings alone would be an eye */
+  function rosette(g) { B.cockade[0].draw(g, C.hot, C.ink); B.cockade[1].fill(g, C.pale); at(g, 0, 0, 0, 1.3, () => B.cockade[2].fill(g, C.deep)); line(g, [[-6, 8, 3.2], [-6, -8, 3.6, 1], [6, 8, 3.6, 1], [6, -8, 3.2]], C.pale); }
 
   /* during the change: a bicorne falls out of nowhere, folded flat, and opens with a snap */
   function morphBeat(g, t, p) {
@@ -915,7 +913,7 @@
     const fall = clamp(u / 0.3), open = clamp((u - 0.3) / 0.16), shut = clamp((u - 0.86) / 0.14), sx = lerp(0.1, 1, outBack(open)) * (1 - shut * 0.6), sy = (fall < 1 ? 1.25 : lerp(0.7, 1, outBack(open))) * (1 - shut);
     if (sy < 0.03) return;
     at(g, -4, lerp(-640, -250, inCubic(fall)) + shut * 90, fall < 1 ? u * 9 : Math.sin(u * 60) * 0.03 * (1 - open), sx * 0.92, () => {
-      B.hatBack.draw(g, C.ink, C.ink); B.hat.draw(g, C.ink, C.ink); B.braidBk.fill(g, C.ink); B.braid.fill(g, C.accent); B.braidLn.fill(g, C.ink); at(g, 2, -88, 0, 1, () => { B.cockade[0].draw(g, C.hot, C.ink); B.cockade[1].fill(g, C.pale); B.cockade[2].fill(g, C.deep); });
+      B.hatBack.draw(g, C.ink, C.ink); B.hat.draw(g, C.ink, C.ink); B.braidBk.fill(g, C.ink); B.braid.fill(g, C.accent); B.braidLn.fill(g, C.ink); at(g, 2, -88, 0, 1, () => rosette(g));
     }, sy * 0.92);
     if (open > 0 && open < 1) for (let i = 0; i < 9; i++) { const a = Math.PI + i / 8 * Math.PI, r = 250 + 90 * open; line(g, [[Math.cos(a) * r, -240 + Math.sin(a) * r * 0.5, 0.6], [Math.cos(a) * (r + 26), -240 + Math.sin(a) * (r + 26) * 0.5, 9 * (1 - open)], [Math.cos(a) * (r + 60), -240 + Math.sin(a) * (r + 60) * 0.5, 0.6]], C.accent); }
   }

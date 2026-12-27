@@ -10,7 +10,7 @@ Made for a phone, held upright, one thumb. On a computer the same upright pictur
 
 Open `index.html`. That is all: nothing to build, nothing to install, no network. From disk or from any static server (`python3 -m http.server` in this folder will do).
 
-- **You write an X, they write an O.** A tap writes. A finger that stays only looks, and shows what an X there would do.
+- **You write an X, they write an O.** A tap puts yours there in pencil and shows what it would do; another tap moves it. GO!, HOLD or WRITE makes it stay.
 - **Lit.** Three X's in a row light up, and wait for you. Every X that goes off is 10 **INK**, 20 where the paper is damp and 30 where it is fully soaked. A line of three is 1 **PRESS**, four in a row are 3, five are 6, six 10, seven 15, and all lines are added up.
 - **GO!** INK × PRESS hits them, and they are too dizzy to write in that turn. The X's leave the page, and the stroke runs on along the whole row: it washes their O's away and soaks the paper. An X on soaked paper hits much harder.
 - **HOLD.** What is lit stays lit, and it is their turn. They pay attention now: they block the square you need, or they hit you before you strike.

@@ -7,8 +7,9 @@
                    Every step starts from the saved run and nothing else, so picking a day up again is just calling day() again. Every screen is somebody else's (see "the day").
      the director  present(events) plays what the rules returned, one thing at a time: your mark, what lights up, their O. A GO!, three O's that hit you and the end of somebody are whole scenes and belong to BT.Go.
                    docs/STAGE.md is the agreement between the four who show a fight: BT.Board the page, BT.Hud the head and the panel, BT.Go the big moments, and this file. A tap hurries, a second one drops the rest.
-     the thumb     a tap writes, also a slow one. One that comes too early is kept and played as soon as it can be. A finger that stays only looks, and writes nothing when it goes. The same on GO! and HOLD in the
-                   panel: rest on them and they say what they are about to do. On a computer: the arrows and Enter, G, H.
+     the thumb     a tap on a square puts the next mark there in pencil: pale, and nothing has happened yet (tent). The panel says what it would be worth, the next square may be tapped, and a tap on it takes it away again. GO! and
+                   HOLD write it for good and do what they do, WRITE only writes it. It lives in here: the rules and the save never hear of it. What comes too early is kept and done as soon as it can be. A finger that rests on
+                   GO! or HOLD hears what they are about to do. On a computer: the arrows and Enter, G, H.
 
    BT.Game.run is the live run, .debug() a snapshot for tools/play.mjs, .trouble what went wrong so far. */
 (function (BT) {
@@ -49,12 +50,34 @@
   }
 
   // ================================================================ what the rules say about this very moment
-  /* Asked once after everything that happens, and everybody in here reads it: the red pencils that are still open, what GO! would do with every link that is sure to come (total) and how much of them that is (load),
-     and whether one of the red ones would be the end of the day (mortal) */
-  const CALM = { red: [], total: 0, load: 0, mortal: false }; let odds = CALM;
+  /* Asked once after everything that happens, and everybody in here reads it: the red pencils that are still open, how many lines are lit, what GO! would do with every link that is sure to come (total) and how much of them that is
+     (load), and whether one of the red ones would be the end of the day (mortal). A mark that lies there in pencil counts as if it were written: whoever sits there has seen it as well */
+  const CALM = { red: [], lit: 0, total: 0, load: 0, mortal: false }; let odds = CALM;
   function weigh() {
-    const D = run && run.duel; if (!D || D.over) return (odds = CALM); const red = D.plan.map((i) => D.cells[i]).filter((c) => !c.m && !c.shut), total = D.lit.length ? R.worth(run).total : 0;
-    return (odds = { red, total, load: clamp(total / Math.max(1, D.foe.hp)), mortal: red.length > 0 && D.foe.bite >= run.hearts });
+    const D = run && run.duel; if (!D || D.over) return (odds = CALM); const q = tent && tent.q, red = q ? q.red : reds(D), lit = q ? q.lit.length : D.lit.length, total = q ? q.worth.total : lit ? R.worth(run).total : 0;
+    return (odds = { red, lit, total, load: clamp(total / Math.max(1, D.foe.hp)), mortal: red.length > 0 && D.foe.bite >= run.hearts });
+  }
+  const reds = (D) => D.plan.map((i) => D.cells[i]).filter((c) => !c.m && !c.shut);
+
+  // ================================================================ in pencil
+  /* The next mark lies on a square, and nothing has happened yet: { r, c, of: the fight, at: since when, q: what would come of it }. q is worked out in the frame after the mark is there, and only when nothing moves any more */
+  let tent = null, dreams = { of: null, all: new Map() };
+  const may = (c) => !!c && !run.duel.choosing && R.canPlace(run, c.r, c.c);
+  /* If it were written there: what R.whatif says, and { run: the day as it would be, red: the pencils that would still be open, go: something would be lit, hold: and then it would be for you to decide }.
+     Worked out once for every square and turn (after). If there was luck in the writing alone, the number is not sure either */
+  function dream(c) {
+    const D = run.duel, key = c.r + ',' + c.c; if (dreams.of !== D) dreams = { of: D, all: new Map() }; let q = dreams.all.get(key); if (q) return q;
+    const S = R.imagine(run); q = R.whatif(run, c.r, c.c); S.tap(S.at(c), D.hand.findIndex((k) => k)); const E = S.D, room = S.open('X').length > 0; if (S.unsure) q.worth.sure = false;
+    Object.assign(q, { run: S.run, red: reds(E), go: !E.over && E.lit.length > 0, new: E.lit.filter((k) => !D.lit.includes(k)).length }); q.hold = q.go && !(E.left > 0 && room) && (room || S.open('O').length > 0); dreams.all.set(key, q); return q;
+  }
+  /* put it there, move it there, or take it away (null) */
+  function pencil(c) {
+    if (!c && !tent) return; tent = c ? { r: c.r, c: c.c, of: run.duel, at: now, q: undefined, pen: null, seen: false } : null; Board.rest(tent); if (c) { sfx('pencil_line', { secs: 0.07 }); buzz(6); } else { sfx('erase', { vol: 0.4 }); Hud.dream(null); weigh(); }
+  }
+  /* it has been there for a frame: now everybody hears what it would do */
+  function ponder() {
+    const q = (tent.q = dream(tent)), W = R.WORDS.hud.tent, put = R.WORDS.put; tent.pen = Object.assign({ r: tent.r, c: tent.c }, q); Board.rest(tent, q); Hud.dream(q); weigh(); if (q.new) sfx('lit', { step: 1, n: 3, vol: 0.4 });
+    UI.live([put(W.at, { r: tent.r + 1, c: tent.c + 1 }), q.go ? put(W.hit, { n: U.fmt(q.worth.damage) }) : W.none, q.red.length < reds(run.duel).length ? W.stop : ''].filter(Boolean).join(' '));
   }
   /* somebody from Detention: no boss inside, only more of the same */
   const solo = (D) => !!(D && (D.foe.solo || (R.SUBJECTS[D.foe.subject] || {}).solo)), fighting = () => !!(run && run.duel && !run.duel.finished);
@@ -88,7 +111,7 @@
      inTime: about so many seconds, but on a beat of the song */
   const tock = { left: 0, n: -1 }, inTime = (s) => { const w = unlocked && A.toBeat ? A.toBeat(s - 0.15, s + 0.15) : null; return w > 0 ? w : s; };
   function feelMusic(dt) {
-    const D = run && run.duel, on = mode === 'page' && D && !D.over && !Cine.active && !(seq && seq.big) && D.lit.length > 0; if (A.lit && unlocked) A.lit(on ? D.lit.length : 0, on ? odds.load : 0, on ? D.held : 0);
+    const D = run && run.duel, on = mode === 'page' && D && !D.over && !Cine.active && !(seq && seq.big) && odds.lit > 0; if (A.lit && unlocked) A.lit(on ? odds.lit : 0, on ? odds.load : 0, on ? D.held : 0);
     if (!on || !D.held || UI.open || covered) { tock.left = 0.1; tock.n = -1; } else if ((tock.left -= dt) < 0) { const n = tock.n++; tock.left = inTime(n < 0 ? 0.25 : Math.max(0.3, 0.95 * Math.pow(0.8, D.held - 1))); if (n >= 0) sfx(n % 2 ? 'clock_tac' : 'clock_tic', { step: D.held, vol: 0.5 + 0.1 * Math.min(4, D.held) }); }
     heat = Math.max(0, heat - dt * (seq ? 0.05 : 0.12));
     const q = stakes(), to = clamp(q < 0.4 ? q : 1 - 0.6 * Math.exp((0.4 - q) / 0.6));      // a good fight must not sit at 1 from the second page on
@@ -295,7 +318,7 @@
     watch(x, y) { const v = Stage.view; this.s.look = { x: (x - v.cx) / v.s, y: (y - v.desk) / v.s }; },
     /* Your turn. They watch your thumb, what is lit, the GO! button, and they cannot help looking at the square they need */
     gaze(dt) {
-      if (thumb && thumb.kind === 'page') return this.watch(thumb.x, thumb.y); if (seq || !fighting() || run.duel.over || (this.glance -= dt) > 0) return; const D = run.duel, x = Math.random(), L = odds.red, q = D.lit.length && x < 0.4 && Hud.spot('go');
+      if (thumb && thumb.kind === 'page') return this.watch(thumb.x, thumb.y); if (seq || !fighting() || run.duel.over || (this.glance -= dt) > 0) return; const x = Math.random(), L = odds.red, q = odds.lit && x < 0.4 && Hud.spot('go');
       this.glance = 0.7 + 1.5 * Math.random(); if (q) this.watch(q.x, q.y); else if (L.length && x < 0.8) { const c = L[Math.floor(Math.random() * L.length)]; this.lookAt(c.r, c.c); } else this.s.look = { x: 40 * (Math.random() - 0.5), y: 40 };
     },
     step(dt) {
@@ -306,7 +329,7 @@
       s.hurt = Math.max(0, s.hurt - dt * 1.9); this.talkTo = Math.max(0, this.talkTo - dt); this.talk += ((this.talkTo > 0 ? 1 : 0) - this.talk) * (1 - Math.exp(-dt * 14)); s.talk = this.talk;
       /* their hand lies in the margin of the page and stays there. It only lets go while your thumb needs the place */
       const v = Stage.view, lift = thumb && thumb.kind === 'page' && thumb.y < v.desk + 70 ? 1 : 0; s.lift += (lift - s.lift) * (1 - Math.exp(-dt * 13)); if (Math.abs(lift - s.lift) < 0.01) s.lift = lift;
-      const load = D && !D.over && D.lit.length ? odds.load * (D.held ? 1 : 0.6) : 0; s.load += clamp(load - s.load, -dt * 6, dt * 2.4); if (mode === 'page') this.gaze(dt); if (boop.t < 0.8) this.watch(boop.x, boop.y);
+      const load = D && !D.over && odds.lit ? odds.load * (D.held ? 1 : 0.6) : 0; s.load += clamp(load - s.load, -dt * 6, dt * 2.4); if (mode === 'page') this.gaze(dt); if (boop.t < 0.8) this.watch(boop.x, boop.y);
       s.enraged += clamp(this.wrath - s.enraged, -dt * 2, dt * 1.6);
     },
   };
@@ -341,7 +364,7 @@
   /* When a film covers everything nobody else draws the room, them or the page */
   function drawPage(g, t, dt) {      // whoever explains something waits until they have finished talking (words)
     if (!Go.covers) { drawFar(g, t); findFace(); Board.draw(g, t, dt); if (!Go.hand) drawHand(g, t); Board.over(g, t); }
-    Hud.draw(g, t, dt); Go.draw(g, t, dt); if (UI.tutor) UI.tutor.draw(g, dt, run, ready() && !thumb && now > words); if (word) drawWord(g, dt);
+    Hud.draw(g, t, dt); Go.draw(g, t, dt); if (UI.tutor) UI.tutor.draw(g, dt, run, ready() && !thumb && now > words && !(tent && !tent.q), tent && tent.pen); if (word) drawWord(g, dt);
   }
   /* a sound they make, written on the glass */
   let word = null;
@@ -386,7 +409,7 @@
     setPace(dt); runTimers(dt); Light.step(dt); linger(); boop.t += dt; act.step(dt); feelMusic(dt); runNotes(dt); pulse(dt); mutter();
     /* a full screen of paper hides everything: let the phone rest */
     if (--look < 0) { look = 8; const l = UI.open && document.querySelector('#ui .layer.full:not(.leaving)'); covered = !!l && t0 - (l.since = l.since || t0) > 420; } if (!UI.open) covered = false;
-    if (door) atDoor();
+    if (door) atDoor(); if (tent) { if (!run || tent.of !== run.duel || tent.of.over) tent = null; else if (!tent.q && tent.seen && ready()) ponder(); else tent.seen = true; }
     try {
       if ((!covered || wiped) && !Cine.frame(g, t, dt)) {
         if (mode === 'title') Cine.title(g, t, dt); else if (mode === 'stall') Cine.stall.draw(g, t, dt); else if (mode === 'page' && !(door && !door.shown)) drawPage(g, t, dt); else { Stage.screen(g); g.fillStyle = '#120e18'; g.fillRect(0, 0, Stage.view.W, Stage.view.H); }
@@ -437,7 +460,7 @@
   }
   async function small(e, me) {
     if (e.t === 'say') return speak(e, me); if (his(e) && !me.them) { me.them = true; await think(e, me); if (me.dead) return; }
-    if (e.t === 'omen' && !e.again) { talk(null); hushed = true; } feel(e, me); const on = Board.play(e), shown = Promise.all([on, Hud.play(e)]); if (/^(turn|choose)$/.test(e.t) || (e === me.list[me.list.length - 1] && FLOW.has(e.t))) await guard(on, 5, 'event ' + e.t); else if (e.src === 'lead' || FLOW.has(e.t)) shown.catch((err) => oops('event ' + e.t, err)); else await guard(shown, 5, 'event ' + e.t); hushed = false; if (e.src === 'lead') await beat(0.09);
+    if (e.t === 'omen' && !e.again) { talk(null); hushed = true; } feel(e, me); const on = Board.play(e), shown = Promise.all([on, Hud.play(e)]); const next = me.list[me.i + 1]; if (/^(turn|choose)$/.test(e.t) || (FLOW.has(e.t) && (!next || (e.t === 'lit' && next.t === 'go')))) await guard(on, 5, 'event ' + e.t); else if (e.src === 'lead' || FLOW.has(e.t)) shown.catch((err) => oops('event ' + e.t, err)); else await guard(shown, 5, 'event ' + e.t); hushed = false; if (e.src === 'lead') await beat(0.09);
     if (e.t === 'loss') await beat(1); if (e.t === 'page' && me.opening && !act.boss) await beat(0.35);      // the sheet at the door is gone, and there they are: a moment for them alone
   }
   /* They write, and mostly at once: nothing changes but the page. If you have held they pay attention: their eyes go along your line before they make up their mind */
@@ -450,7 +473,7 @@
     me.big = how; me.them = false; me.last = !!next && /^(win|phase)$/.test(next.t); const told = new Set(), lost = how === 'theirs' && list.find((e) => e.t === 'loss'), play = (e) => { if (told.has(e) || me.dead) return; told.add(e); if (e.t === 'say') return speak(e, me); feel(e, me); return tell(e); };
     const stage = { run, act, boss: act.boss, solo: solo(run.duel), get face() { return face; }, hurry: () => me.hurry > 0 || me.dead, sfx, buzz, sting, shake: Stage.shake, then: next ? next.t : null, play, say: play };
     if (list[0].t === 'go') { Hud.ask = false; if (!list[0].k) act.must(odds.load > 0.35 ? 'dread' : 'rattled', 1.2); UI.lastSum = list[0]; } if (how === 'theirs') act.must('smug', 4);
-    await guard(Go[how](list.filter((e) => e !== lost), stage), 24, 'Go.' + how); list.filter((e) => e !== lost).forEach(play); me.big = null; if (lost && !me.dead) await small(lost, me);
+    let film = null; try { film = Go[how](list.filter((e) => e !== lost), stage); } catch (err) { oops('Go.' + how, err); } if (film) await guard(film, 24, 'Go.' + how); list.filter((e) => e !== lost).forEach(play); me.big = null; if (lost && !me.dead) await small(lost, me);
   }
   /* a good blow leaves something on their face, and it stays there: glasses, a moustache, a tooth */
   function scrawl() { const D = BT.Doodles; if (!D) return; D.list = run.doodles = run.doodles || []; D.add((run.seed + run.taps * 37 + run.doodles.length * 11) >>> 0, 0.4); }
@@ -488,7 +511,7 @@
   let doubt = false, told = '';
   function truth(force) {
     const D = run.duel; if (!D || D.over) return; const bad = force ? [] : Board.wrong().concat(Hud.wrong ? Hud.wrong() : []); shownHp = D.foe.hp; doubt = false; if (bad.length) oops(`picture is wrong: ${bad.join('; ')} (after ${told})`);
-    if (force || bad.length) { Board.sync(); Hud.sync(run); } Hud.ask = !!D.choosing;
+    if (force || bad.length) { Board.sync(); Hud.sync(run); if (tent) tent.q = undefined; } Hud.ask = !!D.choosing;
   }
 
   /* who gets a word in. Taunts are cheap, warnings are not */
@@ -511,48 +534,53 @@
   function runNotes(dt) { if (hush > 0) { hush -= dt; return; } if (!notes.length || mode !== 'page' || UI.open || Cine.active || listening || seq || thumb || !finish) return; UI.star(notes.shift()); hush = 3.1; }
 
   // ================================================================ the thumb
-  let thumb = null, aim = null, queued = null, finish = null;   // pointer, gadget being aimed, tap kept for later, how a duel ends
-  const LOOK = 0.5, REST = 0.45, SAY = Object.assign({ look: 'TAP TO WRITE', poke: ['BOOP'] }, (R.WORDS.fight || {}).finger), few = (id, n) => { const k = UI.meta.get()[id] || 0; if (k < n) UI.meta.set({ [id]: k + 1 }); return k < n; };
+  let thumb = null, aim = null, queued = null, finish = null;   // pointer, gadget being aimed, a button kept for later, how a duel ends
+  const LOOK = 0.5, REST = 0.45, SAY = Object.assign({ look: 'TAP A SQUARE', poke: ['BOOP'] }, (R.WORDS.fight || {}).finger);
   const ready = () => mode === 'page' && !!finish && !seq && !UI.open && !Cine.active && !!run.duel && !run.duel.over, alive = () => mode === 'page' && !!finish && !!run && !!run.duel && !run.duel.over && !UI.open && !Cine.active;
-  /* what one more mark here would do, pale. Told once for every square */
-  let shown = null;
-  function rest(c) { if (c && !(ready() && !aim && R.canPlace(run, c.r, c.c))) c = null; const k = c ? c.r + ',' + c.c : null; if (k === shown) return; shown = k; Board.rest(c ? { r: c.r, c: c.c } : null); }
-  /* kept for later: {r, c} {go} {hold} {use, drop, pocket} */
-  function keep(q) { queued = q; Board.queued(q && q.r !== undefined ? q : null); }
-  /* A finger stays. On a square it looks. On HOLD the red pencils jump, and after a moment HOLD and GO! say in whole sentences what they are about to do. Letting go of them does nothing then */
+  /* the square a mouse or the arrow keys are on: four corners, and no promises */
+  function rest(c) { Board.caret(c && ready() ? { r: c.r, c: c.c } : null); }
+  /* kept for later: {go} {hold} {use, drop, pocket}. A square needs no keeping: the mark lies there in pencil while the show goes on (tent) */
+  function keep(q) { queued = q; }
+  /* A finger stays on HOLD: the red pencils jump, and after a moment HOLD and GO! say in whole sentences what they are about to do. Letting go of them does nothing then */
   function linger() {
-    const T = thumb; if (!T || aim) return; if (T.kind === 'page') { if (!T.look && !seq && now - T.t >= LOOK && ready()) { T.look = true; rest(Board.hit(T.x, T.y)); } return; }
+    const T = thumb; if (!T || aim || T.kind === 'page') return;
     const on = Hud.resting; if (T.warn && on !== 'hold') warn(T, false); if (!/^(go|hold|sum)$/.test(on || '') || !ready()) return;
     if (on === 'hold' && !T.warn && now - T.t > 0.16) warn(T, true); if (T.look || now - T.t < REST) return; T.look = true; const say = Hud.tell(on); if (say && UI.peek) { UI.peek(run, say); buzz(6); }
   }
   function warn(T, on) { T.warn = on; Board.threat(on); }
 
-  /* one mark, for real */
   /* a tap on a mark that can do something: what was it again? Nothing stops for that (UI.peek) */
   const reads = (r, c) => { const D = run.duel, q = D.cells.find((x) => x.r === r && x.c === c); if (!q || !q.k || q.k === 'x' || !UI.peek || (q.m === 'X' && !R.MARKS[q.k])) return false; UI.peek(run, q.m === 'X' ? { mark: q.k } : { foe: D.foe.subject, o: q.k }); return true; };
-  function commit(r, c) {
-    rest(null); caret = null; if (!ready()) return; if (run.duel.choosing) return reads(r, c) ? undefined : nag(); if (!R.canPlace(run, r, c)) { if (reads(r, c)) return; Board.deny(r, c); return; }
-    const saved = odds.red.some((q) => q.r === r && q.c === c), ev = R.place(run, r, c); UI.toast.clear(); if (saved) { act.must('rattled', 1.1); heat += 0.05; } after(ev);      // that is where they wanted to go
+  /* nobody writes there */
+  function refuse(c) { if (reads(c.r, c.c)) return; if (run.duel.choosing) nag(); else Board.deny(c.r, c.c); }
+  /* What lies there in pencil is written, for good. 'go' and 'hold' do what they do at once, and all of it is one scene; 'write' leaves it at that. If the dice have thought of something else meanwhile, the rules have the last word */
+  function commit(how) { const ev = ink(), then = how === 'go' && R.canGo(run) ? R.go(run) : how === 'hold' && R.canHold(run) ? R.hold(run) : []; after(flow(ev, then), { held: how === 'hold' && then.length > 0 }); }
+  function ink() {
+    const { r, c } = tent, saved = dream(tent).red.length < reds(run.duel).length, ev = R.place(run, r, c); tent = null; if (!ev.length) Board.rest(null); else if (saved) { act.must('rattled', 1.1); heat += 0.05; } return ev;      // saved: that is where they wanted to go
   }
+  /* nobody is asked whether HOLD or GO! if that has been answered already */
+  const flow = (ev, then) => (then.length && !run.duel.choosing ? ev.filter((e) => e.t !== 'choose') : ev).concat(then);
   let pressed = -9;                                           // when somebody last pressed GO!. A thumb that hammers it does not want to read how the sum came about
   function go() {
-    pressed = now; if (!alive()) return; if (seq) { if (R.canGo(run)) keep({ go: true }); hurry(); return; } if (!R.canGo(run)) { sfx('deny', { vol: 0.5 }); return; }
-    stopAim(); keep(null); UI.toast.clear(); Hud.ask = false; buzz(18); after(R.go(run));
+    pressed = now; if (!alive()) return; const on = tent ? dream(tent).go : R.canGo(run); if (seq) { if (on) keep({ go: true }); hurry(); return; } if (!on) { sfx('deny', { vol: 0.5 }); if (tent) Hud.nudge(); return; }
+    stopAim(); keep(null); UI.toast.clear(); Hud.ask = false; buzz(18); if (tent) commit('go'); else after(R.go(run));
   }
+  /* HOLD, and in the same place WRITE: if nothing is lit there is nothing to hold. Asleep it says what is missing */
   function hold() {
-    if (!alive()) return; if (seq) { if (R.canHold(run)) keep({ hold: true }); hurry(); return; } if (!R.canHold(run)) { sfx('deny', { vol: 0.5 }); return; }
-    stopAim(); keep(null); UI.toast.clear(); Hud.ask = false; after(R.hold(run), { held: true });
+    if (!alive()) return; const on = !!tent || R.canHold(run); if (seq) { if (on) keep({ hold: true }); hurry(); return; }
+    if (!on) { const v = Stage.view; sfx('deny', { vol: 0.4 }); Board.nudge(); word = { text: SAY.look, x: v.cx, y: (v.desk + v.stripY) / 2, t: 0, dur: 1.1, size: 30, ink: true }; return; }
+    stopAim(); keep(null); UI.toast.clear(); Hud.ask = false; buzz(8); if (tent) commit(dream(tent).hold ? 'hold' : 'write'); else after(R.hold(run), { held: true });
   }
   /* your mark is down and somebody touches the page. That is no answer: GO! and HOLD jump */
   function nag() { sfx('deny', { vol: 0.4 }); if (Hud.nudge) Hud.nudge(); }
   async function after(events, o) {
-    if (!events.length) return; save(); const mine = finish; if (!(await present(events, o)) || !finish || finish !== mine) return;      // they may have left meanwhile
+    if (!events.length) return; save(); const mine = finish; dreams.all.clear(); Hud.dream(null, true); if (tent) { if (may(tent)) { tent.q = undefined; Board.rest(tent); } else { tent = null; Board.rest(null); } }      // the page is another one: what lies there in pencil may stay if its square is still free
+ if (!(await present(events, o)) || !finish || finish !== mine) return;      // they may have left meanwhile
     if (run.duel.over) { keep(null); finish('over'); return; } save(); next();
   }
   /* your turn. If you have been quicker than the show, what you wanted happens now */
   function next() {
-    const q = queued; keep(null); if (q && ready()) { if (q.go) return R.canGo(run) ? go() : null; if (q.hold) return R.canHold(run) ? hold() : null; if (q.use) return useGadget(q.use, q.drop, q.pocket); if (R.canPlace(run, q.r, q.c)) return commit(q.r, q.c); }
-    if (thumb && thumb.kind === 'page' && !thumb.early) rest(Board.hit(thumb.x, thumb.y));
+    const q = queued; keep(null); if (!ready()) return; Hud.land(); if (caret) rest(caret); if (!q) return; if (q.use) useGadget(q.use, q.drop, q.pocket); else if (q.go) { if (tent || R.canGo(run)) go(); } else if (tent || R.canHold(run)) hold();
   }
 
   /* Them, or anything they have on their side of the desk. Touching it is no move. They give like a pudding, look at the finger and make a face, and whoever keeps at it gets to hear a word about it */
@@ -567,16 +595,20 @@
   }
 
   // ---------------------------------------------------------------- gadgets
-  /* contraband is aimed the same way. It comes out of a pocket and does not go back in. aim: { id, pocket } */
-  const targetsOf = (id, pocket) => (pocket ? R.pocketTargets(run, id) : R.targets(run, id)), use = (id, pocket, t) => after(pocket ? R.usePocket(run, id, t) : R.gadget(run, id, t)), bare = (q) => !Object.keys(q).length;
+  /* Contraband is aimed the same way. It comes out of a pocket and does not go back in. aim: { id, pocket, first }
+     Some things want a lit line, and it may be that only the mark in pencil lights it. Then they can be used all the same, and it is written first, in the same scene (first). card: the day in which that can be read on their card */
+  const written = () => { const q = tent && dream(tent); if (!q || !q.go) return null; if (q.then === undefined) { const to = R.imagine(run).run; R.place(to, tent.r, tent.c); q.then = R.turnOf(to) ? to : null; } return q.then; };
+  function targetsOf(id, pocket) { const ask = (q) => (pocket ? R.pocketTargets(q, id) : R.targets(q, id)), list = ask(run), to = written(), more = to ? ask(to) : list; return more.length > list.length ? { list: more, first: true, card: to } : { list, first: false, card: run }; }
+  const bare = (q) => !Object.keys(q).length, cardOf = (a) => (a.id && /^(knack|pocket)$/.test(a.kind) && ready() ? targetsOf(a.id, a.kind === 'pocket').card : a.kind === 'sum' && tent && tent.q ? tent.q.run : run);
+  function use(id, pocket, t, first) { const ev = first && tent ? ink() : []; after(flow(ev, pocket ? R.usePocket(run, id, t) : R.gadget(run, id, t))); }
   function useGadget(id, drop, pocket) {
-    if (seq) { keep({ use: id, drop, pocket }); hurry(); return; } if (!ready()) return; const list = targetsOf(id, pocket);
-    if (!list.length) { sfx('deny'); Hud.play({ t: 'pop', id, text: 'not now' }); stopAim(); return; } if (list.length === 1 && bare(list[0])) { stopAim(); use(id, pocket, list[0]); return; }
-    if (aim && aim.id === id && !drop) { stopAim(); return; } startAim(id, list, pocket); if (drop) fire(Board.pick(drop.x, drop.y, drop.x, drop.y));
+    if (seq) { keep({ use: id, drop, pocket }); hurry(); return; } if (!ready()) return; const { list, first } = targetsOf(id, pocket);
+    if (!list.length) { sfx('deny'); Hud.play({ t: 'pop', id, text: 'not now' }); stopAim(); return; } if (list.length === 1 && bare(list[0])) { stopAim(); use(id, pocket, list[0], first); return; }
+    if (aim && aim.id === id && !drop) { stopAim(); return; } startAim(id, pocket, list, first); if (drop) fire(Board.pick(drop.x, drop.y, drop.x, drop.y));
   }
-  function startAim(id, list, pocket) { if (aim && aim.id === id) return; rest(null); aim = { id, pocket: !!pocket }; Board.targets(list || targetsOf(id, pocket), { id }); Hud.armed = id; sfx('hover'); }
+  function startAim(id, pocket, list, first) { if (aim && aim.id === id) return; rest(null); aim = { id, pocket: !!pocket, first }; Board.targets(list, { id }); Hud.armed = id; sfx('hover'); }
   function stopAim() { if (!aim) return; aim = null; Hud.armed = null; Board.targets(null); }
-  function fire(target) { if (!target || !aim) return false; const { id, pocket } = aim; stopAim(); use(id, pocket, target); return true; }
+  function fire(target) { if (!target || !aim) return false; const { id, pocket, first } = aim; stopAim(); use(id, pocket, target, first); return true; }
 
   // ---------------------------------------------------------------- pointer
   const at = (e) => [e.clientX - Stage.view.left, e.clientY], same = (a, b) => !!a && !!b && a.r === b.r && a.c === b.c;
@@ -584,41 +616,44 @@
     if (!e.isPrimary || e.button > 0) return; const [x, y] = at(e); if (listening) { listening(); return; } if (mode !== 'page' || UI.open) return;
     if (word && word.ink) word = null; if (!finish && !seq) brisk = true; try { Stage.canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
     if (finish && Hud.press(x, y)) { thumb = { kind: 'hud', x, y, t: now, stray: performance.now() - (UI.shutAt || -1e9) < 300 }; return; }      // stray: a card has just gone from under this finger
-    const c = Board.hit(x, y); thumb = { kind: 'page', x, y, x0: x, y0: y, t: now, c, early: !!seq }; UI.toast.clear(); if (!seq) { if (!aim) rest(c); return; }
-    /* the next one before this one is over: it is there at once, pale, and the show gets a move on. While a big moment runs a finger only hurries it */
-    if (c && alive() && !aim && !seq.big && R.canPlace(run, c.r, c.c)) { keep({ r: c.r, c: c.c }); if (!seq.hurry) hurry(); } else hurry();
+    /* The mark is there before the finger is gone again (pencil), also while the last one is still being shown: then the show gets a move on. While a big moment runs a finger only hurries it */
+    const c = Board.hit(x, y), pen = !!c && !aim && alive() && !(seq && seq.big), on = pen && may(c); thumb = { kind: 'page', x, y, x0: x, y0: y, t: now, c, early: !!seq, pen, over: on && same(c, tent) }; caret = null; rest(null); UI.toast.clear();
+    if (on && !thumb.over) pencil(c); if (seq && !(on && seq.hurry)) hurry();
   }
   function move(e) {
-    if (!e.isPrimary) return; const [x, y] = at(e); if (!thumb) { if (e.pointerType === 'mouse' && ready() && !aim) { rest(Board.hit(x, y)); act.watch(x, y); } return; } thumb.x = x; thumb.y = y;
-    if (thumb.kind === 'hud') { const a = Hud.drag(x, y); if (a && a.id && ready() && !aim) { const pocket = !run.trinkets.includes(a.id), list = targetsOf(a.id, pocket); if (list.length && !bare(list[0])) startAim(a.id, list, pocket); } return; }
-    if (!seq && !aim) rest(Board.hit(x, y));
+    if (!e.isPrimary) return; const [x, y] = at(e); if (!thumb) { if (e.pointerType === 'mouse' && ready()) { const c = Board.hit(x, y); if (!caret) rest(may(c) && !same(c, tent) && !aim ? c : null); act.watch(x, y); } return; } thumb.x = x; thumb.y = y;
+    if (thumb.kind === 'hud') { const a = Hud.drag(x, y); if (a && a.id && ready() && !aim) { const pocket = !run.trinkets.includes(a.id), { list, first } = targetsOf(a.id, pocket); if (list.length && !bare(list[0])) startAim(a.id, pocket, list, first); } return; }
+    /* a finger that slides takes the mark along, over every square that is free */
+    if (!thumb.pen || aim || !alive() || (seq && seq.big) || (!thumb.slid && Math.hypot(x - thumb.x0, y - thumb.y0) < 16)) return; const c = Board.hit(x, y); thumb.slid = true; if (may(c) && !same(c, tent)) pencil(c);
   }
   function up(e) {
     if (!e.isPrimary || !thumb) return; const [x, y] = at(e), T = thumb; thumb = null; if (T.kind === 'hud') { if (T.warn) warn(T, false); const a = Hud.release(x, y); if (T.look || (T.stray && ((a && a.kind === 'go') || onGo(x, y)))) return; if (seq && (!a || a.kind === 'sum') && onGo(x, y)) return go(); if (!a && aim) stopAim(); onHud(a); return; }
-    const c = Board.hit(x, y), still = Math.hypot(x - T.x0, y - T.y0) < 16 || same(c, T.c); if (T.early || seq) { if (!still) keep(null); else if (!seq && T.early) next(); return; } if (!ready()) return rest(null);
+    const c = Board.hit(x, y), still = Math.hypot(x - T.x0, y - T.y0) < 16 || same(c, T.c); if (T.early || seq || !ready()) return;
     if (aim) { if (fire(Board.pick(T.x0, T.y0, x, y))) return; if (Board.grab) sfx('hover'); else if (!c && !T.c) stopAim(); else sfx('deny', { vol: 0.5 }); return; }      // grab: it takes two taps, and that was the first: this one, and where to?
-    if (T.look) { rest(null); sfx('pencil_squeak', { vol: 0.4 }); if (c && few('looked', 3)) word = { text: SAY.look, x: clamp(x, 104, Stage.view.W - 104), y: y - 40, t: 0, dur: 1.3, size: 24, ink: true }; return; }      // it has only come to look
-    if (!T.c && still) { if (y < Stage.view.desk) tickle(x, y); return; } if (c && still) commit(c.r, c.c); else rest(null);
+    if (!still || T.slid) return; if (!T.c) { if (y < Stage.view.desk) tickle(x, y); return; } if (!may(T.c)) return refuse(T.c);
+    if (T.over && tent && now - T.t < LOOK && now - tent.at > 0.35) pencil(null);      // a tap on it takes it away. Not a finger that has only looked, and not the second half of a double tap
   }
   /* GO!, and again: the button may still be asleep when the thumb is there already */
   const onGo = (x, y) => { const q = Hud.spot('go'); return !!q && Math.abs(x - q.x) < q.w / 2 + 6 && Math.abs(y - q.y) < q.h / 2 + 6; };
   function cancel() { if (thumb && thumb.warn) warn(thumb, false); thumb = null; Hud.release(-1e4, -1e4); rest(null); }
   async function onHud(a) {
     if (!a || !finish || !run.duel) return; if (a.kind === 'menu' && run.toy) return finish('skip'); if (a.kind === 'go') return go(); if (a.kind === 'hold') return hold(); if (a.kind === 'sum' && now - pressed < 1.6) { pressed = now; return; }
-    if (a.kind === 'mark') { const k = a.id || run.duel.hand.find((q) => q); shown = null; if (k && k !== 'x' && UI.peek) UI.peek(run, { mark: k }); return; }
+    if (a.kind === 'mark') { const k = a.id || run.duel.hand.find((q) => q); if (seq && tent) return hold(); if (k && k !== 'x' && UI.peek) UI.peek(run, { mark: k }); else hold(); return; }
     if (a.kind === 'use' || (a.kind === 'pocket' && a.x !== undefined)) return useGadget(a.id, a.x === undefined ? null : a, a.kind === 'pocket'); if (aim) { const was = aim.id; stopAim(); if (was === a.id) return; }
-    const r = await UI.handle(a, run); if (r && r.leave && finish) finish(r.leave); else if (r && (r.kind === 'use' || r.kind === 'pocket')) useGadget(r.id, null, r.kind === 'pocket');
+    const r = await UI.handle(a, cardOf(a)); if (r && r.leave && finish) finish(r.leave); else if (r && (r.kind === 'use' || r.kind === 'pocket')) useGadget(r.id, null, r.kind === 'pocket');
   }
 
-  // ---------------------------------------------------------------- keyboard: arrows walk the page, Enter writes, G is GO! and H is HOLD
+  // ---------------------------------------------------------------- keyboard: arrows walk the page, Enter is a tap on that square, G is GO!, H is HOLD (or WRITE, and then W does it as well)
+  /* what is on it, for somebody who only hears it */
+  function tellSquare({ r, c }) { const D = run.duel, q = D.cells[r * D.size.cols + c], W = R.WORDS.hud.tent; UI.live(R.WORDS.put(W.at, { r: r + 1, c: c + 1 }) + ' ' + (q.m === 'X' ? W.x : q.m ? W.o : q.shut ? W.shut : D.plan.includes(q.i) ? W.red : W.free)); }
   function key(e) {
     if (UI.open || Cine.active || e.metaKey || e.ctrlKey || e.altKey) return; const press = /^(Enter| )$/.test(e.key), eat = () => e.preventDefault();
     if (listening && (press || e.key === 'Escape')) { eat(); listening(); return; } if (mode !== 'page' || !finish || !run.duel) return;
     const el = document.activeElement, free = !el || el === document.body || el === Stage.canvas, d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key], D = run.duel;
     if (e.key === 'Escape') { eat(); if (aim) stopAim(); else onHud({ kind: 'menu' }); return; }
-    if (d) { eat(); if (!free) el.blur(); if (seq) return; caret = caret ? { r: clamp(caret.r + d[0], 0, D.size.rows - 1), c: clamp(caret.c + d[1], 0, D.size.cols - 1) } : { r: D.size.rows >> 1, c: D.size.cols >> 1 }; shown = null; rest(caret); return; }
-    if (!free) return; if (/^g$/i.test(e.key)) { eat(); return go(); } if (/^h$/i.test(e.key)) { eat(); return hold(); }
-    if (!press) return; eat(); if (seq) return hurry(); if (!caret) return; if (aim) { const q = Board.at(caret.r, caret.c); fire(Board.pick(q.x, q.y, q.x, q.y)); } else { const c = caret; commit(c.r, c.c); caret = c; }
+    if (d) { eat(); if (!free) el.blur(); if (seq) return; caret = caret ? { r: clamp(caret.r + d[0], 0, D.size.rows - 1), c: clamp(caret.c + d[1], 0, D.size.cols - 1) } : { r: D.size.rows >> 1, c: D.size.cols >> 1 }; rest(caret); tellSquare(caret); return; }
+    if (!free) return; if (/^g$/i.test(e.key)) { eat(); return go(); } if (/^[hw]$/i.test(e.key)) { eat(); return hold(); }
+    if (!press) return; eat(); if (seq) return hurry(); if (!caret) return; if (aim) { const q = Board.at(caret.r, caret.c); fire(Board.pick(q.x, q.y, q.x, q.y)); } else if (may(caret)) pencil(same(caret, tent) ? null : caret); else refuse(caret);
   }
 
   // ================================================================ the day
@@ -640,7 +675,7 @@
     run.duel = Object.assign({}, D, { size: { rows: n, cols: n }, cells, page: 0, turn: 0, held: 0, hand: [], left: 0, plan: [], lit: [], signs: [], omen: null, choosing: false, over: null, foe: Object.assign({}, D.foe, { hp: D.foe.hpMax, phase: 1 }, as && as.foe) });
     if (as && as.hearts !== undefined) run.hearts = as.hearts; try { show(); } finally { run.duel = D; run.hearts = hearts; }
   }
-  function openBoard() { Go.clear(); if (BT.Doodles) BT.Doodles.list = run.doodles = run.doodles || []; shownHp = run.duel.foe.hp; Board.open(run); boardFor = run.duel; }
+  function openBoard() { Go.clear(); if (BT.Doodles) BT.Doodles.list = run.doodles = run.doodles || []; shownHp = run.duel.foe.hp; Board.open(run); boardFor = run.duel; if (tent && tent.of === boardFor) { tent.q = undefined; Board.rest(tent); } }
   let boardFor = null;
   /* A phone counts every canvas until it is emptied, seen or not, and closes the game when there are too many. Between two people the desk is cleared */
   function tidy() { if (Board.free) Board.free(); if (far) { Ink.drop(far); far = null; } }
@@ -765,7 +800,7 @@
   async function day() {
     let ev = null, was = '', same = 0;
     for (;;) {
-      if (run.kinder) { await kinder(); delete run.kinder; } const at = R.phase(run); save(); same = at === was ? same + 1 : 0; was = at; if (same > 60) throw new Error('nothing ever comes of ' + at);
+      if (run.kinder) { await kinder(); delete run.kinder; run.unpacked = true; save(); } if (run.unpacked && !(await unpacked())) return 'home'; const at = R.phase(run); save(); same = at === was ? same + 1 : 0; was = at; if (same > 60) throw new Error('nothing ever comes of ' + at);
       if (at === 'map') { const v = await mapStop(); if (v) return v; }
       else if (at === 'page') { if (!(await atTheDoor())) deal(); }
       else if (at === 'duel') { if (run.show) ev = await enter(); const v = await duel(ev); ev = null; if (v !== 'over') return v; }
@@ -778,10 +813,13 @@
     }
   }
 
+  /* Behind Kindergarten lies the first real day, and nobody has been asked yet what to bring. The day is dealt again with that, and what Timmy has given away comes along. Whoever turns round is asked again the next time */
+  async function unpacked() { jot('bring'); music('title'); const gift = run.desk.filter((q) => q.why === 'timmy'), what = await UI.bring(); if (!what) return false; begin(what); run.desk.push(...gift); save(); return true; }
+
   function put(away) { rehearsing = false; onMap = false; Scenes.close(); leaveRoom(); notes = []; odds = CALM; if (away) run = null; }
   const begin = (o) => {
     const green = !UI.meta.get().coached, rookie = green && !o.daily && o.seed === undefined, want = { seed: o.seed !== undefined ? o.seed : rookie ? R.ROOKIE.seed : (Math.random() * 4294967296) >>> 0, kit: o.kit || 'backpack', honors: o.honors || 0, daily: o.daily || null, practice: !!o.practice, dare: o.dare || null, first: rookie };
-    run = R.newRun(UI.meta.start ? UI.meta.start(want) : want); UI.lastSum = null; run.said = U.store.get('said', {}); run.past = UI.meta.get().past || {}; if (rookie) run.desk = []; { const m = UI.meta.get(); run.kinder = !!UI.kinder && !m.notes && !o.daily && !o.dare && o.seed === undefined && (rookie || Object.keys(m.past).length > 0); } save();      // nobody has been to this Kindergarten who only knows the school from before      // nobody can choose between three things before he has seen a page
+    run = R.newRun(UI.meta.start ? UI.meta.start(want) : want); UI.lastSum = null; run.said = U.store.get('said', {}); run.past = UI.meta.get().past || {}; run.kinder = UI.meta.kinder() && !o.daily && !o.dare && o.seed === undefined; if (run.kinder) run.desk = []; save();      // what comes with a backpack is dealt when somebody has chosen it (unpacked)
   };
 
   /* Whoever has an account to keep it in may have come further somewhere else. Before anybody can press anything it has had its say (BT.keep) */
@@ -793,7 +831,8 @@
   if (BT.keep) BT.keep.onApart = () => { if (mode === 'title') { if (UI.anew) UI.anew(); } else UI.toast('Go home and you can pick it up.', { title: 'Your account has another game', ms: 7000 }); };
 
   async function title() {
-    await fetched(); const old = saved(); if (old && old.over && old.filed !== old.over) { run = old; booted = true; while (!Cine.title.still) await pause(0.02); await Cine.title.go(); return false; }      // a day that ended while nobody was looking still gets its report card
+    await fetched(); let old = saved(); if (old && old.over && old.over !== 'victory' && old.filed === old.over) { U.store.set('run', null); old = null; }      // closed over the report card of a day that was lost: it is in the records, and GO! is a new day. One that was won is kept for the summer
+    if (old && old.over && old.filed !== old.over) { run = old; booted = true; while (!Cine.title.still) await pause(0.02); await Cine.title.go(); return false; }      // a day that ended while nobody was looking still gets its report card
     Cine.title.enter({ first: !booted }); mode = 'title'; if (!booted && !U.store.keeps) UI.toast('Before you close it, copy your save in Settings.', { title: 'This window forgets', ms: 7000 }); booted = true; music('title');
     /* The poster needs nobody. Behind it whatever GO! leads to gets ready: the room that was left, the map, or for somebody new the one in Kindergarten */
     pause(0.3).then(() => {
@@ -803,9 +842,8 @@
     /* somebody sent them here, with a whole day in the link. The disc says so, and then they are asked */
     const d = UI.dare && UI.dare.read(); if (d) { Cine.title.say('somebody dares you'); for (let i = 0; i < 20 && !(Cine.title.wish && Cine.title.still); i++) await pause(0.05); Cine.title.forget(); if (await UI.dare.ask(d)) { await Cine.title.go(); begin(UI.dare.begin(d)); return true; } }
     for (;;) {
+      /* what do you bring? has been asked by then (UI.title), unless the day begins in Kindergarten: then it is asked behind it */
       const a = await UI.title({ canContinue: !!old, run: old, bygone }); bygone = false; if (a.action === 'continue') { run = old; return false; } if (a.action === 'kindergarten') { run = null; await kinder(); return title(); } if (a.action === 'brought') { while (BT.late && !BT.late.here) await pause(0.05); return title(); }      // somebody has brought his game along (UI.bring1): the poster again, and everything it says is about that one
-      /* what do you bring? Somebody who has never been here brings what everybody brings */
-      if (a.action === 'new' && !a.kit) { const k = !UI.meta.get().coached || !UI.choices() ? {} : await UI.bring({ meta: UI.meta.get() }); if (!k) continue; Object.assign(a, k); }
       begin(a); return true;
     }
   }
@@ -814,7 +852,7 @@
     let again = false, falls = 0; while (!Cine.title.ready) await pause(0.02);
     for (;;) {
       try {
-        const lab = BT.lab && BT.lab(); if (lab) { run = lab; Cine.title.leave(); booted = true; UI.meta.set({ coached: true }); mode = 'dark'; } else if (again) begin(UI.next || {}); else await title();      // lab: only the pages in tools/ ever set it
+        const lab = BT.lab && BT.lab(); if (lab) { run = lab; Cine.title.leave(); booted = true; UI.meta.set({ coached: true }); mode = 'dark'; } else if (again && UI.next) begin(UI.next); else await title();      // lab: only the pages in tools/ ever set it
         const v = await day(); let w = v; if (v === 'quit') { if (run.taps || run.trail.length) { put(false); music('death'); w = await report(); } U.store.set('run', null); }      // you left, but you were there
         again = w === 'again'; put(true); falls = 0; Cine.title.leave();
       } catch (e) {                                           // the run is safe on disk: pick it up from there, or go home if that keeps failing
@@ -830,7 +868,7 @@
     if (BT.late) await BT.late.dressed; let late = false; await Promise.race([BT.Type.load().then(() => { if (late) Stage.lost(); }), new Promise((ok) => setTimeout(() => { late = true; ok(); }, 4000))]);      // no lettering is better than no game. When it comes after all, everything is lettered again
     UI.mount(document.body); UI.onAction = onHud;
     /* the small card above the page: something is used from there, or somebody wants to see all of it */
-    UI.onPeek = { use(a) { if (finish && run && run.duel) useGadget(a.id, null, a.kind === 'pocket'); }, async more(what) { if (!ready()) return; const r = await (what.foe ? UI.foe(run) : UI.thing(run, what.marks ? { mark: what.marks[0] } : what)); if (r && finish && run && run.duel) useGadget(r.id, null, r.kind === 'pocket'); } };
+    UI.onPeek = { use(a) { if (finish && run && run.duel) useGadget(a.id, null, a.kind === 'pocket'); }, async more(what) { if (!ready()) return; const r = await (what.foe ? UI.foe(run) : UI.thing(cardOf(what.pocket ? { kind: 'pocket', id: what.pocket } : { kind: 'knack', id: what.trinket }), what.marks ? { mark: what.marks[0] } : what)); if (r && finish && run && run.duel) useGadget(r.id, null, r.kind === 'pocket'); } };
     new MutationObserver((list) => list.forEach((m) => m.removedNodes.forEach(shred))).observe(document.getElementById('ui') || document.body, { childList: true, subtree: true });
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', cancel); cv.addEventListener('pointerleave', () => { if (!thumb) rest(null); });
     document.addEventListener('keydown', key); document.addEventListener('contextmenu', (e) => e.preventDefault()); ['gesturestart', 'dblclick'].forEach((k) => document.addEventListener(k, (e) => e.preventDefault(), { passive: false }));
@@ -846,7 +884,7 @@
     /* for tools: where everything stands, and where a square is on the glass */
     debug() {
       const D = run && run.duel, n = Math.min(600, stats.n), pct = (a, p) => { const s = Array.from(a.subarray(0, n)).sort((x, y) => x - y); return +(s[Math.floor(n * p)] || 0).toFixed(1); };
-      return { mode, phase: run ? R.phase(run) : null, ready: ready(), busy: !!seq, playing: seq ? seq.now : null, turnOf: D ? R.turnOf(run) : null, light: Light.moment, ui: UI.open, cine: !!Cine.active, titleReady: mode === 'title' && Cine.title.ready, aim: aim && aim.id, listening: !!listening, scene: Scenes.id, standIn: !!(Scenes.sc && Scenes.sc.standIn), boss: act.boss, mood: act.s.mood, song,
+      return { mode, phase: run ? R.phase(run) : null, ready: ready(), busy: !!seq, playing: seq ? seq.now : null, turnOf: D ? R.turnOf(run) : null, light: Light.moment, tent: tent && { r: tent.r, c: tent.c, known: !!tent.q, go: !!tent.q && tent.q.go, hold: !!tent.q && tent.q.hold }, ui: UI.open, cine: !!Cine.active, titleReady: mode === 'title' && Cine.title.ready, aim: aim && aim.id, listening: !!listening, scene: Scenes.id, standIn: !!(Scenes.sc && Scenes.sc.standIn), boss: act.boss, mood: act.s.mood, song,
         run: run && { period: run.period, at: run.at, stop: run.trail.length, kind: (R.here(run) || {}).kind || null, subject: D && !D.finished ? D.foe.subject : null, hearts: run.hearts, candy: run.candy, over: run.over, trinkets: run.trinkets.length, marks: run.marks.filter((k) => k !== 'x').length, size: D ? D.size.rows : 0, turn: D ? D.turn : 0, page: D ? D.page : 0, left: D ? D.left : 0, held: D ? D.held : 0, lit: D ? D.lit.length : 0, hp: D ? D.foe.hp / D.foe.hpMax : 0, desk: run.desk.length },
         trouble: trouble.length, turns: stats.turns, onMap, ahead: Scenes.ahead.map((q) => q.id + (q.boss ? '*' : '') + ' ' + q.jobs.length), doors: stats.doors, diary: stats.diary, odds: { red: odds.red.length, total: odds.total, load: odds.load, mortal: odds.mortal },
         pace: { level: pace.level, want: pace.want, dpr: Stage.view.dpr, glass: +pace.period.toFixed(1), late: +pace.late.toFixed(2), fails: pace.memory.fails }, waiting: Scenes.waiting,

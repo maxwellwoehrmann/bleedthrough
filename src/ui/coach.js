@@ -1,9 +1,9 @@
 /* TIC TAC GO — BT.UI.tutor: whoever explains something. One strip of paper, eight words at most, and one arrow.
 
-   There are six things to know (NOTES), and nobody is told what he is about to find out by himself: every one waits for its moment (when) and then a little longer (wait). Whoever does it in that time never hears of it,
+   There are seven things to know (NOTES), and nobody is told what he is about to find out by himself: every one waits for its moment (when) and then a little longer (wait). Whoever does it in that time never hears of it,
    and what has been said or done once does not come back in this life (UI.meta: notes). Nothing is forced: any legal move is a right one, and a note is gone as soon as somebody touches anything.
 
-     UI.tutor.draw(g, dt, run, on)     once a frame, on top of everything. on: it is your turn, nothing moves, no finger is down. That is all the director has to say, the rest can be read in the run
+     UI.tutor.draw(g, dt, run, on, pen)     once a frame, on top of everything. on: it is your turn, nothing moves, no finger is down. pen: what lies on the page in pencil, { r, c, run: the day as it would be, red, go, hold }, or null (src/game.js). The rest can be read in the run
      UI.tutor.active                   a note is there            UI.tutor.hand(g, x, y, t)     the arrow alone, somewhere else: tap here (src/cine/endings.js)
      UI.kinder(kept) -> run            Timmy's desk, a few years ago: a run of its own (run.toy), a new one or the one that was put down. R.startFight comes next. How he brings the six up is in src/rules/detention.js
      UI.kinder.over(won) -> gift       it is behind you: { line: what he says, lot: what he leaves on your desk }, or nothing for whoever has walked out
@@ -22,14 +22,16 @@
     const D = run.duel, G = R.geo(D.size.rows, D.size.cols), v = (c) => G.thru[c.i].reduce((n, t) => (t.some((i) => D.cells[i].m === 'O') ? n : n + [1, 6, 60][t.filter((i) => D.cells[i].m === 'X').length]), 0), q = open(D).map((c) => ({ c, v: v(c) })).sort((a, b) => b.v - a.v)[0];
     return q && (!sure || q.v >= 60) ? q.c : null;
   }
-  /* id, when(D, run) -> what it is about: { r, c }, or a name Hud.spot knows. wait: seconds that somebody may take to find it out. The first one that is true has the word. The words themselves stand in src/rules/words.js (tips) */
-  const NOTES = [
-    { id: 'red', wait: 0.7, when: (D) => !D.choosing && D.left > 0 && red(D) },
-    { id: 'press', wait: 0.5, when: (D) => D.choosing && (knows('go') || D.lit.length > 1) && 'press' },
+  /* id, when(D, run, pen) -> what it is about: { r, c }, or a name Hud.spot knows. wait: seconds that somebody may take to find it out. The first one that is true has the word. The words themselves stand in src/rules/words.js (tips)
+     As soon as an X lies there in pencil D and run are what would be if it were written, because that is what the panel shows as well. asks: then it is GO! or HOLD */
+  const asks = (D, pen) => D.choosing || !!(pen && pen.hold), NOTES = [
+    { id: 'red', wait: 0.7, when: (D, run, pen) => !D.choosing && !(pen ? pen.go : D.left < 1) && red(D) },
+    { id: 'pen', wait: 0.5, text: (pen) => (pen.go ? 'both' : 'pen'), when: (D, run, pen) => pen && (!pen.go || knows('go')) && (pen.go ? 'go' : 'hold') },
+    { id: 'press', wait: 0.5, when: (D, run, pen) => asks(D, pen) && (knows('go') || D.lit.length > 1) && 'press' },
     { id: 'go', wait: 0.6, when: (D) => D.lit.length > 0 && 'go' },
-    { id: 'hold', wait: 0.5, when: (D, run) => D.choosing && D.lit.length < 2 && !red(D) && open(D).some((c) => lights(run, c).n) && 'hold' },
-    { id: 'soak', wait: 0.9, when: (D, run) => { const L = D.choosing || !D.left ? [] : open(D).map((c) => ({ c, q: lights(run, c) })).filter((o) => o.q.n && o.q.wet).sort((a, b) => b.q.n - a.q.n); return L.length > 0 && L[0].c; } },
-    { id: 'write', wait: 1.1, when: (D, run) => !D.choosing && D.left > 0 && D.turn < 3 && best(run) },
+    { id: 'hold', wait: 0.5, when: (D, run, pen) => asks(D, pen) && D.lit.length < 2 && !red(D) && open(D).some((c) => lights(run, c).n) && 'hold' },
+    { id: 'soak', wait: 0.9, when: (D, run, pen) => { const L = pen || D.choosing || !D.left ? [] : open(D).map((c) => ({ c, q: lights(run, c) })).filter((o) => o.q.n && o.q.wet).sort((a, b) => b.q.n - a.q.n); return L.length > 0 && L[0].c; } },
+    { id: 'write', wait: 1.1, when: (D, run, pen) => !pen && !D.choosing && D.left > 0 && D.turn < 3 && best(run) },
   ];
   /* in Kindergarten everybody starts from nothing, however often he has been there */
   let toy = null, mine = null; const learnt = () => mine || (mine = new Set(UI.meta.get().notes || [])), knows = (id) => (toy ? toy.has(id) : learnt().has(id) || learnt().has('all'));
@@ -37,17 +39,17 @@
 
   // ================================================================ whose turn is it to speak
   /* now: { id, text, at, t: since it came, out: since it went }. next: the idea that is waiting for its moment, and for how long already */
-  let now = null, next = { id: null, t: 0, ask: 0, q: null };
-  function choose(run) {
-    const D = run.duel; if (D.goes) learn('go', 'write'); if (D.held) learn('hold'); if (run.stats.covered && !(now && now.id === 'red')) learn('red'); if (D.foe.boss && D.turn < 2) return null;      // a boss has only just come in: nobody else talks now
-    for (const n of NOTES) { if (knows(n.id)) continue; const at = n.when(D, run); if (at) return { n, at: at.r === undefined ? at : { r: at.r, c: at.c } }; } return null;
+  let now = null, next = { id: null, t: 0, ask: 0, q: null }, taps = -1;      // taps: how many had been written when the one in pencil came
+  function choose(run, pen) {
+    let D = run.duel; if (taps >= 0 && run.taps > taps) learn('write', 'pen'); taps = pen ? run.taps : -1; if (D.goes) learn('go', 'write'); if (D.held) learn('hold'); if (run.stats.covered && !(now && now.id === 'red')) learn('red'); if (D.foe.boss && D.turn < 2) return null;      // a boss has only just come in: nobody else talks now
+    if (pen) { run = pen.run; D = run.duel; } for (const n of NOTES) { if (knows(n.id)) continue; const at = n.when(D, run, pen); if (at) return { n, at: at.r === undefined ? at : { r: at.r, c: at.c }, text: n.text ? n.text(pen) : n.id }; } return null;
   }
   function away() { if (!now || now.out !== undefined) return; if (now.t > 0.5) learn(now.id); now.out = 0; }
-  function step(dt, run, on) {
+  function step(dt, run, on, pen) {
     if (now) { now.t += dt; if (now.out !== undefined && (now.out += dt) > 0.12) now = null; } if (!on || !run || !run.duel) { next.id = next.q = null; next.ask = 0; away(); return; }
-    if (now) return; if ((next.ask -= dt) <= 0) { next.ask = 0.4; next.q = choose(run); }      // nothing on the page moves: twice a second is often enough
+    if (now) return; if ((next.ask -= dt) <= 0) { next.ask = 0.4; next.q = choose(run, pen); }      // nothing on the page moves: twice a second is often enough
     const q = next.q; if (!q) { next.id = null; return; } if (next.id !== q.n.id) { next.id = q.n.id; next.t = 0; } if ((next.t += dt) < q.n.wait) return;
-    const W = R.WORDS; now = { id: q.n.id, at: q.at, t: 0, text: W.curly(W.tips[q.n.id] || '') }; if (now.text) UI.live(now.text); sfx('card_hover', { vol: 0.7 });
+    const W = R.WORDS; now = { id: q.n.id, at: q.at, t: 0, text: W.curly(W.tips[q.text] || '') }; if (now.text) UI.live(now.text); sfx('card_hover', { vol: 0.7 });
   }
 
   // ================================================================ the strip and the arrow
@@ -69,7 +71,7 @@
   }
 
   UI.tutor = {
-    draw(g, dt, run, on) { step(dt, run, on); Stage.screen(g); if (now) paint(g); },
+    draw(g, dt, run, on, pen) { step(dt, run, on, pen); Stage.screen(g); if (now) paint(g); },
     get active() { return !!now; }, get known() { return toy ? [...toy] : null; },
     /* tap here: the same arrow on any other sheet of paper. t: seconds since it came */
     hand(g, x, y, t) { if (t <= 0) return; const k = calm() ? 0 : 11 * Math.max(0, Math.sin(t * 5.2 - 1)) + 60 * Math.max(0, 1 - t / 0.15); arrow(g, x + 0.29 * k, y + 0.96 * k, -0.29); },

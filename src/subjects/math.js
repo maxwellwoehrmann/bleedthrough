@@ -886,7 +886,8 @@
   }
   /* he is hollow */
   function hollow(g, t, s, gap) {
-    const P = [[-95, CUT], [-60, CUT - 14], [57, CUT - 15], [94, CUT - 1], [61, CUT + 12], [-60, CUT + 13]], k = (f) => P.map(([x, y]) => [x * f, CUT + (y - CUT) * f * 0.9]); facet(g, P, C.hot, C.ink, 4); shape(g, k(0.88), C.deep); shape(g, k(0.76), C.ink);
+    const P = [[-95, CUT], [-60, CUT - 14], [57, CUT - 15], [94, CUT - 1], [61, CUT + 12], [-60, CUT + 13]], k = (f) => P.map(([x, y]) => [x * f, CUT + (y - CUT) * f * 0.9]); facet(g, P, C.hot, C.ink, 4); shape(g, k(0.88), C.deep);
+    g.save(); g.beginPath(); k(0.88).forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.clip(); for (let i = -9; i <= 9; i++) shape(g, [[i * 14 - 20, CUT + 18], [i * 14 - 13, CUT + 18], [i * 14 + 20, CUT - 18], [i * 14 + 13, CUT - 18]], C.ink); g.restore();      // solid all the way through, and hatched the way a cut is in a textbook. a hole up here would be a second mouth
   }
   function sweat(g, t, k) { if (k) for (let i = 0; i < 4; i++) { const u = (t * 1.3 + i * 0.25) % 1; F.drop(g, (i % 2 ? 1 : -1) * (78 + u * 40), -96 + i * 12 + u * u * 90, 8 * (1 - u * 0.6) * k, 1.2, C.pale, C.ink); } }
   /* the angle his head has reached, for the record */

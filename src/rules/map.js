@@ -3,7 +3,8 @@
    A map is read from the bottom to the top. Two or three rooms a row, on three lanes; every room leads to one or two above it, ways never
    cross, and whoever starts on the left will not see everything on the right. What every map keeps (tests/day.js looks at a few hundred):
      the first row is all Classes · Eddie never before the third stop · Eddie and Study Hall at most once on any way, and never on all of them
-     somebody can always walk round Detention, and (from period 2 on) somebody can walk into it twice, but not twice in a row
+     somebody can always walk round Detention, whoever wants to can get into one from every start, and (from period 2 on) somebody can walk into it twice, but not twice in a row
+     a Class never pays a knickknack, Detention always does
      no two rooms of the last row are the same: Study Hall, Eddie, or a risk
      the two rooms you choose between are never the same thing: another kind, or at least another reward
      nobody is on it twice, nobody you have met today, and none of the kids that today's bosses were this morning
@@ -75,9 +76,9 @@
   /* the stops of a way in one number: three bits for each kind */
   const BIT = { class: 0, detention: 3, event: 6, eddie: 9, study: 12 }, MOST = { detention: 2, event: 2, eddie: 1, study: 1 };
   const many = (way, kind) => (way >> BIT[kind]) & 7;
-  /* First Detention, then room by room from the bottom to the top, and every room only gets what is still possible for everybody who can come
+  /* young: the first morning of somebody's life, no Detention before the third stop. First Detention, then room by room from the bottom to the top, and every room only gets what is still possible for everybody who can come
      by. Null if nothing is: then we start again, that is cheaper. Returns the rooms and how good the plan is */
-  function furnish(luck, period, sh) {
+  function furnish(luck, period, sh, young) {
     const M = T().map, { size, from, mates, links } = sh, last = size.length - 1, [low, high] = at(M.fights, period), most = at(M.most, period), solo = at(M.jail, period);
     const rooms = size.map((n, r) => Array(n).fill(r ? null : 'class')), done = size.map((n) => Array(n).fill(null)), sums = size.map((n) => Array(n).fill(null));
     /* nobody next door has the same: not below, not above, not where you could have gone instead */
@@ -96,13 +97,13 @@
       return true;
     };
     let kids = size[0], n = solo.min + (solo.max > solo.min ? luck.int(solo.max - solo.min + 1) : 0);
-    if (n > 1) {                                // somebody can walk into it twice, but not twice in a row
+    if (period > 1 && n > 1) {                  // somebody can walk into it twice, but not twice in a row
       const [one, two] = luck.pick(M.pair); let i = luck.int(size[0]);
       for (let r = 1; r <= two; r++) { i = luck.pick(links[r - 1][i]); if (r === one || r === two) rooms[r][i] = 'detention'; }
       n -= 2;
     }
     for (let guard = 0; n > 0; guard++) {
-      const r = (period > 1 ? 1 : 2) + luck.int(last - (period > 1 ? 0 : 1)), i = luck.int(size[r]); if (guard > 9) return null;
+      const r = (young ? 2 : 1) + luck.int(last - (young ? 1 : 0)), i = luck.int(size[r]); if (guard > 9) return null;
       if (!rooms[r][i] && free('detention', r, i)) { rooms[r][i] = 'detention'; n--; }
     }
     /* Nobody should have to go from one quiet room into the next: out of every one of them at least one door leads to somebody one can hit. Periods 1 and 2 keep that, later there are too few people left
@@ -120,6 +121,9 @@
       if (!r) { kinds.push(one); sum.push(1); }
       for (const k of from[r][i]) done[r - 1][k].forEach((w, q) => { const at2 = kinds.indexOf(w + one); if (at2 < 0) { kinds.push(w + one); sum.push(sums[r - 1][k][q]); } else sum[at2] += sums[r - 1][k][q]; });
     }
+    /* knickknacks are nowhere else, so nobody may be shut out from all of them by the first door he takes */
+    const some = (i) => { let here = [i]; for (let r = 0; r < last; r++) { here = [...new Set(here.flatMap((k) => links[r][k]))]; if (here.some((k) => rooms[r + 1][k] === 'detention')) return true; } return false; };
+    if (solo.min && !rooms[0].every((_, i) => some(i))) return null;
     /* the whole house: is it a map we would hand to anybody? */
     let all = 0, calm = 0, twice = 0, shops = 0, naps = 0, both = 0, dry = 0; const sorts = new Set();
     for (let i = 0; i < size[last]; i++) for (let q = 0; q < done[last][i].length; q++) {
@@ -183,7 +187,7 @@
     let sh = null, rooms = null, best = -1e9;
     for (let guard = 0, found = 0; guard < 4000 && found < M.drafts; guard++) {
       const a = shape(luck, rows, period);
-      for (let k = 0; k < 6; k++) { const b = furnish(luck, period, a); if (b) { found++; if (b.good > best) { best = b.good; sh = a; rooms = b.rooms; } break; } }
+      for (let k = 0; k < 6; k++) { const b = furnish(luck, period, a, run.first && period === 1); if (b) { found++; if (b.good > best) { best = b.good; sh = a; rooms = b.rooms; } break; } }
     }
     if (!rooms) { sh = SPARE(rows); rooms = SPARE.rooms.slice(5 - rows).map((row) => row.slice()); rooms[0] = ['class', 'class', 'class']; }      // has never happened
     const ways = waysOf(sh);
@@ -226,7 +230,7 @@
     const n = ways(run).find((q) => q.id === id);
     if (!n) return [];
     run.at = n.id; run.trail = run.trail.concat(n.id); run.stats.stops++;
-    /* the diary of the day: the map of the first period is gone by the third. end: won lost out slept studied left, null while it is not over */
+    /* the diary of the day: the map of the first period is gone by the third. end: won lost out slept studied healthy left, null while it is not over */
     const stop = { period: run.period, id: n.id, row: n.row, lane: n.lane, kind: n.kind, foe: n.foe || null, end: null, lost: 0, hearts: run.hearts };
     run.way = run.way.concat(stop); run.mark = run.stats.heartsLost;
     if (n.foe) { R.person(n.foe); run.door = true; run.met = run.met.filter((id) => id !== n.foe).concat(n.foe); }

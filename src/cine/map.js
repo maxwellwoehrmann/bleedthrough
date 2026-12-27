@@ -12,6 +12,7 @@
    HOW IT IS MADE. plan() says where everything is. The print is the whole sheet with every dark room on it, painted once, in helpings. Live are only the
    things that want something from you: the rooms you can go to, whoever waits at the top, your line, you.
    Faces are cut out of the real drawings (BT.Scenes[id].student), so they are always right. A scene may be somebody else's at the same moment: see borrow().
+   In the last hallway the sheet is his suit and the way up is his tie. Only his head is borrowed there (see bust), and it lies on top of the sheet (see front).
    Nobody in the dark is dimmed. Orange, red or pink under a teal lamp is brown, and a brown angry face is a picture nobody wants to see: see inks().
 
    What it needs from the rules: run.map, run.at, run.trail, R.pageSpec(run, node), R.spots(run). It survives when they are missing.
@@ -23,7 +24,7 @@
   const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, BLUED, RED, dline, quad, oval, tube, wrap } = K;
   const W = 390, M = 13;
   /* the same school with the light off: what is bone by day is DUSK, a room nobody will see is DEAD */
-  const DUSK = '#79b3a5', DEAD = '#0a3a40', SHADE = '#f0ddb6', CELL = '#86180f';
+  const DUSK = '#79b3a5', DEAD = '#0a3a40', SHADE = '#f0ddb6', CELL = '#86180f', QUIET = '#c9bb9d';
   const NIGHTS = { ink: NIGHT, deep: '#0a4a50', hot: '#2f8a80', accent: '#a9cdb6', pale: DUSK }, DAYS = { ink: NIGHT, deep: TEAL, hot: HOT, accent: SUN, pale: BONE };
   /* whoever waits at the top, as long as his light is off: the moon on one side of him. What he wears, and the wall, times the light: TEAL on that side, nearly night on the other */
   const MOON = '#a9cdb6', GLOOM = '#1484a0';
@@ -118,6 +119,17 @@
     h.free = () => { if (S.build === trap) S.build = real; if (h.mine) { h.mine = false; try { quiet(() => S.free()); } catch (e) { /* gone already */ } } };
     return h;
   }
+  /* Only the head. A scene paints a whole man, and in the last hallway he has a body already: the map is it. Whoever paints a head says at the end of it where the eyes are (see measure),
+     and all of that head lies between one save and its restore. crown() goes through it without a drop of paint and tells which save that is, bust() lets only that much through */
+  const counted = (g, on, off) => { const names = { save: on, restore: off }, back = Object.keys(names).map((k) => { const own = Object.prototype.hasOwnProperty.call(g, k), was = g[k]; g[k] = function () { if (k === 'restore') names[k](); was.call(g); if (k === 'save') names[k](); }; return () => { if (own) g[k] = was; else delete g[k]; }; }); return () => back.forEach((f) => f()); };
+  function crown(g, paint) {
+    let n = 0, k = -1; const open = [], free = counted(g, () => open.push(n++), () => open.pop()), D = BT.Doodles, F = measure(() => { const mine = D && D.draw; if (mine) D.draw = (q, t, f) => { if (k < 0 && f && f.eyes && f.eyes.length && !f.echo) k = open[open.length - 1]; mine(q, t, f); }; try { paint(g); } finally { free(); if (mine) D.draw = mine; } }); return { k, F };
+  }
+  function bust(g, k, paint) {
+    let n = 0, on = false; const open = [], free = counted(g, () => { open.push(n); if (n++ === k) on = true; }, () => { if (open.pop() === k) on = false; });
+    const back = ['fill', 'stroke', 'fillRect', 'strokeRect', 'clearRect', 'fillText', 'strokeText', 'drawImage'].map((f) => { const own = Object.prototype.hasOwnProperty.call(g, f), was = g[f]; g[f] = function () { if (on) was.apply(g, arguments); }; return () => { if (own) g[f] = was; else delete g[f]; }; });
+    try { return paint(g); } finally { back.forEach((f) => f()); free(); }
+  }
   /* what has to be done before somebody can be drawn without a hitch: points, and whatever is baked. A trial run with every picture switched off tells which ones they need */
   function warm(h, who, moods) {
     const { S } = h, need = new Set(), jobs = h.later.splice(0);
@@ -189,42 +201,55 @@
     jobs(id, L, near) {
       if (Him.id === id) return []; Him.close(); Him.id = id; const me = {}; Him.me = me; const mine = (f) => () => { const l = Him.me === me ? f() : null; return Array.isArray(l) ? l.map(mine) : l; };
       /* once he can stand he goes through it in the dark, without paint, so that his pictures are printed before anybody looks */
-      const night = near > 0.98 ? [] : ['idle', 'smug'].flatMap((mood) => [0, 1, 2].map((b) => mine(() => { const due = []; quiet(() => { I.boil = b; Him.paint(L, 5, { near, x: W / 2, y: L.foot, mood, moodT: 1, due }); }); return due; })));
+      const night = near > 0.98 || L.long ? [] : ['idle', 'smug'].flatMap((mood) => [0, 1, 2].map((b) => mine(() => { const due = []; quiet(() => { I.boil = b; Him.paint(L, 5, { near, x: W / 2, y: L.foot, mood, moodT: 1, due }); }); return due; })));
       return [() => { if (Him.me !== me) return null; try { Him.h = borrow(id, 'boss'); } catch (e) { Him.h = null; console.warn('Cine.map: ' + id + ' does not show up', e); } return Him.h ? warm(Him.h, 'boss', ['idle', 'smug']).map(mine).concat(mine(() => { Him.up = true; return night; })) : null; }];
     },
     /* near 0..1: how far you have come. x, y: what he looks at, in units of the sheet.
        He waits in the dark, with the moon on one side of him and his eyes on you. The light has a hard edge, from the top on the right to the bottom on the left, and with every
        stop it moves on across his face: behind it he has all his colors, in front of it he is night. There is nothing in between, and at the last stop he is all there */
     paint(L, t, o) {
-      const D = Stage.view.dpr * L.U, w = Math.ceil(W * D), hh = Math.ceil((L.wall + 14) * D); if (!Him.cv) Him.cv = canvas(w, hh); else if (Him.cv.width !== w || Him.cv.height !== hh) { Him.cv.width = w; Him.cv.height = hh; }
+      const D = Stage.view.dpr * L.U, w = Math.ceil(W * D), hh = Math.ceil((L.wall + (L.long ? 84 : 14)) * D); if (!Him.cv) Him.cv = canvas(w, hh); else if (Him.cv.width !== w || Him.cv.height !== hh) { Him.cv.width = w; Him.cv.height = hh; }
       const g = Him.cv.getContext('2d'), P = K.palette(Him.id), zone = L.wall - L.st, my = L.st + zone * 0.5, near = o.near, lit = near > 0.98, turn = Stage.calm ? 0 : t * 0.03, px = (c = g) => c.setTransform(1, 0, 0, 1, 0, 0); let F = null; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       const den = (g, wall, ray) => { px(g); g.fillStyle = wall; g.fillRect(0, 0, w, hh); g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = ray; for (let i = 0; i < 13; i++) { const a = i / 13 * TAU + 0.12 + turn, q = 0.13; g.beginPath(); g.moveTo(W / 2, my); g.lineTo(W / 2 + Math.cos(a - q) * 320, my + Math.sin(a - q) * 320); g.lineTo(W / 2 + Math.cos(a + q) * 320, my + Math.sin(a + q) * 320); g.fill(); } };
       const him = (g) => { if (Him.h && Him.up) try { quiet(() => {
         const S = Him.h.S; if (!Him.F) { const T = NIL(); T.setTransform(1, 0, 0, 1, 0, 0); Him.F = measure(() => S.boss(T, 5, face('idle'))) || { eyes: [[-40, -200, 20], [40, -200, 20]], chin: [0, -110], top: [0, -280] }; }
-        const G = Him.F, high = Math.max(90, Math.abs(G.chin[1] - G.top[1])), wide = G.eyes[1] ? Math.abs(G.eyes[1][0] - G.eyes[0][0]) : 0, z = Math.min(zone * 0.8 / high, 118 / Math.max(1, wide)) * lerp(0.9, 1.12, near) * (o.big || 1), ex = G.eyes.reduce((n, e) => n + e[0], 0) / G.eyes.length, ey = G.eyes[0][1], ox = W / 2 - ex * z, oy = my - ey * z + (1 - near) * 5 + (o.drop || 0) * zone;
-        g.setTransform(D * z, 0, 0, D * z, D * ox, D * oy); const st = face(o.mood || 'idle', { moodT: o.moodT || 0, calm: Stage.calm, talk: o.talk || 0, look: { x: (o.x - ox) / z, y: (o.y - oy) / z } }); F = measure(() => S.boss(g, t, st));
+        const G = Him.F, high = Math.max(90, Math.abs(G.chin[1] - G.top[1])), wide = G.eyes[1] ? Math.abs(G.eyes[1][0] - G.eyes[0][0]) : 0, z = Math.min(zone * 0.8 / high, 118 / Math.max(1, wide)) * (L.long ? lerp(0.86, 0.98, near) : lerp(0.9, 1.12, near)) * (o.big || 1), ex = G.eyes.reduce((n, e) => n + e[0], 0) / G.eyes.length, ey = G.eyes[0][1], ox = W / 2 - ex * z, oy = my - ey * z + (1 - near) * 5 + (o.drop || 0) * zone;
+        g.setTransform(D * z, 0, 0, D * z, D * ox, D * oy); const st = face(o.mood || 'idle', { moodT: o.moodT || 0, calm: Stage.calm, talk: o.talk || 0, look: { x: (o.x - ox) / z, y: (o.y - oy) / z } });
+        if (!L.long) { F = measure(() => S.boss(g, t, st)); return; }
+        /* In the last hallway his chin lies on the collar of the map. When he leans in he comes closer from there, a third of the way he would go in his own street, so that he hides his knot and nobody's door */
+        const T = NIL(), a = o.seen || (T.setTransform(z, 0, 0, z, ox, oy), o.seen = crown(T, (q) => S.boss(q, t, st))); T.setTransform(1, 0, 0, 1, 0, 0); if (!a.F) return;
+        const mid = (F, i) => F.eyes.reduce((n, e) => n + e[i], 0) / F.eyes.length, size = (F) => Math.hypot(mid(F, 0) - F.top[0], mid(F, 1) - F.top[1]), r = size(a.F) / size(G) / z, k = (1 + (r - 1) * 0.45) / r, X = mid(a.F, 0), Y = mid(a.F, 1), y0 = L.wall - 13 - (G.chin[1] - mid(G, 1)) * z, x1 = W / 2 + (X - W / 2) * 0.7, y1 = y0 + clamp((Y - mid(G, 1) * z - oy) * 0.34, -8, 20);
+        g.setTransform(D * z * k, 0, 0, D * z * k, D * (x1 + (ox - X) * k), D * (y1 + (oy - Y) * k)); F = measure(() => bust(g, a.k, (q) => S.boss(q, t, st)));
       }); } catch (e) { console.warn('Cine.map: ' + Him.id + ' lost his footing', e); Him.up = false; } };
+      /* in the last hallway his head is a sheet of its own, because it goes on top of the map (see front) */
+      const bx = Math.floor((W / 2 - 132) * D), bw = Math.ceil(264 * D), page = () => { const c = Him.cut = Him.cut || canvas(w, hh); if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; } const q = c.getContext('2d'); px(q); q.clearRect(bx, 0, bw, hh); return q; }, over = (g, c) => { px(g); g.drawImage(c, bx, 0, bw, hh, bx, 0, bw, hh); };
+      const stand = (g, night) => { const q = L.long ? page() : g; if (night) Him.night.dip(q, () => him(q)); else him(q); if (L.long && !lit) over(g, Him.cut); };
+      const sky = L.long ? [P.hot, CELL] : [P.deep, P.ink];        // up there it is red behind him: anything gray would look like another jacket
       /* everything up and left of the edge. x: where it crosses the height of his eyes */
-      const slash = (x) => { g.setTransform(D, 0, 0, D, 0, 0); g.moveTo(-9, -9); for (let y = -9; y < L.wall + 24; y += 7) g.lineTo(x + (my - y) * 0.55 + noise1(y * 0.13, 95300) * 7, y); g.lineTo(-9, L.wall + 24); g.closePath(); };
+      const slash = (x) => { g.setTransform(D, 0, 0, D, 0, 0); g.moveTo(-9, -9); for (let y = -9; y < hh / D + 10; y += 7) g.lineTo(x + (my - y) * 0.55 + noise1(y * 0.13, 95300) * 7, y); g.lineTo(-9, hh / D + 10); g.closePath(); };
       const sun = !lit && near > 0.02, edge = W / 2 + (near - 0.5) * 130 + smooth(0.86, 1, near) * 160, reach = zone * 0.28 + 24;       // reach: how far the edge gets away from its middle
       if (!lit) {
         /* he is painted in black, white and one color between, and then the light falls on it: the moon, the gloom, and his eyes, which make their own */
         Him.night = Him.night || inks(P, { ink: '#000000', deep: GLOOM, hot: '#ffffff', accent: '#ffffff', pale: '#ffffff' }); if (o.due) { const q = NIL(); q.save(); Him.night.dip(q, () => him(q), { w, h: hh, due: o.due }); q.restore(); px(q); return; }       // others measure on that one: leave it straight
-        g.save(); px(); g.beginPath(); g.rect(sun ? Math.max(0, Math.floor((edge - reach) * D)) : 0, 0, w, hh); g.clip(); den(g, GLOOM, '#000000'); Him.night.dip(g, () => him(g));
+        g.save(); px(); g.beginPath(); g.rect(sun ? Math.max(0, Math.floor((edge - reach) * D)) : 0, 0, w, hh); g.clip(); den(g, GLOOM, '#000000'); stand(g, true);
         const fall = (how, c, path) => { g.globalCompositeOperation = how; g.fillStyle = c; g.beginPath(); path(); px(); g.fill('evenodd'); }, all = () => { px(); g.rect(-9, -9, w + 18, hh + 18); };
         const eyes = () => { px(); if (F) F.eyes.forEach((e, i) => { const r = Math.max(4 * D, e[2]); if (i === MASK[Him.id] || e[0] < -r || e[0] > w + r || r > w * 0.3) return; g.moveTo(e[0] + r, e[1]); g.ellipse(e[0], e[1], r, r * 0.86, 0, 0, TAU); }); };
         const x = F ? clamp(Math.min(...F.eyes.map((e) => e[0])) / D - 4, W / 2 - 34, W / 2 - 14) : W / 2 - 24;
         fall('color-burn', '#5a5a5a', eyes); fall('multiply', P.hot, eyes); g.save(); g.beginPath(); all(); eyes(); g.clip('evenodd'); fall('multiply', MOON, () => slash(x)); fall('multiply', TEAL, () => { all(); slash(x); }); g.restore(); fall('lighten', NIGHT, all); g.restore(); g.globalCompositeOperation = 'source-over';
         if (F && FRINGE[Him.id]) F.eyes.forEach((e, i) => { px(); g.fillStyle = P.hot; g.beginPath(); g.ellipse(e[0], e[1] + e[2] * 0.3, e[2] * 0.62, e[2] * 0.25 * (Stage.calm || t % 3.7 > 0.13 ? 1 : 0.2), i ? -0.22 : 0.22, 0, TAU); g.fill(); });
       }
-      if (lit) { drop(Him.sun); Him.sun = null; den(g, P.deep, P.ink); him(g); }
+      if (lit) { drop(Him.sun); Him.sun = null; den(g, ...sky); stand(g); }
       else if (sun) {       // on a sheet of its own, and cut out once: a soft edge through twenty layers of paint would show all of them
-        const c = Him.sun = Him.sun || canvas(w, hh); if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; } const q = c.getContext('2d'); q.save(); px(q); q.beginPath(); q.rect(0, 0, Math.ceil((edge + reach) * D), hh); q.clip(); den(q, P.deep, P.ink); him(q); q.restore(); g.save(); g.beginPath(); slash(edge); px(); g.clip(); g.drawImage(c, 0, 0); g.restore();
+        const c = Him.sun = Him.sun || canvas(w, hh); if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; } const q = c.getContext('2d'); q.save(); px(q); q.beginPath(); q.rect(0, 0, Math.ceil((edge + reach) * D), hh); q.clip(); den(q, ...sky); stand(q); q.restore(); g.save(); g.beginPath(); slash(edge); px(); g.clip(); g.drawImage(c, 0, 0); g.restore();
       }
       if (!F && SHAPES[Him.id]) { const [who, E] = SHAPES[Him.id], q = Him.shape && Him.shape.id === Him.id ? Him.shape : (Him.shape = (I.seed(95200), { id: Him.id, s: blot(who, { rough: 0.8 }) })), z = zone / 118; g.setTransform(D * z, 0, 0, D * z, D * W / 2, D * (L.wall - 34 * z)); q.s.fill(g, P.ink); const b = t % 3.7 < 0.13 ? 0.1 : 1; if (E[4]) for (const i of E[0] === E[2] ? [0] : [0, 2]) { oval(g, E[i], E[i + 1], E[4], E[4] * b, P.hot); oval(g, E[i] + E[4] * 0.2, E[i + 1] + E[4] * 0.3, E[4] * 0.42, E[4] * 0.42 * b, P.pale); } }
-      px();
+      px(); if (L.long) Him.jaw = F && [F.chin[0] / D, F.chin[1] / D, Math.hypot(F.chin[0] - F.eyes[0][0], F.chin[1] - F.eyes[0][1]) / D / 150]; if (L.long && !lit) { const q = Him.cut.getContext('2d'); q.save(); px(q); q.beginPath(); q.rect(bx, 0, bw, hh); q.clip(); q.globalCompositeOperation = 'source-in'; over(q, Him.cv); q.restore(); }      // the same light on both sheets
     },
-    close() { Him.me = null; if (Him.h) Him.h.free(); if (Him.night) Him.night.wash(); drop(Him.cv, Him.sun); Him.h = Him.cv = Him.sun = Him.F = Him.id = Him.night = null; Him.up = false; Him.tick = -1; } };
+    /* the last hallway is his tie, so his chin has to be in front of it, and it throws a hard shadow on the knot */
+    front(g, L) {
+      if (!Him.cut || !Him.up) return; const h = Him.cut.height / (Stage.view.dpr * L.U), j = Him.jaw; if (j) quad(g, [-85, -52, 85, -52, 78, -31, 52, -6, 22, 3, -20, 3, -51, -6, -78, -31].map((v, i) => (i % 2 ? j[1] + 8 : j[0] + 4) + v * j[2]), NIGHT); g.drawImage(Him.cut, 0, 0, W, h);
+    },
+    close() { Him.me = null; if (Him.h) Him.h.free(); if (Him.night) Him.night.wash(); drop(Him.cv, Him.sun, Him.cut); Him.h = Him.cv = Him.sun = Him.cut = Him.jaw = Him.F = Him.id = Him.night = null; Him.up = false; Him.tick = -1; } };
 
   // ============================================================ small drawings
   /* what a stop pays, in a box 30 wide. Somebody is drawing better ones: BT.Icons pay_<kind> */
@@ -494,16 +519,18 @@
   function first(g, s, w, z, n, o) { const list = String(s).match(/[^.!?]+[.!?]+["']?\s*/g) || [String(s)], high = (q) => wrap(g, q.trim(), 0, 0, w, z, NIGHT, Object.assign({ lead: 1, draw: false }, o)); let out = ''; for (const q of list) { if (high(out + q) > z * (n + 0.2)) break; out += q; } return (out || (o ? '' : list[0])).trim(); }
   function heart(g, x, y, z, col, bite) { const q = heart.q = heart.q || (() => { I.seed(93200); return blot('0,-6 -5,-13 -12,-10 -13,-1 -7,6 0,13! 7,6 13,-1 12,-10 5,-13', { rough: 0.6, step: 2 }); })(); g.save(); g.translate(x, y); g.scale(z / 26, z / 26); q.fill(g, col); if (bite) for (const [a, b, r] of [[13, -10, 4.6], [8, -14, 4], [15, -3.4, 4]]) oval(g, a, b, r, r, bite); g.restore(); }
   /* one strip: the menu, hearts, what you carry, what is in your pockets, candy. A tap anywhere opens your case */
-  const POCKET = 300, SLOTS = 111;
+  const POCKET = 303, LIFE = 50, most = (run) => '/' + (run.heartsMax || run.hearts);
+  /* what you have, and small behind it what fits: 24/30. The knickknacks begin where that ends. at: where the small one stands, k: its size, gap: how wide a place is */
+  function tight(L, run, n) { const k = Math.max(16, 16.1 / L.U), at = 65 + BT.Type.width(String(run.hearts), 23), x0 = at + BT.Type.width(most(run), k) + 6; return { k, at, x0, gap: (((run.pockets || []).length ? POCKET - 15 : 315) - x0) / Math.max(1, n) }; }
   function strip(g, L, run) {
     const m = (L.strip - L.sb) / 2, pockets = (run.pockets || []).slice(0, 2); for (const i of [-1, 0, 1]) dline(g, [[14, m + i * 7, 2.4], [24, m + i * 7 - 0.6, 3.6], [33, m + i * 7 - 1, 2]], BONE);
-    heart(g, 57, m, 25, HOT); BT.Type.text(g, String(run.hearts), 72, m, 23, BONE);
-    let spots = []; if (R.synergies) R.synergies(run); try { spots = R.spots(run); } catch (e) { spots = (run.trinkets || []).map((id) => ({ ids: [id] })); while (spots.length < 5) spots.push(null); } const n = Math.max(1, spots.length), gap = ((pockets.length ? POCKET - 15 : 312) - SLOTS) / n, z = Math.min(31, gap * 0.86);
-    spots.forEach((s, i) => { const x = SLOTS + gap * (i + 0.5);
+    let spots = []; if (R.synergies) R.synergies(run); try { spots = R.spots(run); } catch (e) { spots = (run.trinkets || []).map((id) => ({ ids: [id] })); while (spots.length < 5) spots.push(null); } const { k: small, at, x0, gap } = tight(L, run, spots.length), z = Math.min(31, gap * 0.88);
+    heart(g, LIFE, m, 25, HOT); BT.Type.text(g, String(run.hearts), LIFE + 14, m, 23, BONE); BT.Type.text(g, most(run), at, m + 2.6, small, QUIET);
+    spots.forEach((s, i) => { const x = x0 + gap * (i + 0.5);
       if (!s) dline(g, [[x - gap * 0.3, m + 13, 1], [x, m + 14, 2.6], [x + gap * 0.3, m + 13, 1]], TEAL);
       else if (s.gum) gum(g, x, m, z); else if (s.shut) box(g, x, m, z); else { s.ids.forEach((id, j) => BT.Icons.draw(g, id, x + (s.taped ? (j ? 5.6 : -5.6) : 0), m + (s.taped ? (j ? 4.4 : -4.4) : 0), s.taped ? z * 0.8 : z, { palette: 'color' })); if (s.taped) { g.save(); g.translate(x, m); g.rotate(-0.7); quad(g, [-16, -4.4, 16, -4.8, 15, 4.4, -15.6, 4], NIGHT); const syn = BT.Type.KEYS[R.bondOf ? R.bondOf(s.ids[0], s.ids[1]) : '']; quad(g, [-15, -3.2, 15, -3.6, 14, 3.2, -14.6, 2.8], syn ? syn.tape : '#efd98f'); if (!syn) dline(g, [[-12, 0.6, 0.6], [0, -0.6, 1.2], [12, 0.4, 0.6]], '#c9a94e'); g.restore(); if (syn && BT.Paper.spark) BT.Paper.spark(g, x + 13, m - 12, 7); } } });
     pockets.forEach((id, i) => { const y = m + (pockets.length > 1 ? (i ? 11 : -11) : 0), k = pockets.length > 1 ? 21 : 27; if (icons('pocket_' + id)) BT.Icons.draw(g, 'pocket_' + id, POCKET, y, k, { palette: 'color' }); else pay(g, 'contraband', POCKET, y, k, DAYS); });
-    pay(g, 'candy', 334, m, 29, DAYS); let cz = 23; while (cz > 14 && 352 + BT.Type.width(String(run.candy), cz) > 385) cz--; BT.Type.text(g, String(run.candy), 352, m, cz, BONE);      // whoever has saved up a hundred reads all three figures
+    pay(g, 'candy', 335, m, 29, DAYS); let cz = 23; while (cz > 14 && 352 + BT.Type.width(String(run.candy), cz) > 385) cz--; BT.Type.text(g, String(run.candy), 352, m, cz, BONE);      // whoever has saved up a hundred reads all three figures
   }
   /* somebody stuck something in there */
   function gum(g, x, y, z) { const q = gum.q = gum.q || (() => { I.seed(95300); return blot('-13,4 -11,-6 -3,-10 6,-9 13,-2 12,7 4,8 6,15 1,16 0,8 -8,10', { rough: 0.8, step: 2 }); })(); g.save(); g.translate(x, y); g.scale(z / 32, z / 32); q.fill(g, '#ff8fa3'); dline(g, [[-8, -2, 1], [-3, -6, 2.6], [3, -6, 1]], BONE); dline(g, [[4, 3, 1], [8, 1, 2], [9, -2, 0.8]], '#c8506a'); g.restore(); }
@@ -587,7 +614,7 @@
     const hush = () => { if (voice && voice.t < voice.secs) voice.t = voice.secs; };
 
     /* what lies under this finger on the strip */
-    const under = (x) => { let l = []; try { l = R.spots(run); } catch (e) { /* none */ } const p = run.pockets || [], gap = ((p.length ? POCKET - 15 : 312) - SLOTS) / Math.max(1, l.length), q = l[Math.floor((x - SLOTS) / gap)]; return Math.abs(x - POCKET) < 20 && p.length ? { pocket: p[0] } : q && q.ids ? { trinket: q.ids[0] } : null; };
+    const under = (x) => { let l = []; try { l = R.spots(run); } catch (e) { /* none */ } const p = run.pockets || [], { x0, gap } = tight(L, run, l.length), q = l[Math.floor((x - x0) / gap)]; return Math.abs(x - POCKET) < 20 && p.length ? { pocket: p[0] } : q && q.ids ? { trinket: q.ids[0] } : null; };
     /* A face only makes a face. He pulls another one every time, and what would start something hops, down there on the note */
     let faces = 0, pulled = false; const FACES = ['rattled', 'smug', 'think', 'rattled'];
     function pull(a) { a.v = (a.v || 0) + 1.6; if (can(a)) poke = 1; if (a.boss) { mood = ''; feel(FACES[faces++ % FACES.length]); pulled = true; say(['bubble', 'tap'], { pitch: Math.min(9, faces * 2) }); } else say(['hover']); }
@@ -634,7 +661,7 @@
         // ---- whoever waits
         const aim = to || sel || at || { x: me.x, y: me.y }, ease = 1 - Math.pow(0.0015, dt); look.x += (aim.x - look.x) * ease; look.y += (aim.y - look.y) * ease; S.near = S.near === undefined ? near : S.near + (near - S.near) * (1 - Math.pow(0.02, dt)); const tick = Math.floor(t * (mode === 'in' && to.boss ? 30 : 12)); if (tick !== Him.tick) { Him.tick = tick; Him.paint(L, t, { near: nearly(L, S.near), x: look.x, y: look.y, mood, moodT, talk: voice && voice.t < voice.talk ? 1 : 0 }); }
         const world = (g, still) => {
-          g.drawImage(Him.cv, 0, 0, W, Him.cv.height / (Stage.view.dpr * L.U)); q.P.draw(g);
+          { const D = Stage.view.dpr * L.U, hh = Math.ceil((L.wall + 14) * D); g.drawImage(Him.cv, 0, 0, Him.cv.width, hh, 0, 0, W, hh / D); } q.P.draw(g); if (L.long) Him.front(g, L);
           old.forEach((s) => line(g, s));
           done.forEach((a) => { room(g, L, a, 'done', t, { fresh: mode === 'back' && a === at && fight && m < 0.14, under: (g) => { old.forEach((s) => line(g, s)); if (to && a === at) line(g, path, path[path.length - 1][3] * (mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)))); } }); if (a.q.foe) crossed(g, a, a === at && mode === 'back' ? clamp((m - 0.05) / 0.24) : 1); else tickOff(g, a, a === at && mode === 'back' ? clamp((m - 0.05) / 0.25) : 1); });
           if (still) return;
@@ -659,7 +686,7 @@
         // ---- paper and pockets
         g.save(); g.scale(L.U, L.U); const rise = mode === 'unfold' ? outCubic(clamp((m - 0.75) / 0.35)) : mode === 'back' ? outCubic(clamp((m - HOLD) / 0.4)) : mode === 'walk' ? 1 - inCubic(clamp(m / 0.3)) : mode === 'in' ? 0 : 1, y0 = L.h - L.strip - L.slip + 2 + (1 - rise) * (L.slip + L.strip + 20);
         if (gone && !calm) { const p = gone.u / 0.3; g.save(); g.translate(W / 2, y0 + L.slip / 2 + p * p * 190); g.rotate(p * 0.16); gone.draw(g, -W / 2, -L.slip / 2); g.restore(); }
-        const nu = note.u, inn = calm ? 1 : outBack(clamp(nu / 0.2), 1.4); g.save(); g.translate(W / 2, y0 + L.slip / 2 + (1 - inn) * 120); g.rotate((1 - inn) * -0.05 + 0.004); note.draw(g, -W / 2, -L.slip / 2, Math.sin(Math.min(1, poke) * Math.PI)); g.restore(); g.fillStyle = NIGHT; g.fillRect(0, L.h - L.strip + (1 - rise) * 200, W, L.strip); bar.draw(g, 0, L.h - L.strip + (1 - rise) * (L.strip + 10)); if (rise > 0.99 && run.hearts <= run.heartsMax * 0.34 && !calm) { const b = Math.pow(1 - (t * 1.25) % 1, 3); oval(g, 57, L.h - L.strip + (L.strip - L.sb) / 2, 14, 13, NIGHT); heart(g, 57, L.h - L.strip + (L.strip - L.sb) / 2, 24 + 6 * b, HOT); } g.restore();
+        const nu = note.u, inn = calm ? 1 : outBack(clamp(nu / 0.2), 1.4); g.save(); g.translate(W / 2, y0 + L.slip / 2 + (1 - inn) * 120); g.rotate((1 - inn) * -0.05 + 0.004); note.draw(g, -W / 2, -L.slip / 2, Math.sin(Math.min(1, poke) * Math.PI)); g.restore(); g.fillStyle = NIGHT; g.fillRect(0, L.h - L.strip + (1 - rise) * 200, W, L.strip); bar.draw(g, 0, L.h - L.strip + (1 - rise) * (L.strip + 10)); if (rise > 0.99 && run.hearts <= run.heartsMax * 0.34 && !calm) { const b = Math.pow(1 - (t * 1.25) % 1, 3); oval(g, LIFE, L.h - L.strip + (L.strip - L.sb) / 2, 14, 13, NIGHT); heart(g, LIFE, L.h - L.strip + (L.strip - L.sb) / 2, 24 + 6 * b, HOT); } g.restore();
         // ---- and in
         if (mode === 'in') { const C = to.q.foe ? K.palette(to.q.foe) : DAYS, p = clamp((m - 0.24) / 0.24), v = Stage.view; if (p > 0 && calm) { g.fillStyle = C.pale; g.fillRect(0, v.H * (1 - p), v.W, v.H * p + 1); } else if (p > 0) burst(g, v, C, p, cam && cam.sx ? cam.sx * L.U : v.W / 2, cam && cam.sy ? cam.sy * L.U : v.H / 2); if (m > 0.5) { S.done(to.q.id); } }
       },

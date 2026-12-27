@@ -187,14 +187,13 @@
   function thing(g, kind, id, x, y, z) { const m = g.getTransform(), c = ware(kind, id, z * (Math.hypot(m.a, m.b) || 1)); g.drawImage(c, x - z * 0.75, y - z * 0.75, z * 1.5, z * 1.5); }
   function empty() { shelf.forEach((c) => I.drop(c)); shelf.clear(); }
 
-  /* a price on a string. how: '' | 'on' they are looking at it | 'dear' more than they have | 'sold'. In stage pixels, because it has to be read */
-  const RAR = { uncommon: TEAL, rare: HOT, mythical: SUN };
+  /* a price on a string. rar: a knickknack, and the end with the hole has the color of its highlighter (BT.Skin.RARE). how: '' | 'on' they are looking at it | 'dear' more than they have | 'sold'. In stage pixels, because it has to be read */
   function tag(price, how, rar, big) {
     const D = Stage.view.dpr, sold = how === 'sold', str = sold ? 'sold' : String(price), z = (sold ? 16 : 19) * big, cz = 15 * big, w = Math.round((sold ? 42 : 27 + 10.5 * str.length) * big) + (rar ? 4 : 0), h = Math.round(21 * big), key = ['tag', str, how, rar, big, D].join();
     const c = sprite(key, w + 12, h + 12, D, (g) => {
       const f = form(`${-w / 2 + 6},${-h / 2}! ${w / 2},${-h / 2 - 1}! ${w / 2 + 1},${h / 2}! ${-w / 2 + 5},${h / 2 + 1}! ${-w / 2 - 2},0!`, { w: [1.3, 3.4], rough: 0.4, step: 3 }), dark = how === 'dear'; f.draw(g, dark ? NIGHT : how === 'on' ? SUN : BONE, dark ? BONE : NIGHT);
-      if (rar && RAR[rar]) f.within(g, (g) => quad(g, [-w / 2 - 4, -h, -w / 2 + 8, -h, -w / 2 + 9, h, -w / 2 - 4, h], how === 'on' && rar === 'mythical' ? NIGHT : RAR[rar]));
-      g.font = `${z}px Thick`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = dark ? BONE : sold ? HOT : NIGHT; const tw = g.measureText(str).width, x = rar && RAR[rar] ? 4 : 0; if (sold) { g.textAlign = 'center'; g.fillText(str, x * 0.5 + 1, 1); return; }
+      const mark = BT.Skin.RARE[rar]; if (mark) f.within(g, (g) => { quad(g, [-w / 2 - 4, -h, -w / 2 + 10, -h, -w / 2 + 11, h, -w / 2 - 4, h], NIGHT); quad(g, [-w / 2 - 4, -h, -w / 2 + 8.6, -h, -w / 2 + 9.6, h, -w / 2 - 4, h], mark); });
+      g.font = `${z}px Thick`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = dark ? BONE : sold ? HOT : NIGHT; const tw = g.measureText(str).width, x = mark ? 4 : 0; if (sold) { g.textAlign = 'center'; g.fillText(str, x * 0.5 + 1, 1); return; }
       const all = tw + cz * 1.2, l = -all / 2 + x * 0.8 + 1; g.fillText(str, l, 1); g.drawImage(candy(Math.round(cz)), l + tw, -cz / 2, cz * 1.25, cz);
     });
     return { c, w: w + 12, h: h + 12 };

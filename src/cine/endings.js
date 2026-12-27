@@ -129,6 +129,8 @@
     const M = clamp(1.35 - age, 0.5, 0.95), RUN = 1.3, LUMP = M + 0.86, DRAIN = M + 1.4, SLURP = M + 1.98, KID = M + 2.3, GIFT = M + 2.98, dur = GIFT + 1.6, COLD = 0.36;
     let him, hole, puddle, cols, tops, gem = [], hung = null, taken = false; const base = Object.assign({ mood: 'dying', moodT: 0, enraged: 0, hp: 0, hurt: 1, talk: 0, look: { x: 0, y: 20 }, lift: 0, beat: 0, calm: Stage.calm }, o.s || {});
     const full = () => canvas(Stage.view.W * Stage.view.dpr, Stage.view.H * Stage.view.dpr);
+    /* below the page nobody paints anything, and the panel is asleep: without this the last picture of the blow, all yellow, stands there until the end */
+    const under = (g) => { Stage.screen(g); g.fillStyle = I.INK; g.fillRect(-20, -20, Stage.view.W + 40, Stage.view.H + 40); };
     const clear = (cv) => { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, cv.width, cv.height); return c; };
     if (o.subject === 'principal') return lastCut();
     return Cine.play({
@@ -143,7 +145,7 @@
 
       },
       draw(g, t, dt, u) {
-        const v = Stage.view, st = Object.assign({}, base, { moodT: age + Math.min(u, M, Math.max(0, 1.3 - age)), hurt: Math.max(0, (o.s && o.s.hurt !== undefined ? o.s.hurt : 1) - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - KID), hurt: clamp(1 - (u - KID - 0.35) / 1.2), lift: 1 - smooth(KID + 0.35, KID + 0.65, u), look: { x: 0, y: 60 }, calm: Stage.calm || u < GIFT + 0.34 });
+        under(g); const v = Stage.view, st = Object.assign({}, base, { moodT: age + Math.min(u, M, Math.max(0, 1.3 - age)), hurt: Math.max(0, (o.s && o.s.hurt !== undefined ? o.s.hurt : 1) - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - KID), hurt: clamp(1 - (u - KID - 0.35) / 1.2), lift: 1 - smooth(KID + 0.35, KID + 0.65, u), look: { x: 0, y: 60 }, calm: Stage.calm || u < GIFT + 0.34 });
         const fall = clamp((u - M) / RUN), drain = clamp((u - DRAIN) / 0.86), world = (c) => { Stage.scene(c); S.world(c, t, st); }, room = (c) => { Stage.scene(c); S.classroom(c, t, kid); };
         for (let i = 0; i < 3; i++) if (gift && BT.Icons && !gem[i] && u > 0.1 + i * 0.1) { gem[i] = picture(i); break; }
         /* their time stands still once the acting is over: most of them go on to sink behind the desk by themselves, and then there is nobody left to melt */
@@ -183,7 +185,7 @@
           if (I.haste) I.haste.push(() => { if (!him) return; const c = canvas(2, 2), g2 = c.getContext('2d'), k = Object.assign({}, base, { mood: 'rattled', flood: 1 }); S.classroom(g2, 0, k); S.student(g2, 0, k); I.drop(c); });
         },
         draw(g, t, dt, u) {
-          const v = Stage.view, D = v.dpr, st = Object.assign({}, base, { moodT: age + Math.min(u, CUT), hurt: Math.max(0, base.hurt - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - HOME), hurt: 0, lift: 1 - smooth(HOME + 0.5, HOME + 0.8, u), look: { x: 0, y: 60 } });
+          under(g); const v = Stage.view, D = v.dpr, st = Object.assign({}, base, { moodT: age + Math.min(u, CUT), hurt: Math.max(0, base.hurt - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - HOME), hurt: 0, lift: 1 - smooth(HOME + 0.5, HOME + 0.8, u), look: { x: 0, y: 60 } });
           for (let i = 0; i < 3; i++) if (gift && BT.Icons && !gem[i] && u > 0.1 + i * 0.1) { gem[i] = picture(i); break; }
           if (!shot) {
             Stage.scene(g); S.world(g, t, st); Stage.scene(g); S.boss(g, t, st); Stage.page(g); page(g, t, dt); if (st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); }
