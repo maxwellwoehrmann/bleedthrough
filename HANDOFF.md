@@ -40,8 +40,13 @@ Every student and every boss was looked at in every mood, still and in motion (`
 - A sleeve that ends in a straight cut, or an arm that comes from nowhere.
 The hand on the page is `F.grip` in `src/gfx/figure.js`; its thumb goes down behind the paper and ends where the paper begins (`F.tuck`). Gym, Percy and Kyle have a `clasp()` of their own, Atlas and Norm a hand of their own.
 
+Then the owner looked at the hands alone: things lay on top of fists, thumbs lay beside the fingers, and the Maestro's glove had its seams on the palm. Everybody was gone through once more in every mood, together with the hallway, Eddie and the end of the day, and compared with photographs of people who hold the same thing. The hands that hold something are `F.hold` in `src/gfx/figure.js`, what to look for is in docs/SCENES.md ("Hands"), and `tools/people.mjs --hands` writes on every hand which one it is. The Maestro, the emperor, Atlas, the Lunch Lady, Drama and the flask in Chemistry have hands of their own.
+
+**You** (`src/gfx/hero.js`, `BT.Hero`): the owner chose the kid with the hat folded out of a failed test, and the grin with a gap when the day is won. The same kid in the picture at the end of the day, against the window when you are expelled, and with your sleeve in the hallway. The little figure on the map stays as it was.
+
 ## Small things nobody has done yet
 - X's that appear without showing where they come from: Snowball, the pair bonus `extra` and Homemade Volcano most of all (random squares, no picture); Newton's Apple, Boomerang, Carbon Paper, Dominoes (the card says that something moves, nothing does); Twin X, Ivy X and Beanstalk a little. The owner asked for a picture for the Inkblot, these are the same thing.
+- Seen once in about ten bot days with a racing clock, and not again on the same day: a paper plane that was used still stood in the pocket ("picture is wrong: panel: pockets", `Hud.wrong`). The game puts that right by itself at once.
 - The sound `quilt` is not used any more. If the window changes its size while the map is open, the map is not laid out again.
 - The map has scribbles ("if lost", "mom says hi"): idea of the last director, to calm it down. Not asked for by the owner.
 
@@ -53,7 +58,7 @@ Pictures of the current look: `docs/handoff/images/`. The X and O comparison the
 ## Decided
 - X and O: number 1 (`src/gfx/look-1.js`). The other two are deleted; drafts stay in `docs/handoff/looks/`.
 - Eddie's lines from inside the stall ("Close the door. No, with you INSIDE it.", `src/rules/voices.js`) stay as they are.
-- Hands: nails or knuckles to be seen means the back of the hand, so the thumb points away from the body and there is no ball of the thumb. The thumb comes from BEHIND the four fingers, never out of a knuckle. Something thin is pinched between thumb and pointer (`pinch` in `F.hand`), something flat has the fingers in front and the thumb behind it (`under`).
+- Hands: nails or knuckles to be seen means the back of the hand, so the thumb points away from the body and there is no ball of the thumb. The thumb comes from BEHIND the four fingers, never out of a knuckle. Something thin is pinched between thumb and pointer (`pinch` in `F.hand`), something flat has the fingers in front and the thumb behind it (`under`). Seams of a glove are on the back only. In a fist round a handle the thumb and the fingers never lie on the same side of it.
 - Things do not come from nowhere: Percy's apple stands on the desk while his hand is on the page, Dot's brush is behind the ear when it is not in the hand, and the CRY and LAUGH cards are flicked out between pointer and middle finger (`trickster` in `src/subjects/drama.js`).
 - Norm lets go of the page when he hides, and that is fine. The Lunch Lady has no button on her collar. Carbon Paper is uncommon.
 

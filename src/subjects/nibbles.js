@@ -115,7 +115,7 @@
     think: (mt, t) => {
       const left = 1 - clamp(((mt + 0.05) % 3.4) / 2.7), gnaw = left > 0 ? Math.sin(t * 34) : 0;
       return { x: -8, y: -6 + gnaw * 0.8, turn: -0.07, tall: 0.035, live: 0.35, ear: [-0.16, -0.12], lash: [[9, -0.1], [3, 0.1]], lid: [0, 0.16], lead: [-0.6, -0.95, 0.95], wheel: 2.4, m: { open: 3 + gnaw * 2, smile: 0.1, teeth: 36 }, cheek: [1.04, 0.98], chew: 0.25, whisk: 0.7,
-        paw: [lerp(46, 86, left) + gnaw, lerp(104, 116, left) + gnaw, -1.19], curl: 0.75, spread: 0.1, pen: left };
+        paw: [lerp(41, 93, left) + gnaw, lerp(122, 136, left) + gnaw, -0.4], curl: 0.75, spread: 0.1, pen: left };
     },
     /* you took it. It was right there and you took it */
     rattled: (mt, t) => {
@@ -132,7 +132,7 @@
     /* he has changed his mind about the cage */
     dread: (mt, t) => {
       const z = Math.sin(t * 61) * 1.4; return { x: 4 + z, y: 20, turn: 0.02, tall: -0.05, size: 0.97, live: 0, puff: 0.8, ear: [0.52, 0.5], white: 1, lash: [[14, -0.3], [15, -0.3]], wheel: 7, lead: [0.05, -0.9, 0.75], m: { open: 5, smile: -0.8, teeth: 28 }, cheek: [1.04, 1.04], chew: 0, whisk: -0.5, twitch: 1.6,
-        cage: 1, door: smooth(0.16, 0.24, mt), root: SIDES, paw: [108, 96, -0.75], spread: 0.4, curl: 0.55, hold: 0, left: [-134, 100, 0.7], sweat: 1 };
+        cage: 1, door: smooth(0.16, 0.24, mt), root: SIDES, paw: [127, 124, -1.02], spread: 0.25, curl: 0.24, hold: 0, left: [-155, 127, 1.0], sweat: 1 };
     },
     /* nothing moves but the wheel */
     windup: (mt, t) => {
@@ -340,12 +340,12 @@
     if (near && q.kept > 0.5) { warp(bx, by, c); swallowed(g, c[0], c[1], 1.14 * lerp(0.7, 1, smooth(0.68, 0.96, k)) * (1 + 0.2 * push) * (1 + 0.04 * f.chew * wild), 0.24 + Math.sin(t * 1.3) * 0.05 + push * 0.24 * Math.sin(t * 11)); }
     g.restore();
   }
-  const HAND = 1.46;
-  /* a little pink hand with four fingers and no thumb: that is how hamsters are made. x, y is the wrist, fingers point along rot (0 is up). spread 0..1.4, curl 0 straight .. 1 fist, tap(i) lifts one, prop(g) lies in the grip, back: we see the back of it */
+  const HAND = 1.46, GRIP = 19 * HAND;                                 // GRIP: from his wrist to what he has in his hand
+  /* a little pink hand with four fingers and no thumb: that is how hamsters are made. x, y is the wrist, fingers point along rot (0 is up). spread 0..1.4, curl 0 straight .. 1 fist, tap(i) lifts one, prop(g) lies across the palm, and all four come over the top of it towards you, back: we see the back of it */
   function paw(g, x, y, rot, k, o = {}) {
     const sp = o.spread === undefined ? 0.7 : o.spread, cu = o.curl || 0, finger = (i) => { const u = i - 1.5, a = u * 0.34 * sp + (o.lean || 0), l = (i === 0 || i === 3 ? 18 : 23) * (1 - cu * 0.55), up = o.tap ? o.tap(i) * 6 : 0, bx = u * 7.8, by = -13 + Math.abs(u) * 3.6 + up, tx = bx + Math.sin(a) * l, ty = by - Math.cos(a) * l; tube(g, [[bx, by + 6, 9.6], [lerp(bx, tx, 0.5), lerp(by, ty, 0.5), 9.4], [tx, ty, 8]], C.hot, { w: [1.8, 4.4], ink: C.ink, blunt: 1.15, step: 4 }); line(g, [[tx + Math.sin(a) * 3.8, ty - Math.cos(a) * 3.8, 4.6], [tx + Math.sin(a) * 12, ty - Math.cos(a) * 12, 0.8]], C.ink); };
     const palm = () => at(g, 0, -4, 0, 0.92, () => { G.palm.draw(g, C.hot, C.ink); if (o.back) { for (const q of [-5.6, 0, 5.6]) line(g, [[q * 0.8, 3, 0.8], [q, -7, 3], [q * 1.2, -16, 2.6]], C.ink); } else { dot(g, 0, 6, 5.4, 4, C.pale); for (const q of [-8, 0, 8]) dot(g, q, -5 + Math.abs(q) * 0.24, 2.7, 3, C.pale); } });
-    at(g, x, y, rot, k, () => { if (o.prop) { palm(); o.prop(g); for (const i of [0, 3, 1, 2]) finger(i); return; } for (const i of [0, 3, 1, 2]) finger(i); palm(); });
+    at(g, x, y, rot, k, () => { if (o.prop) { palm(); o.prop(g); for (const i of [0, 3, 1, 2]) { const u = i - 1.5, X = u * 8.2, Y = -29 + Math.abs(u) * 2.6; tube(g, [[X, Y + 1, 9.4], [X * 1.02, Y + 11, 10], [X * 0.96, Y + 19, 8.4]], C.hot, { w: [1.8, 4.4], ink: C.ink, blunt: 1.15, round: 1, step: 4 }); line(g, [[X * 0.96, Y + 23, 4.4], [X * 0.92, Y + 30, 0.8]], C.ink); } return; } for (const i of [0, 3, 1, 2]) finger(i); palm(); });
   }
   /* a short sleeve of fur, root to wrist. It comes out of the dark under his chin. fur: the color of it */
   /* an arm that lies straight across the light would be dark on one side at the elbow and on the other at the wrist. who: 0 the far one, 1 the near one. It keeps the side it had until there is a reason */
@@ -411,8 +411,9 @@
   function snout(g, t, s, f) { const q = f.q, [nx, ny] = NOSE(f); at(g, nx, ny, 0.05, 1 + 0.12 * clamp(q.gape), () => { if (q.gape >= 0.2) maw(g, t, q.gape, q, s.enraged); if (s.talk > 0.05) { q.m = { ...q.m, open: q.m.open + s.talk * 9 * Math.abs(Math.sin(t * 21)) }; } muzzle(g, t, q, f); whiskers(g, t, q, f); }); }
   function nearArm(g, t, s, f) {
     const q = f.q; if (q.side >= 0.5) return; const k = q.side * 2, x = lerp(q.paw[0], 120, k), y = lerp(q.paw[1], 238, k), rot = q.paw[2], arm = reach(q.root[0], above(q.root[0], q.root[1], x, y), x, y, rot, lerp(-10, 16, smooth(36, 84, x))), fur = s.enraged > 0.26 ? C.ink : C.deep, edge = s.enraged > 0.26 ? C.deep : C.ink, [nx, ny] = NOSE(f);
-    sleeve(g, arm, fur, edge, 0.72); if (q.pen > 0.02) { const mx = nx + 4, my = ny + 48, a = Math.atan2(y - my, x - mx), l = 12 + 66 * q.pen; pencil(g, mx, my, x + Math.cos(a) * l, y + Math.sin(a) * l); }
-    paw(g, x, y, rot, HAND, { spread: q.spread, curl: q.curl, back: Math.cos(rot) < 0.34 || q.cage > 0.5 });
+    sleeve(g, arm, fur, edge, 0.72); const px = x + Math.sin(rot) * GRIP, py = y - Math.cos(rot) * GRIP, mx = nx + 4, my = ny + 48, a = Math.atan2(py - my, px - mx), l = 16 + 76 * q.pen;
+    const prop = q.pen > 0.02 ? (c) => at(c, 0, 0, -rot, 1 / HAND, () => { c.translate(-x, -y); pencil(c, mx, my, px + Math.cos(a) * l, py + Math.sin(a) * l); }) : null;
+    paw(g, x, y, rot, HAND, { prop, spread: q.spread, curl: q.curl, back: Math.cos(rot) < 0.34 || q.cage > 0.5 });
     if (q.pen > 0.02) for (let i = 0; i < 5; i++) { const u = (t * 2.6 + i * 0.2) % 1, d = i % 2 ? 1 : -1; at(g, nx + d * (14 + u * 44), ny + 46 - 26 * u + 96 * u * u, u * 9, 1 - u * 0.5, () => { g.fillStyle = C.ink; g.fillRect(-6, -4.6, 12, 9); g.fillStyle = i % 2 ? C.accent : C.pale; g.fillRect(-3.6, -2.2, 7, 4.4); }); }
   }
   const pose2 = (g, f) => { g.translate(f.x, f.y); g.rotate(f.turn); g.scale(f.size, f.size); g.translate(0, 204); g.scale(1 - f.tall * 0.6, 1 + f.tall); g.translate(0, -204); };

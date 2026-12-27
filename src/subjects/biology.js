@@ -281,17 +281,27 @@
     const L = p.lens, x = L[0] + Math.sin(t * 1.1) * 2.4 * still, y = L[1] + Math.sin(t * 0.8) * 2.4 * still - breath * 1.5 + lean * 6;
     return { x, y, r: L[2] * (1 + lean * 0.16), a: L[3], fx: lerp(x, hx + 3, p.aim), fy: lerp(y, hy + 56 + p.smile.open * 0.4, p.aim) };        // a frightened lens looks at the mouth, wherever that has got to
   }
-  /* F.combed asks at every point which side is away from the light. An arm that lies exactly across the light changes its mind half way, and this one often does. Here the whole arm decides */
-  function dusk(g, s, N, off) {
-    const n = s.length, d = N.reduce((a, v) => a + v[0] * 0.57 + v[1] * 0.82, 0) > 0 ? 1 : -1, to = (i, k) => g.lineTo(s[i][0] + N[i][0] * k * s[i][2] * d, s[i][1] + N[i][1] * k * s[i][2] * d);
+  /* F.combed asks at every point which side is away from the light. An arm that lies exactly across the light changes its mind half way, and this one often does. Here the whole arm decides. With a hand at its end (till: how many steps long) the dark runs out at the wrist */
+  function dusk(g, s, N, off, till = 0) {
+    const n = s.length - till, d = N.reduce((a, v) => a + v[0] * 0.57 + v[1] * 0.82, 0) > 0 ? 1 : -1, to = (i, k) => g.lineTo(s[i][0] + N[i][0] * k * s[i][2] * d, s[i][1] + N[i][1] * k * s[i][2] * d);
     const [a, b] = s, back = (k) => g.lineTo(a[0] * 9 - b[0] * 8 + N[0][0] * k * a[2] * d, a[1] * 9 - b[1] * 8 + N[0][1] * k * a[2] * d);        // and round the elbow
-    g.beginPath(); back(off); for (let i = 0; i < n; i++) to(i, off); for (let i = n - 1; i >= 0; i--) to(i, 0.75); back(0.75); g.closePath(); g.fillStyle = INK; g.fill();
+    g.beginPath(); back(off); for (let i = 0; i < n; i++) to(i, till ? lerp(off, 0.52, smooth(n - 16, n - 1, i)) : off); for (let i = n - 1; i >= 0; i--) to(i, 0.75); back(0.75); g.closePath(); g.fillStyle = INK; g.fill();
+  }
+  /* what one sees of a fist in front of the handle it holds. The handle stands upright at x 0, r half its width: four fingers round it from the right, and the thumb, which comes from
+     behind on the left, goes over the handle above them and rests on the first */
+  function clench(g, S, r) {
+    const Y = [-20, -4.6, 10.4, 23.6], T = [17, 17.6, 16.6, 14.4], E = [2, -2, -1, 3], digit = F.hold.digit;
+    digit(g, [[-r - 3, -18, 16], [-r - 4, -28, 17.4], [-r + 8, -35.4, 17.4], [r + 15, -33, 14.4]], S, { root: 0, round: 1 });
+    tube(g, [[r + 25, 4, 45], [r + 6, 4, 45]], S.fill, { w: [0, 0] });          // no gap between a finger and the hand it grows from
+    for (let i = 3; i >= 0; i--) digit(g, [[r + 22, Y[i] + (i === 3 ? -5 : i ? 1.4 : 3), T[i] * 0.94], [r + 8, Y[i] - 0.4, T[i] * 1.06], [-r - 3 + E[i], Y[i] + 0.8, T[i] * 0.95]], S, { root: i ? 12 : 6 });
   }
   /* the magnifying glass really magnifies: inside() is drawn again through it */
   function loupe(g, t, s, p, l, inside, lit) {
-    const { x, y, r, a } = l, c = Math.cos(a), d = Math.sin(a), gx = x + c * (r + 56), gy = y + d * (r + 56), phi = a - Math.PI, wx = gx + (-6 * Math.cos(phi) - 38 * Math.sin(phi)) * 0.98, wy = gy + (-6 * Math.sin(phi) + 38 * Math.cos(phi)) * 0.98;
-    // forearm first, then the glass, then the fingers round its handle
-    const far = Z.root(t, onPage(p, lit) ? 1 : 0); tube(g, [[lerp(p.elbow[0], 460, far), lerp(p.elbow[1] + 30, -80, far), lerp(62, 74, far)], [lerp(p.elbow[0], wx, 0.45) + 12, lerp(p.elbow[1] + 20, wy, 0.4), 54], [wx + 4, wy + 6, 37]], PAPER, { w: [2, 6], round: 1, blunt: 0.4, inside: (q, u, N) => dusk(q, u, N, 0.24) });
+    const { x, y, r, a } = l, c = Math.cos(a), d = Math.sin(a), gx = x + c * (r + 56), gy = y + d * (r + 56), hx = gx + 8 * c, hy = gy + 8 * d, ex = p.elbow[0] - hx, ey = p.elbow[1] - hy;
+    // she has it in her fist, and the wrist goes from there to the elbow, as far as a wrist can bend: q is that way, seen from the handle
+    const q = clamp(Math.atan2(ex * d - ey * c, ex * c + ey * d), 0.5, 1.45), u = 72 * Math.sin(q), v = 72 * Math.cos(q), H = (u, v, w) => [hx + u * d + v * c, hy - u * c + v * d, w], [wx, wy] = H(u, v);
+    // forearm and hand first, in one piece, then the glass, then the fingers round its handle
+    const far = Z.root(t, onPage(p, lit) ? 1 : 0); tube(g, [[lerp(p.elbow[0], 460, far), lerp(p.elbow[1] + 30, -80, far), lerp(62, 74, far)], [lerp(p.elbow[0], wx, 0.45) + 12, lerp(p.elbow[1] + 20, wy, 0.4), 54], [wx, wy, 37], H(lerp(u, 31, 0.5), v * 0.4, 43), H(34, -1, 53), H(17, -1, 53)], PAPER, { w: [2, 6], round: 1, blunt: 0.4, inside: (q, u, N) => dusk(q, u, N, 0.24, 7) });
     { const k = clamp(1 - 34 / Math.max(1, Math.hypot(wx - p.elbow[0], wy - p.elbow[1])), 0.5, 0.82), bx = lerp(lerp(p.elbow[0], wx, 0.45) + 12, wx, k), by = lerp(lerp(p.elbow[1] + 20, wy, 0.4), wy, k), an = Math.atan2(wy - p.elbow[1], wx - p.elbow[0]); at(g, bx, by, an + Math.PI / 2, 1, () => { g.fillStyle = INK; g.fillRect(-23, 0, 46, 19); g.fillStyle = tint(GEAR, PAPER, C.hot); for (const j of [-15.5, -3.5, 8.5]) g.fillRect(j, 6, 7, 7); }); }
     g.save(); g.beginPath(); g.arc(x, y, r + 1, 0, TAU); g.clip(); g.fillStyle = INK; g.fillRect(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4); line(g, [[x - r * 0.86, y - r * 0.1, 0.8], [x - r * 0.7, y - r * 0.54, r * 0.13], [x - r * 0.32, y - r * 0.82, 0.8]], PAPER);        // a gleam, behind whatever there is to see
     if (lit > 0.3) { dot(g, x, y, r, r, s.glow || PAPER); dot(g, x, y, r * 0.2, r * 0.3, INK); }
@@ -302,7 +312,7 @@
     for (const [w, col, o] of [[19, INK, 6], [6.4, tint(GEAR, PAPER, C.accent), 5.4]]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.arc(x, y, r + o, 0, TAU); g.stroke(); }
     if (p.beam > 0.35 && lit <= 0) sunbeam(g, t, p, l, s);
     const rod = () => at(g, gx, gy, a, 1, () => { tube(g, [[-45, 0, 11], [-20, 0, 12]], PAPER, { w: [2, 4], round: 1 }); tube(g, [[-24, 0, 17], [30, 0, 19], [52, 0, 17]], INK, { w: [2, 2], ink: PAPER, round: 1 }); line(g, [[-14, -4, 1], [10, -5, 2.6], [40, -4, 1]], PAPER); });
-    at(g, wx, wy, phi, 0.98, () => F.hand(g, { ...F.hand.fist, thumb: 0.8 }, palm(), { long: 1, slim: 1.06, shade: false, prop: () => at(g, 6, -38, -phi, 1 / 0.98, () => { g.translate(-gx, -gy); rod(); }) }));
+    rod(); at(g, hx, hy, a - Math.PI / 2, 0.98, () => clench(g, palm(), 9));
   }
   /* sunlight in, trouble out */
   function sunbeam(g, t, p, l) {
@@ -633,12 +643,14 @@
   }
   /* two antlers. what would you have done */
   const ball = (x, y, r) => [`${x},${y - 0.34},.7 ${x},${y - r},.7`, '=' + BT.Doodles.ring(r, -1.6).split(' ').map((q) => { const [a, b, w] = q.split(',').map(Number); return `${(a + x).toFixed(3)},${(b + y).toFixed(3)},${w}`; }).join(' '), `${x - r * 0.86},${y - r * 0.2},.8 ${x},${y + r * 0.16},1.1 ${x + r * 0.86},${y - r * 0.2},.8`], TREE = BT.Doodles && { horns: [{ on: 'top', s: [...ball(-1.02, 0.12, 0.2), ...ball(1.04, 0.16, 0.21), ...ball(-1.62, 0.02, 0.18), ...ball(1.66, -0.02, 0.19), '=0,-.62,1! .1,-.34,1! .38,-.32,1! .16,-.14,1! .25,.14,1! 0,-.02,1! -.25,.14,1! -.16,-.14,1! -.38,-.32,1! -.1,-.34,1! 0,-.64,1!'], drip: [[1, 0.4, 16], [4, 0.5, 26], [12, 0.45, 14]] }] };
-  /* the right hand has the can by its handle */
+  /* her left hand (on the right for us) has the can by its handle, the way one carries a suitcase: four fingers go down over the bar, the thumb is on the far side of it */
   function canArm(g, t, p, breath) {
     const x = p.hand[0] + Math.sin(t * 0.9) * 3, y = p.hand[1] - breath * 3, ex = p.arm[0], ey = p.arm[1], r = p.tip + Math.sin(t * 1.3) * 0.035;
     braid(g, [[ex + 96, 400, 48], [ex + 62, 210, 46], [ex + 34, 60, 44], [ex + 18, lerp(60, ey, 0.55), 42], [ex, ey, 38], [lerp(ex, x, 0.55) + 6, lerp(ey, y - 50, 0.5) - 8, 32], [x + 4, y - 44, 27]], VINE());
     if (p.wet > 0.05) water(g, t, x, y, r, p.wet);
-    F.fist.back(g, x, y - 12, r * 0.5 - Math.PI / 2, 0.56, PAW); at(g, x, y, r, CAN, () => { M.can.draw(g); }); F.fist.front(g, x, y - 12, r * 0.5 - Math.PI / 2, 0.56, PAW, t);
+    at(g, x, y, r, CAN, () => { M.can.draw(g); }); const a = r * 0.7 - Math.PI / 2, gx = x + 13 * Math.sin(r), gy = y - 13 * Math.cos(r), c = Math.cos(a), d = Math.sin(a), wx = gx + 53 * c - 17 * d, wy = gy + 53 * d + 17 * c;
+    at(g, gx, gy, a, 1.14, () => F.hold.back(g, PAW, { r: 4, thumb: 'none', wrist: [49, 15] })); const V = { ...VINE(), back: false }, k = 40 * 0.2;
+    braid(g, [[lerp(ex, wx, 0.6), lerp(ey, wy - 8, 0.75), 31], [lerp(ex, wx, 0.85), wy - 8, 33]], V); braid(g, [[wx - d * k, wy + c * k, 40], [wx - d * k - c * 4, wy + c * k - d * 4, 40]], V);          // her sleeve is a vine, and its last lobe always sits on the wrist
   }
   const PAW = { fill: C.accent, ink: C.ink, nail: C.hot, hi: C.pale }, CAN = 0.88;
   function water(g, t, x, y, r, k) {

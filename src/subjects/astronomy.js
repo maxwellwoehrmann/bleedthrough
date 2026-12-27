@@ -145,26 +145,26 @@
     idle: {
       x: 0, y: 0, turn: 0.05, size: 1, phase: 0.56, veil: 0, eye: [0.62, 0.6], slant: [0.1, 0.1], iris: 1, wince: 0, lead: [0, 0, 0], brow: [[0, 0.1], [0, 0.1]], mouth: { w: 17, l: 1, r: -3, top: 2, open: 1, skew: 0.5, tooth: 0, low: 0, grit: 0, tongue: 0, lip: 6 },
       scope: [84, -108, 74], bind: 1, hand: [190, -88], elbow: [238, 4], wrist: -0.74, fingers: PEN, lean: 0, peek: 0, float: 0, bun: 0, sweat: 0, grip: 0, tap: 1, 
-      shades: 0, seeing: 0, cross: 0, bead: 0,        // shades 0..1 cardboard, one size, do not look directly at it      seeing 0..1 stars, one in each eye
+      shades: 0, seeing: 0, cross: 0, bead: 0, hold: 1,        // hold 1: her hand is round the rim of the telescope, wherever that is      shades 0..1 cardboard, one size, do not look directly at it      seeing 0..1 stars, one in each eye
     },
     /* looks up from it. sees you. goes back to being taller than you, inside */
     smug: (mt, t) => ({
-      x: -14, y: -12, turn: -0.17, phase: 0.44, eye: [0.34, 0.3], brow: [[8, -0.25], [15, -0.3]], mouth: { w: 21, l: -5, r: -12, top: 3, open: 2, skew: 0.3, lip: 7 }, bind: 0, scope: [132, -74, 62], hand: [20, -66 + Math.sin(t * 1.1) * 1.5], elbow: [124, 26], wrist: -0.34, fingers: { curl: [0.62, 0.8, 0.92, 1], spread: 0.1, thumb: -0.5, tuck: 0.5, lean: -0.05 }, tap: 0.4,
+      hold: 0, x: -14, y: -12, turn: -0.17, phase: 0.44, eye: [0.34, 0.3], brow: [[8, -0.25], [15, -0.3]], mouth: { w: 21, l: -5, r: -12, top: 3, open: 2, skew: 0.3, lip: 7 }, bind: 0, scope: [132, -74, 62], hand: [20, -66 + Math.sin(t * 1.1) * 1.5], elbow: [124, 26], wrist: -0.34, fingers: { curl: [0.62, 0.8, 0.92, 1], spread: 0.1, thumb: -0.5, tuck: 0.5, lean: -0.05 }, tap: 0.4,
     }),
     think: (mt, t) => ({
-      x: -10, y: -8, turn: 0.1, phase: 0.7, eye: [1, 0.96], slant: [-0.1, -0.1], lead: [0.75, -0.9, 0.95], brow: [[13, -0.2], [11, -0.2]], mouth: { w: 11, l: 2, r: 1, top: 0, open: 1, skew: -0.6, lip: 6 }, bind: 0, scope: [140, -66, 58], hand: [150, -196], elbow: [240, 8], wrist: 0.08, fingers: { curl: [0, 0.75, 0.9, 1], spread: 0.1, thumb: 0.4, tuck: 0.5, lean: 0 }, tap: 2,
+      hold: 0, x: -10, y: -8, turn: 0.1, phase: 0.7, eye: [1, 0.96], slant: [-0.1, -0.1], lead: [0.75, -0.9, 0.95], brow: [[13, -0.2], [11, -0.2]], mouth: { w: 11, l: 2, r: 1, top: 0, open: 1, skew: -0.6, lip: 6 }, bind: 0, scope: [140, -66, 58], hand: [150, -196], elbow: [240, 8], wrist: 0.08, fingers: { curl: [0, 0.75, 0.9, 1], spread: 0.1, thumb: 0.4, tuck: 0.5, lean: 0 }, tap: 2,
     }),
     /* a full moon, and the ring the eyepiece left on it */
     rattled: (mt, t) => ({
-      x: -12 + Math.sin(t * 35) * 1.6, y: -22, turn: -0.08, phase: 1, eye: [1.25, 1.28], slant: [-0.3, -0.3], iris: 0.34, brow: [[21, -0.5], [23, -0.5]], mouth: { w: 12, l: 3, r: 3, top: -6, open: 19, tooth: 0, tongue: 0, lip: 6 }, bind: 0, scope: [126 + Math.sin(t * 9) * 8 / (1 + mt), -62, 58], hand: [146, -168 + Math.sin(t * 34) * 2], elbow: [238, 10], wrist: 0.2, fingers: F.hand.open, bun: 1, sweat: 1, grip: 1, tap: 0,
+      hold: 0, x: -12 + Math.sin(t * 35) * 1.6, y: -22, turn: -0.08, phase: 1, eye: [1.25, 1.28], slant: [-0.3, -0.3], iris: 0.34, brow: [[21, -0.5], [23, -0.5]], mouth: { w: 12, l: 3, r: 3, top: -6, open: 19, tooth: 0, tongue: 0, lip: 6 }, bind: 0, scope: [126 + Math.sin(t * 9) * 8 / (1 + mt), -62, 58], hand: [146, -168 + Math.sin(t * 34) * 2], elbow: [238, 10], wrist: 0.2, fingers: F.hand.open, bun: 1, sweat: 1, grip: 1, tap: 0,
     }),
   
     hurt: (mt, t, s) => { const f = kidHit(mt, s), hold = 0.36 + 0.24 * f, u = Math.max(0, mt - hold), z = 1 - smooth(0, 0.3, u); return {
-      x: -14 - 14 * f * z + (u ? Math.sin(u * 5) * 8 : 0), y: 4 + 8 * f * z, turn: (-0.14 - 0.16 * f) * z + (u ? Math.sin(u * 5) * 0.1 : 0), size: 1.02, phase: 1, eye: [1.2, 1.2], brow: [[24, -0.6], [26, -0.6]], mouth: F.mix({ w: 21, l: 9, r: 1, top: -1, open: 11, grit: 1, tooth: 6, low: 5, tongue: 0, skew: -0.6, lip: 6 }, { w: 22 + 4 * f, l: 15, r: 13, top: -9, open: 32 + 12 * f, grit: 0, tooth: 8, low: 6, tongue: 0.9, skew: 0, lip: 6 }, z), seeing: 0.7 + 0.5 * f, bind: 0, scope: [158, -46, 56], hand: [196, -120], elbow: [248, 14], wrist: 0.3, fingers: F.hand.open, bun: 1, grip: 1, tap: 0,
+      hold: 0, x: -14 - 14 * f * z + (u ? Math.sin(u * 5) * 8 : 0), y: 4 + 8 * f * z, turn: (-0.14 - 0.16 * f) * z + (u ? Math.sin(u * 5) * 0.1 : 0), size: 1.02, phase: 1, eye: [1.2, 1.2], brow: [[24, -0.6], [26, -0.6]], mouth: F.mix({ w: 21, l: 9, r: 1, top: -1, open: 11, grit: 1, tooth: 6, low: 5, tongue: 0, skew: -0.6, lip: 6 }, { w: 22 + 4 * f, l: 15, r: 13, top: -9, open: 32 + 12 * f, grit: 0, tooth: 8, low: 6, tongue: 0.9, skew: 0, lip: 6 }, z), seeing: 0.7 + 0.5 * f, bind: 0, scope: [158, -46, 56], hand: [196, -120], elbow: [248, 14], wrist: 0.3, fingers: F.hand.open, bun: 1, grip: 1, tap: 0,
     }; },
     /* she has been saving these for the eclipse */
     dread: (mt, t) => ({
-      x: -20, y: -6, turn: -0.05, phase: 1, eye: [1.2, 1.2], iris: 0.3, brow: [[23, -0.5], [25, -0.5]], mouth: { w: 10, l: 5, r: 4, top: -2, open: 9 + Math.sin(t * 31) * 1.4, tooth: 0, lip: 6 }, shades: 1, bind: 0, scope: [150, -40, 54], hand: [112 + Math.sin(t * 35) * 1.4, -128], elbow: [206, -10], wrist: -0.7, fingers: { curl: [0.1, 0.72, 0.86, 0.94], spread: 0.1, thumb: -0.2, tuck: 0.5, lean: 0 }, bun: 1, sweat: 1, grip: 1, tap: 0,
+      hold: 0, x: -20, y: -6, turn: -0.05, phase: 1, eye: [1.2, 1.2], iris: 0.3, brow: [[23, -0.5], [25, -0.5]], mouth: { w: 10, l: 5, r: 4, top: -2, open: 9 + Math.sin(t * 31) * 1.4, tooth: 0, lip: 6 }, shades: 1, bind: 0, scope: [150, -40, 54], hand: [112 + Math.sin(t * 35) * 1.4, -128], elbow: [206, -10], wrist: -0.7, fingers: { curl: [0.1, 0.72, 0.86, 0.94], spread: 0.1, thumb: -0.2, tuck: 0.5, lean: 0 }, bun: 1, sweat: 1, grip: 1, tap: 0,
     }),
     /* new moon. every hair on her head leans toward the glass, and the glass opens its eyes */
     windup: (mt, t) => { const k = smooth(0, 0.9, mt); return {
@@ -176,28 +176,28 @@
     }),
     /* it has happened twice before, both times during funerals */
     roar: (mt, t) => ({
-      x: -8, y: -20 + Math.sin(t * 24) * 3, turn: 0.16 + Math.sin(t * 4) * 0.05, size: 1.04, phase: 0.86, eye: [0, 0], slant: [0, 0], brow: [[11, -0.3], [13, -0.3]], mouth: { w: 30, l: -5, r: -8, top: -6, open: 44 + Math.sin(t * 24) * 6, tooth: 9, tongue: 1, lip: 6 }, bind: 0, scope: [146, -60, 56], hand: [150, -196 + Math.sin(t * 24) * 2], elbow: [238, 10], wrist: 0.1, fingers: F.hand.claw, bun: 0.8, grip: 1, tap: 0,
+      hold: 0, x: -8, y: -20 + Math.sin(t * 24) * 3, turn: 0.16 + Math.sin(t * 4) * 0.05, size: 1.04, phase: 0.86, eye: [0, 0], slant: [0, 0], brow: [[11, -0.3], [13, -0.3]], mouth: { w: 30, l: -5, r: -8, top: -6, open: 44 + Math.sin(t * 24) * 6, tooth: 9, tongue: 1, lip: 6 }, bind: 0, scope: [146, -60, 56], hand: [150, -196 + Math.sin(t * 24) * 2], elbow: [238, 10], wrist: 0.1, fingers: F.hand.claw, bun: 0.8, grip: 1, tap: 0,
     }),
     /* your line is on her nose. it is not on any chart */
     crossed: (mt, t) => { const j = track(mt, [[0, 0], [0.06, 1, 1], [0.15, 0.6], [0.3, 0.5]]); return {
-      x: 26 * j - 10, y: 20 * j - 10, turn: 0.24 * j, phase: 1, eye: [1.2, 1.16], slant: [-0.2, -0.2], iris: 0.8, cross: smooth(0.05, 0.16, mt), brow: [[21, -0.5], [5, 0.5]], mouth: { w: 10, l: 4, r: 5, top: 1, open: 1.4, skew: -0.5, tooth: 0, low: 0, grit: 0, tongue: 0, lip: 6 }, bind: 0, scope: [146, -44, 58], hand: [track(mt, [[0.14, 170], [0.42, 76]]), track(mt, [[0.14, -76], [0.42, -80]])], elbow: [196, 6], wrist: -0.62, fingers: { curl: [0.04, 0.78, 0.9, 1], spread: 0.1, thumb: -0.2, tuck: 0.5, lean: 0 }, bun: 1.1 * j, grip: 0.7, tap: 0,
+      hold: 0, x: 26 * j - 10, y: 20 * j - 10, turn: 0.24 * j, phase: 1, eye: [1.2, 1.16], slant: [-0.2, -0.2], iris: 0.8, cross: smooth(0.05, 0.16, mt), brow: [[21, -0.5], [5, 0.5]], mouth: { w: 10, l: 4, r: 5, top: 1, open: 1.4, skew: -0.5, tooth: 0, low: 0, grit: 0, tongue: 0, lip: 6 }, bind: 0, scope: [146, -44, 58], hand: [track(mt, [[0.14, 170], [0.42, 76]]), track(mt, [[0.14, -76], [0.42, -80]])], elbow: [196, 6], wrist: -0.62, fingers: { curl: [0.04, 0.78, 0.9, 1], spread: 0.1, thumb: -0.2, tuck: 0.5, lean: 0 }, bun: 1.1 * j, grip: 0.7, tap: 0,
     }; },
     /* she has always been a little lighter than the rest of us */
     dying: (mt, t) => ({
-      x: Math.sin(t * 1.1) * 5, y: -8, turn: track(mt, [[0, -0.02], [0.2, -0.16], [0.6, -0.14], [1.6, 0.2]]), phase: track(mt, [[0, 0.8], [0.16, 1, 1]]), eye: [1.05, 1.02], slant: [-0.3, -0.3], iris: 0.9, lead: [0.1, -1, smooth(0.04, 0.14, mt)], brow: [[19, -0.5], [20, -0.5]], mouth: { w: track(mt, [[0.1, 9], [0.42, 19]]), l: track(mt, [[0.1, 3], [0.42, -5]]), r: track(mt, [[0.1, 3], [0.42, -7]]), top: track(mt, [[0.1, -4], [0.42, 2]]), open: track(mt, [[0.1, 14], [0.42, 6]]), tooth: 0, lip: 6 }, bind: 0, scope: [150, -46, 56], 
+      hold: 0, x: Math.sin(t * 1.1) * 5, y: -8, turn: track(mt, [[0, -0.02], [0.2, -0.16], [0.6, -0.14], [1.6, 0.2]]), phase: track(mt, [[0, 0.8], [0.16, 1, 1]]), eye: [1.05, 1.02], slant: [-0.3, -0.3], iris: 0.9, lead: [0.1, -1, smooth(0.04, 0.14, mt)], brow: [[19, -0.5], [20, -0.5]], mouth: { w: track(mt, [[0.1, 9], [0.42, 19]]), l: track(mt, [[0.1, 3], [0.42, -5]]), r: track(mt, [[0.1, 3], [0.42, -7]]), top: track(mt, [[0.1, -4], [0.42, 2]]), open: track(mt, [[0.1, 14], [0.42, 6]]), tooth: 0, lip: 6 }, bind: 0, scope: [150, -46, 56], 
       hand: [156, -170], elbow: [238, 8], wrist: 0.1 + Math.sin(mt * 11) * 0.32 * smooth(0.36, 0.5, mt), fingers: F.hand.open, bun: 0.4, float: 420 * Math.pow(Math.min(1.45, Math.max(0, (mt - 0.46) / 1.25)), 1.9), lean: 0, grip: 0, tap: 0,
     }),
   };
   const KIDPART = {
     x: 'head', y: 'head', turn: 'head', size: 'head', phase: 'soft', veil: 'soft', eye: 'eyes', slant: 'eyes', iris: 'eyes', wince: 'eyes', lead: 'eyes', cross: 'eyes', brow: 'face', mouth: 'face', scope: 'body', bind: 'soft', hand: 'hand', elbow: 'elbow', wrist: 'wrist', fingers: 'fingers',
-    lean: 'loose', peek: 'soft', float: 'far', bun: 'loose', sweat: 'soft', bead: 'soft', grip: 'soft', tap: 'soft', shades: 'far', seeing: 'soft', 
+    lean: 'loose', peek: 'soft', float: 'far', bun: 'loose', sweat: 'soft', bead: 'soft', grip: 'soft', tap: 'soft', shades: 'far', seeing: 'soft', hold: 'hand',
   };
   const KIDTEMPO = { hurt: [3.4, 0, 1.5, { bun: [1.6, 1] }], crossed: [4, 0, 1.5, { bun: [1.4, 1], hand: [1.3, 1.5], elbow: [1.2, 1.4], wrist: [1.6, 2], fingers: [1.6, 1.2] }], dread: [1.8, 0.3, 1.2], rattled: [1.7, 0.3, 1], attack: [2.6, 0, 1.4], dying: [1.8, 0.4, 1.3], roar: [1.2, 1, 1.1], windup: [1.1, 1, 1.1], idle: [0.92, 0.5, 1.15] };
   /* s.load: something is lying on the page and she did not predict it. first she looks at it, then the smile goes stiff and her face turns full, then she leans away and holds on to the telescope */
   function worry(p, n, t) {
     if (n < 0.02) return p; const a = smooth(0.08, 0.3, n), b = smooth(0.34, 0.62, n), c = smooth(0.64, 1, n), u = (t * 0.55) % 1, peek = Math.max(a * pulse(u, 0.3, 0.36, 0.54 + 0.2 * b, 0.66 + 0.2 * b), c * 0.92), j = Stage.calm ? 0 : c * Math.sin(t * 37) * 1.3, wide = Math.max(b * 0.7, c);
     return { ...p, x: lerp(p.x, -34 + j * 0.5, c), y: p.y + 5 * peek * (1 - c) - 6 * c, turn: lerp(p.turn, -0.2, c), size: p.size * (1 - 0.04 * c), phase: lerp(p.phase, 1, Math.max(b * 0.4, c)), eye: [lerp(p.eye[0], 1.2, wide), lerp(p.eye[1], 1.2, wide)], slant: F.mix(p.slant, [-0.3, -0.3], wide), iris: lerp(p.iris, 0.42, Math.max(b * 0.5, c)), lead: F.mix(p.lead, [0.1, 1, 1], peek), brow: F.mix(p.brow, [[18, -0.45], [20, -0.45]], b),
-      mouth: F.mix(p.mouth, { w: 23, l: 3 * c - 1, r: 5 * c - 3, top: 1, open: 9, skew: -0.2, tooth: 6, low: 5, grit: 1, tongue: 0, lip: 6 }, b), bead: b, bind: p.bind * (1 - smooth(0.1, 0.5, c)), scope: F.mix(p.scope, [78, -66, 68], c), hand: F.mix(p.hand, [150 + j, -84], c), elbow: F.mix(p.elbow, [226, 6], c), wrist: lerp(p.wrist, -0.95, c), fingers: F.mix(p.fingers, { curl: [0.52, 0.6, 0.68, 0.76], spread: 0.55, thumb: -0.4, tuck: 0.3, lean: 0 }, c), bun: Math.max(p.bun, 0.5 * c), grip: Math.max(p.grip, 0.4 * b + 0.6 * c), tap: p.tap * (1 - c) };
+      mouth: F.mix(p.mouth, { w: 23, l: 3 * c - 1, r: 5 * c - 3, top: 1, open: 9, skew: -0.2, tooth: 6, low: 5, grit: 1, tongue: 0, lip: 6 }, b), bead: b, bind: p.bind * (1 - smooth(0.1, 0.5, c)), scope: F.mix(p.scope, [78, -66, 68], c), hand: F.mix(p.hand, [150 + j, -84], c), elbow: F.mix(p.elbow, [226, 6], c), wrist: lerp(p.wrist, -0.95, c), fingers: F.mix(p.fingers, { curl: [0.52, 0.6, 0.68, 0.76], spread: 0.55, thumb: -0.4, tuck: 0.3, lean: 0 }, c), bun: Math.max(p.bun, 0.5 * c), grip: Math.max(p.grip, 0.4 * b + 0.6 * c), tap: p.tap * (1 - c), hold: Math.max(p.hold, c) };
   }
   /* every other time it is not the telescope that looks back: she has been up since the last eclipse. the head sinks, and then it has not been sinking at all */
   function nod(p, t) {
@@ -289,9 +289,9 @@
     // ---- the telescope
     const B = p.bind * (1 - lit), ox = lerp(sc[0] - 54, hx + (37 * cT - 4 * sT) * size, B), oy = lerp(sc[1] - 66, hy + (37 * sT + 4 * cT) * size, B);
     // a hand up in the air: that arm stands on the desk behind the telescope. And while one comes out of the glass hers holds it from behind, two are enough
-    const up = s.mood !== 'dread' && p.hand[1] < sc[1] - sc[2], behind = up || (s.mood === 'attack' && s.moodT > 0.25 && s.moodT < 0.95); if (behind) sleeveArm(g, t, p, up);
+    const up = s.mood !== 'dread' && p.hand[1] < sc[1] - sc[2], behind = up || (s.mood === 'attack' && s.moodT > 0.25 && s.moodT < 0.95); const held = p.hold > 0.8 && !up; if (behind || held) sleeveArm(g, t, p, up, held ? sc : null);
     g.save(); g.translate(0, p.float); wash(g, BRASS, DRY, WET, (k) => scope(g, t, ox, oy, sc[0], sc[1], sc[2], glass, s, lit, k)); g.restore();
-    if (!behind) sleeveArm(g, t, p);
+    if (held) { if (!behind) clasp(g, sc, 'front'); } else if (!behind) sleeveArm(g, t, p);
     g.restore();
   }
   /* once she is off the ground one sees that the hoodie has an end, and what hangs out of it */
@@ -331,12 +331,17 @@
         for (const f of [1, -1]) moon(g, f * -22, f * 5 - 3, (f > 0 ? 15 : 12.5) * lerp(0.6, 1, o), lid, f, o * (1 - F.blink(t, 3.3)), 0.8, { x: 0, y: 0.3 }, 0, 0, two); }
     });
   }
-  /* up: when she floats away one sees her elbow, and there the sleeve goes on, so it gets no line round its end */
-  function sleeveArm(g, t, p, up) {
-    const [x, y] = p.hand, [ex, ey] = p.elbow, c = Math.cos(p.wrist), d = Math.sin(p.wrist), wx = x - d * 8, wy = y + c * 8;
-    at(g, x, y, p.wrist, 0.86, () => wash(g, SKIN, PALE, LIT, (q) => F.hand(g, p.fingers, q, { slim: 0.8, long: 1.16, shade: c > 0.5 })));
+  /* her hand round the rim of the telescope: four fingers over the edge of it on our side, the thumb behind. In two parts, the telescope goes in between. RIM: where on the rim */
+  const RIM = -0.26;
+  function clasp(g, sc, part, wrist) { const r = sc[2] + 9; at(g, sc[0] + r * Math.cos(RIM), sc[1] + r * Math.sin(RIM), RIM, -0.86, () => wash(g, SKIN, PALE, LIT, (q) => F.hold.wrap(g, q, { slim: 0.84, long: 0.8, wrist, part })), 0.86); }
+  /* up: when she floats away one sees her elbow, and there the sleeve goes on, so it gets no line round its end. sc: the telescope, when her hand is on it */
+  function sleeveArm(g, t, p, up, sc) {
+    let [x, y] = p.hand, a = p.wrist; const [ex, ey] = p.elbow;
+    if (sc) { const r = sc[2] + 9, c = Math.cos(RIM), d = Math.sin(RIM), qx = sc[0] + r * c, qy = sc[1] + r * d, k = smooth(0.8, 1, p.hold), u = lerp(((x - qx) * c + (y - qy) * d) / -0.86, -42, k), v = lerp(((y - qy) * c - (x - qx) * d) / 0.86, 54, k); clasp(g, sc, 'behind', [u * 1.15, v * 1.15]); x = qx - 0.86 * u * c - 0.86 * v * d; y = qy - 0.86 * u * d + 0.86 * v * c; a = Math.atan2(qx - x, y - qy); }
+    const c = Math.cos(a), d = Math.sin(a), wx = x - d * 8, wy = y + c * 8, h = sc ? lerp(a, Math.atan2(wx - ex, ey - wy), 0.8) : a, m = Math.cos(h), n = Math.sin(h);          // h: which way the end of the sleeve looks
+    if (!sc) at(g, x, y, a, 0.86, () => wash(g, SKIN, PALE, LIT, (q) => F.hand(g, p.fingers, q, { slim: 0.8, long: 1.16, shade: c > 0.5 })));
     wash(g, CLOTH, DRY, WET, (k) => {
-    tube(g, [[ex, ey, 70], [lerp(ex, wx, 0.5), lerp(ey, wy, 0.5), 58], [wx, wy, 50]], INK, { w: [1.8, 2.8], ink: k.edge, round: 1, blunt: 0.5, inside: wools(8, k) }); line(g, [[wx - c * 25 + d * 10, wy - d * 25 - c * 10, 1], [wx + d * 22 * 0.1, wy, 3.4], [wx + c * 25 + d * 10, wy + d * 25 - c * 10, 1]], k.edge);
+    tube(g, [[ex, ey, 70], [lerp(ex, wx, 0.5), lerp(ey, wy, 0.5), 58], [wx, wy, 50]], INK, { w: [1.8, 2.8], ink: k.edge, round: 1, blunt: 0.5, inside: wools(8, k) }); line(g, [[wx - m * 25 + n * 10, wy - n * 25 - m * 10, 1], [wx + n * 22 * 0.1, wy, 3.4], [wx + m * 25 + n * 10, wy + n * 25 - m * 10, 1]], k.edge);
     }); if (up) tube(g, [[176, -8, 66], [ex, ey + 34, 62]], INK, { w: [0, 0] });
   }
   /* four fingers over the edge, and the rest is sleeve */
@@ -449,14 +454,14 @@
   };
   const VOIDTEMPO = { hurt: [3.2, 0, 1.5], crossed: [4, 0, 1.5, { hand: [1.6, 1.4], turn: [1.6, 2], planet: [1.2, 1] }], dread: [1.7, 0.3, 1.2], attack: [2.6, 0, 1.4], rattled: [1.6, 0.4, 1], windup: [1, 1.1, 1.1], roar: [1.5, 0.7, 1], dying: [1.8, 0, 1.3], smug: [1.2, 0.6, 1.1], idle: [0.85, 0.5, 1.15] };
   /* s.load, for something that has eaten galaxies: the eyes go round, it sweats into itself, and in the end it hugs its planet */
-  function unease(p, n, t) {
+  function unease(p, n, h, t) {          // h: its hand is on the way to the planet, or has it. That goes in one go, however heavy the load is
     if (n < 0.02) return p; const a = smooth(0.08, 0.3, n), b = smooth(0.34, 0.62, n), c = smooth(0.64, 1, n), u = (t * 0.55) % 1, peek = Math.max(a * pulse(u, 0.3, 0.36, 0.54 + 0.2 * b, 0.66 + 0.2 * b), c * 0.9), j = Stage.calm ? 0 : c * Math.sin(t * 37) * 1.3, o = { ...FULL, r: 0.9 };
-    return { ...p, x: lerp(p.x, -16, c), y: p.y + 4 * peek - 12 * c, size: p.size * (1 - 0.07 * c), tilt: lerp(p.tilt, 0.14, c), wob: Math.max(p.wob, 0.3 * c), eye: F.mix(p.eye, o, Math.max(b * 0.75, c)), eye2: F.mix(p.eye2, o, Math.max(b * 0.75, c)), pupil: Math.max(p.pupil, b), lead: F.mix(p.lead, [0, 1, 1], peek), bead: b, zip: Math.max(p.zip, b * 0.6), hand: F.mix(p.hand, [152 + j, -128], c), elbow: F.mix(p.elbow, [240, -44], c), turn: lerp(p.turn, -0.62, c), curl: F.mix(p.curl, [0.66, 0.62, 0.66, 0.74], c), spread: lerp(p.spread, 0.7, c), thumb: lerp(p.thumb, -0.5, c), planet: F.mix(p.planet, [150, -210, 1], c), held: Math.max(p.held, c), hug: c, grip: Math.max(p.grip, b * 0.5 + c * 0.5) };
+    return { ...p, x: lerp(p.x, -16, c), y: p.y + 4 * peek - 12 * c, size: p.size * (1 - 0.07 * c), tilt: lerp(p.tilt, 0.14, c), wob: Math.max(p.wob, 0.3 * c), eye: F.mix(p.eye, o, Math.max(b * 0.75, c)), eye2: F.mix(p.eye2, o, Math.max(b * 0.75, c)), pupil: Math.max(p.pupil, b), lead: F.mix(p.lead, [0, 1, 1], peek), bead: b, zip: Math.max(p.zip, b * 0.6), hand: F.mix(p.hand, [158 + j, -126], h), elbow: F.mix(p.elbow, [246, -44], h), turn: lerp(p.turn, -0.7, h), curl: F.mix(p.curl, [0.4, 0.4, 0.44, 0.5], h), spread: lerp(p.spread, 0.7, h), thumb: lerp(p.thumb, -0.6, h), hug: h, shake: j, grip: Math.max(p.grip, b * 0.5 + c * 0.5) };
   }
-  function pit(s, t) { const p = E.pose(s, t); return unease(p, E.nerve(t, s.mood === 'idle' || s.mood === 'smug' || s.mood === 'think' ? s.load || 0 : 0), t); }
+  function pit(s, t) { const p = E.pose(s, t); const n = E.nerve(t, s.mood === 'idle' || s.mood === 'smug' || s.mood === 'think' ? s.load || 0 : 0); return unease(p, n, clamp(E.arm(t, n > 0.8 ? 1 : 0)), t); }
 
   function buildHorizon() {
-    seed(115000); E = { pose: mover(VOID.idle, VOID, VOIDPART, VOIDTEMPO), look: F.gaze(300), nerve: late(7, 1), lamp: late(6.2, 0.09), swim: { from: 0, to: 0, t: -9, d: 1, mt: 9 }, planet: null, sprites: [] };
+    seed(115000); E = { pose: mover(VOID.idle, VOID, VOIDPART, VOIDTEMPO), look: F.gaze(300), nerve: late(7, 1), arm: late(13, 1), at: [0, 0, 0], lamp: late(6.2, 0.09), swim: { from: 0, to: 0, t: -9, d: 1, mt: 9 }, planet: null, sprites: [] };
     const bake = (draw, box, o) => { const x = F.sprite(draw, box, { still: 1, ...o }); E.sprites.push(x); return x; };
     // the fire around it, seen from above: spun and flattened when drawn. two of them, before and after dinner. Clean rings, and a few dark streaks in them: without those nobody would see it turn
     const disk = (rim, mid, core) => bake((g) => {
@@ -493,13 +498,25 @@
       const h = v * R - o; g.beginPath(); g.ellipse(0, 0, edge, edge, 0, top ? Math.PI : 0, top ? TAU : Math.PI); g.ellipse(0, 0, edge, Math.abs(h), 0, top ? (h > 0 ? TAU : 0) : Math.PI, top ? Math.PI : h > 0 ? 0 : TAU, h > 0); g.fillStyle = col; g.fill();
     } });
   }
-  /* her sleeve, her hand. returns the tip of the first finger */
   const GLOW = { fill: C.pale, ink: C.ink, nail: C.ink, hi: C.pale, nails: true }, NIGHT = (c, z, n) => { for (let i = 2; i < z.length - 1; i += 3) { const u = hash(i * 13 + 4) * 0.32, x = z[i][0] + n[i][0] * z[i][2] * u, y = z[i][1] + n[i][1] * z[i][2] * u; if (i % 2) dot(c, x, y, 3, 3, C.pale); else twinkle(c, x, y, 10 + 2 * hash(i * 5), C.accent, i); } };
-  function reach(g, t, p, rim) {
-    const away = 1 - Math.min(1, p.big / 0.95), sway = Math.sin(t * 0.9) * 5 * (p.grip ? 0.3 : 1), x = p.hand[0] + Math.sin(t * 0.7) * 4, y = p.hand[1] + sway + 300 * away, a = p.turn + Math.sin(t * 0.8) * 0.04, k = 1.24 * Math.max(0.95, p.big), c = Math.cos(a), d = Math.sin(a), ex = p.elbow[0], ey = p.elbow[1] + sway * 0.5 + 300 * away, wx = x - d * 14, wy = y + c * 14, sx = 132, sy = 34 + 300 * away;
-    at(g, x, y, a, k, () => F.hand(g, { curl: p.curl, spread: p.spread, thumb: p.thumb, tuck: lerp(0.3, 1.05, smooth(0.1, 0.6, p.thumb)), lean: 0 }, GLOW, { long: 1.14, slim: 0.92, shade: c > 0.3 }));
+  /* where the empty hand is just now: x, y, turn, how far it has gone away, how far it sways */
+  function wrist(t, p) { const away = 1 - Math.min(1, p.big / 0.95), sway = Math.sin(t * 0.9) * 5 * (p.grip ? 0.3 : 1); return [p.hand[0] + Math.sin(t * 0.7) * 4, p.hand[1] + sway + 300 * away, p.turn + Math.sin(t * 0.8) * 0.04, away, sway]; }
+  /* her sleeve, up to a wrist at x, y */
+  function sleeve(g, t, p, rim, x, y, a) {
+    const [, , , away, sway] = wrist(t, p), ex = p.elbow[0], ey = p.elbow[1] + sway * 0.5 + 300 * away, wx = x - Math.sin(a) * 14, wy = y + Math.cos(a) * 14, sx = 132, sy = 34 + 300 * away;
     cuffed(g, [[sx, sy, 118], [lerp(sx, ex, 0.66), lerp(sy, ey, 0.46) + 24, 112], [ex, ey, 96], [lerp(ex, wx, 0.55), lerp(ey, wy, 0.55), 82], [wx, wy, 68]], rim, NIGHT, { shade: Math.PI, round: 1, cloth: C.ink });
+  }
+  /* her hand with nothing in it. returns the tip of the first finger */
+  function reach(g, t, p, rim) {
+    const [x, y, a] = wrist(t, p), k = 1.24 * Math.max(0.95, p.big), c = Math.cos(a), d = Math.sin(a);
+    at(g, x, y, a, k, () => F.hand(g, { curl: p.curl, spread: p.spread, thumb: p.thumb, tuck: lerp(0.3, 1.05, smooth(0.1, 0.6, p.thumb)), lean: 0 }, GLOW, { long: 1.14, slim: 0.92, shade: c > 0.3 }));
+    sleeve(g, t, p, rim, x, y, a);
     const u = clamp(p.curl[0]), b = -0.294 * p.spread, l = 1.14 * (28 * Math.cos(u * 1.38) + 23 * Math.cos(u * 3.1)), tx = (-20 + Math.sin(b) * l) * k, ty = (-64 - Math.cos(b) * l) * k; return [x + tx * c - ty * d, y + tx * d + ty * c];
+  }
+  /* her hand round something at gx, gy. to: where its wrist belongs, in the space of the grip. k 0..1: from where the empty hand was to there. thing draws what she holds, between the two halves of the hand */
+  function take(g, t, p, rim, grip, gx, gy, rot, to, k, o, thing) {
+    const z = 1.18, [x, y] = wrist(t, p), c = Math.cos(rot), d = Math.sin(rot), a = lerp(((x - gx) * c + (y - gy) * d) / z, to[0], k), b = lerp(((y - gy) * c - (x - gx) * d) / z, to[1], k), m = 1 + 16 / Math.hypot(a, b), wx = gx + (a * c - b * d) * z, wy = gy + (a * d + b * c) * z, half = (part) => at(g, gx, gy, rot, z, () => grip(g, GLOW, { slim: 0.92, wrist: [a * m, b * m], ...o, part }));
+    half('behind'); thing(); half('front'); sleeve(g, t, p, rim, wx, wy, Math.atan2(gx - wx, wy - gy));
   }
   /* what there is to see down there: a light on a long flex, a desk, and a chair. It has kept you a seat.
      Every so often the bulb goes, and when it comes back on something is not where it was. The chair that flies out when it is hit was this one: until the bulb goes again there is
@@ -579,10 +596,15 @@
       });
       if (p.burp > 0.05) spit(g, t, cx + vx * size, cy + vy * size, size, p.burp);
     } else twinkle(g, cx, cy, 60 * Math.max(0, 1 - (s.moodT - 2.42) * 2.4), C.pale, t);
-    if (size > 0.02 && p.sign > 0.03) board(g, t, cx, cy, size, p);
     // ---- the other hand
+    const signs = size > 0.02 && p.sign > 0.03, pin = signs && p.sign > 0.6 && p.say < 0.5 && !away, pluto = (x, y, k) => at(g, x, y, -0.25 + Math.sin(t * 1.9) * 0.14, k * 1.2, () => { E.planet.draw(g); const q = (t * 1.4) % 1; dot(g, lerp(-16, 16, q), -2 + Math.sin(q * Math.PI) * 4, 4 * Math.sin(q * Math.PI), 5 * Math.sin(q * Math.PI), C.ink); });
+    // the sign by its edge, between thumb and first finger
+    if (pin) { const k = Math.max(0.06, p.sign), a = tilted(t), c = Math.cos(a), d = Math.sin(a); take(g, t, p, rim, F.hold.pinch, cx + (95 * c - 84 * d) * k, cy + 42 * size - 40 + (95 * d + 84 * c) * k, a - 0.72, [48, 82], smooth(0.6, 0.95, p.sign), { curl: 0.5 }, () => board(g, t, cx, cy, size, p)); return void g.restore(); }
+    if (signs) board(g, t, cx, cy, size, p);
+    // Pluto in the whole hand: the palm under it, the thumb on this side
+    if (p.hug > 0.5) { const k = smooth(0.5, 1, p.hug), q = [lerp(E.at[0], 90, k) + p.shake, lerp(E.at[1], -206, k), lerp(E.at[2], 1, k)]; take(g, t, p, rim, F.hold.cup, q[0], q[1], -0.62, [12, 92], k, { r: 29 }, () => pluto(...q)); return void g.restore(); }
     const [px, py, pk] = p.planet, tip = away < 1 ? reach(g, t, p, rim) : [px, py];
-    if (pk > 0.04) at(g, lerp(px, tip[0], clamp(p.held)), lerp(py, tip[1] - 34 * pk, clamp(p.held)), -0.25 + Math.sin(t * 1.9) * 0.14, pk * 1.2, () => { E.planet.draw(g); const q = (t * 1.4) % 1; dot(g, lerp(-16, 16, q), -2 + Math.sin(q * Math.PI) * 4, 4 * Math.sin(q * Math.PI), 5 * Math.sin(q * Math.PI), C.ink); });
+    E.at = [lerp(px, tip[0], clamp(p.held)), lerp(py, tip[1] - 34 * pk, clamp(p.held)), pk]; if (pk > 0.04) pluto(...E.at);
     g.restore();
   }
   /* lost property: one chair */
@@ -592,10 +614,11 @@
     at(g, x - 60 * u, y - 380 * u + 420 * u * u, 2 + t * 5, 0.8 + 1.5 * u, () => chair(g));
   }
   function chair(g) { for (const [w, c] of [[17, C.ink], [8, C.accent]]) { g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c; g.beginPath(); for (const p of [[[-20, -46], [-16, 0], [20, 0]], [[-16, 0], [-20, 40]], [[20, 0], [23, 40]], [[-19, -26], [-18, -26]]]) p.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.stroke(); } }
+  const tilted = (t) => Math.sin(t * 7) * 0.05 - 0.03;
   /* it is a very polite sign */
   function board(g, t, x, y, z, p) {
-    const k = p.sign, sway = Math.sin(t * 7) * 0.05, w = 96, sorry = p.say > 0.5, m = sorry ? 0.94 : 1, Y = y + (sorry ? 74 : 42) * z; for (const d of [-1, 1]) for (const [q, c] of [[7, C.ink], [3, C.accent]]) line(g, [[x + d * 5, y - 126 * z, q], [x + d * 62, Y + 6, q]], c);
-    at(g, x, Y - 40, sway - 0.03, m * Math.max(0.06, k), () => { g.translate(0, 82); for (const [e, c] of [[7, C.ink], [0, C.pale], [-6, C.hot], [-10, C.pale]]) { g.fillStyle = c; g.fillRect(-w - e, -40 - e, w * 2 + e * 2, 80 + e * 2); } for (const d of [-1, 1]) { dot(g, d * 62, -33, 5, 5, C.ink); } letters(g, sorry ? 'SORRY' : 'CLOSED', 0, 5, sorry ? 39 : 35, 0, sorry ? C.deep : C.hot, 'Thick'); }, m);
+    const k = p.sign, w = 96, sorry = p.say > 0.5, m = sorry ? 0.94 : 1, Y = y + (sorry ? 74 : 42) * z; for (const d of [-1, 1]) for (const [q, c] of [[7, C.ink], [3, C.accent]]) line(g, [[x + d * 5, y - 126 * z, q], [x + d * 62, Y + 6, q]], c);
+    at(g, x, Y - 40, tilted(t), m * Math.max(0.06, k), () => { g.translate(0, 82); for (const [e, c] of [[7, C.ink], [0, C.pale], [-6, C.hot], [-10, C.pale]]) { g.fillStyle = c; g.fillRect(-w - e, -40 - e, w * 2 + e * 2, 80 + e * 2); } for (const d of [-1, 1]) { dot(g, d * 62, -33, 5, 5, C.ink); } letters(g, sorry ? 'SORRY' : 'CLOSED', 0, 5, sorry ? 39 : 35, 0, sorry ? C.deep : C.hot, 'Thick'); }, m);
   }
   /* it has eaten too quickly */
   function jets(g, t, x, y, k, tilt) {

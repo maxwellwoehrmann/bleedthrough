@@ -123,6 +123,7 @@ and it needs no off-screen painting.
 | `tube(g, [[x,y,w]...], fill, {inside})` | arm, finger, tail, neck. `inside`: `combed` for shadow, `stripes` for sleeves |
 | `line(g, [[x,y,w]...], color)` | quick brush line: wrinkles, folds, whiskers |
 | `hand(g, pose, skin, {prop, back})` | a raised hand. Blend `hand.open fist point claw limp`. `prop` is drawn inside the grip |
+| `hold.shaft back sheet show wrap pinch write cup` | a hand that holds something, the thing between its fingers. `r` half the width of the thing, `wrist` where the arm comes from, `part: 'behind' / 'front'` for two hands on one thing. The comment above it in figure.js says which is for what |
 | `fist.back / fist.front` | heavy fist round a shaft; draw the shaft in between; `open` lets go |
 | `grip(g, x, y, skin, {s, slim, drum, lift, arm})` | the hand on the page, for students and bosses |
 | `eye brow mouth` | drawn faces. `eye.wince`, `mouth.grit`, `mouth.fang` do most of the acting |
@@ -131,6 +132,15 @@ and it needs no off-screen painting.
 | `sprite(draw, box)`, `lay`, `corner` | bake anything that does not bend; paint a layer safely; find the page's corner |
 
 A skin is `{fill, ink, nail, hi}`. Add to figure.js only what a second subject needs, and keep subjects out of it.
+
+## Hands
+The owner looks at hands first. Before you call one done, look at a photograph of somebody holding the same thing.
+- Four fingers go ACROSS the thing, the thumb comes from the other side. Part of the hand is behind the thing, part in front. A pole comes out above and below the fist. What a real hand would hide is not drawn: no row of knuckles beside a sheet.
+- `hand()` points its fingers up and folds them down. It holds nothing that stands upright: that would lie along the fingers. Use `hold`.
+- **Back or palm?** On the back: the seams of a glove, nails of straight fingers, knuckles, the stone of a ring, the face of a watch, and the thumb comes out from behind or beside. On the palm: creases, ball of the thumb, the thumb in front, no nails except on a finger that curls towards us. Never both.
+- **Left or right?** Turn it until the fingers point up. Thumb on the left and we see the back: a right hand. Thumb on the left and we see the palm: a left hand. Who faces us has the left hand on the right side of the picture. "You", from your own eyes: the right hand comes from the right.
+- Not mirrored, `hand` is a left palm (`back: true`: a right hand from the back); `hold.shaft back sheet show pinch cup` are left hands, `hold.wrap` and `hold.write` right ones.
+- `node tools/people.mjs OUT.jpg <id> --hands` writes on every hand from the kit which one it is. Red: a hand that cannot be.
 
 ## Pitfalls
 

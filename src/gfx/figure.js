@@ -2,7 +2,7 @@
 
    Posing    poser() blends mood poses, track() keyframes, gaze() eyes that follow, blink(), beat() for slow idles
    Limbs     tube() arms and fingers, combed() ink shadow down a limb, line() a quick brush line
-   Hands     hand() any raised hand, fist() round a shaft, grip() over the page's edge
+   Hands     hand() any raised empty hand, hold.* whatever is in one (pole, paper, pen, ball), fist() a heavy one round a shaft, grip() over the page's edge
    Faces     ball() round boss eye, eye() drawn human eye, brow(), mouth()
    Weather   arc() live crackle, bolt() cut-paper thunderbolt, star() jagged impact shape
    Baking    sprite() boiling picture that costs one drawImage, lay() paints a Stage.layer safely, corner() finds the page's corner
@@ -285,6 +285,128 @@
     });
   }
 
+  // ------------------------------------------------------------------ hands that hold something
+  /* hand() above points up and folds its fingers down: it can wave, point and be a fist, but a pole that stands upright in it runs ALONG the fingers, and nobody holds a thing like that.
+     Whoever holds something uses one of these. The rule for all of them: the fingers go ACROSS the thing, the thumb comes from the other side, and the thing is really in between (part of the hand is behind it, part in front).
+
+       hold.shaft(g, skin, o, thing)   a fist round something upright at x 0 (pole, sign, brush, bottle, can, neck of a flask). The fingers come round the right side and point left
+                                       o: r half its width, thumb 'up' along it (default: over the fingers). An arm from the right shows the knuckles, one from the left (wrist x < 0) shows the palm
+       hold.back                       the same, but we see the back of the hand, over the thing. thumb 'none' hides it
+       hold.sheet                      paper the one who looks is reading: thumb on it, fingers behind. The paper's left edge is x 0, the paper lies on the right of it
+       hold.show                       can, bottle, phone, turned towards us: thumb up along its left side, fingertips round the right one. r half its width
+       hold.wrap                       paper, map, book that is shown to us: four fingers come round the edge x 0, the thumb is on the far side
+       hold.pinch                      something thin between the tips of thumb and index finger at 0,0. o: curl 0..1 of the other three, under: the index finger is behind the wrist
+       hold.write                      a pen ready to write: it goes through 0,0, point down on the left, its end up on the right (about 0.6 turned)
+       hold.cup                        something round lying in the hand, 0,0 its middle, r its size: thumb in front, fingers behind
+     What is behind the thing is not seen: no row of knuckles beside an edge, no spare finger. When in doubt look at a photograph of somebody holding one.
+     thing(g) draws what is held, at the right moment and in the same space. Mirror with at(g, x, y, rot, -s, fn, s) for the other hand, turn it with rot.
+     Two hands on one thing: o.part 'behind' draws only what is behind it, 'front' only what is in front.
+     o.wrist [x, y] is where the hand ends and the sleeve begins (32 wide): the arm must come from there. o.slim .7 slender .. 1. About as large as hand() at the same scale. */
+  const HW = [1.3, 4.2];
+  /* one finger or thumb out of the hand it grows from. nail: where the nail is seen, as a turn from the direction of the tip */
+  function digit(g, q, S, o = {}) {
+    tube(g, q, S.fill, { w: o.w || HW, ink: S.ink, blunt: o.blunt || 1.15, root: o.root === undefined ? 12 : o.root, round: o.round });
+    if (S.nails && !o.bare) { const n = q.length - 1, a = Math.atan2(q[n][1] - q[n - 1][1], q[n][0] - q[n - 1][0]) + Math.PI / 2, w = q[n][2]; at(g, q[n][0] + Math.sin(a) * w * 0.16, q[n][1] - Math.cos(a) * w * 0.16, a, w / 15, () => { dot(g, 0, 0, 5, 6.4, S.ink); if (S.nail !== S.ink) dot(g, 0, 0.3, 3.3, 4.7, S.nail); else dot(g, -1.5, -1.6, 0.9, 2.4, S.hi || S.fill, 0.2); }); }
+  }
+  const mass = (g, q, S, o) => tube(g, q, S.fill, Object.assign({ w: HW, ink: S.ink }, o));
+  const hold = {
+    shaft(g, S, o, thing) {
+      const r = o.r || 6, k = o.slim || 1, sq = o.squeeze || 0, w = o.wrist || [r + 30, 66], near = w[0] < 0, x0 = near ? -r + 4 : r + 16, end = Math.max(-r - 4, r - 36), th = Math.min(r + 4, -r + 24);
+      if (o.part !== 'front') {
+        mass(g, [[w[0], w[1], 33 * k], [lerp(w[0], x0, 0.55), lerp(w[1], 8, 0.6), 38 * k], [x0, 1, 58]], S, { inside: (g, s, N) => combed(g, s, N, near ? 0.36 : 0.18, S.ink, 5) });
+        if (o.thumb === 'up') digit(g, [[r + 14, -14, 20 * k], [r + 6, -34, 19 * k], [r * 0.3, -56, 14 * k]], S, { bare: 1 });
+      }
+      if (thing) thing(g); if (o.part === 'behind') return;
+      const Y = [-22, -6, 9.6, 23.8], T = [16.6, 17, 16, 13.6], E = [0, -3, -2, 3];
+      for (let i = 3; i >= 0; i--) digit(g, [[r + (near ? 16 : 23) - (i === 3 ? 3 : 0), Y[i] + (near ? 1 : i ? 1.6 : 3.4), T[i] * k * (near ? 1 : 0.92)], [r + (near ? 6 : 11), Y[i] - 0.4, T[i] * k * 1.06], [end + E[i] + sq, Y[i] + 0.8, T[i] * k * 0.94]], S, { root: near ? 0 : i ? 12 : 5, round: near, bare: o.thumb !== 'up' && i < (near ? 3 : 1) });
+      if (o.thumb === 'up') digit(g, [[r + 14, -20, 19 * k], [r + 5, -38, 18 * k], [r * 0.2, -56, 13.6 * k]], S, {});
+      else digit(g, near ? [[-r - 13, 11, 22 * k], [-r - 17, -11, 20 * k], [-r + 1, -24, 17 * k], [near && r > 12 ? -r + 28 : r + 2, -21, 13 * k]] : [[-r - 7, -2, 16 * k], [-r - 12, -17, 18 * k], [-r + 2 - Math.max(0, r - 12) * 0.2, -27 + Math.max(0, r - 12) * 0.35, 17 * k], [th, -24 + Math.max(0, r - 12) * 0.3, 13 * k]], S, near ? { root: 9 } : { root: 0, round: 1 });
+    },
+    /* the back of the hand, over what it holds */
+    back(g, S, o, thing) {
+      const r = o.r || 6, k = o.slim || 1, w = o.wrist || [r + 44, 44];
+      if (o.part !== 'front') {
+        if (o.thumb !== 'none') digit(g, [[r + 16, -12, 21 * k], [r + 6, -34, 18 * k], [2, -52, 13.6 * k]], S, { bare: 1, root: 0 });
+      }
+      if (thing) thing(g); if (o.part === 'behind') return;
+      const Y = [-20, -5, 10, 23.4], T = [16.6, 17, 16, 13.6], E = [2, 0, 1, 4];
+      if (o.thumb !== 'none') digit(g, [[r + 18, -10, 21 * k], [r + 7, -34, 18 * k], [r * 0.4, -52, 13.6 * k]], S, { root: 0 });
+      for (let i = 3; i >= 0; i--) digit(g, [[r + 14, Y[i], T[i] * k], [r - 2, Y[i] - 1, T[i] * k * 1.08], [-r - 7 + E[i], Y[i] + 0.4, T[i] * k * 0.9]], S, { bare: 1, root: 0 });
+      mass(g, [[w[0], w[1], 33 * k], [lerp(w[0], r + 18, 0.5), lerp(w[1], 4, 0.6), 40 * k], [r + 17, 2, 57]], S, { inside: (g, s, N) => combed(g, s, N, 0.3, S.ink, 5) });
+      for (let i = 0; i < 3; i++) line(g, [[r + 1, (Y[i] + Y[i + 1]) / 2, 3], [r + 12, (Y[i] + Y[i + 1]) / 2 + 0.6, 0.8]], S.ink);
+    },
+    /* the edge of a sheet that belongs to the one who looks: thumb on it, fingers behind it. Edge: x 0, the sheet lies on the right of it */
+    sheet(g, S, o, thing) {
+      const k = o.slim || 1, w = o.wrist || [-34, 74];
+      if (o.part !== 'front') {
+        mass(g, [[w[0], w[1], 34 * k], [lerp(w[0], -10, 0.5), lerp(w[1], 14, 0.55), 40 * k], [-8, 8, 40 * k], [16, -18, 34 * k]], S, { inside: (g, s, N) => combed(g, s, N, 0.34, S.ink, 5) });        // no finger is seen from here: the edge of the hand goes behind the sheet, and that is all
+      }
+      if (thing) thing(g); if (o.part === 'behind') return;
+      digit(g, [[lerp(w[0], -8, 0.5), lerp(w[1], 12, 0.55), 30 * k], [-10, 14, 26 * k], [13, -8, 20 * k], [34, -20, 15 * k]], S, { root: 34 });
+      line(g, [[9, -10, 0.6], [13, -6, 2.8], [18, -4, 0.6]], S.ink, 2.6);
+    },
+    /* a can, a bottle, a phone, held so that we can read it: the hand is behind it, the thumb lies up along the left side, the fingertips look round the right one */
+    show(g, S, o, thing) {
+      const r = o.r || 20, k = o.slim || 1, w = o.wrist || [-r - 22, 72], Y = [-17, -2, 13, 26.6], T = [15.6, 16, 15, 13];
+      if (o.part !== 'front') {
+        for (let i = 3; i >= 0; i--) digit(g, [[r - 8, Y[i] + 2, T[i] * k], [r + 6, Y[i], T[i] * k]], S, { bare: 1, root: 0 });
+        mass(g, [[w[0], w[1], 34 * k], [lerp(w[0], -r + 2, 0.55), lerp(w[1], 18, 0.6), 40 * k], [-r + 5, 10, 46 * k]], S, { inside: (g, s, N) => combed(g, s, N, 0.34, S.ink, 5) });
+      }
+      if (thing) thing(g); if (o.part === 'behind') return;
+      for (let i = 3; i >= 0; i--) digit(g, [[r + 6, Y[i], T[i] * k], [r + 3, Y[i] - 0.6, T[i] * k], [r - 5 - (i === 1 ? 3 : 0), Y[i], T[i] * k * 0.9]], S, { root: 0, round: 1 });
+      digit(g, [[lerp(w[0], -r - 10, 0.6), lerp(w[1], 20, 0.6), 24 * k], [-r - 10, 12, 22 * k], [-r - 5, -13, 18 * k], [-r + 4, -37, 14 * k]], S, { root: 30 });
+    },
+    /* the edge of a sheet that is shown to us: four fingers come round it, the thumb is on the other side */
+    wrap(g, S, o, thing) {
+      const k = o.slim || 1, w = o.wrist || [-30, 70], Y = [-23, -7, 9, 23.6].map((y) => y * (0.4 + 0.6 * k)), T = [16.6, 17, 16, 13.6], E = [30, 34, 32, 25];
+      if (o.part !== 'front') {
+        /* the back of the hand and the row of knuckles, one shape whatever side the arm comes from: both in ink first, then both in their colour */
+        const arm = [[w[0], w[1], 33 * k], [lerp(w[0], -14, 0.5), lerp(w[1], 5, 0.55), 40 * k], [-14, 0, 52 * k]], row = [[-7, Y[0] + 0.2, 16.4 * k], [-13, -10 * k, 27 * k], [-14, 6 * k, 30 * k], [-8, Y[3] - 0.2, 13.6 * k]];
+        for (const w2 of [HW, [1, 1]]) { tube(g, arm, S.fill, { w: w2, ink: S.ink, inside: w2 === HW ? undefined : (g, s, N) => combed(g, s, N, 0.3, S.ink, 5) }); tube(g, row, S.fill, { w: w2 === HW ? HW : [0, 0], ink: S.ink, round: 1 }); }
+      }
+      if (thing) thing(g); if (o.part === 'behind') return;
+      for (let i = 3; i >= 0; i--) digit(g, [[-8, Y[i] + 0.3, T[i] * k * 1.02], [3, Y[i], T[i] * k * 1.08], [E[i] * (o.long || 1), Y[i] + 1, T[i] * k * 0.92]], S, { root: 7 });
+      tube(g, [[-10, Y[0] + 1, 12 * k], [-13, 1, 14 * k], [-10, Y[3] - 1.4, 9 * k]], S.fill, { w: [0, 0], round: 1 });      // where they grow out of it nothing is left but three short folds
+      for (let i = 0; i < 3; i++) { const y = (Y[i] + T[i] * k * 0.54 + Y[i + 1] - T[i + 1] * k * 0.54) / 2 + 2.1; line(g, [[7, y + 0.2, 3.4], [-1, y, 3.4], [-11 + (i === 1 ? -2 : 0), y - 1.4, 0.6]], S.ink); }
+    },
+    /* something thin between the tips of thumb and index finger, at 0,0 */
+    pinch(g, S, o, thing) {
+      const k = o.slim || 1, w = o.wrist || [48, 82], c = o.curl === undefined ? 0.35 : o.curl;
+      const index = () => digit(g, [[40, 16, 19 * k], [29, -17, 18 * k], [18, -20, 16.6 * k], [5, -6, 13 * k]], S, { root: 14 });
+      if (o.part !== 'front') {
+        for (let i = 2; i >= 0; i--) { const a = 0.25 + i * 0.32 - c * 0.5, l = [54, 52, 42][i] * (1 - c * 0.25), x = 36 + i * 9, y = 14 + i * 5; digit(g, [[x, y, 18 * k], [x + Math.sin(a) * l * 0.55, y - Math.cos(a) * l * 0.55, (17 - i) * k], [x + Math.sin(a - c * 1.7) * l * 0.42 + Math.sin(a) * l * 0.55, y - Math.cos(a - c * 1.7) * l * 0.42 - Math.cos(a) * l * 0.55, (13.4 - i) * k]], S, { bare: 1, root: 0 }); }        // the thumb is in front, so this is the palm side: no nails on fingers that stand up
+        if (o.under) index();
+        mass(g, [[w[0], w[1], 33 * k], [44, 52, 40 * k], [40, 28, 48 * k]], S, { inside: (g, s, N) => combed(g, s, N, 0.3, S.ink, 5) });
+        if (!o.under) index();
+      }
+      if (thing) thing(g); if (o.part === 'behind') return;
+      digit(g, [[36, 46, 24 * k], [17, 32, 20 * k], [4, 20, 17 * k], [-1, 6, 13 * k]], S, { root: 18 });
+    },
+    /* a pen, ready to write. It goes through 0,0, its point is down on the left */
+    write(g, S, o, thing) {
+      const k = o.slim || 1, w = o.wrist || [86, 62];
+      if (o.part !== 'front') {
+        digit(g, [[48, 34, 18 * k], [22, 40, 16 * k], [6, 38, 13 * k]], S, { bare: 1, root: 0 });
+        digit(g, [[48, 22, 18 * k], [18, 27, 17 * k], [-2, 20, 14 * k]], S, { bare: 1, root: 0 });
+      }
+      if (thing) thing(g); if (o.part === 'behind') return;
+      mass(g, [[w[0], w[1], 33 * k], [66, 40, 40 * k], [46, 18, 46 * k]], S, { inside: (g, s, N) => combed(g, s, N, 0.3, S.ink, 5) });
+      digit(g, [[48, 2, 20 * k], [30, -19, 18 * k], [18, -16, 17 * k], [2, 2, 13 * k]], S, { root: 16 });
+      digit(g, [[50, 30, 24 * k], [30, 22, 20 * k], [18, 14, 18 * k], [6, 12, 14 * k]], S, { root: 20 });
+    },
+    /* something round that lies in the hand. 0,0 is its middle, r its size */
+    cup(g, S, o, thing) {
+      const r = o.r || 26, k = o.slim || 1, w = o.wrist || [12, r + 66];
+      if (o.part !== 'front') {
+        for (let i = 2; i >= 0; i--) { const a = 1.9 - i * 0.42; digit(g, [[14, r + 10, 18 * k], [Math.sin(a) * (r + 9), -Math.cos(a) * (r + 9), 17 * k], [Math.sin(a - 0.5) * (r + 6), -Math.cos(a - 0.5) * (r + 6), 13.6 * k]], S, { bare: 1, root: 0 }); }
+        mass(g, [[w[0], w[1], 33 * k], [7, r + 32, 40 * k], [2, r + 10, 48 * k]], S, { inside: (g, s, N) => combed(g, s, N, 0.3, S.ink, 5) });
+      }
+      if (thing) thing(g); if (o.part === 'behind') return;
+      digit(g, [[6, r + 22, 27 * k], [-r * 0.5, r * 0.86, 21 * k], [-r * 0.86, r * 0.34, 18 * k], [-r * 0.8, -r * 0.16, 13.6 * k]], S, { root: 24 });
+    },
+  };
+  hold.digit = digit;
+
   // ------------------------------------------------------------------ faces
   /* round boss eye with ink lids. e: x, y, r, look {x,y} -1..1, pupil size 0..1 of r, top / bot lids 0..1, ang slant of the top lid (+ is angry
      for the viewer's left eye, pass -ang for the right), blank true for a white blind eye. c: {fill, hi, ink, vein} */
@@ -436,5 +558,5 @@
     if (Ink.queue && Ink.queue.born) Ink.queue.born.push(s); return s;
   }
 
-  BT.Figure = { KEEP: 1, hash, dot, at, lay, corner, mix, poser, track, gaze, blink, beat, line, tube, combed, stripes, hand, fist, grip, tuck, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
+  BT.Figure = { KEEP: 1, hash, dot, at, lay, corner, mix, poser, track, gaze, blink, beat, line, tube, combed, stripes, hand, hold, fist, grip, tuck, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
 })(window.BT = window.BT || {});

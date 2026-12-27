@@ -374,10 +374,16 @@
   function reach(p, q) { const k = smooth(0.1, 1, p.up), arc = Math.sin(k * Math.PI) * -16; return { x: lerp(q.x - 14, p.hand[0], k) + arc, y: lerp(q.y - 24, p.hand[1], k), a: lerp(2.7, p.wrist, smooth(0.05, 0.8, p.up)), ex: lerp(q.x - 110, p.elbow[0], k), ey: lerp(20, p.elbow[1], k), k }; }
   function armUp(g, t, p, c, q) {
     const h = reach(p, q), S = p.over ? [-316, 96] : [h.ex - 26, Math.max(96, h.ey + 60)], cuff = sleeveOf(g, S, [h.ex, h.ey], h.x, h.y, c), skin = { fill: c.skin, ink: C.ink, nail: c.nail, hi: c.nail, nails: true }, f = Math.abs(p.flip) < 0.2 ? 0.2 * Math.sign(p.flip || 1) : p.flip, back = p.back > 0.5;
-    at(g, h.x, h.y, h.a, 1, () => { g.scale(KH * f, KH); F.hand(g, p.fingers, skin, { back, slim: 0.86, long: 1.02, shade: false }); if (p.wool > 0.5) wound(g, c); }); cuff();
+    at(g, h.x, h.y, h.a, 1, () => { g.scale(KH * f, KH); if (p.wool > 0.5) reel(g, skin, c); else if (back && p.fingers.curl[2] > 0.6) finger(g, p.fingers, skin); else F.hand(g, p.fingers, skin, { back, under: back, slim: 0.86, long: 1.02, shade: false }); }); cuff();
   }
-  /* four turns round the knuckles */
-  function wound(g, c) { for (let i = 0; i < 3; i++) { const y = -66 + i * 11; line(g, [[-33, y + 4, 9], [0, y - 3, 10], [34, y + 3, 9]], C.ink); line(g, [[-32, y + 4, 4.6], [0, y - 3, 5.6], [33, y + 3, 4.6]], c.wool); } }
+  /* a fist with the thread in it, seen from the inside: it lies across the hand, wound three times round it, and all four fingers are folded over it. It leaves on the side of the thumb: REEL, from the wrist */
+  const REEL = [36, -58];
+  function reel(g, skin, c) { at(g, 0, REEL[1], -Math.PI / 2, 1, () => F.hold.shaft(g, skin, { r: 11, slim: 0.86, wrist: [REEL[1], 0] }, () => yarns(g, [-8, 0, 8].map((x) => [[x * 1.1, -33], [x, 0], [x * 1.1, 33]]), 5, c.wool, 4))); }
+  /* one finger pointed at somebody, from the back: the other three go away from you, so there is no more of them than their first joint, and no nail */
+  function finger(g, f, skin) {
+    F.hand(g, { ...f, curl: f.curl.map((u) => Math.min(u, 0.49)), spread: 0.2, thumb: -0.3, tuck: 0.1 }, { ...skin, nails: false }, { back: true, under: true, slim: 0.86, long: 1.02, shade: false });
+    dot(g, -20, -117, 4.6, 7, skin.nail);
+  }
   /* wool, two threads twisted. q: points */
   function yarn(g, q, w, c, edge = 4.4) { yarns(g, [q], w, c, edge); }
   function yarns(g, list, w, c, edge) {                               // several at once, as long as none lies over another
@@ -386,7 +392,7 @@
   }
   /* from her fist to her sister's */
   function rope(g, t, I, A, c) {
-    const a = reach(I, edge(1)), b = reach(A, edge(-1)), end = (h, d) => [d * (h.x + Math.sin(h.a) * 48 * KH), h.y - Math.cos(h.a) * 48 * KH], P = end(a, 1), Q = end(b, -1), R = I.rope, tight = Math.abs(R[1]) < 20, n = 10, pts1 = [];
+    const a = reach(I, edge(1)), b = reach(A, edge(-1)), end = (h, d) => [d * (h.x + (Math.cos(h.a) * REEL[0] - Math.sin(h.a) * REEL[1]) * KH), h.y + (Math.sin(h.a) * REEL[0] + Math.cos(h.a) * REEL[1]) * KH], P = end(a, 1), Q = end(b, -1), R = I.rope, tight = Math.abs(R[1]) < 20, n = 10, pts1 = [];
     for (let i = 0; i <= n; i++) { const u = i / n, k = Math.sin(u * Math.PI), z = tight && !Stage.calm ? Math.sin(t * 90 + u * 14) * 2.4 * k * (I.gloom || 0) : 0; pts1.push([lerp(P[0], Q[0], u) + R[0] * k, lerp(P[1], Q[1], u) + R[1] * Math.pow(k, 0.72) + z]); }
     yarn(g, pts1, 6.4, c.wool);
   }

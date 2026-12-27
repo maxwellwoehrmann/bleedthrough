@@ -165,7 +165,7 @@ const wasStuck = (s) => { const k = JSON.stringify([s.mode, s.phase, s.ready, s.
 /* close the game and open it again. Whatever was true has to be true afterwards */
 async function reopen(where) {
   const pick = () => page.evaluate(() => { const r = BT.Game.run || JSON.parse(localStorage.getItem('bleedthrough.run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); });
-  const was = await pick(); await page.reload(); reloads++; const now = await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('bleedthrough.kinder') || 'null'), r = k ? k.run : JSON.parse(localStorage.getItem('bleedthrough.run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); });
+  const was = await pick(); await page.reload(); reloads++; await page.waitForFunction(() => window.BT && BT.Game, null, { timeout: 60000 }); const now = await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('bleedthrough.kinder') || 'null'), r = k ? k.run : JSON.parse(localStorage.getItem('bleedthrough.run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); });
   if (was !== now) { let i = 0; while (was && now && was[i] === now[i]) i++; problems.push(`closed at ${where}, and something was lost: ${String(was).slice(Math.max(0, i - 60), i + 60)} | ${String(now).slice(Math.max(0, i - 60), i + 60)}`); } await sleep(300);
 }
 const generic = async (s) => { const b = thing(s, 'ok', 'leave', 'pass') || button(s, /Fine|Back to it|Close|Good|Go on|So it goes/) || s.buttons.find((q) => /\bx\b/.test(q.cls)) || s.buttons.find((q) => !q.off); if (b) await press(b); else { await tap(W / 2, H * 0.4); await sleep(200); } };
@@ -179,6 +179,9 @@ async function sheet(s) {
   if (a.type === 'take') { if (a.id === undefined) return other(); if (!(await choose([a.id]))) return other(); await room(a.out); await sleep(300); return true; }
   if (op === 'pass') { const b = await find('pass'); if (!b) return other(); await press(b); await sleep(300); return true; }
   if (op === 'buy') { if (!(await choose(['ware' + a.slot]))) return other(); await room(a.out); await sleep(350); return true; }
+  /* of two things that are taped together the first touch means the one in front, and the second touch the other */
+  const lead = op === 'upgrade' && await page.evaluate((id) => { const q = BT.Rules.spots(BT.Game.run).find((z) => z && z.ids && z.ids.includes(id)); return q ? q.ids[0] : id; }, a.id);
+  if (lead && lead !== a.id) { for (let i = 0; i < 2; i++) { const b = await find(lead); if (!b) return other(); await press(b); await sleep(260); } const u = await find('upgrade'); if (!u) return other(); await press(u); await sleep(500); return true; }
   if (op === 'upgrade') { const b = await find('upgrade'); if (b) { await press(b); await sleep(250); } if (!(await choose([a.id], ['ok', 'upgrade']))) return other(); await sleep(300); return true; }
   if (op === 'shake') { if (!(await choose(['shake'], ['ok', 'shake']))) return other(); await sleep(400); return true; }
   if (op === 'sell') { const c = await find('case'); if (c) { await press(c); await sleep(300); } if (!(await choose([a.id], ['sell']))) return other(); await sleep(600); const y = await find('ok'); if (y) await press(y); await sleep(400); const l = await find('leave'); if (l && c) await press(l); return true; }

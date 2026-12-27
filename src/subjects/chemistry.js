@@ -272,7 +272,7 @@
     M.coat = form('-160,-8 -136,-42 -120,-61 -76,-78 -30,-86 38,-86 84,-76 130,-54 158,-12 172,60! -176,60!', { w: [1.6, 4], shade: 0.5 });
     M.coatSh = blot('-190,70! -190,-60! -100,-100! -56,-90! -72,-34! -46,70!'); M.yoke = blot('-136,-54! -118,-68! -84,-86! -50,-86! -70,-34! -112,-26!');
     M.shirt = blot('-38,-92! 48,-92! 30,-40 12,60! -6,60! -20,-30!', { rough: 0.8 }); M.lapel = [form('-36,-92! -66,-66! -50,-44! -56,-34! -8,40! -16,-20!', { w: [1.6, 4] }), form('46,-92! 78,-64! 60,-42! 66,-32! 16,44! 24,-20!', { w: [1.6, 4] })];
-    M.back = form('-19,10 -21,-5 -35,-22 -33,-36 -10,-42 12,-42 33,-36 38,-22 22,-5 19,10', { w: [1.6, 4.2], shade: 0.8 }); M.heel = blot('-17,8 -19,-6 -32,-22 -31,-29 -16,-33 0,-35 16,-34 31,-29 34,-21 20,-6 17,8'); M.heelSh = blot('4,14! 12,-10! 34,-46! 60,-20! 40,14!');
+    M.fork = form('-19,114! -21,99 -30,86 -42,76 -53,66 -54,54! -42,50 -18,60 4,63 22,59 36,49! 42,62 36,80 23,96 19,114!', { w: [1.6, 4.2], shade: 0.8 }); M.forkSh = blot('7,122! 9,106 15,94 26,83 40,68! 64,60! 44,122!');
     // the flask she has been told about
     M.bulb = form('-13,-104! -20,-110! 20,-110! 13,-104! 13,-58 34,-50 56,-22 58,10 42,40 14,56 -16,55 -44,38 -58,8 -55,-24 -33,-51 -13,-58', { w: [3, 6], shade: 0.9 });
     M.stuff = blot('-72,14! -54,-6! -44,-32! -29,-22! -15,-55! 0,-32! 17,-57! 28,-24! 45,-34! 54,-6! 72,14! 72,70! -72,70!');        // it wears its hair like hers
@@ -285,10 +285,10 @@
       M.neck.fill(g, INK); M.coat.draw(g, coat, INK); tube(g, arm, coat, { w: [0, 0], inside: cloth(3, -0.08) }); M.coat.within(g, () => M.coatSh.fill(g, INK)); M.yoke.fill(g, INK); M.shirt.fill(g, INK); M.lapel.forEach((q) => q.draw(g, coat, INK));
     }, [-330, -130, 190, 110], 1);
     const roll = { w: [1.8, 4.6], round: 1 }; M.rolls = cel(M.sprites, [PAPER, C.hot], (g, c) => { tube(g, [[-33, 0, 16], [0, -9, 14], [33, 0, 16]], c, roll); dot(g, 0, 1, 33, 10, INK); }, [-52, -30, 52, 22]); M.hems = cel(M.sprites, [PAPER, C.hot], (g, c) => tube(g, [[-34, 1, 17], [0, 13, 21], [34, 1, 17]], c, roll), [-54, -20, 54, 38]);
-    M.backs = cel(M.sprites, [PAPER, C.accent], (g, c) => M.back.draw(g, c, INK), [-46, -52, 48, 20]); M.heels = cel(M.sprites, [PAPER, C.accent], (g, c) => { M.heel.fill(g, c); M.back.within(g, () => M.heelSh.fill(g, INK)); }, [-46, -52, 48, 20]);
+    M.forks = cel(M.sprites, [PAPER, C.accent], (g, c) => { M.fork.draw(g, c, INK); M.fork.within(g, () => M.forkSh.fill(g, INK)); }, [-66, 40, 58, 120]);
     M.cups = cel(M.sprites, [C.hot], (g, rim) => { dot(g, 0, 0, 46, 45, INK); dot(g, 0, 0, 42.5, 41.5, rim); g.save(); g.beginPath(); g.arc(0, 0, 42.5, 0, TAU); g.clip(); dot(g, -9, -8, 44, 43, INK); g.restore(); line(g, [[-37, 14, 0.8], [-40, -8, 4], [-28, -29, 3.6], [-8, -40, 0.8]], rim); }, [-50, -50, 50, 50]);
     M.skins = cel(M.sprites, [PAPER, C.accent], (g, c) => { M.face.draw(g, c, INK); M.face.within(g, () => { M.dark.fill(g, INK); at(g, 73, 67, 0.1, 1, () => M.burn.fill(g, INK)); }); }, [-112, -120, 112, 122]);
-    M.bulbs = cel(M.sprites, [PAPER, C.pale], (g, c) => M.bulb.draw(g, c, INK), [-72, -122, 74, 70]); M.pips = cel(M.sprites, [PAPER, C.hot], (g, c) => { M.plaster.draw(g, c, INK); for (const x of [-6, 6]) line(g, [[x, -7, 3], [x, 7, 3]], INK); }, [-28, -16, 28, 16], 1.5); for (const set of [M.coats, M.rolls, M.hems, M.backs, M.heels, M.cups, M.skins, M.bulbs, M.pips]) for (const c in set) if (c !== 'live' && c !== PAPER) M.late.push(set[c]);          // the colors she does not have yet
+    M.bulbs = cel(M.sprites, [PAPER, C.pale], (g, c) => M.bulb.draw(g, c, INK), [-72, -122, 74, 70]); M.pips = cel(M.sprites, [PAPER, C.hot], (g, c) => { M.plaster.draw(g, c, INK); for (const x of [-6, 6]) line(g, [[x, -7, 3], [x, 7, 3]], INK); }, [-28, -16, 28, 16], 1.5); for (const set of [M.coats, M.rolls, M.hems, M.forks, M.cups, M.skins, M.bulbs, M.pips]) for (const c in set) if (c !== 'live' && c !== PAPER) M.late.push(set[c]);          // the colors she does not have yet
     M.hem = form('-64,-12 -40,-18 0,-19 40,-17 64,-10 68,2 60,13 30,19 -10,20 -46,17 -66,8', { w: [2.4, 6], shade: 0.9 });
   }
   const cloth = (sd, off = 0.12) => (g, s, N) => { combed(g, s, N, off, INK, sd); };
@@ -305,8 +305,8 @@
     tube(g, [[ex, ey, 70], [lerp(ex, cx, 0.5) + 6, lerp(ey, cy, 0.5), 68], [cx, cy, 60]], coat, { w: [1.8, 6], round: 1, blunt: 0.5, inside: cloth(9, 0.16) });
   }
   function flask(g, t, s, p, see, lit) {
-    const [x, y, r] = p.flask, hold = p.held > 0.5; wash(g, JUICE, PAPER, C.accent, (c) => bulb(g, t, s, p, see, lit, x, y, r, hold, c));
-    if (hold) holding(g, t, x, y, p.cuff);
+    const [x, y, r] = p.flask, hold = p.held > 0.5; if (hold) holding(g, t, x, y, p.cuff, false); wash(g, JUICE, PAPER, C.accent, (c) => bulb(g, t, s, p, see, lit, x, y, r, hold, c));
+    if (hold) holding(g, t, x, y, p.cuff, true);
   }
   function bulb(g, t, s, p, see, lit, x, y, r, hold, juice) {
     const wet = juice !== PAPER, glass = wet ? C.pale : PAPER, foam = wet ? C.accent : INK, LOOK = wet ? { ink: INK, white: C.pale, iris: C.hot, lid: C.deep, flash: C.pale } : IMP;
@@ -337,14 +337,17 @@
   function cuffed(g, inside) {
     const coat = tint(COAT, PAPER, C.hot); M.rolls[coat].draw(g); inside(); M.hems[coat].draw(g);
   }
-  /* four fingers and a thumb round whatever stands in them: its middle is at x, y, wide is half of what it measures */
-  function holding(g, t, x, y, cuff, wide = 56) {
-    const skin = tint(SKIN, PAPER, C.accent), o = { w: [1.5, 4.2], shade: 0.8 };
-    at(g, x, y, Math.atan2(cuff[1] - y, cuff[0] - x) - Math.PI / 2, 1, () => { g.translate(0, 111); cuffed(g, () => {
-      M.backs[skin].draw(g); tube(g, [[24, -18, 21], [wide * 0.84, -38, 20], [wide, -60, 15]], skin, o); nail(g, wide + 0.5, -61, 0.16, 15);
-      for (const [i, x0, x1, y1, w] of [[3, -26, -34, -57, 17], [2, -9, -13, -66, 19], [1, 9, 10, -68, 19.5], [0, 25, 31, -61, 18.5]]) { const k = wide / 56, X = lerp(x0, x1, k), u = Math.max(0, Math.sin(t * 5 - i)) * 2.4, y = y1 - u; tube(g, [[x0, -24, w], [lerp(x0, X, 0.6), -44, w * 1.04], [X, y + 4, w * 0.86]], skin, o); line(g, [[lerp(x0, X, 0.6) - w * 0.3, -43, 0.5], [lerp(x0, X, 0.6), -46, 2.6], [lerp(x0, X, 0.6) + w * 0.3, -43, 0.5]], INK); nail(g, X, y + 3, (X - x0) * 0.02, w); }
-      M.heels[skin].draw(g);
-    }); });
+  /* the hand that carries it, palm up under the bulb: called before the glass (front false) and after it (true). 0,0 is the middle of the bulb, the arm comes from below.
+     We look into the fork of the hand: thumb on the glass on the right, index finger up the left side, the middle finger looks out behind that one, and the bulb hides the other two. Its face stays free */
+  function holding(g, t, x, y, cuff, front) {
+    const skin = tint(SKIN, PAPER, C.accent), S = { fill: skin, ink: INK, nail: INK, hi: skin, nails: true }, u = (i) => Math.max(0, Math.sin(t * 5 - i)) * 2.4, o = { w: [1.5, 4.2], root: 0, bare: 1 };
+    at(g, x, y, Math.atan2(cuff[1] - y, cuff[0] - x) - Math.PI / 2, 1, () => {
+      if (!front) { at(g, 0, 111, 0, 1, () => M.rolls[tint(COAT, PAPER, C.hot)].draw(g)); return F.hold.digit(g, [[-52, 44, 18], [-70, 16, 17.5], [-70 - u(1), -8, 14.5]], S, o); }
+      M.forks[skin].draw(g);
+      F.hold.digit(g, [[-22, 73, 21], [-49, 59, 21.5], [-66, 38, 20], [-69 - u(0), 15, 15.4]], S, { ...o, root: 34 }); dot(g, -74 - u(0), 13, 3.2, 5.4, INK, 0.06);
+      F.hold.digit(g, [[10, 84, 25], [33, 70, 24], [47, 50, 20], [43, 29, 15.4]], S, { ...o, root: 34, bare: 0 });
+      at(g, 0, 111, 0, 1, () => M.hems[tint(COAT, PAPER, C.hot)].draw(g));
+    });
   }
   /* black, all ten of them. she says it is varnish */
   const nail = (g, x, y, a, w) => dot(g, x, y, w * 0.27, w * 0.36, INK, a);
@@ -454,7 +457,7 @@
 
   /* ================================================================ RUBBER GLOVES
      one pair, size XL. g: hot rubber, no nails, a wet shine down every finger. Wrist at 0,0, fingers up, thumb on the left.
-     p: the same numbers as BT.Figure.hand, so poses blend with mix(). o: cuff false leaves it off, torn 0..1 lets the inside out */
+     p: the same numbers as BT.Figure.hand, so poses blend with mix(). o: cuff false leaves it off, thumb false the thumb: whoever holds something puts that in front of it, see hug() */
   const KNUCK = [[-27, -56], [-9, -63], [11, -61], [30, -50]], LONG = [[31, 27], [35, 30], [32, 28], [25, 23]], WIDE = [27, 28, 27, 25];
   function glove(g, p, c, o = {}) {
     const { fill, ink, hi } = c, w = { w: [2, 5.5], ink, root: 24, shade: o.shade === undefined ? 0.8 : o.shade };
@@ -467,9 +470,33 @@
       dot(g, k[0] - dx * 9, k[1] - dy * 9, z * 0.47, z * 0.5, fill);
       const h = -z * 0.22; if (u < 0.55) line(g, [[mx + h, my + 2, 0.8], [lerp(mx, x, 0.55) + h, lerp(my, y, 0.55), 5.4], [x + dx * z * 0.24 + h * 0.6, y + dy * z * 0.24, 1]], hi);        // wet rubber: one gleam to a finger
     }
-    const a = p.thumb === undefined ? -0.9 : p.thumb, b = p.tuck || 0, jx = -25 + Math.sin(a) * 29, jy = -14 - Math.cos(a) * 29, tx = jx + Math.sin(a + b) * 25, ty = jy - Math.cos(a + b) * 25;
-    tube(g, [[-14, -4, 31], [jx, jy, 28], [tx, ty, 25]], fill, { ...w, blunt: 1.15 }); dot(g, -13, -4, 14, 13, fill);
+    if (o.thumb !== false) thumb(g, c, ...bend(p));
+  }
+  const bend = (p) => { const a = p.thumb === undefined ? -0.9 : p.thumb, b = p.tuck || 0, jx = -25 + Math.sin(a) * 29, jy = -14 - Math.cos(a) * 29, tx = jx + Math.sin(a + b) * 25, ty = jy - Math.cos(a + b) * 25; return [jx, jy, tx, ty]; };
+  function thumb(g, { fill, ink, hi }, jx, jy, tx, ty) {
+    tube(g, [[-14, -4, 31], [jx, jy, 28], [tx, ty, 25]], fill, { w: [2, 5.5], ink, root: 24, shade: 0.8, blunt: 1.15 }); dot(g, -13, -4, 14, 13, fill);
     line(g, [[lerp(-14, jx, 0.4) - 5, lerp(-4, jy, 0.4) - 5, 0.8], [jx - 6, jy - 3, 5.4], [lerp(jx, tx, 0.8) - 5, lerp(jy, ty, 0.8) - 2, 1]], hi);
+  }
+  /* what comes in front of something as fat as the duck, when it sits in the glove: the thumb up over its breast, and four fingertips that come round from behind it on the other side.
+     k 0 the hand is still open .. 1 closed on it. ROUND: where a finger comes round, and which way it points */
+  const ROUND = [[40, -55, -2.55], [56, -78, -2.86], [60, -103, 3.05], [46, -127, 2.7]];
+  function hug(g, c, p, k) {
+    ROUND.forEach(([x, y, a], i) => { const w = [23, 25, 26, 25][i], b = a - (1 - k) * 1.5, X = x + Math.cos(b) * 22, Y = y + Math.sin(b) * 22; if (k > 0.1) { tube(g, i ? [[x + 7, y + 3, w], [x, y, w * 1.04], [X, Y, w * 0.9]] : [[15, -27, 26], [34, -38, 26], [x + 3, y + 3, w * 1.04], [x - 4, y - 6, w * 1.02], [X, Y, w * 0.9]], c.fill, { w: [2, 5.5], ink: c.ink, round: i, root: i ? 0 : 22, blunt: 1.1 }); line(g, [[x + 4, y - w * 0.24, 0.8], [lerp(x, X, 0.45), lerp(y, Y, 0.45) - w * 0.24, 4.6], [X, Y - w * 0.2, 1]], c.hi); } });
+    const q = bend(p); thumb(g, c, lerp(q[0], -56, k), lerp(q[1], -46, k), lerp(q[2], -46, k), lerp(q[3], -82, k));
+  }
+  /* the same glove round the neck of the flask. Now we see the back of the hand: the neck lies across it, from side to side, its near edge at NEAR and its far one at FAR.
+     Four fingers go over it and bend round the far edge, the thumb goes behind it from the near one and is gone */
+  const NEAR = -20, FAR = -146, OVER = [[-31, -48, 24], [-11, -56, 27], [11, -56, 28], [31, -48, 26.5]];
+  function clasp(g, c, near = NEAR) {
+    const { fill, ink, hi } = c, w = { w: [2, 5.5], ink, shade: 0.8 }; D.cuffs.live(g, fill);
+    g.save(); g.beginPath(); g.rect(-20, near, 120, 60); g.clip(); tube(g, [[14, 2, 34], [50, -16, 31], [60, -60, 27]], fill, { ...w, root: 20 }); g.restore();
+    D.palm.draw(g, fill, ink);
+    OVER.forEach(([x, y, v], i) => {
+      const e = FAR + 6 + [6, 1, 0, 3][i], X = x * 1.06, m = lerp(y, e, 0.52);
+      tube(g, [[x, y + 6, v], [X, m, v * 1.06], [X, e, v * 0.92]], fill, { ...w, root: 24, blunt: 0.9 });
+      line(g, [[X - v * 0.36, m + 4, 0.8], [X, m, 4], [X + v * 0.36, m + 4, 0.8]], ink); line(g, [[X - v * 0.2, m - 6, 0.8], [X - v * 0.22, lerp(m, e, 0.5), 5], [X - v * 0.12, e + 2, 1]], hi);
+      if (i) line(g, [[(x + OVER[i - 1][0]) / 2, y + 28, 0.8], [(x + OVER[i - 1][0]) / 2, y + 12, 5], [(x + OVER[i - 1][0]) / 2, y - 6, 3]], ink);
+    });
   }
   /* corrugated hose: her arms */
   const hose = (g, q, c = C.deep, round = 0) => tube(g, q, c, { w: [3, 8], ink: C.ink, round, inside: (k, u, N) => { F.stripes(k, u, N, { gap: 13, bow: 7, color: C.ink }); combed(k, u, N, 0.2, C.ink, 7); } });
@@ -505,6 +532,7 @@
     D.backHi = blot('-108,-72 -84,-92 -46,-90 -30,-82 -52,-78 -84,-74 -100,-60');
     const two = [C.hot, C.deep];
     D.cuffs = cel(D.sprites, two, (g, c) => { D.cuff.draw(g, c, C.ink); D.cuff.within(g, () => D.cuffSh.fill(g, C.ink)); D.cuffRim.draw(g, c, C.ink); D.cuffHi.fill(g, C.pale); }, [-66, -10, 66, 76]);
+    [D.clasps, D.shy] = [NEAR, NEAR - 34].map((near) => cel(D.sprites, two, (g, c) => clasp(g, { fill: c, ink: C.ink, hi: C.pale }, near), [-66, -166, 84, 78]));
     D.palms = cel(D.sprites, two, (g, c) => { D.palm.draw(g, c, C.ink); D.palm.within(g, () => D.palmSh.fill(g, C.ink)); }, [-56, -80, 58, 30]);
     D.backs = cel(D.sprites, two, (g, c) => { D.back.draw(g, c, C.ink); D.back.within(g, () => D.backSh.fill(g, C.ink)); D.backLn.fill(g, C.ink); D.backHi.fill(g, C.pale); }, [-150, -120, 96, 46]);
   }
@@ -551,6 +579,7 @@
       melt   0 a face .. 1 a suggestion      apart / slip  the goggles drift off sideways / down      top bot ang iris pupil flash screw  see lens()
       hair   height of the splash            level  how far the liquid has drained                   boil  how alarmed the bubbles are
       glove  wrist x y turn, fingers see glove(), elbow       tap  it knocks on the glass            over  glove and neck come out over the page
+      grab   0 we see the palm of the glove .. 1 the back of it, and it is closed round the neck: see clasp()
       own    how much of the idle rhythm (swirl, swell, pop) is left       puff  steam from the neck
  plug   0 the duck is the stopper .. 1 it has popped out             gift   0..1 it is outside, in the glove, being offered      flat  0..1 pressed against the glass from the inside, with prints */
   const CRADLE = { curl: [0.12, 0.14, 0.2, 0.3], spread: 0.6, thumb: -0.8, tuck: 0.3, lean: -0.1 }, FIST = { curl: [1, 1, 1, 1], spread: 0.1, thumb: 0.7, tuck: 0.5, lean: 0 }, STAR = { curl: [-0.05, 0, 0, 0.04], spread: 1.25, thumb: -1.2, tuck: -0.1, lean: 0 }, POKE = { curl: [0, 1, 1, 1], spread: 0.1, thumb: 0.65, tuck: 0.5, lean: 0 }, GRAB = { curl: [0.42, 0.44, 0.48, 0.52], spread: 0.2, thumb: -0.5, tuck: 0.9, lean: 0 };
@@ -560,7 +589,7 @@
     idle: (mt, t) => { const b = wipes(t, mt), q = Math.sin(t * 9); return {
       x: -14, y: -160, tip: TIP, size: 1, slosh: 0, face: [7 * b, -24], turn: -0.04 + 0.06 * b, fat: [1.1, 1.06], melt: 0.18, apart: 0, slip: [0, 0], top: [0.12, lerp(0.36, 0.1, b)], bot: [0, 0.1], ang: 0.2, iris: 0.4, pupil: 0.5, flash: 0, screw: 0, cross: 0,
       mouth: { w: lerp(72, 40, b), l: lerp(-8, 2, b), r: lerp(-26, -4, b), top: 8, open: lerp(38, 14, b), skew: 0.1, tooth: 17, low: 0, grit: 0, lip: 8 }, tongue: 0.6 * (1 - b), hair: 1, level: 0, boil: 0.3, 
-      glove: [lerp(222 + 3 * Math.sin(t * 1.25), 176 + 22 * q, b), lerp(-104 + 5 * Math.sin(t * 2.5 - 1.1), -126 + 9 * Math.cos(t * 9), b), lerp(-0.42 + 0.05 * Math.sin(t * 1.25 - 0.8), -0.62 + 0.14 * q, b)], fingers: F.mix({ ...CRADLE, curl: CRADLE.curl.map((v, i) => v + 0.16 * Math.max(0, Math.sin(t * 1.7 - i * 0.55))) }, { curl: [0.06, 0.02, 0.04, 0.1], spread: 0.3, thumb: -0.7, tuck: 0.2, lean: -0.1 * q }, b), elbow: [264, lerp(-4, -24, b)], tap: 0, over: 0, lead: [0.8, lerp(-0.1, 0.05, b), b], grip: 0, sink: 0, own: 1 - 0.8 * b, puff: 0.3, plug: 0, gift: 0, flat: 0, wipe: b,
+      glove: [lerp(222 + 3 * Math.sin(t * 1.25), 176 + 22 * q, b), lerp(-104 + 5 * Math.sin(t * 2.5 - 1.1), -126 + 9 * Math.cos(t * 9), b), lerp(-0.42 + 0.05 * Math.sin(t * 1.25 - 0.8), -0.62 + 0.14 * q, b)], fingers: F.mix({ ...CRADLE, curl: CRADLE.curl.map((v, i) => v + 0.16 * Math.max(0, Math.sin(t * 1.7 - i * 0.55))) }, { curl: [0.06, 0.02, 0.04, 0.1], spread: 0.3, thumb: -0.7, tuck: 0.2, lean: -0.1 * q }, b), elbow: [264, lerp(-4, -24, b)], tap: 0, over: 0, grab: 0, lead: [0.8, lerp(-0.1, 0.05, b), b], grip: 0, sink: 0, own: 1 - 0.8 * b, puff: 0.3, plug: 0, gift: 0, flat: 0, wipe: b,
     }; },
     /* thumbs down, from somebody without thumbs */
     smug: (mt, t) => ({
@@ -603,7 +632,7 @@
       return {
         x: -14 + Math.sin(t * 47) * 2.6 * j, y: -158 + Math.sin(t * 41) * 2 * j, tip: 0.98 + Math.sin(t * 38) * 0.018 * j, size: 1 + 0.03 * k, face: [0, -16], turn: 0.02, fat: [1.24, 1.12], melt: 0.06, top: [0.2, 0.2], bot: [0.1, 0.1], ang: 0.34, iris: 0.24, flash: 1, hair: 1.2, boil: 1, own: 0, puff: 0,
         mouth: { w: 74, l: -16, r: -20, top: 10, open: 38, skew: 0, tooth: 17, grit: 1, lip: 8 }, tongue: 0,
-        glove: [210 + Math.sin(t * 43) * 2 * j, -224, -0.72], fingers: GRAB, elbow: [250, -62], grip: 1, plug: 1,
+        glove: [210 + Math.sin(t * 43) * 2 * j, -224, -0.72], fingers: GRAB, grab: 1, elbow: [250, -62], grip: 1, plug: 1,
       };
     },
     /* over goes the flask. it leaves the lip at ACID.leaves */
@@ -611,7 +640,7 @@
       x: track(mt, [[0, -14], [0.24, 6], [0.38, -54, 1], [0.95, -50], [1.3, -14]]), y: track(mt, [[0, -158], [0.24, -150], [0.38, -196, 1], [0.95, -192], [1.3, -160]]), tip: track(mt, [[0, 0.98], [0.24, 0.5], [0.38, 2.5, 1], [0.95, 2.44], [1.3, TIP]]), size: 1, slosh: track(mt, [[0.2, 0], [0.38, 0.34, 1], [0.9, 0.2], [1.2, 0]]),
       face: track(mt, [[0, [0, -20]], [0.24, [-10, -34]], [0.38, [16, -4], 1], [1, [8, -16]]]), turn: track(mt, [[0, 0], [0.24, -0.16], [0.38, 0.24, 1], [1, 0.05]]), fat: [1.16, 1.12], melt: track(mt, [[0.24, 0], [0.38, 0.4, 1]]), top: [0, 0], bot: [0, 0.05], ang: 0.4, iris: 0.24, flash: track(mt, [[0.1, 1], [0.26, 0]]), hair: 1.25, boil: 1, own: 0, puff: 0,
       mouth: { w: 74, l: -10, r: -14, top: 4, open: track(mt, [[0, 40], [0.24, 48], [0.38, 74, 1], [1, 44]]), skew: 0, tooth: 19, low: 11, grit: 0, lip: 8 }, tongue: 1,
-      glove: track(mt, [[0, [210, -224, -0.72]], [0.24, [186, -270, -0.9]], [0.38, [150, -70, -2.1], 1], [0.95, [152, -76, -2.1]], [1.3, [222, -104, -0.42]]]), fingers: GRAB, elbow: track(mt, [[0.2, [250, -62]], [0.38, [262, -168], 1], [0.95, [262, -166]], [1.3, [264, -4]]]), over: mt > 0.3 && mt < 1.05 ? 1 : 0, grip: 1, plug: mt < 1.05 ? 1 : 0,
+      glove: track(mt, [[0, [210, -224, -0.72]], [0.24, [186, -270, -0.9]], [0.38, [150, -70, -2.1], 1], [0.95, [152, -76, -2.1]], [1.3, [222, -104, -0.42]]]), fingers: mt < 1.05 ? GRAB : CRADLE, grab: mt < 1.05 ? 1 : 0, elbow: track(mt, [[0.2, [250, -62]], [0.38, [262, -168], 1], [0.95, [262, -166]], [1.3, [264, -4]]]), over: mt > 0.3 && mt < 1.05 ? 1 : 0, grip: 1, plug: mt < 1.05 ? 1 : 0,
     }),
     roar: (mt, t) => ({
       x: Math.sin(t * 44) * 3, y: -170 + Math.sin(t * 37) * 2, tip: 0.94 + Math.sin(t * 5) * 0.05, size: 1.05, face: [0, -34], turn: Math.sin(t * 3.4) * 0.07, fat: [1.14, 1.1], melt: 0.12, top: [0, 0], bot: [0, 0], ang: 0.36, iris: 0.2, hair: 1.3 + Math.sin(t * 19) * 0.06, boil: 1, own: 0, puff: 1,
@@ -629,7 +658,7 @@
     },
   };
   const DOC_PART = { x: 'vessel', y: 'vessel', tip: 'vessel', size: 'vessel', slosh: 'jelly', face: 'head', turn: 'head', fat: 'jelly', melt: 'soft', apart: 'jelly', slip: 'jelly', top: 'eyes', bot: 'eyes', ang: 'eyes', iris: 'eyes', pupil: 'eyes', lead: 'eyes', cross: 'eyes', flash: 'soft', screw: 'cut', mouth: 'face', tongue: 'soft', hair: 'loose', level: 'soft', boil: 'soft', 
-    glove: 'hand', fingers: 'fingers', elbow: 'elbow', tap: 'cut', over: 'cut', grip: 'soft', sink: 'soft', own: 'soft', puff: 'soft', plug: 'hand', gift: 'soft', flat: 'cut', wipe: 'soft' };
+    glove: 'hand', fingers: 'fingers', elbow: 'elbow', tap: 'cut', over: 'cut', grip: 'soft', sink: 'soft', own: 'soft', grab: 'soft', puff: 'soft', plug: 'hand', gift: 'soft', flat: 'cut', wipe: 'soft' };
   const DOC_TEMPO = { hurt: [3.2, 0, 1.5], crossed: [4, 0, 1.5], dread: [1.7, 0.4, 1.2], attack: [2.6, 0, 1.4], rattled: [1.7, 0.3, 1], windup: [0.95, 1.2, 1.1], dying: [1.7, 0, 1.2], roar: [1.6, 0.8, 1], idle: [0.85, 0.5, 1.1] };
   const RUBBER = { fill: C.hot, ink: C.ink, hi: C.pale }, BROW = [[-50, -92], [53, -98]];            // BROW: the middle of each eyebrow
 
@@ -676,11 +705,17 @@
   /* the pose, and what is loaded on the page: she looks at it, the grin sets, and in the end she holds on to her own neck, the only thing up there with a grip */
   function doctor(s, t) {
     const m = s.mood; if (t !== D.clock) { D.clock = t; D.nerves = D.nerve(t, m === 'idle' || m === 'smug' || m === 'think' ? s.load || 0 : 0); D.bead = smooth(0.34, 0.62, D.nerves); }
-    const p = D.pose(s, t), n = D.nerves; if (n < 0.02) return p;
+    const p = D.pose(s, t), n = D.nerves; if (n < 0.02) return p.grab > 0.5 ? onNeck(p) : p;
     const a = smooth(0.08, 0.3, n), b = smooth(0.34, 0.62, n), c = smooth(0.64, 1, n), u = (t * 0.55) % 1, peek = Math.max(a * pulse(u, 0.3, 0.36, 0.56 + 0.2 * b, 0.68 + 0.2 * b), c * 0.92), q = p.mouth, j = Stage.calm ? 0 : c * Math.sin(t * 37) * 1.6;
-    return { ...p, x: p.x - 12 * c, y: p.y - 4 * c, tip: p.tip - 0.15 * c, slosh: p.slosh - 0.12 * c, face: [p.face[0] - 12 * c, p.face[1] - 6 * c + 5 * peek * (1 - c)], turn: lerp(p.turn, -0.13, c), fat: [lerp(p.fat[0], 0.98, c), lerp(p.fat[1], 1.12, c)], lead: F.mix(p.lead, [0.05, 1, 1], peek), iris: p.iris * (1 - 0.45 * Math.max(b * 0.6, c)), top: p.top.map((v) => v * (1 - b)), bot: p.bot.map((v) => v * (1 - b)), own: p.own * (1 - 0.7 * b) * (1 - c), boil: Math.max(p.boil, c), hair: lerp(p.hair, 1.22, c), tap: b > 0.3 ? 0 : p.tap, grip: Math.max(p.grip, c), wipe: p.wipe * (1 - b),
+    return onNeck({ ...p, x: p.x - 12 * c, y: p.y - 4 * c, tip: p.tip - 0.15 * c, slosh: p.slosh - 0.12 * c, face: [p.face[0] - 12 * c, p.face[1] - 6 * c + 5 * peek * (1 - c)], turn: lerp(p.turn, -0.13, c), fat: [lerp(p.fat[0], 0.98, c), lerp(p.fat[1], 1.12, c)], lead: F.mix(p.lead, [0.05, 1, 1], peek), iris: p.iris * (1 - 0.45 * Math.max(b * 0.6, c)), top: p.top.map((v) => v * (1 - b)), bot: p.bot.map((v) => v * (1 - b)), own: p.own * (1 - 0.7 * b) * (1 - c), boil: Math.max(p.boil, c), hair: lerp(p.hair, 1.22, c), tap: b > 0.3 ? 0 : p.tap, grip: Math.max(p.grip, c), wipe: p.wipe * (1 - b),
       mouth: { ...q, w: lerp(q.w, 56, b), l: lerp(q.l, -4 + 12 * c, b), r: lerp(q.r, -6 + 14 * c, b), top: lerp(q.top, 6, b), open: lerp(q.open, 25 + j, b), skew: q.skew * (1 - b), tooth: lerp(q.tooth, 13, b), grit: Math.max(q.grit, b) }, tongue: p.tongue * (1 - b),
-      glove: F.mix(p.glove, [178 + j, -212, -0.72], c), fingers: F.mix(p.fingers, GRAB, c), elbow: F.mix(p.elbow, [240, -58], c) };
+      glove: F.mix(p.glove, [178 + j, -212, -0.72], c), fingers: F.mix(p.fingers, GRAB, c), grab: Math.max(p.grab, c), elbow: F.mix(p.elbow, [240, -58], c) });
+  }
+  /* a glove that has hold of the neck stays on it, on whichever side it came from. If the duck is still in there it keeps lower and further out, so that one sees him, and more of the thumb (D.shy). GRIP: how far the wrist is from the middle of it */
+  const GRIP = 84;
+  function onNeck(p) {
+    const c = Math.cos(p.tip), d = Math.sin(p.tip), x = p.glove[0] - p.x, y = p.glove[1] - p.y, off = x * c + y * d, side = off < 0 ? -1 : 1, k = smooth(0.5, 0.9, p.grab) * smooth(30, 60, Math.abs(off)), z = p.size, up = lerp(152, 210, p.plug) * z, out = lerp(118, GRIP, p.plug) * z, a = Math.atan2(-side * c, side * d); if (k <= 0) return p;
+    return { ...p, glove: [lerp(p.glove[0], p.x + d * up + side * c * out, k), lerp(p.glove[1], p.y - c * up + side * d * out, k), lerp(p.glove[2], a, k)] };
   }
   /* where the flask is this frame. everything sloshes a little late */
   function vessel(t, p, s, lean) {
@@ -732,9 +767,11 @@
   }
   function arm(g, t, p, e, f) {
     const c = e > 0.65 ? { fill: C.deep, ink: C.ink, hi: C.pale } : RUBBER, { x, y, a } = wrist(p, e);
-    at(g, x, y, a, 1, () => glove(g, p.fingers, c));
+    const k = p.gift, shut = smooth(0.9, 0.985, k), turn = clamp(p.grab) * 2 - 1;        // it turns over while it flies. a hand seen from the side is still half as wide
+    if (turn > 0) at(g, x, y, a, 0.45 + 0.55 * turn, () => (p.plug < 0.5 ? D.shy : D.clasps)[c.fill].draw(g), 1); else at(g, x, y, a, 0.45 - 0.55 * turn, () => glove(g, p.fingers, c, { thumb: !shut }), 1);
     // out of the neck he comes. once the flask is broken she fishes him out of the pool
-    const deep = e > 0.55, k = p.gift; if (k >= 0.04) at(g, deep ? x - 14 : lerp(f.x - Math.sin(f.a) * SIT * f.size, x - 14, k), deep ? lerp(90, y - 98, k) : lerp(f.y + Math.cos(f.a) * SIT * f.size, y - 98, k), lerp(deep ? 0 : f.a + stuck(t, p), a + Math.sin(t * 29) * 0.03, k), deep ? -1.95 : lerp(1.06, -1.95, k), () => { D.duck.draw(g); for (const [ex, ey, r] of DUCK_EYES) { dot(g, ex, ey, r + 2, r + 2.4, C.ink); dot(g, ex, ey, r, r + 0.4, C.pale); dot(g, ex + 2.5 + Math.sin(t * 33) * 0.6, ey + 3, 2.2, 2.4, C.ink); } }, deep ? 1.95 : lerp(1.06, 1.95, k));
+    const deep = e > 0.55; if (k >= 0.04) at(g, deep ? x - 14 : lerp(f.x - Math.sin(f.a) * SIT * f.size, x - 14, k), deep ? lerp(90, y - 98, k) : lerp(f.y + Math.cos(f.a) * SIT * f.size, y - 98, k), lerp(deep ? 0 : f.a + stuck(t, p), a + Math.sin(t * 29) * 0.03, k), deep ? -1.95 : lerp(1.06, -1.95, k), () => { D.duck.draw(g); for (const [ex, ey, r] of DUCK_EYES) { dot(g, ex, ey, r + 2, r + 2.4, C.ink); dot(g, ex, ey, r, r + 0.4, C.pale); dot(g, ex + 2.5 + Math.sin(t * 33) * 0.6, ey + 3, 2.2, 2.4, C.ink); } }, deep ? 1.95 : lerp(1.06, 1.95, k));
+    if (shut) at(g, x, y, a, 1, () => hug(g, c, p.fingers, shut));        // not before he is there: a thumb that lies on him must also be where the hand is
     if (p.tap > 0.5 && Math.sin(t * 8) < -0.2) { const X = x + Math.sin(a) * 122, Y = y - Math.cos(a) * 122; for (let i = 0; i < 5; i++) { const b = a - Math.PI / 2 + (i - 2) * 0.5; line(g, [[X + Math.cos(b) * 13, Y + Math.sin(b) * 13, 1], [X + Math.cos(b) * 20, Y + Math.sin(b) * 20, 4.5], [X + Math.cos(b) * 34, Y + Math.sin(b) * 34, 0.6]], C.pale); } }
   }
   /* the moment the flask goes: a flash as big as she is, and everything that was glass leaves */

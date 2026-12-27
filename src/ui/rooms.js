@@ -161,7 +161,9 @@
     .event .stagebox { min-height: 96px; } .event .story { margin-top: 20px; } .event .scrap { animation: deal .2s var(--pull) calc(var(--i) * 45ms) backwards; transition: transform .14s var(--slap), filter .14s; } .event .some .scrap[aria-pressed=false] { opacity: 1; filter: brightness(.41) sepia(1) hue-rotate(250deg) saturate(.45); } .event .scrap[aria-pressed=true] { transform: rotate(0) scale(1.02); }
     .event .came { margin-bottom: 4px; } .event .row2 .tile { min-height: 60px; } .event .scrap { justify-items: start; justify-content: stretch; grid-template-columns: 100%; }
     .event .story :is(.tx, .tx :not(.key, .key *)), .event .nametag { color: #fffaf0 !important; } .event .row2 .badge { color: #a398ab !important; }
-    .event .story .tx .but, .event .story .tx .but :not(.key, .key *) { color: #ff9087 !important; }`);
+    .event .story .tx .but, .event .story .tx .but :not(.key, .key *) { color: #ff9087 !important; }
+    /* long papers on a small telephone: first the picture gives way, then everything moves together. The button is never under a paper */
+    .event .panel.snug .stagebox { min-height: 48px; } .event .snug .story { margin-top: 8px; } .event .panel.snugger .stagebox { min-height: 40px; } .event .snugger .story .tx { font-size: 16px; line-height: 1.12; } .event .snugger .scraps { gap: 6px; margin-top: 6px; } .event .snugger .scrap { padding-block: 6px 8px; gap: 2px; }`);
   /* the map in the upper corner of the picture: what comes after this is worth knowing before you decide (UI.chart in src/game.js) */
   function charted(run, still = () => false) {
     if (!UI.chart || !run.map || run.toy) return null; const D = window.devicePixelRatio > 2 ? 3 : 2, cv = BT.Ink.canvas(62 * D, 48 * D), g = cv.getContext('2d'); g.scale(D, D); g.fillStyle = '#120e18'; g.beginPath(); [[5, 0], [62, 0], [62, 47], [12, 44.6]].forEach(([x, y]) => g.lineTo(x, y)); g.fill(); BT.Hud.paintMap(g, 37, 22, 1.16);
@@ -175,12 +177,14 @@
       const off = q.can === false, b = h('button.scrap', { 'data-id': 'choice' + i, 'aria-pressed': false, 'aria-disabled': off ? 'true' : null, style: `--r:${[-0.8, 0.7, -0.5][i % 3]}deg;--i:${i}`, onclick: () => pick(i) }, off ? crossed(h('span.lb.off', curl(q.label))) : h('span.lb', barred(q) || lit(curl(q.label))), off && q.why ? h('span.terms', h('span.ln.why', q.why)) : terms(q));
       return paper(b, 'corner', { seed: v.id + i, from: [1, 2, 4][i % 3], curl: false, line: tall ? 40 : 32, gap: tall ? 26 : 23 });
     });
+    const snug = () => { for (const c of ['snug', 'snugger']) if (scraps.isConnected && scraps.offsetTop + scraps.offsetHeight > B.y0 - 4) p.classList.add(c); };
     /* first the thing, then which one of them. The words make room for that: they have been read by now */
     function pick(i) {
       if (busy) return; const q = v.choices[i], b = cards[i]; if (q.can === false) { sfx('deny'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } if (at === i) { if (!q.needs || extra !== null) act(); return; }
       /* the words may get fewer, the picture stays as it is */
       if (at === null) story.style.minHeight = story.offsetHeight + 'px'; at = i; extra = null; sfx('paper_lift', { pitch: 3 }); cards.forEach((c, j) => c.setAttribute('aria-pressed', j === i)); scraps.classList.add('some'); swing(1);
       if (q.needs && q.needs.ids && q.needs.ids.length) { which(q.needs); yes('WHICH ONE?'); } else { const g = list(q.gives).find((e) => known(e) && !e.bare); if (g) { story.replaceChildren(h('p.tx.about', { html: `<b>${esc(known(g).name)}.</b> ${plain(rule(run, g))}` })); K.gloss(story.firstChild); story.dataset.ask = 1; } else if (story.dataset.ask) { story.replaceChildren(h('p.tx', told)); delete story.dataset.ask; } yes('DO IT', act); }
+      snug();
     }
     function which(n) {
       const T = { trinket: (id) => [thingPic(id, 48), G[R.grade(run, id)] || '', R.TRINKETS[id].name, R.text(run, id)], mark: (id) => [K.mark(id, 46), '', R.MARKS[id].name, R.MARKS[id].text] }[n.what];
@@ -215,7 +219,7 @@
     }
     /* what it did to you, down where your hearts and your candy are */
     function count() { const from = { x: T.W / 2, y: B.y0 - 90 }, dH = run.hearts - B.hearts, dC = run.candy - B.candy; if (dH > 0) B.heal(dH, from); else if (dH < 0) { sfx('heart_bite', { step: -dH }); B.hearts = run.hearts; T.play(260, (q) => { B.hot.hearts = Math.sin(q * 9) * (1 - q); }); } if (dC > 0) B.sweets(dC, from); else if (dC < 0) B.pay(-dC, from); B.sync('case'); T.wake(); }
-    p.append(h('div.stagebox', pic, banner(v.title, tall ? 34 : 28), charted(run, () => busy)), story, scraps); scraps.append(...cards);
+    p.append(h('div.stagebox', pic, banner(v.title, tall ? 34 : 28), charted(run, () => busy)), story, scraps); scraps.append(...cards); snug(); requestAnimationFrame(snug);
     if (v.after) { pic.show(v.done || 0, v.after.won, { item: (held(v.after) || {}).id }); result(); } else { cards.forEach((c, i) => setTimeout(() => sfx('paper_land', { pitch: i, vol: 0.7 }), 45 * i + 120)); yes('DO IT'); swing(1, 1300); const can = v.choices.filter((q) => q.can !== false).length; if (!can) yes('WALK ON', walk, 'leave'); else if (can < 2) B.no('WALK ON', { id: 'leave', tap: walk }); }      // nothing in here is for you today, or only one thing: then nobody has to
   }));
 

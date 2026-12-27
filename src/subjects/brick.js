@@ -101,11 +101,21 @@
     H.tray.black(g, C.ink); if (between) between(); H.tray.inn.fill(g, C.accent);
     limb(g, [[6, 30, 32], [-42, 34, 33], [-74, 18, 26]], { ...o, root: 40 });
   }
+  /* the sweet by one end of its paper, between the tips of thumb and first finger; the other three stay folded. 0,0 is where the two tips meet, the arm comes from W.
+     open 0..1: he lets go of it, the two stand apart and wait until it is back */
+  function pluck(g, open, W, thing) {
+    const D1 = F.hold.digit, S = SKIN, o = open, q = { bare: 1, root: 0 };
+    D1(g, [[60, 12, 21], [66, -16, 21], [56, -30, 18]], S, q); D1(g, [[50, 6, 22], [54, -28, 22], [42, -40, 19]], S, q); D1(g, [[42, 4, 23], [41, -36, 23], [28, -45, 20]], S, q);
+    tube(g, [[W[0], W[1], 38], [lerp(W[0], 44, 0.6), lerp(W[1], 26, 0.6), 46], [43, 12, 54]], C.accent, { w: [1.6, 5.4], ink: C.ink }); dot(g, W[0], W[1], 16, 11, C.accent);
+    D1(g, [[42, 14, 24], [33 + 3 * o, -18 - 6 * o, 23], [18 + 4 * o, -23 - 15 * o, 21.5], [4 - 4 * o, -7 - 27 * o, 17]], S, { root: 16 });
+    thing();
+    D1(g, [[42, 40, 30], [20 - 4 * o, 30, 26], [5 - 9 * o, 18 + 2 * o, 22], [-1 - 15 * o, 4 + 1 * o, 17.5]], S, { root: 20 });
+  }
   function trayThumb(g) { limb(g, [[48, 22, 34], [20, 8, 33], [-8, 12, 26]], { ...PEN, w: [2.4, 7], shade: 1.2, blunt: 1.1, root: 34 }); nail(g, -11, 10, -1.45, 25); }
-  /* a fist with its knuckles in your face. word: one letter each. index 0..1 that finger stands up, thumb 0..1 it sticks out (turn the lot by a quarter and it is a thumbs up) */
+  /* a fist with its knuckles in your face. word: one letter each. kept: the sweet is in it. index 0..1 that finger stands up, thumb 0..1 it sticks out (turn the lot by a quarter and it is a thumbs up) */
   function fist(g, word, o = {}) {
     const up = clamp(o.index || 0), out = clamp(o.thumb || 0); if (out > 0.02) tube(g, [[-44, 18, 42], [lerp(-62, -96, out), lerp(36, 8, out), 40], [lerp(-30, -132, out), lerp(48, 0, out), 33]], C.accent, PEN);
-    H.fist.draw(g, C.accent, C.ink); H.fist.within(g, () => H.fistFe.fill(g, C.ink));
+    H.fist.draw(g, C.accent, C.ink); H.fist.within(g, () => H.fistFe.fill(g, C.ink)); if (o.kept) at(g, 34, -6, -0.12, 1.3, () => D.candy.draw(g));        // the fingers lie over it, the paper comes out where a fist is open: beside the little finger
     if (out <= 0.02) { limb(g, [[-58, 14, 34], [-58, 44, 37], [-12, 50, 32]], { ...PEN, shade: 1.3 }); nail(g, -7, 49, 1.5, 31); }
     if (up > 0.02) dot(g, -44, 28, 24, 19, C.accent);       // without the first finger on it one would see how the thumb is made
     [[-47, 33], [-15.5, 35], [16, 34.5], [46, 30]].forEach(([x, w], i) => {
@@ -237,7 +247,7 @@
     const k = (((t + 1.4) % 18.6) + 18.6) % 18.6, o = { h: 0, dip: 0, peer: 0, loom: 0, lick: 0, heave: 0, thud: 0, spin: 0 }, g = 980;
     for (const [a, h] of [[0.3, 26], [1.5, 32], [2.8, 24], [10.9, 30], [12.1, 26], [13.2, 74]]) {
       const v = Math.sqrt(2 * g * h), T1 = 2 * v / g, u = k - a; if (u < -0.24 || u > T1 + 0.6) continue;
-      if (u < 0) o.dip = 10 * Math.sin((u + 0.24) / 0.24 * Math.PI * 0.5); else if (u < T1) { o.h = v * u - g * u * u / 2; o.dip = u < 0.1 ? lerp(10, -9, u / 0.1) : lerp(-9, 0, clamp((u - 0.1) / 0.16)); o.spin = u / T1 * (h > 60 ? TAU : 0.6); } else o.dip = 13 * Math.exp(-(u - T1) * 8) * Math.cos((u - T1) * 15) + 0;
+      if (u < 0) o.dip = 10 * Math.sin((u + 0.24) / 0.24 * Math.PI * 0.5); else if (u < T1) { o.h = v * u - g * u * u / 2; o.dip = u < 0.1 ? lerp(10, -9, u / 0.1) : lerp(-9, 0, clamp((u - 0.1) / 0.16)); o.spin = h > 60 ? u / T1 * TAU : Math.sin(u / T1 * Math.PI) * 0.6; } else o.dip = 13 * Math.exp(-(u - T1) * 8) * Math.cos((u - T1) * 15) + 0;
     }
     o.peer = smooth(4.2, 4.7, k) * (1 - smooth(6, 6.4, k)); o.loom = smooth(6.6, 8, k) * (1 - smooth(9.7, 10.2, k)); o.lick = clamp((k - 14.7) / 1.15); if (o.lick >= 1) o.lick = 0;
     o.heave = smooth(16, 17.6, k) * (1 - smooth(17.78, 17.86, k)); o.thud = k > 17.84 ? Math.exp(-(k - 17.84) * 7) : 0;
@@ -338,12 +348,17 @@
   /* the right arm from the shoulder to whatever it is doing */
   function rightArm(g, t, q) {
     const p = q.p, [x, y] = q.hand, z = p.hs * (1 + 0.1 * q.up), c = Math.cos(p.wrist), d = Math.sin(p.wrist), off = (a, b) => [x + (a * c - b * d) * z, y + (a * d + b * c) * z];
+    if (q.kind === 0 && !p.crack) {                               // the sweet, by its paper. While it is in the air the two that held it stand apart
+      const K = 1.25, own = p.loose[3] < 0.5 && q.candy, h = own ? q.a.h * q.toss : 0, open = own ? smooth(0, 9, h) : q.candy ? 1 : 0.25, w0 = off(4 + 44 * K, 8 + 40 * K), e = q.elbow, l = Math.hypot(e[0] - w0[0], e[1] - w0[1]) || 1, zz = z * K, bx = (e[0] - w0[0]) / l * 10 / zz, by = (e[1] - w0[1]) / l * 10 / zz;
+      sleeve(g, q, 1, e); for (const ink of [true, false]) forearm(g, e, w0[0], w0[1], 1 + 0.08 * q.up, 5, ink, 1);
+      at(g, x, y, p.wrist, z, () => at(g, 4, 8, 0, K, () => pluck(g, open, [44 + bx * c + by * d, 40 + by * c - bx * d], () => { if (own) at(g, -15, -25 - h / K, 1.05 + q.a.spin * q.toss, 1.04, () => D.candy.draw(g)); }))); return;
+    }
     const wr = q.kind === 0 ? off(40, 34) : q.kind === 1 ? off(6, p.thumb > 0.5 ? 34 : 34) : q.kind === 2 ? off(0, 8) : off(8, -66); if (q.kind === 1 && p.thumb > 0.02) { const f = off(30, 26); wr[0] = lerp(wr[0], f[0], p.thumb); wr[1] = lerp(wr[1], f[1], p.thumb); }
     sleeve(g, q, 1, q.elbow); const Z = 1 + 0.08 * q.up, tray0 = q.kind === 0 ? 1 : 0, flesh = () => forearm(g, q.elbow, wr[0], wr[1], Z, 5, false, tray0), between = () => { g.restore(); flesh(); g.save(); g.translate(x, y); g.rotate(p.wrist); g.scale(z, z); };      // skin of the arm, between the ink and the skin of the hand
     forearm(g, q.elbow, wr[0], wr[1], Z, 5, true, tray0); if (q.kind === 1) flesh();
     at(g, x, y, p.wrist, z, () => {
       if (q.kind === 0) { tray(g, between); if (p.give > 0.5) GIFT.forEach(([a, b], i) => { const v = clamp((q.mt - 1.2 - i * 0.05) / 0.2); if (v > 0) at(g, a, b - 14 * bump(v), F.hash(i * 5 + 1) * 0.9, 0.86, () => D.candy.draw(g)); }); else if (p.loose[3] < 0.5 && !p.crack && q.candy) at(g, -16, -22 - q.a.h * q.toss, -0.1 + q.a.spin * q.toss, 1.3, () => D.candy.draw(g)); trayThumb(g); }
-      else if (q.kind === 1) { if (q.up < 0.5 && q.kept) at(g, 40, -34, -0.5, 1.4, () => D.candy.draw(g)); fist(g, 'MINE', { index: p.index, thumb: p.thumb }); } else if (q.kind === 2) paw(g, p.fingers, between); else hook(g, t, 'MINE', 1 - p.duck, between);
+      else if (q.kind === 1) { fist(g, 'MINE', { index: p.index, thumb: p.thumb, kept: q.up < 0.5 && q.kept }); } else if (q.kind === 2) paw(g, p.fingers, between); else hook(g, t, 'MINE', 1 - p.duck, between);
     });
   }
   /* everything he ever had from you */
@@ -434,7 +449,7 @@
     if (!duck) front(g, t, q);
     if (duck) { g.save(); g.beginPath(); g.rect(-520, -900, 1040, 900 + DESK - q.rise + 40); g.clip(); }      // behind the desk is behind the desk: no chin under the fringe
     at(g, q.hx, q.hy, q.turn, q.hz, () => face(g, t, s, q)); if (duck) g.restore();
-    if (duck) { front(g, t, q); at(g, q.hx, q.hy, q.turn, q.hz, () => { B.nose.draw(g, C.accent, C.ink); dot(g, -7, 30, 3.6, 2.5, C.ink, 0.5); dot(g, 7, 30, 3.6, 2.5, C.ink, -0.5); }); at(g, -122 + q.x * 0.6, -68 - q.rise, 0, 0.86, () => hook(g, t, '', 0)); at(g, 122 + q.x * 0.6, -68 - q.rise, 0, 0.86, () => hook(g, t, 'MINE', 0)); }
+    if (duck) { front(g, t, q); at(g, q.hx, q.hy, q.turn, q.hz, () => { B.nose.draw(g, C.accent, C.ink); dot(g, -7, 30, 3.6, 2.5, C.ink, 0.5); dot(g, 7, 30, 3.6, 2.5, C.ink, -0.5); }); at(g, -122 + q.x * 0.6, -68 - q.rise, 0, -0.86, () => hook(g, t, '', 0), 0.86); at(g, 122 + q.x * 0.6, -68 - q.rise, 0, 0.86, () => hook(g, t, 'MINE', 0)); }
     else if (!back && !(p.over > 0.5)) rightArm(g, t, q);
     if (q.loose) at(g, p.loose[0], p.loose[1] - q.up * 40, p.loose[2], 0.94, () => D.candy.draw(g));
     if (s.mood === 'hurt' && s.moodT < 0.7) for (let i = 0; i < 5; i++) { const u = s.moodT, a = -0.45 - i * 0.55, v = 190 + 90 * F.hash(i * 7 + 1); F.drop(g, q.hx + Math.cos(a) * v * u * -1, q.hy + 66 + Math.sin(a) * v * u + 520 * u * u, 10 * (1 - u), Math.atan2(Math.sin(a) * v + 1040 * u, -Math.cos(a) * v), C.pale, C.ink); }

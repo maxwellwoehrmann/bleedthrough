@@ -311,16 +311,23 @@
     at(g, x + 10, y + 2, 0.1, 1, () => {
       P.fist.draw(g, skin.fill, INK); P.fist.within(g, () => P.fistSh.fill(g, INK));
       for (const [a, b, c, d] of [[-20, -34, -26, 4], [-3, -38, -10, 6], [14, -36, 8, 4]]) line(g, [[a, b, 1], [a - 5, (b + d) / 2, 4.4], [c, d, 1]], INK);
-      sausage(g, [[26, 20, 25], [2, 26, 25], [-15, 20, 21]], skin, { w: [1.8, 5], root: 30 });
+      sausage(g, [[-27, 17, 25], [-6, 27, 25], [15, 21, 21]], skin, { w: [1.8, 5], root: 24 });        // her left hand from the inside: the thumb starts next to her face
     });
   }
   function arm(g, t, p, breath) {
-    const x = p.wrist[0], y = p.wrist[1] - breath * 1.4, c = Math.cos(p.rot), d = Math.sin(p.rot), skin = flesh();
+    const x = p.wrist[0], y = p.wrist[1] - breath * 1.4, c = Math.cos(p.rot), d = Math.sin(p.rot), skin = flesh(); if (p.spork > 0.5 || p.milk > 0.5 || p.flag > 0.5) { grip(g, t, p, x, y, skin); return; }
     tube(g, [[x - d * 20, y + c * 20, 32], [x - d * 8, y + c * 8, 38]], skin.fill, { w: [2, 5], ink: INK, blunt: 0.1 }); sleeveOf(g, [[p.elbow[0] + 10, p.elbow[1] + 50, 96], [p.elbow[0], p.elbow[1], 90], [x - d * 24, y + c * 24, 60]], { w: [2.4, 3.4], blunt: 0.25 });
-    at(g, x, y, p.rot, 1, () => {
-      const prop = p.spork > 0.5 ? () => at(g, 4, -30, 0, 1, () => sporkAt(g, t, p.bend, p.ammo, true)) : p.milk > 0.5 ? () => at(g, -2, -82, -p.rot, 1.16, () => { const q = [[4, -56], [-4, -88], [-34, -98], [-74, -52], [-96, 30]]; line(g, q.map((k) => [k[0], k[1], 12]), INK); line(g, q.map((k) => [k[0], k[1], 5.6]), PAPER); P.carton.draw(g); }) : p.flag > 0.5 ? () => { line(g, [[3, -30, 9], [0, -120, 8]], INK); line(g, [[3, -30, 3.6], [0, -120, 3]], PAPER); const f = (u) => Math.sin(t * 7 - u * 4) * 7 * u; g.beginPath(); for (const [u, y2] of [[0, -122], [0.5, -124], [1, -118], [1, -70], [0.5, -76], [0, -74]]) g.lineTo(2 + u * 62, y2 + f(u)); g.closePath(); g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = PAPER; g.fill(); } : null;
-      F.hand(g, p.fingers, skin, { long: 0.8, slim: 1.34, shade: false, prop }); dot(g, 0, 9, 18, 8, skin.fill);       // hand and arm are one piece
-    });
+    at(g, x, y, p.rot, 1, () => { F.hand(g, p.fingers, skin, { long: 0.8, slim: 1.34, shade: false }); dot(g, 0, 9, 18, 8, skin.fill); });       // hand and arm are one piece
+  }
+  /* her hand round something. x y: where the wrist of an empty hand would be, what she holds stands on it. The spork: back of the hand to us, thumb up along the handle. The milk: from behind, so that we can read it. The napkin: as the spork */
+  function grip(g, t, p, x, y, skin) {
+    const k = 1.1, E = p.elbow, milk = p.milk > 0.5, fork = p.spork > 0.5, a = milk ? 0 : p.rot, q = fork ? p.bend * 0.28 : 0, X = x + Math.sin(a) * 46, Y = y - (milk ? 56 : Math.cos(a) * 46), l = Math.hypot(E[0] - X, E[1] - Y) || 1, wx = fork ? (E[0] - X) / l * 72 : milk ? -6 : 38, wy = fork ? (E[1] - Y) / l * 72 : milk ? 76 : 60, c = Math.cos(a + q), d = Math.sin(a + q), m = Math.hypot(E[0] - X - wx, E[1] - Y - wy) || 1;
+    at(g, X, Y, a + q, k, () => (milk ? F.hold.show : F.hold.back)(g, skin, { r: milk ? 31 : 7, slim: 1.14, wrist: [(wx * c + wy * d) / k, (wy * c - wx * d) / k] }, () => at(g, 0, 0, -q, 1 / k, () => {
+      if (milk) at(g, 0, -33, 0, 1.16, () => { const q = [[4, -56], [-4, -88], [-34, -98], [-74, -52], [-96, 30]]; line(g, q.map((k) => [k[0], k[1], 12]), INK); line(g, q.map((k) => [k[0], k[1], 5.6]), PAPER); P.carton.draw(g); });
+      else if (fork) at(g, 0, 27, 0, 1, () => sporkAt(g, t, p.bend, p.ammo));
+      else { line(g, [[1, 58, 9], [0, -98, 8]], INK); line(g, [[1, 58, 3.6], [0, -98, 3]], PAPER); const f = (u) => Math.sin(t * 7 - u * 4) * 7 * u; g.beginPath(); for (const [u, y2] of [[0, -100], [0.5, -102], [1, -96], [1, -48], [0.5, -54], [0, -52]]) g.lineTo(2 + u * 62, y2 + f(u)); g.closePath(); g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = PAPER; g.fill(); }
+    })));
+    sleeveOf(g, [[E[0] + 10, E[1] + 50, 96], [E[0], E[1], 90], [X + wx - (E[0] - X - wx) / m * 6, Y + wy - (E[1] - Y - wy) / m * 6, 60]], { w: [2.4, 3.4], blunt: 0.25 });
   }
   function studentHand(g, t, s) {
     seep(g, t, s); const skin = flesh(), MASH2 = tint(FOOD, MASH, GRAVY), p = P.pose(s, t), q = corner(100, -12), slow = (t % 5.1) * 2.4, tap = (i) => { const k = slow - (3 - i) * 0.6; return s.mood === 'idle' && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
@@ -328,7 +335,7 @@
       sleeveOf(g, [[-400, 24, 168], [-260, -4, 156], [-166, -20, 128]], { w: [3, 5], blunt: 0.25 });
       if (up < 0.3) for (let i = 0; i < 4; i++) dot(g, -76 + i * 44, 16, 25, 30 * (1 - up * 3), INK);
       P.back = P.back || form('-160,-78 -104,-88 -34,-80 42,-54 78,-22 72,6 52,16 36,4! 24,20 4,23 -10,7! -22,21 -42,23 -54,7! -64,19 -84,19 -98,5! -124,14 -160,10', { w: [2, 6], shade: 0.9, rough: 0.6, seed: 90990 }); P.back.draw(g, skin.fill, INK);
-      for (let i = 0; i < 4; i++) { const Y0 = [-28, -38, -37, -24], x = -78 + i * 42, l = [54, 66, 64, 48][i] + (p.grip + s.hurt) * 5, k = tap(i) * 13 + up * 12; sausage(g, [[x, Y0[i], 37], [x, 10 - k, 41], [x + (i - 1.5) * 3, l - 15 - k * 1.3, 33]], skin, { w: [2.2, 6], root: 60 }); }
+      for (let i = 0; i < 4; i++) { const Y0 = [-25, -37, -38, -28], x = -78 + i * 42, l = [48, 64, 66, 55][i] + (p.grip + s.hurt) * 5, k = tap(i) * 13 + up * 12; sausage(g, [[x, Y0[i], 37], [x, 10 - k, 41], [x + (i - 1.5) * 3, l - 15 - k * 1.3, 33]], skin, { w: [2.2, 6], root: 60 }); }
       for (let i = 0; i < 3; i++) { const x = -57 + i * 42; line(g, [[x - 1, -22 + Math.abs(i - 1) * 6, 0.8], [x, 4, 5], [x + (i - 1) * 1.5, 26, 5]], skin.ink); }       // where one ends and the next begins
     });
     if (s.mood === 'attack' && s.moodT > 0.24 && s.moodT < 0.62) { const u = (s.moodT - 0.24) / 0.16, x = lerp(130, 20, clamp(u)), y = lerp(-190, 110, clamp(u) * clamp(u)); if (u < 1) glob(g, x, y, 24, t, 4, MASH2, -0.2, 2); else { const k = clamp((s.moodT - 0.4) / 0.22); glob(g, 20, 110, 42 * outBack(clamp(k * 5)) * (1 - k * k), t, 4, MASH2, 0.5, 3); } }
@@ -510,7 +517,7 @@
     Q.nose = form('-15,14 -36,42 -35,66 -16,75 0,81 18,75 36,66 38,42 18,14 0,8', { w: [2.4, 6], shade: 0.7, rough: 0.6 }); Q.noseSh = blot('12,0! 25,30 25,56 4,92! 60,92! 50,0!', E);
     Q.paw = form('34,-62 66,-56 90,-24 94,18 78,52 50,66 36,60! 46,46 36,36! 48,24 38,10! 48,-2 38,-18! 48,-28 36,-44!', { w: [2.6, 7], rough: 0.5, shade: 1.1 });
     // the tool of her trade. local space: the end of the handle at 0,0, the bowl 214 units up
-    Q.shaft = bake((g) => { brush('0,24,19 0,-190,15', { rough: 0.5 }).fill(g, C.ink); brush('0,20,10 0,-188,7.4', { rough: 0.4 }).fill(g, C.pale); }, [-14, -200, 14, 42]);
+    Q.shaft = bake((g) => { brush('0,92,19 0,-190,15', { rough: 0.5 }).fill(g, C.ink); brush('0,88,10 0,-188,7.4', { rough: 0.4 }).fill(g, C.pale); }, [-14, -200, 14, 104]);        // long enough to look out under her fist
     Q.bowl = bake((g) => { form('-60,0! -56,28 -34,50 0,57 34,50 56,28 60,0!', { w: [4, 9], rough: 0.6 }).draw(g, C.pale, C.ink); blot('14,0! 60,-1! 57,28 34,50 -4,57 22,34').fill(g, C.deep); }, [-74, -10, 74, 72]);
     Q.lip = bake((g) => { form('-61,0 -40,-9 0,-12 40,-9 61,0 40,9 0,12 -40,9', { w: [2.4, 4.4], rough: 0.4 }).draw(g, C.deep, C.ink); }, [-70, -20, 70, 22]);
     // MEATLOAF
@@ -558,14 +565,13 @@
   const mash = (g, y, r, t, squash, wide) => glob(g, 0, y - r * 0.42, r, t, 3, wide ? LOOSE : GRAVY, squash, 0);
   function drawLadle(g, t, l, p) {
     if (p.lid > 0.5 || p.reach < 0.1) return;
-    at(g, l.x, l.y, l.a, 1, () => { g.save(); g.translate(0, 214 - l.len); g.beginPath(); g.rect(-20, -210, 40, 250 - 214 + l.len + 30); g.clip(); Q.shaft.draw(g); g.restore(); });
+    at(g, l.x, l.y, l.a, 1, () => { g.save(); g.translate(0, 214 - l.len); g.beginPath(); g.rect(-20, -210, 40, 250 - 214 + l.len + 66); g.clip(); Q.shaft.draw(g); g.restore(); });
     const down = Math.abs(l.a) > 1.57, r = 44 * Math.sqrt(Math.max(0, l.load)); at(g, l.bx, l.by, (down ? l.a + Math.PI : 0) + l.tilt, 0.94, () => { if (r > 4) mash(g, 0, r, t, 0.22 - (l.load - 1) * 0.14); else Q.lip.draw(g); Q.bowl.draw(g); });
   }
-  /* four sausages round a handle, and the little one out, because she was raised properly */
+  /* four sausages round a handle, and the little one out, because she was raised properly. We see the back of that hand and the nails, so the thumb is on the far side, along the handle: it is drawn first, and its nail looks away from us. The lid hides all of it */
+  const mittThumb = (g, l, skin) => at(g, l.x, l.y, l.a, 1, () => sausage(g, [[40, -34, 34], [16, -58, 33], [-1, -84, 28]], skin, { shade: 0.9 - l.a, nail: 0 }));
   function mitt(g, t, l, skin) {
-    const c = Math.sin(l.a), d = -Math.cos(l.a);
     at(g, l.x, l.y, l.a, 1, () => {
-      sausage(g, [[40, -34, 34], [14, -56, 33], [-8, -74, 27]], skin, { shade: 0.9 - l.a });
       for (const i of [2, 1, 0]) { const y = 22 - i * 27; sausage(g, [[46, y + 5, 33], [6, y - 3, 36], [-27, y + 2, 31]], skin, { shade: 0.9 - l.a }); }
       sausage(g, [[44, 46, 29], [18, 52, 28], [-14 + Math.sin(t * 2) * 2, 66 + Math.sin(t * 2) * 3, 23]], skin, { shade: 0.9 - l.a });
       Q.paw.draw(g, skin.fill, C.ink);
@@ -587,7 +593,7 @@
   }
   function rightArm(g, t, s, p) {
     const l = ladle(t, p), ey = -34, wob = Math.sin(t * 1.8) * 2 + p.jowl * Math.sin(t * 23) * 4;
-    drawLadle(g, t, l, p);
+    if (p.let <= 0.5 && p.lid <= 0.5) mittThumb(g, l, SKIN); drawLadle(g, t, l, p);
     const up = clamp(p.let * 2 - 1), rim = p.lid > 0.5 ? SHIELD.grip : 0;         // an open hand goes up on a raised arm, a fist comes in from the side, on the lid it has hold of the rim
     const skin = { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: (c, S, N) => F.combed(c, S, N, 0.16, C.ink, 5) }, elbow = [lerp(lerp(330, l.x + rim, 0.62), l.x + 62, up), lerp(lerp(ey, l.y, 0.7) - 2, l.y + 142, up) + wob * 0.6], wrist = [lerp(l.x + 50 + rim, l.x + 12, up), l.y + 8 + 58 * up];
     if (up > 0.6) { tube(g, [[500, ey, 214], [330, ey - 22 + wob + 40 * up, 190], [elbow[0] + 10, elbow[1], 150]], C.pale, skin); tube(g, [[elbow[0], elbow[1] + 20, 150], [lerp(elbow[0], wrist[0], 0.5), lerp(elbow[1], wrist[1], 0.5), 124], [wrist[0], wrist[1], 90]], C.pale, skin); }      // bent as far as this, one tube would tear open at the elbow
@@ -652,7 +658,7 @@
   function spoon(g, t, s, b, k) {
     if (s.mood !== Q.wore) { if (s.moodT > 0.2) for (const f of [Q.px, Q.py, Q.pr]) f.cut(); Q.wore = s.mood; }          // a still picture has no time to settle
     const near = tight(), limp = s.mood === 'idle' ? stare(t, s) : 0, x = Q.px(t, b.fist[0] + near * 1.2 + Math.sin(t * 0.9) * 3), y = Q.py(t, b.fist[1] + Math.sin(t * 1.3 + 0.8) * 3 + 12 * limp) + (1 - outBack(clamp(k))) * 420, a = Q.pr(t, b.tip + Math.sin(t * 0.7) * 0.02 + 0.3 * limp) + clamp(Q.px.v / 900, -0.4, 0.4), len = 186, l = { x, y, a, len, bx: x + Math.sin(a) * len, by: y - Math.cos(a) * len, tilt: b.bowl, load: b.load };
-    drawLadle(g, t, l, { lid: 0, reach: 1 });
+    mittThumb(g, l, MEAT); drawLadle(g, t, l, { lid: 0, reach: 1 });
     tube(g, [[500, 60, 200], [360 + near, y * 0.4 + 26, 176], [lerp(330 + near, x, 0.6), lerp(y * 0.4 + 22, y, 0.62) + 8, 136], [x + 50, y + 8, 100]], C.hot, { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: under });
     mitt(g, t, l, MEAT); if (b.spit > 0.05 && s.mood === 'hurt') spit(g, t, l.bx, l.by, b.spit, 0.8, s.moodT, 50, 60);
   }
@@ -712,7 +718,7 @@
       if (!meat) { tube(g, [[-430, -6, 196], [-330, -22, 188]], C.deep, { w: [4, 9], ink: C.ink, blunt: 0.2 }); tube(g, [[-344, -20, 200], [-318, -24, 196]], C.pale, { w: [4, 9], ink: C.ink, blunt: 0.2 }); }
       if (up < 0.3) for (let i = 0; i < 4; i++) dot(g, -76 + i * 43, 13, 25, 26 * (1 - up * 3), C.ink);
       Q.back = Q.back || form('-176,-108 -112,-116 -34,-104 42,-72 78,-36 74,-8 56,6 38,-4! 26,10 6,13 -8,-2! -20,11 -40,13 -52,-2! -62,9 -84,9 -98,-4! -122,4 -176,-4', { w: [3, 8], shade: 1, seed: 95900 }); Q.back.draw(g, skin.fill, C.ink);
-      for (let i = 0; i < 4; i++) { const Y0 = [-42, -52, -50, -36], x = -78 + i * 41, l = [41, 50, 48, 37][i] + p.grip * 4 + s.hurt * 5, k = tap(i) * 13 + up * 12; sausage(g, [[x, Y0[i], 39], [x, 2 - k * 0.7, 43], [x + (i - 1.5) * 3, l - 14 - k * 1.3, 35]], skin, { root: 66 }); }
+      for (let i = 0; i < 4; i++) { const Y0 = [-38, -50, -52, -42], x = -78 + i * 41, l = [37, 48, 50, 42][i] + p.grip * 4 + s.hurt * 5, k = tap(i) * 13 + up * 12; sausage(g, [[x, Y0[i], 39], [x, 2 - k * 0.7, 43], [x + (i - 1.5) * 3, l - 14 - k * 1.3, 35]], skin, { root: 66 }); }
       if (!meat) for (let i = 0; i < 3; i++) { const x = -57.5 + i * 41; line(g, [[x - 2, -44 + Math.abs(i - 1) * 7, 0.8], [x - 0.5, -8, 6], [x + (i - 1) * 1.5, 18, 6]], C.ink); }
       if (meat) { Q.drool = Q.drool || form('-172,-112 -110,-120 -30,-108 44,-74 66,-46 50,-40! 30,-52 18,-20 6,-54! -22,-74 -40,-34 -54,-78! -84,-84 -100,-44 -116,-84! -140,-86 -172,-80', { w: [2.4, 6], seed: 95950 }); Q.drool.draw(g, C.accent, C.ink); }
     }));

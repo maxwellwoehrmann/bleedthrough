@@ -149,7 +149,7 @@
        hair   0 hanging .. 1 all directions      swing how far he swings      steps how fast his fingers drum on the page
        drop   he comes off the ceiling      sweat, tear, press, over, lead: as for any other face
        lick   0..1 his tongue has fallen out of his mouth, and there is only one way things fall      dizzy 0..1 */
-  const HANGS = { curl: [0.38, 0.6, 0.8, 0.95], spread: 0.15, thumb: 0.2, tuck: 0.15, lean: 0 }, REST = (mt) => [188, -37 - 28 * Math.abs(Math.cos(mt * 9)) * Math.exp(-4 * mt)];       // the stem of the apple is between his finger and his thumb. REST: he has let go of it, and it hops on the edge of the page and stays there. He always has it or it lies where he can see it: it never leaves the picture, except when he throws it
+  const HANGS = { curl: [0.38, 0.78, 0.9, 0.98], spread: 0.15, thumb: 0.2, tuck: 0.15, lean: 0 }, REST = (mt) => [188, -37 - 28 * Math.abs(Math.cos(mt * 9)) * Math.exp(-4 * mt)];       // the stem of the apple is between his finger and his thumb. REST: he has let go of it, and it hops on the edge of the page and stays there. He always has it or it lies where he can see it: it never leaves the picture, except when he throws it
   const KID = {
     idle: {
       x: 0, y: 0, turn: 0.07, size: 1, lid: [0.4, 0.26], low: [0.14, 0.2], slant: 0.1, pupil: 0.44, specs: [0, 0, 0], brow: [[0, 0.3], [13, -0.2]],
@@ -163,7 +163,7 @@
     /* the finger goes to the chin, which from here is up. The apple stays where he let go of it: things do, in here */
     think: (mt, t) => ({
       x: 6, turn: 0.15, lid: [0.02, 0.24], low: [0, 0.26], slant: 0.05, lead: [0.5, 0.95, 0.9], brow: [[18, -0.2], [-2, 0.55]], mouth: { w: 20, l: 2, r: -3, top: 2, open: 2, skew: 0.8, tooth: 0, low: 0, lip: 8 },
-      hand: [150 + Math.sin(t * 2.2) * 3, -262 + Math.sin(t * 2.2) * 4], wrist: 4.86, fingers: { curl: [0.14, 0.9, 1, 1], spread: 0.1, thumb: -0.4, tuck: 0.2, lean: -0.1 }, elbow: [262, -230], hold: 0, free: [190 + Math.sin(t * 1.4) * 4, -68 + Math.cos(t * 1.9) * 5], steps: 2, still: 0,
+      hand: [152 + Math.sin(t * 2.2) * 3, -236 + Math.sin(t * 2.2) * 4], wrist: 4.86, fingers: { curl: [0.14, 0.9, 1, 1], spread: 0.1, thumb: 0.3, tuck: 0.2, lean: -0.1 }, elbow: [262, -230], hold: 0, free: [190 + Math.sin(t * 1.4) * 4, -68 + Math.cos(t * 1.9) * 5], steps: 2, still: 0,
     }),
     /* his glasses fall off, and so does the apple. It does not get far */
     rattled: (mt, t) => ({
@@ -195,7 +195,7 @@
     attack: (mt) => ({
       x: track(mt, [[0, 6], [0.24, 14], [0.33, -10, 1], [1, 0]]), y: track(mt, [[0, 8], [0.24, -24], [0.33, 26, 1], [1, 0]]), size: track(mt, [[0, 1.08], [0.24, 0.98], [0.33, 1.2, 1], [1, 1.02]]), turn: track(mt, [[0, -0.07], [0.24, -0.18], [0.33, 0.12, 1], [1, 0.07]]),
       lid: [0, 0], low: [0, 0], slant: 0.6, pupil: 0.16, brow: [[2, 0.8], [2, 0.8]], gloom: track(mt, [[0.2, 1], [0.34, 0]]), hair: 0.7, press: 1, steps: 0, still: 0, mouth: { w: 44, l: -4, r: -8, top: -4, open: track(mt, [[0, 23], [0.24, 34], [0.33, 50, 1], [1, 26]]), tooth: 12, low: 7, tongue: 1, lip: 7 },
-      hand: track(mt, [[0, [180, -226]], [0.24, [196, -266]], [0.33, [108, -88], 1], [0.72, [108, -84]], [1.05, [176, -190]]]), wrist: track(mt, [[0, 3.12], [0.24, 2.8], [0.33, 3.3, 1], [1.05, 3.12]]), hold: mt < 0.3 ? 1 : 0, free: [track(mt, [[0.58, 104], [0.86, 188]]), track(mt, [[0.3, -40], [0.36, 30, 1], [0.58, 60], [0.74, -96], [0.94, -37, 1]])], over: mt > 0.3 && mt < 0.85 ? 1 : 0, elbow: track(mt, [[0, [250, -424]], [0.24, [258, -410]], [0.33, [262, -286], 1], [0.72, [262, -290]], [1.05, [250, -424]]]),
+      hand: track(mt, [[0, [180, -226]], [0.24, [176, -266]], [0.33, [108, -88], 1], [0.72, [108, -84]], [1.05, [176, -190]]]), wrist: track(mt, [[0, 3.12], [0.24, 2.8], [0.33, 3.3, 1], [1.05, 3.12]]), hold: mt < 0.3 ? 1 : 0, free: [track(mt, [[0.58, 104], [0.86, 188]]), track(mt, [[0.3, -40], [0.36, 30, 1], [0.58, 60], [0.74, -96], [0.94, -37, 1]])], over: mt > 0.3 && mt < 0.85 ? 1 : 0, elbow: track(mt, [[0, [250, -424]], [0.24, [258, -410]], [0.33, [262, -286], 1], [0.72, [262, -290]], [1.05, [250, -424]]]),
     }),
     /* laughing upside down. the tears go into his hair */
     roar: (mt, t) => ({
@@ -329,17 +329,19 @@
   const paw = (c) => ({ fill: c, ink: INK });
   const sleeve = (g, q) => tube(g, q, INK, { ink: tint(CLOTH, PAPER, LOUD.trim), w: [2, 6], shade: 2.5, round: 1, blunt: 0.4, step: 11 });
   function armFront(g, t, s, p) {
-    const x = p.hand[0], y = p.hand[1] + Math.sin(t * 1.5) * 2, [ex, ey] = p.elbow, w = p.wrist + Math.sin(t * 1.75 + 1) * 0.03, c = Math.cos(w), d = Math.sin(w), k = 0.92, tip = [x + k * (-13 * c + 88 * d), y + k * (-13 * d - 88 * c)];
+    // He hangs upside down, so what is on the right is his right hand, its palm towards us and the thumb on the side of his face. HANGS: thumb and index finger meet at `tip`, wherever the apple is, and the wrist goes where they need it
+    const hx = p.hand[0], hy = p.hand[1] + Math.sin(t * 1.5) * 2, [ex, ey] = p.elbow, w = p.wrist + Math.sin(t * 1.75 + 1) * 0.03, c = Math.cos(w), d = Math.sin(w), k = 0.92, tip = [hx + k * (-13 * c + 88 * d), hy + k * (-13 * d - 88 * c)], pin = smooth(0.4, 0.8, p.hold), [px, py] = F.hand.TIP, x = lerp(hx, tip[0] + k * (px * c + py * d), pin), y = lerp(hy, tip[1] + k * (px * d - py * c), pin);
     // One black sleeve, like the other one. The cuff lies square across the end of it, as wide as the sleeve, and the hand bends out of the cuff
     const wx = x - d * 17, wy = y + c * 17, el = Math.hypot(ex - wx, ey - wy) || 1, ux = (ex - wx) / el * 0.6 - d * 0.4, uy = (ey - wy) / el * 0.6 + c * 0.4, ul = Math.hypot(ux, uy) || 1, nx = ux / ul, ny = uy / ul, far = Math.min(120, el * 0.55);
     if (ey > -390) sleeve(g, [[60, p.drop > 40 ? -580 : -1100, 92], [70, -500, 92], [96, -390, 86], [ex - 16, ey - 60, 86], [ex, ey, 88]]);        // most of the time his elbow is above the picture. When he falls the sleeve ends inside him, or a black post would come down after his feet
     sleeve(g, [[ex, ey, 88], [wx + nx * far, wy + ny * far, 74], [wx + nx * 4, wy + ny * 4, 58]]);
 
-    at(g, x, y, w, k, () => wash(g, SKIN, PAPER, LOUD.skin, (q) => F.hand(g, p.fingers, paw(q), { long: 1.2, slim: 0.96, shade: false })));
-    at(g, wx, wy, Math.atan2(ny, nx) + Math.PI / 2, k, () => { tube(g, [[-28, 0, 22], [28, 0, 22]], tint(CLOTH, PAPER, LOUD.cloth), { ink: INK, w: [1.8, 4], round: 1, blunt: 0.4 }); for (const u of [-22, -11, 0, 11, 22]) line(g, [[u, -9, 1], [u + 1, 9, 2.6]], INK); });
     // by its stem. It would only have to be let go of
-    const r = 38, held = smooth(0.7, 1, p.hold), ax = lerp(p.free[0], tip[0], held), ay = lerp(p.free[1], tip[1] + r * 1.16, held);        // it waits where it is until the hand is nearly there, or it would fly to his chin to fetch the hand
-    at(g, ax, ay, Math.sin(t * 1.75 + 2) * 0.12 + (1 - p.hold) * Math.sin(t * 2) * 0.6, r / 60, () => { A.stem.fill(g, INK); A.leaf.draw(g, tint(FRUIT, PAPER, C.accent), INK); A.body.draw(g, tint(FRUIT, PAPER, LOUD.apple), INK); A.body.within(g, () => A.dark.fill(g, INK)); if (wet.k[FRUIT] >= 0.5) A.shine.fill(g, PAPER); });
+    const r = 38, z = r / 60, held = smooth(0.7, 1, p.hold), sway = Math.sin(t * 1.75 + 2) * 0.12 + (1 - p.hold) * Math.sin(t * 2) * 0.6, ax = lerp(p.free[0], tip[0] - z * (12 * Math.cos(sway) + 84 * Math.sin(sway)), held), ay = lerp(p.free[1], tip[1] + z * (84 * Math.cos(sway) - 12 * Math.sin(sway)), held);        // it waits where it is until the hand is nearly there, or it would fly to his chin to fetch the hand. Then it swings from the two fingertips
+    const fruit = () => at(g, ax, ay, sway, z, () => { A.stem.fill(g, INK); if (held) line(g, [[5, -66, 6], [9, -80, 7.5], [15, -96, 9]], INK); A.leaf.draw(g, tint(FRUIT, PAPER, C.accent), INK); A.body.draw(g, tint(FRUIT, PAPER, LOUD.apple), INK); A.body.within(g, () => A.dark.fill(g, INK)); if (wet.k[FRUIT] >= 0.5) A.shine.fill(g, PAPER); });
+    at(g, x, y, w, -k, () => wash(g, SKIN, PAPER, LOUD.skin, (q) => F.hand(g, pin ? { ...p.fingers, pinch: pin } : p.fingers, paw(q), { long: 1.2, slim: 0.96, shade: false, prop: held ? () => { g.save(); g.scale(-1 / k, 1 / k); g.rotate(-w); g.translate(-x, -y); fruit(); g.restore(); } : null })), k);
+    at(g, wx, wy, Math.atan2(ny, nx) + Math.PI / 2, k, () => { tube(g, [[-28, 0, 22], [28, 0, 22]], tint(CLOTH, PAPER, LOUD.cloth), { ink: INK, w: [1.8, 4], round: 1, blunt: 0.4 }); for (const u of [-22, -11, 0, 11, 22]) line(g, [[u, -9, 1], [u + 1, 9, 2.6]], INK); });
+    if (!held) fruit();
   }
   /* he has gone. one shoe has not */
   function shoeLeft(g, t, drop) { const k = clamp((drop - 40) / 200), a = Math.sin(t * 2.3) * 0.3; at(g, -70, -420, a * k, 1, () => { line(g, [[2, -20, 3.4], [6, 120, 3], [0, 196, 3]], INK); for (const d of [-1, 1]) line(g, [[0, 200, 3], [d * 20, 186, 3.4], [d * 22, 204, 3], [2, 204, 2]], INK); at(g, 2, 226, 0.34, 1.05, () => { K.shoe.draw(g, PAPER, INK); K.shoeIn.fill(g, INK); K.sole.fill(g, INK); }); }); }
@@ -364,10 +366,12 @@
   const print = (list, draw, box, zoom = 1) => { const q = F.sprite(draw, box, { still: true, zoom }); list.push(q); return q; };
 
   /* A hand that has hold of the page, seen from this side: the arm comes from above, four fingers are bent over the edge, the thumb is on the other side of the paper.
-     0,0 is on the edge under the knuckles. lean: how far the wrist lies over to the right. c {fill, ink, nail, nails}. o: long, drum(i) lifts finger i (3 is the index), grab 0..1 clings, free: it is in the air, and the thumb shows */
+     0,0 is on the edge under the knuckles. lean: how far the wrist lies over to the right. c {fill, ink, nail, nails}. o: long, drum(i) lifts finger i (3 is the index), grab 0..1 clings, free: it is in the air, and the thumb shows
+     It is a right hand. left: the other one, for whoever hangs upside down: then the hand on the left is the left one, and its thumb is on the outside */
   const OVER = [[-35, -45, 0, -47, 23, 20.5], [-12, -17, 2, -18, 34, 24], [12.5, 12.5, 3, 12.5, 39, 25], [36, 40, 1, 43, 31, 23]];       // along the knuckles, the joint on the edge, the tip, how thick
   const wristOf = (x, y, k, lean) => [x + Math.sin(lean) * 66 * k, y - (42 + Math.cos(lean) * 66) * k];
   function holds(g, x, y, k, lean, c, o = {}) {
+    if (o.left) { g.save(); g.translate(x, y); g.scale(-1, 1); holds(g, 0, 0, k, -lean, c, { ...o, left: false }); g.restore(); return; }
     const { fill, ink, nail } = c, lift = o.drum || (() => 0), grab = o.grab || 0, long = o.long || 1, slim = o.slim || 1, cs = Math.cos(lean), sn = Math.sin(lean), turn = (a, b) => [a * cs - b * sn, -42 + a * sn + b * cs];
     const side = (h, s, M) => { const n = s.length - 1, d = M[n >> 1][0] > 0 ? 1 : -1; h.beginPath(); for (let i = 0; i <= n; i++) { const z = (0.5 - 0.2 * Math.sin(Math.min(1, i / n * 1.15) * Math.PI)) * s[i][2] * d; h.lineTo(s[i][0] + M[i][0] * z, s[i][1] + M[i][1] * z); } for (let i = n; i >= 0; i--) h.lineTo(s[i][0] + M[i][0] * s[i][2] * 0.7 * d, s[i][1] + M[i][1] * s[i][2] * 0.7 * d); h.closePath(); h.fillStyle = ink; h.fill(); };
     const q = { w: [2, 4.4], shade: 0.85, ink, blunt: 1.05, root: 36, inside: side }, half = (y0, fn) => { g.save(); g.beginPath(); g.rect(-160, y0, 320, 170); g.clip(); fn(); g.restore(); };
@@ -390,7 +394,7 @@
     if (!gone) {
       const x = q.x - up * 20, y = q.y - up * 300 - (p.drop > 40 ? p.drop - 40 : 0) + (s.hurt || 0) * 4, free = up > 0.04 || p.drop > 30, lean = 0.1 + Math.sin(t * 1.1) * 0.02 * (free ? 3 : 1), [wx, wy] = wristOf(x, y, k, lean), beat = (i) => (p.steps > 0 && !s.morph && !s.calm ? Math.max(0, Math.sin(t * 2.6 * Math.min(2, p.steps) + i * 0.8) - 0.55) * 1.5 : 0);
       sleeve(g, [[wx - 74, wy - 390, 108], [wx - 42, wy - 190, 90], [wx + 1, wy + 4, 60]]);
-      wash(g, SKIN, PAPER, LOUD.skin, (c) => holds(g, x, y, k, lean, paw(c), { grab: p.press, free, drum: beat }));
+      wash(g, SKIN, PAPER, LOUD.skin, (c) => holds(g, x, y, k, lean, paw(c), { left: true, grab: p.press, free, drum: beat }));
       const c = Math.cos(lean), d = Math.sin(lean); tube(g, [[wx - 30 * c, wy + 2 - 30 * d, 25], [wx + 30 * c, wy + 2 + 30 * d, 25]], tint(CLOTH, PAPER, LOUD.cloth), { ink: INK, w: [1.8, 4], round: 1, blunt: 0.4 }); for (const u of [-24, -12, 0, 12, 24]) line(g, [[wx + u * c, wy - 8 + u * d, 1], [wx + u * c + 1, wy + 12 + u * d, 2.6]], INK);
     }
     if (p.over >= 0.5) armFront(g, t, s, p);
@@ -506,9 +510,9 @@
   const law = (s, t) => lawFret(lawSpin(N.pose(s, t), s, t), N.nerve(t, CALMLY[s.mood] && !s.morph ? s.load || 0 : 0), t, s);
   /* s.load for a man of science: he takes a reading, he does not care for the reading, he holds on to his apple */
   function lawFret(p, n, t, s) {
-    if (n < 0.02) return p; const up = s.enraged > 0.5 ? -1 : 1, a = smooth(0.08, 0.3, n), b = smooth(0.34, 0.62, n), c = smooth(0.64, 1, n), u = (t * 0.46) % 1, peek = Math.max(a * smooth(0.28, 0.33, u) * (1 - smooth(0.62 + 0.2 * b, 0.68 + 0.2 * b, u)), c * 0.94), j = Stage.calm ? 0 : c * Math.sin(t * 36) * 1.5, hand = [178 + j, -92 + j];
+    if (n < 0.02) return p; const up = s.enraged > 0.5 ? -1 : 1, a = smooth(0.08, 0.3, n), b = smooth(0.34, 0.62, n), c = smooth(0.64, 1, n), u = (t * 0.46) % 1, peek = Math.max(a * smooth(0.28, 0.33, u) * (1 - smooth(0.62 + 0.2 * b, 0.68 + 0.2 * b, u)), c * 0.94), j = Stage.calm ? 0 : c * Math.sin(t * 36) * 1.5, hand = [178 + j, -62 + j];
     return { ...p, x: lerp(p.x, up > 0 ? -34 : -22, c), y: p.y + (up > 0 ? -14 : 22) * c, turn: lerp(p.turn, -0.13, c), lead: F.mix(p.lead, [0.25, up, 1], peek), lid: lerp(p.lid, -0.05, Math.max(b * 0.6, c)), low: lerp(p.low, -0.05, Math.max(b * 0.6, c)), ang: lerp(p.ang, -0.2, b), pupil: p.pupil * (1 - 0.5 * Math.max(b * 0.5, c)), brow: F.mix(p.brow, [20 + 8 * c, -0.5], b), jaw: lerp(p.jaw, 0.12, b), grin: lerp(p.grin, 0.3 - 0.8 * c, b), grit: lerp(p.grit, 1, b),
-      bead: b, sweat: Math.max(p.sweat, 0.8 * c), still: p.still * (1 - b), whirl: p.whirl * (1 - b), wig: F.mix(p.wig, [-14, -6, -0.1], c), hand: F.mix(p.hand, hand, c), wrist: lerp(p.wrist, -0.16, c), fingers: F.mix(p.fingers, { curl: [0.7, 0.74, 0.78, 0.82], spread: 0.55, thumb: -0.55, tuck: 0.9, lean: 0 }, c), hold: p.hold * (1 - c), free: F.mix(p.free, [hand[0] - 13, hand[1] - 72], c), fat: lerp(p.fat, 0.84, c), clutch: c, press: Math.max(p.press, c) };
+      bead: b, sweat: Math.max(p.sweat, 0.8 * c), still: p.still * (1 - b), whirl: p.whirl * (1 - b), wig: F.mix(p.wig, [-14, -6, -0.1], c), hand: F.mix(p.hand, hand, c), wrist: lerp(p.wrist, -0.16, c), fingers: F.mix(p.fingers, { curl: [0.7, 0.74, 0.78, 0.82], spread: 0.55, thumb: -0.55, tuck: 0.9, lean: 0 }, c), hold: p.hold * (1 - c), free: F.mix(p.free, [hand[0] - 13, hand[1] - 102], c), fat: lerp(p.fat, 0.84, c), clutch: c, press: Math.max(p.press, c) };
   }
 
   const ROLL = '-50,4 -43,-19 -18,-29 18,-28 43,-17 51,4 41,21 12,28 -22,27 -43,20';
@@ -746,7 +750,7 @@
   }
   /* the second law, corrected */
   function slate(g, dark) {
-    N.slate.draw(g, C.pale, C.ink); N.slateIn.fill(g, C.ink); write(g, 'F=OW', 0, dark ? 6 : -9, 42, C.pale, -0.05, 'Hand');
+    N.slate.draw(g, C.pale, C.ink); N.slateIn.fill(g, C.ink); write(g, 'F=OW', 0, dark ? 10 : -9, 42, C.pale, -0.05, 'Hand');
   }
   /* where the end of the first finger is */
   const tipOf = (p, x, y) => { const c = Math.cos(p.wrist), d = Math.sin(p.wrist); return [x - 19 * c + 128 * d, y - 19 * d - 128 * c]; };
@@ -762,8 +766,11 @@
       if (p.whirl > 0.5) for (const side of hx + r + 46 > Stage.view.r ? [Math.PI] : [0, Math.PI]) for (const [out, wide, w] of [[17, 0.62, 6.5], [33, 0.36, 5]]) { const b = side + 0.16 * Math.sin(spin), q = (k) => [hx + Math.cos(b + k * wide) * (r + out), hy + Math.sin(b + k * wide) * (r + out)]; line(g, [[...q(-1), 0.8], [...q(-0.4), w], [...q(0.4), w], [...q(1), 0.8]], C.pale); }        // two arcs on each side of whatever spins, if there is room for them
     };
     at(g, ax, ay, p.wrist, 0.94, () => {
-      F.hand(g, p.fingers, skin, { long: p.slate > 0.1 ? 1.2 : 1.55, slim: 0.8, shade: false, prop: p.slate > 0.05 ? () => at(g, 2, -104 + (1 - p.slate) * 60, -0.05, clamp(p.slate, 0.1, 1.2), () => slate(g, dark), clamp(p.slate, 0.1, 1.2) * (dark ? -1 : 1)) : held ? () => at(g, 0, 0, -p.wrist, 1 / 0.94, () => { g.translate(-ax, -ay); fruit(); }) : null });
-      if (p.fingers.curl[0] < 0.4) for (const [y, w] of [[-84, 9], [-116, 7]]) line(g, [[-20 - w, y - 2, 0.6], [-20, y + 3, 2.6], [-20 + w, y - 2, 0.6]], C.ink);
+      // he has the slate by its edge: four fingers lie over it on our side, the thumb is behind it. The apple he holds like a jar: palm behind it, thumb up on the left, fingertips round the right
+      if (p.slate > 0.05) { const z = clamp(p.slate, 0.1, 1.2); at(g, 2, -50 - 54 * z, -0.05, z, () => slate(g, dark), z * (dark ? -1 : 1)); at(g, 2, -54, Math.PI, 1, () => holds(g, 0, 0, 0.68, 0, skin, { left: true, long: 1.16 })); }
+      else if (held) at(g, -4, -98, 0, 1, () => { tube(g, [[3, 104, 34], [-2, 76, 54], [-4, 44, 80]], skin.fill, { ink: C.ink, w: [1.3, 4.2] }); at(g, 4, 98, -p.wrist, 1 / 0.94, () => { g.translate(-ax, -ay); fruit(); }); F.hold.show(g, skin, { r: 46, slim: 0.92, wrist: [2, 96], part: 'front' }); });
+      else F.hand(g, p.fingers, skin, { long: 1.55, slim: 0.8, shade: false });
+      if (p.fingers.curl[0] < 0.4 && !held && p.slate <= 0.05) for (const [y, w] of [[-84, 9], [-116, 7]]) line(g, [[-20 - w, y - 2, 0.6], [-20, y + 3, 2.6], [-20 + w, y - 2, 0.6]], C.ink);
       at(g, 0, 26, 0, 1, () => N.lace.draw(g));
     });
     if (p.fat > 0.05 && !held) fruit();
@@ -778,7 +785,7 @@
       tube(g, [[ax - 90, ay - 150, 150], [ax - 20, ay - 20, 128], [bx, by, 88]], C.ink, { w: [0, 0], blunt: 0.3 });
       const drum = (i) => Math.max(0, Math.sin(T * TAU / 1.35 - (3 - i) * 0.7) - 0.7) * 2.4 * (1 - grip);
       N.paw.draw(g, up > 0 ? null : [x, y, grip, dark ? 1 : 0, drum(0), drum(1), drum(2), drum(3)], [x - 130, y - 200, x + 100, y + 76], (h) => {
-        holds(h, x, y, k, lean, skin, { long: 1.16, grab: grip, free: lift > 0.1, drum }); at(h, wx, wy, Math.PI + lean, 0.94, () => at(h, 0, 16, 0, 1, () => N.lace.draw(h)));
+        holds(h, x, y, k, lean, skin, { left: dark, long: 1.16, grab: grip, free: lift > 0.1, drum }); at(h, wx, wy, Math.PI + lean, 0.94, () => at(h, 0, 16, 0, 1, () => N.lace.draw(h)));
       });
     }
     if (p.over >= 0.5) { g.save(); g.translate(0, p.sink); flip(g, tipped(s, p), () => arm(g, t, T, s, p)); g.restore(); }

@@ -61,16 +61,16 @@
   }
   /* w: which way the fingers point (0 up). f: 1 thumb on the left .. -1 thumb on the right. In between the hand is turning over
      c: {fill, ink, seam, hi, w, shade: where the thick side of the line is, long, fat, tip, empty: too big, the last joints have nobody in them and hang}
-     o: prop(g) something in the fist, card(g) something between the pointer and the middle finger, 0,0 is where they hold it, limp how far the empty ends swing, bent: it hangs down over its own cuff, so there is a wrist to be seen */
+     o: prop(g) something in the fist, card(g) something between the pointer and the middle finger, 0,0 is where they hold it, brim(g) a thing that is there already and has to be painted once more in front of the fingers, limp how far the empty ends swing, bent: it hangs down over its own cuff, so there is a wrist to be seen */
   function glove(g, x, y, w, z, side, p, c, o = {}) {
     const f = side < 0 ? -1 : 1, sh = (c.shade === undefined ? 0.8 : c.shade) - w; g.save(); g.translate(x, y); g.rotate(w); g.scale(z * f * Math.max(0.24, Math.abs(side)), z);
-    const L = c.long || 1, fat = c.fat || 1, tip = c.tip || 0.46, k = { ink: c.ink, w: c.w, sx: Math.cos(sh) * f, sy: Math.sin(sh) }, skin = palmOf(), front = p.front > 0.5, over = [], E = c.empty ? { x: Math.sin(w + (o.limp || 0)) * f, y: Math.cos(w + (o.limp || 0)) } : null;
+    const L = c.long || 1, fat = c.fat || 1, tip = c.tip || 0.46, k = { ink: c.ink, w: c.w, sx: Math.cos(sh) * f, sy: Math.sin(sh) }, skin = palmOf(), front = p.front > 0.5, laid = !!o.brim, over = [], E = c.empty ? { x: Math.sin(w + (o.limp || 0)) * f, y: Math.cos(w + (o.limp || 0)) } : null;
     const D = [3, 2, 1, 0].map((i) => {
       const [kx, ky, w0] = KN[i], u = clamp(p.u[i], -0.12, 1.08), a = (p.lean || 0) + p.a[i], t1 = u * 1.3, t2 = t1 + u * 1.45, X = [kx], Y = [ky], A = [a, a + p.h[i] * 0.55, a + p.h[i] * 1.25], l = [LEN[i][0] * Math.cos(t1), LEN[i][1] * Math.cos(t2), LEN[i][2] * Math.cos(t2 + u * 0.75)];
       for (let j = 0; j < 3; j++) { X.push(X[j] + Math.sin(A[j]) * l[j] * L); Y.push(Y[j] - Math.cos(A[j]) * l[j] * L); } return { i, w: w0 * fat, u, X, Y, A, a };
     });
     const finger = ({ i, w: v, u, X, Y, A, a }) => {
-      const q = [[X[0] - Math.sin(a) * 13, Y[0] + Math.cos(a) * 13, v], [X[0], Y[0], v], [X[1], Y[1], v * 0.94]];
+      const q = [[X[0] - Math.sin(a) * 13, Y[0] + Math.cos(a) * 13, v], [X[0], Y[0], v], [X[1], Y[1], v * 0.94]]; if (front ? laid && u > 0.36 : u > 0.6) return hull(q, { step: 4 });        // from there on it turns away from us
       const s = p.stiff || 0; if (E && u < 0.5 && s < 0.98) {    // the cloth goes on where her finger stops, and wilts
         const dx = Math.sin(A[2]), dy = -Math.cos(A[2]), up = clamp(-(dx * E.x + dy * E.y) * 0.8 + 0.2), d = E.x * -dy + E.y * dx + (i - 1.5) * 0.08 > 0 ? 1 : -1, sx = -dy * d, sy = dx * d, m = 17 * L, e = (n, f1, r, h, X1, Y1) => [lerp(X[2] + dx * lerp(m * n, f1, up) + sx * up * r + E.x * m * h, X1, s), lerp(Y[2] + dy * lerp(m * n, f1, up) + sy * up * r + E.y * m * h, Y1, s)];
         q.push([X[2], Y[2], v * 0.86], [...e(0.6, 6, 8, 0, lerp(X[2], X[3], 0.5), lerp(Y[2], Y[3], 0.5)), v * lerp(0.8, 0.68, s)], [...e(1.3, 1, 15, 0.8, X[3], Y[3]), v * 0.5]);
@@ -79,7 +79,7 @@
     };
     const [ta, tb] = p.th, J = [[-10, -9]], near = 1 - 0.32 * smooth(0, 0.4, ta); for (const [l, q] of [[27 * near, 0], [20 * L * near, 0.6], [14 * L * near, 1.3]]) {      // laid across the fist it comes towards you, so it is short, and it ends on the fingers
       const e = J[J.length - 1]; J.push([e[0] + Math.sin(ta + tb * q) * l, e[1] - Math.cos(ta + tb * q) * l]); }
-    const thumb = hull([[-3, 4, 18], [J[0][0] + Math.sin(ta) * 10, J[0][1] - Math.cos(ta) * 10, 21], [...J[1], 17 * fat], [...J[2], 14 * fat], [...J[3], 14 * fat * (tip + 0.1)]], { step: 4 }), across = ta > 0.12;
+    const thumb = hull([[-3, 4, 18], [J[0][0] + Math.sin(ta) * 10, J[0][1] - Math.cos(ta) * 10, 21], [...J[1], 17 * fat], [...J[2], 14 * fat], [...J[3], 14 * fat * (tip + 0.1)]], { step: 4 }), across = ta > 0.12 || laid;
     rind(g, skin, k, o.bent ? -1 : 0, 0.7); if (!across) { rind(g, thumb, k, 0.05, 0.3); flesh(g, thumb, c.fill); }
     for (const q of o.card ? [D[0], D[1], D[3], D[2]] : D) { if (o.card && q.i === 1) at(g, lerp(q.X[2], q.X[3], 0.3) - 4, lerp(q.Y[2], q.Y[3], 0.3), 0, 1, () => o.card(g));          // the pointer is behind the card, the middle finger in front of it
       if (q.u > 0.5 && front) over.push(q); else { const e = finger(q); rind(g, e, k); flesh(g, e, c.fill); } }
@@ -91,16 +91,32 @@
       const { X, Y, w: v, a } = q, m = hull([[X[0] - Math.sin(a) * 4, Y[0] + Math.cos(a) * 4, v], [X[1], Y[1], v * 1.06]], { step: 4, start: 1 }), e = hull([[X[1], Y[1], v * 1.06], [X[2], Y[2], v], [X[3], Y[3], v * 0.8]], { step: 4, start: 1 });
       rind(g, m, k); flesh(g, m, c.fill); rind(g, e, k); flesh(g, e, c.fill);
     }
+    if (o.brim) o.brim(g);
     if (across) { rind(g, thumb, k, 0.3, 0.55); flesh(g, thumb, c.fill); }
-    if (c.satin) for (const { i, u, X, Y, w: v, a } of D) if (i === 1 && u < 0.4) { const nx = -Math.cos(a) * v * 0.16, ny = -Math.sin(a) * v * 0.16, on = (j, q) => [lerp(X[j], X[j + 1], q) + nx, lerp(Y[j], Y[j + 1], q) + ny]; line(g, [[...on(0, 0.2), 0.8], [...on(0, 0.95), 4], [...on(1, 0.9), 0.8]], c.hi); }        // one gleam. That is how one knows that it is not a hand
+    if (c.satin && !laid) for (const { i, u, X, Y, w: v, a } of D) if (i === 1 && u < 0.4) { const nx = -Math.cos(a) * v * 0.16, ny = -Math.sin(a) * v * 0.16, on = (j, q) => [lerp(X[j], X[j + 1], q) + nx, lerp(Y[j], Y[j + 1], q) + ny]; line(g, [[...on(0, 0.2), 0.8], [...on(0, 0.95), 4], [...on(1, 0.9), 0.8]], c.hi); }        // one gleam. That is how one knows that it is not a hand
     g.restore();
   }
-  const hand = (u, a, h, th, front = 0, lean = 0, stiff = 0) => ({ u, a, h, th, front, lean, stiff });
+  /* the same glove round something upright: a stick, a torch, a handful of hair. Fingers that point up cannot hold a thing like that, so they go across it: the back of the hand is on the outside, four fingers come round the front, and the thumb from the far side closes over them.
+     x, y the wrist, a which way the thing leans, d 1 an arm from the right (her left hand) .. -1 from the left, r half as thick as the thing. thing(g) draws it where it goes through, 0,0 the middle of the grip */
+  const GRASP = 50, WRAPS = [[-22, 15.4, 0], [-6.4, 15.8, -3], [9, 15, -2], [22.8, 12.8, 3]], round = (H, a, z, d) => [H[0] - Math.cos(a - d * 0.12) * d * GRASP * z, H[1] - Math.sin(a - d * 0.12) * d * GRASP * z];
+  function grasp(g, H, a, z, d, r, c, thing, bent) {
+    const [x, y] = round(H, a, z, d), sh = (c.shade === undefined ? 0.8 : c.shade) - a, k = { ink: c.ink, w: c.w, sx: Math.cos(sh) * d, sy: Math.sin(sh) }, end = Math.max(-r - 5, r - 34), over = Math.max(0, r - 10);
+    g.save(); g.translate(x, y); g.rotate(a); g.scale(z * d, z);
+    const back = hull([[GRASP, GRASP * -0.12 + 12, 28], [lerp(GRASP, r + 14, 0.5), 3, 42], [r + 14, 0.4, 57]], { step: 4, start: 0.8 }); rind(g, back, k, bent ? -1 : 0.02, 0.3); flesh(g, back, c.fill);
+    if (thing) thing(g);
+    for (let i = 3; i >= 0; i--) { const [v, w, e] = WRAPS[i], f = hull([[r + 21, v + 1.4, w * 0.92], [r + 9, v - 0.6, w * 1.05], [end + e, v + 0.8, w * 0.92]], { step: 4 }); rind(g, f, k, 0.02, 0.34); flesh(g, f, c.fill); }
+    for (const [v, u] of [[-14.4, -9], [1.2, 1.6], [16, 11]]) line(g, [[r + 20, v, 0.8], [r + 28, lerp(v, u, 0.4), 3.2], [r + 41, u, 0.8]], c.seam);        // the darts: this is the back of it
+    const thumb = hull([[-r - 5, -10, 14.6], [-r - 5, -21, 16.4], [-r + 6, -26 + over * 0.3, 15.6], [Math.min(r + 9, -r + 26), -20 + over * 0.4, 12]], { step: 4, start: 1 }); rind(g, thumb, k); flesh(g, thumb, c.fill);
+    g.restore();
+  }
+  const hand = (u, a, h, th, front = 0, lean = 0, stiff = 0, stick = 0, brim = 0) => ({ u, a, h, th, front, lean, stiff, stick, brim });
   const HAND = {
     open: hand([0, 0, 0.04, 0], [-0.3, -0.06, 0.17, 0.44], [-0.12, -0.02, 0.06, 0.12], [-0.95, 0.35]), palm: hand([0, 0, 0.04, 0], [-0.3, -0.06, 0.17, 0.44], [-0.12, -0.02, 0.06, 0.12], [-0.95, 0.35], 1),
     limp: hand([0.18, 0.3, 0.36, 0.3], [-0.06, 0.02, 0.1, 0.2], [0.3, 0.42, 0.5, 0.56], [-0.3, 0.3], 0, 0.1), swoon: hand([0.06, 0.12, 0.16, 0.1], [-0.16, -0.04, 0.08, 0.24], [-0.24, -0.3, -0.34, -0.3], [-0.55, 0.4], 1),
     claw: hand([0.24, 0.18, 0.22, 0.3], [-0.52, -0.16, 0.24, 0.62], [0.86, 0.4, -0.4, -0.9], [-1.1, 1.2], 0, 0, 1), 
     point: hand([0, 0.94, 1, 1], [-0.04, 0, 0.02, 0.04], [0, 0, 0, 0], [0.5, 0.5], 1), fist: hand([0.95, 1, 1, 0.95], [0, 0, 0.02, 0.04], [0, 0, 0, 0], [0.62, 0.6], 1),
+    grip: hand([0.95, 1, 1, 0.95], [0, 0, 0.02, 0.04], [0, 0, 0, 0], [0.62, 0.6], 1, 0, 0, 1),        // round a stick. see grasp()
+    knuckle: hand([0.78, 0.8, 0.82, 0.84], [0, 0, 0.02, 0.04], [0, 0, 0, 0], [0.08, 0.1]),        // the same fist, but he keeps his palm to himself
  trick: hand([0, 0, 1, 0.95], [-0.16, 0.06, 0.1, 0.1], [0.1, -0.06, 0, 0], [0.62, 0.6], 1, 0, 1),        // pointer and middle finger up with a card between them, the thumb on the other two
  cup: hand([0.24, 0.2, 0.2, 0.24], [-0.1, -0.03, 0.05, 0.14], [0.3, 0.2, 0.1, 0], [-0.24, 0.5], 1),
  rest: hand([0.02, 0.2, 0.24, 0], [-0.34, -0.04, 0.12, 0.42], [-0.2, 0.44, 0.42, -0.1], [-0.72, 0.5]),
@@ -304,7 +320,7 @@
       const j = Math.sin(t * 36) * (s0calm() ? 0 : 1);
       return {
         x: 0, y: -8, turn: -0.03 + j * 0.008, flat: track(mt, [[0, 0.5], [0.07, 1], [0.2, -0.7], [0.36, 0]]), open: [1.3, 1.34], sq: [0, 0], slant: [-0.5, -0.5], iris: 0.32, lead: [0, 0, 0], brow: [[24, -0.7], [24, -0.7]], mouth: { w: 24, l: 12, r: 10, top: -2, open: 34 + Math.sin(t * 27) * 3, tooth: 9, tongue: 0.4 },
-        cry: 0.5, hand: [78 + j * 1.6, -64], wrist: -0.3, fingers: HAND.fist, elbow: [182, 12], grip: 0, lhand: [-102 - j * 1.6, -60], lwrist: 0.3, lfingers: HAND.fist, lelbow: [-190, 14], on: 1, close: [0.62 + Math.sin(t * 13) * 0.05, 0.7 + Math.sin(t * 12 + 1) * 0.05], faint: 0, sweat: 1, shoulders: -8, bow: 1, 
+        cry: 0.5, hand: [120 + j * 1.6, -100], wrist: -1.3, fingers: HAND.grip, elbow: [182, 12], grip: 0, lhand: [-144 - j * 1.6, -96], lwrist: 1.3, lfingers: HAND.grip, lelbow: [-190, 14], on: 1, close: [0.62 + Math.sin(t * 13) * 0.05, 0.7 + Math.sin(t * 12 + 1) * 0.05], faint: 0, sweat: 1, shoulders: -8, bow: 1, 
       };
     },
     /* waterproof, it said on the tube */
@@ -319,14 +335,14 @@
     dread: (mt, t) => {
       const j = s0calm() ? 0 : Math.sin(t * 36) * 1.4;
       return {
-        x: -62 + j, y: 0, turn: -0.12, open: [1.3, 1.3], sq: [0, 0], slant: [-0.5, -0.5], iris: 0.36, brow: [[24, -0.8], [24, -0.8]], mouth: { w: 15, l: 6, r: 6, top: 0, open: 9, tooth: 0 }, cry: 0.4, lead: [0.2, 0.7, 0.4], mop: 1, hand: [96 + j, -22], wrist: -1.45, fingers: HAND.fist, elbow: [206, 14], on: 0,
-        grip: 0, lhand: [8 + j, -62], lwrist: 1.45, lfingers: HAND.fist, lelbow: [-92, 4], faint: 0, sweat: 1, shoulders: -8, bow: -0.4, 
+        x: -62 + j, y: 0, turn: -0.12, open: [1.3, 1.3], sq: [0, 0], slant: [-0.5, -0.5], iris: 0.36, brow: [[24, -0.8], [24, -0.8]], mouth: { w: 15, l: 6, r: 6, top: 0, open: 9, tooth: 0 }, cry: 0.4, lead: [0.2, 0.7, 0.4], mop: 1, hand: [102 + j, -20], wrist: -1.45, fingers: HAND.grip, elbow: [206, 14], on: 0,
+        grip: 0, lhand: [-2 + j, -64], lwrist: 1.45, lfingers: HAND.grip, lelbow: [-92, 4], faint: 0, sweat: 1, shoulders: -8, bow: -0.4, 
       };
     },
     /* a torch under the chin. she has practised this in the mirror */
     windup: (mt, t) => {
       const j = Stage.calm ? 0 : smooth(0, 0.8, mt);
-      return { x: 2, y: -2, turn: 0.04, size: 1.06, open: [0.86, 0.9], sq: [0.4, 0.4], slant: [0.95, 0.95], iris: 0.4, brow: [[-6, 0.9], [-6, 0.9]], gloom: 1, lead: [0, 0, 0], mouth: { w: 46, l: -16, r: -18, top: 2, open: 22, grit: 1, tooth: 9 }, cry: 0, hand: [72 + Math.sin(t * 45) * 1.4 * j, -20 + Math.sin(t * 40) * 1.4 * j], wrist: -1.42, fingers: HAND.fist, elbow: [196, 12], on: 0, torch: 1, close: [0.24, 0.24], faint: 0, shoulders: -10, bow: 0.6 };
+      return { x: 2, y: -2, turn: 0.04, size: 1.06, open: [0.86, 0.9], sq: [0.4, 0.4], slant: [0.95, 0.95], iris: 0.4, brow: [[-6, 0.9], [-6, 0.9]], gloom: 1, lead: [0, 0, 0], mouth: { w: 46, l: -16, r: -18, top: 2, open: 22, grit: 1, tooth: 9 }, cry: 0, hand: [80 + Math.sin(t * 45) * 1.4 * j, -18 + Math.sin(t * 40) * 1.4 * j], wrist: -1.42, fingers: HAND.grip, elbow: [196, 12], on: 0, torch: 1, close: [0.24, 0.24], faint: 0, shoulders: -10, bow: 0.6 };
     },
     attack: (mt) => ({
       x: track(mt, [[0, -4], [0.24, 16], [0.33, -20, 1], [1, 0]]), y: track(mt, [[0, 6], [0.24, -18], [0.33, 24, 1], [1, 0]]), size: track(mt, [[0, 1.06], [0.24, 1], [0.33, 1.2, 1], [1, 1.02]]), turn: track(mt, [[0, 0.05], [0.24, 0.26], [0.33, -0.12, 1], [1, 0.1]]), flat: track(mt, [[0.24, 0], [0.3, -0.8], [0.35, 1], [0.6, 0]]),
@@ -375,7 +391,7 @@
   function nervous(p, v, t) {
     const peek = smooth(0.1, 0.34, v) * (v > 0.5 ? (Math.sin(t * 2.6) > -0.5 ? 1 : 0) : Math.sin(t * 2.1) > 0.35 ? 1 : 0), stiff = smooth(0.42, 0.7, v), away = smooth(0.7, 0.98, v), j = Stage.calm ? 0 : Math.sin(t * 31) * away, q = mix(p, { mouth: GRIN, brow: [[22, -0.55], [22, -0.55]], sq: [0, 0], cry: p.cry * 0.6, bead: 1, mirth: -1 }, stiff);
     if (peek) { q.lead = [0.12, 1, 1]; q.open = [Math.max(q.open[0], 0.95), Math.max(q.open[1], 0.95)]; } if (stiff > 0) { q.open = mix(q.open, [1.1, 1.1], stiff); q.iris = lerp(q.iris, 0.6, stiff); }
-    return away > 0 ? mix(q, { x: -26 + j, y: -4, turn: -0.17, size: 0.94, close: [0, 0.78], hand: [72 + j, -66], wrist: -0.3, fingers: HAND.fist, elbow: [184, 10], on: 1, faint: 0, press: 1, shoulders: -6, bow: -0.4 }, away) : q;
+    return away > 0 ? mix(q, { x: -26 + j, y: -4, turn: -0.17, size: 0.94, close: [0, 0.78], hand: [112 + j, -106], wrist: -1.3, fingers: HAND.grip, elbow: [184, 10], on: 1, faint: 0, press: 1, shoulders: -6, bow: -0.4 }, away) : q;
   }
 
   function buildThea() {
@@ -481,7 +497,6 @@
       if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-42, 12, 28], [43, 12, 28]], mouth: [1, 68 + q.mouth.top, Math.max(26, q.mouth.w * 0.9)], chin: [0, 108 + Math.max(0, q.mouth.open - 14) * 0.9], brow: [0, -44, 52], top: [0, -92, 82, 62] });
     });
     if (p.mop > 0.5) at(g, 50 + (s.calm ? 0 : Math.sin(t * 36) * 1.4), -132, 0.05 + Math.sin(t * 31) * 0.012 * jig, 1.72, () => mop(g, c));
-    if (p.torch > 0.5) at(g, 28, -24, 0.02, 1.16, () => torch(g, c));
     if (p.grip < 0.5) arm(g, t, s, k, c, -1);
     if (p.over < 0.5) arm(g, t, s, k, c, 1);
     g.restore();
@@ -515,6 +530,7 @@
     const a = sleeve(g, S, E, H, [54, 46, 31 * z], c.arm); dot(g, S[0], S[1] - 3, 40, 40, INK);
     band(g, a.up, 0, 0.3, INK, 4.6, 0); band(g, a.up, 0.27, 0.45, INK, 3, 7); band(g, a.up, 0.31, 0.41, c.lit, 0, 7);
     wrist(g, E, H, w, z, c.glove); if (c.arm.fill === INK) flesh(g, hull([[...to(H, E, Math.min(0.5, 27 / l)), 31 * z], [...to(H, E, 3 / l), 30 * z]], { end: 0 }), INK);       // black on black: where the line of the wrist runs inside the sleeve it is nobody's edge
+    if (f.stick > 0.5 || d > 0 && p.torch > 0.5) { const lit = d > 0 && p.torch > 0.5; grasp(g, H, w + d * 1.45, z, d, lit ? 13 : p.mop > 0.5 ? 7 : 9, c.glove, lit ? (q) => at(q, 0, 2, 0, 1.16 / z, () => torch(q, c)) : p.mop > 0.5 ? (q) => { line(q, [[0, -34, 19], [0, 36, 19]], c.prop ? C.ink : INK); line(q, [[0, -34, c.prop ? 12.4 : 3.4], [0, 36, c.prop ? 12.4 : 3.4]], c.prop ? C.accent : PAPER); } : (q) => { line(q, [[-4, -48, 20], [0, 0, 19], [3, 34, 15], [-2, 54, 3]], INK); line(q, [[-5, -46, 1], [0, 0, 4], [3, 34, 3.6], [-1, 48, 0.8]], c.hair); }); return; }
     glove(g, H[0], H[1], w, z, d * (2 * f.front - 1), f, c.glove, { limp: d > 0 ? k.limp : 0, card: d > 0 && k.trick.on ? (q) => k.trick.card(q, () => { T.card.draw(q, c.lit, INK); write(q, 'CRY', 0, -6, 30, INK, -0.02, 'Thick'); }, () => { T.card.draw(q, c.lit, INK); star5(q, INK); }) : null });
   }
   /* the hand on the page. When she faints it goes limp, and checks with one finger whether anybody noticed */
@@ -580,7 +596,8 @@
        veil 0..1 the cape across his face, hat [x, y, turn], tear, sweat, bead one drop on its way down, press, sink, over (right hand over the page)
        down 0..1 the curtain falls on him, rage 1 the second mask keeps its own face, split how much of her shows, peek 1 both curtains shut but for the eyes, fall seconds since the mask let go */
   const LAUGH = [0, 0, 8, 2, -66, -22, 8, -0.2, -52, 40], WEEP = [0, 8, 22, -12, -42, 40, 8, -0.7, 34, 26], STIFF = [0, 0, 4, 2, -58, 34, 26, -0.5, -30, 22];
-  HAND.bunch = hand([0.2, 0.16, 0.18, 0.24], [0.14, 0.02, -0.12, -0.32], [-0.1, 0, 0.12, 0.24], [-0.14, 0.34]); HAND.hold = hand([0.3, 0.26, 0.3, 0.36], [-0.12, -0.03, 0.08, 0.2], [0.5, 0.42, 0.34, 0.24], [-0.7, 0.9], 1);
+  HAND.bunch = hand([0.2, 0.16, 0.18, 0.24], [0.14, 0.02, -0.12, -0.32], [-0.1, 0, 0.12, 0.24], [-0.14, 0.34]); HAND.brim = hand([0.42, 0.4, 0.42, 0.45], [-0.1, -0.02, 0.08, 0.2], [0.1, 0.04, 0, -0.06], [-0.16, 0.3], 1, 0, 0, 0, 1);        // his hat: the fingers go up behind the brim, the thumb is on it
+  HAND.press = hand([0.1, 0.08, 0.1, 0.16], [-0.2, -0.1, 0, 0.08], [0.1, 0.06, 0.04, 0], [-0.62, 0.3]); HAND.edge = hand([0.2, 0.16, 0.18, 0.24], [-0.04, 0, 0.06, 0.12], [0.1, 0.1, 0.1, 0.1], [0.06, 0.06]);        // flat on his face, and round the edge of it, thumb behind: both times it is the back of the hand that we see
   const swing = (t, a, b) => Math.sin(t * a) * b, calm = () => Stage.calm;
   const POSE = {
     /* he plays to the gallery with one hand and keeps the page with the other */
@@ -595,18 +612,18 @@
     /* back of the hand to the brow. he taught her this one */
     woe: { x: 14, y: 6, turn: 0.22, hr: [92, -296], wr: -1.36, fr: HAND.swoon, er: [222, -196], onr: 1, l: [0, 6, 10, 2, -60, -26, 12, -0.4, -30, 14], r: [0, 0, 24, -14, -46, 30, 16, -0.9, 40, 30], tear: 1 },
     behold: (u, t) => ({ x: -8, y: -2, turn: -0.16, hr: [178, -184], wr: 0.1 + swing(t, 2, 0.04), fr: HAND.palm, er: [212, -50], l: [0, -6, 8, 2, -72, -28, 16, -0.2, -54, 44], r: [0, 4, 20, -10, -44, 36, 10, -0.7, 30, 20] }),
-    cloak: (u) => ({ x: 6, y: 2, turn: 0.1, veil: 1, hr: [44, -96], wr: -1.45, fr: HAND.fist, er: [196, -40], onr: 1, l: [0, 0, 2, 6, -58, 8, -2, 0.4, -44, 26], r: [0, 0, 2, 6, -56, 8, -2, 0.4, 36, 20], pupil: 0.22, lead: [u < 0.9 ? -1 : u < 1.7 ? 1 : 0, 0.3, 0.9], tear: 0 }),
+    cloak: (u) => ({ x: 6, y: 2, turn: 0.1, veil: 1, hr: [44, -96], wr: -1.45, fr: HAND.knuckle, er: [196, -40], onr: 1, l: [0, 0, 2, 6, -58, 8, -2, 0.4, -44, 26], r: [0, 0, 2, 6, -56, 8, -2, 0.4, 36, 20], pupil: 0.22, lead: [u < 0.9 ? -1 : u < 1.7 ? 1 : 0, 0.3, 0.9], tear: 0 }),
     /* the unsettling one: he lifts his face the way other people lift a hat, and the eyes stay where they were */
     unmask: (u) => {
       const k = track(u, [[0, 0], [0.46, 0], [0.54, -0.04], [0.74, 1, true], [2.5, 1], [2.72, 0, true]]);
-      return { turn: 0, mask: [36 * k, -212 * k, 0.16 * k], hr: [124 + 20 * k, -92 - 196 * k], wr: -0.12, fr: HAND.hold, er: [214 + 10 * k, -10 - 130 * k], onr: 1, pupil: k > 0.3 ? 0.16 : 0.34, lead: k > 0.3 ? (u > 1.5 && u < 2 ? [0.5, -1, 1] : [0, 0.1, 1]) : [0, 0, 0], tear: k > 0.3 ? 0 : 0.6 };
+      return { turn: 0, mask: [36 * k, -212 * k, 0.16 * k], hr: [170 + 20 * k, -104 - 196 * k], wr: -1.15, fr: HAND.edge, er: [214 + 10 * k, -10 - 130 * k], onr: 1, pupil: k > 0.3 ? 0.16 : 0.34, lead: k > 0.3 ? (u > 1.5 && u < 2 ? [0.5, -1, 1] : [0, 0.1, 1]) : [0, 0, 0], tear: k > 0.3 ? 0 : 0.6 };
     },
     /* the hat goes, and there is no hand free. he lets go of the page to save the hat, and then it occurs to him what he has let go of */
     hatfall: (u, t) => {
       const slip = track(u, [[0, 0], [0.3, 0], [0.86, 1], [1.04, 1.14], [1.16, 1], [1.5, 1], [1.7, -0.16, true], [1.9, 0]]), free = u > 0.4 && u < 2.7;
       return {
         turn: lerp(-0.05, 0.04, clamp(slip)), y: u > 1.6 && u < 1.8 ? 8 : 0, hat: [-34 * slip, 6 * slip, -0.3 * slip], hr: [196, -136 + swing(t, 3.2, 4)],
-        grip: track(u, [[0, 1], [0.66, 1], [0.9, 0, true], [2.36, 0], [2.52, 1.14, true], [2.66, 1]]), hl: track(u, [[0, [-184, -140]], [0.9, [-188, -134]], [1.04, [-190, -122]], [1.16, [-188, -132]], [1.5, [-188, -134]], [1.7, [-146, -176], true], [2, [-150, -170]], [2.2, [-176, -190]]]), wl: track(u, [[0.9, 0.05], [1.5, 0.05], [1.7, 0.16, true], [2.2, 0]]), el: [-226, -24],
+        grip: track(u, [[0, 1], [0.66, 1], [0.9, 0, true], [2.36, 0], [2.52, 1.14, true], [2.66, 1]]), hl: track(u, [[0, [-184, -140]], [0.9, [-188, -134]], [1.04, [-190, -122]], [1.16, [-188, -132]], [1.5, [-188, -134]], [1.7, [-138, -218], true], [2, [-138, -214]], [2.2, [-176, -196]]]), fl: u > 1.58 && u < 2.06 ? HAND.brim : HAND.palm, wl: track(u, [[0.9, 0.05], [1.5, 0.05], [1.7, 0.16, true], [2.2, 0]]), el: [-226, -24],
         l: free ? (u < 1.6 ? [0, -8, 0, 0, -78, 70, 30, -0.6, 10, 26] : u < 1.95 ? [0, 0, 8, 2, -66, -22, 8, -0.2, -46, 20] : [0, -8, 0, 0, -78, 70, 30, -0.6, 10, 34]) : LAUGH, r: free ? (u < 1.6 ? [0, 6, 0, 0, -78, 70, 28, -0.6, 12, 30] : u < 1.95 ? [0, 4, 10, 6, -60, -10, 10, -0.3, -30, 12] : [0, 6, 0, 0, -78, 70, 28, -0.6, 12, 38]) : WEEP,
         pupil: free ? 0.18 : 0.34, lead: u < 0.3 ? [0, 0, 0] : u < 1.6 ? [-0.7, -1, 1] : u < 1.9 ? [0, 0, 0.6] : u < 2.7 ? [-0.8, 1, 1] : [0, 0, 0], tear: free ? 0 : 0.6, sweat: u > 1.9 && u < 2.7 ? 1 : 0,
       };
@@ -625,7 +642,7 @@
     rattled: (mt, t) => {
       const j = calm() ? 0 : 1; return {
         y: 22, flat: track(mt, [[0, 0.4], [0.07, 1], [0.2, -0.6], [0.36, 0]]), turn: 0.03 + swing(t, 33, 0.01) * j, l: [-8, -12 + swing(t, 30, 3) * j, 0, 0, -84, 84, 30, -0.6, 16, 34], r: [8, 12 - swing(t, 30, 3) * j, 0, 0, -84, 84, 30, -0.6, 18, 38], pupil: 0.14,
-        hr: [150 + swing(t, 38, 1.6) * j, -176], wr: -0.1, fr: HAND.hold, er: [220, -44], onr: 1, grip: 0, hl: [-150 + swing(t, 36, 1.6) * j, -178], wl: 0.1, fl: HAND.hold, el: [-220, -44], onl: 1, hat: [0, track(mt, [[0, 0], [0.12, -46, true], [0.3, 4], [0.4, 0]]), 0.03], sweat: 1, tear: 0, rage: 0,
+        hr: [140 + swing(t, 38, 1.6) * j, -211], wr: -0.16, fr: HAND.brim, er: [220, -44], onr: 1, grip: 0, hl: [-140 + swing(t, 36, 1.6) * j, -211], wl: 0.16, fl: HAND.brim, el: [-220, -44], onl: 1, hat: [0, track(mt, [[0, 0], [0.12, -46, true], [0.3, 4], [0.4, 0]]), 0.03], sweat: 1, tear: 0, rage: 0,
       };
     },
     /* the crack goes all the way through, and somebody is in there. he puts himself together again by hand */
@@ -633,7 +650,7 @@
       const b = force(s), k = b * (1 - smooth(0.5, 0.66, mt) * 0.9), w = mt > 0.2 && !calm() ? swing(t, 37, 1.6) : 0, got = smooth(0.2, 0.32, mt), clap = mt > 0.5 ? Math.exp(-(mt - 0.5) * 9) : 0, lx = -22 - 42 * k, rx = 22 + 42 * k;
       return {
         x: w, y: 4, turn: 0.02, flat: clap * -0.5, l: [lx, 4 + 12 * k + w, 20, -8, -30, 44, 4, -0.8, 36, 34], r: [rx, -10 * k - w, 8, 2, -70, -20, 20, -0.2, -50, 42], split: k, hat: [0, -30 * k + w, 0.16 * k], sweat: 0.6, tear: 0, rage: 0.3, press: 1, 
-        hr: [lerp(208, 132 + rx, got), lerp(-196, -96, got) - 8 * k], wr: lerp(0.6, -0.34, got), fr: got > 0.5 ? HAND.hold : HAND.palm, er: [226, lerp(-90, 10, got)], grip: 0, hl: [lerp(-204, -132 + lx, got), lerp(-190, -92, got) + 8 * k], wl: lerp(-0.6, 0.34, got), fl: got > 0.5 ? HAND.hold : HAND.palm, el: [-226, lerp(-90, 14, got)],
+        hr: [lerp(208, 132 + rx, got), lerp(-196, -96, got) - 8 * k], wr: lerp(0.6, -0.34, got), fr: got > 0.5 ? HAND.press : HAND.palm, er: [226, lerp(-90, 10, got)], grip: 0, hl: [lerp(-204, -132 + lx, got), lerp(-190, -92, got) + 8 * k], wl: lerp(-0.6, 0.34, got), fl: got > 0.5 ? HAND.press : HAND.palm, el: [-226, lerp(-90, 14, got)],
       };
     },
     /* the best seat in the house is behind it */
@@ -647,8 +664,8 @@
     attack: (mt) => ({
       x: track(mt, [[0, 0], [0.26, 30], [0.35, -34, 1], [0.64, -30], [1.3, 0]]), y: track(mt, [[0, 14], [0.26, -10], [0.35, 24, 1], [1.3, 0]]), turn: track(mt, [[0, 0.04], [0.26, 0.26], [0.35, -0.24, 1], [0.64, -0.2], [1.3, -0.05]]), size: track(mt, [[0, 1.07], [0.26, 1], [0.35, 1.13, 1], [1.3, 1]]), flat: track(mt, [[0, 0], [0.26, -0.5], [0.36, 0.8, 1], [0.7, 0]]),
       l: [0, 0, -12, 12, -70, 60, 10, 0.7, -40, track(mt, [[0, 24], [0.35, 50, 1], [1.3, 26]])], r: [0, 0, -12, 12, -70, 60, 10, 0.7, -36, track(mt, [[0, 24], [0.35, 50, 1], [1.3, 24]])], pupil: 0.15, tear: 0, press: 1, 
-      hr: CAST.hand(mt), wr: CAST.wrist(mt), fr: HAND.fist, er: track(mt, [[0, [232, -150]], [0.26, [214, -96]], [0.35, [150, -90], 1], [0.64, [150, -88]], [0.86, [214, -70]]]), over: mt > 0.28 && mt < 0.8 ? 1 : 0,
-      grip: 0, hl: track(mt, [[0, [-184, -292]], [0.2, [-160, -196]], [0.35, [-166, -160], 1], [1.3, [-166, -170]]]), wl: track(mt, [[0, -3.383], [0.2, 0.2], [1.3, 0.1]]), fl: HAND.hold, el: [-228, -50], hat: [0, 0, track(mt, [[0.26, 0], [0.36, 0.14, 1], [0.8, 0]])],
+      hr: CAST.hand(mt), wr: CAST.wrist(mt), fr: HAND.knuckle, er: track(mt, [[0, [232, -150]], [0.26, [214, -96]], [0.35, [150, -90], 1], [0.64, [150, -88]], [0.86, [214, -70]]]), over: mt > 0.28 && mt < 0.8 ? 1 : 0,
+      grip: 0, hl: track(mt, [[0, [-184, -292]], [0.2, [-160, -212]], [0.35, [-162, -178], 1], [1.3, [-156, -204]]]), wl: track(mt, [[0, -3.383], [0.2, 0.2], [1.3, 0.1]]), fl: HAND.brim, el: [-228, -50], hat: [0, 0, track(mt, [[0.26, 0], [0.36, 0.14, 1], [0.8, 0]])],
     }),
     /* both arms as wide as the picture. then the left one comes down on the page */
     roar: (mt, t) => {
@@ -703,7 +720,7 @@
   function uneasy(p, v, t, dark) {
     const peek = smooth(0.1, 0.34, v) * (v > 0.5 ? (Math.sin(t * 2.6) > -0.5 ? 1 : 0) : Math.sin(t * 2.1) > 0.35 ? 1 : 0), stiff = smooth(0.42, 0.7, v), away = smooth(0.7, 0.98, v), j = calm() ? 0 : swing(t, 31, 1) * away, q = mix(p, { l: STIFF, r: STIFF, grit: 1, bead: 1, tear: 0, pupil: 0.22, rage: 0.1, veil: 0, mask: [0, 0, 0], hat: [0, 0, 0] }, stiff);
     if (peek) q.lead = [0.1, 1, 1]; if (away <= 0 || dark) return away > 0 ? mix(q, { y: -10, size: 0.93, turn: -0.08 }, away) : q;
-    return mix(q, { x: -8 + j, y: -6, turn: -0.06, size: 0.95, l: [-4 - j, ...STIFF.slice(1)], r: [4 + j, ...STIFF.slice(1)], hr: [134 + j, -92], wr: -0.3, fr: HAND.hold, er: [220, 14], onr: 1, work: 0, grip: 0, hl: [-134 - j, -92], wl: 0.3, fl: HAND.hold, el: [-220, 14], onl: 1 }, away);
+    return mix(q, { x: -8 + j, y: -6, turn: -0.06, size: 0.95, l: [-4 - j, ...STIFF.slice(1)], r: [4 + j, ...STIFF.slice(1)], hr: [134 + j, -92], wr: -0.3, fr: HAND.press, er: [220, 14], onr: 1, work: 0, grip: 0, hl: [-134 - j, -92], wl: 0.3, fl: HAND.press, el: [-220, 14], onl: 1 }, away);
   }
 
   function buildPhantom() {
@@ -737,7 +754,7 @@
     const trick = P.trick(s, t, s.mood === 'think' && v < 0.6 && !dark); let stick = null; const took = clamp((s.enraged - 0.5) / 0.3), n2 = soft(took);
     if (dark) {                                                // his face comes in half, and he catches both halves
       stick = P.arms(s, t, sc && sc[0], sc && sc[1]); const c = took < 1 ? (a, b) => mix(a, b, n2) : (a, b) => b;
-      p = { ...p, hr: c(p.hr, stick.hr), wr: c(p.wr, stick.wr), er: c(p.er, stick.er), grip: c(p.grip, stick.grip), hl: c(p.hl, stick.hl), wl: c(p.wl, stick.wl), el: c(p.el, stick.el), onr: 0, onl: 0, fr: c(p.fr, HAND.fist), fl: c(p.fl, HAND.fist), veil: 0, hat: [0, 0, 0], mask: [0, 0, 0] };
+      p = { ...p, hr: c(p.hr, stick.hr), wr: c(p.wr, stick.wr), er: c(p.er, stick.er), grip: c(p.grip, stick.grip), hl: c(p.hl, stick.hl), wl: c(p.wl, stick.wl), el: c(p.el, stick.el), onr: 0, onl: 0, fr: c(p.fr, HAND.knuckle), fl: c(p.fl, HAND.knuckle), veil: 0, hat: [0, 0, 0], mask: [0, 0, 0] };
     }
     const r = P.blow(s, t), hit = P.blow.hit, breath = Math.sin(t * 1.2), hx = p.x + r * 13, hy = -196 + p.y - breath * 2 - s.beat * 3 - r * 13, turn = p.turn + breath * 0.008 + r * 0.09, bx = M('bx', hx * 0.4, 1.6, 0.5), by = M('by', (hy + 196) * 0.3 - r * 6, 2, 0.45), fd = dark ? s.lift : 0;
     const k = { p, t, trick, dark, stick, took, r, hit, hx, hy, turn, bx, by, sc, load: v, breath, flat: p.flat * 0.08 + hit * 0.1, S: [80 + bx, -84 + by], LS: [-80 + bx, -84 + by], H: [p.hr[0] + hx * p.onr, p.hr[1] + (hy + 196) * p.onr], E: [p.er[0] + hx * p.onr * 0.4, p.er[1] + (hy + 196) * p.onr * 0.4], w: p.wr + (dark ? 0 : trick.wrist), wl: p.wl, fl: p.fl };
@@ -811,7 +828,7 @@
         if (BT.Doodles && p.fall <= 0 && burst2 < 0.4) BT.Doodles.draw(g, t, { eyes: [[-52 + p.l[0], 2 + p.l[1], 27], [52 + p.r[0], 2 + p.r[1], 27]], mouth: [(p.l[0] + p.r[0]) / 2, 80 + (p.l[1] + p.r[1]) / 2, 50], chin: [0, 152], brow: [0, -64, 60], k: 1.25, only: UNDER });
       });
     }
-    const h = k.hat, fly = dark ? 1 : clamp(e * 2.4); if (fly < 1) at(g, h[0] + away[0], h[1] - fly * 260 + away[1], h[2] + fly * 1.2 + away[2], 1, () => { P.top.draw(g); if (BT.Doodles && fly < 0.05) BT.Doodles.draw(g, t, { eyes: [[-h[0], 2 - h[1], 27]], mouth: [-h[0], 80 - h[1], 50], chin: [-h[0], 152 - h[1]], brow: [-h[0], -64 - h[1], 60], top: [0, -104, 92, 52], k: 1.25, only: OVER }); });
+    const h = k.hat, fly = dark ? 1 : clamp(e * 2.4); P.hatAt = null; if (fly < 1) at(g, h[0] + away[0], h[1] - fly * 260 + away[1], h[2] + fly * 1.2 + away[2], 1, () => { P.hatAt = g.getTransform(); P.top.draw(g); if (BT.Doodles && fly < 0.05) BT.Doodles.draw(g, t, { eyes: [[-h[0], 2 - h[1], 27]], mouth: [-h[0], 80 - h[1], 50], chin: [-h[0], 152 - h[1]], brow: [-h[0], -64 - h[1], 60], top: [0, -104, 92, 52], k: 1.25, only: OVER }); });
     if (p.sweat > 0.15) for (let i = 0; i < 5; i++) { const d = i % 2 ? 1 : -1, u1 = (t * 1.5 + i * 0.37) % 1; F.drop(g, d * (112 + u1 * 70), -40 - i * 10 - u1 * 30 + u1 * u1 * 96, (9 - i * 0.6) * p.sweat * (1 - u1 * 0.5), d > 0 ? 0.7 + u1 * 0.9 : Math.PI - 0.7 - u1 * 0.9, C.accent, C.ink); }
     if (p.bead > 0.1) { const u1 = (t * 0.42) % 1; F.drop(g, (dark ? 104 : 96) - 10 * Math.sin(u1 * 3), lerp(-60, 74, u1 * u1), 10 * p.bead * Math.min(1, u1 * 5), Math.PI / 2 - 0.1, dark ? C.hot : C.accent, C.ink); }
     if (p.tear > 0.1 && !dark && !bare) for (const j of [0, 0.5]) { const u1 = (t * 0.55 + j) % 1; F.drop(g, 60 + p.r[0] + u1 * 6, 40 + p.r[1] + u1 * u1 * 120, 9 * p.tear * Math.min(1, u1 * 5), Math.PI / 2, C.accent, C.ink); }
@@ -826,12 +843,12 @@
 
   /* his arm. part 1: the upper arm, behind him. part 2: from the elbow to the fingertips. part 3: the same without the hand, for when there is a cape to go in between */
   function limb(g, t, d, k, part, s) {
-    const S = d > 0 ? k.S : k.LS, E = d > 0 ? k.E : k.LE, H = d > 0 ? k.H : k.LH, w = d > 0 ? k.w : k.wl, f = d > 0 ? k.p.fr : k.fl, z = 1.12, sh = TAIL.shade, ink = { ink: TAIL.ink, w: TAIL.w, sx: Math.cos(sh), sy: Math.sin(sh) };
+    const S = d > 0 ? k.S : k.LS, E = d > 0 ? k.E : k.LE, H = d > 0 ? k.H : k.LH, rod = k.stick && k.took > 0.5 && (d < 0 || !k.stick.gone), w = rod ? (d > 0 ? k.tr : k.tl) - d * 1.45 : d > 0 ? k.w : k.wl, f = d > 0 ? k.p.fr : k.fl, z = 1.12, sh = TAIL.shade, ink = { ink: TAIL.ink, w: TAIL.w, sx: Math.cos(sh), sy: Math.sin(sh) };
     if (part === 1) { if (k.p.peek > 0.5) return; const up = hull([[...S, 66], [...to(S, E, 0.55), 62], [...E, 58]], { step: 8, start: 1 }); rind(g, up, ink, 0.4, 0.7); flesh(g, up, C.ink); return; }
     const L = Math.hypot(H[0] - E[0], H[1] - E[1]) || 1, low = hull([[...E, 58], [...to(E, H, 0.5), 54], [...to(E, H, Math.max(0.5, 1 - 16 / L)), 45]], { step: 8, start: 1, end: 0.2 }), cuffed = () => cuff(g, E, H, L, d), a = Math.atan2(H[0] - E[0], E[1] - H[1]); let bend = Math.abs(w - a) % TAU; if (bend > Math.PI) bend = TAU - bend;
     if (d > 0 || k.grip < 0.5) rind(g, low, ink, 0.02, 0.2, 0.95); flesh(g, low, C.ink);      // folded up over the page there is only a crumb of that line left
     const glv = k.p.fall > 0 ? LEFTOVER : SATIN, o = { limp: d > 0 ? 0 : 0.1 };
-    const bent = bend > 1.35; if (bent) o.bent = 1; const paw = () => { if (!bent) wrist(g, E, H, w, z, glv); if (d > 0 && k.trick.on) o.card = (q) => k.trick.card(q, () => P.prompt.draw(q), () => { P.blank.draw(q, C.pale, C.ink); star5(q, C.deep); }); if (k.stick) { if (d < 0 || !k.stick.gone) o.prop = stickOf(g, t, s, k, d, H, w, z); else { tossed(g, t, s, k); } } glove(g, H[0], H[1], w, z, d * (2 * f.front - 1), f, glv, o); };
+    const bent = bend > 1.35; if (bent) o.bent = 1; if (f.brim > 0.5 && P.hatAt) o.brim = (q) => { q.save(); q.beginPath(); q.rect(-60, -160, 120, 126); q.clip(); q.setTransform(P.hatAt); P.top.draw(q); q.restore(); }; const paw = () => { if (!bent) wrist(g, E, H, w, z, glv); if (d > 0 && k.trick.on) o.card = (q) => k.trick.card(q, () => P.prompt.draw(q), () => { P.blank.draw(q, C.pale, C.ink); star5(q, C.deep); }); if (k.stick && d > 0 && k.stick.gone) tossed(g, t, s, k); if (rod) grasp(g, H, w + d * 1.45, z, d, 5, glv, stickOf(g, t, s, k, d, H, w, z), bent); else { if (k.stick && !(d > 0 && k.stick.gone)) stickOf(g, t, s, k, d, H, w, z); glove(g, H[0], H[1], w, z, d * (2 * f.front - 1), f, glv, o); } };
     if (part === 3) { wrist(g, E, H, w, z, glv, bent); cuffed(); return; } if (!bent) { paw(); cuffed(); } else { wrist(g, E, H, w, z, glv, bent); cuffed(); paw(); }       // a hand that folds back lies on its cuff, the wrist stays inside it
   }
   function cuff(g, E, H, L, d) {
@@ -846,11 +863,11 @@
   }
   /* a mask on a stick. It is painted before the hand; what comes back is the stick, for inside the fist */
   function stickOf(g, t, s, k, d, H, w, z) {
-    const a = d > 0 ? k.tr : k.tl, cx = H[0] + Math.sin(w) * 40 * z, cy = H[1] - Math.cos(w) * 40 * z, x = cx + Math.sin(a) * 116, chat = k.stick.chat * Math.abs(Math.sin(t * (d < 0 ? 9 : 5.2) + d)), y = cy - Math.cos(a) * 116 - chat * 7, scared = k.stick.chat === 0;
-    const rod = (up) => { line(g, [[Math.sin(a) * -44, Math.cos(a) * 44, 8], [Math.sin(a) * up, Math.cos(a) * -up, 8]], C.ink); line(g, [[Math.sin(a) * -42, Math.cos(a) * 42, 3.6], [Math.sin(a) * up, Math.cos(a) * -up, 3.6]], C.accent); };
-    const n = soft(k.took), u = (from, till) => lerp(from, till, n); if (n > 0.6) { line(g, [[cx - Math.sin(a) * 44, cy + Math.cos(a) * 44, 8], [x, y, 8]], C.ink); line(g, [[cx - Math.sin(a) * 42, cy + Math.cos(a) * 42, 3.6], [x, y, 3.6]], C.accent); }      // all the way up behind the mask, wherever that is nodding
+    const a = d > 0 ? k.tr : k.tl, [cx, cy] = round(H, a, z, d), x = cx + Math.sin(a) * 116, chat = k.stick.chat * Math.abs(Math.sin(t * (d < 0 ? 9 : 5.2) + d)), y = cy - Math.cos(a) * 116 - chat * 7, scared = k.stick.chat === 0;
+    const n = soft(k.took), u = (from, till) => lerp(from, till, n), X = Math.sin(a), Y = Math.cos(a), low = [cx - X * 52, cy + Y * 52], rod = (e) => { for (const [i, v, c] of [[0, 8, C.ink], [2, 3.6, C.accent]]) line(g, [[low[0] + X * i, low[1] - Y * i, v], [cx, cy, v], [lerp(cx, x, e), lerp(cy, y, e), v]], c); };
+    if (n > 0.6) rod(1);                                        // all the way up behind the mask, wherever that is nodding
     at(g, u(k.hx + d * 90, x), u(k.hy - 40, y), u(d * 0.5, a), u(1, 0.56), () => ballMask(g, t, d > 0 ? 1 : 0, scared ? 1 : 0));
-    return () => { const f = d < 0 ? -1 : 1; if (n < 0.6) return; g.save(); g.translate(0, -40); g.scale(f / z, 1 / z); g.rotate(-w); rod(22); g.restore(); };
+    return () => { if (n < 0.6) return; g.save(); g.scale(d / z, 1 / z); g.rotate(-a); g.translate(-cx, -cy); rod(0.36); g.restore(); };
   }
   /* he needs the hand, so she goes up in the air. He catches her. He has always caught her */
   function tossed(g, t, s, k) { const u = k.stick.gone, x = 176 + Math.sin(u * 2.4) * 12, y = -120 - 620 * u + 500 * u * u; at(g, x, y, u * TAU * 1.62, 0.56, () => { line(g, [[0, 0, 13], [0, 290, 13]], C.ink); line(g, [[0, 0, 6], [0, 288, 6]], C.accent); ballMask(g, t, 1, 1); }); }
@@ -866,10 +883,9 @@
       for (let i = 0; i < 6; i++) { const x = (y) => hx * 0.5 + d * (gap(y) * (1 - i * 0.12) + 30 + i * 58), w = 15 + (i * 7) % 9; line(g, [[x(-460), -470, w * 0.5], [x(-210) + d * 8, -210, w], [x(-120), -110, w * 0.7], [x(40) + d * 4, 60, w * 1.6]], C.ink); if (i % 2) line(g, [[x(-460) - d * 14, -470, 1], [x(-210) - d * 9, -200, 5], [x(40) - d * 14, 50, 1]], C.hot); }
       line(g, edge(-3).map((q) => [q[0], q[1], 6]), C.accent);
     }
-    if (k > 0.6 && busy !== null) for (const [d, y] of busy ? [[1, -92]] : [[-1, -118], [1, -72]]) {
-      const x0 = hx * 0.5, sh = { ink: C.ink, w: SATIN.w, sx: Math.cos(SATIN.shade), sy: Math.sin(SATIN.shade) }; g.save(); g.beginPath(); g.rect(d < 0 ? x0 - 200 : x0 - 1, y - 60, 201, 120); g.clip();
-      for (let i = 0; i < 4; i++) { const yy = y - 26 + i * 16.5 + swing(t, 31 + d, 1) * j, l = [30, 36, 34, 27][i], q = hull([[x0 - d * 12, yy, 18], [x0 + d * l * 0.5, yy - 2 + i, 18.5], [x0 + d * l, yy + (i - 1.5) * 1.6, 14]], { step: 4 }); rind(g, q, sh); flesh(g, q, C.hot); line(g, [[x0 + d * l * 0.42, yy - 6, 0.5], [x0 + d * (l * 0.42 + 2), yy, 2.2], [x0 + d * l * 0.42, yy + 6, 0.5]], C.ink); line(g, [[x0 + d * l * 0.6, yy - 4, 0.4], [x0 + d * l * 0.82, yy - 4, 2], [x0 + d * l * 0.98, yy - 2, 0.4]], C.pale); }
-      g.restore();
+    if (k > 0.6 && busy !== null) for (const [d, y] of busy ? [[1, -84]] : [[-1, -100], [1, -62]]) {
+      const sh = { ink: C.ink, w: SATIN.w, sx: Math.cos(SATIN.shade), sy: Math.sin(SATIN.shade) };        // they come round the edge from behind it, and that is where they begin
+      for (let i = 0; i < 4; i++) { const yy = y - 26 + i * 16.5 + swing(t, 31 + d, 1) * j, x0 = hx * 0.5 + d * (gap(yy) - 1), l = [27, 33, 31, 24][i], q = hull([[x0, yy, 17], [x0 + d * l * 0.5, yy - 2 + i, 18.5], [x0 + d * l, yy + (i - 1.5) * 1.6, 14]], { step: 4, start: 0.9 }); rind(g, q, sh); flesh(g, q, C.hot); line(g, [[x0 + d * l * 0.42, yy - 6, 0.5], [x0 + d * (l * 0.42 + 2), yy, 2.2], [x0 + d * l * 0.42, yy + 6, 0.5]], C.ink); line(g, [[x0 + d * l * 0.6, yy - 4, 0.4], [x0 + d * l * 0.82, yy - 4, 2], [x0 + d * l * 0.98, yy - 2, 0.4]], C.pale); }
     }
   }
   /* across the face, up to the eyes. he has been waiting all day to do this */

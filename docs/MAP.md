@@ -209,7 +209,12 @@ Never replace BT.Things or BT.IconArt, only write into them. A missing id draws 
 ### src/gfx/figure.js
 Shared living parts of students and bosses: posing, gaze, blink, limbs, hands, eyes, mouth, lightning, baked boiling sprites. Puts BT.Figure.
 Needs BT.Ink (knife, boil, queue, haste, crop, canvas, drop, pts) and BT.Stage (view, epoch, now, pageToScene). grip() reads BT.Ink.pts at load, so ink comes first.
+`F.hold` are the hands that hold something (docs/SCENES.md, "Hands").
 Takes colours as arguments only. Sprites must be free()d with their scene; poser/gaze keep state per instance.
+
+### src/gfx/hero.js
+The kid you are, big: whole, in layers (for the picture at the end of the day), from behind, and your sleeve in the hallway. Puts BT.Hero.
+Needs BT.Ink.knife, BT.Figure and BT.Cine.kit. Used by cine/endings.js and the three vignettes files. The little one on the map is drawn in cine/map.js.
 
 ### src/gfx/doodles.js
 Blue pen drawings (glasses, moustache, tooth, horns, pox, X) that pile up on the opponent's face. Puts BT.Doodles.
@@ -396,8 +401,8 @@ See the one it was written down with, above.
 
 ### src/cine/endings.js
 Boss defeat (with a special last cut for the principal), expulsion, and the victory picture.
-Puts BT.Cine.bossDown, expelled, victory. Writes run.wore. Needs BT.Ink(.knife), Stage, Cine.kit, BT.Scenes, BT.Rules (SUBJECTS, TRINKETS, line), BT.UI (deathLine, tutor), BT.Icons, BT.Type, BT.Figure, BT.Board, BT.Fx, BT.Game (run, face), BT.Audio.
-Before changing: game.js swaps music in bossDown's onRoom, which only fires if the scene gets that far (a skip misses it). Victory reads run.beaten and run.wore and stays up until tapped.
+Puts BT.Cine.bossDown, expelled, victory. Writes run.wore. Needs BT.Ink(.knife), Stage, Cine.kit, BT.Scenes, BT.Rules (SUBJECTS, TRINKETS, line), BT.UI (deathLine, tutor), BT.Icons, BT.Type, BT.Figure, BT.Hero, BT.Board, BT.Fx, BT.Game (run, face), BT.Audio.
+Before changing: the pictures of you and of the class are painted ahead, one a frame (album.jobs), and none while you turn round. game.js swaps music in bossDown's onRoom, which only fires if the scene gets that far (a skip misses it). Victory reads run.beaten and run.wore and stays up until tapped.
 
 ## src/gfx
 

@@ -145,13 +145,13 @@
     /* the halo goes one way and she goes the other */
     hurt: (mt, t, s) => { const b = force(s), k = 1 - smooth(0.42, 1.1, mt) * 0.55, w = Stage.calm ? 0 : Math.sin(mt * 19) * Math.exp(-mt * 4); return { x: 34 + 22 * b * k, y: -2 - 8 * b * k, turn: 0.16 + 0.18 * b * k + w * 0.06, yaw: 0.6, tip: 0.15, size: 0.98, specs: [16, -20 - 16 * k, 0.2 + 0.18 * k + w * 0.1], open: [1.1, 1.1], slant: [0, 0], brow: [[-6, 0.6], [10, -0.6]], eye: [0, 1.2], iris: 0.5, mouth: { w: 26, l: 10, r: 4, top: 0, open: 12 + 8 * b * k, grit: 1, skew: -0.4 }, sweat: 0.7, stray: 1, flare: 0.4 + 0.6 * k, sign: [-118 - 26 * b * k, -214 + 10 * w, -0.7 - 0.5 * b * k + w * 0.3, 0.74], hand: [184, -152 + 8 * w], wrist: 0.5 + w * 0.3, fingers: F.hand.open, elbow: [258, -20], me: [20, 1] }; },
     dread: (mt, t) => ({ y: 0, turn: Math.sin(t * 34) * 0.006, tip: -0.1, size: 0.97, rise: -12, open: [1.25, 1.25], slant: [-0.8, -0.8], brow: [[14, -1], [14, -1]], mouth: { w: 14, l: 6, r: 6, top: 0, open: 8, grit: 0, skew: 0 }, sweat: 1, stray: 1, sign: [0, -46 + Math.sin(t * 37) * 1.4, Math.sin(t * 31) * 0.01, 0.62], front: 1, elbow: [250, 20], leave: 1, clutch: 1, me: [28, 1] }),
-    windup: (mt, t) => { const k = Stage.calm ? 0 : smooth(0, 0.9, mt); return { x: -34, y: 20, turn: -0.09, yaw: -0.1, tip: -0.6, size: 1.1, open: [0.56, 0.56], slant: [1.3, 1.3], brow: [[-9, 1.1], [-9, 1.1]], mouth: { w: 31, l: 7, r: 7, top: 0, open: 16, grit: 1, skew: 0 }, sign: [150 + Math.sin(t * 43) * 2 * k, -276 + Math.sin(t * 39) * 2 * k, 0.24 + 0.04 * k, 0.46], spin: 2, hold: 1, wrist: 0.05, fingers: F.hand.fist, elbow: [258, -72], me: [11, 0] }; },
+    windup: (mt, t) => { const k = Stage.calm ? 0 : smooth(0, 0.9, mt); return { x: -34, y: 20, turn: -0.09, yaw: -0.1, tip: -0.6, size: 1.1, open: [0.56, 0.56], slant: [1.3, 1.3], brow: [[-9, 1.1], [-9, 1.1]], mouth: { w: 31, l: 7, r: 7, top: 0, open: 16, grit: 1, skew: 0 }, sign: [150 + Math.sin(t * 43) * 2 * k, -276 + Math.sin(t * 39) * 2 * k, 0.24 + 0.04 * k, 0.46], spin: 2, hold: 1, reach: 290, wrist: 0.05, fingers: F.hand.fist, elbow: [258, -72], me: [11, 0] }; },
     /* RAM.leaves: the sign is on its way to you. RAM.lands: it is there, and there is nothing else */
     attack: (mt, t) => ({
       x: track(mt, [[0, -20], [RAM.leaves, 14], [RAM.lands, 0, true]]), y: track(mt, [[0, 14], [RAM.leaves, -16], [RAM.lands, 26, true], [RAM.hold, 20], [RAM.dur, 0]]), turn: track(mt, [[0, -0.06], [RAM.leaves, 0.1], [RAM.lands, 0, true]]), tip: track(mt, [[0, -0.6], [RAM.leaves, 0.35], [RAM.lands, -0.5, true], [RAM.dur, 0]]), size: track(mt, [[0, 1.05], [RAM.leaves, 0.94], [RAM.lands, 1.12, true], [RAM.dur, 1]]),
       open: [0.7, 0.7], slant: [1.4, 1.4], brow: [[-4, 0.6], [-4, 0.6]], mouth: { w: 34, l: 6, r: 6, top: 0, open: track(mt, [[0, 20], [RAM.leaves, 34], [RAM.lands, 44, true], [RAM.dur, 6]]), grit: 0.4, skew: 0 }, flare: track(mt, [[RAM.leaves, 0], [RAM.lands, 1, true], [RAM.dur, 0]]),
       sign: mt < RAM.over ? track(mt, [[0, [152, -276, 0.28, 0.46]], [RAM.leaves, [184, -256, 0.72, 0.42]], [RAM.lands, [4, -150, -0.05, 1.12], true], [RAM.hold, [2, -148, -0.03, 1.08]], [RAM.over, [0, -570, 0.05, 1]]]).map((v, i) => (mt > RAM.lands && i > 1 && !Stage.calm ? v + (i > 2 ? 0.05 : 0.035) * Math.exp(-(mt - RAM.lands) * 8) * Math.cos((mt - RAM.lands) * 74) : v)) : track(mt, [[RAM.over, [0, -560, 0, 1]], [1.0, [0, -196, 0, 1], true]]),
-      spin: 0, front: mt > RAM.leaves + 0.01 && mt < RAM.over ? 1 : 0, hold: mt < RAM.leaves + 0.02 ? 1 : 0, wrist: 0.2, fingers: F.hand.fist, hand: [220, 160], elbow: track(mt, [[0, [258, -72]], [RAM.leaves, [276, -84]], [RAM.lands, [270, 60], true]]), me: [12, 0], ram: mt > RAM.leaves + 0.01 && mt < RAM.over ? 1 : 0,
+      spin: 0, front: mt > RAM.leaves + 0.01 && mt < RAM.over ? 1 : 0, hold: mt < RAM.leaves + 0.02 ? 1 : 0, reach: 290, wrist: 0.2, fingers: F.hand.fist, hand: [220, 160], elbow: track(mt, [[0, [258, -72]], [RAM.leaves, [276, -84]], [RAM.lands, [270, 60], true]]), me: [12, 0], ram: mt > RAM.leaves + 0.01 && mt < RAM.over ? 1 : 0,
     }),
     /* so loud that it takes the halo off */
     roar: (mt, t) => { const u = clamp(mt / 0.5), w = Math.sin(t * 7) * 0.12; return { x: Math.sin(t * 47) * 2, y: 4 + Math.sin(t * 39) * 2, tip: 1, size: 1.1, rise: -8, open: [0.56, 0.56], slant: [1.2, 1.2], brow: [[0, 0.6], [0, 0.6]], mouth: { w: 52, l: 8, r: 8, top: -10, open: 80 + Math.sin(t * 23) * 4, grit: 0, skew: 0 }, flare: 1, sign: [lerp(-20, -158, outCubic(u)), lerp(-240, -302, outCubic(u)) + w * 20, -0.5 + w, 0.5], spin: 2 * u, hand: [186, -168 + 5 * Math.sin(t * 31)], wrist: 0.25, fingers: F.hand.claw, elbow: [254, -34], me: [10, 0] }; },
@@ -166,7 +166,7 @@
     },
   };
   /* half her health is gone, and she stands like the other one, with the crown and the lamp */
-  const WORSE = { x: -38, y: 28, turn: -0.05, tip: -0.12, size: 0.96, rise: -4, slant: [1.3, 1.3], brow: [[-3, 1], [-1, 1]], mouth: { w: 32, l: 11, r: 11, top: -2, open: 17, grit: 1, skew: 0 }, flare: 0.3, sign: [154, -284, 0.05, 0.44], hold: 1, reach: 250, wrist: 0, fingers: F.hand.fist, elbow: [244, -66] };
+  const WORSE = { x: -38, y: 28, turn: -0.05, tip: -0.12, size: 0.96, rise: -4, slant: [1.3, 1.3], brow: [[-3, 1], [-1, 1]], mouth: { w: 32, l: 11, r: 11, top: -2, open: 17, grit: 1, skew: 0 }, flare: 0.3, sign: [154, -284, 0.05, 0.44], hold: 1, reach: 300, wrist: 0, fingers: F.hand.fist, elbow: [244, -66] };
   const SHIELD = [38, -32, 0.07, 0.6];                                    // where the sign goes when there is too much loaded on that page
   const SPEED = { smug: 0.42, think: 0.38, hurt: 0.05, dread: 0.12, attack: 0.08, rattled: 0.1, windup: 0.45, roar: 0.14, dying: 0.1, crossed: 0.05 };
 
@@ -302,7 +302,7 @@
     q.swing = S.swing(t, q.hx + q.ang * 120) - (q.hx + q.ang * 120); q.bounce = S.bounce(t, q.hy) - q.hy;
     // the right hand: where the pose says, or where the sign is
     const [sx, sy, sa, sk] = q.sign, R = q.reach * sk, HK = 1.15, w = q.wrist + sa * q.hold, gx = sx - Math.sin(sa) * R, gy = sy + Math.cos(sa) * R; q.hk = HK; q.wr = w;
-    const ox = gx - (Math.cos(w) * -2 + Math.sin(w) * 44) * HK, oy = gy - (Math.sin(w) * -2 - Math.cos(w) * 44) * HK; q.hd = [lerp(q.hand[0], ox, q.hold), lerp(q.hand[1], oy, q.hold)];
+    q.on = [gx, gy, sa, sk]; const ox = gx - (Math.cos(w) * -2 + Math.sin(w) * 44) * HK, oy = gy - (Math.sin(w) * -2 - Math.cos(w) * 44) * HK; q.hd = [lerp(q.hand[0], ox, q.hold), lerp(q.hand[1], oy, q.hold)];
     return q;
   }
   /* Nobody stands as still as she does. What moves is the head, like the camera over the bicycle racks: at one speed, from here to there, and then it has
@@ -388,11 +388,19 @@
   function sleeve(g, q, w, stripe) { tube(g, q, C.deep, { w: [3, 8], round: 1, blunt: 0.3, ink: C.ink, inside: (c, u, N) => combed(c, u, N, 0.1, C.ink, 5) }); }
   function cuff(g, x, y, a, w) { at(g, x, y, a, 1, () => { for (const [e, col] of [[3.6, C.ink], [0, C.pale]]) { g.beginPath(); g.moveTo(-w - e, -8 - e); g.quadraticCurveTo(0, -15 - e, w + e, -8 - e); g.lineTo(w + 1 + e, 12 + e); g.quadraticCurveTo(0, 5 + e, -w - 1 - e, 12 + e); g.closePath(); g.fillStyle = col; g.fill(); } dot(g, w * 0.5, -1, 3, 3, C.ink); }); }
   function rightArm(g, t, q) {
-    const [x, y] = q.hd, [ex, ey] = q.elbow, c = Math.cos(q.wr), d = Math.sin(q.wr), wx = x - d * 24, wy = y + c * 24;
+    const [x, y] = q.hd, [ex, ey] = q.elbow, c = Math.cos(q.wr), d = Math.sin(q.wr); if (q.hold > 0.5) { onPole(g, q, ex, ey); return; } const wx = x - d * 24, wy = y + c * 24;
     sleeve(g, [[196, -52 + q.rise, 96], [lerp(200, ex, 0.55) + 6, lerp(-52, ey, 0.5), 100], [ex, ey, 88]]);
     sleeve(g, [[ex, ey, 88], [lerp(ex, wx, 0.5) + 6, lerp(ey, wy, 0.5) + 2, 80], [wx, wy, 58]]); cuff(g, x - d * 14, y + c * 14, q.wr, 31);
-    if (q.hold > 0.5) { const [sx, sy, sa, sk] = q.sign, L0 = (q.reach - 60) * sk, L1 = Math.min(452, q.reach + 130) * sk; for (const [w, col] of [[20 * sk + 7, C.ink], [20 * sk, C.pale]]) line(g, [[sx - Math.sin(sa) * L0, sy + Math.cos(sa) * L0, w], [sx - Math.sin(sa) * L1, sy + Math.cos(sa) * L1, w]], col); }
     at(g, x, y, q.wr, q.hk, () => { F.hand(g, q.fingers, SKIN, { long: 0.9, slim: 1.02, shade: c > 0.4 }); if (q.fingers.curl[0] < 0.3 && q.fingers.curl[1] > 0.7) dot(g, -20, -49, 7.2, 7, C.pale); });
+  }
+  /* a fist round the pole of the sign: four fingers across it, the thumb over them, and there is pole above it and below it. The wrist points at the elbow */
+  function onPole(g, q, ex, ey) {
+    const [x, y, a, sk] = q.on, K = 1.08, c = Math.cos(a), d = Math.sin(a), u = ex - x, v = ey - y, l = 62 / Math.hypot(u, v), W = [Math.max(34, (u * c + v * d) * l), Math.min(60, (v * c - u * d) * l)], wx = x + (W[0] * c - W[1] * d) * K, wy = y + (W[0] * d + W[1] * c) * K, turn = a + Math.atan2(W[1] - 6, W[0] - 14) - Math.PI / 2, o = { r: 5, wrist: W, part: 'behind' };
+    sleeve(g, [[196, -52 + q.rise, 96], [lerp(200, ex, 0.55) + 6, lerp(-52, ey, 0.5), 100], [ex, ey, 88]]);
+    sleeve(g, [[ex, ey, 88], [lerp(ex, wx, 0.5) + 4, lerp(ey, wy, 0.5) + 4, 80], [wx, wy, 60]]);
+    at(g, x, y, a, K, () => F.hold.shaft(g, SKIN, o)); cuff(g, wx, wy, turn, 27);
+    g.save(); at(g, q.sign[0], q.sign[1], a, sk, () => { g.beginPath(); g.rect(-60, 193, 120, 400); g.clip(); G.sign.pole.draw(g, C.pale, C.ink); G.sign.tape.fill(g, C.ink); }); g.restore();
+    at(g, x, y, a, K, () => { o.part = 'front'; F.hold.shaft(g, SKIN, o); });
   }
   /* the edge of the sign, from both sides or from one: fingers in front, the rest of her behind. When it is in front of her she has it by the upper corners,
      elbows out: that way both arms can be seen. The sign is quicker than her left hand, which catches it on its way down */
@@ -403,12 +411,12 @@
       for (const d of q.left === 'edge' ? [-1, 1] : [1]) {
         const b = sa + d * (Math.PI / 2 - out), nx = Math.sin(d * out + sa), ny = -Math.cos(d * out + sa), ux = d * Math.cos(b), uy = d * Math.sin(b), late = d < 0 ? clamp((sx - 30) / 90) : 0, x = sx + nx * n + ux * m - late * 90, y = sy + ny * n + uy * m + late * 210, wx = x + ux * 92 + nx * 12, wy = y + uy * 92 + ny * 12;
         const ex = Math.max(178, d * wx + 74) * d, ey = Math.max(62, wy + 104);
-        sleeve(g, [[ex, ey, 92], [lerp(wx, ex, 0.56) + d * 5, lerp(wy, ey, 0.44), 84], [wx, wy, 60]]); hold(g, x, y, b, k, -d, { arm: () => { cuff(g, -140, -22, -1.5, 38); } });
+        sleeve(g, [[ex, ey, 92], [lerp(wx, ex, 0.56) + d * 5, lerp(wy, ey, 0.44), 84], [wx, wy, 60]]); hold(g, x, y, b, k, -d, { far: 0, arm: () => { cuff(g, -140, -22, -1.5, 38); } });
       }
       return;
     }
     for (const d of q.left === 'edge' ? [-1, 1] : [1]) { const [x, y] = on(d), k = 0.6; const ex = d * Math.max(222, d * x + 60), ey = Math.max(26, y + 150);
-      sleeve(g, [[d * 196, -52 + q.rise, 92], [lerp(d * 200, ex, 0.6) + d * 6, lerp(-52, ey, 0.5), 96], [ex, ey, 90]]); sleeve(g, [[ex, ey, 90], [lerp(ex, x + d * 13, 0.5) + d * 8, lerp(ey, y + 88, 0.5), 80], [x + d * 13, y + 88, 60]]); hold(g, x + d * 3, y - 6, sa + d * Math.PI / 2, k, -d, { arm: () => { cuff(g, -140, -22, -1.5, 36); } }); }
+      sleeve(g, [[d * 196, -52 + q.rise, 92], [lerp(d * 200, ex, 0.6) + d * 6, lerp(-52, ey, 0.5), 96], [ex, ey, 90]]); sleeve(g, [[ex, ey, 90], [lerp(ex, x + d * 13, 0.5) + d * 8, lerp(ey, y + 88, 0.5), 80], [x + d * 13, y + 88, 60]]); hold(g, x + d * 3, y - 6, sa + d * Math.PI / 2, k, -d, { far: 0, arm: () => { cuff(g, -140, -22, -1.5, 36); } }); }
   }
   /* She has two hands, and this is the only place that says where they are. left: 'page' or 'edge' of the sign. right: 'edge', 'side' (down, behind the coat), 'before' or 'behind' her head */
   function hands(q) { const both = q.clutch > 0.5; q.left = both ? 'edge' : 'page'; q.right = both || q.grab > 0.5 ? 'edge' : q.ram ? 'none' : q.hd[1] > 100 && q.hold < 0.5 ? 'side' : q.over > 0.5 ? 'before' : 'behind'; }
@@ -433,16 +441,16 @@
     }
     if (last) sign(); g.restore();
   }
-  /* round an edge, of the sign or of your page: four fingers, all the same length, nails cut straight across, and a thumb along it at a right angle. x, y is on the edge, the
+  /* round an edge, of the sign or of your page: four fingers, all the same length, nails cut straight across, and the thumb is on the far side of it. x, y is on the edge, the
      fingers point down (turn it). f: 1 her left hand, -1 the right one     o: drum(i) lifts a finger, press, long: how much further the fingers reach, dark 0..1: shadow on what she
-     holds, arm() is drawn behind the hand and over() on it */
+     holds, far: where the edge is that the thumb goes behind, arm() is drawn behind the hand and over() on it */
   const PAGE = 104, KP = 0.65, TIPS = [[-74, 31], [-39, 33], [-4, 33], [30, 31]];
   function hold(g, x, y, turn, k, f, o = {}) {
     const drum = o.drum || (() => 0), tip = 42 + (o.long || 0) + (o.press || 0) * 5, lit = f * Math.cos(turn) > 0.3 ? 0.24 : 0.36;
     at(g, x, y, turn, k * f, () => {
       if (o.dark > 0.02) { g.save(); g.beginPath(); g.rect(-200, 0, 400, 200); g.clip(); TIPS.forEach(([a, w], i) => { const d = (11 + drum(i) * 5) * o.dark, u = drum(i) * -9; tube(g, [[a + d, -20, w], [a + d, 10 + u, w], [a + d, tip - w * 0.5 + 4 + u, w * 0.9]], C.ink, { w: [0, 0] }); }); g.restore(); }
       if (o.arm) o.arm();
-      tube(g, [[40, -30, 32], [72, -14, 29], [104, -9, 22]], C.pale, { w: [1.8, 5], ink: C.ink, blunt: 1.1 }); at(g, 105, -11, 1.45, 1, () => { dot(g, 0, 0, 7.4, 9, C.ink); dot(g, 0, 0.6, 5.2, 6.8, C.pale); });
+      const thumb = () => tube(g, [[34, -34, 34], [68, -26, 31], [82, -2, 27], [78, 30, 22]], C.pale, { w: [1.8, 5], ink: C.ink, blunt: 1.1 }); if (o.far === undefined) thumb(); else { g.save(); g.beginPath(); g.rect(-200, -200, 500, 200 + o.far); g.clip(); thumb(); g.restore(); }      // it is on the other side of what the fingers are on
       G.palm.draw(g, C.pale, C.ink);
       TIPS.forEach(([a, w], i) => {
         const u = drum(i) * 14, end = tip - u * 1.3; tube(g, [[a, -34, w * 0.94], [a, 6 - u * 0.7, w * 1.06], [a, end - w * 0.5, w * 0.9]], C.pale, { w: [2, 5.4], ink: C.ink, blunt: 1.02, root: 30, inside: (h) => { h.fillStyle = C.ink; h.beginPath(); for (const [z, b] of [[0.56, -8], [lit, 20 - u], [lit, end - 12], [0.08, end + 6], [0.8, end + 6], [0.8, -8]]) h.lineTo(a + w * z, b); h.fill(); } });
@@ -456,7 +464,7 @@
     const ram = () => { if (!q.ram) return; const [x, y, a, k] = q.sign, u = clamp((s.moodT - RAM.lands) / 0.3), R = APO * k; board(g, x, y, a, k, q.spin, s.enraged > 0.5 ? 1 : 0, 1, 0); if (u < 1 && s.moodT > RAM.lands - 0.02 && !s.calm) for (let i = 0; i < 16; i++) { const b = i / 16 * TAU + 0.2, r0 = R * (1.1 + 0.14 * u), l = R * (0.3 + 0.24 * Math.abs(F.hash(i * 3))) * (1 - u * u); line(g, [[x + Math.cos(b) * r0, y + Math.sin(b) * r0, 0.8], [x + Math.cos(b) * (r0 + l * 0.4), y + Math.sin(b) * (r0 + l * 0.4), 24 * (1 - u)], [x + Math.cos(b) * (r0 + l), y + Math.sin(b) * (r0 + l), 0.6]], C.ink); } };
     if (lift > 0.985) { ram(); return; }
     const c = corner(PAGE, 0), at1 = (x, y, w) => [(x - c.x) / KP, (y - c.y) / KP, w / KP], up = smooth(0, 1, lift);
-    at(g, c.x - up * 190, c.y - up * 250 - Math.sin(up * Math.PI) * 26, -0.5 * up, 1, () => hold(g, 0, 0, 0, KP, 1, { long: 24, dark: 1 - clamp(lift * 3), press: q.blow, drum: (i) => Math.max(q.tap ? q.tap[i] : 0, clamp(lift * 2.4 - (3 - i) * 0.16)), arm: () => sleeve(g, [at1(c.x - 180, -48, 88), at1(c.x - 146, -30, 76), [-146, -26, 88]]), over: () => cuff(g, -138, -26, -1.5, 44) }));
+    at(g, c.x - up * 190, c.y - up * 250 - Math.sin(up * Math.PI) * 26, -0.5 * up, 1, () => hold(g, 0, 0, 0, KP, 1, { long: 24, far: lift < 0.3 ? F.tuck(c.y, KP) : undefined, dark: 1 - clamp(lift * 3), press: q.blow, drum: (i) => Math.max(q.tap ? q.tap[i] : 0, clamp(lift * 2.4 - (3 - i) * 0.16)), arm: () => sleeve(g, [at1(c.x - 180, -48, 88), at1(c.x - 146, -30, 76), [-146, -26, 88]]), over: () => cuff(g, -138, -26, -1.5, 44) }));
     ram();
   }
 

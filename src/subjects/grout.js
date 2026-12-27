@@ -191,28 +191,31 @@
   const ROOT = [[-17, -54], [-5.5, -59], [7, -57], [18, -49]], LEN1 = [30, 34, 32, 24], LEN2 = [27, 31, 28, 21], FAT = [15.5, 16, 15.5, 13.5];
   function glove(g, p, o = {}) {
     const c = K.rubber, w = [1.8, 4.6], sh = o.shade === undefined ? 0.75 : o.shade, down = o.down || [0, 1], opt = { w, ink: c.ink, shade: sh }, sx = Math.cos(sh), sy = Math.sin(sh);
+    const thumb = () => {
+      const a = p.thumb === undefined ? -0.9 : p.thumb, b = p.tuck || 0, jx = -17 + Math.sin(a) * 25, jy = -14 - Math.cos(a) * 25, tx = jx + Math.sin(a + b) * 24, ty = jy - Math.cos(a + b) * 24;
+    tube(g, [[-10, -6, 19], [jx, jy, 17], [tx + down[0] * 3, ty + down[1] * 3, 13.5]], c.fill, { ...opt, blunt: 1.2 }); dot(g, -9, -6, 8, 8, c.fill); line(g, [[jx - 5, jy + 1, 0.4], [jx, jy + 3, 2], [jx + 5, jy + 1, 0.4]], c.ink);
+    }; if (o.back) thumb();                                         // on the back of a hand it comes out from behind
     for (let i = 3; i >= 0; i--) {
       const u = clamp(p.curl[i], -0.1, 1.1), a = (p.lean || 0) + (p.spread || 0) * (i - 1.45) * 0.24, t1 = u * 1.38, t2 = t1 + u * 1.7, dx = Math.sin(a), dy = -Math.cos(a), k = ROOT[i], f = FAT[i], bx = k[0] - dx * 10, by = k[1] - dy * 10, mx = k[0] + dx * LEN1[i] * Math.cos(t1), my = k[1] + dy * LEN1[i] * Math.cos(t1), x = mx + dx * LEN2[i] * Math.cos(t2), y = my + dy * LEN2[i] * Math.cos(t2), e = 3 * (1 - smooth(0.4, 0.8, u));
       tube(g, u > 0.55 ? [[bx, by, f], [mx, my, f * 1.06]] : [[bx, by, f * 1.04], [mx, my, f], [x + down[0] * e, y + down[1] * e, f * 0.86]], c.fill, { ...opt, blunt: 1.2 });
-      if (u > 0.55) tube(g, [[mx, my, f * 1.08], [x, y, f * 0.94]], c.fill, { ...opt, round: 1 }); else { line(g, [[mx - f * 0.34, my + 1, 0.5], [mx, my + 3, 2.2], [mx + f * 0.34, my + 1, 0.5]], c.ink); line(g, [[x - f * 0.36, y - 1, 0.4], [x, y + 1.6, 1.8], [x + f * 0.36, y - 1, 0.4]], c.ink); }
+      if (u > 0.55) { if (!o.back) tube(g, [[mx, my, f * 1.08], [x, y, f * 0.94]], c.fill, { ...opt, round: 1 }); } else { line(g, [[mx - f * 0.34, my + 1, 0.5], [mx, my + 3, 2.2], [mx + f * 0.34, my + 1, 0.5]], c.ink); line(g, [[x - f * 0.36, y - 1, 0.4], [x, y + 1.6, 1.8], [x + f * 0.36, y - 1, 0.4]], c.ink); }
     }
     g.beginPath(); PALM.forEach((q, i) => { const e = 1.6 + 3.4 * clamp((PALMN[i][0] * sx + PALMN[i][1] * sy) * 0.5 + 0.5); g.lineTo(q[0] + PALMN[i][0] * e, q[1] + PALMN[i][1] * e); }); g.closePath(); g.fillStyle = c.ink; g.fill(); g.beginPath(); PALM.forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.fillStyle = c.fill; g.fill();
     if (o.back) for (const [x, y] of ROOT) line(g, [[x - 5, y + 9, 0.6], [x, y + 5, 2.6], [x + 5, y + 9, 0.6]], c.ink); else { line(g, [[-20, -30, 0.6], [-6, -28, 2.6], [2, -12, 0.8]], c.ink); line(g, [[-18, -46, 0.5], [2, -41, 2.2], [16, -45, 0.5]], c.ink); }
-    const a = p.thumb === undefined ? -0.9 : p.thumb, b = p.tuck || 0, jx = -17 + Math.sin(a) * 25, jy = -14 - Math.cos(a) * 25, tx = jx + Math.sin(a + b) * 24, ty = jy - Math.cos(a + b) * 24;
-    tube(g, [[-10, -6, 19], [jx, jy, 17], [tx + down[0] * 3, ty + down[1] * 3, 13.5]], c.fill, { ...opt, blunt: 1.2 }); dot(g, -9, -6, 8, 8, c.fill); line(g, [[jx - 5, jy + 1, 0.4], [jx, jy + 3, 2], [jx + 5, jy + 1, 0.4]], c.ink);
+    if (!o.back) thumb();
     line(g, [[-20, -18, 0.6], [-22, -32, 3], [-18, -44, 0.6]], c.hi);
   }
-  /* round a stick. local y runs along it, the back of the hand is on the left, four fingers come round the front */
-  function fist(g) {
+  /* round a stick: his right hand from the outside. local y runs along it, the back of the hand is on the left, four fingers come round the front. The thumb goes round the other way: of it you see the tip, where it comes out from behind the stick and lies on the first finger. r: half of how thick the stick is. 0: there is another fist right above this one, and the thumb is behind that */
+  function fist(g, r = 9) {
     const c = K.rubber, opt = { w: [1.8, 4.6], ink: c.ink };
-    tube(g, [[-26, -30, 20], [-14, -45, 18], [6, -50, 16], [20, -44, 12]], c.fill, { ...opt, blunt: 1.1 });
     for (let i = 3; i >= 0; i--) { const y = -30 + i * 18.5, f = [18.5, 19.5, 18.5, 16][i]; tube(g, [[-30, y + 3, f], [-8, y - 2, f * 1.08], [15, y + 1, f], [25 - i, y + 9, f * 0.7]], c.fill, opt); line(g, [[-7, y - f * 0.42, 0.5], [-9.5, y, 2.6], [-6, y + f * 0.4, 0.6]], c.ink); }
+    if (r) g.save(), g.beginPath(), g.rect(r, -80, 60, 90), g.clip(), tube(g, [[r - 9, -51, 15], [r + 8, -51, 16.5], [r + 21, -42, 17], [r + 22, -26, 12.5]], c.fill, { ...opt, blunt: 1.1 }), line(g, [[r + 11, -44, 0.5], [r + 16, -41.5, 2.2], [r + 18, -36, 0.5]], c.ink), g.restore(), line(g, [[r, -58, 2.2], [r, -42, 2.6]], c.ink);
     G.fistBack.draw(g, c.fill, c.ink); G.fistBack.within(g, () => G.fistSh.fill(g, c.ink)); line(g, [[-52, -14, 0.6], [-50, 4, 3.4], [-44, 18, 0.6]], c.hi);
   }
-  /* over the top of something: 0,0 is the middle of its edge. tap(i) 0..1 raises a finger */
+  /* over the top of something: 0,0 is the middle of its edge. The fingers hang down in front of it, the thumb goes down behind it. tap(i) 0..1 raises a finger */
   function drape(g, tap) {
     const c = K.rubber, opt = { w: [1.8, 4.6], ink: c.ink };
-    tube(g, [[-22, -44, 17], [-41, -31, 15.5], [-49, -10, 13.5], [-47, 7, 8]], c.fill, { ...opt, blunt: 1.1 }); line(g, [[-46, -24, 0.5], [-42, -20, 2.2], [-36, -20, 0.5]], c.ink);
+    tube(g, [[-22, -44, 17], [-38, -33, 16], [-41, -14, 14.5], [-27, 0, 11]], c.fill, { ...opt, blunt: 1.1 });
     for (let i = 3; i >= 0; i--) { const x = -28 + i * 17.6, l = [27, 33, 31, 23][i], u = tap(i), f = [15.5, 16.5, 16, 14][i]; tube(g, [[x, -12, f], [x - 0.5, 4 - u * 9, f * 1.06], [x + (i - 1.5) * 1.2, l - 4 - u * 13, f * 0.94], [x + (i - 1.5) * 2.4 - 1, l + 6 - u * 15, f * 0.6]], c.fill, { ...opt, blunt: 1.1 }); line(g, [[x - 5, l - 9 - u * 13, 0.4], [x, l - 6.6 - u * 13, 1.9], [x + 5, l - 9 - u * 13, 0.4]], c.ink); }
     G.drape.draw(g, c.fill, c.ink); G.drapeLn.fill(g, c.ink); line(g, [[-24, -30, 0.6], [-19, -46, 3], [-11, -58, 0.6]], c.hi);
   }
@@ -260,8 +263,8 @@
     o.lead = mix(p.lead, [0.45, 0.95, 1], look * (1 - c * 0.4)); o.lid = p.lid.map((v, i) => Math.min(v, lerp(v, [0.3, 0.24][i], a * 0.3 + b * 0.7))); o.sweat = Math.max(p.sweat, b * 0.7 + c * 0.3); o.pupil = lerp(p.pupil, 0.13, b); o.slant = lerp(p.slant, -0.3, b); o.mouth = mix(p.mouth, { w: 18, l: 2, r: 2, top: 1 }, b); o.brow = mix(p.brow, [[14, -0.45], [16, -0.5]], b * 0.5 + c * 0.5);
     if (c > 0) {                                                       // he picks her up and holds on
       const j = shiver(t, 31, c); o.x = lerp(p.x, -12, c) + j; o.y = lerp(p.y, -34, c); o.turn = lerp(p.turn, 0.34, c); o.size = lerp(p.size, 0.94, c); o.yaw = lerp(p.yaw, -0.4, c); o.hair = lerp(p.hair, 0.08, c); o.veil = lerp(p.veil, 0, c);
-      o.stay = lerp(p.stay, 0, c); o.mop = mix(p.mop, [-104 + j, -138], c); o.aim = lerp(p.aim, -1.96, c); o.grab = lerp(p.grab, 72, c); o.fan = lerp(p.fan, 0.8, c); o.long = lerp(p.long, 1.16, c); o.left = mix(p.left, [-258, -236], c);
-      o.on = c > 0.24 ? 0 : p.on; o.hand = mix(p.hand, [-34 + j, -58], c); o.hand[1] += 46 * Math.sin(Math.PI * c); o.wrist = lerp(p.on > 0.5 ? 3.1 : p.wrist, 4.36, c); o.fingers = mix(p.fingers, { curl: [0.3, 0.34, 0.38, 0.42], spread: 0.3, thumb: -0.4, tuck: 0.4, lean: 0 }, c); o.right = mix(p.right, [246, -8], c); o.sign = [p.sign[0], p.sign[1], shiver(t, 31, 0.012 * c)];
+      o.stay = lerp(p.stay, 0, c); o.mop = mix(p.mop, [-104 + j, -138], c); o.aim = lerp(p.aim, -1.96, c); o.grab = lerp(p.grab, 72, c); o.fan = lerp(p.fan, 0.62, c); o.long = lerp(p.long, 1.16, c); o.left = mix(p.left, [-258, -236], c);
+      o.on = c > 0.24 ? 0 : p.on; o.hug = c; o.hand = mix(p.hand, [-66 + j, -44], c); o.hand[1] += 46 * Math.sin(Math.PI * c); o.wrist = lerp(p.on > 0.5 ? 3.1 : p.wrist, 4.36, c); o.fingers = mix(p.fingers, { curl: [0.3, 0.34, 0.38, 0.42], spread: 0.3, thumb: -0.4, tuck: 0.4, lean: 0 }, c); o.right = mix(p.right, [246, -8], c); o.sign = [p.sign[0], p.sign[1], shiver(t, 31, 0.012 * c)];
     }
     return o;
   }
@@ -412,9 +415,9 @@
   }
   /* his left arm, and what it leans on */
   function other(g, Z) {
-    const { p, t, s, hand } = Z, free = p.both < 0.5; arm(g, SHOULDER, p.right, free ? [hand[0] + (p.wring > 0.5 ? 30 : 1), hand[1] + 2] : [hand[0] + 40, hand[1] - 4], p.over > 0.5);
+    const { p, t, s, hand } = Z, free = p.both < 0.5; arm(g, SHOULDER, p.right, free ? [hand[0] + (p.wring > 0.5 ? 30 : p.hug > HUG ? 42 : 1), hand[1] + 2] : [hand[0] + 40, hand[1] - 4], p.over > 0.5);
     if (free && p.on > 0.5) at(g, hand[0], hand[1] + 66, 0, 1, () => drape(g, (i) => { const u = (t % 5.2) * 2.6 - i * 0.42; return Z.see < 0.1 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; }));
-    else if (free && p.wring < 0.5) at(g, hand[0], hand[1], p.wrist, 1, () => { const away = p.fingers.spread < 0.55; if (away) g.scale(-1, 1); glove(g, p.fingers, { back: away, down: [Math.sin(p.wrist), Math.cos(p.wrist)] }); });      // thrown up in the air you see the inside of it, and the thumb is on the side of his head
+    else if (free && p.wring < 0.5 && !(p.hug > HUG)) at(g, hand[0], hand[1], p.wrist, 1, () => { const away = p.fingers.spread < 0.55; if (away) g.scale(-1, 1); glove(g, p.fingers, { back: away, down: [Math.sin(p.wrist), Math.cos(p.wrist)] }); });      // thrown up in the air you see the inside of it, and the thumb is on the side of his head
   }
 
   /* ================================================================ SIGN
@@ -477,14 +480,15 @@
     if (W > 0.5) wrung(g, P(0), P(0.5), P(1), 38 - 9 * tight, tight, t);
     at(g, m.x, m.y, m.a + Math.PI / 2, 1, () => { G.clamp.draw(g, K.clamp, C.ink); G.clamp.within(g, () => G.clampSh.fill(g, C.ink)); dot(g, -12, 1, 3.4, 3.4, C.ink); dot(g, -12.6, 0.4, 1.6, 1.6, C.pale); });
   }
-  /* a fist on something that runs in direction a. side -1: the right hand, its back wants to look left and up. 1: the other one */
-  function grasp(g, x, y, a, side) { const bx = Math.sin(a), by = -Math.cos(a), good = bx * side - by * 0.8; at(g, x, y, a + Math.PI / 2, good >= 0 ? 1 : -1, () => fist(g), 1); }
+  /* a fist on something that runs in direction a. side -1: the right hand, its back wants to look left and up. 1: the other one. A stick has two ends, so a hand is turned round, never made into the other hand */
+  function grasp(g, x, y, a, side, r) { const good = Math.sin(a) * side + Math.cos(a) * 0.8 >= 0; at(g, x, y, a + (good === side < 0 ? 0.5 : -0.5) * Math.PI, -side, () => fist(g, r), 1); }
+  const HUG = 0.8;                                                     // from here on he has her by the hair
   const backOf = (a, side, d) => { const bx = Math.sin(a), by = -Math.cos(a), k = bx * side - by * 0.8 >= 0 ? 1 : -1; return [bx * k * d, by * k * d]; };
   function mopping(g, Z) {
     const { p, mop: m, one, hand } = Z, b = backOf(m.a, -1, 44), let_ = p.alone > 0.4, W = let_ ? [one[0] - 30 * p.alone, one[1] - 24 * p.alone] : [one[0] + b[0], one[1] + b[1] - 3];
     withHim(g, Z, () => arm(g, OTHER, leftElbow(Z), W, p.over > 0.5)); stick(g, m, 14, 520); if (p.wring > 0.5) strings(g, Z);
     if (let_) withHim(g, Z, () => at(g, W[0], W[1], 2.7 + 0.25 * Math.sin(Z.t * 3), 1, () => glove(g, LIMP, { back: true, down: [0, -1], shade: 0.75 + Math.PI }))); else grasp(g, one[0], one[1], m.a, -1);
-    if (p.wring > 0.5) grasp(g, hand[0], hand[1], 0.05, 1); else strings(g, Z); if (p.both >= 0.5) grasp(g, hand[0], hand[1], m.a, 1);
+    if (p.wring > 0.5) grasp(g, hand[0], hand[1], 0.05, 1, 15); else strings(g, Z); if (p.both >= 0.5) grasp(g, hand[0], hand[1], m.a, 1, p.over > 0.5 ? 0 : 9); if (p.hug > HUG) grasp(g, hand[0], hand[1], m.a, 1, 14);
     if (p.veil > 0.6) at(g, Z.hx, Z.hy, Z.a, Z.k, () => { const [x, y, r] = hung(Z); at(g, x, y, r, 1, () => nose(g, K.skin)); });      // it was always going to be the nose
   }
   /* it has been thirty-one years, and there is always more in it */

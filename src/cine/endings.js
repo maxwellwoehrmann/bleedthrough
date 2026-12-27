@@ -15,7 +15,7 @@
   'use strict';
   const I = BT.Ink, Stage = BT.Stage, Cine = BT.Cine, K = Cine.kit, Art = {};
   const { TAU, clamp, lerp, smooth, outBack, outCubic, rnd, noise1, canvas } = I, { form, blot, brush, merge } = I.knife;      // I itself is the real one: whoever paints ahead looks for his list there
-  const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, BLUED, RED, dline, tube, quad, oval, sfx } = K;
+  const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, BLUED, RED, dline, tube, quad, oval, sfx } = K, Hero = BT.Hero;
   const cue = () => { let hit = {}; return (k, u, at, fn) => { if (u > at && !hit[k]) { hit[k] = 1; fn(); } }; };
   const rays = (g, x, y, r0, r1, n, w, rot, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < n; i++) { const a = rot + i / n * TAU; g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a - w) * r1, y + Math.sin(a - w) * r1); g.lineTo(x + Math.cos(a + w) * r1, y + Math.sin(a + w) * r1); g.closePath(); } g.fill(); };
   /* What has one color and lies side by side is one shape: a phone takes nearly as long for a fill of four points as for one of four hundred */
@@ -117,23 +117,6 @@
     }
     return { bake, live, flag, wins };
   })();
-
-  // ============================================================ you
-  /* the kid from behind, origin at the feet, about 66 high */
-  Art.kid = (g, t, o = {}) => {
-    const br = Math.sin(t * 2.4) * 0.6, up = o.up || 0, w = Math.sin(t * 0.8) * 0.8;
-    tube(g, [[-5, -26, 9], [-7, -12, 7], [-8, -2, 6]], NIGHT, { w: [0, 0] }); tube(g, [[5, -26, 9], [8, -12, 7], [9, -2, 6]], NIGHT, { w: [0, 0] }); oval(g, -10, -1, 7, 3.4, NIGHT); oval(g, 11, -1, 7, 3.4, NIGHT); dline(g, [[-10, -9, 1], [-7, -8, 2.4], [-4, -9, 1]], BONE); dline(g, [[5, -9, 1], [8, -8, 2.4], [11, -9, 1]], BONE);
-    g.save(); g.translate(w, br);
-    tube(g, [[-11, -44, 8], [-17, -34, 7], [-14, -25, 6]], NIGHT, { w: [0, 0] }); tube(g, [[11, -44, 8], [18, -36, 7], [19, -26, 6]], NIGHT, { w: [0, 0] });
-    quad(g, [-13, -48, 13, -48, 15, -22, -15, -22], NIGHT);
-    // the pen that did it, still dripping
-    g.save(); g.translate(19, -25); g.rotate(0.35); quad(g, [-3.4, -34, 3.4, -34, 3, 8, -3, 8], NIGHT); quad(g, [-1.8, -32, 1.8, -32, 1.8, 6, -1.8, 6], SUN); quad(g, [-3, 8, 3, 8, 0, 19], NIGHT); quad(g, [-1.4, 9, 1.4, 9, 0, 16], BONE); g.restore();
-    quad(g, [-15.5, -50, 15.5, -50, 17.5, -20, -17.5, -20], NIGHT); g.beginPath(); g.moveTo(-13, -22); g.quadraticCurveTo(-15, -48, 0, -49); g.quadraticCurveTo(15, -48, 13, -22); g.closePath(); g.fillStyle = HOT; g.fill();
-    quad(g, [4, -48, 15, -46, 14, -22, 5, -22], NIGHT); quad(g, [-9.5, -36, 8, -36, 8.6, -25, -10.4, -25], NIGHT); quad(g, [-7.8, -34, 3, -34, 3, -27, -8.4, -27], SUN); dline(g, [[-5, -51, 1.6], [0, -55, 2], [5, -51, 1.6]], NIGHT);
-    g.save(); g.translate(0, -52); g.rotate(-up * 0.12 + Math.sin(t * 0.6) * 0.05); g.translate(0, -up * 1.2); quad(g, [-4, -2, 4, -2, 4, 5, -4, 5], NIGHT);
-    g.beginPath(); const tuft = [[-12, 0], [-17, -4], [-13, -8], [-18, -14], [-11, -15], [-11, -23], [-4, -19], [1, -26], [5, -19], [13, -22], [11, -14], [18, -11], [13, -6], [16, 1], [8, 2]]; tuft.forEach((p, i) => { const s = i % 2 ? Math.sin(t * 3 + i) * 0.7 : 0; g.lineTo(p[0] + s, p[1]); }); g.closePath(); g.fillStyle = NIGHT; g.fill();
-    dline(g, [[-12, -5, 0.6], [-11, -13, 2], [-6, -17, 0.6]], BONE); g.restore(); g.restore();
-  };
 
   // ============================================================ the boss goes home
   /* First they get to act. Then they run: every column of the picture slides off at its own speed and pulls the colors long, the ink
@@ -366,32 +349,33 @@
   let F = null;
   function faceArt() {
     if (F) return F; F = {};
-    F.hair = blot('-150,40! -196,10! -160,-6 -210,-62! -158,-52 -190,-128! -128,-104 -134,-184! -80,-140 -54,-214! -14,-146 34,-210! 60,-142 118,-186! 124,-112 186,-128! 160,-58 212,-56! 164,-4 198,20! 150,44!');
     F.face = form('-128,-60 -150,0 -156,56 -120,112 -50,136 10,130 70,138 130,108 158,50 148,-8 126,-64 60,-100 0,-106 -64,-98', { w: [3, 10], shade: 0.8 }); F.sh = blot('112,-130! 200,-130! 200,160! 84,160! 124,50');
     F.cheeks = merge(brush('-46,20,1 -34,40,5 -38,72,6 -64,92,5 -96,90,1'), brush('46,18,1 35,40,5 38,70,6 62,90,5 94,88,1'));
-    F.bang = blot('-140,-20! -132,-84 -80,-122 0,-134 90,-120 138,-76 142,-20! 118,-52! 108,-20! 84,-66! 60,-30! 30,-78! 0,-42! -24,-80! -56,-34! -78,-72! -112,-26!'); F.shine = brush('-140,-66,1.4 -116,-112,13 -62,-128,2');
     F.nose = form('-26,24 -30,40 -14,54 10,56 28,44 26,26 2,16', { w: [2.4, 5] });
     return F;
   }
-  /* All of it but the look in the one eye, once for every inking: job(i) paints one. It is worn by nobody else, so it goes when the film goes */
-  const FLAT = { x: 248, y: -232, h: 398, pics: [], free() { I.drop(...FLAT.pics); FLAT.pics = []; }, job(i, k) { const c = canvas(FLAT.x * 2 * k, FLAT.h * k), g = c.getContext('2d'), keep = I.boil; g.setTransform(k, 0, 0, k, FLAT.x * k, -FLAT.y * k); I.boil = i; flat(g); I.boil = keep; FLAT.pics[i] = c; } };
+  /* All of it but the look in the one eye, once for every inking: job(i) paints one. And you in the air, once. It is worn by nobody else, so it goes when the film goes */
+  const FLAT = { x: 248, y: -290, h: 456, pics: [], air: null, free() { I.drop(...FLAT.pics, FLAT.air); FLAT.pics = []; FLAT.air = null; }, job(i, k) { const c = canvas(FLAT.x * 2 * k, FLAT.h * k), g = c.getContext('2d'), keep = I.boil; g.setTransform(k, 0, 0, k, FLAT.x * k, -FLAT.y * k); I.boil = i; flat(g); I.boil = keep; FLAT.pics[i] = c; },
+    fly(k) { const [x, y, w, h] = AIR, c = canvas(w * k, h * k), g = c.getContext('2d'); g.setTransform(k, 0, 0, k, -x * k, -y * k); Hero.whole(g, { mouth: 'oh', look: { x: 0, y: 0 } }); FLAT.air = c; } }, AIR = [-134, -436, 300, 446];
   function splat(g, t, u, wide) {
     const sq = 1 + 0.16 * Math.exp(-u * 9) * Math.cos(u * 34), pic = FLAT.pics[I.boil % 3]; g.save(); g.scale(wide * sq, wide / sq); if (pic) g.drawImage(pic, -FLAT.x, FLAT.y, FLAT.x * 2, FLAT.h); else flat(g);
     const lx = Math.sin(u * 5) * 9, ly = clamp(u) * 8; oval(g, 62 + lx, -10 + ly, 8, 8, NIGHT); oval(g, 59 + lx, -13 + ly, 2.4, 2.4, BONE); g.restore();
   }
   function flat(g) {
-    const f = faceArt();
-    f.hair.fill(g, NIGHT);
+    const f = faceArt(), wide = (sx, sy, y, fn, a = 0) => { g.save(); g.translate(0, y); g.rotate(a); g.scale(sx, sy); g.translate(0, 243); fn(g); g.restore(); };
+    wide(1.72, 1.5, 10, Hero.hair);
     // hands arrived a moment before the rest
     for (const s of [-1, 1]) { g.save(); g.translate(s * 172, 84 + (s > 0 ? -34 : 0)); g.scale(s * 1.1, 1.1); g.rotate(0.3); for (let i = 0; i < 4; i++) { const a = -2.36 + i * 0.44, l = [58, 68, 70, 58][i], c = Math.cos(a), q = Math.sin(a); tube(g, [[c * 16, q * 16, 16], [c * l * 0.7, q * l * 0.7, 15], [c * l, q * l, 22]], BONE, { w: [2.4, 5], ink: NIGHT }); oval(g, c * l, q * l, 7.6, 8.4, '#e2b9a0', a); } tube(g, [[-16, 8, 17], [-40, 4, 16], [-54, -8, 19]], BONE, { w: [2, 5], ink: NIGHT }); oval(g, 3, 5, 32, 31, NIGHT); oval(g, 0, 0, 28, 27, BONE); g.restore(); }
     cut(g, f.face, BONE, (g) => f.sh.fill(g, NIGHT));
-    f.cheeks.fill(g, NIGHT); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) dline(g, [[s * 78 - 20 + i * 15, 68 - i * 2, 1.4], [s * 78 - 11 + i * 15, 47, 7], [s * 78 - 4 + i * 15, 32 + i, 1]], HOT);
+    // the war paint was not dry
+    f.cheeks.fill(g, NIGHT); lines(g, [[[-128, 44, 2], [-96, 56, 13], [-58, 52, 4]], [[-116, 66, 1], [-92, 74, 8], [-70, 72, 2]], [[130, 40, 2], [98, 54, 13], [58, 52, 4]], [[118, 64, 1], [96, 73, 8], [72, 71, 2]]], BLUE);
     // one eye open, for the shame of it
-    dline(g, [[-92, -22, 2], [-66, -8, 8], [-34, -20, 2]], NIGHT); dline(g, [[-92, -4, 1.4], [-66, -10, 5], [-38, 0, 1.4]], NIGHT); oval(g, 62, -14, 33, 31, NIGHT); oval(g, 62, -14, 27, 25, BONE); dline(g, [[36, 6, 1], [60, 17, 3], [86, 8, 1]], NIGHT);
+    dline(g, [[-92, -22, 2], [-66, -8, 8], [-34, -20, 2]], NIGHT); dline(g, [[-92, -4, 1.4], [-66, -10, 5], [-38, 0, 1.4]], NIGHT); oval(g, 62, -14, 33, 31, NIGHT); oval(g, 62, -14, 27, 25, Hero.WHITE); dline(g, [[36, 6, 1], [60, 17, 3], [86, 8, 1]], NIGHT);
     f.nose.draw(g, BONE, NIGHT); oval(g, -9, 44, 5, 3.4, NIGHT); oval(g, 12, 45, 5, 3.4, NIGHT);
     // mouth, sideways
-    g.beginPath(); g.moveTo(-34, 82); g.quadraticCurveTo(-8, 62, 34, 78); g.quadraticCurveTo(46, 104, 20, 116); g.quadraticCurveTo(-18, 124, -36, 106); g.closePath(); g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = NIGHT; g.stroke(); g.fillStyle = NIGHT; g.fill(); quad(g, [-20, 75, -4, 71, -5, 88, -19, 90], BONE); quad(g, [-1, 71, 16, 73, 14, 86, 0, 87], BONE); oval(g, 6, 110, 24, 13, BLUE); dline(g, [[2, 100, 1], [8, 112, 3.4]], BLUED);
-    f.bang.fill(g, NIGHT); f.shine.fill(g, BONE);
+    g.beginPath(); g.moveTo(-34, 82); g.quadraticCurveTo(-8, 62, 34, 78); g.quadraticCurveTo(46, 104, 20, 116); g.quadraticCurveTo(-18, 124, -36, 106); g.closePath(); g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = NIGHT; g.stroke(); g.fillStyle = NIGHT; g.fill(); quad(g, [-20, 75, -4, 71, -5, 88, -19, 90], Hero.WHITE); quad(g, [-1, 71, 16, 73, 14, 86, 0, 87], Hero.WHITE); oval(g, 6, 110, 24, 13, HOT); dline(g, [[2, 100, 1], [8, 112, 3.4]], NIGHT);
+    // and the hat came last
+    wide(1.8, 1.24, 0, Hero.fringe); wide(1.74, 1.02, -22, Hero.paper, 0.05); lines(g, [[[-150, -92, 1], [-120, -80, 4], [-128, -66, 1]], [[-20, -84, 1], [6, -74, 5], [2, -62, 1]], [[-62, -132, 1], [-40, -122, 4], [-44, -110, 1]]], NIGHT);
   }
   let boot = null;
   function bootArt() { if (boot) return boot; boot = { leg: form('-40,-210! 44,-210! 38,-60! -34,-60!', { w: [3, 7] }), foot: form('-40,-70! 40,-70! 44,-10 60,24 122,34 150,60 152,86! -46,86! -48,20', { w: [3, 9], shade: 0.8 }), sole: blot('-52,80! 158,80! 156,104! 40,104! 36,96! 4,96! 0,106! -50,106!'), sh: blot('10,-80! 60,-80! 60,10 90,40 160,50! 160,90! -20,90! 20,60 26,10'), hi: brush('-30,-54,2 -37,0,9 -30,54,2') }; return boot; }
@@ -403,11 +387,11 @@
     const line = who && what ? `by ${who}, period ${Math.min(run.period || 1, 99)}, ${what === 'Lunch' || what.startsWith('The ') ? what : what + ' class'}` : 'for tic-tac-toe';
     /* the last word. Homework comes back tomorrow; otherwise whoever threw you out would not mind doing it again */
     const last = (() => { try { return (BT.UI && BT.UI.deathLine && BT.UI.deathLine(run)) || (run && !run.daily && R.line && R.line(run, 'rematch')); } catch (e) { return null; } })() || (run && run.daily ? 'Same time tomorrow?' : 'Well? Sit down.'), spoken = !(run && run.daily && !run.practice) && who;
-    const plan = () => { const v = Stage.view, U = v.W / 390, h = v.H / U; return { h, z: clamp(h / 700, 0.95, 1.22), G: h * 0.63 }; };
+    const plan = () => { const v = Stage.view, U = v.W / 390, h = v.H / U; return { h, k: U * v.dpr * 0.95, z: clamp(h / 700, 0.95, 1.22), G: h * 0.63 }; };
     return Cine.play({
       dur,
       begin() {
-        L = plan(); const k = Stage.view.W / 390 * Stage.view.dpr; bits = print(sheets(20, 91, 0, 0, 620), k); soon = [faceArt, bootArt, ...[0, 1, 2].map((i) => () => FLAT.job(i, k))];      // one a frame, while there is hardly anything to see yet
+        L = plan(); const k = Stage.view.W / 390 * Stage.view.dpr; bits = print(sheets(20, 91, 0, 0, 620), k); soon = [() => FLAT.fly(L.k), bootArt, ...[0, 1, 2].map((i) => () => FLAT.job(i, k))];      // one a frame, while there is hardly anything to see yet
         bg = plate((c) => { L = plan(); units(c); c.fillStyle = HOT; c.fillRect(-300, 0, 600, L.h); const G = L.G; oval(c, 96, G - 190, 120, 120, SUN); bar(c, -260, -20, G - 262, 18, NIGHT); bar(c, -110, 40, G - 244, 18, NIGHT); bar(c, 138, 260, G - 142, 16, BONE); bar(c, 170, 300, G - 158, 16, BONE);
           c.fillStyle = NIGHT; c.fillRect(-300, G, 600, L.h); quad(c, [-46, G + 10, 46, G + 10, 200, L.h + 20, -200, L.h + 20], SUN); for (let i = 1; i < 6; i++) { const y = G + 26 + i * i * 9.6, w = 30 + i * 17; dline(c, [[-w, y, 2], [0, y + 2, 4 + i * 1.4], [w, y, 2]], NIGHT); }
           c.save(); c.translate(0, G); c.scale(L.z, L.z); Art.school.bake(c); c.restore(); for (const s of [-1, 1]) for (const [x, y, r] of [[92, 14, 32], [140, 10, 40], [196, 16, 46]]) oval(c, s * x, G + y, r, r, NIGHT); });
@@ -423,7 +407,7 @@
         const bk = clamp((u - 0.4) / 0.1) * (1 - clamp((u - 0.72) / 0.2)); if (bk > 0) { const b = bootArt(); g.save(); g.beginPath(); g.moveTo(-23 * z, G + 8); g.lineTo(-23 * z, G - 46 * z); g.quadraticCurveTo(0, G - 76 * z, 23 * z, G - 46 * z); g.lineTo(23 * z, G + 8); g.lineTo(200, G + 260); g.lineTo(-200, G + 260); g.closePath(); g.clip(); g.translate(-16, G - 34 * z + bk * 26); g.rotate(-0.5); g.scale(0.46 * z * bk, 0.46 * z * bk); b.leg.draw(g, TEAL, NIGHT); b.foot.draw(g, NIGHT, NIGHT); b.hi.fill(g, BONE); b.sole.fill(g, BONE); g.restore(); }
         // the flight: small, then not small at all
         if (u > 0.44) { g.save(); g.translate(0, G - 40); litter(g, bits, u - 0.44); g.restore(); }
-        if (u > 0.44 && u < land) { const p = (u - 0.44) / (land - 0.44), s = lerp(0.5, 5.2, p * p * p), y = lerp(G - 30, L.h * 0.43, p) - Math.sin(p * Math.PI) * L.h * 0.26, x = Math.sin(p * 5) * 26; at('fly', u, 0.46, () => sfx('whoosh')); g.save(); g.translate(x, y); g.rotate(p * p * 11); g.scale(s, s); g.translate(0, 34); Art.kid(g, t, { up: 0 }); g.restore(); }
+        if (u > 0.44 && u < land) { const p = (u - 0.44) / (land - 0.44), s = lerp(0.5, 5.2, p * p * p), y = lerp(G - 30, L.h * 0.43, p) - Math.sin(p * Math.PI) * L.h * 0.26, x = Math.sin(p * 5) * 26; at('fly', u, 0.46, () => sfx('whoosh')); g.save(); g.translate(x, y); g.rotate(p * p * 11); g.scale(s * 0.16, s * 0.16); if (!FLAT.air) FLAT.fly(L.k); g.drawImage(FLAT.air, AIR[0], AIR[1] + 213, AIR[2], AIR[3]); g.restore(); }
         at('land', u, land, () => { sfx('hit_xl'); Stage.shake(1); });
         if (u >= land) { const q = u - land, slide = Math.pow(clamp((q - 0.5) / 1.5), 2) * Math.min(L.h * 0.34, L.h * 0.6 - 222), wob = q > 0.5 ? Math.sin(q * 26) * 2 * (1 - clamp((q - 0.5) / 1.2)) : 0, y = L.h * 0.4 + slide;
           at('squeak', u, land + 0.55, () => sfx('erase', { pitch: 7, vol: 0.7 }));
@@ -481,87 +465,48 @@
       const set = () => { g.setTransform(k, 0, 0, k, -BOX[0] * k, -BOX[1] * k); }; set(); g.save(); S.student(g, 5, state(mood, 0)); g.restore(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, a.width, a.height); set();      // a pose begins where the last one ended: once to get there, once for the picture
       blot(FRAME[c.id] || CARD).clip(g); S.student(g, 5, state(mood, n % 2 ? 0.42 : 1.3));
     } finally { if (D) D.list = keep; }
-    const b = canvas(a.width, a.height), q = b.getContext('2d'), r = 9 * k; for (let i = 0; i < 16; i++) q.drawImage(a, Math.cos(i / 16 * TAU) * r, Math.sin(i / 16 * TAU) * r); q.globalCompositeOperation = 'source-in'; q.fillStyle = BONE; q.fillRect(0, 0, b.width, b.height); q.globalCompositeOperation = 'source-over'; q.drawImage(a, 0, 0); I.drop(a); return b;
+    return sticker(a, 9 * k);
   }
-  const develop = () => { if (!album) return; if (album.shut) album.shut(); album.list.forEach((c) => I.drop(...c.pics)); I.drop(...album.me.body, ...album.me.head); album = null; };
+  /* cut out with a border of paper, r pixels wide. The picture itself is used up */
+  function sticker(a, r) { const b = canvas(a.width, a.height), q = b.getContext('2d'); for (let i = 0; i < 16; i++) q.drawImage(a, Math.cos(i / 16 * TAU) * r, Math.sin(i / 16 * TAU) * r); q.globalCompositeOperation = 'source-in'; q.fillStyle = BONE; q.fillRect(0, 0, b.width, b.height); q.globalCompositeOperation = 'source-over'; q.drawImage(a, 0, 0); I.drop(a); return b; }
+  const develop = () => { if (!album) return; if (album.shut) album.shut(); album.list.forEach((c) => I.drop(...c.pics)); I.drop(...Object.values(album.me).flat()); album = null; };
   /* the class of this run. The pictures are worked off one a frame, or whenever there is time */
-  function picture(run) { const key = U32((run && run.seed) || 0) + '/' + ((run && run.beaten) || []).join(); if (album && album.key === key && album.epoch === Stage.epoch) return album; develop(); const v = Stage.view; album = { key, epoch: Stage.epoch, list: classOf(run), k: 0.46 * v.W / 390 * v.dpr, me: { body: [], head: [] } }; album.jobs = shots(album).concat(portrait(album, v.W / 390 * v.dpr)); return album; }
+  function picture(run) { const key = U32((run && run.seed) || 0) + '/' + ((run && run.beaten) || []).join(); if (album && album.key === key && album.epoch === Stage.epoch) return album; develop(); const v = Stage.view; album = { key, epoch: Stage.epoch, list: classOf(run), k: 0.46 * v.W / 390 * v.dpr, me: { arm: [], body: [], head: [], hat: [], back: [], behind: [] } }; const mine = portrait(album, v.W / 390 * v.dpr); album.jobs = mine[0].concat(shots(album), mine[1]); return album; }      // one of everything you are made of comes first: no part of you is painted while you turn round
   function ahead(run) { if (!I.haste) return; const A = picture(run), next = () => { if (A !== album || !A.jobs.length) return null; A.jobs.shift()(); return [next]; }; I.haste.push(next); }
 
   // ---- you
-  let Me = null;
-  function meArt() {
-    if (Me) return Me; faceArt(); Me = {};
-    Me.face = form('-116,-66 -130,-14 -128,40 -108,88 -64,122 0,136 62,124 106,90 130,42 134,-14 118,-66 58,-104 0,-110 -60,-102', { w: [3, 10], shade: 0.8 }); Me.sh = blot('92,-130! 200,-130! 200,170! 62,170! 106,60');
-    Me.ear = form('-12,-34 -34,-32 -44,-8 -36,18 -10,30', { w: [3, 7] }); Me.back = blot('-132,-40! -126,60 -96,112 -40,134 0,126 40,134 98,110 128,58 134,-40!');
-    Me.body = form('-40,116! 40,116! 60,146 130,166 166,220 180,440! -180,440! -166,220 -130,166 -60,146', { w: [3, 9], shade: 0.8 }); Me.bodySh = blot('96,110! 220,110! 220,450! 112,450!');
-    Me.pack = form('-96,150! 96,146! 112,190 118,440! -120,440! -110,196', { w: [3, 8], shade: 0.8 });
-    return Me;
-  }
-  const halo = (g, sh, w) => { g.lineWidth = w; g.lineJoin = 'round'; g.strokeStyle = BONE; g.stroke((sh.p || sh.out.p)[0]); };
-  /* what is always the same about you: shoulders, and a head without its looks */
-  function trunk(g, front) {
-    const M = meArt(); halo(g, M.body, 17); for (const q of front ? [M.body] : [M.body, M.pack]) q.draw(g, q === M.pack ? HOT : TEAL, NIGHT); M.body.within(g, (g) => { M.bodySh.fill(g, NIGHT); if (front) for (const s of [-1, 1]) { dline(g, [[s * 74, 140, 30], [s * 82, 220, 27], [s * 76, 450, 26]], NIGHT); dline(g, [[s * 74, 140, 21], [s * 82, 220, 18], [s * 76, 450, 17]], HOT); } else { quad(g, [-70, 210, 66, 208, 68, 290, -72, 292], NIGHT); quad(g, [-62, 218, 40, 216, 42, 282, -64, 284], SUN); } }); if (front) { quad(g, [-34, 108, 34, 108, 30, 152, -30, 152], NIGHT); dline(g, [[-44, 146, 4], [0, 170, 17], [44, 146, 4]], BONE); }
-  }
-  function skull(g, front) {
-    const M = meArt(), f = faceArt(); halo(g, f.hair, 17); halo(g, M.face, 17); f.hair.fill(g, NIGHT);
-    for (const s of [-1, 1]) { g.save(); g.scale(s, 1); g.translate(-122, 14); M.ear.draw(g, BONE, NIGHT); if (front) dline(g, [[-14, -20, 1], [-28, -8, 4.4], [-16, 12, 1]], NIGHT); g.restore(); }
-    if (!front) { M.back.fill(g, NIGHT); f.shine.fill(g, BONE); return; } cut(g, M.face, BONE, (g) => M.sh.fill(g, NIGHT));
-    // cheeks, freckles, and a pen that leaks
-    const blush = []; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) blush.push([[s * 88 - 14 + i * 12, 44 - i * 2, 1], [s * 88 - 5 + i * 12, 28, 5], [s * 88 + i * 12, 16 + i, 0.8]]); lines(g, blush, HOT);
-    for (const [x, y] of [[-46, 24], [-60, 32], [-36, 34], [44, 26], [56, 34]]) oval(g, x, y, 2.6, 2.6, NIGHT);
-  }
-  /* from the front both of them are pictures by then, one of each for every inking: jobs for the list of the album */
-  const HALF = { body: [-196, 96, 392, 358], head: [-226, -228, 452, 388] };
-  const portrait = (A, k) => [0, 1, 2].flatMap((i) => ['body', 'head'].map((what) => () => { if (A !== album || A.me[what][i]) return; const [x, y, w, h] = HALF[what], c = canvas(w * k, h * k), g = c.getContext('2d'), keep = I.boil; g.setTransform(k, 0, 0, k, -x * k, -y * k); I.boil = i; (what === 'body' ? trunk : skull)(g, true); I.boil = keep; A.me[what][i] = c; }));
-  const worn = (g, what, front) => { const c = front && album && album.me[what][I.boil % 3]; if (c) g.drawImage(c, ...HALF[what]); else (what === 'body' ? trunk : skull)(g, front); };
-  /* 0,0 between the eyes, the face 250 wide. o: turn 0 your back .. 1 your face, look, blink, wide (a bigger grin), sweat, wave */
+  /* The kid of BT.Hero in pictures, in Hero's own measure: [x, y, w, h], what is on it, how many inkings, has it a border. The eyes and the grin are alive */
+  const BIG = 1.72, HALF = {
+    arm: [8, -416, 194, 356, (g) => Hero.arm(g), 3, 1], body: [-134, -208, 234, 220, (g) => Hero.body(g), 3, 1], head: [-136, -440, 272, 268, (g) => { Hero.head(g); Hero.hat(g); }, 3, 1], hat: [-126, -436, 252, 194, (g) => Hero.hat(g), 3, 0],
+    back: [-104, -208, 236, 220, (g) => Hero.back(g), 1, 1], behind: [-136, -440, 272, 268, (g) => Hero.behind(g), 1, 1] };
+  function pose(what, i, k) { const [x, y, w, h, paint, , rim] = HALF[what], c = canvas(w * k, h * k), g = c.getContext('2d'), keep = I.boil; g.setTransform(k, 0, 0, k, -x * k, -y * k); I.boil = i; paint(g); I.boil = keep; return rim ? sticker(c, 5.2 * k) : c; }
+  const portrait = (A, k) => [0, 1].map((later) => Object.keys(HALF).flatMap((what) => Array.from({ length: HALF[what][5] }, (_, i) => () => { if (A === album && !A.me[what][i]) A.me[what][i] = pose(what, i, k * BIG * 0.66); }).filter((_, i) => !i === !later)));
+  function worn(g, what) { const [x, y, w, h, paint, n] = HALF[what], P = album && album.me[what], c = P && (P[I.boil % n] || P[0]); if (c) g.drawImage(c, x, y, w, h); else paint(g); }
+  /* 0,0 between the eyes, the face 250 wide. o: turn 0 your back .. 1 your face, look, blink, brow, wide (a bigger grin), sweat, arm 0..1 the pen goes up */
   function me(g, t, o) {
-    const f = faceArt(), a = (1 - o.turn) * Math.PI, c = Math.cos(a), front = c > 0, sx = Math.max(0.06, Math.abs(c));
-    g.save(); g.scale(lerp(1, sx, 0.35), 1); if (o.arm) arm(g, t, o.arm, true); worn(g, 'body', front); if (o.arm) arm(g, t, o.arm); g.restore();
-    g.save(); g.translate(0, o.bob || 0); g.rotate((o.tilt || 0) + 0.03 * Math.sin(t * 1.7)); g.scale(sx, 1); worn(g, 'head', front); if (!front) { g.restore(); return; }
-    // eyes, one of them always a bit wider awake
-    const L = o.look || { x: 0, y: 0.1 }, lid = o.blink || 0;
-    for (const [x, y, r] of [[-50, -22, 31], [52, -26, 35]]) {
-      g.save(); g.translate(x, y); oval(g, 1, 2, r + 7, (r + 6) * Math.max(0.16, 1 - lid), NIGHT); if (lid < 0.8) { const h = r * (1 - lid); oval(g, 0, 0, r, h, BONE); if (lid > 0) { g.beginPath(); g.ellipse(0, 0, r, h, 0, 0, TAU); g.clip(); } const px = L.x * r * 0.5, py = L.y * r * 0.52, z = r * 0.46; oval(g, px, py, z, z, NIGHT); oval(g, px - z * 0.36, py - z * 0.4, z * 0.3, z * 0.3, BONE); } g.restore();
-      if (lid < 0.5) dline(g, [[x - r * 0.8, y + r + 9, 0.8], [x, y + r + 14, 3.6], [x + r * 0.8, y + r + 8, 0.8]], NIGHT);
-    }
-    const up = o.brow || 0; lines(g, [[[-92, -60 - up, 2], [-62, -76 - up, 12], [-20, -64 - up * 0.6, 3]], [[24, -72 - up, 3], [66, -88 - up, 13], [98, -66 - up, 2]]], NIGHT);
-    f.nose.draw(g, BONE, NIGHT); oval(g, -9, 44, 5, 3.4, NIGHT); oval(g, 12, 45, 5, 3.4, NIGHT);
-    grin(g, o.wide || 0);
-    oval(g, -66, 78, 9, 8, BLUE); oval(g, -78, 88, 4, 4, BLUE); dline(g, [[-66, 80, 6], [-65, 94, 3], [-65, 100, 5]], BLUE);
-    f.bang.fill(g, NIGHT); f.shine.fill(g, BONE);
-    if (o.sweat > 0) for (const [x, y, r, d] of [[122, -70, 11, 0], [140, -34, 8, 0.4]]) { const q = clamp(o.sweat * 1.5 - d); if (q > 0) BT.Figure.drop(g, x + q * 6, y + q * 12 + (t * 14 + d * 20) % 14, r * q, Math.PI * 0.42, BONE, NIGHT); }
+    const a = (1 - o.turn) * Math.PI, c = Math.cos(a), front = c > 0, sx = Math.max(0.06, Math.abs(c)), wild = 0.03 * Math.sin(t * 1.7);
+    g.save(); g.scale(BIG, BIG); g.translate(0, 243); g.save(); g.scale(lerp(1, sx, 0.35), 1); if (front && o.arm > 0) raised(g, t, o.arm); worn(g, front ? 'body' : 'back'); g.restore();
+    g.translate(0, (o.bob || 0) / BIG - 200); g.rotate((o.tilt || 0) + wild); g.scale(sx, 1); g.translate(0, 200); worn(g, front ? 'head' : 'behind'); if (!front) { g.restore(); return; }
+    Hero.look(g, o); Hero.grin(g, o.wide || 0); worn(g, 'hat');
+    if (o.brow > 0.5) lines(g, [[[-50, -266 - o.brow, 1], [-28, -275 - o.brow, 6], [-8, -266 - o.brow, 1.4]], [[12, -268 - o.brow, 1.4], [34, -278 - o.brow, 6], [54, -266 - o.brow, 1]]], NIGHT);
+    if (o.sweat > 0) for (const [x, y, r, d] of [[84, -262, 6.6, 0], [94, -240, 4.8, 0.4]]) { const q = clamp(o.sweat * 1.5 - d); if (q > 0) BT.Figure.drop(g, x + q * 4, y + q * 7 + (t * 8 + d * 12) % 8, r * q, Math.PI * 0.42, BONE, NIGHT); }
     g.restore();
   }
-  /* every tooth there is, minus one. The tongue has found the gap */
-  function grin(g, wide) {
-    const W = 78 + wide * 10, dy = wide * 5, up = (x) => 62 + 15 * (1 - (x / W) * (x / W)) + (x / W) * -5, lo = (x) => up(x) + (40 + dy) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x) / (W + 2), 2.4)), 0.6);
-    const path = () => { g.beginPath(); for (let i = 0; i <= 24; i++) { const x = lerp(-W, W, i / 24); g.lineTo(x, up(x)); } for (let i = 24; i >= 0; i--) { const x = lerp(-W, W, i / 24); g.lineTo(x, lo(x)); } g.closePath(); };
-    path(); g.lineWidth = 11; g.lineJoin = 'round'; g.strokeStyle = NIGHT; g.stroke(); g.fillStyle = NIGHT; g.fill(); g.save(); path(); g.clip();
-    oval(g, 10, lo(10) + 3, 34, 15, BLUE); dline(g, [[6, lo(6) - 12, 1], [10, lo(10), 4]], BLUED);
-    const T = [-70, -46, -24, 0, 24, 46, 72]; g.fillStyle = BONE; g.beginPath(); for (let i = 0; i < 6; i++) { if (i === 3) continue; const a = T[i] * W / 72 + 1.6, b = T[i + 1] * W / 72 - 1.6, h = [15, 20, 25, 0, 23, 17][i] + dy; g.moveTo(a, up(a) - 6); g.lineTo(b, up(b) - 6); g.lineTo(b - 1, up(b) + h * 0.8); g.quadraticCurveTo((a + b) / 2, up((a + b) / 2) + h * 1.16, a + 1, up(a) + h * 0.8); g.closePath(); } g.fill();
-    g.beginPath(); for (let i = 0; i < 5; i++) { const a = -52 + i * 21, b = a + 18; if (i === 3) continue; g.moveTo(a, lo(a) + 6); g.lineTo(b, lo(b) + 6); g.lineTo(b - 1, lo(b) - 9); g.quadraticCurveTo((a + b) / 2, lo((a + b) / 2) - 14, a + 1, lo(a) - 9); g.closePath(); } g.fill();
-    g.restore(); lines(g, [-1, 1].map((s) => [[s * (W + 2), up(s * W) + 7, 1], [s * (W + 10), up(s * W) - 5, 5.6], [s * (W + 4), up(s * W) - 16, 1]]), NIGHT);
-  }
-  /* the pen that did all this, held up like a cup */
-  function arm(g, t, k, halo) {
-    const e = outBack(clamp(k)), y = lerp(330, 0, e), w = Math.sin(t * 3.1) * 0.05, q = [[118, 236 + y * 0.3, 74], [186, 170 + y * 0.6, 62], [190, 84 + y, 50]];
-    if (halo) { tube(g, q.map((a) => [a[0], a[1], a[2] + 24]), BONE, { w: [0, 0] }); oval(g, 190, 56 + y, 50, 46, BONE); g.save(); g.translate(190, 56 + y); g.rotate(0.22 + w); quad(g, [-20, -122, 20, -122, 20, 60, -20, 60], BONE); quad(g, [-20, -120, 20, -120, 0, -168], BONE); g.restore(); return; }
-    g.save(); g.translate(190, 56 + y); g.rotate(0.22 + w); quad(g, [-11, -110, 11, -110, 11, 62, -11, 62], NIGHT); quad(g, [-7, -108, 3, -108, 3, 58, -7, 58], SUN); quad(g, [-11, -110, 11, -110, 0, -150], NIGHT); quad(g, [-7, -112, 7, -112, 0, -138], BONE); oval(g, 0, -146, 5, 7, BLUE); const d = (t * 0.7) % 1; dline(g, [[0, -146, 7], [3, -128 + d * 8, 6], [2, -116 + d * 14, 8]], BLUE); g.restore();
-    tube(g, q, TEAL, { w: [3, 7], ink: NIGHT, inside: dark(0.16) }); g.save(); g.translate(190, 58 + y); g.rotate(0.22 + w);
-    g.beginPath(); g.ellipse(0, 0, 37, 35, 0, 0, TAU); g.fillStyle = NIGHT; g.fill(); g.beginPath(); g.ellipse(-1, -1, 32, 30, 0, 0, TAU); g.fillStyle = BONE; g.fill(); for (let i = 0; i < 4; i++) { oval(g, -13, -21 + i * 14, 21, 8.6, NIGHT, -0.08); oval(g, -14, -21.6 + i * 14, 17.6, 5.6, BONE, -0.08); } g.restore();
+  /* the pen that did all this, swung up from below like a flag, and the ink that runs out of it */
+  function raised(g, t, k) {
+    const [x, y] = Hero.SHOULDER, [tx, ty] = Hero.TIP, d = (t * 0.7) % 1; g.save(); g.translate(x, y); g.rotate((1 - outBack(clamp(k))) * 1.9 + Math.sin(t * 3.1) * 0.03); g.translate(-x, -y); worn(g, 'arm');
+    oval(g, tx, ty + 1, 3.4, 4.4, BLUE); dline(g, [[tx, ty + 1, 4.4], [tx + 4, ty + 12 + d * 5, 3.8], [tx + 4.4, ty + 20 + d * 9, 5.4]], BLUE); g.restore();
   }
 
   Cine.victory = function (run) {
     const seen = cue(), OPEN = 0.98, TURN = 2.34, WAKE = 3.2, FULL = 4.7; let bits, more, slow, all, jump = -1; const A = picture(run), at = (k, u, w, fn) => seen(k, u, w, () => { if (jump < 0 || w > FULL - 0.01) fn(); });      // somebody who jumps to the end does not want to hear all of it at once
     const scene = {
-      begin() { bellArt(); meArt(); Art.beast.build(); bits = sheets(34, 17, 0, 0, 760); more = sheets(16, 29, 0, 0, 520, 0.35); slow = [0, 1, 2].map((m) => ({ s: 13, m })); all = print(bits.concat(more, slow), Stage.view.W / 390 * Stage.view.dpr); for (const q of [bits, more, slow]) Object.assign(q, { pic: all.pic, k: all.k }); },
+      begin() { bellArt(); Art.beast.build(); bits = sheets(34, 17, 0, 0, 760); more = sheets(16, 29, 0, 0, 520, 0.35); slow = [0, 1, 2].map((m) => ({ s: 13, m })); all = print(bits.concat(more, slow), Stage.view.W / 390 * Stage.view.dpr); for (const q of [bits, more, slow]) Object.assign(q, { pic: all.pic, k: all.k }); },
       /* a tap hurries, a second one shows the finished picture, and that stays until you tap it away */
       tapped() { if (scene.u >= FULL) { scene.done(); return true; } if (!scene.rush) return false; jump = scene.u; scene.u = FULL; return true; },
       get still() { return scene.u >= FULL; },
       draw(g, t, dt, u) {
-        const h = units(g), cy = h * 0.42; if (u >= FULL) scene.rush = 0; if (A.jobs.length) A.jobs.shift()(); if (u > OPEN + 0.3) while (A.jobs.length && A.list.some((c) => !c.pics[0] && !c.gone)) A.jobs.shift()();
+        const h = units(g), cy = h * 0.42; if (u >= FULL) scene.rush = 0; if (A.jobs.length && (u < 1.8 || u > TURN + 0.5)) A.jobs.shift()(); if (u > OPEN + 0.3) while (A.jobs.length && A.list.some((c) => !c.pics[0] && !c.gone)) A.jobs.shift()();
         at('ring', u, 0.04, () => { sfx('bell_ring'); Stage.shake(0.35); });
         if (u < 0.76) {                                       // ---- the bell
           g.fillStyle = TEAL; g.fillRect(-300, 0, 600, h); const j = Math.sin(u * 95) * 5, p = u % 0.3 / 0.3; rays(g, 0, cy, 130, 700, 9, 0.12, u * 0.8, NIGHT); g.save(); g.translate(0, cy);
@@ -593,7 +538,7 @@
         for (const s of [-1, 1]) { g.save(); g.translate(s * hw / 2, foot); g.scale(hw / W, dz); const cut = B.door[s < 0 ? 0 : 1]; if (shut && push < 0.004) cut.draw(g, 0, -230); else K.hinge(g, cut, 196, 460, s, Math.max(0.001, shut ? push * 5 : a), false); g.restore(); }
         if (shut) { quad(g, [-2.4, top, 2.4, top, 3 + push * 200, foot, -3 - push * 200, foot], SUN); quad(g, [-hw, foot - 3, hw, foot - 3, hw + 40, foot + 22, -hw - 40, foot + 20], SUN); rays(g, 0, foot - 230 * dz, 20, 90 + push * 3000, 8, 0.03, 0.2, SUN); } g.restore(); }
       // ---- the class of today comes past you and lines up. Then somebody looks up
-      const order = A.list, n = order.length, seats = n >= 5 ? [[-118, 0.65, 0.37], [122, 0.645, 0.37], [-142, 0.785, 0.39], [147, 0.768, 0.39], [0, 0.635, 0.37]] : [[-112, 0.66, 0.4], [112, 0.655, 0.4], [-142, 0.79, 0.4], [147, 0.775, 0.4]], back = (i) => (seats[i] ? seats[i][1] : 0);
+      const order = A.list, n = order.length, seats = n >= 5 ? [[-118, 0.65, 0.37], [122, 0.645, 0.37], [-142, 0.785, 0.39], [147, 0.768, 0.39], [0, 0.606, 0.37]] : [[-112, 0.66, 0.4], [112, 0.655, 0.4], [-142, 0.79, 0.4], [147, 0.775, 0.4]], back = (i) => (seats[i] ? seats[i][1] : 0);
       order.map((c, i) => i).filter((i) => seats[i]).sort((i, j) => (i === 4 ? -1 : j === 4 ? 1 : back(i) - back(j))).forEach((i, turn) => {
         const c = order[i], q = u - OPEN - 0.42 - turn * 0.115, p = clamp(q / 0.3), [x, y, z] = seats[i], s = z * lerp(1, k, 0.8), shock = u - WAKE - 0.42 - turn * 0.05, scared = shock > 0; if (p <= 0) return; const pic = c.pics[(scared ? 1 : 0) + 2 * (Math.floor(t * 3.5 + i * 0.4) % 2)] || c.pics[scared ? 1 : 0] || c.pics[0]; if (!pic) return;
         at('hop' + i, u, OPEN + 0.62 + turn * 0.115, () => sfx('pop', { pitch: turn * 2 - 4 })); if (i === 0) at('gasp', u, WAKE + 0.42, () => sfx('rattled'));
@@ -602,9 +547,9 @@
       });
       // ---- you: your back, and then your face
       const rise = clamp((u - 1.84) / 0.3); if (rise > 0) {
-        at('turn', u, TURN, () => sfx('whoosh')); at('ting', u, TURN + 0.3, () => sfx('sparkle')); const q = clamp((u - TURN) / 0.24), turn = q < 1 ? q * q * (3 - 2 * q) : 1, late = u - TURN - 0.2, pop = late > 0 ? 0.12 * Math.exp(-late * 7) * Math.cos(late * 22) : 0, come = clamp((u - TURN) / 0.26), far = u > WAKE ? smooth(WAKE + 0.02, WAKE + 0.3, u) : 1 - (calm ? come : outBack(come)), s = lerp(1.02, 0.62, far) * lerp(1, k, 0.9), my = h * lerp(0.72, lerp(0.745, 0.772, clamp((k - 0.8) / 0.2)), far), nerves = u - WAKE - 0.95, cyc = nerves > 0 ? nerves % 5.2 : -1, peek = cyc > 0 ? smooth(0, 0.14, cyc) * (1 - smooth(0.62, 0.76, cyc)) : 0, bl = nerves > 0 ? (cyc > 0.76 && cyc < 0.88) || (cyc > 3.4 && cyc < 3.5) : late > 0.42 && late < 0.52;
+        at('turn', u, TURN, () => sfx('whoosh')); at('ting', u, TURN + 0.3, () => sfx('sparkle')); const q = clamp((u - TURN) / 0.24), turn = q < 1 ? q * q * (3 - 2 * q) : 1, late = u - TURN - 0.2, pop = late > 0 ? 0.12 * Math.exp(-late * 7) * Math.cos(late * 22) : 0, come = clamp((u - TURN) / 0.26), far = u > WAKE ? smooth(WAKE + 0.02, WAKE + 0.3, u) : 1 - (calm ? come : outBack(come)), s = lerp(1.02, 0.53, far) * lerp(1, k, 0.9), my = h * lerp(0.72, lerp(0.77, 0.79, clamp((k - 0.8) / 0.2)), far), nerves = u - WAKE - 0.95, cyc = nerves > 0 ? nerves % 5.2 : -1, peek = cyc > 0 ? smooth(0, 0.14, cyc) * (1 - smooth(0.62, 0.76, cyc)) : 0, bl = nerves > 0 ? (cyc > 0.76 && cyc < 0.88) || (cyc > 3.4 && cyc < 3.5) : late > 0.42 && late < 0.52;
         g.save(); g.translate(0, my + (1 - (calm ? outCubic(rise) : outBack(rise))) * h * 0.6); g.scale(s * (1 + pop), s * (1 - pop)); me(g, t, { turn, tilt: -0.04 + Math.sin(t * 0.9) * 0.02, bob: calm ? 0 : -beat * 4, look: { x: -0.06 + peek * 0.16, y: lerp(0.12, -0.92, peek) }, blink: bl ? 1 : 0, wide: clamp(late * 3) * 0.4 + (nerves > 0 ? smooth(0.76, 1.1, cyc) * 0.8 * (1 - smooth(4.4, 5, cyc)) : 0), brow: peek * 12, sweat: clamp((nerves - 0.8) * 2), arm: clamp((u - TURN - 0.12) / 0.3) }); g.restore();
-        if (late > 0.08 && late < 0.55) { const e = Math.sin(clamp((late - 0.08) / 0.47) * Math.PI); g.save(); g.translate(-44 * s, my + 80 * s); g.rotate(late * 3); K.star(g, 0, 0, 34 * e, NIGHT); K.star(g, 0, 0, 25 * e, BONE); g.restore(); }
+        if (late > 0.08 && late < 0.55) { const e = Math.sin(clamp((late - 0.08) / 0.47) * Math.PI); g.save(); g.translate(-30 * s, my + 60 * s); g.rotate(late * 3); K.star(g, 0, 0, 34 * e, NIGHT); K.star(g, 0, 0, 25 * e, BONE); g.restore(); }
       }
       // ---- the good news
       if (u > 1.4) { const w = clamp((u - 1.4) / 0.13), s = lerp(2.4, 1, outCubic(w)), y = Math.max(58, h * 0.13); at('word', u, 1.5, () => { sfx('stamp'); Stage.shake(0.4); }); g.save(); g.translate(0, y); g.rotate(-0.05); g.scale(s, s); const z = 62 * 330 / BT.Type.width("School's out", 62); for (const [d, c] of [[5, NIGHT], [2.6, NIGHT], [0, BONE]]) word(g, "School's out", d, d * 1.2, z, c); g.restore(); }
