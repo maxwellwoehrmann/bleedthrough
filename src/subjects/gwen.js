@@ -13,6 +13,18 @@
   const F = BT.Figure, { KEEP, at, dot, line, tube, combed, track, lay, corner } = F, Stage = BT.Stage;
   /* across the page ends the window earlier than any upright phone does: this much closer everything on their other side has to come, 0 .. -34, so that one sees what they hold */
   const tight = () => { const v = Stage.view; return v.side ? Math.max(-34, Math.min(0, (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) - 237)) : 0; };
+  /* Where the hand lies. Upright: dx, dy from the corner of the page. Across it lies on the lower edge of their window, to the right of your heart: out is how far it is from its middle to the left of the finger next to the little one, which has to be seen.
+     most: no further in than that, or it lies on the mouth. On a small glass one sees more of them below the mouth, and it may go further. With the left thumb there is no heart on that side, and half of it is what has to stay in the window. There the candy lies closer too, and it reaches less far over the edge */
+  const beside = (dx, dy, o) => {
+    const v = Stage.view, q = corner(dx, dy); if (!v.side) return q; const room = Math.max(0, q.y - dy + 30) * (o.room || 2.8); q.y -= v.flip ? 0 : room * 0.1;
+    q.x = v.flip ? Math.max(dx - 300, Math.min(q.x, (v.pr - v.cx) / v.s + o.half)) : Math.min(o.most + room, (v.rest - (v.short ? 10 : 18) * v.z - v.cx) / v.s + o.out); return q;
+  };
+  /* how far to the side a hand goes that lets go. Across the window begins further left, and it leaves through the edge */
+  const away = (x) => { const v = Stage.view; return v.side ? Math.max(190, x - v.l + 110) : 190; };
+  /* across only the fingers go over the edge of their window: what is left of x, a sleeve or an arm, ends there. gone 0..1: the whole hand goes down behind it. The edge is taken in whole pixels, or a sleeve leaves a grey hair on it */
+  const edge = () => { const v = Stage.view; return (v.hero[3] - v.desk) / v.s; };
+  const sleeveless = (g, x, gone) => { if (!Stage.view.side) return; const y = edge(), w = y + (1 - gone) * 90; g.beginPath(); [[-3e3, -3e3], [3e3, -3e3], [3e3, w], [x, w], [x, y], [-3e3, y]].forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.clip(); };
+  const HERS = { half: 64, out: 110, most: -92 };
 
   const C = { ink: '#10130f', deep: '#2f6b4f', hot: '#e5391d', accent: '#ffb800', pale: '#f4efdd' };
   const BLUE = '#1729b4', SKIN = { fill: C.pale, ink: C.ink, nail: C.pale, hi: C.pale };
@@ -436,7 +448,7 @@
         const z = 0.7 + 0.3 * outBack(burst), ww = (x, y, o) => { const r = Math.hypot(x, y), d = clamp((r - 104) / 60), a = Math.atan2(y, x); o[0] = x * lerp(1, z, clamp((r - 90) / 30)) + (Math.sin(t * 3.1 + a * 5) * 5 + q.swing * 0.5) * d; o[1] = y * lerp(1, z, clamp((r - 90) / 30)) + (Math.cos(t * 2.7 + a * 4) * 5 + q.bounce * 0.4 - q.flare * 16) * d; };
         G.wild.draw(g, C.ink, C.ink, ww); G.wildLn.fill(g, C.deep, ww);
       });
-      if (q.left === 'page') { const c = corner(PAGE, 0), up = smooth(0, 1, Math.max(s.lift, q.leave)); if (Stage.view.side && s.mood === 'dying') sleeve(g, [[-190, -46 + q.rise, 92], [-228, -12, 98], [-234, 90, 96]]); else sleeve(g, [[-190, -46 + q.rise, 92], [lerp(-200, c.x - 180, 0.6), -58 - up * 60, 100], [c.x - 180 - up * 120, -48 - up * 160, 96]]); }      // the last picture of a wide glass goes on past the end of a sleeve: there the arm hangs down behind the desk
+      if (q.left === 'page') { const c = beside(PAGE, 0, HERS), up = smooth(0, 1, Math.max(s.lift, q.leave)); if (Stage.view.side && s.mood === 'dying') sleeve(g, [[-190, -46 + q.rise, 92], [-228, -12, 98], [-234, 90, 96]]); else sleeve(g, [[-190, -46 + q.rise, 92], [lerp(-200, c.x - 180, 0.6), -58 - up * 60, 100], [c.x - 180 - up * away(c.x) * 0.63, -48 - up * 160, 96]]); }      // the last picture of a wide glass goes on past the end of a sleeve: there the arm hangs down behind the desk
       if (q.right === 'side') rightArm(g, t, q); coat(g, t, s, q); if (q.right === 'behind') rightArm(g, t, q); if (!before && q.right === 'edge') edges(g, t, q);
       at(g, q.hx, q.hy, q.ang, q.big, () => head(g, t, s, q)); if (q.right === 'before') rightArm(g, t, q);
       if (before && !last && !q.ram) { sign(); if (q.right === 'edge') edges(g, t, q); }
@@ -448,27 +460,28 @@
      fingers point down (turn it). f: 1 her left hand, -1 the right one     o: drum(i) lifts a finger, press, long: how much further the fingers reach, dark 0..1: shadow on what she
      holds, free: it is in the air, and the thumb shows, arm() is drawn behind the hand and over() on it */
   const PAGE = 104, KP = 0.65, TIPS = [[-74, 31], [-39, 33], [-4, 33], [30, 31]];
+  const LONG = [-15, -2, 3, -7];      // except across, where they hang over the edge of her window side by side, and one would think somebody had cut them off: there each is as long as such a finger is
   function hold(g, x, y, turn, k, f, o = {}) {
     const drum = o.drum || (() => 0), tip = 42 + (o.long || 0) + (o.press || 0) * 5, lit = f * Math.cos(turn) > 0.3 ? 0.24 : 0.36;
     at(g, x, y, turn, k * f, () => {
-      if (o.dark > 0.02) { g.save(); g.beginPath(); g.rect(-200, 0, 400, 200); g.clip(); TIPS.forEach(([a, w], i) => { const d = (11 + drum(i) * 5) * o.dark, u = drum(i) * -9; tube(g, [[a + d, -20, w], [a + d, 10 + u, w], [a + d, tip - w * 0.5 + 4 + u, w * 0.9]], C.ink, { w: [0, 0] }); }); g.restore(); }
+      if (o.dark > 0.02) { g.save(); g.beginPath(); g.rect(-200, 0, 400, 200); g.clip(); TIPS.forEach(([a, w], i) => { const d = (11 + drum(i) * 5) * o.dark, u = drum(i) * -9 + (o.own ? LONG[i] : 0); tube(g, [[a + d, -20, w], [a + d, 10 + u, w], [a + d, tip - w * 0.5 + 4 + u, w * 0.9]], C.ink, { w: [0, 0] }); }); g.restore(); }
       if (o.arm) o.arm();
       const thumb = () => tube(g, [[34, -34, 34], [68, -26, 31], [82, -2, 27], [78, 30, 22]], C.pale, { w: [1.8, 5], ink: C.ink, blunt: 1.1 }); if (o.free) thumb();
       G.palm.draw(g, C.pale, C.ink);
       TIPS.forEach(([a, w], i) => {
-        const u = drum(i) * 14, end = tip - u * 1.3; tube(g, [[a, -34, w * 0.94], [a, 6 - u * 0.7, w * 1.06], [a, end - w * 0.5, w * 0.9]], C.pale, { w: [2, 5.4], ink: C.ink, blunt: 1.02, root: 30, inside: (h) => { h.fillStyle = C.ink; h.beginPath(); for (const [z, b] of [[0.56, -8], [lit, 20 - u], [lit, end - 12], [0.08, end + 6], [0.8, end + 6], [0.8, -8]]) h.lineTo(a + w * z, b); h.fill(); } });
-        at(g, a - w * 0.06, end - w * 0.4, 0, 1, () => { const nail = (e, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(-7.4 - e, -8 - e); g.quadraticCurveTo(0, -12 - e, 7.4 + e, -8 - e); g.lineTo(7 + e, 7 + e); g.lineTo(-7 - e, 7 + e); g.closePath(); g.fill(); }; nail(3.2, C.ink); nail(0, C.pale); });
+        const u = drum(i) * 14, end = tip - u * 1.3 + (o.own ? LONG[i] : 0); tube(g, [[a, -34, w * 0.94], [a, 6 - u * 0.7, w * 1.06], [a, end - w * 0.5, w * 0.9]], C.pale, { w: [2, 5.4], ink: C.ink, blunt: 1.02, root: 30, inside: (h) => { h.fillStyle = C.ink; h.beginPath(); for (const [z, b] of [[0.56, -8], [lit, 20 - u], [lit, end - 12], [0.08, end + 6], [0.8, end + 6], [0.8, -8]]) h.lineTo(a + w * z, b); h.fill(); } });
+        at(g, a - w * 0.06, end - w * (o.own ? 0.56 : 0.4), 0, 1, () => { const nail = (e, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(-7.4 - e, -8 - e); g.quadraticCurveTo(0, -12 - e, 7.4 + e, -8 - e); g.lineTo(7 + e, 7 + e); g.lineTo(-7 - e, 7 + e); g.closePath(); g.fill(); }; nail(3.2, C.ink); nail(0, C.pale); });
       });
       if (o.over) o.over();
     }, k);
   }
   function studentHand(g, t, s) {
     let q = G.q; if (!q || q.mood !== s.mood || Math.abs(q.t - t) > 0.2) { q = moment(t, s); hands(q); } const lift = q.left === 'page' ? Math.max(s.lift, q.leave) : 1;
-    const ram = () => { if (!q.ram) return; const [x, y, a, k] = q.sign, u = clamp((s.moodT - RAM.lands) / 0.3), R = APO * k; board(g, x, y, a, k, q.spin, s.enraged > 0.5 ? 1 : 0, 1, 0); if (u < 1 && s.moodT > RAM.lands - 0.02 && !s.calm) for (let i = 0; i < 16; i++) { const b = i / 16 * TAU + 0.2, r0 = R * (1.1 + 0.14 * u), l = R * (0.3 + 0.24 * Math.abs(F.hash(i * 3))) * (1 - u * u); line(g, [[x + Math.cos(b) * r0, y + Math.sin(b) * r0, 0.8], [x + Math.cos(b) * (r0 + l * 0.4), y + Math.sin(b) * (r0 + l * 0.4), 24 * (1 - u)], [x + Math.cos(b) * (r0 + l), y + Math.sin(b) * (r0 + l), 0.6]], C.ink); } };
+    const ram = () => { if (!q.ram) return; g.save(); sleeveless(g, 3e3, 1); const [x, y, a, k] = q.sign, u = clamp((s.moodT - RAM.lands) / 0.3), R = APO * k; board(g, x, y, a, k, q.spin, s.enraged > 0.5 ? 1 : 0, 1, 0); if (u < 1 && s.moodT > RAM.lands - 0.02 && !s.calm) for (let i = 0; i < 16; i++) { const b = i / 16 * TAU + 0.2, r0 = R * (1.1 + 0.14 * u), l = R * (0.3 + 0.24 * Math.abs(F.hash(i * 3))) * (1 - u * u); line(g, [[x + Math.cos(b) * r0, y + Math.sin(b) * r0, 0.8], [x + Math.cos(b) * (r0 + l * 0.4), y + Math.sin(b) * (r0 + l * 0.4), 24 * (1 - u)], [x + Math.cos(b) * (r0 + l), y + Math.sin(b) * (r0 + l), 0.6]], C.ink); } g.restore(); };
     if (lift > 0.985) { ram(); return; }
-    const c = corner(PAGE, 0), at1 = (x, y, w) => [(x - c.x) / KP, (y - c.y) / KP, w / KP], up = smooth(0, 1, lift);
+    const c = beside(PAGE, 0, HERS), at1 = (x, y, w) => [(x - c.x) / KP, (y - c.y) / KP, w / KP], up = smooth(0, 1, lift);
     const slip = Stage.view.side && s.mood === 'dying';      // across the arm goes down behind the desk when it is over (student), and the hand with it
-    at(g, c.x - up * (slip ? 20 : 190), slip ? c.y + up * 240 : c.y - up * 250 - Math.sin(up * Math.PI) * 26, slip ? 0 : -0.5 * up, 1, () => hold(g, 0, 0, 0, KP, 1, { long: 24, free: lift > 0.3, dark: 1 - clamp(lift * 3), press: q.blow, drum: (i) => Math.max(q.tap ? q.tap[i] : 0, clamp(lift * 2.4 - (3 - i) * 0.16)), arm: () => sleeve(g, [at1(c.x - 180, -48, 88), at1(c.x - 146, -30, 76), [-146, -26, 88]]), over: () => cuff(g, -138, -26, -1.5, 44) }));
+    g.save(); sleeveless(g, c.x - up * (slip ? 20 : away(c.x)) - 62, slip ? smooth(0, 0.12, up) : 0); at(g, c.x - up * (slip ? 20 : away(c.x)), slip ? c.y + up * 240 : c.y - up * 250 - Math.sin(up * Math.PI) * 26, slip ? 0 : -0.5 * up, 1, () => hold(g, 0, 0, 0, KP, 1, { long: 24, free: lift > 0.3, dark: 1 - clamp(lift * 3), press: q.blow, drum: (i) => Math.max(q.tap ? q.tap[i] : 0, clamp(lift * 2.4 - (3 - i) * 0.16)), arm: () => sleeve(g, [at1(c.x - 180, -48, 88), at1(c.x - 146, -30, 76), [-146, -26, 88]]), over: () => cuff(g, -138, -26, -1.5, 44), own: Stage.view.side })); g.restore();
     ram();
   }
 
