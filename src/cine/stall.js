@@ -669,7 +669,7 @@
   function beside(g, rows, px, box) {
     const z = L.unit, d = L.dir, half = rows.map((r) => g.measureText(r).width / 2), w = Math.max(...half) + 16 * z, lh = Math.round(px * 1.14), h = rows.length * lh + 12 * z; g.restore(); I.seed(77000);
     const m = h * 0.62, p = (x, y) => `${(d * x).toFixed(1)},${y.toFixed(1)}!`, cut = (e, k) => [p(-w - e, -e + k), p(0, -e - 2), p(w + e + 1, -e), p(w + e - 1, h + e), p(-w - e + 2, h + e - 1), p(-w - e + 0.6, m + 9 * z + e * 0.5), p(-w - 17 * z - e * 2.2, m + 9 * z + e * 0.7), p(-w - e, m - 5 * z - e * 0.5)].join(' ');
-    return { line: S.line, rows, px, lh, w, h, half, back: blot(cut(4.6 * z, 1), { rough: 1.4, step: 5 }), front: blot(cut(0, 0), { rough: 1, step: 5 }), wide: L.key, x: d > 0 ? box.x + w + 22 * z : box.x + box.w - w - 22 * z, y: box.y + 4 * z, pad: 6 * z };
+    return { line: S.line, rows, px, lh, w, h, half, back: blot(cut(4.6 * z, 1), { rough: 1.4, step: 5 }), front: blot(cut(0, 0), { rough: 1, step: 5 }), wide: L.key, x: d > 0 ? box.x + w + 22 * z : box.x + box.w - w - 22 * z, y: box.y + (L.short && rows.length > 1 ? -1 : 4) * z, pad: 6 * z };
   }
   function words(g, t) {
     if (!S.line) return; const hold = Math.max(S.sayFor + 2.4, 3.4), a = S.said; if (a > hold) return; if (!bub || bub.line !== S.line || bub.wide !== (L.side ? L.key : Stage.view.W)) bub = bubble(); const b = bub, inn = Stage.calm ? 1 : outBack(clamp(a / 0.13)), out = Stage.calm ? 1 : 1 - inCubic(clamp((a - hold + 0.16) / 0.16)); let left = Math.ceil(S.line.length * clamp(a / Math.max(0.3, S.sayFor * 0.8)));
