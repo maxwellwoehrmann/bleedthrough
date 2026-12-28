@@ -23,6 +23,8 @@ The sketch was drawn before the game could do it. What was built is in `docs/STA
 ## How to look at it
 `node tools/film.mjs OUT.jpg "words" --view 896x350` (or 1280x800), `view:390x844` as a word turns the phone in the middle of anything · `node tools/between.mjs OUT.png --screen stall --view 896x350 -- w1500 s v:390x844 w500 s` for the screens between fights · `node tools/play.mjs --turn` plays whole days and keeps turning · `bun tests/wide.js` measures the layout on 30 sizes of glass
 
+Across a frame of a fight paints about three quarters of what it paints upright (`node tools/webkit.mjs 'kind=boss&who=chemistry&secs=9&period=3' --chrome --view 896x350`), because the boss has the smaller part of the glass.
+
 ## What nobody has looked at
 - a real phone on its side, a real tablet, a controller
 - windows wider than 2.2 times their height stay black at both sides
