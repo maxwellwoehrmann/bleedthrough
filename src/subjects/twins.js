@@ -368,10 +368,17 @@
     return () => { tube(g, [[x - dx * 26, y - dy * 26, 52], [x - dx * 1, y - dy * 1, 45]], c.wool, { w: [2.6, 6.4], shade: 1.9, ink: C.ink, round: 1, blunt: 0.35 }); for (let i = -1; i < 2; i++) line(g, [[x - dx * 29 - dy * i * 14.6, y - dy * 29 + dx * i * 14.6, 1.2], [x - dx * 13 - dy * i * 15.4, y - dy * 13 + dx * i * 15.4, 4.4], [x + dx * 2 - dy * i * 13, y + dy * 2 + dx * i * 13, 1.2]], C.ink); };
   }
   const KH = 0.88;
-  /* where each of them takes hold of the page, in her own space. It lies a little crooked, so that is not the same height. Across they have the edge of the desk, each at her own end of the window */
-  const edge = (d) => { const v = Stage.view; if (d > 0) return corner(88, -7); if (v.side) return { x: clamp((v.flip ? v.safe.right / v.s : 0) + 28 - v.r, -300, -196) + 88, y: corner(0, -7).y }; const q = Stage.pageToScene(200, -Stage.view.pageH / 2); return { x: -Math.min(q.x, 300) + 88, y: q.y - 20 }; };
-  /* where a raised hand is. On its way up it leaves the page hanging down and turns over */
-  function reach(p, q) { const k = smooth(0.1, 1, p.up), arc = Math.sin(k * Math.PI) * -16; return { x: lerp(q.x - 14, p.hand[0], k) + arc, y: lerp(q.y - 24, p.hand[1], k), a: lerp(2.7, p.wrist, smooth(0.05, 0.8, p.up)), ex: lerp(q.x - 110, p.elbow[0], k), ey: lerp(20, p.elbow[1], k), k }; }
+  /* where each of them takes hold of the page, in her own space. It lies a little crooked, so that is not the same height */
+  const edge = (d) => { if (Stage.view.side) return sideEdge(d); if (d > 0) return corner(88, -7); const q = Stage.pageToScene(200, -Stage.view.pageH / 2); return { x: -Math.min(q.x, 300) + 88, y: q.y - 20 }; };
+  /* Across they have the lower edge of the window. Ida lies right beside your heart. Ada's place is what is left between that and your candy, so that neither the number nor your pockets are under her fingers (for a left thumb: between the candy and the heart).
+     Where the window is too narrow for that she has the other end of it, and both lie a little higher. SPAN: how far the little finger reaches from the middle of a hand, INNER: how far it goes on the other side */
+  const SPAN = 58, INNER = 34;
+  function sideEdge(d) {
+    const v = Stage.view, z = v.z, ida = (v.rest - v.cx) / v.s + SPAN, end = v.flip ? v.W - v.safe.right - (v.short ? 62 : 93) * z : v.short ? v.hero[0] + v.hero[2] - 134 * z : v.W - v.safe.right - 618 * z, ada = (end - v.cx) / v.s - SPAN;
+    const tight = ada - ida < 2 * INNER + 8; return { x: d > 0 ? ida : tight ? SPAN + 24 - v.r : -ada, y: corner(0, -7).y - (tight || v.hero[2] < 280 * z ? 9 : 0) };
+  }
+  /* where a raised hand is. On its way up it leaves the page hanging down and turns over. Across nothing but fingers goes over the lower edge of the window: there the fists come down on it, and the rope goes on behind it */
+  function reach(p, q) { const k = smooth(0.1, 1, p.up), arc = Math.sin(k * Math.PI) * -16, v = Stage.view, y = lerp(q.y - 24, p.hand[1], k); return { x: lerp(q.x - 14, p.hand[0], k) + arc, y: v.side ? Math.min(y, v.b - 44) : y, a: lerp(2.7, p.wrist, smooth(0.05, 0.8, p.up)), ex: lerp(q.x - 110, p.elbow[0], k), ey: lerp(20, p.elbow[1], k), k }; }
   function armUp(g, t, p, c, q) {
     const h = reach(p, q), S = p.over ? [-316, 96] : [h.ex - 26, Math.max(96, h.ey + 60)], cuff = sleeveOf(g, S, [h.ex, h.ey], h.x, h.y, c), skin = { fill: c.skin, ink: C.ink, nail: c.nail, hi: c.nail, nails: true }, f = Math.abs(p.flip) < 0.2 ? 0.2 * Math.sign(p.flip || 1) : p.flip, back = p.back > 0.5;
     at(g, h.x, h.y, h.a, 1, () => { if (p.wool > 0.5) { g.scale(KH, KH); grasp(g, p, h.a, skin, c); return; } g.scale(KH * f, KH); if (back && p.fingers.curl[2] > 0.6) finger(g, p.fingers, skin); else F.hand(g, p.fingers, skin, { back, under: back, slim: 0.86, long: 1.02, shade: false }); }); cuff();
@@ -546,13 +553,13 @@
   }
   function studentHand(g, t, s) {
     g0 = g; const N = meet(t, s), { I, J, A } = N, c0 = A.e > 0.5 ? GLASS : DAY, c = { ...(A.e > 0.62 ? GLASS : DAY), skin: c0.skin, nail: c0.nail }, skin = { fill: c.skin, ink: C.ink, nail: c.nail, hi: c.nail, nails: true }, first = I.front > J.front ? -1 : 1;
-    if (I.wool > 0.5 && J.wool > 0.5 && I.over) rope(g, t, I, J, c);
+    if (I.wool > 0.5 && J.wool > 0.5 && I.over) F.sill(g, () => rope(g, t, I, J, c));
     both((d) => {
-      const p = d > 0 ? I : J, q = edge(d); if (p.over && p.up > 0.12) { g.save(); g.beginPath(); g.rect(-700, -600, 1164, 596); g.rect(-236, -400, 700, 1200); g.clip(); armUp(g, t, p, c, q); g.restore(); return; } if (p.up > 0.12) return;
+      const p = d > 0 ? I : J, q = edge(d); if (p.over && p.up > 0.12) { if (Stage.view.side) { F.sill(g, () => armUp(g, t, p, c, q)); return; } g.save(); g.beginPath(); g.rect(-700, -600, 1164, 596); g.rect(-236, -400, 700, 1200); g.clip(); armUp(g, t, p, c, q); g.restore(); return; } if (p.up > 0.12) return;
       /* four fingers, and then hers, the other way round */
-      const w = ((t % 5) * 5.2) - (d > 0 ? 0 : 4), tap = (i) => { const k = (w - (d > 0 ? i : 3 - i)) * 0.9; return p.drum > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }, U = (x, y) => [(x - q.x) / 0.52, (y - q.y) / 0.52], S = U(Math.min(-448, q.x - 250), 58), E = U(Math.min(-330, q.x - 140), 18);
+      const w = ((t % 5) * 5.2) - (d > 0 ? 0 : 4), tap = (i) => { const k = (w - (d > 0 ? i : 3 - i)) * 0.9; return p.drum > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }, U = (x, y) => [(x - q.x) / 0.52, (y - q.y) / 0.52], side = Stage.view.side, S = side ? U(q.x - 400, 10) : U(Math.min(-448, q.x - 250), 58), E = side ? U(q.x - 200, -30) : U(Math.min(-330, q.x - 140), 18);
       const lift = Math.max(s.lift, s.mood === 'dying' ? smooth(2.35, 2.75, N.mt + (d > 0 ? 0 : -0.12)) : 0), press = p.grip + s.hurt, Y = q.y - (p.up / 0.12) * 12;
-      H.paws[d > 0 ? 0 : 1].draw(g, lift > 0 ? null : [q.x, Y, press, c.stripe === GLASS.stripe ? 1 : 0, c.skin === GLASS.skin ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [Math.min(-448, q.x - 250) - 60, Y - 70, q.x + 80, Math.max(Y + 70, 120)], (g) => F.grip(g, q.x, Y, skin, { s: 0.52, slim: 0.74, claws: 1.5, drum: tap, lift, press, arm: () => {
+      H.paws[d > 0 ? 0 : 1].draw(g, lift > 0 ? null : [q.x, Y, press, c.stripe === GLASS.stripe ? 1 : 0, c.skin === GLASS.skin ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [Math.min(-448, q.x - (side ? 400 : 250)) - 60, Y - 70, q.x + 80, Math.max(Y + 70, 120)], (g) => F.grip(g, q.x, Y, skin, { s: 0.52, slim: 0.74, claws: 1.5, drum: tap, lift, press, arm: () => {
         tube(g, [[S[0], S[1], 176], [E[0], E[1], 150], [-172, -22, 94]], c.stripe, { w: [4.6, 13], shade: 1.7, ink: C.ink, inside: (k, u, V) => F.stripes(k, u, V, { gap: 26, start: 0, bow: 14, color: C.ink }) });
         tube(g, [[-198, -26, 104], [-146, -18, 88]], c.wool, { w: [4.4, 12], shade: 1.7, ink: C.ink, round: 1, blunt: 0.35 }); for (let i = -1; i < 2; i++) line(g, [[-208, -26 + i * 29, 2.4], [-172, -22 + i * 30, 8.4], [-140, -18 + i * 25, 2.4]], C.ink);
       } }));
