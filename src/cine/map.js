@@ -13,7 +13,7 @@
 
    HOW IT IS MADE. plan() says where everything is. The print is the whole sheet with every dark room on it, painted once, in helpings. Live are only the
    things that want something from you: the rooms you can go to, whoever waits at the top, your line, you.
-   Live does not mean painted anew: walls, doors, stairs, scraps, the pen and the rooms behind you are pictures that are stamped (see Shelf), many strokes of one color are one fill, and he at the top comes in helpings (see Him.next).
+   Live does not mean painted anew: walls, doors, stairs, scraps, the pen and the rooms behind you are pictures that are stamped (see Shelf), many strokes of one color are one fill, and he at the top is a cutout that breathes (see Him).
    Faces are cut out of the real drawings (BT.Scenes[id].student), so they are always right. A scene may be somebody else's at the same moment: see borrow().
    In the last hallway the sheet is his suit and the way up is his tie. Only his head is borrowed there (see bust), and it lies on top of the sheet (see front).
    Nobody in the dark is dimmed. Orange, red or pink under a teal lamp is brown, and a brown angry face is a picture nobody wants to see: see inks().
@@ -185,12 +185,6 @@
     const back = STROKES.map((f) => { const own = Object.prototype.hasOwnProperty.call(g, f), was = g[f]; g[f] = function () { if (on) was.apply(g, arguments); }; return () => { if (own) g[f] = was; else delete g[f]; }; });
     try { return paint(g); } finally { back.forEach((f) => f()); free(); }
   }
-  /* The i-th of n helpings of somebody: he is gone through from the first stroke to the last, and only those whose turn it is reach the canvas. of: how many strokes he had the last time */
-  function slice(g, of, i, n, paint) {
-    if (n < 2) return paint(g); const a = i ? Math.round((of || 0) * i / n) : 0, b = i === n - 1 ? 1e9 : Math.round((of || 0) * (i + 1) / n); let k = 0;
-    const back = STROKES.map((f) => { const own = Object.prototype.hasOwnProperty.call(g, f), was = g[f]; g[f] = function () { if (k >= a && k < b) was.apply(g, arguments); k++; }; return () => { if (own) g[f] = was; else delete g[f]; }; });
-    try { return paint(g); } finally { back.forEach((f) => f()); Him.strokes = k; }
-  }
   /* what has to be done before somebody can be drawn without a hitch: points, and whatever is baked. A trial run with every picture switched off tells which ones they need */
   function warm(h, who, moods) {
     const { S } = h, need = new Set(), jobs = h.later.splice(0);
@@ -258,76 +252,95 @@
 
   /* An eye that is only painted on a mask does not shine. And one of them has never shown his eyes to anybody. In the dark there is something under that hair */
   const MASK = { drama: 0 }, FRINGE = { music: 1 };
-  // ---- whoever waits at the top. The real one, alive, on a small canvas of his own, a dozen times a second
-  const Him = { id: null, h: null, cv: null, tick: -1, F: null, due: null, strokes: 0,
+  // ---- whoever waits at the top. The real one, alive
+  /* He never stands still, and he costs little. He is a cutout with nothing behind him: one by night, one by day, or both while his light is half on. Those are painted only as often as he moves (next), but show() puts them on the glass in every single
+     frame, breathing, swaying and leaning towards whatever he looks at, in front of a wall that turns behind him. AIR: so much more of him is painted on every side than the window shows, or one would see where he ends */
+  const AIR = 12, NIGHTFALL = (c, light) => '#' + rgb(c).map((v, i) => Math.max(rgb(NIGHT)[i], Math.round(v * rgb(light)[i] / 255)).toString(16).padStart(2, '0')).join(''), WALLS = [NIGHTFALL(GLOOM, TEAL), NIGHTFALL(GLOOM, MOON)];
+  const STILL = { art: ['smug', 'think'] };      // whose idle is made of hard cuts, and what she does here instead. They only begin after 0.4 seconds, and on the map it never gets that late
+  const Him = { id: null, h: null, F: null, light: null, t: 0, age: 0, fast: 0, lean: 0, trace: [],
     jobs(id, L, near) {
       if (Him.id === id) return []; Him.close(); Him.id = id; const me = {}; Him.me = me; const mine = (f) => () => { const l = Him.me === me ? f() : null; return Array.isArray(l) ? l.map(mine) : l; };
       /* once he can stand he goes through it in the dark, without paint, so that his pictures are printed before anybody looks */
       const night = near > 0.98 || L.long ? [] : ['idle', 'smug'].flatMap((mood) => [0, 1, 2].map((b) => mine(() => { const due = []; quiet(() => { I.boil = b; Him.paint(L, 5, { near, x: L.W / 2, y: L.foot, mood, moodT: 1, due }); }); return due; })));
       return [() => { if (Him.me !== me) return null; try { Him.h = borrow(id, 'boss'); } catch (e) { Him.h = null; console.warn('Cine.map: ' + id + ' does not show up', e); } return Him.h ? warm(Him.h, 'boss', ['idle', 'smug']).map(mine).concat(mine(() => { Him.up = true; return night; })) : null; }];
     },
+    /* Once a frame. While he pulls a face, talks or looks round there is a new picture in every frame, and as long as he moves fast (fast, in points of the glass a second). Otherwise he goes through it without paint first, and there is only a new one
+       when some of him would be half a point away from where it is on the old one. Never fewer than a dozen a second. A phone that is out of breath gets fifteen at the most */
+    next(L, dt, o) {
+      Him.t += dt; Him.age += dt; Him.lean += (clamp((o.x - L.hx) / 260, -1, 1) - Him.lean) * (1 - Math.exp(-dt * 5)); const q = Him.light, late = Him.age > 1 / 12 - dt * 0.5; if (q && !late && (Stage.calm || (Stage.level > 3 && Him.age < 1 / 15 - dt * 0.5))) return;
+      const busy = !q || late || o.moodT < 0.7 || o.talk || Math.abs(o.near - q.near) > 0.002 || Math.hypot(o.x - q.at[0], o.y - q.at[1]) > 1.5 || Him.fast * dt > 0.6;
+      if (!busy) { Him.paint(L, Him.t, Object.assign({ peek: true }, o)); if (Him.moved(L) < 0.45) return; } Him.paint(L, Him.t + 1e-5, o);
+    },
     /* near 0..1: how far you have come. x, y: what he looks at, in units of the sheet.
        He waits in the dark, with the moon on one side of him and his eyes on you. The light has a hard edge, from the top on the right to the bottom on the left, and with every
-       stop it moves on across his face: behind it he has all his colors, in front of it he is night. There is nothing in between, and at the last stop he is all there.
-       paint() does all of it at once. helpings() is the same as a list of four, a helping for a frame: he is a hundred or two hundred strokes, twice if his light is half on, and that is too much for one
-       frame. They paint on the back of what everybody sees, and the last one turns it over */
-    paint(L, t, o) { Him.due = null; Him.helpings(L, t, Object.assign({ whole: true }, o)).forEach((f) => f()); },
-    /* once a frame: the next helping, or the first one of the next picture if it is time for that (rate: so many pictures a second). Thirty frames a second get two each, or he would slow down. Fewer than twenty
-       get one: there he is what makes them slow */
-    next(L, t, dt, rate, o) {
-      const tick = Math.floor(t * rate);
-      if (!Him.cv) { Him.tick = tick; Him.paint(L, t, o); return; } if (!Him.due || !Him.due.length) { if (tick === Him.tick) return; Him.tick = tick; Him.due = Him.helpings(L, t, o); Him.share = dt < 0.055 ? clamp(Math.round(Him.due.length * dt * rate), 1, 4) : 1; }
-      for (let i = Him.share; i > 0 && Him.due && Him.due.length; i--) Him.due.shift()();
-    },
-    helpings(L, t, o) {
-      const D = Stage.view.dpr * L.U, [X0, Y0, WW, HH] = L.hb, w = Math.ceil(WW * D), hh = Math.ceil(HH * D), fit = (c) => { if (!c) return canvas(w, hh); if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; } return c; }, cv = Him.back = fit(Him.back);
-      const g = cv.getContext('2d'), P = K.palette(Him.id), zone = L.zone, mx = L.hx - X0, my = L.hy - Y0, wall = L.wall - Y0, near = o.near, lit = near > 0.98, turn = Stage.calm ? 0 : t * 0.03, px = (c = g) => c.setTransform(1, 0, 0, 1, 0, 0); let F = null; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-      const den = (g, wall, ray) => { px(g); g.fillStyle = wall; g.fillRect(0, 0, w, hh); g.setTransform(D, 0, 0, D, 0, 0); fan(g, mx, my, 13, 0.12 + turn - 0.13, 0.26, L.side ? WW + HH : 320, ray); };
-      const him = (g, i, n) => { if (Him.h && Him.up) try { quiet(() => {
+       stop it moves on across his face: behind it he has all his colors, in front of it he is night. There is nothing in between, and at the last stop he is all there */
+    paint(L, t, o) {
+      const D = Stage.view.dpr * L.U, X0 = L.hb[0] - AIR, Y0 = L.hb[1] - AIR, w = Math.ceil((L.hb[2] + 2 * AIR) * D), hh = Math.ceil((L.hb[3] + 2 * AIR) * D), zone = L.zone, mx = L.hx - X0, my = L.hy - Y0, wall = L.wall - Y0, near = o.near, lit = near > 0.98, sun = !lit && near > 0.02, k0 = L.side ? L.k : 1, P = K.palette(Him.id);
+      const px = (g) => g.setTransform(1, 0, 0, 1, 0, 0), page = (k) => { let c = Him[k]; if (!c) c = Him[k] = canvas(w, hh); else if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; } const g = c.getContext('2d'); px(g); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; return g; }; let F = null, n = 0, seen = null;
+      /* n: the eyes follow a clock of their own, and it must not stand still when he is drawn twice */
+      const him = (g) => { F = null; if (Him.h && Him.up) try { quiet(() => {
         const S = Him.h.S; if (!Him.F) { const T = NIL(); T.setTransform(1, 0, 0, 1, 0, 0); Him.F = measure(() => S.boss(T, 5, face('idle'))) || { eyes: [[-40, -200, 20], [40, -200, 20]], chin: [0, -110], top: [0, -280] }; }
         const G = Him.F, high = Math.max(90, Math.abs(G.chin[1] - G.top[1])), wide = G.eyes[1] ? Math.abs(G.eyes[1][0] - G.eyes[0][0]) : 0, z = Math.min(zone * 0.8 / high, L.eyes / Math.max(1, wide)) * (L.long ? lerp(0.86, 0.98, near) : lerp(0.9, 1.12, near)) * (o.big || 1), ex = G.eyes.reduce((n, e) => n + e[0], 0) / G.eyes.length, ey = G.eyes[0][1], ox = mx - ex * z, oy = my - ey * z + (1 - near) * 5 + (o.drop || 0) * zone;
-        g.setTransform(D * z, 0, 0, D * z, D * ox, D * oy); const st = face(o.mood || 'idle', { moodT: o.moodT || 0, calm: Stage.calm, talk: o.talk || 0, look: { x: (o.x - X0 - ox) / z, y: (o.y - Y0 - oy) / z } });
-        if (!L.long) { F = measure(() => slice(g, strokes, i, n, (q) => S.boss(q, t, st))); return; }
+        g.setTransform(D * z, 0, 0, D * z, D * ox, D * oy); const st = face(o.mood || 'idle', { moodT: STILL[Him.id] && o.mood === 'idle' ? Math.min(o.moodT, 0.4) : o.moodT || 0, calm: Stage.calm, talk: o.talk || 0, look: { x: (o.x - X0 - ox) / z, y: (o.y - Y0 - oy) / z } }), boss = (q) => S.boss(q, t + 1e-6 * n++, st);
+        if (!L.long) { F = measure(() => Him.watch(g, D, boss)); return; }
         /* In the last hallway his chin lies on the collar of the map. When he leans in he comes closer from there, a third of the way he would go in his own street, so that he hides his knot and nobody's door */
-        const T = NIL(), a = o.seen || (T.setTransform(z, 0, 0, z, ox, oy), o.seen = crown(T, (q) => S.boss(q, t, st))); T.setTransform(1, 0, 0, 1, 0, 0); if (!a.F) return;
-        const mid = (F, i) => F.eyes.reduce((n, e) => n + e[i], 0) / F.eyes.length, size = (F) => Math.hypot(mid(F, 0) - F.top[0], mid(F, 1) - F.top[1]), r = size(a.F) / size(G) / z, k = (1 + (r - 1) * 0.45) / r, X = mid(a.F, 0), Y = mid(a.F, 1), y0 = wall - 13 * (L.side ? L.k : 1) - (G.chin[1] - mid(G, 1)) * z, x1 = mx + (X - mx) * 0.7, y1 = y0 + clamp((Y - mid(G, 1) * z - oy) * 0.34, -8, 20);
-        g.setTransform(D * z * k, 0, 0, D * z * k, D * (x1 + (ox - X) * k), D * (y1 + (oy - Y) * k)); F = measure(() => bust(g, a.k, (q) => S.boss(q, t, st)));
+        const T = NIL(), a = seen || (T.setTransform(z, 0, 0, z, ox, oy), seen = crown(T, boss)); T.setTransform(1, 0, 0, 1, 0, 0); if (!a.F) return;
+        const mid = (F, i) => F.eyes.reduce((n, e) => n + e[i], 0) / F.eyes.length, size = (F) => Math.hypot(mid(F, 0) - F.top[0], mid(F, 1) - F.top[1]), r = size(a.F) / size(G) / z, k = (1 + (r - 1) * 0.45) / r, X = mid(a.F, 0), Y = mid(a.F, 1), y0 = wall - 13 * k0 - (G.chin[1] - mid(G, 1)) * z, x1 = mx + (X - mx) * 0.7, y1 = y0 + clamp((Y - mid(G, 1) * z - oy) * 0.34, -8, 20);
+        g.setTransform(D * z * k, 0, 0, D * z * k, D * (x1 + (ox - X) * k), D * (y1 + (oy - Y) * k)); F = measure(() => bust(g, a.k, (q) => Him.watch(q, D, boss)));
       }); } catch (e) { console.warn('Cine.map: ' + Him.id + ' lost his footing', e); Him.up = false; } };
-      /* in the last hallway his head is a sheet of its own, because it goes on top of the map (see front) */
-      const k0 = L.side ? L.k : 1, bx = Math.floor((mx - 132 * k0) * D), bw = Math.ceil(264 * k0 * D), page = () => { const c = Him.cutBack = fit(Him.cutBack), q = c.getContext('2d'); px(q); q.clearRect(bx, 0, bw, hh); return q; }, over = (g, c) => { px(g); g.drawImage(c, bx, 0, bw, hh, bx, 0, bw, hh); };
-      const stand = (g, night, i = 0, n = 1) => { const q = L.long ? page() : g; if (night) Him.night.dip(q, () => him(q, i, n)); else him(q, i, n); if (L.long && !lit) over(g, Him.cutBack); };
-      const sky = L.long ? [P.hot, CELL] : [P.deep, P.ink];        // up there it is red behind him: anything gray would look like another jacket
-      /* everything up and left of the edge. x: where it crosses the height of his eyes */
-      const slash = (x) => { g.setTransform(D, 0, 0, D, 0, 0); g.moveTo(-9, -9); for (let y = -9; y < hh / D + 10; y += 7) g.lineTo(x + (my - y) * 0.55 + noise1(y * 0.13, 95300) * 7, y); g.lineTo(-9, hh / D + 10); g.closePath(); };
-      const sun = !lit && near > 0.02, edge = mx + ((near - 0.5) * 130 + smooth(0.86, 1, near) * 160) * k0, reach = zone * 0.28 + 24;       // reach: how far the edge gets away from its middle
-      const helpings = [], strokes = Him.strokes, cut = o.whole || L.long ? 1 : sun ? 2 : 4, each = (fn) => { for (let i = 0; i < cut; i++) helpings.push(() => fn(i)); }, add = (fn) => { const f = helpings.pop(); helpings.push(() => { f(); fn(); }); }, part = !lit && (() => { g.save(); px(); g.beginPath(); g.rect(sun ? Math.max(0, Math.floor((edge - reach) * D)) : 0, 0, w, hh); g.clip(); });
+      if (!lit) Him.night = Him.night || inks(P, { ink: '#000000', deep: GLOOM, hot: '#ffffff', accent: '#ffffff', pale: '#ffffff' });
+      if (o.peek) { const q = NIL(); q.save(); him(q); q.restore(); px(q); return; }
+      if (o.due) { if (lit) return; const q = NIL(); q.save(); Him.night.dip(q, () => him(q), { w, h: hh, due: o.due }); q.restore(); px(q); return; }       // others measure on that one: leave it straight
+      /* edge: where the light ends at the height of his eyes, in units of the sheet. reach: how far it gets away from there. from, to: which columns of the two pictures anybody will see */
+      const edge = L.hx + ((near - 0.5) * 130 + smooth(0.86, 1, near) * 160) * k0, reach = zone * 0.28 + 24 + AIR, from = sun ? clamp(Math.floor((edge - reach - X0) * D), 0, w) : 0, to = sun ? clamp(Math.ceil((edge + reach - X0) * D), 0, w) : w, units = (g) => g.setTransform(D, 0, 0, D, -X0 * D, -Y0 * D); let moon = Him.light ? Him.light.moon : null;
       if (!lit) {
-        /* he is painted in black, white and one color between, and then the light falls on it: the moon, the gloom, and his eyes, which make their own */
-        Him.night = Him.night || inks(P, { ink: '#000000', deep: GLOOM, hot: '#ffffff', accent: '#ffffff', pale: '#ffffff' }); if (o.due) { const q = NIL(); q.save(); Him.night.dip(q, () => him(q), { w, h: hh, due: o.due }); q.restore(); px(q); return helpings; }       // others measure on that one: leave it straight
-        each((i) => { part(); if (!i) den(g, GLOOM, '#000000'); stand(g, true, i, cut); g.restore(); }); add(() => { part();
-        const fall = (how, c, path) => { g.globalCompositeOperation = how; g.fillStyle = c; g.beginPath(); path(); px(); g.fill('evenodd'); }, all = () => { px(); g.rect(-9, -9, w + 18, hh + 18); };
-        const eyes = () => { px(); if (F) F.eyes.forEach((e, i) => { const r = Math.max(4 * D, e[2]); if (i === MASK[Him.id] || e[0] < -r || e[0] > w + r || r > (L.side ? zone * 0.8 * D : w * 0.3)) return; g.moveTo(e[0] + r, e[1]); g.ellipse(e[0], e[1], r, r * 0.86, 0, 0, TAU); }); };
-        const x = F ? clamp(Math.min(...F.eyes.map((e) => e[0])) / D - 4, mx - 34 * k0, mx - 14 * k0) : mx - 24 * k0;
-        fall('color-burn', '#5a5a5a', eyes); fall('multiply', P.hot, eyes); g.save(); g.beginPath(); all(); eyes(); g.clip('evenodd'); fall('multiply', MOON, () => slash(x)); fall('multiply', TEAL, () => { all(); slash(x); }); g.restore(); fall('lighten', NIGHT, all); g.restore(); g.globalCompositeOperation = 'source-over';
-        if (F && FRINGE[Him.id]) F.eyes.forEach((e, i) => { px(); g.fillStyle = P.hot; g.beginPath(); g.ellipse(e[0], e[1] + e[2] * 0.3, e[2] * 0.62, e[2] * 0.25 * (Stage.calm || t % 3.7 > 0.13 ? 1 : 0.2), i ? -0.22 : 0.22, 0, TAU); g.fill(); });
-        });
+        /* he is painted in black, white and one color between, and then the light falls on it: the moon, the gloom, and his eyes, which make their own. That is done on black and the rest is cut off again, or his outline would shine */
+        const m = page('mask'); m.clearRect(0, 0, w, hh); m.save(); m.beginPath(); m.rect(from, 0, w, hh); m.clip(); Him.night.dip(m, () => him(m)); m.restore();
+        const g = page('dark'); g.clearRect(0, 0, w, hh); g.save(); g.beginPath(); g.rect(from, 0, w, hh); g.clip(); g.fillStyle = '#000000'; g.fillRect(from, 0, w - from, hh); g.drawImage(Him.mask, 0, 0);
+        const fall = (how, c, path) => { g.globalCompositeOperation = how; g.fillStyle = c; g.beginPath(); path(); px(g); g.fill('evenodd'); }, all = () => { px(g); g.rect(-9, -9, w + 18, hh + 18); };
+        const eyes = () => { px(g); if (F) F.eyes.forEach((e, i) => { const r = Math.max(4 * D, e[2]); if (i === MASK[Him.id] || e[0] < -r || e[0] > w + r || r > (L.side ? zone * 0.8 * D : (w - 2 * AIR * D) * 0.3)) return; g.moveTo(e[0] + r, e[1]); g.ellipse(e[0], e[1], r, r * 0.86, 0, 0, TAU); }); };
+        const x = (F ? clamp(Math.min(...F.eyes.map((e) => e[0])) / D - 4, mx - 34 * k0, mx - 14 * k0) : mx - 24 * k0) + X0; moon = moon === null ? x : lerp(moon, x, 1 - Math.exp(-Him.age * 4));
+        fall('color-burn', '#5a5a5a', eyes); fall('multiply', P.hot, eyes); g.save(); g.beginPath(); all(); eyes(); g.clip('evenodd'); fall('multiply', MOON, () => { units(g); slash(g, L, moon); }); fall('multiply', TEAL, () => { all(); units(g); slash(g, L, moon); }); g.restore(); fall('lighten', NIGHT, all); g.globalCompositeOperation = 'destination-in'; g.drawImage(Him.mask, 0, 0); g.restore(); g.globalCompositeOperation = 'source-over';
+        if (F && FRINGE[Him.id]) F.eyes.forEach((e, i) => { px(g); g.fillStyle = P.hot; g.beginPath(); g.ellipse(e[0], e[1] + e[2] * 0.3, e[2] * 0.62, e[2] * 0.25 * (Stage.calm || t % 3.7 > 0.13 ? 1 : 0.2), i ? -0.22 : 0.22, 0, TAU); g.fill(); });
       }
-      if (lit) each((i) => { if (!i) { drop(Him.sun); Him.sun = null; den(g, ...sky); } stand(g, false, i, cut); });
-      else if (sun) {       // on a sheet of its own, and cut out once: a soft edge through twenty layers of paint would show all of them
-        each((i) => { const c = Him.sun = fit(Him.sun), q = c.getContext('2d'); q.save(); px(q); q.beginPath(); q.rect(0, 0, Math.ceil((edge + reach) * D), hh); q.clip(); if (!i) den(q, ...sky); stand(q, false, i, cut); q.restore(); }); add(() => { if (!Him.sun) return; g.save(); g.beginPath(); slash(edge); px(); g.clip(); g.drawImage(Him.sun, 0, 0); g.restore(); });
-      }
-      const last = () => {
-      if (!F && SHAPES[Him.id]) { const [who, E] = SHAPES[Him.id], q = Him.shape && Him.shape.id === Him.id ? Him.shape : (Him.shape = (I.seed(95200), { id: Him.id, s: blot(who, { rough: 0.8 }) })), z = zone / 118; g.setTransform(D * z, 0, 0, D * z, D * mx, D * (wall - 34 * z)); q.s.fill(g, P.ink); const b = t % 3.7 < 0.13 ? 0.1 : 1; if (E[4]) for (const i of E[0] === E[2] ? [0] : [0, 2]) { oval(g, E[i], E[i + 1], E[4], E[4] * b, P.hot); oval(g, E[i] + E[4] * 0.2, E[i + 1] + E[4] * 0.3, E[4] * 0.42, E[4] * 0.42 * b, P.pale); } }
-      px(); if (L.long) Him.jaw = F && [X0 + F.chin[0] / D, Y0 + F.chin[1] / D, Math.hypot(F.chin[0] - F.eyes[0][0], F.chin[1] - F.eyes[0][1]) / D / 150]; if (L.long && !lit) { const q = Him.cutBack.getContext('2d'); q.save(); px(q); q.beginPath(); q.rect(bx, 0, bw, hh); q.clip(); q.globalCompositeOperation = 'source-in'; over(q, cv); q.restore(); }      // the same light on both sheets
-        Him.back = Him.cv; Him.cv = cv; if (L.long) { const c = Him.cut; Him.cut = Him.cutBack; Him.cutBack = c; }
-      };
-      add(last); return helpings;
+      /* by day. Cut out once: a soft edge through twenty layers of paint would show all of them */
+      if (lit || sun) { const g = page('day'); g.clearRect(0, 0, w, hh); g.save(); g.beginPath(); g.rect(0, 0, to, hh); g.clip(); him(g); g.restore(); if (sun) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000000'; g.beginPath(); units(g); g.rect(X0 - 40, Y0 - 40, w / D + 80, hh / D + 80); slash(g, L, edge); g.fill('evenodd'); px(g); g.globalCompositeOperation = 'source-over'; } }
+      if (lit) { drop(Him.dark, Him.mask); Him.dark = Him.mask = null; }
+      Him.light = { near, lit, sun, edge, moon, from, to, X0, Y0, D, w, hh, at: [o.x, o.y], there: !!F, jaw: F && [X0 + F.chin[0] / D, Y0 + F.chin[1] / D, Math.hypot(F.chin[0] - F.eyes[0][0], F.chin[1] - F.eyes[0][1]) / D / 150] };
+      Him.fast = Math.min(999, Him.moved(L)) / Math.max(1 / 60, Him.age); [Him.trace, Him.old] = [Him.old || [], Him.trace]; Him.age = 0;
+    },
+    /* How far did he move? Every outline has a point where it begins, and a hand that moves takes a few of them along. trace: where they are now, old: where they were in the last picture. The first few do not count: a spark that is somewhere else every
+       time is not him */
+    watch(g, D, fn) {
+      const l = Him.trace, back = ['moveTo', 'fill'].map((k) => { const own = Object.prototype.hasOwnProperty.call(g, k), was = g[k]; let i = 0; g[k] = function (x, y) { if (k === 'fill' ? x && typeof x === 'object' : !(i++ % 3)) { const m = this.getTransform(), a = k === 'fill' ? 60 : x, b = k === 'fill' ? 60 : y; l.push((m.a * a + m.c * b + m.e) / D, (m.b * a + m.d * b + m.f) / D); } was.apply(g, arguments); }; return () => { if (own) g[k] = was; else delete g[k]; }; });
+      l.length = 0; try { return fn(g); } finally { back.forEach((f) => f()); }
+    },
+    moved(L) {
+      const a = Him.trace, b = Him.old, top = [0, 0, 0, 0, 0], W = L.hb[2] + 2 * AIR, H = L.hb[3] + 2 * AIR, on = (x, y) => x > 0 && y > 0 && x < W && y < H; if (!b || a.length !== b.length) return 999;
+      for (let i = 0; i < a.length; i += 2) if (on(a[i], a[i + 1]) && on(b[i], b[i + 1])) { const d = Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1]); for (let j = 0; j < 5; j++) if (d > top[j]) { top.splice(j, 0, d); top.pop(); break; } } return top[4] * L.U;
+    },
+    /* the wall behind him, and him in front of it, as far as one sees through the hole in the sheet. In the last hallway he is not in there but on top of the sheet (front) */
+    show(g, L) {
+      const q = Him.light; if (!q) return; const [x, y, w, h] = pane(L, Stage.view.dpr * L.U), P = K.palette(Him.id), turn = Stage.calm ? 0 : Him.t * 0.03, wall = (c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, rays = (c) => fan(g, L.hx, L.hy, 13, 0.12 + turn - 0.13, 0.26, L.side ? L.hb[2] + L.hb[3] : 320, c), sky = L.long ? [P.hot, CELL] : [P.deep, P.ink];        // up there it is red behind him: anything gray would look like another jacket
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); if (q.lit) { wall(sky[0]); rays(sky[1]); } else { wall(WALLS[0]); g.fillStyle = WALLS[1]; g.beginPath(); slash(g, L, q.moon); g.fill(); rays(NIGHT); if (q.sun) { g.save(); g.beginPath(); slash(g, L, q.edge); g.clip(); wall(sky[0]); rays(sky[1]); g.restore(); } }
+      if (!L.long) Him.stand(g, L); g.restore();
+    },
+    /* He breathes, he sways a little, and he leans over to whatever he looks at. Three slow waves that never come to rest together. All of it bends him from the wall upwards and leaves him where he touches it: some of them end right behind it */
+    stand(g, L) {
+      const q = Him.light, T = Him.t, k = Stage.calm ? 0 : L.long ? 0.6 : 1, z = L.zone, b = Math.sin(T * 1.75), s = Math.sin(T * 0.83 + 1), u = Math.sin(T * 0.53 + 2.2), x = L.hx, y = L.wall - 9, c = q.w - q.from; g.save();
+      g.translate(x + k * z * (0.012 * u + 0.018 * Him.lean), y); g.transform(1 + 0.004 * k * b, 0, -k * (0.013 * s + 0.007 * u + 0.022 * Him.lean), 1 + k * (0.012 * b + 0.006 * s), 0, 0); g.translate(-x, -y);
+      if (L.long && q.jaw) { const j = q.jaw; quad(g, [-85, -52, 85, -52, 78, -31, 52, -6, 22, 3, -20, 3, -51, -6, -78, -31].map((v, i) => (i % 2 ? j[1] + 8 : j[0] + 4) + v * j[2]), NIGHT); }
+      if (!q.there) Him.shape(g, L); else { if (!q.lit && c > 0) g.drawImage(Him.dark, q.from, 0, c, q.hh, q.X0 + q.from / q.D, q.Y0, c / q.D, q.hh / q.D); if ((q.lit || q.sun) && q.to > 0) g.drawImage(Him.day, 0, 0, q.to, q.hh, q.X0, q.Y0, q.to / q.D, q.hh / q.D); } g.restore();
+    },
+    /* somebody without a picture of his own: a black shape and two eyes */
+    shape(g, L) {
+      const S = SHAPES[Him.id]; if (!S || L.long) return; const [who, E] = S, P = K.palette(Him.id), q = Him.black && Him.black.id === Him.id ? Him.black : (Him.black = (I.seed(95200), { id: Him.id, s: blot(who, { rough: 0.8 }) })), z = L.zone / 118; g.save(); g.translate(L.hx, L.wall - 34 * z); g.scale(z, z); q.s.fill(g, P.ink); const b = Him.t % 3.7 < 0.13 ? 0.1 : 1; if (E[4]) for (const i of E[0] === E[2] ? [0] : [0, 2]) { oval(g, E[i], E[i + 1], E[4], E[4] * b, P.hot); oval(g, E[i] + E[4] * 0.2, E[i + 1] + E[4] * 0.3, E[4] * 0.42, E[4] * 0.42 * b, P.pale); } g.restore();
     },
     /* the last hallway is his tie, so his chin has to be in front of it, and it throws a hard shadow on the knot */
-    front(g, L) {
-      if (!Him.cut || !Him.up) return; const h = Him.cut.height / (Stage.view.dpr * L.U), j = Him.jaw; if (j) quad(g, [-85, -52, 85, -52, 78, -31, 52, -6, 22, 3, -20, 3, -51, -6, -78, -31].map((v, i) => (i % 2 ? j[1] + 8 : j[0] + 4) + v * j[2]), NIGHT); g.drawImage(Him.cut, L.hb[0], L.hb[1], L.hb[2], h);
-    },
-    close() { Him.me = null; if (Him.h) Him.h.free(); if (Him.night) Him.night.wash(); drop(Him.cv, Him.sun, Him.cut, Him.back, Him.cutBack); Him.h = Him.cv = Him.back = Him.sun = Him.cut = Him.cutBack = Him.due = Him.strokes = Him.jaw = Him.F = Him.id = Him.night = null; Him.up = false; Him.tick = -1; } };
+    front(g, L) { if (Him.light && Him.light.there) Him.stand(g, L); },
+    close() { Him.me = null; if (Him.h) Him.h.free(); if (Him.night) Him.night.wash(); drop(Him.dark, Him.mask, Him.day); Him.h = Him.dark = Him.mask = Him.day = Him.light = Him.F = Him.id = Him.night = Him.old = null; Him.up = false; Him.fast = Him.lean = 0; } };
+  /* everything up and left of the edge of a light on him, added to a path. x: where it crosses the height of his eyes */
+  const slash = (g, L, x) => { const l = L.hb[0] - 60, b = L.hb[1] + L.hb[3] + 24; g.moveTo(l, -23); for (let y = -23; y < b; y += 7) g.lineTo(x + (L.hy - y) * 0.55 + noise1(y * 0.13, 95300) * 7, y); g.lineTo(l, b); g.closePath(); };
 
   // ============================================================ painted once, shown often
   /* Many strokes of one color are one fill. trail() writes down what dline would have written, sub path after sub path, ray() a straight one from (x, y, width) to (x, y, width) */
@@ -676,9 +689,14 @@
   function still(g, L, run, a) { const at = here(L, run), look = lookOf(L, run, a, reach([...ways(L, run), ...(at ? [at] : [])])); if (look === 'done') trailIn(g, L, run, a); a.seen = false; room(g, L, a, look, 0); a.late = !!a.q.foe && !a.boss && !a.seen; a.look = look; if (look === 'gone') scribble(g, a); }      // late: on the paper there is only a stranger, because nobody had a picture yet
   function trailIn() {}
 
+  /* the window of the sheet he is seen through, in whole pixels: x, y, w, h */
+  const pane = (L, D) => { const [x, y, w, h] = L.hb, a = (n) => Math.round(n * D) / D, x0 = a(x), y0 = a(y); return [x0, y0, a(x + w) - x0, a(Math.min(L.peep, y + h)) - y0]; };
   function print(run, L) {
     const D = Stage.view.dpr * L.U, p = { L, D, cv: null, done: false, key: '' };
-    p.jobs = () => { const c = canvas(L.W * D, (L.foot + 12) * D), g = c.getContext('2d'); let ok = true; p.stop = () => { ok = false; drop(c); }; return parts(L, run).map((fn) => (fn === WET ? () => (ok ? I.edgeJobs(c, 0.9 * Stage.view.dpr).map((j) => () => { if (ok) j(); }) : null) : () => { if (!ok) return; g.setTransform(D, 0, 0, D, 0, 0); g.save(); fn(g); g.restore(); })).concat(() => { if (ok) { p.cv = c; p.done = true; } }); };
+    p.jobs = () => { const c = canvas(L.W * D, (L.foot + 12) * D), g = c.getContext('2d'); let ok = true; p.stop = () => { ok = false; drop(c); }; return parts(L, run).map((fn) => (fn === WET ? () => (ok ? I.edgeJobs(c, 0.9 * Stage.view.dpr).map((j) => () => { if (ok) j(); }) : null) : () => { if (!ok) return; g.setTransform(D, 0, 0, D, 0, 0); g.save(); fn(g); g.restore(); })).concat(() => {
+      /* the edges are worn, and what one sees through them is night. That is in the picture already, everywhere but in the window he looks through: so nobody has to paint the whole glass black first while the sheet lies still */
+      if (!ok) return; const [x, y, w, h] = pane(L, D).map((n) => Math.round(n * D)); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.fillStyle = NIGHT; g.beginPath(); g.rect(0, 0, c.width, c.height); g.rect(x, y, w, h); g.fill('evenodd'); g.globalCompositeOperation = 'source-over'; p.cv = c; p.done = true;
+    }); };
     p.draw = (g) => { if (p.cv) g.drawImage(p.cv, 0, 0, L.W, p.cv.height / D); }; p.free = () => { if (p.stop) p.stop(); p.cv = null; Shelf.free(L); if (p.shots) { drop(p.shots.photo, p.shots.thin); p.shots = null; } }; return p;
   }
 
@@ -779,10 +797,8 @@
   const been = (g, L, a, old) => shut(g, L, a, 'done' + (pictured(a) ? '' : '?'), 'done', { under: (g) => old.forEach((s) => line(g, s)) }, (g) => { if (a.q.foe) crossed(g, a, 1); else tickOff(g, a, 1); });
   const pictured = (a) => { const p = a.q.foe && !a.boss && album.get(a.q.foe); return !a.q.foe || a.boss || !!(p && (p.cv || p.ready)); };
   /* Before you have gone anywhere the note is unfolded, and that takes a photograph of the open sheet: photo, and thin, the same seen through the paper */
-  const shots = (run, L, P) => (here(L, run) || Stage.calm ? [] : [() => { if (!P.cv) return; Him.paint(L, performance.now() / 1000, { near: nearly(L, 0), x: L.W / 2, y: L.foot, mood: 'idle', moodT: 0 }); }, () => { if (!P.cv || !Him.cv) return; const D = P.D, photo = canvas(L.W * D, (L.foot + 12) * D), c = photo.getContext('2d'); c.scale(D, D); c.fillStyle = NIGHT; peep(c, L); P.draw(c); if (L.long) Him.front(c, L); P.shots = { photo, thin: null }; },
+  const shots = (run, L, P) => (here(L, run) || Stage.calm ? [] : [() => { if (!P.cv) return; Him.paint(L, Him.t, { near: nearly(L, 0), x: L.W / 2, y: L.foot, mood: 'idle', moodT: 0 }); }, () => { if (!P.cv || !Him.light) return; const D = P.D, photo = canvas(L.W * D, (L.foot + 12) * D), c = photo.getContext('2d'); c.scale(D, D); c.fillStyle = NIGHT; Him.show(c, L); P.draw(c); if (L.long) Him.front(c, L); P.shots = { photo, thin: null }; },
     () => { if (!P.shots) return; const photo = P.shots.photo, thin = P.shots.thin = canvas(photo.width / 2, photo.height / 2), b = thin.getContext('2d'); b.drawImage(photo, 0, 0, thin.width, thin.height); b.globalCompositeOperation = 'lighten'; b.fillStyle = THIN; b.fillRect(0, 0, thin.width, thin.height); }]);
-  /* what is seen of him through the hole */
-  const peep = (g, L) => { const D = Stage.view.dpr * L.U, hh = Math.min(Him.cv.height, Math.ceil(L.peep * D)); g.drawImage(Him.cv, 0, 0, Him.cv.width, hh, L.hb[0], L.hb[1], L.hb[2], hh / D); };
   /* nobody goes on with these jobs: whoever still sits for a portrait gets up, or nobody would ever paint them again */
   const leave = (q) => { if (q) q.kin.splice(0).forEach((up) => up()); };
   function prepare(run) {
@@ -839,6 +855,9 @@
       me = at ? { x: spot(at)[0], y: spot(at)[1], left: L.side && L.dir < 0 } : !L.side ? { x: 352, y: L.foot - L.yard * 0.2, left: true } : L.long ? { x: L.hx + 96 * L.k, y: L.foot - 7, left: true } : { x: L.X(L.out + L.yard * 0.5), y: L.ly[L.lanes] - 6, left: L.dir < 0 };
     }; seat();
     const T = words().map || {}, ask = only ? (now.length ? T.look || 'Tap a room.' : '') : now.length > 1 ? (Stage.view.side && T.pickAcross) || T.pick || 'Pick a way up.' : (Stage.view.side && T.mercyAcross) || T.mercy || 'No other way up.', go = (k) => { mode = k; m = 0; heard = {}; }, once = (k, ids, o) => { if (heard[k]) return; heard[k] = 1; say(ids, o); }, can = (a) => !only && now.includes(a), feel = (k) => { if (mood !== k) { mood = k; moodT = 0; } };
+    /* how he looks when nobody does anything to him: pleased if you are reading about him or about a room where people have to stay. A masterpiece stands still in a fight and is somewhere else after a blink. Up there that looks as if the phone had
+       stopped, so on the map she does not jump (see STILL), and smiles to herself now and then, or takes your measure */
+    const mien = () => (sel && (sel.boss || (sel.q.kind === 'detention' && can(sel))) ? 'smug' : STILL[L.him] && Him.t % 7 > 4.4 ? STILL[L.him][Math.floor(Him.t / 7) % 2] : 'idle');
     const lampAt = (i) => (mode === 'idle' || mode === 'walk' || mode === 'in' ? 9 : mode === 'unfold' ? m - OPEN - 0.05 - i * 0.12 : mode === 'back' ? m - BACK - i * 0.12 : -1), fight = at && at.q.foe && !at.boss, HOLD = fight ? 0.46 : 0.04, BACK = HOLD + 0.46;
     const lay = (a) => {
       if (gone) gone.free(); gone = note; if (gone) gone.u = 0; told = !a ? ask : only && a === at ? T.here || 'you are here' : done.includes(a) ? T.done || 'been there' : live.has(a) ? T.next || 'Then you can go here.' : T.gone || 'Too late for that one.';
@@ -882,7 +901,7 @@
       },
       begin() { takeOut(); q.open = true; lay(null); note.u = 9; if (!bar) bar = foot(); },
       end() { leave(q); q.P.free(); if (ready === q) ready = null; Him.close(); putAway(); note.free(); if (gone) gone.free(); bar.free(); drop(...card.old.splice(0)); if (S.hand) Stage.canvas.style.cursor = ''; },
-      pick(a) { if (sel === a) { if (a) poke = 1; return; } sel = a; wave = 0; idle = 0; lay(a); if (a) { say(['pencil_squeak', 'tap'], { vol: 0.7, pan: (a.x / L.W - 0.5) * 1.2 }); a.v = (a.v || 0) + 2.4; feel(a.boss ? 'smug' : a.q.kind === 'detention' && can(a) ? 'smug' : 'idle'); } },
+      pick(a) { if (sel === a) { if (a) poke = 1; return; } sel = a; wave = 0; idle = 0; lay(a); if (a) { say(['pencil_squeak', 'tap'], { vol: 0.7, pan: (a.x / L.W - 0.5) * 1.2 }); a.v = (a.v || 0) + 2.4; pulled = false; feel(mien()); } },
       room(x, y) { x /= L.U; y /= L.U; if (y > L.foot - 2 || (L.side && whose(x, y).note)) return null; let b = null, d = 1e9; L.all.forEach((a) => { if (a.hit) { const [x0, y0, x1, y1] = a.hit, e = Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, y0 - y, y - y1)); if (e < d) { d = e; b = a; } return; } const top = a.boss ? L.st : a.top, e = Math.hypot(Math.max(0, Math.abs(x - a.x) - a.w / 2), Math.max(0, top - y, y - a.bottom)); if (e < d) { d = e; b = a; } }); return d < 24 ? b : null; },
       /* whoever taps before the lamps are on means it all the same: S.wish is kept and carried out as soon as they are. While the picture still moves away from the last room, what was under the finger counts (S.lens) */
       down(x, y) { S.first = null; S.stale = false; S.early = !busy && /^(wait|unfold|back)$/.test(mode); if (mode !== 'idle' || busy) return; hush(); was = sel; const a = S.room(x, y); S.first = a; if (a) S.pick(a); },
@@ -898,7 +917,7 @@
       /* The phone was turned: another sheet, printed anew, and everybody goes on where they were. Whoever was reading about a room still does, whoever had set out arrives */
       turn() {
         const id = (a) => (a ? a.q.id : null), s = id(sel), w = id(to), k = mode, said = voice && voice.t; if (k === 'shut') return S.done(null); if (keyOf(run) === q.key) return;
-        leave(q); [note, gone, bar].forEach((c) => { if (c) c.free(); }); drop(...card.old.splice(0)); note = gone = bar = voice = null; drop(Him.cv); Him.cv = Him.due = null; q = prepare(run); q.open = true; L = q.L; Object.assign(look, { x: L.hx, y: L.foot }); S.first = S.wish = was = null; S.stale = true; S.early = false; seat(); sel = L.byId[s] || null; to = L.byId[w] || null; lay(sel); note.u = 9; if (gone) gone.free(); gone = null; if (!bar) bar = foot(); if (S.hand) Stage.canvas.style.cursor = '';
+        leave(q); [note, gone, bar].forEach((c) => { if (c) c.free(); }); drop(...card.old.splice(0)); note = gone = bar = voice = null; Him.light = null; q = prepare(run); q.open = true; L = q.L; Object.assign(look, { x: L.hx, y: L.foot }); S.first = S.wish = was = null; S.stale = true; S.early = false; seat(); sel = L.byId[s] || null; to = L.byId[w] || null; lay(sel); note.u = 9; if (gone) gone.free(); gone = null; if (!bar) bar = foot(); if (S.hand) Stage.canvas.style.cursor = '';
         if (to) { path = track(leg(L, at, to)); S.lost = lost(to); if (k === 'walk') say(['door_' + to.q.kind, 'door_open']); mode = 'in'; m = Math.max(k === 'in' ? m : 0, 0.4); return; }
         /* it had only just come out of the pocket: then it still does */
         if (k === 'wait' && !S.turned) { m = 0; return; } S.turned = { said, quoted: k === 'idle' && (heard.quote || S.turned && S.turned.quoted) }; mode = 'wait'; m = 0; step(q, 50);
@@ -916,8 +935,10 @@
       walk(a) { if (mode !== 'idle' || busy) return; if (S.hand) Stage.canvas.style.cursor = ''; hush(); to = a; path = track(leg(L, at, a)); if (!at) path = track([[me.x, me.y], ...leg(L, at, a).slice(1)]); S.lost = lost(a); go('walk'); haste = 1; const l = path[path.length - 1][3]; S.secs = clamp(l / 300, 0.36, 0.56); feel(a.boss ? 'roar' : 'think'); say(['pencil_line', 'draw_x'], { secs: S.secs }); say(['walk', 'footstep'], { step: 4, secs: S.secs, vol: 0.6 }); },
 
       draw(g, t, dt, u) {
-        const d = dt * haste, calm = Stage.calm; m += d; moodT += d; wave += dt; idle += dt; poke = Math.max(0, poke - dt * 3.4); if (pulled && moodT > 1.3) { pulled = false; if (mode === 'idle') feel(sel && sel.boss ? 'smug' : 'idle'); } if (note) note.u += dt; if (gone && (gone.u += dt) > 0.3) { gone.free(); gone = null; }
-        step(q, mode === 'wait' ? 16 : mode === 'idle' ? 6 : 3); Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H);
+        const d = dt * haste, calm = Stage.calm; m += d; moodT += d; wave += dt; idle += dt; poke = Math.max(0, poke - dt * 3.4); if (pulled && moodT > 1.3) pulled = false; if (mode === 'idle' && !pulled) feel(mien()); if (note) note.u += dt; if (gone && (gone.u += dt) > 0.3) { gone.free(); gone = null; }
+        step(q, mode === 'wait' ? 16 : mode === 'idle' ? 6 : 3); Stage.screen(g); g.fillStyle = NIGHT;
+        /* while the sheet lies still it covers the glass itself (see print), but for what is between it and the strip */
+        if (mode === 'idle' && q.P.cv && (m > 0.3 || calm)) { const y = q.P.cv.height / q.P.D - 1, e = L.h - L.strip + 1 - y; if (e > 0) g.fillRect(0, y * L.U, Stage.view.W, e * L.U); } else g.fillRect(0, 0, Stage.view.W, Stage.view.H);
         if (mode === 'wait' && S.turned) {
           if (!q.P.done || !(Him.up || !Him.h || u > 1.5)) return; const { said, quoted } = S.turned; go('idle'); if (quoted) heard.quote = heard.only = 1; if (said !== null && said !== undefined) { voice = speech(L, quote, !!eve); voice.t = said; } if (calm) m = 9; else say(['paper_slide', 'tap'], { vol: 0.6 });
         }
@@ -935,15 +956,17 @@
         const near = clamp(((at ? at.r + 1 : 0) + (mode === 'walk' || mode === 'in' ? 1 : 0)) / L.n);
         if (mode === 'idle' && !only && !sel && !voice && !calm && idle > 4.5 && now.length > 1) { const k = Math.floor((idle - 4.5) / 0.32); if (k % 9 < now.length && S.nudge !== k) { S.nudge = k; const a = now[k % 9]; a.v = (a.v || 0) + 1.7; } }
         // ---- whoever waits
-        const whom = to || sel || at || { x: me.x, y: me.y }, aim = L.side && whom.boss ? { x: L.hx, y: L.hy + L.zone } : whom, ease = 1 - Math.pow(0.0015, dt); look.x += (aim.x - look.x) * ease; look.y += (aim.y - look.y) * ease; S.near = S.near === undefined ? near : S.near + (near - S.near) * (1 - Math.pow(0.02, dt)); 
+        S.talk = (S.talk || 0) + ((voice && voice.t < voice.talk ? 1 : 0) - (S.talk || 0)) * (1 - Math.exp(-dt * 14)); if (S.talk < 0.01) S.talk = 0;
+        /* As long as nobody reads anything they look at you, down there, and every few seconds at one of the doors you could take */
+        const door = mode === 'idle' && !sel && !voice && !calm && idle > 2.4 && (idle - 2.4) % 4.7 < 1.3 ? now[Math.floor((idle - 2.4) / 4.7) % now.length] : null, whom = to || sel || door || at || { x: me.x, y: me.y }, aim = L.side && whom.boss ? { x: L.hx, y: L.hy + L.zone } : whom, ease = 1 - Math.pow(0.0015, dt); look.x += (aim.x - look.x) * ease; look.y += (aim.y - look.y) * ease; S.near = S.near === undefined ? near : S.near + (near - S.near) * (1 - Math.pow(0.02, dt)); 
         /* what the camera sees of the sheet: x0, y0, x1, y1. A close camera sees very little of it */
         const sight = (() => { if (!cam || cam.z === 1) return null; const { a, z, e } = cam, W = L.W, fy = a.boss ? (L.side ? L.hy : L.wall * 0.55) : a.y, fx = a.boss ? L.hx : a.x - (fight && mode === 'back' ? 6 : 0), cy = (L.side ? L.h : L.h - L.strip) * 0.5; cam.sx = lerp(fx, W / 2, e); cam.sy = lerp(fy, cy, e); cam.fx = fx; cam.fy = fy; return [fx - cam.sx / z, fy - cam.sy / z, fx + (W - cam.sx) / z, fy + (L.h - cam.sy) / z]; })();
         const seen = (x0, y0, x1, y1) => !sight || (x1 > sight[0] && x0 < sight[2] && y1 > sight[1] && y0 < sight[3]), sees = (a) => a.boss || seen(a.x - a.w * 0.6 - 16, a.y - a.h * 0.6 - 16, a.x + a.w * 0.6 + 16, a.y + a.h * 0.6 + 16), him = seen(L.hb[0], L.hb[1], L.hb[0] + L.hb[2], L.hb[1] + L.hb[3]);
         Shelf.left = mode === 'walk' || mode === 'in' ? 0 : 1; Shelf.close = !!cam && cam.z > 1.2; const folded = mode === 'unfold' && m < OPEN && !calm && q.P.shots;
-        if (!Him.cv || (him && !folded)) Him.next(L, t, dt, mode === 'in' && to.boss ? 30 : 12, { near: nearly(L, S.near), x: look.x, y: look.y, mood, moodT, talk: voice && voice.t < voice.talk ? 1 : 0 });
+        if (!Him.light || (him && !folded)) Him.next(L, dt, { near: nearly(L, S.near), x: look.x, y: look.y, mood, moodT, talk: S.talk });
         const slide = (!only && !S.turned) || calm ? 0 : mode === 'shut' ? inCubic(clamp(m / 0.2)) * L.h : (1 - outCubic(clamp(m / 0.26))) * L.h;      // only looking: it comes up from below and goes back there
         const world = (g) => {
-          if (him) peep(g, L); q.P.draw(g); if (L.long && him) Him.front(g, L);
+          if (him) Him.show(g, L); q.P.draw(g); if (L.long && him) Him.front(g, L);
           old.forEach((s) => line(g, s));
           done.forEach((a) => { if (!sees(a)) return; if (a !== at || mode !== 'back') { been(g, L, a, old); return; } room(g, L, a, 'done', t, { fresh: fight && m < 0.14, under: (g) => old.forEach((s) => line(g, s)) }); if (a.q.foe) crossed(g, a, clamp((m - 0.05) / 0.24)); else tickOff(g, a, clamp((m - 0.05) / 0.25)); });
           if (only && at && !at.boss) room(g, L, at, 'lit', t, { live: true, z: at.z });
