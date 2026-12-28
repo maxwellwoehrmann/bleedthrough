@@ -1,4 +1,4 @@
-/* TIC TAC GO — how a knickknack is written. The things themselves are in knacks-hold (hold, long), knacks-cross (cross, stamp), knacks-soak (soak, quick), knacks-them (thief, sore, sweet and what belongs to no style), trophies (what the bosses leave behind) and forbidden (what lies in the principal's drawer: strong, and it costs you something).
+/* TIC TAC GO — how a knickknack is written. The things themselves are in knacks-hold (hold, long), knacks-cross (cross, stamp), knacks-soak (soak, quick), knacks-lit (lit), knacks-them (thief, sore, sweet and what belongs to no style), trophies (what the bosses leave behind) and forbidden (what lies in the principal's drawer: strong, and it costs you something).
 
    You carry five, so every one of them has to be worth a slot. One idea each, and you can SEE it: most of them do something on the page, few of them only add a number. Every grade (C, B, A, A+) makes the same idea visibly bigger.
 
@@ -11,7 +11,7 @@
      dealt(S,t,hand)                            your mark for this turn: hand is a list of names, change it
      wrote(S,t,c,src)                           an X has appeared on c. src 'hand': you wrote it. Anything else: it wrote itself (the name of what wrote it)
      stopped(S,t,c)                             you wrote on a red pencil: they do not get their line there         robbed(S,t,c)   you wrote over one of their O's
-     lit(S,t,lines)                             new lines light up (only the new ones)
+     lit(S,t,lines,was)                         new lines light up (only the new ones). was: the keys of what was lit before
      held(S,t,n)                                you HOLD, for the nth time in a row
      his(S,t,c)                                 they have just written on c
      going(S,t,x)                               GO! has been pressed, nothing is counted yet: the last moment to put something on the page
@@ -52,5 +52,5 @@
   /* what somebody may be offered on the first day of his life: plain ones that explain themselves */
   R.EASY = R.EASY || [];
   /* one of these lies on the desk in the morning, by how it is played: each of them does something on the first page already */
-  R.LOCKER = { hold: ['hallPass', 'eggTimer', 'marbleJar'], stamp: ['stamp', 'mirrorTape'], soak: ['carbon', 'ballpoint', 'warmup'], cross: ['megaphone', 'paperclip'], quick: ['pomPoms', 'sneakers'], thief: ['firecracker', 'chalkDust'], sore: ['whoopee', 'ribbon'] };
+  R.LOCKER = { hold: ['hallPass', 'eggTimer', 'marbleJar'], stamp: ['stamp', 'mirrorTape'], soak: ['carbon', 'ballpoint', 'warmup'], cross: ['megaphone', 'paperclip'], quick: ['pomPoms', 'sneakers'], lit: ['magnifier', 'stringLights'], thief: ['firecracker', 'chalkDust'], sore: ['whoopee', 'ribbon'] };
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

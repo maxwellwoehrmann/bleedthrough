@@ -3,6 +3,7 @@
      cavalry in file or abreast (hat) · a storm (thunder) · a brush as long as an arm, and a frame (brush) · one ball for every row (dodgeball) · a mask that changes its mind, and small ones for everybody (mask) · two keys and a paste (CTRL+V)
      a stalk up the page (beanstalk) · an arm that swings (metronome) · apples (Newton) · a flask that tips over (flask) · a cut that lies down as an eight (infinity: src/gfx/go.js asks for `loop`) · a tray with a lid (meat)
      the page is a globe and turns once (Pangaea) · the page goes round the plughole (void) · a raven with a pen (quill) · a padlock and its chains (key)
+     and four who are not from a boss, for what is lit: the sun through a glass (magnifier) · bulbs along every line (string lights) · a stick that cracks (glow stick) · a ball from the ceiling (disco ball)
 
    The rules say it with { t: 'feat', id, ... } before they say what comes of it (src/rules/trophies.js). The board (PLAY.feat) asks here, draws it on top of everything, and everything the feat brings lands when it says so.
      Feats.begin(e, B, nth) -> a feat, or null     B: what the board lets one see (the head of signs.js). nth: how often in this fight. The first time it takes its time, after that it hurries
@@ -252,8 +253,58 @@
       } };
   };
 
+  // ================================================================ what is lit (src/rules/knacks-lit.js). No boss has left these behind, so they are quicker
+  const LAMPS = [C.red, '#ffb52e', C.teal, C.pink], GLOW = '#d8ffe9';
+  /* the room goes dark, and only these squares do not. L: [{x, y}] */
+  const spotlit = (g, B, L, r, k, col = '#6f6aa6') => { if (k <= 0.01) return; g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = k; g.fillStyle = col; g.beginPath(); g.rect(B.left, B.top, wide(B), high(B) + 26); L.forEach((p) => { g.moveTo(p.x + r, p.y); g.arc(p.x, p.y, r, 0, TAU); }); g.fill('evenodd'); g.restore(); };
+  /* the sun comes in from above, goes through the glass and is a point on the other side. What sits there begins to smoke */
+  FEAT.magnifier = (e, B) => {
+    const L = spots(e, B).sort((a, b) => a.x - b.x || a.y - b.y), z = B.z, S = clamp(z * 2, 76, 210), n = max(1, L.length), step = min(0.12, 0.3 / n), T0 = 0.16, BURN = 0.16; L.forEach((p, i) => { p.t = T0 + BURN + step * i; }); const end = T0 + BURN + step * (n - 1), O1 = L[0] || { x: cx(B), y: cy(B) }, r = S * 0.24, up = z * 0.44 + S * 0.32;
+    return { hold: end + 0.06, lasts: end + 0.46, still: end, due: when(L.map((p) => [p.i, p.t])), out: { dur: 0.22, fn(P, u) { const k = 1 - inCubic(u); P.sx *= k; P.sy *= k; P.rot += sin(u * 30) * 0.12; } }, beats: [[0, { sfx: 'whoosh', o: { vol: 0.5 } }], [T0 + 0.02, { sfx: 'sizzle' }]],
+      draw(g, s) {
+        const T = tools(), f = clamp((s - T0 - BURN * 0.6) / step, 0, n - 1), i = floor(f), a = L[i] || O1, b = L[min(n - 1, i + 1)] || a, k = ease(f - i), on = outBack(span(s, 0, T0)), off = inCubic(span(s, end + 0.14, end + 0.4)), px = lerp(a.x, b.x, k), py = lerp(a.y, b.y, k), far = (1 - on + off) * (B.right - px + S), x = px + far, y = py - up - far * 0.35, hot = span(s, T0 - 0.04, T0 + 0.05) * (1 - span(s, end + 0.04, end + 0.14)), beam = (P, col, al) => { g.globalAlpha = al * hot; poly(g, P, col); };
+        if (hot > 0) { const X0 = x - S * 0.5, Y0 = min(B.top, y - S) - 20; g.save(); beam([[X0 - r, Y0], [X0 + r * 1.2, Y0], [x + r, y], [x - r, y]], '#ffe0a8', 0.6); beam([[x - r * 0.95, y + r * 0.3], [x + r * 0.95, y + r * 0.3], [px + z * 0.07, py], [px - z * 0.07, py]], '#ff9a2e', 0.85); g.restore(); const q = z * (0.15 + 0.035 * sin(s * 70)) * hot; dot(g, px, py, q * 1.7, q * 1.7, '#ff8a1f'); dot(g, px, py, q, q, C.cream); }
+        L.forEach((p) => { const v = s - p.t; if (v < -0.08) return; T.bits(g, p.x, p.y, z * 1.05, v, '#ff8a1f', 0.28, 8, p.i); for (let j = 0; j < 4; j++) { const u = span(v, -0.08 + 0.05 * j, 0.22 + 0.05 * j), d = z * (0.17 - 0.02 * j) * sin(PI * min(1, u * 1.1)); if (u > 0 && u < 1 && d > 0.5) { const sx = p.x + (j % 2 ? 1 : -1) * z * (0.06 + 0.16 * u), sy = p.y - z * (0.05 + 0.7 * u); dot(g, sx + 1, sy + 2, d * 1.2, d * 1.2, N); dot(g, sx, sy, d, d, C.steel); } } });
+        thing(g, 'magnifier', x + S * 0.092, y - S * 0.082, S, { a: -PI / 2 + 0.3 * off });
+      } };
+  };
+  /* HOLD, and somebody has hung them along everything that is lit. One after the other they come on */
+  FEAT.stringLights = (e, B) => {
+    const z = B.z, all = (e.lines || []).slice(0, 8).map((l, j) => { const P = l.map((c) => B.mid(B.id(c))), a = P[0], b = P[P.length - 1], d = hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, m = P.length + 1, q = z * 0.46; return { j, m, at: (u) => { const w = lerp(-q, d + q, u), hang = abs(sin(PI * u * P.length)) * z * 0.16; return { x: a.x + ux * w, y: a.y + uy * w + hang }; } }; }), T1 = 0.12, n = all.reduce((m, l) => max(m, l.m), 1);
+    return { hold: 0.34, lasts: 0.86, still: 0.4, beats: [[0, { sfx: 'whoosh', o: { vol: 0.4 } }], [T1, { sfx: 'sparkle' }]].concat([0, 1, 2].map((i) => [T1 + 0.07 * i, { sfx: 'tap', o: { vol: 0.5, pitch: 3 * i } }])),
+      draw(g, s) {
+        const come = outCubic(span(s, 0, T1 + 0.04)), off = inCubic(span(s, 0.6, 0.84)); if (off >= 1) return; g.save(); g.lineCap = g.lineJoin = 'round';
+        for (const l of all) {
+          const fall = off * high(B) * 0.5, wire = () => { g.beginPath(); for (let i = 0; i <= 24; i++) { const p = l.at(i / 24 * come); g.lineTo(p.x, p.y + fall * (0.7 + 0.3 * i / 24)); } g.stroke(); }; g.strokeStyle = N; g.lineWidth = max(3.4, z * 0.085); wire(); g.strokeStyle = C.teal; g.lineWidth = max(1.4, z * 0.034); wire();
+          for (let i = 0; i < l.m; i++) { const u = i / (l.m - 1); if (u > come) continue; const p = l.at(u), y = p.y + fall * (0.7 + 0.3 * u), t = s - T1 - 0.2 * i / n - 0.03 * l.j, k = z * 0.17, lit = t > 0 && ((s * 7 + i + l.j) % 4 > 0.6), c = LAMPS[(i + l.j) % 4], up = t > 0 ? 1 + 0.4 * (1 - span(t, 0, 0.12)) : 1; if (lit) { g.save(); g.globalAlpha = 0.34 * (1 - off); dot(g, p.x, y + k, k * 2.7 * up, k * 2.7 * up, c); g.restore(); } dot(g, p.x + k * 0.14, y + k * 1.2, k * 1.12 * up, k * 1.42 * up, N); dot(g, p.x, y + k * 1.06, k * 0.76 * up, k * 1.04 * up, lit ? c : '#8d86a0'); if (lit) dot(g, p.x - k * 0.22, y + k * 0.72, k * 0.24, k * 0.34, C.cream); }
+        } g.restore();
+      } };
+  };
+  /* bent until it cracks, and then every X of yours is one, too */
+  FEAT.glowStick = (e, B) => {
+    const L = spots(e, B), z = B.z, S = min(wide(B) * 0.74, high(B) * 0.74), x = cx(B), y = cy(B), CRACK = 0.24;
+    const half = (g, d, a, on) => { g.save(); g.scale(d, 1); g.rotate(a); const w = S * 0.13, len = S * 0.44; for (const [c, m] of [[N, S * 0.028], [on ? '#35e09a' : C.teal, 0], [on ? GLOW : '#8fd8c4', -S * 0.036]]) { const h = w / 2 + m; g.fillStyle = c; g.beginPath(); g.moveTo(-1, -h); g.lineTo(len - h, -h); g.arc(len - h, 0, h, -PI / 2, PI / 2); g.lineTo(-1, h); g.closePath(); g.fill(); } g.restore(); };
+    return { hold: CRACK + 0.24, lasts: 0.86, still: CRACK + 0.1, beats: [[0, { sfx: 'whoosh', o: { vol: 0.4 } }], [CRACK, { sfx: 'shatter', o: { vol: 0.7 }, shake: 0.3, y: 90 }], [CRACK + 0.04, { sfx: 'sparkle' }]],
+      draw(g, s) {
+        const T = tools(), on = s >= CRACK, v = s - CRACK, k = outBack(span(s, 0, 0.1)) * (1 - inCubic(span(v, 0.14, 0.34))), night = span(s, 0.02, 0.14) * (1 - span(v, 0.36, 0.6)), bent = on ? 0.05 + 0.1 * max(0, cos(v * 40)) * (1 - span(v, 0, 0.2)) : 0.5 * inCubic(span(s, 0.08, CRACK));
+        spotlit(g, B, on ? L : [], z * 0.46, 0.9 * night); if (on) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = night; L.forEach((p) => dot(g, p.x, p.y, z * 0.46, z * 0.46, '#a8ffd2')); g.restore(); L.forEach((p) => { const r = z * (0.46 + 0.05 * sin(v * 30 + p.i)); ring(g, p.x, p.y, r, max(1.6, z * 0.045) * night, '#35e09a'); }); }
+        if (k > 0.02) { g.save(); g.translate(x, y - S * 0.04 * (1 - k)); g.rotate(-0.5); g.scale(k, k); half(g, 1, bent, on); half(g, -1, bent, on); g.restore(); } if (on) { T.pow(g, x, y, S * 0.34, v, '#35e09a', 0.16); T.bits(g, x, y, S * 0.5, v, '#35e09a', 0.34, 11); }
+      } };
+  };
+  /* it comes down from the ceiling, turns, and there is a light on everybody */
+  FEAT.discoBall = (e, B) => {
+    const L = spots(e, B), z = B.z, S = clamp(min(wide(B) * 0.42, high(B) * 0.5), 80, 300), x = cx(B), y0 = B.top + S * 0.34, COL = [C.pink, '#b79bff', '#8fd0ff', '#ffd27a'], DOWN = 0.2;
+    return { hold: 0.56, lasts: 0.94, still: 0.4, beats: [[0, { sfx: 'whoosh', o: { vol: 0.6 } }], [DOWN, { sfx: 'sparkle', y: 70 }], [DOWN + 0.16, { sfx: 'sparkle', o: { pitch: 4 } }]],
+      draw(g, s) {
+        const on = span(s, 0.04, DOWN), off = span(s, 0.62, 0.9), k = on * (1 - off), y = y0 - S * 1.6 * (1 - outBack(span(s, 0, DOWN))) - S * 1.8 * inCubic(off), lit = span(s, DOWN, DOWN + 0.1) * (1 - off);
+        spotlit(g, B, lit > 0.5 ? L : [], z * 0.47, 0.92 * k);
+        if (lit > 0) { g.save(); L.forEach((p, i) => { const c = COL[(i + floor(s * 8)) % 4], a = atan2(p.y - y, p.x - x), w = z * 0.4; g.globalAlpha = 0.26 * lit; g.fillStyle = c; g.beginPath(); g.moveTo(x + cos(a) * S * 0.3 - sin(a) * 4, y + sin(a) * S * 0.3 + cos(a) * 4); g.lineTo(x + cos(a) * S * 0.3 + sin(a) * 4, y + sin(a) * S * 0.3 - cos(a) * 4); g.lineTo(p.x + sin(a) * w, p.y - cos(a) * w); g.lineTo(p.x - sin(a) * w, p.y + cos(a) * w); g.fill(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.6 * lit; dot(g, p.x, p.y, z * 0.47, z * 0.47, c); g.globalCompositeOperation = 'source-over'; }); g.globalAlpha = 0.8 * lit; for (let i = 0; i < 14; i++) { const u = (i * 0.381 + s * 0.55 + i * i * 0.07) % 1, r = z * (0.05 + 0.03 * (i % 3)); dot(g, lerp(B.left, B.right, u), lerp(B.top, B.bottom, (i * 0.618) % 1) + sin(u * PI) * z * 0.3, r * 1.3, r, COL[i % 4]); } g.restore(); }
+        g.strokeStyle = N; g.lineWidth = max(3, S * 0.03); g.beginPath(); g.moveTo(x, B.top - S); g.lineTo(x, y - S * 0.4); g.stroke(); thing(g, 'discoBall', x, y, S, { a: 0.1 * sin(s * 9) });
+      } };
+  };
+
   // ================================================================
-  const NEEDS = new Set(['mastersBrush', 'ctrlV', 'beanstalk']);      // no square, no show
+  const NEEDS = new Set(['mastersBrush', 'ctrlV', 'beanstalk', 'magnifier']);      // no square, no show
   /* The phone is turned while something runs across the page: it goes on where the page lies now, as large as the page is now. It has worked out its way on the page it began on, so that is the page it is still told of */
   function moved(put, B0) {
     return (g, s, B) => {

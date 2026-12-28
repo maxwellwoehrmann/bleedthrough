@@ -94,7 +94,7 @@
   /* the squares at both ends of a line. A line that goes round the edge of the page has them on the other side */
   function ends(S, l) { const w = WAY[l.dir], { rows, cols } = S.D.size, C = S.D.cells, wrap = S.shapes('X').wrap, m = (x, k) => ((x % k) + k) % k, go = (c, n) => S.at(wrap ? { r: m(c.r + w[0] * n, rows), c: m(c.c + w[1] * n, cols) } : { r: c.r + w[0] * n, c: c.c + w[1] * n }); return w ? [go(C[l.i[0]], -1), go(C[l.i[l.i.length - 1]], 1)] : []; }
   trophy('biology', {
-    id: 'beanstalk', name: 'Beanstalk', styles: ['hold', 'long'], values: { both: up(0, 1, 1, 1), over: up(0, 0, 1, 1), far: up(1, 1, 1, 9) }, order: 40, flavor: 'Traded the family cow for it. Worth it.',
+    id: 'beanstalk', name: 'Beanstalk', styles: ['hold', 'long', 'lit'], values: { both: up(0, 1, 1, 1), over: up(0, 0, 1, 1), far: up(1, 1, 1, 9) }, order: 40, flavor: 'Traded the family cow for it. Worth it.',
     text: (v) => (v.far > 1 ? "Every HOLD: each lit line grows extra X's from edge to edge, right over O's." : `Every HOLD: each lit line grows an extra X${v.both ? ' at both ends' : ''}${v.over ? ", right over O's" : ''}.`),
     held(S, t) { let f = null; for (let k = 0; k < t.v.far; k++) { let grew = 0; for (const l of S.rows('X')) { let E = ends(S, l).filter((c) => room(c, t.v.over)); if (!t.v.both && E.length > 1) E = [best(S, E)]; E.forEach((c) => { if (!room(c, t.v.over)) return; if (!f) f = found(S, t); f.cells.push(at(c)); if (write(S, c, t.id)) grew++; }); } if (!grew) break; } if (f) f.end(); },
   });
@@ -118,7 +118,7 @@
   /* Before anything is counted: so they go off with the rest, and the button knows it. And before anybody else blows them away */
   trophy('chemistry', {
     id: 'flask', name: "Philosopher's Flask", styles: ['thief', 'cross'], values: { n: up(2, 3, 99, 99), ink: up(0, 0, 0, 20), far: up(0, 0, 0, 1) }, order: -5, flavor: 'Turns lead into gold and gold into detention.',
-    text: (v) => `Every GO! turns ${v.far ? 'every O on the page into an X' : `${v.n > 9 ? 'all' : v.n} O's next to your lines into X's`}${v.ink ? ` with ${10 + v.ink} INK` : ''}, right before it hits.`,
+    text: (v) => `Every GO! turns ${v.far ? 'every O on the page into an X' : `${v.n > 9 ? 'all' : v.n} O's next to your lit lines into X's`}${v.ink ? ` with ${10 + v.ink} INK` : ''}, right before it hits.`,
     going(S, t, x) { const C = S.D.cells, L = (t.v.far ? C : [...new Set(x.lines.flatMap((l) => l.i).flatMap((i) => S.G.near[i]))].map((i) => C[i])).filter((c) => c.m === 'O'), pick = []; while (L.length && pick.length < t.v.n) { const c = best(S, L); L.splice(L.indexOf(c), 1); pick.push(c); } if (!pick.length) return; S.pop(t.id, 'fizz'); feat(S, t, { cells: pick.map(at) }); S.flip(pick, 'X', t.id); if (t.v.ink) pick.forEach((c) => { if (c.m === 'X') c.up += t.v.ink; }); },
   });
 

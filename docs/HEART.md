@@ -48,4 +48,4 @@ After a GO! they are reeling: they do not write in this turn, and a red pencil t
 - **One thing to look at.** During your turn: the page. When something is lit: the lit lines and INK × PRESS. During GO!: the attack.
 
 ## Ways to play (every knickknack belongs to one or two)
-hold (wait, and then everything at once) · long (fours, fives, sixes) · cross (many lines at once) · soak (the same squares again and again, X's that come back) · stamp (powers that write X's for you) · thief (their O's are yours) · quick (GO at once, again and again) · sweet (candy) · sore (it hurts, and you hit harder)
+hold (wait, and then everything at once) · long (fours, fives, sixes) · cross (many lines at once) · lit (what is lit pays, so light more and more of it) · soak (the same squares again and again, X's that come back) · stamp (powers that write X's for you) · thief (their O's are yours) · quick (GO at once, again and again) · sweet (candy) · sore (it hurts, and you hit harder)

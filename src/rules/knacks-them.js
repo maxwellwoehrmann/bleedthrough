@@ -17,7 +17,7 @@
   /* O's next to these squares, the worst one first. It happens before anything is counted: what blows up is INK already in this GO! */
   const beside = (S, on) => S.D.cells.filter((c) => isO(c) && !on.has(c.i) && S.G.near[c.i].some((i) => on.has(i))).map((c) => [sting(S, c), c]).sort((a, b) => b[0] - a[0]).map((q) => q[1]);
   uncommon({ id: 'firecracker', name: 'Firecracker', styles: ['thief', 'quick'], values: { n: up(1, 2, 99, 99), ink: up(25, 35, 50, 60), far: up(0, 0, 0, 1) }, flavor: 'Confiscated twice. The second time it went off in the drawer.',
-    text: (v) => (v.far ? `Every GO! blows up O's next to your lines. One sets off the next: +${v.ink} INK each.` : `Every GO! blows up ${v.n > 9 ? "all O's" : v.n < 2 ? 'an O' : v.n + " O's"} next to your lines: +${v.ink} INK${v.n < 2 ? '' : ' each'}.`),
+    text: (v) => (v.far ? `Every GO! blows up O's at your lit lines. One sets off the next: +${v.ink} INK each.` : `Every GO! blows up ${v.n > 9 ? "all O's" : v.n < 2 ? 'an O' : v.n + " O's"} next to your lit lines: +${v.ink} INK${v.n < 2 ? '' : ' each'}.`),
     going(S, t, x) { const on = new Set(x.lines.flatMap((l) => l.i)); let L = beside(S, on).slice(0, t.v.n), all = L; while (t.v.far && L.length) { all.forEach((c) => on.add(c.i)); const hot = new Set(L.map((c) => c.i)); L = beside(S, hot).filter((c) => !on.has(c.i)); all = all.concat(L); } if (!all.length) return; S.pop(t.id, 'bang'); x.bang = Object.assign({}, x.bang, { [t.id]: S.rub(all, t.id) }); },
     moreInk: (S, t, x) => ((x.bang || {})[t.id] || 0) * t.v.ink });
 

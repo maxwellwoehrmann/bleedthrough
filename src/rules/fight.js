@@ -126,8 +126,8 @@
     /* what is lit now? Told whenever it changes. And whatever they have announced is looked at again (moved): somebody may have rubbed out, turned or moved something. quiet: not now. Between two links of a chain they hear of it when it is over (went), and after their own turn the next one begins with it */
     refresh(quiet) {
       const D = this.D; if (D.over) return; if (!quiet) this.foe('moved'); if (D.plan.length) { const q = D.plan.filter((i) => !D.cells[i].m && !D.cells[i].shut && this.wins(D.cells[i])); if (q.length !== D.plan.length) { D.plan = q; this.emit({ t: 'plan', plan: q.map((i) => pos(D.cells[i])) }); } }
-      const L = this.rows('X'); if (!L.length && !D.lit.length) return; const keys = L.map((l) => l.key), fresh = L.filter((l) => !D.lit.includes(l.key)), same = !fresh.length && keys.length === D.lit.length; D.lit = keys; if (same) return;
-      if (fresh.length) this.fire('lit', fresh); if (!this.sim) this.emit({ t: 'lit', lines: L.map((l) => this.told(l)), fresh: fresh.map((l) => l.key), worth: worth(this.run) });
+      const L = this.rows('X'); if (!L.length && !D.lit.length) return; const keys = L.map((l) => l.key), was = D.lit, fresh = L.filter((l) => !was.includes(l.key)), same = !fresh.length && keys.length === was.length; D.lit = keys; if (same) return;
+      if (fresh.length) this.fire('lit', fresh, was); if (!this.sim) this.emit({ t: 'lit', lines: L.map((l) => this.told(l)), fresh: fresh.map((l) => l.key), worth: worth(this.run) });
     }
     told(l) { return { cells: l.i.map((i) => pos(this.D.cells[i])), dir: l.dir, len: l.len, key: l.key }; }
 

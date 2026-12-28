@@ -12,13 +12,16 @@
 (function (BT) {
   'use strict';
   const R = (BT.Rules = BT.Rules || {}), W = R.WORDS, { up } = R.values4;
-  const lit = (S) => S.D.cells.filter((c) => !c.m && !c.shut), hop = (S, t, text, c) => S.pop(t.pair[0], text, Object.assign({ syn: t.key }, c ? { r: c.r, c: c.c } : null)), once = (S, t, n) => { const M = S.D.mem, k = 'syn/' + t.pair.join('+'); if ((M[k] || 0) >= n) return false; M[k] = (M[k] || 0) + 1; return true; };
+  const bare = (S) => S.D.cells.filter((c) => !c.m && !c.shut), hop = (S, t, text, c) => S.pop(t.pair[0], text, Object.assign({ syn: t.key }, c ? { r: c.r, c: c.c } : null)), once = (S, t, n) => { const M = S.D.mem, k = 'syn/' + t.pair.join('+'); if ((M[k] || 0) >= n) return false; M[k] = (M[k] || 0) + 1; return true; }, lamp = (t) => 'lamp/' + t.pair.join('+');
 
   /* what is rare on a card comes first, what is on every second one comes last */
   R.SYNERGIES = {
     candy: { values: { n: up(2, 3, 4, 6) }, text: (v) => `Win a fight: ${v.n} candy on top.`, fightWon(S, t) { S.pay(t.v.n, t.pair[0]); hop(S, t); } },
     hearts: { values: { n: up(1, 2, 3, 4) }, text: (v) => `Win a fight: ${R.many(v.n, 'heart')} back.`, fightWon(S, t) { if (R.heal(S, t.v.n, t.pair[0])) hop(S, t); } },
-    soak: { values: { n: up(2, 3, 4, 6) }, text: (v) => `Every fight begins with ${v.n} fully soaked squares.`, page(S, t) { if (S.D.page > 1) return; hop(S, t, 'splash'); S.soak(S.rng.shuffle(lit(S)).slice(0, t.v.n), 2, t.id); } },
+    soak: { values: { n: up(2, 3, 4, 6) }, text: (v) => `Every fight begins with ${v.n} fully soaked squares.`, page(S, t) { if (S.D.page > 1) return; hop(S, t, 'splash'); S.soak(S.rng.shuffle(bare(S)).slice(0, t.v.n), 2, t.id); } },
+    /* A line that has only become longer is not a new one, and neither is what a chain lights by itself: this is for what you light */
+    lit: { values: { n: up(12, 16, 22, 30) }, text: (v) => `Every line you light: your GO! has ${v.n} INK more for the rest of the fight.`,
+      lit(S, t, fresh, was) { if (S.blowing) return; const old = was.map((k) => /^([a-z]+)(.*)$/.exec(k)).map((q) => [q[1], q[2].split('.')]), L = fresh.filter((l) => !old.some(([dir, on]) => dir === l.dir && on.every((i) => l.i.includes(+i)))), n = L.length; if (!n) return; S.D.mem[lamp(t)] = (S.D.mem[lamp(t)] || 0) + n; hop(S, t, '+' + n * t.v.n, S.D.cells[L[0].i[1]]); }, moreInk: (S, t) => (S.D.mem[lamp(t)] || 0) * t.v.n },
     extra: { values: { n: up(1, 2, 3, 4) }, text: (v) => `Every fight begins with ${v.n < 2 ? 'an extra X' : v.n + " extra X's"}.`, page(S, t) { if (S.D.page > 1) return; hop(S, t); for (let j = 0; j < t.v.n; j++) { const L = S.open('X'); if (L.length) S.put(S.rng.pick(L), 'x', t.id); } } },
     hold: { values: { n: up(1, 2, 3, 4) }, text: (v) => `${R.often(v.n)}: your HOLD makes them too dizzy to write.${v.n < 2 ? '' : ' Never twice in a row.'}`, held(S, t) { const D = S.D; if (D.over || D.away === D.turn || (D.reeled !== undefined && D.turn - D.reeled <= R.TUNING.reel) || !once(S, t, t.v.n)) return; hop(S, t, 'shhh'); S.daze(); } },
     theirs: { values: { n: up(1, 2, 3, 4) }, text: (v) => `${v.n < 2 ? 'The first O they write in a fight is' : `The first ${v.n} O's they write in a fight are`} yours: ${v.n < 2 ? 'it is an X' : "they are X's"}.`, his(S, t, c) { if (c.m !== 'O' || !once(S, t, t.v.n)) return; hop(S, t, 'mine', c); S.flip([c], 'X', t.id); } },
