@@ -174,7 +174,7 @@
      p: curl [index, middle, ring, little] 0 straight .. 1 folded into the palm
         spread 0..1 fan, thumb: angle (-.9 out to the side .. +.7 across the palm), tuck: bend of its tip, lean: all fingers sideways
         pinch 0..1: index finger and thumb meet beside the hand (at hand.TIP) and hold something thin there, the other three do what curl says
-     o: back true when we see the back of the hand; under: the thumb is behind the hand, and what it holds is between the two (a card, a palette); prop(g) drawn inside the grip, between palm and fingers;
+     o: back true when we see the back of the hand; under: the thumb is behind the hand, and what it holds is between the two (a card, a palette); away: with back, folded fingers go away from us: a knuckle is all there is of them, and a fist is a fist; prop(g) drawn inside the grip, between palm and fingers;
         long: finger length; shade: true for an ink half; slim: finger thickness */
   function hand(g, p, skin, o = {}) {
     const ink = skin.ink || INK, nail = skin.nail || ink, long = o.long || 1, slim = o.slim || 1, back = !!o.back, c = { w: [1.3, 4.2], ink }, pin = p.pinch || 0;
@@ -190,7 +190,7 @@
       const mx = k[0] + dx * l1, my = k[1] + dy * l1;
       return { u, w, a, mx, my, x: mx + dx * l2, y: my + dy * l2, bx: clamp(k[0] - dx * 9, w * 0.5 - 27, 27 - w * 0.5), by: k[1] - dy * 9, dx, dy };       // a thick finger also begins inside the outline of the palm
     });
-    const tip = (f) => { if (!skin.nails) return;               // the nail shows on a back-of-hand, and again once a finger folds over
+    const tip = (f) => { if (!skin.nails || (o.away && f.u >= 0.5)) return;               // the nail shows on a back-of-hand, and again once a finger folds over
       const k = back ? 1 - smooth(0.4, 0.7, f.u) : smooth(0.55, 0.8, f.u); if (k < 0.3) return;
       const s = f.u > 0.5 ? -1 : 1;
       at(g, f.x + f.dx * s * f.w * 0.16, f.y + f.dy * s * f.w * 0.16, f.a + (s < 0 ? Math.PI : 0), k, () => {
@@ -203,7 +203,8 @@
       if (f.u < 0.5) {
         tube(g, [[f.bx, f.by, f.w * 1.02], [f.mx, f.my, f.w * 0.98], [f.x, f.y, f.w * 0.78]], skin.fill, { ...c, blunt: 1.2, root: 18 });
         line(g, [[f.mx - f.w * 0.3, f.my + 1, 0.4], [f.mx, f.my + 2.6, 1.7], [f.mx + f.w * 0.3, f.my + 1, 0.4]], ink);
-      } else {                                                 // folded: the near joint sits behind the far one
+      } else if (o.away) tube(g, [[f.bx, f.by, f.w * 1.02], [f.mx, f.my, f.w * 1.06]], skin.fill, { ...c, round: 1, root: 14 });
+      else {                                                   // folded: the near joint sits behind the far one
         tube(g, [[f.bx, f.by, f.w], [f.mx, f.my, f.w * 1.04]], skin.fill, { ...c, root: 14 });
         tube(g, [[f.mx, f.my, f.w * 1.06], [f.x, f.y, f.w * lerp(1.06, 0.9, clamp(Math.hypot(f.x - f.mx, f.y - f.my) / 14))]], skin.fill, { ...c, round: 1 });
       }

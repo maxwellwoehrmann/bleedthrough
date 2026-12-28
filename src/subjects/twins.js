@@ -382,7 +382,7 @@
   function reach(p, q) { const k = smooth(0.1, 1, p.up), arc = Math.sin(k * Math.PI) * -16, v = Stage.view, y = lerp(q.y - 24, p.hand[1], k); return { x: lerp(q.x - 14, p.hand[0], k) + arc, y: v.side ? Math.min(y, v.b - 44) : y, a: lerp(2.7, p.wrist, smooth(0.05, 0.8, p.up)), ex: lerp(q.x - 110, p.elbow[0], k), ey: lerp(20, p.elbow[1], k), k }; }
   function armUp(g, t, p, c, q) {
     const h = reach(p, q), S = p.over ? [-316, 96] : [h.ex - 26, Math.max(96, h.ey + 60)], cuff = sleeveOf(g, S, [h.ex, h.ey], h.x, h.y, c), skin = { fill: c.skin, ink: C.ink, nail: c.nail, hi: c.nail, nails: true }, f = Math.abs(p.flip) < 0.2 ? 0.2 * Math.sign(p.flip || 1) : p.flip, back = p.back > 0.5;
-    at(g, h.x, h.y, h.a, 1, () => { if (p.wool > 0.5) { g.scale(KH, KH); grasp(g, p, h.a, skin, c); return; } g.scale(KH * f, KH); if (back && p.fingers.curl[2] > 0.6) finger(g, p.fingers, skin); else F.hand(g, p.fingers, skin, { back, under: back, slim: 0.86, long: 1.02, shade: false }); }); cuff();
+    at(g, h.x, h.y, h.a, 1, () => { if (p.wool > 0.5) { g.scale(KH, KH); grasp(g, p, h.a, skin, c); return; } g.scale(KH * f, KH); F.hand(g, p.fingers, skin, { back, under: back, away: back, slim: 0.86, long: 1.02, shade: false }); }); cuff();
   }
   /* a skipping rope has handles. The handle lies across the fist and points at her sister, or where the rope pulls it: four fingers over it, the thumb behind it, the palm towards us. WRIST: where the sleeve ends, TIP: where the rope comes out, both from the middle of the fist */
   const WRIST = [-36, 62], TIP = 45, pull = (p) => Math.atan(p.rope[1] / 125);
@@ -390,11 +390,6 @@
     line(g, [[0, -46, 25], [0, 24, 25], [0, 40, 28]], C.ink); line(g, [[0, -46, 17.5], [0, 24, 17.5], [0, 40, 20.5]], c.stripe); line(g, [[-9, 32, 4], [9, 32, 4]], C.ink); line(g, [[-8.6, -42, 5], [8.6, -42, 5]], C.ink);
   }
   function grasp(g, p, a, skin, c) { at(g, 0, 0, pull(p) + Math.PI / 2 - a, -1, () => { g.translate(-WRIST[0], -WRIST[1]); F.hold.shaft(g, { ...skin, nails: false }, { r: 10, slim: 0.86, wrist: WRIST }, () => handle(g, c)); }, 1); }
-  /* one finger pointed at somebody, from the back: the other three go away from you, so there is no more of them than their first joint, and no nail */
-  function finger(g, f, skin) {
-    F.hand(g, { ...f, curl: f.curl.map((u) => Math.min(u, 0.49)), spread: 0.2, thumb: -0.3, tuck: 0.1 }, { ...skin, nails: false }, { back: true, under: true, slim: 0.86, long: 1.02, shade: false });
-    dot(g, -20, -117, 4.6, 7, skin.nail);
-  }
   /* wool, two threads twisted. q: points */
   function yarn(g, q, w, c, edge = 4.4) { yarns(g, [q], w, c, edge); }
   function yarns(g, list, w, c, edge) {                               // several at once, as long as none lies over another
