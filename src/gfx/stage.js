@@ -78,7 +78,7 @@
     return {
       W, H, left: out, wide: true, tall: !short, z, top: R(top), strip: R(H - stripY), stripY: R(stripY), desk: R(desk), foot: R(foot), grid: R(grid), x0: R(pl + (pw - grid) / 2), y0: R(y0), s, p, pageH: (pb - pt) / p,
       cx, pageY: (pt + pb) / 2, safe: { top: st, bottom: sb, left: sl, right: sr }, side: true, short, flip, col: R(col), pl, pr: pl + R(pw), pt, pb, pcx: pl + pw / 2, hero, reach: R(reach), lip: [hero[0], 0, hero[2], R(stripY + 6 * z + reach * 2)], rest: flip ? R(hero[0] + 22 * z) : R(rest),
-      l: (hero[0] - cx) / s, r: (hero[0] + hero[2] - cx) / s, t: (top - desk) / s, b: (hero[3] - desk) / s,
+      l: (hero[0] - cx) / s, r: (hero[0] + hero[2] - cx) / s, t: (top - desk) / s, b: (hero[3] - R(desk)) / s,
       dpr: density(W, H),
     };
   }
