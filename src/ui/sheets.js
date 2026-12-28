@@ -163,15 +163,15 @@
   UI.confirm = (text, yes = 'Yes', no = 'No') => ask({ label: text, back: false, cls: 'small' }, (p, done) => { const note = h('div.asks', h('p.big', text)); leaf(note, 'note', { seed: text, folds: [1, 1], lined: true }); const born = performance.now(), say = (v) => () => { if (performance.now() - born > 450) done(v); }; p.append(note, h('div.row', button(no, say(false), { kind: 'plain', first: true, cls: 'stays' }), button(yes, say(true), { kind: 'hot' }))); });
 
   /* low: in the strip under the page, one at a time, gone as soon as the page is touched.
-     Across there is no such strip, and along the top edge lies the page: in a fight all of them lie at the foot of the window through which one sees them, and above the small card if that is there (near). Everywhere else they lie where they do upright */
+     Across there is no such strip, and along the top edge lies the page: in a fight all of them lie at the foot of the window through which one sees them, above the small card if that is there, and a gold star above a small note (near). Everywhere else they lie where they do upright */
   const fighting = () => { const q = BT.Game && BT.Game.run && BT.Game.run.duel; return !!q && !stack.length && !(BT.Cine && BT.Cine.active) && !BT.Game.debug().onMap; };
   function near() {
     const V = BT.Stage && BT.Stage.ui; if (!V || !toasts) return; const card = V.side && document.querySelector('.peek:not(.gone)');
-    [toasts, lows].forEach((q, i) => { const on = V.side && (i || q.at); q.classList.toggle('near', !!on); if (!on) { q.style.cssText = ''; return; } const z = V.scale, a = (V.flip ? V.safe.right : V.safe.left) + 8, w = Math.min(V.short ? 999 : 420, V.hero[2] / z - a - 10); q.style.cssText = `left:${V.flip ? V.W - a - w : a}px;right:auto;top:auto;width:${w}px;bottom:${V.H - V.stripY + (V.short ? 4 : 10) }px`; if (card) q.style.bottom = Math.min(V.H - V.stripY + card.offsetHeight + 12, Math.max(V.H - V.stripY, V.H - V.safe.top - 4 - q.offsetHeight)) + 'px'; });
+    [toasts, lows].forEach((q, i) => { const on = V.side && (i || q.at); q.classList.toggle('near', !!on); if (!on) { q.style.cssText = ''; return; } const z = V.scale, a = (V.flip ? V.safe.right : V.safe.left) + 8, w = Math.min(V.short ? 999 : 420, V.hero[2] / z - a - 10); q.style.cssText = `left:${V.flip ? V.W - a - w : a}px;right:auto;top:auto;width:${w}px;bottom:${V.H - V.stripY + (V.short ? 4 : 10) }px`; const low1 = !i && [...lows.children].filter((e) => !e.gone).pop(), over = (card ? card.offsetHeight + 12 : 0) + (low1 ? low1.offsetHeight + 6 : 0); if (over) q.style.bottom = Math.min(V.H - V.stripY + over, Math.max(V.H - V.stripY, V.H - V.safe.top - 4 - q.offsetHeight)) + 'px'; });
   }
   UI.toast = (text, o = {}) => {
     UI.mount(); const el = h('div.toast', o.icon || null, h('span', o.title ? h('b', o.title) : null, text)), box = o.low ? lows : o.under ? unders : toasts; K.paper(el, { seed: text, jitter: o.low ? 3 : 4 }); if (o.low) UI.toast.clear(); if (!o.low && !o.under) toasts.at = fighting(); box.append(el); near(); UI.live((o.title ? o.title + '. ' : '') + text);
-    el.bye = () => { if (el.gone) return; el.gone = true; el.classList.add('leaving'); setTimeout(() => el.remove(), 260); }; setTimeout(el.bye, o.ms || 2600);
+    el.bye = () => { if (el.gone) return; el.gone = true; el.classList.add('leaving'); setTimeout(() => { el.remove(); near(); }, 260); }; setTimeout(el.bye, o.ms || 2600);
   };
   /* the ones along the top: something with a title is about to lie down there */
   UI.toast.sweep = () => { if (toasts) [...toasts.children].forEach((el) => el.bye()); };
