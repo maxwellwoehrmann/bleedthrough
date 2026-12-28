@@ -340,7 +340,7 @@
     const H = p.hair + b.snort * 0.5 * rest, sea = (x, y, o) => { const d = clamp((-30 - x) / 260), up = H > 0 ? H * (100 * d * d + 30 * d) * (1 + 0.16 * Math.sin(t * 31 + x * 0.05) * jig) : 0; o[0] = x + Math.sin(t * 1.1 + x * 0.02) * 3 * d * (1 - hold) - Math.min(0, H) * 46 * d + up * 0.24; o[1] = y + Math.sin(t * 1.25 - x * 0.022) * 4.6 * d * (1 - hold) - up; };
     const lock = (x, y, o) => { const d = clamp((y + 110) / 80); o[0] = x + Math.sin(t * 1.3 + x * 0.04) * 2.4 * d * (1 - hold) + b.air * 3 * d * p.snore; o[1] = y - clamp(H) * 18 * d; };
     pose(() => {
-      Z.hair.fill(g, C.ink, sea); Z.flow.fill(g, C.deep, sea); if (p.hood < 0.55) head(g, () => Z.lug.draw(g));
+      if (Stage.view.side) { g.fillStyle = C.ink; g.fillRect(-640, -112, 290, 190); } Z.hair.fill(g, C.ink, sea); Z.flow.fill(g, C.deep, sea); if (p.hood < 0.55) head(g, () => Z.lug.draw(g));
       head(g, () => { Z.mask.draw(g); if (p.hood < 0.8) lids(g, clamp(p.nose), wake); }); muzzle();
       head(g, () => { Z.fringe.fill(g, C.ink, lock); Z.locks.fill(g, C.deep, lock); });
       if (p.sweat > 0.35) for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i * 0.36) % 1, x = 34 + i * 26 + u * 22, y = -132 + i * 16 + u * u * 62; F.drop(g, x, y, (7.8 - i * 0.6) * Math.min(1, u * 6) * (1 - u * 0.3), 1.2, C.accent, C.ink); }
@@ -505,7 +505,7 @@
       if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-45, 0, 27], [52, -6, 31]], mouth: [0, 90 + (m.o > 0.5 ? 0 : -2), Math.max(28, m.w)], chin: [4, 122 + drop], brow: [0, -72, 58], top: [-4, -112, 70, 56], k: 1.16, own: PEN[full > 0.3 ? 2 : 1] });
     });
     // ---- hands. One at a time comes and goes
-    const T = clamp(p.type), P = clamp(p.pry), late1 = w < W.done ? 1 - smooth(W.eye + 0.04, W.done, w) : 0; if (T > 0.5 && w > W.eye) { const y = (1 - (T - 0.5) * 2) * 120 + late1 * 120 + Math.max(0, p.over) * 700, live = idle * (1 - l3 * 0.6) * jig * (t % 5.2 < 2.4 ? 1 : 0); at(g, 186, -38 + y, 0.05, -0.8, () => { const lift = (i) => live * 0.7 * Math.max(0, Math.sin(t * 9 - i * 0.9)); M.calm[1].draw(g, y ? null : [lift(0), lift(1), lift(2), lift(3)], [-440, -160, 140, 84], (g) => paw(g, t, { grip: 0.42, shadow: 0, lift })); }, 0.8); }
+    const T = clamp(p.type), P = clamp(p.pry), late1 = w < W.done ? 1 - smooth(W.eye + 0.04, W.done, w) : 0; if (T > 0.5 && w > W.eye) { const y = (1 - (T - 0.5) * 2) * 120 + late1 * 120 + Math.max(0, p.over) * 700, live = idle * (1 - l3 * 0.6) * jig * (t % 5.2 < 2.4 ? 1 : 0); at(g, 186, -38 + y - (Stage.view.side ? Math.max(0, 10 - Stage.view.b) : 0), 0.05, -0.8, () => { const lift = (i) => live * 0.7 * Math.max(0, Math.sin(t * 9 - i * 0.9)); M.calm[1].draw(g, y ? null : [lift(0), lift(1), lift(2), lift(3)], [-440, -160, 140, 84], (g) => paw(g, t, { grip: 0.42, shadow: 0, lift })); }, 0.8); }
     if (T < 0.5 && p.hand[1] < 44 && p.over <= 0.04 && w > W.land) { const [x, y0] = p.hand, y = y0 + (1 - clamp((0.5 - T) * 2)) * 190; sleeve(g, x, y, p.wrist, [p.elbow[0], p.elbow[1] + y - y0]); if (l9 > 0.5) { const c = [84, -58]; line(g, [[c[0], c[1], 9], [lerp(c[0], x, 0.6), lerp(c[1], y, 0.5) + 10, 9], [x - 34, y - 34, 8]], C.ink); line(g, [[c[0], c[1], 3.6], [lerp(c[0], x, 0.6), lerp(c[1], y, 0.5) + 10, 4], [x - 34, y - 34, 3.6]], C.pale); } at(g, x, y, p.wrist, p.back > 0.5 ? -1.08 : 1.08, () => bones(g, p.fingers, { back: p.back > 0.5 }), 1.08); }
     if (P > 0.5) { const k = (P - 0.5) * 2, e = out(-45, 0), z = 1.02, r = 34 * size * lerp(0.62, 1, p.two), x = e[0] - 86 * z - 4, y = e[1] - r + 112 * z + (1 - outCubic(k)) * 210; sleeve(g, x, y, 0.54, [-262, 0 + (1 - k) * 120], -1); at(g, x, y, 0.54 + 0.012 * Math.sin(t * 39) * jig, -z, () => bones(g, F.mix(PRY, { thumb: lerp(-0.5, -0.72, clamp(p.two)) }, 1)), z); }
     g.restore();
@@ -516,11 +516,11 @@
 
   /* the hand that comes down flat on your page: on what he takes for the alarm. Halfway between there and gone it is up in the air, it does not slide over the paper */
   function slap(g, t, p, mt) {
-    const o = clamp(p.over), x = p.hand[0], y = p.hand[1] - 4 * o * (1 - o) * 80;
-    sleeve(g, x, y, p.wrist, p.elbow); at(g, x, y, p.wrist, -1.14, () => bones(g, p.fingers, { back: true, shade: false }), 1.14);
+    const o = clamp(p.over), v = Stage.view, down = v.side ? o * clamp((p.hand[1] + 130) / 80) : 0, x = p.hand[0] + 22 * down, y = p.hand[1] - 4 * o * (1 - o) * 80 - down * (Math.max(0, -v.b) - 8), a = p.wrist + 0.3 * down;      // down: across it is the edge of the desk he hits, and the hand comes down flatter, or his fingers would be cut off below it
+    sleeve(g, x, y, a, p.elbow); at(g, x, y, a, -1.14, () => bones(g, down ? { ...p.fingers, spread: lerp(p.fingers.spread, 0.5, down) } : p.fingers, { back: true, shade: false }), 1.14);
   }
   function studentHand(g, t, s) {
-    const o = nods(t); let w = up(t, s); const f = o >= FALL ? o - FALL : fell(w, s), q = corner(112, -4), jig = s.calm ? 0 : 1, going = o >= 0 && o < FALL; if (Stage.view.side) { q.x = Math.min(q.x, -140); q.y += 8; }      // across there is less room between the desk and his face. His thumb stays out of his mouth
+    const o = nods(t); let w = up(t, s); const f = o >= FALL ? o - FALL : fell(w, s), q = corner(112, -4), jig = s.calm ? 0 : 1, going = o >= 0 && o < FALL; if (Stage.view.side) { const v = Stage.view; q.x = Math.min(q.x, -140); if (!v.flip) q.x = Math.max(q.x, Math.min(-118, (v.rest - v.cx - 9 * v.z) / v.s + 46)); q.y += 8; }      // across there is less room between the desk and his face. His thumb stays out of his mouth
     if (going) { s = { ...s, mood: 'dying', moodT: o }; w = 99; }
     if (!going && (o >= 0 || lying(w, s))) {
       const wake = f < 0 && w >= 0; if (wake) s = { ...s, mood: 'idle', moodT: w, load: 0 }; const p = Z.pose(f >= 0 ? { ...s, mood: 'slump', moodT: f } : s, t), k = t % 7.9, load = QUIET[s.mood] ? smooth(0.7, 1, s.load || 0) : 0, lift = Math.max(s.lift, wake ? smooth(W.lift - 0.09, W.lift, w) : 0), u = smooth(0, 1, lift);
