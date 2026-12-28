@@ -93,10 +93,20 @@
   function wideWalls(g) {
     for (const s of [-1, 1]) {
       const far = (s < 0 ? -L.l : L.r) + 30, p = form(`${s * 152},96! ${s * 420},68! ${s * Math.max(far, 460)},64! ${s * Math.max(far, 460)},1500! ${s * 140},900!`, { w: [2, 6], shade: s < 0 ? 0.2 : 2.6 }), e = Math.max(far, 460) + 20; p.draw(g, NIGHT, NIGHT);
-      p.within(g, (g) => blot(s < 0 ? `-${e},60! -163,60! -158,300 -166,520 -158,900! -158,1500! -${e},1500!` : `${e},84! 440,90 300,106 190,118 184,300 190,520 176,900! 176,1500! ${e},1500!`).fill(g, TEAL));
+      p.within(g, (g) => { const w = blot(s < 0 ? `-${e},60! -163,60! -158,300 -166,520 -160,676! -300,670 -${e},678!` : `${e},84! 440,90 300,106 190,118 184,300 190,520 178,672! 300,678 ${e},670!`); w.fill(g, TEAL); g.save(); w.clip(g); if (s === L.dir) scratched(g); else for (let i = 0; i < 12; i++) scratch(g, s * 236 + (i % 6) * 15 - 38 + (i > 5 ? 7 : 0), 500 + (i > 5 ? 52 : 0), i % 6 > 4); g.restore(); });
+      for (let x = 262; x < e; x += 210) form(`${s * x - 8},668! ${s * x + 8},668! ${s * x + 9},716! ${s * x - 9},716!`, { w: [2, 4] }).draw(g, TEAL, NIGHT);
       brush(`${s * 152},95,5 ${s * 260},86,6 ${s * 420},71,6 ${s * e},66,6`, { rough: 0.8 }).fill(g, BONE);
     }
     for (const [s, x, y, z, c, r] of [['X>O', -184, 126, 19, BONE, -0.1], ['no u', -183, 149, 18, SUN, 0.06]]) scrawl(g, s, x, y, z, c, r);
+  }
+  /* somebody has been waiting in here. In the colour of the wall, only darker: it has to be there when the light is on, and to be nothing at all when the paper hangs over it */
+  const OLD = '#0a525b', scratch = (g, x, y, across) => (across ? brush(`${x - 80},${y + 30},4 ${x - 34},${y + 18},5 ${x + 4},${y + 6},3`) : brush(`${x},${y},4 ${x + 2},${y + 20},5 ${x - 1},${y + 40},3`)).fill(g, OLD);
+  function scratched(g) {
+    const q = L.paper, x = (q.x + q.w / 2 - L.cx) / L.S, z = Math.min(1.15, q.w / L.S / 300); g.save(); g.translate(x, 268); g.rotate(-0.05); g.scale(z, z);
+    for (const a of [-38, 38]) { brush(`${a},-116,8 ${a + 3},0,11 ${a - 1},114,7`).fill(g, OLD); brush(`-116,${a},8 0,${a + 3},11 114,${a - 2},7`).fill(g, OLD); }
+    for (const [a, b] of [[-78, -78], [0, 0], [78, -76]]) { brush(`${a - 24},${b - 24},8 ${a + 24},${b + 24},10`).fill(g, OLD); brush(`${a + 24},${b - 25},8 ${a - 24},${b + 23},10`).fill(g, OLD); } for (const [a, b] of [[-78, 78], [0, -78]]) brush(`${a},${b - 25},8 ${a - 25},${b},10 ${a},${b + 25},9 ${a + 25},${b},10 ${a},${b - 27},6`).fill(g, OLD); g.restore();
+    // and this is all the paper there is
+    const e = L.dir * 286, y = 520; form(`${e - 40},${y - 30}! ${e + 40},${y - 30}! ${e + 40},${y - 18}! ${e - 40},${y - 18}!`, { w: [3, 5] }).draw(g, OLD, NIGHT); form(`${e - 30},${y - 14} ${e + 30},${y - 15} ${e + 31},${y + 14} ${e - 30},${y + 15}`, { w: [3, 5] }).draw(g, '#b88a52', NIGHT); form(`${e + 8},${y + 8}! ${e + 29},${y + 8}! ${e + 28},${y + 44} ${e + 20},${y + 38} ${e + 14},${y + 47} ${e + 8},${y + 40}`, { w: [2, 4] }).draw(g, BONE, NIGHT);
   }
   /* the door you came through, seen from outside. mostly other people's opinions */
   const noughts = (g) => { for (const q of [-13, 13]) { brush(`${q},-42,3 ${q + 1},0,4.4 ${q},42,2.6`).fill(g, BONE); brush(`-42,${q},3 0,${q + 1},4.4 42,${q},2.6`).fill(g, BONE); } for (const [x, y] of [[-27, -27], [0, 0]]) { brush(`${x - 8},${y - 8},3 ${x + 8},${y + 8},4`).fill(g, BLUE); brush(`${x + 8},${y - 8},3 ${x - 8},${y + 8},4`).fill(g, BLUE); } for (const [x, y] of [[27, -27], [-27, 27]]) brush(`${x},${y - 8},3 ${x - 8},${y},3.4 ${x},${y + 8},3 ${x + 8},${y},3 ${x},${y - 9},2`).fill(g, NIGHT); };
