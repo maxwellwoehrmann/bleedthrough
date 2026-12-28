@@ -38,11 +38,13 @@
   const rgba = (c) => { const n = parseInt(c.slice(1), 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; };
 
   function inkFront(o) {
-    const V = Stage.view, Q = 2, w = Math.ceil(V.W / Q), h = Math.ceil(V.H / Q), field = new Float32Array(w * h), S = o.seed || 60, climb = o.climb || 0, k = V.W / 390;
+    const V = Stage.view, side = !!V.side, Q = side ? Math.max(2, Math.sqrt(V.W * V.H / 2.2e5)) : 2, w = Math.ceil(V.W / Q), h = Math.ceil(V.H / Q), field = new Float32Array(w * h), S = o.seed || 60, climb = o.climb || 0, k = side ? V.z : V.W / 390;      // across a computer has four times the glass of a phone, and nobody wants to wait for that
     let far = 0; const hide = o.hide || [0, 0], a0 = Math.max(0, Math.ceil(hide[0] / Q) + 2), a1 = Math.floor(hide[1] / Q) - 2, seen = a1 - a0 > 8 && a1 < h ? [[0, a0], [a1, h]] : [[0, h]];      // the rows that anybody can see
-    const depth = (x, y) => {                                          // how late the ink gets to a pixel, in design px
-      const X = x / k, Y = y / k, dx = Math.max(0, Math.abs(X - o.x / k) - o.hw / k), up = Y - o.y / k, dy = Math.max(0, Math.abs(up) - o.hh / k) * (up < 0 ? 1 - climb * 0.35 : 1 + climb * 0.3), d = Math.hypot(dx, dy);
-      const wx = X + grad(X * 0.02, Y * 0.02, S + 1) * 30, wy = Y + grad(X * 0.02, Y * 0.02, S + 2) * 30, a = Math.atan2(up, X - o.x / k);
+    /* what is up for whoever holds it upright is their window when it lies across: that is where the ink wants to go, and there it runs sideways */
+    const at = !side ? o : { x: o.y, y: V.flip ? -o.x : o.x, hw: o.hh, hh: o.hw };
+    const depth = (x0, y0) => {                                        // how late the ink gets to a pixel, in design px
+      const x = side ? y0 : x0, y = side ? (V.flip ? -x0 : x0) : y0, X = x / k, Y = y / k, dx = Math.max(0, Math.abs(X - at.x / k) - at.hw / k), up = Y - at.y / k, dy = Math.max(0, Math.abs(up) - at.hh / k) * (up < 0 ? 1 - climb * 0.35 : 1 + climb * 0.3), d = Math.hypot(dx, dy);
+      const wx = X + grad(X * 0.02, Y * 0.02, S + 1) * 30, wy = Y + grad(X * 0.02, Y * 0.02, S + 2) * 30, a = Math.atan2(up, X - at.x / k);
       const veins = Math.pow(1 - Math.abs(grad(X * 0.021 + 7, Y * 0.0034, S + 3)), 4) * climb + Math.pow(1 - Math.abs(grad(a * 4.2 + 40, d * 0.0016, S + 4)), 4) * (1 - climb * 0.6);        // where it runs ahead
       const f = d - veins * 130 * clamp(d / 170) + (grad(wx * 0.008, wy * 0.008, S) * 80 + grad(wx * 0.022, wy * 0.022, S + 5) * 22 + grad(wx * 0.06, wy * 0.06, S + 6) * 4) * clamp(d / 70), drop = grad(X * 0.042, Y * 0.042, S + 7);
       return drop > 0.5 ? f - (drop - 0.5) * 420 * clamp(d / 140) : f;                                                                                                                // droplets thrown ahead
@@ -95,6 +97,18 @@
     function hollow() { for (let i = 0, m = w * h; i < m; i++) { const a = B[i] >>> 24; if (a) A[i] = (A[i] & 0xffffff | (255 - a) << 24) >>> 0; } put(wg, wi); }
   }
 
+  // ------------------------------------------------------------------ across
+  /* The phone lies across, and a film is still told in the room it belongs to: in the window through which one sees them, on the paper beside it, and round both of them on the panel, which is asleep. src/cine/endings.js uses the same.
+     pane(g, fn)       fn paints only in their window. Upright: everywhere       paper(g, fn)   only on the paper: BT.Board paints the dark desk round it as well, and that belongs to the film
+     panel(g, t, dt)   the panel as it was before and will be afterwards. Not the bar with their name, that is the film's as well. Upright: nothing
+     now(fn)           turned in the middle of a film: rooms and faces that were painted for the other glass are painted again while nothing else is going on, and in a film something always is. In here whoever is shown is painted at once */
+  const Side = (Cine.side = {
+    now(fn) { const I = BT.Ink, keep = I.queue; I.queue = null; try { return fn(); } finally { I.queue = keep; } },
+    pane(g, fn) { const v = Stage.view; if (!v.side) return fn(g); g.save(); Stage.screen(g); g.beginPath(); g.rect(...v.hero); g.clip(); fn(g); g.restore(); },
+    paper(g, fn) { const v = Stage.view, k = 1.5 * v.z; if (!v.side) return fn(g); g.save(); Stage.screen(g); g.beginPath(); [[v.pl - k, v.pt], [v.pr, v.pt - k], [v.pr + k, v.pb], [v.pl, v.pb + k]].forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.clip(); fn(g); g.restore(); },
+    panel(g, t, dt) { const v = Stage.view, [x, , w] = v.hero, y = v.stripY; if (!v.side || !BT.Hud || !BT.Hud.draw) return; g.save(); Stage.screen(g); g.beginPath(); if (v.short) { g.rect(x, y, w, v.H - y); g.rect(v.flip ? -20 : v.pr + 1, -20, v.flip ? v.pl + 19 : v.W - v.pr + 19, v.H + 40); } else g.rect(-20, y, v.W + 40, v.H - y + 20); g.clip(); try { BT.Hud.draw(g, t, dt); } finally { g.restore(); } },
+  });
+
   // ------------------------------------------------------------------ the change
   /* transform_rumble is cut to these: a heart until 1.12, a held breath, and then it runs up to the burst at 1.77. Whoever moves one has to move the other */
   const BEAT = {
@@ -119,8 +133,8 @@
     const page = opts.page || ((g, t, dt) => { if (BT.Board && BT.Board.draw) BT.Board.draw(g, t, dt); });
     const from = opts.ink && opts.ink.length ? opts.ink : [[-110, -120], [-20, -60], [90, -130], [120, 10], [-90, 60], [30, 110], [100, 130], [-130, 140]].map(([x, y]) => ({ x, y }));
     const ALL = 1.52;                                                  // when the ink has everything, counted in crossings
-    let front, her, art, state, hit, todo, type = null, worn = [], rolling = false; const wear = Cine.kit.wear;
-    const above = () => canvas(Stage.view.W * Stage.view.dpr, (Stage.view.desk + 4) * Stage.view.dpr);      // she sits behind the desk: what is below its edge lies under the page
+    let front, her, art, state, hit, todo, type = null, worn = [], rolling = false, cutFor = '', moved = false; const wear = Cine.kit.wear;
+    const above = () => { const v = Stage.view; return canvas(v.W * v.dpr, (v.side ? v.hero[1] + v.hero[3] : v.desk + 4) * v.dpr); }, glass = () => { const v = Stage.view; return [v.W, v.H, v.dpr, v.side, v.flip].join(); };      // she sits behind the desk: what is below its edge lies under the page
     const kidAt = (u) => ({ ...state, mood: 'windup', moodT: u, morph: beat(u), glow: P.accent, look: { x: 0, y: -40 } });
     const armAt = (u) => { const k = clamp((u - (BEAT.land - 0.24)) / 0.24); return 1 - k * k * (2 - k); };                 // it hangs up there for a moment, and then nothing holds it
     const bossAt = (u) => { const q = Math.max(0, u - BEAT.burst[0]); return { ...state, lift: armAt(u), mood: q < 1.6 ? 'roar' : 'idle', moodT: q < 1.6 ? q : q - 1.6 }; };
@@ -135,10 +149,10 @@
     function begin() {
       hit = {}; rolling = false; state = { mood: 'windup', moodT: 0, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 40 }, lift: 0, beat: 0, calm: Stage.calm, ...(opts.s || {}) };
       /* [the moment it has to be there, how it is made], the first moment first. Making one can bring more: [jobs], for the same moment */
-      const v = Stage.view, q = Stage.pageToScreen(0, 0), hide = opts.page ? null : [v.desk - 1, v.stripY + 20], order = opts.orders; todo = []; const by = (u, ...f) => f.forEach((one) => todo.push([u, one, false])), hers = (...f) => f.forEach((one) => todo.push([BEAT.soak[0], one, true]));
-      by(BEAT.flood[0], () => { front = inkFront({ x: q.x, y: q.y, hw: 160 * v.p, hh: 150 * v.p, climb: 1, seed: 71, bands: [[BLUE, 0], [DARK, 0.4], [P.ink, 0.46]], open: ALL, hide, later: true }); return front.jobs.splice(0); });
+      const v = Stage.view, order = opts.orders; todo = []; cutFor = glass(); const by = (u, ...f) => f.forEach((one) => todo.push([u, one, false])), hers = (...f) => f.forEach((one) => todo.push([BEAT.soak[0], one, true]));
+      by(BEAT.flood[0], () => { front = running(true); return front.jobs.splice(0); });
       if (order) hers(() => order([[0.6, kidAt(0.6)]]), () => asleep(() => order([[0.9, { ...kidAt(0.9), morph: 0, hurt: 0.75 }]])));
-      hers(() => { her = above(); layer(her, (c) => { wear.off(() => S.student(c, 0.6, kidAt(0.6))); }); }, () => { Stage.scene(her.getContext('2d')); wear.off(() => kidAs(her.getContext('2d'), 0.9, 0.9)); inked(her, BLUE); });       // her outline, as she is and with her eyes shut, in the player's blue
+      hers(() => { her = above(); layer(her, (c) => { wear.off(() => S.student(c, 0.6, kidAt(0.6))); }); }, () => { shutEyes(); });       // her outline, as she is and with her eyes shut, in the player's blue
       /* whatever the two of them have to make first is made now, and not when he bursts out */
       const B = BEAT.burst[0]; if (order) by(B - 0.1, ...[0, 0.35, 1.1, 1.75].map((a) => () => order([[0.3 + a, bossAt(B + a)]], true))); else by(B - 0.1, () => { BT.Ink.drop(layer(canvas(v.W * v.dpr, v.H * v.dpr), (c) => { wear.off(() => { S.world(c, 0.3, bossAt(B)); S.boss(c, 0.3, bossAt(B)); S.bossHand(c, 0.3, bossAt(B)); }); })); });
       by(B, () => {
@@ -150,6 +164,13 @@
       }, () => {                                                       // ink the letters before they are needed, one at a time
         const c = canvas(4, 4).getContext('2d'), out = [], one = (str, size, col) => new Set(str).forEach((ch) => out.push(() => { BT.Type.text(c, ch, 0, 0, size, col); })); type = lettering(); type.lines.forEach((l, j) => one(l, type.size[j], P.accent)); if (small) one(small, type.small, P.pale); return out;
       });
+    }
+    const running = (later) => { const v = Stage.view, q = Stage.pageToScreen(0, 0); return inkFront({ x: q.x, y: q.y, hw: 160 * v.p, hh: 150 * v.p, climb: 1, seed: 71, bands: [[BLUE, 0], [DARK, 0.4], [P.ink, 0.46]], open: ALL, hide: opts.page || v.side ? null : [v.desk - 1, v.stripY + 20], later }); };
+    const shutEyes = () => { const c = her.getContext('2d'); Stage.scene(c); wear.off(() => kidAs(c, 0.9, 0.9)); inked(her, BLUE); };
+    /* somebody has turned the phone in the middle of it: what was cut for the other glass is cut again, all of it at once, and the film goes on where it was */
+    function turned(u) {
+      cutFor = glass(); type = null; if (u >= BEAT.soak[1]) return; if (front) { front.free(); front = running(false); }
+      if (her) { BT.Ink.drop(her); her = above(); layer(her, (c) => { wear.off(() => S.student(c, 0.6, kidAt(0.6))); }); shutEyes(); }
     }
     const step = (which) => {                                          // the next one, or the next of hers, or of all the others
       const i = !todo ? -1 : which === undefined ? 0 : todo.findIndex((q) => q[2] === which); if (i < 0 || !todo.length) return null; const [[u, f, mine]] = todo.splice(i, 1), more = f(); if (!Array.isArray(more) || !more.length) return null;
@@ -177,7 +198,7 @@
     function draw(g, t, dt, now) {
       const v = Stage.view, calm = Stage.calm ? 0 : 1, u = now, out = u >= BEAT.burst[0], landed = u - BEAT.land;
       if (!opts.quiet) once('go', () => sfx('transform_rumble'));
-      rolling = true; if (todo.length) ready(u);
+      rolling = true; if (todo.length) ready(u); if (cutFor !== glass()) { moved = true; turned(u); } if (moved && BT.Ink.queue) return Side.now(() => draw(g, t, dt, now)); if (v.side) return across(g, t, dt, u);
       const kid = kidAt(u), boss = bossAt(u), night = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = P.ink; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); };
 
       if (!out) {
@@ -222,6 +243,37 @@
         if (landed >= 0) once('land', () => { Stage.shake(1); sfx('phase_roar'); });
       }
       card(g, u);
+    }
+    /* The same, lying across. She sits in her window and the paper lies beside it, so nothing of hers is ever on the paper, and the ink has another way to go: over the edge of the page and in at her side.
+       The dark and the light take the whole glass, and what comes after them stands where it stands in the fight */
+    function across(g, t, dt, u) {
+      const v = Stage.view, calm = Stage.calm ? 0 : 1, out = u >= BEAT.burst[0], landed = u - BEAT.land, kid = kidAt(u), boss = bossAt(u), all = (c, col) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = col; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); };
+      if (!out) {
+        const flood = ALL * span(BEAT.flood, u) / (1 + ALL), room = (c) => { all(c, '#120e18'); Side.pane(c, () => { Stage.scene(c); S.classroom(c, t, kid); }); Side.panel(c, t, dt); }, night = (c) => all(c || g, P.ink);
+        if (u >= BEAT.soak[1]) night(g); else { if (flood <= 0) room(g); else front.paint(g, flood, room, night); }
+        Side.pane(g, () => {
+          Stage.scene(g); if (u < BEAT.soak[0]) { S.student(g, t, kid); extra(g, t, u); } else if (u < BEAT.soak[1]) soaking(g, t, u);
+          if (u < BEAT.hand[1]) { g.save(); if (u > BEAT.hand[0]) { tide(g, t, lerp(210, -110, span(BEAT.hand, u)), 44); g.rect(v.l - 90, v.t - 400, v.r - v.l + 180, 1600); g.clip('evenodd'); } Stage.scene(g); S.studentHand(g, t, kid); g.restore(); }
+        });
+        if (u >= BEAT.hush) once('hush', () => sfx('hush', { secs: 0.13, tier: 5 }));
+      } else {
+        const blast = span(BEAT.burst, u), open = calm ? span(BEAT.open, u) : smooth(0, 1, clamp((u - BEAT.burst[0]) / 0.5)), rise = span(BEAT.rise, u), far = Math.hypot(v.W, v.H) / v.s / 0.66;
+        once('burst', () => { sfx('transform_burst'); Stage.shake(0.6); }); once('color', () => { if (opts.onBoss) opts.onBoss(); });
+        const star1 = () => star(g, 0, -180, far * Math.pow(open, 1.5), calm ? u + 1 : 1), lid = () => g.rect(-v.cx / v.s - 90, -v.desk / v.s - 90, v.W / v.s + 180, v.H / v.s + 180);
+        if (open > 0) {
+          all(g, '#120e18'); Side.pane(g, () => {
+            S.world(Stage.scene(g), t, boss); Stage.scene(g); g.save(); if (rise < 1 && calm) { const z = 1 + 0.16 * Math.sin(Math.PI * Math.sqrt(rise)); g.translate(0, 110 * (1 - outBack(rise))); g.scale(z, z); } S.boss(g, t, boss); g.restore();
+            Stage.scene(g); if (landed >= 0 && landed < 0.5) F.at(g, -112, 6, -0.1, outCubic(landed / 0.07) * (1 - smooth(0.2, 0.5, landed)) * 0.9, () => art.splat.fill(g, P.ink));
+            g.save(); if (landed >= 0 && landed < 0.2) g.translate(0, Math.sin(landed / 0.2 * Math.PI) * 7); S.bossHand(g, t, boss); g.restore();
+          }); Side.panel(g, t, dt);
+        }
+        if (open < 1) {
+          Stage.scene(g); const cut = (col, ...f) => { g.beginPath(); f.forEach((q) => q()); g.fillStyle = col; g.fill('evenodd'); }, blow = () => star(g, 0, -180, 70 + far * Math.pow(blast, 0.8), u);
+          if (!calm) cut(P.ink, lid, ...(open > 0 ? [star1] : [])); else if (blast < 1) { cut(P.ink, lid, blow); cut(P.accent, blow, ...(open > 0 ? [star1] : [])); } else cut(P.accent, lid, star1);
+        }
+        if (calm) blobs(g, u - BEAT.burst[0], P.ink); if (landed >= 0) once('land', () => { Stage.shake(1); sfx('phase_roar'); });
+      }
+      Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); runs(g, t, u); card(g, u);
     }
     /* what comes down on her, if her scene has something. The dark takes that too: some of it has eyes */
     function extra(g, t, u) { if (S.morphBeat) { Stage.scene(g); S.morphBeat(g, t, beat(u), kidAt(u)); } }
@@ -268,7 +320,7 @@
     function runs(g, t, u) {
       const k = span(BEAT.climb, u); if (k <= 0 || u > 1.4) return;
       const gone = smooth(0.95, 1.36, u), v = Stage.view, top = v.desk + 5; Stage.screen(g);
-      from.slice(0, 12).forEach((c, i) => {
+      if (v.side) return runsOver(g, t, u, k, gone); from.slice(0, 12).forEach((c, i) => {
         const e = clamp(k * 1.7 - i * 0.055); if (e <= 0) return;
         const a = Stage.pageToScreen(c.x, c.y), R = rnd(i * 31 + 7), sway = R.range(5, 15) * (i % 2 ? 1 : -1) * v.p, fat = R.range(0.75, 1.3) * v.p * (1 - gone * 0.7), n = 7, head = 1 - Math.pow(1 - e, 2), pts = [];
         for (let j = 0; j <= n; j++) { const f = lerp(gone, head, j / n), lump = 0.72 + 0.5 * Math.abs(noise1(j * 1.3 + i * 5 - t * 5, 6)); pts.push([a.x + Math.sin(f * 5 + i * 2) * sway * (f < 0.95 ? 1 : 0.6), lerp(a.y, top, f), (j === n && head < 0.98 ? 1.5 : lerp(12, 21, f) * lump) * fat]); }
@@ -276,19 +328,32 @@
         const q = (u * 1.7 + i * 0.31) % 1; if (e > 0.9 && gone < 0.7) F.drop(g, a.x + sway * 3 * q + (R() - 0.5) * 60 * q, top - q * R.range(60, 210) * v.s + q * q * 70 * v.s, R.range(4, 9) * v.s * (1 - q * 0.6), -Math.PI / 2 + sway * 0.02, BLUE, DARK);
       });
     }
+    /* across it is not the upper edge of the page they want to get over, but the one that lies next to them. What it spits flies in at their window */
+    function runsOver(g, t, u, k, gone) {
+      const v = Stage.view, z = v.z, dir = v.flip ? 1 : -1, end = v.flip ? v.pr + 5 * z : v.pl - 5 * z;
+      from.slice(0, 12).forEach((c, i) => {
+        const e = clamp(k * 1.7 - i * 0.055); if (e <= 0) return;
+        const a = Stage.pageToScreen(c.x, c.y), R = rnd(i * 31 + 7), sway = R.range(5, 15) * (i % 2 ? 1 : -1) * v.p, fat = R.range(0.75, 1.3) * v.p * (1 - gone * 0.7), n = 7, head = 1 - Math.pow(1 - e, 2), pts = [];
+        for (let j = 0; j <= n; j++) { const f = lerp(gone, head, j / n), lump = 0.72 + 0.5 * Math.abs(noise1(j * 1.3 + i * 5 - t * 5, 6)); pts.push([lerp(a.x, end, f), a.y + Math.sin(f * 5 + i * 2) * sway * (f < 0.95 ? 1 : 0.6), (j === n && head < 0.98 ? 1.5 : lerp(12, 21, f) * lump) * fat]); }
+        F.line(g, pts, BLUE); if (gone < 0.6) F.dot(g, a.x, a.y, 14 * v.p * Math.min(1, e * 3) * (1 - gone), 19 * v.p * Math.min(1, e * 3) * (1 - gone), BLUE, i);
+        const q = (u * 1.7 + i * 0.31) % 1; if (e > 0.9 && gone < 0.7) F.drop(g, end + dir * q * R.range(60, 210) * z, a.y + sway * 3 * q + (R() - 0.5) * 60 * q * z + q * q * 70 * z, R.range(4, 9) * z * (1 - q * 0.6), (dir < 0 ? Math.PI : 0) - dir * q * 0.5, BLUE, DARK);
+      });
+    }
+    /* where the name goes, and how wide it may get: across the page, or, when the page lies beside them, over it and out of the glass, so that nobody has it in front of his face */
+    const plank = () => { const v = Stage.view; if (!v.side) return { x: v.cx, y: v.pageY + 6, w: v.W, k: v.W / 390, dir: -1 }; const a = v.flip ? v.safe.left : v.pl, b = v.flip ? v.pr : v.W - v.safe.right, w = b - a; return { x: (a + b) / 2, y: v.pageY, w, k: Math.min(w / 390, (v.pb - v.pt) / 330), dir: v.flip ? -1 : 1 }; };
     function lettering() {                                             // one line if it is short, else two of nearly equal length
-      const v = Stage.view, z = v.W / 390, fit = (str, cap, w) => Math.min(cap, cap * w / BT.Type.width(str, cap)), words = shout.split(' ');
+      const { w: W, k: z } = plank(), fit = (str, cap, w) => Math.min(cap, cap * w / BT.Type.width(str, cap)), words = shout.split(' ');
       let lines = [shout];
       if (shout.length > 7 && words.length > 1) { const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]), long = (c) => Math.max(c[0].length, c[1].length); lines = cuts.sort((a, b) => long(a) - long(b))[0]; }
-      let size = lines.map((l) => fit(l, (lines.length > 1 ? 96 : 118) * z, v.W * 0.86)); const low = Math.min(...size); size = size.map((a) => Math.min(a, low * 1.3));
-      return { z, lines, size, tall: size.reduce((a, b) => a + b * 0.88, 0), small: small ? fit(small, 26 * z, v.W * 0.82) : 0 };
+      let size = lines.map((l) => fit(l, (lines.length > 1 ? 96 : 118) * z, W * 0.86)); const low = Math.min(...size); size = size.map((a) => Math.min(a, low * 1.3));
+      return { z, lines, size, tall: size.reduce((a, b) => a + b * 0.88, 0), small: small ? fit(small, 26 * z, W * 0.82) : 0 };
     }
     /* the name, on one swipe of the brush */
     function card(g, u) {
       const k = u - BEAT.title[0]; if (k < 0 || !shout) return;
-      const v = Stage.view, T = type || (type = lettering()), z = T.z, out = smooth(BEAT.title[1] - 0.16, BEAT.title[1], u), foot = small ? 44 * z : 0; Stage.screen(g);
-      g.save(); g.translate(v.cx - out * v.W * 1.2, v.pageY + 6); g.rotate(-0.075);
-      g.save(); if (k < 0.13) { g.beginPath(); g.rect(-v.W, -v.W, v.W * 0.1 + v.W * 2 * clamp(k / 0.13), v.W * 2); g.clip(); } g.scale(z, (T.tall + foot) / 114); art.slash.fill(g, P.ink); g.restore();
+      const { x, y: mid, w: W, dir } = plank(), T = type || (type = lettering()), z = T.z, out = smooth(BEAT.title[1] - 0.16, BEAT.title[1], u), foot = small ? 44 * z : 0; Stage.screen(g);
+      g.save(); g.translate(x + dir * out * W * 1.2, mid); g.rotate(-0.075);
+      g.save(); if (k < 0.13) { g.beginPath(); g.rect(-W, -W, W * 0.1 + W * 2 * clamp(k / 0.13), W * 2); g.clip(); } g.scale(z, (T.tall + foot) / 114); art.slash.fill(g, P.ink); g.restore();
       let y = -(T.tall + foot) / 2, seen = 0;
       T.lines.forEach((l, j) => {
         const first = seen; seen += l.length; y += T.size[j] * 0.44;
