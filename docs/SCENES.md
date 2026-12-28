@@ -101,6 +101,10 @@ function boss(g, t, s) { const p = G.pose(s, t); ... }          // drawing reads
   Swap parts one by one as the number passes thresholds. Never fade.
 - During the metamorphosis the student also gets `s.morph` 0..1 and `s.glow` (a color). The eyes
   shut early and stay shut, so nothing in it may look like an open eye.
+- `s.flood` 0..1 lets the subject's colors into the room and onto the student, and when a boss goes home (`Cine.bossDown`) the student
+  is there with all of it at once. So what is the boss' alone must not get the boss' color on the student: Viola's hair flies like the
+  Maestro's, and as long as it turned gold as well it looked like his that had stayed on her head. Hers stays black. The pictures the
+  color needs have to be asked for when the student is drawn with `flood: 1` on a tiny canvas, or they come back in black and white.
 
 ## Telegraph and attack (page space)
 
