@@ -645,7 +645,7 @@
     g.restore();
   }
   /* across one sees further to the left than his wig is wide: there is his back, bent over all those books */
-  function hump(g) { if (!Stage.view.side) return; g.beginPath(); g.moveTo(-140, -440); g.lineTo(-226, -412); g.quadraticCurveTo(-290, -330, -372, -290); g.lineTo(-520, -236); g.lineTo(-700, -200); g.lineTo(-700, 160); g.lineTo(-100, 160); g.closePath(); g.fillStyle = C.ink; g.fill(); }
+  function hump(g) { if (!Stage.view.side) return; g.beginPath(); g.moveTo(-140, -440); g.lineTo(-226, -412); g.quadraticCurveTo(-290, -330, -372, -290); g.lineTo(-430, -266); g.quadraticCurveTo(-600, -190, -640, 160); g.lineTo(-100, 160); g.closePath(); g.fillStyle = C.ink; g.fill(); }
   /* the same numbers as the profile, read from the front */
   function front(g, t, T, s, p) {
     const f = N.front, still = stare(t, s) * p.still, blow = s.hurt * s.hurt, breath = Math.sin(T * 1.3), skin = NEG.skin, mark = C.ink;
@@ -788,7 +788,7 @@
     const T = tick(t, s), p = law(s, t), dark = over(s, p), skin = { fill: dark ? NEG.skin : C.accent, ink: C.ink, nail: C.pale, nails: true }, lift = s.lift, v = Stage.view, q = seat(56, v.side ? 6 : -2, 59, -90), grip = Math.max(p.press, s.hurt), up = smooth(0, 1, lift), k = 0.96, lean = -0.5 + up * 0.3, flat = v.side ? 0.8 : 1;      // flat: across one looks down on the hand, or it would hang there
     if (lift < 0.985) {
       const x = q.x - up * (v.side ? Math.max(150, q.x - v.l + 100) : 150), y = q.y - up * 250 + p.sink * 0.4 + s.hurt * 4, [wx, wy] = wristOf(x, y, k, lean), c = Math.cos(lean), d = Math.sin(lean), back = (n) => [wx + d * n, wy - c * n], [ax, ay] = back(92), [bx, by] = back(40);
-      if (v.side) sill(g, () => { const f = (b) => y + (b - y) * flat; tube(g, [[ax - 250, f(ay) - 120, 170], [ax - 90, f(ay) - 50, 140], [bx, f(by), 92]], C.ink, { ink: C.deep, w: [2, 6], shade: LEFT, blunt: 0.3 }); });
+      if (v.side) sill(g, () => { const f = (b) => y + (b - y) * flat; tube(g, [[ax - 900, f(ay) - 400, 210], [ax - 250, f(ay) - 120, 170], [ax - 90, f(ay) - 50, 140], [bx, f(by), 92]], C.ink, { ink: C.deep, w: [2, 6], shade: LEFT, blunt: 0.3 }); });
       else tube(g, [[ax - 90, ay - 150, 150], [ax - 20, ay - 20, 128], [bx, by, 88]], C.ink, { w: [0, 0], blunt: 0.3 });
       const drum = (i) => Math.max(0, Math.sin(T * TAU / 1.35 - (3 - i) * 0.7) - 0.7) * 2.4 * (1 - grip);
       N.paw.draw(g, up > 0 ? null : [x, y, grip, dark ? 1 : 0, drum(0), drum(1), drum(2), drum(3)], [x - 130, y - 200, x + 100, y + 76], (h) => {
