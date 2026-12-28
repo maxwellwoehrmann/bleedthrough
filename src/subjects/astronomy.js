@@ -12,6 +12,12 @@
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outCubic, inCubic, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
   const F = BT.Figure, { at, dot, line, tube, track, lay, corner, hash } = F, Stage = BT.Stage;
+  /* where a hand rests. Across that is the lower edge of the window, right beside your heart: out is how far its little finger reaches from the middle of the hand, so that all four of them lie in the open, and down how much
+     lower than upright it lies. In a very narrow window it goes up a little, because your candy is right below it */
+  const beside = (dx, dy, out, down = 0) => { const v = Stage.view, q = corner(dx, dy); if (v.side) { q.x = (v.rest - v.cx) / v.s + out; q.y += down - (v.hero[2] < 280 * v.z ? 9 : 0); } return q; };
+  const LONG = (...q) => (Stage.view.side ? [q] : []);          // and there the sleeve goes on until it is out of the window
+  /* across only fingers go over that edge: sill(h, fn) ends there whatever fn paints. g is the canvas before anything moves, h asks where the hand is just now */
+  const sills = (g) => { if (!Stage.view.side) return (h, fn) => fn(h); const A = g.getTransform().inverse(); return (h, fn) => { const K = A.multiply(h.getTransform()); F.sill(h, fn, { x: K.e, y: K.f, rot: Math.atan2(K.b, K.a), s: Math.hypot(K.a, K.b) }); }; };
 
   const C = { ink: '#07060f', deep: '#5a2fd0', hot: '#ff3fa0', accent: '#ffe28a', pale: '#dff3ff' };
   const PALE = { fill: PAPER, ink: INK, nail: INK, hi: PAPER, nails: true };       // black polish, every finger
@@ -347,8 +353,8 @@
   /* four fingers over the edge, and the rest is sleeve */
   function studentHand(g, t, s) {
     const p = kid(s, t), up = smooth(0, 1, Math.max(s.lift, clamp(p.float / 60))); if (up > 0.985) return;
-    const q = corner(98, -5), tap = (i) => { const u = ((t * 0.3 * Math.max(0.6, p.tap)) % 1) * 6 - (3 - i) * 0.5; return p.tap > 0.1 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; }, flop = Math.sin(t * 1.3) * 2.4;
-    wash(g, SKIN, PALE, LIT, (skin) => F.grip(g, q.x, q.y, skin, { s: 0.58, slim: 0.84, lift: up, drum: tap, press: p.grip + s.hurt, over: (h) => wash(h, CLOTH, DRY, WET, (k) => cuffed(h, [[-420, 10, 190], [-300, -14, 176], [-200, -24, 160], [-138, -26 + flop, 142]], k.edge, () => {})) }));
+    const q = beside(98, -5, 67), sill = sills(g), tap = (i) => { const u = ((t * 0.3 * Math.max(0.6, p.tap)) % 1) * 6 - (3 - i) * 0.5; return p.tap > 0.1 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; }, flop = Math.sin(t * 1.3) * 2.4;
+    wash(g, SKIN, PALE, LIT, (skin) => F.grip(g, q.x, q.y, skin, { s: 0.58, slim: 0.84, lift: up, drum: tap, press: p.grip + s.hurt, over: (h) => sill(h, () => wash(h, CLOTH, DRY, WET, (k) => cuffed(h, [...LONG(-640, 50, 200), [-420, 10, 190], [-300, -14, 176], [-200, -24, 160], [-138, -26 + flop, 142]], k.edge, () => {}))) }));
   }
   /* a sleeve that ends in a cuff: its last bit is a band of its own. The inside of it is laid down twice, or the edge shows through where it bends */
   function cuffed(g, q, edge, inside, o = {}) {
@@ -639,8 +645,8 @@
   function bossHand(g, t, s) {
     s = leaving(s, t);
     const p = pit(s, t), up = smooth(0, 1, Math.max(s.lift, s.mood === 'dying' ? smooth(0.4, 1.2, s.moodT) : 0)); if (up > 0.985) return;
-    const q = corner(118, -7), idle = s.mood === 'idle' ? 1 : 0, roll = (i) => { const u = ((t * 0.42) % 1) * 5.2 - (3 - i) * 0.42; return idle && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; }, rim = s.enraged > 0.5 ? C.deep : C.hot;
-    F.grip(g, q.x, q.y, GLOW, { s: 0.74, slim: 0.86, claws: 1.3, lift: up, drum: roll, press: p.grip + s.hurt, over: (h) => cuffed(h, [[-430, 40, 230], [-310, -6, 204], [-204, -24, 176], [-138, -27, 152]], rim, () => {}, { shade: -1.2, cloth: C.ink }) });
+    const q = beside(118, -7, 75, -5), sill = sills(g), idle = s.mood === 'idle' ? 1 : 0, roll = (i) => { const u = ((t * 0.42) % 1) * 5.2 - (3 - i) * 0.42; return idle && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; }, rim = s.enraged > 0.5 ? C.deep : C.hot;
+    F.grip(g, q.x, q.y, GLOW, { s: Stage.view.side ? 0.62 : 0.74, slim: 0.86, claws: 1.3, lift: up, drum: roll, press: p.grip + s.hurt, over: (h) => sill(h, () => cuffed(h, [...LONG(-620, 110, 240), [-430, 40, 230], [-310, -6, 204], [-204, -24, 176], [-138, -27, 152]], rim, () => {}, { shade: -1.2, cloth: C.ink })) });
   }
 
   /* ================================================================ PULL  (page space)

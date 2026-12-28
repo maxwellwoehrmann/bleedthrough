@@ -6,8 +6,13 @@
   /* across the page ends the window earlier than any upright phone does: this much closer everything on their other side has to come, 0 .. -34, so that one sees what they hold */
   const tight = () => { const v = Stage.view; return v.side ? Math.max(-34, Math.min(0, (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) - 237)) : 0; };
   const pulled = (p, keys, f = 1) => { const n = tight() * f; if (!n) return p; p = { ...p }; for (const k of keys) { const a = p[k]; p[k] = [a[0] + n * smooth(90, 170, a[0]), ...a.slice(1)]; } return p; };
-  /* across the window is narrow, and the hand that lies on the desk came so far in that it lay on the mouth. So it goes out again, as far as upright if there is room: half is how much of it has to stay in view on their other side */
-  const aside = (dx, dy, half) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = Math.max(dx - 300, Math.min(q.x, (v.flip ? (v.pr - v.cx) / v.s : v.l + v.safe.left / v.s * 0.5) + half)); return q; };
+  /* where a hand rests. Across that is the lower edge of the window, right beside your heart: out is how far its little finger reaches from the middle of the hand, so that all four of them lie in the open, and down how much
+     lower than upright it lies. In a very narrow window it goes up a little, because your candy is right below it */
+  const beside = (dx, dy, out, down = 0) => { const v = Stage.view, q = corner(dx, dy); if (v.side) { q.x = (v.rest - v.cx) / v.s + out - (slim() ? 84 : full() ? 36 : 0); q.y += down - (slim() ? 9 : 0); } return q; };
+  /* these two have the widest grins there are. Where their face fills the whole window (a small phone, a computer) the hand goes a little behind the heart, or it would lie on the teeth; on the small phone it is smaller as well */
+  const slim = () => Stage.view.side && Stage.view.hero[2] < 280 * Stage.view.z, full = () => slim() || (Stage.view.side && !Stage.view.short);
+  /* across only fingers go over that edge: sill(h, fn) ends there whatever fn paints. g is the canvas before anything moves, h asks where the hand is just now */
+  const sills = (g) => { if (!Stage.view.side) return (h, fn) => fn(h); const A = g.getTransform().inverse(); return (h, fn) => { const K = A.multiply(h.getTransform()); F.sill(h, fn, { x: K.e, y: K.f, rot: Math.atan2(K.b, K.a), s: Math.hypot(K.a, K.b) }); }; };
 
   const C = { ink: '#0e1210', deep: '#6a2bb0', hot: '#ff7a1a', accent: '#8be01f', pale: '#eef7cf' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
@@ -444,10 +449,14 @@
   /* one cough */
   function puffRing(g, x, y, r, k) { for (const [e, c] of [[4, INK], [0, PAPER]]) { dot(g, x, y, r * 0.62 * k + e * k, r * 0.5 * k + e * k, c); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4; dot(g, x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.55, r * 0.5 * k + e * k, r * 0.46 * k + e * k, c); } } }
   function studentHand(g, t, s) {
-    seep(g, t, s); const p = molly(s, t), q = aside(96, -8, 60), up = smooth(0, 1, s.lift); if (up > 0.985) return;
+    seep(g, t, s); const p = molly(s, t), side = Stage.view.side, q = beside(96, -8, 72, -5), sill = sills(g), up = smooth(0, 1, s.lift); if (up > 0.985) return;
     const tap = (i) => { const k = ((t * Math.max(1, p.drum)) % 2.1) * 3.8 - (3 - i) * 0.5; return p.drum > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2);
-    at(g, q.x - up * 190, q.y - up * 230, -0.5 * up, 0.7, () => {
+    /* across the hand lies flat on the edge: four fingers over it, and the rest is that sleeve, which is too long for her */
+    if (side) wash(g, SKIN, PAPER, C.accent, (skin) => F.grip(g, q.x, q.y, { fill: skin, ink: INK, nail: INK, hi: skin, nails: true }, { s: slim() ? 0.5 : 0.6, slim: 0.92, claws: 0.6, lift: s.lift, drum: (i) => tap(i) * (1 - M.bead), press: s.hurt, over: () => sill(g, () => wash(g, COAT, PAPER, C.hot, (coat) => {
+      tube(g, [[-640, 60, 150], [-420, -14, 146], [-250, -44, 138], [-146, -34, 128]], coat, { w: [2.8, 8.5], shade: 1.1, blunt: 0.12, inside: cloth(12, 0.06) }); at(g, -128, -28, -1.45, 1.02, () => M.hem.draw(g, coat, INK));
+    })) }));
+    else at(g, q.x - up * 190, q.y - up * 230, -0.5 * up, 0.7, () => {
       if (up < 0.3) { g.fillStyle = INK; g.beginPath(); g.ellipse(26, 40, 78, 26 * (1 - up * 3), 0, 0, TAU); g.fill(); }
       wash(g, COAT, PAPER, C.hot, (coat) => { tube(g, [[-420, -64, 128], [-240, -86, 126], [-110, -72, 126], [-34, -30, 134]], coat, { w: [2.6, 8], shade: 1.1, blunt: 0.12, inside: cloth(12, 0.06) });
       at(g, -22, -20, -0.95, 1.06, () => M.hem.draw(g, coat, INK)); }); at(g, -14, -14, -0.95, 1, () => dot(g, 0, 0, 58, 11, INK));
@@ -458,7 +467,7 @@
         dot(g, E[0] - 1, y + 4, w * 0.28, w * 0.34, INK);
       }));
     });
-    if (p.over >= 0.5) { sleeve(g, t, p, true); flask(g, t, s, p, { x: 0, y: 1 }, 0); for (let i = 0; i < 6; i++) { const u = (t * 2.4 + i * 0.17) % 1; F.drop(g, 40 + F.hash(i) * 14 - u * 16, 40 + u * u * 150, 9 * (1 - u * 0.5), Math.PI / 2, tint(JUICE, PAPER, C.accent), INK); } }
+    if (p.over >= 0.5) sill(g, () => { sleeve(g, t, p, true); flask(g, t, s, p, { x: 0, y: 1 }, 0); for (let i = 0; i < 6; i++) { const u = (t * 2.4 + i * 0.17) % 1; F.drop(g, 40 + F.hash(i) * 14 - u * 16, 40 + u * u * 150, 9 * (1 - u * 0.5), Math.PI / 2, tint(JUICE, PAPER, C.accent), INK); } });
     g.restore();
   }
 
@@ -513,9 +522,9 @@
   function clutch(g, x, y, o) {
     const lift = o.lift || 0, press = o.press || 0, fill = o.fill || C.hot; if (lift > 0.985) return;
     const up = smooth(0, 1, lift);
-    at(g, x - up * 210, y - up * 230, -0.6 * up, 0.84, () => {
+    at(g, off(x, up), y - up * 230, -0.6 * up, HAND(), () => {
       const Q = FAT.map((f, i) => { const d = Math.max(o.drum(i), clamp(lift * 2.4 - (3 - i) * 0.16)); return { x: f[0], y: f[1] + press * 5, w: f[2], up: d * 15 }; });
-      if (lift < 0.3) { for (const f of Q) dot(g, f.x + 14, f.y - 16, f.w * 0.56, 25 * (1 - lift * 3), C.ink, 0.12); g.fillStyle = C.ink; g.fillRect(-112, 24, 196, 32 * (1 - lift * 3)); }
+      if (lift < 0.3) { for (const f of Q) dot(g, f.x + 14, f.y - 16, f.w * 0.56, 25 * (1 - lift * 3), C.ink, 0.12); g.fillStyle = C.ink; g.fillRect(-112, 24, 196, (Stage.view.side ? 14 : 32) * (1 - lift * 3)); }
       at(g, SEAT[0], SEAT[1], SEAT[2], 1.16, () => D.cuffs[fill].draw(g));
       Q.forEach((f, i) => {
         const X = f.x, v = f.w, u = f.up;
@@ -765,12 +774,13 @@
   const stuck = (t, p) => -0.3 + 0.05 * Math.sin(t * 1.9) + (Stage.calm ? 0 : noise1(t * 24, 5) * 0.09 * p.boil);           // how the stopper sits in the neck: whole, and as wide as the glass is inside
   /* two arms of one hose each. they come out of the back of the flask, where the shoulders would be, and one can follow both of them to a glove */
   const wrist = (p, e) => { const lift = 104 * smooth(0.62, 0.78, e) * p.own; return { x: p.glove[0] + lift * 0.04, y: p.glove[1] - lift, a: p.glove[2] + 0.3 * lift / 104, up: lift }; };
-  const slip = (s) => (Stage.view.side && s.mood === 'dying' ? 240 * smooth(0.14, 0.5, s.moodT) : 0);        // the last picture of a wide glass shows her without the glove on the desk: so it slips down behind it, and the hose with it
+  const slip = (s) => (Stage.view.side && s.mood === 'dying' ? track(s.moodT, [[0.12, 0], [0.24, -46], [0.52, 240]]) : 0);        // the last picture of a wide glass shows her without the glove on the edge: so it lets go, up, and slips down behind it, and the hose with it
+  const HAND = () => (Stage.view.side ? (slim() ? 0.5 : 0.62) : 0.84), off = (x, up) => { const v = Stage.view; return x - up * (v.side ? Math.max(210, x - v.l + 130) : 210); };          // how large the resting glove is (across smaller and a little behind your heart, or it would lie on her grin), and where it goes when it lets go: across it leaves through the edge of the window, which is further away
   function hoses(g, t, s, p, f, e) {
-    const c = e > 0.65 ? C.hot : C.deep, w = wrist(p, e), q = aside(96, -8, 77), up = smooth(0, 1, s.lift || 0), sway = Math.sin(t * 2.5 - 0.9) * 4 * p.own, k = 0.84;
-    const cx = q.x - up * 210 + SEAT[0] * k, cy = q.y + slip(s) - up * 230 + SEAT[1] * k, b = SEAT[2] - 0.6 * up, ox = cx - Math.sin(b) * 56, oy = cy + Math.cos(b) * 56;
+    const c = e > 0.65 ? C.hot : C.deep, w = wrist(p, e), q = beside(96, -8, 56), up = smooth(0, 1, s.lift || 0), sway = Math.sin(t * 2.5 - 0.9) * 4 * p.own, k = HAND(), z = k / 0.84;
+    const cx = off(q.x, up) + SEAT[0] * k, cy = q.y + slip(s) - up * 230 + SEAT[1] * k, b = SEAT[2] - 0.6 * up, ox = cx - Math.sin(b) * 56, oy = cy + Math.cos(b) * 56;
     const under = e > 0.55 && s.mood === 'dying' ? 1.6 * Math.max(0, p.face[1] + 24) : 0, root = f.y + 20 + under;        // they sink with her, or one could see that nobody is on the other end
-    hose(g, [[f.x - 40, root, 66], [lerp(f.x - 40, ox, 0.62) + 6, Math.min(oy, root) - 34 + sway, 70], [ox + (cx - ox) * 0.1, oy + (cy - oy) * 0.1, 66], [cx, cy, 60]], c);
+    hose(g, [[f.x - 40, root, 66], [lerp(f.x - 40, ox, 0.62) + 6, Math.min(oy, root) - 34 + sway, 70 * z], [ox + (cx - ox) * 0.1, oy + (cy - oy) * 0.1, 66 * z], [cx, cy, 60 * z]], c);
     const ex = p.elbow[0] + 6, ey = p.elbow[1] - w.up * 0.55 + sway, out = Stage.view.side ? clamp(p.over) : 0, sx = lerp(f.x + 74, ex - 24, out), sy = lerp(f.y + 112 + under, 90, out);      // across one sees the elbow of the arm that reaches over: then the other half of it comes up beside it, or it would be a stump
     hose(g, [[sx, sy, 80], [lerp(sx, ex, 0.5), lerp(sy, ey, 0.5) + 14, 82], [ex, ey, 80]], c); hose(g, [[ex, ey, 80], [w.x - Math.sin(w.a) * 42, w.y + Math.cos(w.a) * 42, 70]], c, 1);        // in two pieces: a hose that is bent too far gets its rings in a knot
   }
@@ -835,17 +845,17 @@
   }
   function bossHand(g, t, s) {
     s = leaving(s, t);
-    const p = doctor(s, t), e = s.enraged, broke = e > 0.55, q = aside(100, -8, 81);
+    const p = doctor(s, t), e = s.enraged, broke = e > 0.55, q = beside(100, -8, 60), sill = sills(g), down = slip(s), hold = () => clutch(g, q.x, q.y + down, { drum: tap, lift: s.lift, press: p.grip + s.hurt, fill: e > 0.65 ? C.deep : C.hot, torn: e > 0.8, t });
     const tap = (i) => { const k = (t % 2.7) * 3.4 - (3 - i) * 0.5; return p.grip < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     if (broke) {                                                        // she is not staying on her side of the desk: upright it runs down over the top of the page, across over the edge that one still sees
       const k = clamp((e - 0.55) * 3), w = 420, runs = (pad) => { g.beginPath(); g.moveTo(-w, pad ? -6 : -11); for (let i = 0, x = -w; x < w; i++) { const v = 13 + 17 * Math.abs(F.hash(i * 7 + 2)), gap = 14 + 34 * Math.abs(F.hash(i * 5 + 9)), l = (12 + 34 * Math.pow(Math.abs(F.hash(i * 3 + 1)), 1.6) + Math.sin(t * 1.1 + i * 2) * 4) * k; g.quadraticCurveTo(x + gap * 0.5, 2 + pad, x + gap - pad * 0.6, 5 + pad); g.lineTo(x + gap - pad * 0.7, l); g.bezierCurveTo(x + gap - pad * 0.7, l + v * 0.7 + pad, x + gap + v + pad * 0.7, l + v * 0.7 + pad, x + gap + v + pad * 0.7, l); g.lineTo(x + gap + v + pad * 0.6, 5 + pad); x += gap + v; } if (pad) g.lineTo(w, -6); else for (let x = w; x >= -w; x -= 14) g.lineTo(x, -14.5 + Math.sin(x * 0.055 + t * 1.6) * 4 + Math.sin(x * 0.021 - t) * 3); g.closePath(); };        // its upper edge is a surface, too: what sinks into it is not cut off with a ruler
-      const v = Stage.view; g.save(); g.translate(0, v.side ? (v.foot - v.desk) / v.s - 9 : Stage.pageToScene(0, -v.pageH / 2).y); runs(5); g.fillStyle = C.ink; g.fill(); runs(0); g.fillStyle = C.accent; g.fill(); g.restore();
+      const v = Stage.view; g.save(); g.translate(0, v.side ? (v.foot - v.desk) / v.s - 9 : Stage.pageToScene(0, -v.pageH / 2).y); sill(g, () => { runs(5); g.fillStyle = C.ink; g.fill(); runs(0); g.fillStyle = C.accent; g.fill(); }); g.restore();
     }
-    clutch(g, q.x, q.y + slip(s), { drum: tap, lift: s.lift, press: p.grip + s.hurt, fill: e > 0.65 ? C.deep : C.hot, torn: e > 0.8, t });
-    if (p.over >= 0.5) {                                                // the neck comes down over the page, and the glove with it
+    if (s.mood === 'dying' && s.moodT > 0.23) sill(g, hold); else hold();          // once it has let go it is behind the edge
+    if (p.over >= 0.5) sill(g, () => {                                                // the neck comes down over the page, and the glove with it
       const f = vessel(t, p, s, 0); g.save(); g.beginPath(); g.rect(-500, -14, 1000, 500); g.clip(); at(g, f.x, f.y, f.a, f.size, () => { D.glass.draw(g, C.pale, C.ink); D.hollow.fill(g, C.accent); }); g.restore();
       arm(g, t, p, e, f);
-    }
+    });
   }
 
   /* ================================================================ ACID  (page space) */
