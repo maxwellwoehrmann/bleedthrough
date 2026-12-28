@@ -467,7 +467,8 @@
     const ram = () => { if (!q.ram) return; const [x, y, a, k] = q.sign, u = clamp((s.moodT - RAM.lands) / 0.3), R = APO * k; board(g, x, y, a, k, q.spin, s.enraged > 0.5 ? 1 : 0, 1, 0); if (u < 1 && s.moodT > RAM.lands - 0.02 && !s.calm) for (let i = 0; i < 16; i++) { const b = i / 16 * TAU + 0.2, r0 = R * (1.1 + 0.14 * u), l = R * (0.3 + 0.24 * Math.abs(F.hash(i * 3))) * (1 - u * u); line(g, [[x + Math.cos(b) * r0, y + Math.sin(b) * r0, 0.8], [x + Math.cos(b) * (r0 + l * 0.4), y + Math.sin(b) * (r0 + l * 0.4), 24 * (1 - u)], [x + Math.cos(b) * (r0 + l), y + Math.sin(b) * (r0 + l), 0.6]], C.ink); } };
     if (lift > 0.985) { ram(); return; }
     const c = corner(PAGE, 0), at1 = (x, y, w) => [(x - c.x) / KP, (y - c.y) / KP, w / KP], up = smooth(0, 1, lift);
-    at(g, c.x - up * 190, c.y - up * 250 - Math.sin(up * Math.PI) * 26, -0.5 * up, 1, () => hold(g, 0, 0, 0, KP, 1, { long: 24, free: lift > 0.3, dark: 1 - clamp(lift * 3), press: q.blow, drum: (i) => Math.max(q.tap ? q.tap[i] : 0, clamp(lift * 2.4 - (3 - i) * 0.16)), arm: () => sleeve(g, [at1(c.x - 180, -48, 88), at1(c.x - 146, -30, 76), [-146, -26, 88]]), over: () => cuff(g, -138, -26, -1.5, 44) }));
+    const slip = Stage.view.side && s.mood === 'dying';      // across the arm goes down behind the desk when it is over (student), and the hand with it
+    at(g, c.x - up * (slip ? 20 : 190), slip ? c.y + up * 240 : c.y - up * 250 - Math.sin(up * Math.PI) * 26, slip ? 0 : -0.5 * up, 1, () => hold(g, 0, 0, 0, KP, 1, { long: 24, free: lift > 0.3, dark: 1 - clamp(lift * 3), press: q.blow, drum: (i) => Math.max(q.tap ? q.tap[i] : 0, clamp(lift * 2.4 - (3 - i) * 0.16)), arm: () => sleeve(g, [at1(c.x - 180, -48, 88), at1(c.x - 146, -30, 76), [-146, -26, 88]]), over: () => cuff(g, -138, -26, -1.5, 44) }));
     ram();
   }
 
