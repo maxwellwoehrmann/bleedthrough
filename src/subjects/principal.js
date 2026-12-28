@@ -333,7 +333,7 @@
   /* what he lets go of falls to the end, whatever he feels in the meantime. there is only one. You see it from the side, a piece of wood: a word half behind a hand is no word. If he throws up his hands it goes over his shoulder and out of the picture */
   function loose(o, g, t, s, p, z, K) {
     if (p.held > 0.5) { o.loose = { x: p.hand[0] + Math.sin(p.wrist) * 57 * z, y: p.hand[1] - Math.cos(p.wrist) * 57 * z, a: p.wrist, see: p.see, t }; return; }
-    const q = o.loose; if (!q) return; if (q.v === undefined) q.v = s.mood === 'think' ? 40 : 560; const u = Math.max(t - q.t, s.moodT - 0.12), y = q.y - 90 * u + 800 * u * u; if (u < 0 || y > 240) { o.loose = null; return; } if (q.v > 99 && u < 0.1) return;
+    const q = o.loose; if (!q) return; if (q.v === undefined) q.v = s.mood === 'think' ? 40 : Stage.view.side ? 900 : 560; const u = Math.max(t - q.t, s.moodT - 0.12), y = q.y - 90 * u + 800 * u * u; if (u < 0 || y > 240) { o.loose = null; return; } if (q.v > 99 && u < 0.1) return;
     at(g, q.x + q.v * u, y, q.a + (q.v > 99 ? 7 : 2.6) * u, z, () => stamp(g, K, 'NO', 0));
   }
   /* His hands are his own: BT.Figure.hand's pose words, but longer, and with fingers that grow out of the palm instead of standing on it. o: back (then the thumb comes out from behind it), shade */
@@ -458,7 +458,7 @@
   const higher = () => (Stage.view.side ? corner(0, 0).y + 13 : 0), lies = (s) => (Stage.view.side && s.mood === 'dying' ? 90 * smooth(0, 0.5, s.moodT) : 0);
   /* and on a narrow window it moves away from behind your heart */
   const spot = (dx, dy) => { const v = Stage.view, q = corner(dx, dy); if (v.side && !v.flip) q.x = Math.max(q.x, Math.min(-72, (v.rest - v.cx - 9 * v.z) / v.s + 70)); return q; };
-  const root = (s, o) => { const q = spot(o.dx, 0), up = smooth(0, 1, s.lift); return [[...o.shoulder], [q.x - 176 - up * 190 - lies(s), -66 + higher() * 0.5 - up * 250, o.shoulder[2] * 0.92]]; };
+  const root = (s, o) => { const q = spot(o.dx, 0), up = smooth(0, 1, s.lift); return [Stage.view.side && o.under || [...o.shoulder], [q.x - 176 - up * 190 - lies(s), -66 + higher() * 0.5 - up * 250, o.shoulder[2] * 0.92]]; };
   function hold(g, t, s, p, o) {
     const k = o.k, q = spot(o.dx, -17 * k + p.sag * 14 - (Stage.view.side ? 6 : 0)), X = (v) => -36 + (v + 36) * 0.86, to = (x, y, w) => [(x - q.x) / k, (y - q.y) / k, w / k], l = lies(s); q.x = Math.min(q.x, Math.max(q.x - 0.7 * l, -170));      // and it makes room: his smile is the last thing one sees
     const tap = (i) => { const u = ((t * Math.max(1, p.drum)) % 2.6) * 3.4 - (3 - i) * 0.42; return p.drum > 0.5 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; };
@@ -466,7 +466,7 @@
     o.paw.draw(g, lift > 0 || (wet.k[SKIN] > 0 && wet.k[SKIN] < 1) ? null : [q.x, q.y, p.grip + s.hurt, o.skin.fill === PAPER ? 1 : 0, wet.k[BRASS] >= 0.5 ? 1 : 0, tap(0), tap(1), tap(2), tap(3), l], [q.x - 250, q.y - 110, q.x + 76, q.y + 84], (g) => F.grip(g, q.x, q.y, o.skin, { s: k, slim: 0.72, claws: 1.05, drum: tap, lift: s.lift, press: p.grip + s.hurt,
       arm: () => o.sleeve(g, [to(q.x - 176 - l, -66 + higher() * 0.5 + l * 0.3, o.shoulder[2] * 0.9), to(q.x - 134, -36 + higher() * 0.8, o.shoulder[2] * 0.78), [X(-150), -16, 82]]), over: () => at(g, X(-146), -17, -Math.PI / 2 + 0.05, 1.08, () => o.cuff(g)) }));
   }
-  const DESK = { k: 0.63, dx: 102, shoulder: [-146, -170, 114] }, TALL = { k: 0.65, dx: 105, shoulder: [-150, -172, 104] };
+  const DESK = { k: 0.63, dx: 102, shoulder: [-146, -170, 114] }, TALL = { k: 0.65, dx: 105, shoulder: [-150, -172, 104], under: [-122, -160, 104] };      // under: across, one sees more of that shoulder. It begins further in, under the jacket
   function studentHand(g, t, s) {
     const p = stance(s, t); wash(g, SKIN, PALE, WARM, (skin) => hold(g, t, s, p, { ...DESK, skin, paw: T.paws[0], sleeve: blackSleeve, cuff: inkCuff }));
     if (p.over >= 0.5) otherArm(g, t, s, p);
