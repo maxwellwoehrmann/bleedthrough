@@ -13,7 +13,7 @@
 (function (BT) {
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, outCubic, inCubic, rnd, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, lay, corner, sill } = F, Stage = BT.Stage;
+  const F = BT.Figure, { at, dot, line, tube, track, lay, corner } = F, Stage = BT.Stage;
 
   const C = { ink: '#17100c', deep: '#1668c9', hot: '#f26a1b', accent: '#ffd91f', pale: '#fdf3e1' };
   const KID = { fill: PAPER, ink: INK, hi: PAPER }, TAN = { fill: C.hot, ink: INK, hi: C.pale };
