@@ -13,6 +13,10 @@
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, seed, merge, form, blot, brush, sample, pts, normals } = BT.Ink.knife;
   const F = BT.Figure, { KEEP, at, dot, line, tube, track, lay, corner, hash } = F, Stage = BT.Stage;
+  /* across the page ends the window earlier than any upright phone does: this much closer everything on their other side has to come, 0 .. -34, so that one sees what they hold */
+  const tight = () => { const v = Stage.view; return v.side ? Math.max(-34, Math.min(0, (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) - 237)) : 0; };
+  /* across the window is narrow, and the hand that lies on the desk came so far in that it lay on the mouth. So it goes out again, as far as upright if there is room: half is how much of it has to stay in view on their other side */
+  const aside = (dx, dy, half) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = Math.max(dx - 300, Math.min(q.x, (v.flip ? (v.pr - v.cx) / v.s : v.l + v.safe.left / v.s * 0.5) + half)); return q; };
 
   const C = { ink: '#0d0d12', deep: '#2c2f78', hot: '#b3122c', accent: '#ff9a2b', pale: '#efe6d0' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
@@ -413,6 +417,8 @@
 
   function buildPaige() {
     seed(120100); P = { pose: cast(KID, KID_PARTS, KID_WHEN, { arc: { hand: [0.2, 126, -8], hand2: [0.2, -120, -8], book: [0.12, 126, 60] }, via: kidVia, day: [DAY, ROUND], nerves, wide: (a, b, m) => m !== 'hurt' && m !== 'rattled' && m !== 'dread' && m !== 'crossed' && m !== 'attack' && (Math.abs(a.turn - b.turn) > 0.1 || Math.abs(a.x - b.x) > 14 || a.lead[2] !== b.lead[2]) }), look: F.gaze(240), sprites: [], hang: [weight(2.2, 0.3), weight(2.5, 0.34), weight(1.7, 0.26)], slip: weight(3.4, 0.3), pin: weight(2.6, 0.2) };
+    /* her book and the hand that goes with it come nearer when the page would lie on them */
+    const pose = P.pose; P.pose = (s, t) => { const p = pose(s, t), n = tight(); if (!n) return p; const k = n * smooth(60, 120, p.hand[0]), b = n * smooth(40, 120, p.book[0]); return { ...p, hand: [p.hand[0] + k, p.hand[1]], elbow: [p.elbow[0] + k, p.elbow[1]], book: [p.book[0] + b, p.book[1], p.book[2]] }; }; Object.defineProperty(P.pose, 'at', { get: () => pose.at });
     const bake = (draw, box, o = {}) => { const q = F.sprite(draw, box, o); q.late = o.late; P.sprites.push(q); return q; };
     // hair: two folded wings
     P.hair = blot('4,-150 62,-140 108,-104 126,-46 130,20 138,84 150,140 176,206! 148,192! 150,232! 118,200! 108,240! 70,200 -70,200! -104,240! -114,200! -146,232! -146,190! -176,206! -152,140 -140,84 -134,20 -128,-46 -108,-104 -58,-142', { rough: 0.7, step: 6 });
@@ -501,7 +507,7 @@
     const head = (fn) => at(g, hx, hy, turn, size, fn);
     head(() => { P.hair.fill(g, INK, sw); P.shine.fill(g, K.shine, sw); });
     // ---- body
-    const lift = breath * -1.4 + p.shoulders; g.save(); g.translate(0, lift); { const e = corner(112, 0).x - 196; tube(g, [[-116, 0, 72], [lerp(-116, e, 0.5), 4, 66], [e, 34, 58]], INK, { w: [-3, 4.4], ink: K.rim, shade: -1.4, root: 120 }); dot(g, -112, -6, 44, 36, INK); } P.torso.draw(g, INK, INK); g.restore();
+    const lift = breath * -1.4 + p.shoulders; g.save(); g.translate(0, lift); { const e = aside(112, 0, 75).x - 196; tube(g, [[-116, 0, 72], [lerp(-116, e, 0.5), 4, 66], [e, 34, 58]], INK, { w: [-3, 4.4], ink: K.rim, shade: -1.4, root: 120 }); dot(g, -112, -6, 44, 36, INK); } P.torso.draw(g, INK, INK); g.restore();
     // ---- head
     head(() => {
       const drop = Math.max(0, p.mouth.open + s.talk * 8 - 8) * 0.8, jaw = (x, y, o) => { const k = smooth(34, 100, y); o[0] = x; o[1] = y + drop * k; }, up = clamp(p.hide), gone = smooth(0.62, 0.9, up);
@@ -569,7 +575,7 @@
   }
   function studentHand(g, t, s) {
     const p = P.pose(s, t); flooded(g, t, s, (K) => {
-      const q = corner(112, -2), off = clamp(Math.max(s.lift, p.two)), S = [-116, -8 + p.shoulders], view = Stage.view;
+      const q = aside(112, -2, 75), off = clamp(Math.max(s.lift, p.two)), S = [-116, -8 + p.shoulders], view = Stage.view;
       /* they drum when she is bored, and knock back when something knocks */
       const tap = (i) => { if (p.drum < -0.5) { const k = ((t * 3.7) % 1); return i > 1 ? Math.pow(Math.max(0, Math.sin(k * Math.PI)), 2) : 0; } const k = ((t * Math.max(1, p.drum)) % 2.9) * 3.2 - (3 - i) * 0.5; return p.drum > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
       g.save(); if (p.sink) g.translate(-p.sink * 0.5, p.sink * 0.3);
@@ -1018,7 +1024,7 @@
   }
   /* and the one on your left, which has come all the way out, over the sill and down on to your page. off 1: it has gone home again */
   function longReach(t, s, w) {
-    const h = w.h, e = clamp((s.enraged - 0.62) / 0.3), off = Math.max(h.off, s.lift, 1 - (e < 1 ? outBack(e) : 1)), k = smooth(0, 1, off), q = corner(112, -3), a = 2.46, rim = w.at(Math.cos(a) * (BIG + 34), Math.sin(a) * (BIG + 34)), x = lerp(q.x, rim[0], k) - Math.sin(k * Math.PI) * 26, y = lerp(q.y, rim[1], k) - Math.sin(k * Math.PI) * 18, turn = (a - Math.PI / 2 + w.turn) * k, z = lerp(1.02, 0.94, k), c = Math.cos(turn), d = Math.sin(turn), S = w.at(w.hx - 84 * w.k, w.hy + 142 * w.k), W = [x + (-6 * c + 88 * d) * z, y + (-6 * d - 88 * c) * z];
+    const h = w.h, e = clamp((s.enraged - 0.62) / 0.3), off = Math.max(h.off, s.lift, 1 - (e < 1 ? outBack(e) : 1)), k = smooth(0, 1, off), q = aside(112, -3, 75), a = 2.46, rim = w.at(Math.cos(a) * (BIG + 34), Math.sin(a) * (BIG + 34)), x = lerp(q.x, rim[0], k) - Math.sin(k * Math.PI) * 26, y = lerp(q.y, rim[1], k) - Math.sin(k * Math.PI) * 18, turn = (a - Math.PI / 2 + w.turn) * k, z = lerp(1.02, 0.94, k), c = Math.cos(turn), d = Math.sin(turn), S = w.at(w.hx - 84 * w.k, w.hy + 142 * w.k), W = [x + (-6 * c + 88 * d) * z, y + (-6 * d - 88 * c) * z];
     return { x, y, turn, z, k, S, W, E: [lerp(Math.min(S[0] - 86, W[0] - 78), S[0] - 34, k), lerp(Math.min(S[1], W[1]) - 38, S[1] + 40, k)] };
   }
   function longArm(g, t, s, w, sink) { const r = longReach(t, s, w); V.reach = r; upper(g, r.S, r.E, DUSK, 0.94); dot(g, r.S[0], r.S[1], 37, 37, C.ink); fore(g, r.E, r.W, DUSK, 0.94); if (r.k > 0.5) longHand(g, t, r); }
@@ -1035,7 +1041,7 @@
 
   /* the foot on the corner of the page. it taps. gently. off 0..1: it lets go, closes, and is drawn up into the trouser */
   function talon(g, t, s, p, off) {
-    if (off > 0.985) return; const q = corner(104, -17), press = p.grip + s.hurt, k = t % 3.7, tap = p.grip < 0.5 && !s.calm && off < 0.1 && k < 0.84 ? Math.pow(Math.abs(Math.sin(k / 0.84 * Math.PI * 3)), 0.7) : 0, curl = smooth(0, 0.45, off), home = smooth(0.25, 1, off), skin = C.accent;
+    if (off > 0.985) return; const q = aside(104, -17, 78), press = p.grip + s.hurt, k = t % 3.7, tap = p.grip < 0.5 && !s.calm && off < 0.1 && k < 0.84 ? Math.pow(Math.abs(Math.sin(k / 0.84 * Math.PI * 3)), 0.7) : 0, curl = smooth(0, 0.45, off), home = smooth(0.25, 1, off), skin = C.accent;
     const dusk = (c, u, n) => { const m = u.length, side = (i) => (n[i][0] * 0.7 + n[i][1] * 0.7 > 0 ? 1 : -1), to = (i, z) => { const e = z * u[i][2] * side(i); c.lineTo(u[i][0] + n[i][0] * e, u[i][1] + n[i][1] * e); }; c.beginPath(); for (let i = 0; i < m; i++) to(i, 0.2 + 0.36 * smooth(0.62, 1, i / (m - 1))); for (let i = m - 1; i >= 0; i--) to(i, 0.8); c.closePath(); c.fillStyle = C.ink; c.fill(); };
     /* a bird's foot is made of rings. Three or four to a toe */
     const scute = (c, u, n) => { for (let i = 3; i < u.length - 2; i += 4) { const h = u[i][2] * 0.55, b = 5; line(c, [[u[i][0] - n[i][0] * h, u[i][1] - n[i][1] * h, 2], [u[i][0] - n[i][1] * -b, u[i][1] + n[i][0] * -b, 4.6], [u[i][0] + n[i][0] * h, u[i][1] + n[i][1] * h, 2]], C.ink); } dusk(c, u, n); };
