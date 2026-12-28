@@ -209,8 +209,12 @@
       line(g, [[-len * 0.25, -h * 0.9, 0.6], [-len * 0.18, 0, 2.2], [-len * 0.25, h * 0.9, 0.6]], ink); if (o.stud) dot(g, -len * 0.58, h * (o.at === undefined ? 0.5 : o.at), 3.6, 3.6, o.stud);
     });
   }
-  /* the page's upper edge under scene x */
-  const edgeY = (x) => { const v = Stage.view, q = Stage.sceneToScreen(x, 0), p = Stage.screenToPage(q.x, v.desk); return Stage.pageToScene(p.x, -v.pageH / 2).y; };
+  /* the page's upper edge under scene x. Across the page lies beside him, and his hand is on the edge of the desk */
+  const edgeY = (x) => { const v = Stage.view; if (v.side) return corner(0, 0).y; const q = Stage.sceneToScreen(x, 0), p = Stage.screenToPage(q.x, v.desk); return Stage.pageToScene(p.x, -v.pageH / 2).y; };
+  /* where his hand has the page. Across it stays as far from his face as the window allows, or it would lie on his mouth */
+  const holdX = (dx) => { const v = Stage.view; return v.side ? clamp(v.l + (v.flip ? 0 : v.safe.left / v.s) + 76, -300 + dx, -196 + dx) : corner(dx, 0).x; };
+  /* what he throws, he throws at the page: down upright, across to the side where it lies, right or left */
+  const aim = (down, right, left) => { const v = Stage.view; return !v.side ? down : v.flip ? left : right; };
   /* ================================================================ ROOM
      Light through the blinds in perfect parallel lines. Everything that holds still has a number on it. */
   const DUTCH = 0.055;
@@ -456,7 +460,7 @@
   }
   /* His right arm. The hand is on the corner of the page, or lets go, lifts, and is drawn back behind it */
   function calGrip(s, t, p) {
-    const q = corner(118, 0), off = clamp(Math.max(s.lift || 0, p.poof > 0 ? smooth(0, 0.12, p.poof) : 0)), a = smooth(0, 0.36, off), b = smooth(0.24, 1, off), x = q.x - 22 * b + p.body[0] * 0.2, up = K.swing.slap(p.slap, t), y = edgeY(q.x) - 30 * a + 128 * b - 24 * up, rot = -0.1 * a - 0.34 * b - 0.1 * up, c = Math.cos(rot), d = Math.sin(rot), wx = -72, wy = -31;
+    const q = { x: holdX(118) }, off = clamp(Math.max(s.lift || 0, p.poof > 0 ? smooth(0, 0.12, p.poof) : 0)), a = smooth(0, 0.36, off), b = smooth(0.24, 1, off), x = q.x - 22 * b + p.body[0] * 0.2, up = K.swing.slap(p.slap, t), y = edgeY(q.x) - 30 * a + 128 * b - 24 * up, rot = -0.1 * a - 0.34 * b - 0.1 * up, c = Math.cos(rot), d = Math.sin(rot), wx = -72, wy = -31;
     const w = [x + wx * c - wy * d, y + wx * d + wy * c]; return { x, y, rot, off: Math.max(a, up * 0.42), away: off, behind: b > 0.02, wrist: w, elbow: [w[0] - 34 - 12 * p.body[2] * 20, w[1] - 84 + b * 40 + p.body[1] * 0.6 + Math.sin(t * 1.4) * 1.4], shoulder: [-112 + p.body[0], -66 + p.body[1]] };
   }
   const CLOTH = () => ({ rim: Q.rim, soft: 3.5, line: 3.4 });
@@ -672,7 +676,7 @@
       x: track(mt, [[0, -8], [0.2, -16, 1], [0.48, -22], [0.58, 30, 1], [0.76, 28], [1.2, 10]]), y: track(mt, [[0, -6], [0.07, 14], [0.2, -34, 1], [0.48, -42], [0.58, 26, 1], [0.76, 24], [1.2, -2]]), lean: track(mt, [[0, 0.2], [0.07, 0.24], [0.2, 0.02, 1], [0.48, -0.03], [0.58, 0.5, 1], [0.76, 0.49], [1.2, 0.36]]), turn: track(mt, [[0, 0.04], [0.2, -0.1, 1], [0.48, -0.14], [0.6, 0.1, 1], [1.2, 0.02]]), size: track(mt, [[0, 1.05], [0.48, 1], [0.6, 1.1, 1], [1.2, 1.01]]),
       top: [0, 0], slant: 0.26, pupil: 0.14, brow: [[2, 0.14], [2, 0.14]], ears: 1, cloak: track(mt, [[0.05, 1], [0.17, 0, 1]]), wing: track(mt, [[0.05, [0.1, 0.12]], [0.18, [0.34, 0.34], 1], [0.5, [0.28, 0.28]], [1.2, [0.1, 0.1]]]),
       mouth: { w: 60, l: 2, r: -2, top: -4, open: track(mt, [[0.06, 22], [0.2, 46, 1], [0.48, 52], [0.6, 66, 1], [1.2, 26]]), fang: 1.2 },
-      wrist: track(mt, [[0, [166, -80]], [0.2, [150, -84], 1], [0.48, [140, -72]], [0.56, [126, -92], 1], [0.74, [130, -96]], [1.0, [186, -128]], [1.2, [196, -118]]]), elbow: track(mt, [[0, [242, 6]], [0.2, [240, 4], 1], [0.48, [244, 4]], [0.56, [236, -128], 1], [0.74, [236, -120]], [1.0, [242, -20]], [1.2, [248, 4]]]), rot: track(mt, [[0, -0.24], [0.2, -0.2, 1], [0.48, -0.12], [0.56, 3.5, 1], [0.74, 3.42], [0.98, 0.3], [1.2, 0.04]]),
+      wrist: track(mt, [[0, [166, -80]], [0.2, [150, -84], 1], [0.48, [140, -72]], [0.56, aim([126, -92], [98, -60], [84, -34]), 1], [0.74, aim([130, -96], [102, -64], [88, -38])], [1.0, [186, -128]], [1.2, [196, -118]]]), elbow: track(mt, [[0, [242, 6]], [0.2, [240, 4], 1], [0.48, [244, 4]], [0.56, aim([236, -128], [30, -8], [220, -4]), 1], [0.74, aim([236, -120], [34, -10], [222, -6])], [1.0, [242, -20]], [1.2, [248, 4]]]), rot: track(mt, [[0, -0.24], [0.2, -0.2, 1], [0.48, -0.12], [0.56, aim(3.5, 1.5, -1.6), 1], [0.74, aim(3.42, 1.44, -1.54)], [0.98, 0.3], [1.2, 0.04]]),
       curl: mt < 0.52 ? [0, 0.96, 1, 1] : mt < 0.8 ? [0, 0, 0, 0] : [0.5, 0.6, 0.7, 0.8], spread: 0.9, thumb: mt < 0.52 ? 0.5 : -0.7, over: mt > 0.52 && mt < 0.86 ? 1 : 0, zero: mt < 0.54 ? 44 + 34 * smooth(0.1, 0.44, mt) : 0, grip: 1, say: mt < 0.14 ? 103 : mt < 0.25 ? 102 : mt < 0.36 ? 101 : mt < 0.47 ? 100 : 6, big2: 0.86, gap: track(mt, [[0, 40], [0.2, 66, 1], [0.48, 74], [0.6, 20, 1], [1.2, 34]]), tip: track(mt, [[0, 0], [0.48, -0.1], [0.6, 0.12, 1], [1.2, 0]]),
     }),
     roar: (mt, t) => { const k = tick(t, 0.14, 0.05), n = k.n % 2; return {
@@ -825,7 +829,7 @@
   const onBody = (p, lean, x, y) => { const c = Math.cos(lean), d = Math.sin(lean); return [p.x + x * c - y * d, -206 + p.y + x * d + y * c]; };
   /* where the hand is that belongs to the page. c 0: on the corner, or let go and drawn back behind it. c 1: up at the cape's edge */
   function lordGrip(s, t, p, lean) {
-    const c = p.cloak, q = corner(120, 0), off = clamp(Math.max(s.lift || 0, smooth(40, 330, p.sink))) * (1 - clamp(c * 3)), a = smooth(0, 0.36, off), b = smooth(0.24, 1, off), up = D.swing.slap(p.slap, t), home = [q.x - 24 * b, edgeY(q.x) - 32 * a + 140 * b - 26 * up], H = c ? swing(home, p.hold, c, 0.22) : home, k = clamp(c), rot = -0.1 * a - 0.34 * b - 0.08 * k, wx = lerp(-85, -60, k), wy = lerp(-52, 58, k), x = Math.cos(rot), y = Math.sin(rot);
+    const c = p.cloak, q = { x: holdX(120) }, off = clamp(Math.max(s.lift || 0, smooth(40, 330, p.sink))) * (1 - clamp(c * 3)), a = smooth(0, 0.36, off), b = smooth(0.24, 1, off), up = D.swing.slap(p.slap, t), home = [q.x - 24 * b, edgeY(q.x) - 32 * a + 140 * b - 26 * up], H = c ? swing(home, p.hold, c, 0.22) : home, k = clamp(c), rot = -0.1 * a - 0.34 * b - 0.08 * k, wx = lerp(-85, -60, k), wy = lerp(-52, 58, k), x = Math.cos(rot), y = Math.sin(rot);
     const w = [H[0] + wx * x - wy * y, H[1] + wx * y + wy * x]; return { x: H[0], y: H[1], rot, z: 0.94, off: Math.max(a, up * 0.5, Math.sin(Math.PI * clamp(c * 1.25)) * 0.8), away: off, behind: b > 0.02, c, wrist: w, elbow: mix([w[0] - 32, w[1] - 78 + b * 40], [w[0] - 130, w[1] + 60], k), shoulder: onBody(p, lean, -128, 150) };
   }
   const SLEEVE = () => ({ ink: C.ink, edge: 5 });       // black in front of black: a cuff and a hand are enough
