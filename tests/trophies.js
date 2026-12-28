@@ -89,6 +89,17 @@ const all = ({ test, eq, ok }) => {
       }
     }
   });
+
+  test('every one of them says that its show begins, once, and before anything that comes of it', () => {
+    const page = 'X..O.. .O.... ..X.O. .x.X.. .O..X. X.....', lit = (id, g) => { const run = lab(page, { [id]: g }); put(run, 3, 2); ok(run.duel.choosing); return run; }, said = (ev, id) => { const n = ev.findIndex((e) => e.t === 'feat' && e.id === id), first = ev.findIndex((e) => e.src === id || (e.t === 'shut' && e.why === 'void' && id === 'pocketVoid')); eq(ev.filter((e) => e.t === 'feat' && e.id === id).length, 1, id); ok(first < 0 || n < first, id + ': too late'); return ev[n]; };
+    for (const g of [0, 3]) {
+      const use = (id, q) => { const run = id === 'ctrlV' ? lit(id, g) : lab(page, { [id]: g }); if (id === 'ctrlV') go(run); const aim = R.targets(run, id); ok(aim.length, id); return said(R.gadget(run, id, q || aim[0]), id); }; ['bicorneHat', 'mastersBrush', 'dodgeball', 'twoFaces', 'ctrlV'].forEach((id) => ok(use(id).cells.length, id + ': where'));
+      let run = lab('...... .O.... ...... ...... ....O. ......', { stolenThunder: g }); R.gadget(run, 'stolenThunder', R.targets(run, 'stolenThunder')[0]); eq(said(put(run, 2, 2), 'stolenThunder').at, { r: 2, c: 2 });
+      run = lit('beanstalk', g); ok(said(R.hold(run), 'beanstalk').cells.length); run = lit('metronome', g); eq(said(R.hold(run), 'metronome').beat, 1); for (const id of ['newtonsApple', 'flask', 'infinitySign']) said(go(lit(id, g)), id);
+      run = start(5, { mysteryMeat: g }); eq(said(run.ev, 'mysteryMeat').served, run.duel.ghosts); run = start(5, { skeletonKey: g, dodgeball: 0 }); eq(said(run.ev, 'skeletonKey').ids, ['dodgeball']); run = start(5, { pocketVoid: g }); eq(said(run.ev, 'pocketVoid').at, { r: 2, c: 2 });
+      run = lab('X....X ...... ...... ...... ...... ......', { pangaea: g }); eq(said(put(run, 0, 1), 'pangaea').way, 'h'); run = lab('...... .3.... ...... ...... ...... ......', { ravenQuill: g }); eq(said(put(run, 1, 1), 'ravenQuill').at, { r: 1, c: 1 }); eq(put(run, 3, 3).filter((e) => e.t === 'feat').length, 0, 'dry paper');
+    }
+  });
 };
 module.exports = all;
 if (require.main === module) { let good = 0, bad = 0; const eq = (a, b, why) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error(`${why ? why + ': ' : ''}${x} and not ${y}`); }, ok = (x, why) => { if (!x) throw new Error(why || 'no'); }, test = (name, fn) => { try { fn(); good++; } catch (e) { bad++; console.log('  NO    ' + name + '\n          ' + (e.stack || String(e)).split('\n').slice(0, 3).join('\n          ')); } }; all({ test, eq, ok }); console.log(`trophies: ${good} fine, ${bad} not`); process.exitCode = bad ? 1 : 0; }

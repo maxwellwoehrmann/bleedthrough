@@ -263,7 +263,7 @@
     /* the note is being unfolded or somebody walks across it: nobody paints. Otherwise there is time until they have made up their mind */
     const map = onMap && Cine.active, open = map && !map.busy && map.u > 0.5 && (map.eye || !(Cine.map.sitting ? Cine.map.sitting() : map.eye === null)), rest = covered && !lively();
     if (open || (rest && run && !fighting())) Scenes.prepare(doorsAhead(open ? map.eye : null)); if (open) quietAhead(map.eye); if (map && !map.busy && map.u > 0.5) shopAhead(map.eye); if ((covered || mode === 'stall') && !onMap && run && !run.over && !fighting() && mode !== 'title') Scenes.chart(run);
-    if (doubt && still > 0.3 && ready()) truth(); if (mode === 'page' && still > 0.5 && fighting() && !run.duel.over && act.boss && run.duel.turn > 1) Scenes.rest();
+    if (doubt && still > (Board.busy ? 3 : 0.3) && ready()) truth(); if (mode === 'page' && still > 0.5 && fighting() && !run.duel.over && act.boss && run.duel.turn > 1) Scenes.rest();
     if (mode === 'page' && still > 0.6 && fighting() && (act.boss || solo(run.duel)) && !act.wrath && act.s.hp < 0.68) Scenes.brace();
     return rest ? Scenes.work(20) || spare(12) : covered ? Scenes.work(6, true) : mode === 'title' ? Cine.title.still && Scenes.work(10) : open || mode === 'stall' ? Scenes.work(5) : mode === 'page' && !Cine.active && (still > 0.35 || listening) ? Scenes.work(4) || (still > 1 && spare(1)) : errands.length ? Scenes.work(run && run.duel && run.duel.over ? 4 : 1) : false;      // one thing a frame, even while the show goes on
   }
@@ -473,7 +473,7 @@
     events = inOne(events);
     const me = (seq = { list: events, i: 0, hurry: 0, dead: false, time: 0, now: '', big: null, them: false, opening: !!o.opening, held: !!o.held, clean: 0 }); rest(null);
     while (me.i < events.length) {
-      const e = events[me.i], how = FILM[e.t], j = how ? reach(events, me.i) : me.i + 1; me.now = e.t; if (how) await big(how, events.slice(me.i, j), me, events[j]); else await small(e, me); if (me.dead) return false; me.i = j;
+      const e = events[me.i], how = FILM[e.t], j = how ? reach(events, me.i) : me.i + 1; me.now = e.t; if (how) await Board.shown(); if (me.dead) return false; if (how) await big(how, events.slice(me.i, j), me, events[j]); else await small(e, me); if (me.dead) return false; me.i = j;
     }
     const k = events.some((e) => e.t === 'win' || e.t === 'loss') ? 'last' : me.hurry ? 'hurried' : events.some((e) => e.t === 'his') ? "three O's" : events.some((e) => e.t === 'go') ? 'go' : me.held ? 'hold' : 'quiet'; if (!me.opening) (stats.turns[k] = stats.turns[k] || []).push(+me.time.toFixed(2));
     told = events.map((e) => e.t + (e.src ? ':' + e.src : '')).join(' '); seq = null; still = 0; weigh(); if (me.hurry > 1) truth(true); else { doubt = true; shownHp = run.duel.foe.hp; Hud.ask = !!run.duel.choosing; if (!/^(turn|choose)$/.test(events[events.length - 1].t)) Hud.weigh(); } act.settle(); lamp(); return true;
@@ -767,7 +767,7 @@
 
   /* one fight, from the first event to the last. Resolves 'over', or 'home' or 'quit' from the pause menu */
   async function duel(events) {
-    const D = run.duel; keep(null); brisk = false; if (boardFor !== D || mode !== 'page') { restage(); if (events && events.length) before(openBoard); }
+    const D = run.duel; keep(null); brisk = false; if (events) Hud.promise(events); if (boardFor !== D || mode !== 'page') { restage(); if (events && events.length) before(openBoard); }
     const how = new Promise((ok) => { finish = (v) => { if (!finish) return; finish = null; ok(v); }; });
     (async () => {
       if (events && events.length) { if (!(await present(events, { opening: true }))) return; } else { weigh(); act.settle(); lamp(); doubt = true; }

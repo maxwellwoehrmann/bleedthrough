@@ -33,6 +33,8 @@ The picture to build is `../look/c` (`1.png` .. `4.png`, `index.html?s=1..6`, `s
 - **A picture that breathes must not be painted anew for every size.** `Icons.draw(.., { grown })` says how much it is stretched just now; `Look.X/O` do it by themselves; `Marks` goes in steps. If a screen makes new canvases while nothing happens, that is a fault.
 - With both sliders at zero there is no sound engine at all: no instruments are made and the speakers are off. `S.later` remembers the song.
 
+- **A show of a boss's knickknack** (`src/gfx/feats.js`) keeps its big pictures only while the fight lasts, and draws anew only what bends.
+
 ## Where things are
 `Stage.view`, all of it in CSS pixels of the stage, worked out once for every phone (`Stage.layout`, pure): `W H` · `top` the bar with their name ends here · `desk` the far edge of the desk, the paper begins · `grid` how wide all the squares together are, `x0 y0` their upper left corner: the same whatever lies there, 3x3 to 7x7 · `stripY` the panel begins, `strip` how high it is (safe area included, `safe.top` `safe.bottom`) · `tall` a phone with room to spare · `z` 1 on every phone, up to 1.6 on a tablet: the head and the panel are drawn in units of W / z.
 A frame, from the bottom up: the room, whoever sits there, `Board.draw`, their hand, `Board.over`, `Hud.draw`, `Go.draw`, whoever explains. While `Go.covers` the film paints all but the panel itself (it calls `Board.draw` too), and it writes their mood straight into `stage.act.s`; the director goes on from there.

@@ -441,6 +441,11 @@ Each is shrunk and centred by the FIT table at the bottom, so every FIT key must
 Empty drawer: only destructures the knives, draws nothing. The small glyphs it was meant for come from icons-d.js.
 Needs BT.Things, BT.Cut.
 
+### src/gfx/feats.js
+What a boss's knickknack does on the page: sixteen shows, one each. Puts BT.Feats (begin, loop, mask, stand, sweep, ids).
+Needs BT.Cut and BT.Things (so it is loaded after them, late), BT.Signs.tools, BT.Look, BT.Hud.spot. The rules say `{ t: 'feat', id, cells, ... }` before anything that comes of it (src/rules/trophies.js); board.js (PLAY.feat) asks `begin` and gets when it is out of the way (hold), when it gets to which square (due), how an O leaves (out), noises and jolts (beats), and what the page itself does (film: globe, swirl, drawn in board.js). Whatever is told with the same src meanwhile lands at that moment, everybody else waits, a film as well (`Board.shown`). The second time in a fight it runs faster. With reduced motion one still picture (`still`), and nobody waits.
+Two of them are not there: the Infinity Sign is part of the GO! film (go.js, L.laps, calls `loop`), and the Inkblot is the older fold in board.js. What is under the lid of the Mystery Meat stays off the shelf until it is served (`Hud.promise`, `Hud.serve`). tests/feats.js paints all of them.
+
 ### src/gfx/icons-a.js
 Icon art for common and uncommon trinkets, interface glyphs and letter grades. Merges into BT.IconArt.
 Needs BT.Ink (form, blot, brush, TAU, boil). Each entry is (g, P) with palette P, including a mono variant.

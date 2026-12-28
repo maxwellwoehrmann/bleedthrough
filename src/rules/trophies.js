@@ -7,11 +7,15 @@
 
    An X more is worth more than the one before it, because lines grow and cross. So whatever writes many of them at once does it once a fight, and a better grade writes more of them, not more often.
    Whoever has to choose a square for you (riders, apples, stalks) chooses the best one: you can not aim them, so they aim for you. `better` says which one that is, and there is no luck in it.
+   Every one of them has a show of its own (src/gfx/feats.js): { t: 'feat', id, cells, ... } says so, and it is said before anything that comes of it.
    What they remember of a fight lies in S.D.mem under their own name. `signature` is the boss it comes from. */
 (function (BT) {
   'use strict';
   const R = BT.Rules, { up } = R.values4, mythical = R.knack('mythical');
   const trophy = (from, t) => { t.signature = from; return mythical(t); };
+  const feat = (S, t, o) => S.emit(Object.assign({ t: 'feat', id: t.id }, o));      // the show it puts on
+  /* whoever finds his squares one by one: it is told before all of them, but only when the last one is known. What has been told is never changed */
+  const found = (S, t, text) => { S.pop(t.id, text); const cells = [], last = S.sim ? null : S.ev[S.ev.length - 1]; return { cells, end() { if (last) S.ev.splice(S.ev.indexOf(last) + 1, 0, { t: 'feat', id: t.id, cells }); } }; };
   const at = (c) => ({ r: c.r, c: c.c }), free = (c) => !!c && !c.m && !c.shut, near = (S, c) => S.G.near[c.i].map((i) => S.D.cells[i]);
   const WAY = { h: [0, 1], v: [1, 0], d: [1, 1], a: [1, -1] }, on = (S, c, w, n) => S.at({ r: c.r + w[0] * n, c: c.c + w[1] * n });
   /* may an X go there? Those who ride over O's do not mind one */
@@ -38,7 +42,7 @@
   trophy('history', {
     id: 'bicorneHat', name: 'Bicorne Hat', styles: ['long', 'stamp'], target: 'line', values: { uses: up(1, 1, 1, 1), n: up(4, 9, 9, 9), over: up(0, 0, 1, 1), ink: up(0, 0, 15, 35) }, flavor: 'Left, right, left, and be back for lunch.',
     text: (v) => `${R.often(v.uses)}: ${v.n < 9 ? v.n + " extra X's ride into" : v.ink ? `extra X's with ${10 + v.ink} INK fill` : "extra X's fill"} a ${v.n < 9 ? '' : 'whole '}row or column you choose${v.over ? ", O's or not" : ''}.`,
-    aim(S, t) { const { rows, cols } = S.D.size, L = []; for (let row = 0; row < rows; row++) L.push({ row }); for (let col = 0; col < cols; col++) L.push({ col }); return L.filter((q) => field(S, q).some((c) => room(c, t.v.over))); }, use(S, t, q) { riders(S, t, q).forEach((c) => { if (write(S, c, t.id) && c.m === 'X') c.up += t.v.ink; }); },
+    aim(S, t) { const { rows, cols } = S.D.size, L = []; for (let row = 0; row < rows; row++) L.push({ row }); for (let col = 0; col < cols; col++) L.push({ col }); return L.filter((q) => field(S, q).some((c) => room(c, t.v.over))); }, use(S, t, q) { const L = riders(S, t, q); feat(S, t, { row: q.row, col: q.col, cells: L.map(at) }); L.forEach((c) => { if (write(S, c, t.id) && c.m === 'X') c.up += t.v.ink; }); },
   });
 
   /* It waits for the next X your own hand writes, and strikes from there */
@@ -50,13 +54,13 @@
     id: 'stolenThunder', name: 'Stolen Thunder', styles: ['cross', 'stamp'], values: { uses: up(1, 1, 1, 1), over: up(0, 0, 0, 1), far: up(1, 1, 9, 9), ink: up(0, 5, 5, 10) }, order: 60, flavor: 'Zeus is still looking for it.',
     text: (v) => `${R.often(v.uses)}: your next X strikes ${v.far > 1 ? '' : '4 '}extra X's${v.ink ? ` with ${10 + v.ink} INK` : ''} ${v.far > 1 ? 'on both slanted lines' : 'slanted next to it'}${v.over ? ", O's or not" : ''}.`,
     aim: (S) => (S.D.mem.stolenThunder || S.D.choosing || !S.open('X').length ? [] : [{}]), use(S) { S.D.mem.stolenThunder = 1; }, tag: (run) => (run.duel && run.duel.mem.stolenThunder ? '!' : null),
-    wrote(S, t, c, src) { if (src !== 'hand' || !S.D.mem.stolenThunder) return; S.D.mem.stolenThunder = 0; const L = bolts(S, t, c); S.pop(t.id, undefined, at(c)); L.forEach((q) => { if (write(S, q, t.id) && q.m === 'X') q.up += t.v.ink; }); },
+    wrote(S, t, c, src) { if (src !== 'hand' || !S.D.mem.stolenThunder) return; S.D.mem.stolenThunder = 0; const L = bolts(S, t, c); S.pop(t.id, undefined, at(c)); feat(S, t, { at: at(c), cells: L.map(at) }); L.forEach((q) => { if (write(S, q, t.id) && q.m === 'X') q.up += t.v.ink; }); },
   });
 
   trophy('art', {
     id: 'mastersBrush', name: "Master's Brush", styles: ['thief'], target: 'o', values: { uses: up(2, 3, 4, 6) }, flavor: 'It is not vandalism if it is framed.',
     text: (v) => `${R.often(v.uses)}: paint over an O. It is your X now.`,
-    aim: (S) => S.D.cells.filter((c) => c.m === 'O').map(at), use(S, t, q) { S.flip([S.at(q)], 'X', t.id); },
+    aim: (S) => S.D.cells.filter((c) => c.m === 'O').map(at), use(S, t, q) { feat(S, t, { cells: [at(q)] }); S.flip([S.at(q)], 'X', t.id); },
   });
 
   /* Line up! From the left, one ball for every row */
@@ -64,7 +68,7 @@
   trophy('gym', {
     id: 'dodgeball', name: 'Dodgeball', styles: ['thief'], values: { uses: up(2, 3, 4, 5), press: up(3, 3, 3, 4), all: up(0, 0, 0, 1) }, flavor: 'For once, nobody gets picked last.',
     text: (v) => `${R.often(v.uses)}: balls knock ${v.all ? 'every O off the page' : 'the first O out of every row'}. Next GO!: +${v.press} PRESS for each.`,
-    aim: (S, t) => (struck(S, t).length ? [{}] : []), use(S, t) { S.D.mem.dodgeball = (S.D.mem.dodgeball || 0) + S.rub(struck(S, t), t.id); },
+    aim: (S, t) => (struck(S, t).length ? [{}] : []), use(S, t) { const L = struck(S, t); feat(S, t, { cells: L.map(at), all: !!t.v.all }); S.D.mem.dodgeball = (S.D.mem.dodgeball || 0) + S.rub(L, t.id); },
     press: (S, t, x) => (x.k ? 0 : (S.D.mem.dodgeball || 0) * t.v.press), went(S) { S.D.mem.dodgeball = 0; }, tag: (run, v) => (run.duel && run.duel.mem.dodgeball ? '+' + run.duel.mem.dodgeball * v.press : null),
   });
 
@@ -73,7 +77,7 @@
   trophy('drama', {
     id: 'twoFaces', name: 'Two-Faced Mask', styles: ['thief', 'cross'], values: { uses: up(1, 1, 2, 2), ink: up(20, 40, 40, 70) }, flavor: 'One is smiling. Neither means it.',
     text: (v) => `${R.often(v.uses)}: for one turn all their O's count as X's${v.ink > 10 ? ` with ${v.ink} INK` : ''}.`,
-    aim: (S) => (masked(S) || !S.D.cells.some((c) => c.m === 'O') ? [] : [{}]), use(S) { S.D.mem.twoFaces = 1; },
+    aim: (S) => (masked(S) || !S.D.cells.some((c) => c.m === 'O') ? [] : [{}]), use(S, t) { S.D.mem.twoFaces = 1; feat(S, t, { cells: S.D.cells.filter((c) => c.m === 'O').map(at) }); },
     counts: (S, t, c) => c.m === 'O' && masked(S), ink: (S, t, c) => (c.m === 'O' && masked(S) ? t.v.ink : 0), held: off, went: off, turn: off, tag: (run) => (run.duel && run.duel.mem.twoFaces ? '!' : null),
   });
 
@@ -83,7 +87,7 @@
     text: (v) => `${R.often(v.uses)}: ${v.all ? 'all lines of your last GO! are' : 'the longest line of your last GO! is'} back where there is room${v.ink ? `, with ${v.ink} more INK` : ''}.`,
     cleared(S, t, x) { const m = S.D.mem; if (!x.k || !m.ctrlV) m.ctrlV = []; else if (!t.v.all) return; const l = t.v.all ? null : x.lines.reduce((a, b) => (b.i.length > a.i.length ? b : a)); x.went.forEach((q) => { if (l && !l.i.includes(q.c.i)) return; if (!m.ctrlV.some((a) => a[0] === q.c.i)) m.ctrlV.push([q.c.i, q.k]); }); },
     aim: (S) => ((S.D.mem.ctrlV || []).some((a) => free(S.D.cells[a[0]])) ? [{}] : []),
-    use(S, t) { S.D.mem.ctrlV.forEach(([i, k]) => { const c = S.D.cells[i]; if (free(c) && S.put(c, (R.MARKS[k] || {}).rarity ? k : 'x', t.id) && c.m === 'X') c.up += t.v.ink; }); },
+    use(S, t) { feat(S, t, { cells: S.D.mem.ctrlV.map((a) => S.D.cells[a[0]]).filter(free).map(at) }); S.D.mem.ctrlV.forEach(([i, k]) => { const c = S.D.cells[i]; if (free(c) && S.put(c, (R.MARKS[k] || {}).rarity ? k : 'x', t.id) && c.m === 'X') c.up += t.v.ink; }); },
   });
 
   /* ============================================================ every HOLD */
@@ -92,14 +96,14 @@
   trophy('biology', {
     id: 'beanstalk', name: 'Beanstalk', styles: ['hold', 'long'], values: { both: up(0, 1, 1, 1), over: up(0, 0, 1, 1), far: up(1, 1, 1, 9) }, order: 40, flavor: 'Traded the family cow for it. Worth it.',
     text: (v) => (v.far > 1 ? "Every HOLD: each lit line grows extra X's from edge to edge, right over O's." : `Every HOLD: each lit line grows an extra X${v.both ? ' at both ends' : ''}${v.over ? ", right over O's" : ''}.`),
-    held(S, t) { let n = 0; for (let k = 0; k < t.v.far; k++) { let grew = 0; for (const l of S.rows('X')) { let E = ends(S, l).filter((c) => room(c, t.v.over)); if (!t.v.both && E.length > 1) E = [best(S, E)]; E.forEach((c) => { if (!room(c, t.v.over)) return; if (!n++) S.pop(t.id); if (write(S, c, t.id)) grew++; }); } if (!grew) break; } },
+    held(S, t) { let f = null; for (let k = 0; k < t.v.far; k++) { let grew = 0; for (const l of S.rows('X')) { let E = ends(S, l).filter((c) => room(c, t.v.over)); if (!t.v.both && E.length > 1) E = [best(S, E)]; E.forEach((c) => { if (!room(c, t.v.over)) return; if (!f) f = found(S, t); f.cells.push(at(c)); if (write(S, c, t.id)) grew++; }); } if (!grew) break; } if (f) f.end(); },
   });
 
   /* Nothing goes off, it is only counted (how: 'look'), so no mark may think it has. But a hit is a hit: they lose a turn, not twice in a row (S.daze) */
   trophy('music', {
     id: 'metronome', name: 'Metronome', styles: ['hold'], values: { p: up(40, 60, 120, 220) }, order: 70, flavor: 'It has never been wrong. It was always Ben.',
     text: (v) => `Every HOLD hits them too, ${v.p}% as hard as GO!, and they are too dizzy to write.`,
-    held(S, t) { const L = S.rows('X'); if (!L.length) return; const x = S.count({ k: 0, held: S.D.held, how: 'look', lines: L }); S.pop(t.id, S.D.held % 2 ? 'tick' : 'tock'); S.hit(x.damage * t.v.p / 100, 0, t.id); if (!S.D.over) S.daze(); },
+    held(S, t) { const L = S.rows('X'); if (!L.length) return; const x = S.count({ k: 0, held: S.D.held, how: 'look', lines: L }); S.pop(t.id); feat(S, t, { beat: S.D.held }); S.hit(x.damage * t.v.p / 100, 0, t.id); if (!S.D.over) S.daze(); },
   });
 
   /* ============================================================ every GO! */
@@ -108,21 +112,21 @@
   trophy('physics', {
     id: 'newtonsApple', name: "Newton's Apple", styles: ['quick', 'stamp'], values: { n: up(3, 4, 5, 5), ink: up(0, 0, 0, 10) }, order: 50, flavor: 'It was aiming.',
     text: (v) => `After every GO! ${v.n} extra X's${v.ink ? ` with ${10 + v.ink} INK` : ''} fall from the top and squash the O's they land on.`,
-    cleared(S, t, x) { if (x.k) return; const used = new Set(), cols = S.D.size.cols; for (let n = 0; n < t.v.n && n < cols; n++) { const L = []; for (let k = 0; k < cols; k++) if (!used.has(k)) L.push(lands(S, k)); const c = best(S, L.filter((q) => q), (q) => (q.m === 'O' ? 12 : 0)); if (!c) return; used.add(c.c); if (!n) S.pop(t.id, 'bonk'); if (write(S, c, t.id) && c.m === 'X') c.up += t.v.ink; } },
+    cleared(S, t, x) { if (x.k) return; let f = null; const used = new Set(), cols = S.D.size.cols; for (let n = 0; n < t.v.n && n < cols; n++) { const L = []; for (let k = 0; k < cols; k++) if (!used.has(k)) L.push(lands(S, k)); const c = best(S, L.filter((q) => q), (q) => (q.m === 'O' ? 12 : 0)); if (!c) break; used.add(c.c); if (!f) f = found(S, t, 'bonk'); f.cells.push(at(c)); if (write(S, c, t.id) && c.m === 'X') c.up += t.v.ink; } if (f) f.end(); },
   });
 
   /* Before anything is counted: so they go off with the rest, and the button knows it. And before anybody else blows them away */
   trophy('chemistry', {
     id: 'flask', name: "Philosopher's Flask", styles: ['thief', 'cross'], values: { n: up(2, 3, 99, 99), ink: up(0, 0, 0, 20), far: up(0, 0, 0, 1) }, order: -5, flavor: 'Turns lead into gold and gold into detention.',
     text: (v) => `Every GO! turns ${v.far ? 'every O on the page into an X' : `${v.n > 9 ? 'all' : v.n} O's next to your lines into X's`}${v.ink ? ` with ${10 + v.ink} INK` : ''}, right before it hits.`,
-    going(S, t, x) { const C = S.D.cells, L = (t.v.far ? C : [...new Set(x.lines.flatMap((l) => l.i).flatMap((i) => S.G.near[i]))].map((i) => C[i])).filter((c) => c.m === 'O'), pick = []; while (L.length && pick.length < t.v.n) { const c = best(S, L); L.splice(L.indexOf(c), 1); pick.push(c); } if (!pick.length) return; S.pop(t.id, 'fizz'); S.flip(pick, 'X', t.id); if (t.v.ink) pick.forEach((c) => { if (c.m === 'X') c.up += t.v.ink; }); },
+    going(S, t, x) { const C = S.D.cells, L = (t.v.far ? C : [...new Set(x.lines.flatMap((l) => l.i).flatMap((i) => S.G.near[i]))].map((i) => C[i])).filter((c) => c.m === 'O'), pick = []; while (L.length && pick.length < t.v.n) { const c = best(S, L); L.splice(L.indexOf(c), 1); pick.push(c); } if (!pick.length) return; S.pop(t.id, 'fizz'); feat(S, t, { cells: pick.map(at) }); S.flip(pick, 'X', t.id); if (t.v.ink) pick.forEach((c) => { if (c.m === 'X') c.up += t.v.ink; }); },
   });
 
   /* the whole attack once more, chain and all, as often as it says. No line goes off again, so nothing soaks and nothing comes back */
   trophy('math', {
     id: 'infinitySign', name: 'Infinity Sign', styles: ['quick'], values: { n: up(2, 3, 5, 8) }, order: 90, flavor: 'An eight that finally lay down.',
     text: (v) => `Every GO! hits them ${v.n < 3 ? 'twice' : v.n + ' times'}.`,
-    went(S, t, x) { for (let n = 1; n < t.v.n && !S.D.over && !S.rose; n++) { S.pop(t.id); S.hit(x.sum, 0, t.id); } },
+    went(S, t, x) { if (!S.D.over) feat(S, t, { n: t.v.n - 1 }); for (let n = 1; n < t.v.n && !S.D.over && !S.rose; n++) { S.pop(t.id); S.hit(x.sum, 0, t.id); } },
   });
 
   /* ============================================================ always */
@@ -132,7 +136,7 @@
     text: (v) => `Every fight she serves you ${v.n > 1 ? "two rare knickknacks" : 'a rare knickknack'} at grade ${R.GRADES[v.g]}. You never know ${v.n > 1 ? 'which' : 'which one'}.`,
     fightStart(S, t) {
       const D = S.D, L = R.pool('rare').filter((id) => !S.run.trinkets.includes(id) && R.TRINKETS[id].kind === 'passive' && id !== 'photocopier' && !(R.TRINKETS[id].first > D.size.cols));
-      S.rng.shuffle(L).slice(0, t.v.n).forEach((id) => { D.served = Object.assign({}, D.served, { [id]: t.v.g }); D.ghosts = D.ghosts.concat(id); S.pop(t.id, R.TRINKETS[id].name, { served: id }); const q = S.shelf.byId[id]; if (q && q.def.fightStart) q.def.fightStart(S, q); });
+      const served = S.rng.shuffle(L).slice(0, t.v.n); if (served.length) feat(S, t, { served }); served.forEach((id) => { D.served = Object.assign({}, D.served, { [id]: t.v.g }); D.ghosts = D.ghosts.concat(id); S.pop(t.id, R.TRINKETS[id].name, { served: id }); const q = S.shelf.byId[id]; if (q && q.def.fightStart) q.def.fightStart(S, q); });
     },
   });
 
@@ -142,28 +146,29 @@
     id: 'pangaea', name: 'Pangaea', styles: ['long', 'cross'], first: 5, values: { press: up(4, 8, 15, 25) }, flavor: 'It was all one desk once.',
     text: (v) => `Lines run off the page and come in on the other side: +${v.press} PRESS for each.`,
     shapes(S, t, o) { o.wrap = true; }, linePress: (S, t, l) => (across(S, l) ? t.v.press : 0),
+    lit(S, t, fresh) { const l = !S.blowing && fresh.find((q) => across(S, q)); if (l) feat(S, t, { way: l.dir }); },
   });
 
   /* One hole, never two: with two of them side by side every X is a line of three. It is no mark, so it never leaves, and its paper gets soaked like any other.
      Whatever somebody pushes into it is gone, and it is a hole again. (The principal may say NO to it before the page lies there: so it asks every time where the middle is) */
   const inHole = (S, c) => c.i === S.D.mem.pocketVoid;
-  function dig(S, t) { const D = S.D, { rows, cols } = D.size, c = S.at({ r: (rows - 1) >> 1, c: (cols - 1) >> 1 }); D.mem.pocketVoid = c.i; const L = (c.m ? [c] : []).concat(t.v.eat ? near(S, c).filter((q) => q.m === 'O') : []); if (L.length) { S.pop(t.id, 'gulp', at(c)); S.rub(L, t.id); } if (c.shut && c.why === 'void') return; c.shut = 0; S.shut([c], 'void'); }
+  function dig(S, t) { const D = S.D, { rows, cols } = D.size, c = S.at({ r: (rows - 1) >> 1, c: (cols - 1) >> 1 }); D.mem.pocketVoid = c.i; const L = (c.m ? [c] : []).concat(t.v.eat ? near(S, c).filter((q) => q.m === 'O') : []); const old = !!c.shut && c.why === 'void'; if (L.length || !old) feat(S, t, { at: at(c), how: old ? 'gulp' : 'dig', cells: L.map(at) }); if (L.length) { S.pop(t.id, 'gulp', at(c)); S.rub(L, t.id); } if (old) return; c.shut = 0; S.shut([c], 'void'); }
   trophy('astronomy', {
     id: 'pocketVoid', name: 'Pocket Void', styles: ['quick', 'cross'], values: { ink: up(20, 45, 80, 140), eat: up(0, 0, 0, 1) }, flavor: 'Lint, a button, the end of light.',
     text: (v) => `A hole in the middle of the page counts as your X${v.ink > 10 ? `, with ${v.ink} INK` : ''}.${v.eat ? " O's next to it fall in." : ' Nobody writes there.'}`,
     page: dig, turn: dig,
-    counts: (S, t, c) => inHole(S, c), ink: (S, t, c) => (inHole(S, c) ? t.v.ink : 0), his(S, t, c) { if (t.v.eat && c.m === 'O' && near(S, c).some((q) => inHole(S, q))) { S.pop(t.id, 'gulp', at(c)); S.rub([c], t.id); } },
+    counts: (S, t, c) => inHole(S, c), ink: (S, t, c) => (inHole(S, c) ? t.v.ink : 0), his(S, t, c) { if (t.v.eat && c.m === 'O' && near(S, c).some((q) => inHole(S, q))) { S.pop(t.id, 'gulp', at(c)); feat(S, t, { at: at(S.D.cells[S.D.mem.pocketVoid]), how: 'gulp', cells: [at(c)] }); S.rub([c], t.id); } },
   });
 
   trophy('literature', {
     id: 'ravenQuill', name: "Raven's Quill", styles: ['soak', 'quick'], values: { ink: up(50, 90, 150, 300) }, flavor: 'It was a dark and stormy page. This is the second draft.',
     text: (v) => `They never write on a soaked square, and your X's there have ${v.ink} more INK.`,
-    shuns: (S, t, c) => c.soak > 0, ink: (S, t, c) => (c.soak > 0 ? t.v.ink : 0),
+    shuns: (S, t, c) => c.soak > 0, ink: (S, t, c) => (c.soak > 0 ? t.v.ink : 0), wrote(S, t, c, src) { if (src === 'hand' && c.soak > 0) feat(S, t, { at: at(c) }); },
   });
 
   trophy('principal', {
     id: 'skeletonKey', name: 'Skeleton Key', styles: [], values: { n: up(1, 2, 3, 5) }, order: -20, flavor: 'Opens every door in the building. Including that one.',
     text: (v) => `Every gadget works ${v.n > 1 ? v.n + ' more times' : 'one more time'} in every fight.`,
-    fightStart(S, t) { const L = Object.keys(S.D.charges); L.forEach((id) => { S.D.charges[id] += t.v.n; }); if (L.length) S.pop(t.id, '+' + t.v.n); },
+    fightStart(S, t) { const L = Object.keys(S.D.charges); L.forEach((id) => { S.D.charges[id] += t.v.n; }); if (L.length) { feat(S, t, { ids: L }); S.pop(t.id, '+' + t.v.n); } },
   });
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

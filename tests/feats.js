@@ -1,0 +1,23 @@
+/* What the bosses leave behind, when it does its trick (src/gfx/feats.js): every one of them has a show of its own, it can be painted from its first moment to its last on every size of page, and whatever it brings lands before the others go on.   bun tests/feats.js
+   Nothing is painted here: a canvas that takes everything, and complains about numbers that are none. What it looks like is seen in tools/film.mjs */
+const { BT, test, eq, ok, done } = require('./lab.js'), path = require('path'), R = BT.Rules; let strokes = 0, bad = null;
+const pen = (c) => new Proxy({}, { get: (o, k) => (k === 'canvas' ? c : k in o ? o[k] : k === 'measureText' ? () => ({ width: 50 }) : k === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : (...a) => { strokes++; if (a.some((x) => typeof x === 'number' && !Number.isFinite(x))) bad = bad || `${String(k)}(${a.filter((x) => typeof x === 'number')})`; return pen(c); }), set: (o, k, v) => { o[k] = v; return true; } });
+const sheet = () => { const c = { width: 1, height: 1, style: {} }; const g = pen(c); c.getContext = () => g; return c; };
+Object.assign(globalThis, { window: globalThis, devicePixelRatio: 2, document: { createElement: sheet }, Path2D: class { constructor() { return pen(this); } } }); const nothing = () => {}, g = sheet().getContext('2d');
+BT.Stage = { calm: false, view: { W: 414, H: 794, dpr: 2, z: 1 } }; require(path.join(__dirname, '../src/gfx/ink.js')); BT.Look = { C: {}, X: nothing, O: nothing }; BT.Hud = { spot: (id) => (id === 'none' ? null : { x: 30, y: 640, w: 40, h: 40 }) }; BT.Icons = { draw: nothing }; BT.Things = {};
+const src = (f) => require(path.join(__dirname, '../src/gfx/' + f)); src('marks.js'); src('signs.js'); if (!BT.Signs) BT.Signs = { tools: null }; for (let i = 0; i < 8; i++) src(`things-${i}.js`); src('feats.js'); const F = BT.Feats;
+
+const page = (n) => { const z = 390 / n, x0 = 12, y0 = 240; return { z, rows: n, cols: n, x0, y0, top: 234, bottom: 640, left: 6, right: 407, t: 0, u: 1, mid: (i) => ({ x: x0 + (i % n + 0.5) * z, y: y0 + (Math.floor(i / n) + 0.5) * z }), id: (c) => c.r * n + c.c, on: () => null, tag: nothing }; };
+const at = (n, L) => L.map((i) => ({ r: Math.floor(i / n), c: i % n })), told = (id, n, L) => ({ t: 'feat', id, cells: at(n, L), at: { r: 1, c: 1 }, row: 1, how: 'dig', served: ['inkblot', 'dodgeball'], ids: ['flask', 'none'], beat: 3, way: 'v', all: n > 4, n: 3 }), some = (n) => [[], [0], [n * n - 1, 0, 4], [...Array(n * n).keys()]];
+
+test('sixteen bosses, sixteen shows', () => { const L = Object.values(R.TRINKETS).filter((t) => t.signature).map((t) => t.id).sort(); eq(L.length, 16); eq(F.ids.slice().sort(), L); });
+test('it can be painted, all the way through, on every page', () => { for (const id of F.ids) for (const n of [3, 5, 7]) for (let L of some(n)) for (const nth of [1, 2]) {
+  if (id === 'infinitySign') continue;  if (/bicorneHat|newtonsApple/.test(id)) L = L.filter((i) => i < n);      // never more than a row of them
+   const B = page(n), f = F.begin(told(id, n, L), B, nth), what = `${id} on ${n}, ${L.length} squares`; if (!L.length && /mastersBrush|ctrlV|beanstalk/.test(id)) { eq(f, null); continue; } ok(f, what); ok(f.lasts > 0 && f.lasts < 2.2 && f.hold <= f.lasts + 1e-9, `${what}: ${f.hold} of ${f.lasts}`);
+  bad = null; strokes = 0; for (let s = 0; s < f.lasts; s += 1 / 45) f.draw(g, s * f.k, B); if (f.still >= 0) f.draw(g, f.still, B); ok(!bad, `${what}: ${bad}`); if (id !== 'pangaea' && L.length) ok(strokes > 20, what + ': nothing to be seen'); f.beats.forEach(([s]) => ok(s >= 0 && s <= f.lasts + 1e-9, `${what}: a noise at ${s}`));
+  L.forEach((i) => { const d = f.due(i); ok(d >= 0 && (!f.hold || d <= f.hold), `${what}: square ${i} at ${d}, the others at ${f.hold}`); }); if (f.out) for (let u = 0; u <= 1; u += 0.1) { const P = Object.assign({ rot: 0, sx: 1, sy: 1 }, B.mid(0)); f.out.fn(P, u); ok(Object.values(P).every(Number.isFinite), what + ': an O gets lost'); }
+} });
+test('the second time in a fight it hurries, and the metronome never does', () => { const B = page(5); for (const id of F.ids) { if (id === 'infinitySign') continue; const [a, b] = [1, 2].map((n) => F.begin(told(id, 5, [3, 7]), B, n)); if (id === 'metronome') eq(b.lasts, a.lasts); else ok(b.lasts < a.lasts * 0.8, id); } });
+test('nobody whom it does not know', () => { eq(F.begin({ t: 'feat', id: 'inkblot' }, page(5)), null); });
+test('the eight, and what an O wears', () => { bad = null; for (let u = 0; u < 3; u += 0.05) F.loop(g, u, { x: 200, y: 100, w: 380 }); F.mask(g, 10, 10, 40); F.stand(g, 200, 300, 120, 0.7); ok(!bad, bad); F.sweep(); });
+done('feats');

@@ -460,6 +460,6 @@
     omen(g, o, B, above) { const f = OMEN[o.id] && OMEN[o.id][above ? 1 : 0]; if (f) { g.save(); safe('omen ' + o.id + (above ? ' over' : ''), f, g, o, B); g.restore(); } if (above && o.in > 1 && B.u >= 1) later(g, o, B); return !!OMEN[o.id]; },
     lasts: (e) => (momentOf(e) || [0])[0], lands: (e) => (momentOf(e) || [0, 0])[1], moment(g, e, u, B) { const f = momentOf(e); if (!f) return; g.save(); safe((e.t === 'special' ? 'blow ' : '') + e.id + ' ' + (e.stage || ''), f[2], g, e, u * f[0] - f[1], B); g.restore(); },
     foresee: (run, r, c) => safe('foresee', foresee, run, r, c) || null, promise: (g, q, B) => { g.save(); safe('promise', promise, g, q, B); g.restore(); }, lurk: (g, B) => { g.save(); safe('lurk', lurk, g, B); g.restore(); }, spends: (e) => (e.t === 'special' ? /^(gym|lunch|astronomy)$/.test(e.id) : e.stage === 'fire' && SPENT.has(e.id)), enter: (e, B) => safe('enter ' + e.k, enter, e, B) || null, leave: (e, B, L) => safe('leave ' + e.src, leave, e, B, L) || null,
-    bolt: (g, a, b, u, B) => { g.save(); safe('bolt', bolt, g, a, b, u, B); g.restore(); }, swallow, kinds: (id) => KINDS[id] || [], OMEN, BLOW, MOMENT, UNDER, OVER,
+    bolt: (g, a, b, u, B) => { g.save(); safe('bolt', bolt, g, a, b, u, B); g.restore(); }, swallow, kinds: (id) => KINDS[id] || [], OMEN, BLOW, MOMENT, UNDER, OVER, tools: { pow, bits, rush, dust, feathers, blast },      // tools: what every blow is made of, for BT.Feats
   };
 })(window.BT = window.BT || {});

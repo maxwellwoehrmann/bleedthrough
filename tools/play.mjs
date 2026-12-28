@@ -8,6 +8,7 @@
      --boss             the first stop is a boss. With --subject: that one. One boss in about a minute
      --kinds event,eddie,study   what the first stops are, in this order. class detention event eddie study boss
      --kit frog         what it brings                --hearts 6      starts with so many
+     --give dodgeball,flask   has these knickknacks from the start, all of them at --grade 0 to 3
      --lose             plays as badly as it can (holds always, writes wherever)      --win           every fight is over after a few taps: to see the day and not the fights
      --impatient        taps while things are still moving, the way people do
      --watch            never skips a cinematic       --speed 2       the speed setting
@@ -125,16 +126,16 @@ async function choose(ids, sure = ['ok']) {
 }
 
 /* every day that begins from here on, whichever button starts it */
-const rig = (d) => page.evaluate(([seed, subject, boss, kinds, kit, hearts, plain]) => {
+const rig = (d) => page.evaluate(([seed, subject, boss, kinds, kit, hearts, plain, give, grade]) => {
   if (plain && !BT.Rules.plain) { const Q = BT.Rules, mark = Q.addMark; Q.plain = true; if (plain > 1) for (const id in Q.SUBJECTS) { Q.SUBJECTS[id].twist = null; Q.SUBJECTS[id].special = null; } setInterval(() => { const run = BT.Game.run; if (run) { if (run.marks.some((k) => k !== 'x')) run.marks = run.marks.map(() => 'x'); if (run.pockets.length) run.pockets = []; } }, 50); }
   const R = BT.Rules, make = R.trueNewRun || (R.trueNewRun = R.newRun); if (subject && !R.SUBJECTS[subject]) throw new Error('nobody is called ' + subject + '. There are ' + Object.keys(R.SUBJECTS).join(' '));
   R.newRun = (q) => {
-    const run = make(Object.assign({}, q, seed === null ? {} : { seed }, kit ? { kit } : {})), all = [].concat(...run.map.rows), used = () => all.map((n) => n.foe); if (hearts) run.hearts = Math.min(run.heartsMax, hearts);
+    const run = make(Object.assign({}, q, seed === null ? {} : { seed }, kit ? { kit } : {})), all = [].concat(...run.map.rows), used = () => all.map((n) => n.foe); if (hearts) run.hearts = Math.min(run.heartsMax, hearts); if (give.length) { give.forEach((id) => { if (!R.TRINKETS[id]) throw new Error('no knickknack is called ' + id); run.trinkets.push(id); run.grades[id] = grade; }); run.slots = Math.max(run.slots, run.trinkets.length); run.tv++; }
     if (kinds.length) kinds.forEach((kind, r) => (run.map.rows[r] || []).forEach((n) => { const fight = /class|detention|boss/.test(kind); if (n.kind === 'boss') return; if (fight && !n.foe) n.foe = Object.keys(R.SUBJECTS).find((id) => !used().includes(id) && id !== 'principal' && id !== 'timmy'); n.kind = kind; if (!fight) { delete n.foe; delete n.pay; } else n.pay = kind === 'class' ? 'trinket' : kind === 'boss' ? 'trophy' : 'trinket'; }));
     if (subject || boss) { const n = run.map.rows[0][0], id = subject || run.map.boss; all.forEach((m) => { if (m !== n && m.foe === id) m.foe = Object.keys(R.SUBJECTS).find((q) => !used().includes(q) && q !== 'principal' && q !== 'timmy'); }); n.foe = id; n.kind = boss || id === 'principal' ? 'boss' : R.SUBJECTS[id].solo ? 'detention' : 'class'; n.pay = n.kind === 'boss' ? 'trophy' : 'trinket'; run.map.rows[0] = [n]; }
     return run;
   };
-}, [opt('seed') === undefined ? null : +opt('seed') + d, opt('subject') || null, flag('boss'), (opt('kinds') || '').split(',').filter(Boolean), opt('kit') || null, +opt('hearts', 0), flag('plain') ? 2 : flag('nomarks') ? 1 : 0]);
+}, [opt('seed') === undefined ? null : +opt('seed') + d, opt('subject') || null, flag('boss'), (opt('kinds') || '').split(',').filter(Boolean), opt('kit') || null, +opt('hearts', 0), flag('plain') ? 2 : flag('nomarks') ? 1 : 0, (opt('give') || '').split(',').filter(Boolean), +opt('grade', 0)]);
 
 const timing = {}; const keyOf = (s) => (s.boot || s.loading ? 'loading' : s.layer ? 'sheet ' + s.layer.split(' ').slice(0, 2).join(' ') : s.onMap && s.cine ? 'map' : s.cine ? 'cine ' + s.phase + (s.boss ? ' boss' : '') : s.mode === 'page' ? (s.boss ? 'boss ' : 'class ') + s.scene : s.mode);
 
