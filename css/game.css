@@ -60,6 +60,16 @@ b { font-weight: 400; }
 /* across nobody reads a line as long as the glass, and a sheet is as wide as a sheet */
 .side .full .panel { padding-left: max(calc(16px + var(--safe-left)), calc((var(--ui-w) - 880px) / 2)); padding-right: max(calc(16px + var(--safe-right)), calc((var(--ui-w) - 880px) / 2)); }
 .side .sheet .panel { --w: min(560px, calc(100% - var(--safe-left) - var(--safe-right) - 16px)); left: 50%; right: auto; width: var(--w); margin-left: calc(var(--w) / -2); }
+.side.short .sheet .panel { max-height: calc(100% - 12px - var(--safe-top)); padding-top: 12px; padding-bottom: calc(10px + var(--safe-bottom)); gap: 9px; }
+/* a question does not come up from anywhere: it lies on the table until it is answered */
+.side .sheet.small .panel { --w: min(500px, calc(100% - var(--safe-left) - var(--safe-right) - 24px)); bottom: auto; top: 50%; translate: 0 -50%; padding: 26px 24px 24px; animation-name: dropped; } .side.short .sheet.small .panel { padding: 18px 18px 16px; gap: 14px; max-height: calc(100% - 20px); } .side .sheet.small.leaving .panel { animation-name: gone1; }
+@keyframes dropped { from { transform: translateY(-60px) rotate(-3deg) scale(1.06); opacity: 0; } } @keyframes gone1 { to { transform: translateY(60px) rotate(2deg) scale(.96); opacity: 0; } }
+/* a drawer: pulled out of the side where the thumb is, as high as the glass, and the rest of the class stays where it was. How wide: --in, without what a notch takes */
+:where(.side) .drawer { --in: 500px; } .side .sheet.drawer .panel { left: auto; right: 0; top: 0; bottom: 0; margin: 0; max-height: none; width: calc(var(--in) + var(--safe-right)); max-width: calc(100% - var(--safe-left) - 44px); padding: calc(20px + var(--safe-top)) calc(24px + var(--safe-right)) calc(20px + var(--safe-bottom)) 30px; gap: 14px; animation-name: pulled; }
+.side .lefty .sheet.drawer .panel { left: 0; right: auto; width: calc(var(--in) + var(--safe-left)); max-width: calc(100% - var(--safe-right) - 44px); padding-left: calc(24px + var(--safe-left)); padding-right: 30px; animation-name: pulled2; }
+.side.short .sheet.drawer .panel { padding-top: calc(12px + var(--safe-top)); padding-bottom: calc(12px + var(--safe-bottom)); padding-inline: 24px calc(14px + var(--safe-right)); gap: 9px; } .side.short .lefty .sheet.drawer .panel { padding-inline: calc(14px + var(--safe-left)) 24px; }
+.side .drawer.leaving .panel { animation-name: stowed; } .side .lefty .drawer.leaving .panel { animation-name: stowed2; } .side .drawer .grab { display: none; }
+@keyframes pulled { from { transform: translateX(104%); } } @keyframes pulled2 { from { transform: translateX(-104%); } } @keyframes stowed { to { transform: translateX(104%); } } @keyframes stowed2 { to { transform: translateX(-104%); } }
 .scroll { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; } .scroll::-webkit-scrollbar { display: none; }
 
 .head { display: flex; align-items: flex-start; gap: 6px; min-height: 46px; flex: none; }
@@ -147,6 +157,20 @@ b { font-weight: 400; }
 
 /* ---- taller phones: the same cards, easier to read */
 @media (min-height: 760px) { .card .tx { font-size: 19px; } .card .nm { font-size: 23px; } .card .fl{ font-size: 17px; } .btn { min-height: 62px; } .btn.huge { min-height: 74px; } .btn.quiet { min-height: 50px; }
+}
+
+/* ---- it lies across: what the glass measures says nothing about how much room there is, so the buttons are as high as on a tall phone, and on a phone as high as on a short one. :where, so that every screen can still say it better */
+:where(.side) .btn { min-height: 62px; } :where(.side) .btn.huge { min-height: 74px; } :where(.side) .btn.quiet { min-height: 50px; } :where(.side.short) .btn { min-height: 52px; } :where(.side.short) .btn.huge { min-height: 58px; } :where(.side.short) .btn.quiet { min-height: 48px; }
+.side .toasts:not(.near) { left: calc(10px + var(--safe-left)); right: calc(10px + var(--safe-right)); } .side .toasts:not(.near) .toast { max-width: 560px; }
+.side .toasts.near { align-items: stretch; transition: bottom .16s ease-out; } .side.short .toasts.near .toast { padding: 6px 10px 7px 8px; gap: 8px; font-size: 16px; line-height: 1.1; } .side.short .toasts.near .toast b { font-size: 16px; } .side.short .toasts.near .toast .sign { width: 34px !important; height: 34px !important; } .side .toasts.near .toast { animation-name: beside; } .side .toasts.near .toast.leaving { animation: away1 .22s ease-in both; } .side .lefty .toasts.near .toast { animation-name: beside2; } .side .lefty .toasts.near .toast.leaving { animation-name: away2; }
+@keyframes beside { from { transform: translateX(-120%) rotate(-4deg); } } @keyframes beside2 { from { transform: translateX(120%) rotate(4deg); } } @keyframes away1 { to { transform: translateX(-130%) rotate(-5deg); } } @keyframes away2 { to { transform: translateX(130%) rotate(5deg); } }
+#ui .further { position: absolute; height: 0; z-index: 4; pointer-events: none; } .further > span { pointer-events: auto; } .sum .further::before { display: none; } .further::before { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 46px; background: var(--ink); clip-path: polygon(0 26%, 34% 18%, 37% 30%, 100% 12%, 100% 100%, 0 100%); } .gbook .further::before { background: #17121c; } .further > span { position: absolute; left: 50%; bottom: 2px; width: 92px; margin-left: -46px; height: 30px; display: flex; align-items: center; justify-content: center; gap: 5px; color: #fffaf0; font: 17px/1 Pencil; cursor: pointer; } .further > span::before { content: ''; position: absolute; inset: -14px -10px -4px; } .further > span > :not(.skin) { position: relative; } .further .sign { transform: rotate(90deg); }
+/* a mouse rests on things before it presses them. What can be pressed notices, and no more than that. Upright nothing changes */
+.side .hatch { cursor: pointer; }
+@media (hover: hover) and (pointer: fine) {
+  .side .btn { transition: transform .12s ease-out, filter .12s ease-out; } .side .btn:hover:not([aria-disabled=true]):not(:active) { transform: rotate(-.5deg) scale(1.018); } .side .btn.night:hover:not([aria-disabled=true]), .side .btn.dark:hover { filter: brightness(1.22); } .side .btn.go:hover:not([aria-disabled=true]), .side .btn.hot:hover:not([aria-disabled=true]) { filter: brightness(1.06); } .side .btn[aria-disabled=true] { cursor: default; }
+  .side .x { transition: transform .12s ease-out; } .side .x:hover:not(:active) { transform: scale(1.14) rotate(-3deg); }
+  .side .tile:hover:not([aria-selected=true]) .pic { transform: translateY(-3px) rotate(-3deg) scale(1.07); }
 }
 
 /* ---- calm */
