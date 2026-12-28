@@ -95,7 +95,7 @@
     attack: (mt, t) => { const c = chomp(mt), e = eaten(mt), h = giggle(mt), g = smooth(0.5, 0.6, mt); return { x: lerp(16 + 8 * c, 0, g), y: lerp(8 * c - 2, -9 * h, g), turn: lerp(0.06 + 0.07 * c, -0.05 + 0.05 * h, g), sq: 0.07 * c + 0.05 * h, yaw: 0.35 * (1 - g), open: 1.1, iris: 1.1, happy: g > 0.5 || c > 0.6 ? 1 : 0, lead: [0.8, 0.4, 1 - g], brow: [[10, 0], [10, 0]], mouth: { ...GRIN, w: lerp(34, 34 + 8 * h, g), l: lerp(0, -14, g), r: lerp(0, -14, g), top: lerp(0, 8, g), open: lerp(lerp(44, 7, c), 12 + 22 * h, g), tongue: 0.6 * g }, wax: 1, eat: e, rh: g > 0 ? [lerp(98, 158, g), lerp(-70, -84, g), lerp(-0.2, 0.2, g), 1] : [140 - 14 * e * 3 - 6 * c, -70 + 5 * c, -0.2, 1], rb: -28, rf: FIST, front: 1}; },
     roar: (mt, t) => { const j = smooth(0, 0.2, mt), w = Math.sin(t * 31) * 1.6; return { x: w, y: -14 * j, turn: -0.03 + 0.012 * w, sq: -0.05, pitch: -0.4, wince: 1, brow: [[2, 0.9], [2, 0.9]], mouth: { ...GRIN, w: 50, l: -2, r: -2, top: -4, open: 64 + w * 2, tongue: 1 }, wax: 1, rh: [186, -214 + w, 0.12, 1], rb: -34, rf: FIST, lh: [-190, -206 - w, -0.12, -1], lb: -34, lf: FIST, page: 0, crown: [0, -8, 0] }; },
     crossed: (mt, t) => { const j = Math.exp(-mt * 10), k = smooth(0.42, 0.62, mt), w = Math.sin(t * 24) * 0.8 * k; return { x: 24 * j + w, y: 13 * j - 8 * k, turn: 0.14 * j, sq: 0.06 * j, open: 1.2, iris: lerp(0.72, 0.9, k), cross: 1, brow: [[lerp(17, 9, k), lerp(-0.2, 0.7, k)], [lerp(17, 9, k), lerp(-0.2, 0.7, k)]], mouth: k < 0.5 ? { ...GRIN, w: 15, l: 8, r: 8, top: 6, open: 12, tongue: 0 } : { ...GRIN, w: 50, l: -15, r: -15, top: 6, open: 44, tongue: 1 }, wag: 0.6 * (1 - k), rh: [lerp(138, 182, k), lerp(-42, -176, k) + w * 3, lerp(0.3, 0.05, k), 1], rb: -30, rf: k > 0.3 ? CLAW : REST, lh: k > 0 ? [lerp(-150, -184, k), lerp(-30, -176, k) - w * 3, lerp(-0.5, -0.05, k), -1] : [-150, -30, -0.5, -1], lb: lerp(26, -32, k), lf: k > 0.3 ? CLAW : REST, page: k > 0.02 ? 0 : 1, crown: [0, -14 * j, 0.1 * j] }; },
-    dying: (mt, t) => { const y1 = smooth(0.05, 0.3, mt) * (1 - smooth(0.62, 0.86, mt)), f = smooth(0.8, 1.35, mt), h = smooth(0.74, 1.2, mt), d = track(mt, [[0.8, 0], [1.28, 1.05], [1.4, 0.98], [1.6, 1]]), br = Math.sin(t * 1.9) * f; return { x: 96 * d, y: -10 * y1 + 58 * d + br * 1.5, turn: lerp(-0.05, -1.2, d), sq: 0.05 * d + 0.01 * br, open: lerp(0.55, 0.2, f), sleep: mt > 0.16 ? 1 : 0, sweat: 0, pitch: -0.4 * y1, brow: [[8 + 8 * y1, -0.4], [8 + 8 * y1, -0.4]], mouth: { ...GRIN, w: lerp(28, 13, f), l: lerp(4, 0, f), r: lerp(4, 0, f), top: lerp(-2, 5, f), open: lerp(14 + 44 * y1, 9 + 3 * br, f), tongue: 0.7 }, wax: 1, rh: [lerp(138, 66, h), lerp(-42, 40, h), lerp(0.3, 2.12, h), lerp(1, -1, h)], rb: lerp(-26, -40, h), rf: REST, crown: [0, 0, 0.1 * f], over: mt > 0.7 ? 1 : 0 }; },
+    dying: (mt, t) => { const y1 = smooth(0.05, 0.3, mt) * (1 - smooth(0.62, 0.86, mt)), f = smooth(0.8, 1.35, mt), h = smooth(0.74, 1.2, mt), d = track(mt, [[0.8, 0], [1.28, 1.05], [1.4, 0.98], [1.6, 1]]), br = Math.sin(t * 1.9) * f; return { x: 96 * d, y: -10 * y1 + (Stage.view.side ? 6 : 58) * d + br * 1.5, turn: lerp(-0.05, -1.2, d), sq: 0.05 * d + 0.01 * br, open: lerp(0.55, 0.2, f), sleep: mt > 0.16 ? 1 : 0, sweat: 0, pitch: -0.4 * y1, brow: [[8 + 8 * y1, -0.4], [8 + 8 * y1, -0.4]], mouth: { ...GRIN, w: lerp(28, 13, f), l: lerp(4, 0, f), r: lerp(4, 0, f), top: lerp(-2, 5, f), open: lerp(14 + 44 * y1, 9 + 3 * br, f), tongue: 0.7 }, wax: 1, rh: Stage.view.side ? [lerp(138, 34, h), lerp(-42, Stage.view.b - (Stage.view.hero[2] < 340 * Stage.view.z ? 66 : 52), h), lerp(0.3, Math.PI - 0.1, h), lerp(1, -1, h)] : [lerp(138, 66, h), lerp(-42, 40, h), lerp(0.3, 2.12, h), lerp(1, -1, h)], rb: lerp(-26, -40, h), rf: REST, crown: [0, 0, 0.1 * f], over: mt > 0.7 ? 1 : 0 }; },
   };
   const SPEED = { hurt: 0.05, rattled: 0.12, dread: 0.26, windup: 0.42, attack: 0.05, roar: 0.2, crossed: 0.05, dying: 0.4, smug: 0.36, think: 0.42 };
   /* nothing starts and stops together: eyes, then head, then body and hands. [seconds late, share of the mood's speed] */
@@ -129,13 +129,13 @@
   /* one chubby hand. The wrist is 0,0, the fingers point up, the thumb is on the left. prop is drawn inside the fist */
   const KN = [[-19, -47], [-6.5, -52], [7, -51], [19, -44]], LEN = [23, 26, 24, 18];
   function mitt(g, x, y, rot, p, o = {}) {
-    const fx = o.flip === undefined ? 1 : Math.abs(o.flip) < 0.4 ? 0.4 * (o.flip < 0 ? -1 : 1) : o.flip; g.save(); g.translate(x, y); g.rotate(rot); g.scale((o.s || 1) * fx, o.s || 1);
+    const fx = o.flip === undefined ? 1 : Math.abs(o.flip) < 0.4 ? 0.4 * (o.flip < 0 ? -1 : 1) : o.flip; g.save(); g.translate(x, y); g.rotate(rot); g.scale((o.s || 1) * fx, (o.s || 1) * (o.flat || 1));
     const c = { w: [2.2, 4.6], ink: C.ink, blunt: 1.05 }, paw = (e) => { g.beginPath(); g.ellipse(0, -29, 28 + e, 27 + e, 0, 0, TAU); g.ellipse(0, -8, 20 + e, 14 + e, 0, 0, TAU); };
     const finger = (i) => { const u = clamp(p.curl[i], -0.1, 1), a = (i - 1.5) * 0.23 * p.spread + (i - 1.5) * 0.05, l = LEN[i] * (1 - 0.72 * u), w = 17.5 + 2.6 * u, bx = KN[i][0], by = KN[i][1] + 9 * u, ex = bx + Math.sin(a) * l, ey = by - Math.cos(a) * l + 20 * smooth(0.6, 1, u); return [[bx - Math.sin(a) * 9, by + 9, w], [(bx + ex) / 2, (by + ey) / 2 - 3 * u, w * 1.04], [ex, ey, w * 0.92]]; };
     const T = p.thumb, folded = p.curl[1] > 0.5, shut = smooth(0.5, 0.9, p.curl[1]), far = p.curl[0] > 0.5 ? 0 : 7;
     /* open it stands off, in a fist it lies across the fingers that are folded over the palm */
     const thumb = () => { const a = -0.35 - T * 0.75; tube(g, [[-14, -16, 21], [-22 + Math.sin(a) * 10, -26 - Math.cos(a) * 10, 19], [-21 + Math.sin(a) * 27, -26 - Math.cos(a) * 25 + (T < 0 ? 6 : 0), 15.5]].map((q, k) => mix(q, [[-17, -9, 21], [-17, -23, 18.5], [6 + far, -21, 15]][k], shut)), SKIN, c); dot(g, -11, -14 + 5 * shut, 9.5, 9 - 3 * shut, SKIN); };
-    const tight = !!o.prop && folded; if (o.back && !tight) thumb();                                               // from the back it comes out behind the hand
+    const tight = !!o.prop && folded; if (o.back && !tight && !o.lies) thumb();                                               // from the back it comes out behind the hand
     if (tight) { clutch(g, o.prop); g.restore(); return; }
     g.fillStyle = C.ink; paw(3.4); g.fill('nonzero'); g.fillStyle = SKIN; paw(0); g.fill('nonzero');
     if (!folded) { for (let i = 3; i >= 0; i--) { tube(g, finger(i), SKIN, c); dot(g, KN[i][0] * 0.95, KN[i][1] + 10, 9, 10, SKIN); } }
@@ -209,7 +209,7 @@
     const p = K.pose(s, t, x), q = Object.assign({}, p);
     if (restful && load > 0) {                                         // it is wiggling. Can he poke it?
       const a = smooth(0.12, 0.3, load), b = smooth(0.4, 0.65, load), c = smooth(0.72, 1, load), w = Math.sin(t * 27) * jig; q.lead = mix(p.lead, [0.25, 1, 1], a); if (a > 0.5) q.happy = 0; q.open = lerp(p.open, 1.22, b); q.iris = lerp(p.iris, lerp(1.12, 0.9, c), b); q.brow = mix(p.brow, [[15, -0.3], [15, -0.3]], b); q.mouth = mix(p.mouth, { w: 30, l: 2, r: 2, top: 3, open: 26, tongue: 0.4, lick: 0 }, b); q.wag = lerp(p.wag, 0.55, b); q.sweat = Math.max(p.sweat, b);
-      q.x = p.x + w * (0.7 * b + 0.8 * c); q.y = p.y - 6 * c; q.turn = lerp(p.turn, 0.13, c); q.pitch = lerp(p.pitch, 0.3, b * (1 - c)); q.rh = mix(p.rh, [146, -26, 2.5, 1], b * (1 - c)); q.rf = mix(p.rf, POINT, b); q.rb = lerp(p.rb, -34, b);
+      q.x = p.x + w * (0.7 * b + 0.8 * c); q.y = p.y - 6 * c; q.turn = lerp(p.turn, 0.13, c); q.pitch = lerp(p.pitch, 0.3, b * (1 - c)); q.rh = mix(p.rh, [146, Stage.view.side ? Stage.view.b - 48 : -26, 2.5, 1], b * (1 - c)); q.rf = mix(p.rf, POINT, b); q.rb = lerp(p.rb, -34, b);
       if (c > 0) { q.rh = mix(q.rh, [126, -238 + p.y, -0.62, -1], c); q.rf = mix(q.rf, REST, c); q.rb = lerp(q.rb, -46, c); q.front = 1; }
     }
     // a crayon does not jump from a fist into a mouth, or back: the hand brings it, and the hand fetches it
@@ -251,13 +251,13 @@
   function arms(M) {
     if (M.arms) return M.arms; const { p, s, t } = M, q = corner(104, 2), li = clamp(M.lift === undefined ? p.lift : M.lift), [lx, ly] = shoulder(M, -1), [rx, ry] = shoulder(M, 1);
     // the left one: on the page, or wherever the pose wants it. When only the game lifts it, it goes home beside him
-    // across, his hand on the desk is as far up as his shoulder: it lies further out, or the arm would have nowhere to go
-    const home = p.page > 0.5 && (s.lift || 0) > 0 ? [-168, 40, -0.4, 1] : p.lh, on = [Stage.view.side ? clamp(Stage.view.l + 56, -204, -150) : q.x - 12, q.y - (Stage.view.side ? 28 : 20) + 3 * Math.max(0, p.y * 0.1), Math.PI + 0.2, 1], u = smooth(0, 1, li), L0 = li > 0.98 ? home : [lerp(on[0], home[0], u), lerp(on[1], home[1], u) - 34 * Math.sin(u * Math.PI), lerp(on[2], home[2], u), lerp(on[3], home[3], u)];
+    // across his hand lies on the edge of the window beside your heart, four fingers over it. That is as far up as his shoulder and not far from it: so the wrist stands higher, and the arm comes over it from above
+    const side = Stage.view.side, home = p.page > 0.5 && (s.lift || 0) > 0 ? [-168, side ? Stage.view.b + 92 : 40, -0.4, 1] : p.lh, v = Stage.view, on = side ? [(v.rest - v.cx) / v.s + 34, v.b - 52 - (v.hero[2] < 280 * v.z ? 9 : 0) + 2 * clamp(p.y * 0.1, 0, 3), Math.PI + 0.1, 1] : [q.x - 12, q.y - 20 + 3 * Math.max(0, p.y * 0.1), Math.PI + 0.2, 1], u = smooth(0, 1, li), L0 = li > 0.98 ? home : [lerp(on[0], home[0], u), lerp(on[1], home[1], u) - (side ? 62 : 34) * Math.sin(u * Math.PI), lerp(on[2], home[2], u), lerp(on[3], home[3], u)];
     return (M.arms = { L: L0, u, Lp: limb(lx, ly, L0[0], L0[1], lerp(-9, p.lb, u), L0[2]), Rp: limb(rx, ry, p.rh[0], p.rh[1], -p.rb, p.rh[2]) });
   }
-  function leftHand(g, M, bare) { const A = arms(M), [x, y, r, f] = A.L, t = M.t, dr = M.s.mood === 'idle' ? F.beat(t, 9.1, 1.6, 0.1, 0.1, 5) : 0, c = [0, 1, 2, 3].map((i) => M.p.lf.curl[i] + dr * 0.5 * Math.max(0, Math.sin(t * 13 - i * 0.9))); if (!bare) arm(g, A.Lp); mitt(g, x, y, r, { ...M.p.lf, curl: A.u < 0.5 ? c : M.p.lf.curl }, { flip: f, back: A.u < 0.5, s: 1.06 }); }
+  function leftHand(g, M, bare) { const A = arms(M), [x, y, r, f] = A.L, t = M.t, dr = M.s.mood === 'idle' ? F.beat(t, 9.1, 1.6, 0.1, 0.1, 5) : 0, c = [0, 1, 2, 3].map((i) => M.p.lf.curl[i] + dr * 0.5 * Math.max(0, Math.sin(t * 13 - i * 0.9))); if (!bare) arm(g, A.Lp); mitt(g, x, y, r, { ...M.p.lf, curl: A.u < 0.5 ? c : M.p.lf.curl }, { flip: f, back: A.u < 0.5, s: 1.06, lies: Stage.view.side && A.u < 0.5, flat: Stage.view.side ? lerp(0.8, 1, A.u) : 1 }); }
   function rightHand(g, M, from) {
-    const A = arms(M), { p } = M, [x, y, r, f] = p.rh, color = K.color ? C.accent : C.deep, P = A.Rp; arm(g, from ? P.slice(from) : P); if (from) line(g, [-1, 0, 1].map((i) => [P[from + i][0], P[from + i][1], P[from + i][2] * 0.93]), SKIN);
+    const A = arms(M), { p } = M, [x, y, r, f] = p.rh, color = K.color ? C.accent : C.deep, P = A.Rp; if (from !== true) arm(g, from ? P.slice(from) : P); if (from && from !== true) line(g, [-1, 0, 1].map((i) => [P[from + i][0], P[from + i][1], P[from + i][2] * 0.93]), SKIN);
     const prop = p.wax > 0.5 && p.rf.curl[1] > 0.5 ? (c) => { at(c, 0, -36, Math.PI, 1, () => crayon(c, -40, 0, 0, 1 - 0.95 * p.eat, color)); } : null; mitt(g, x, y, r, p.rf, { flip: f, back: f < 0, prop, s: 1.06 });
   }
   function student(g, t, s) {
@@ -277,10 +277,11 @@
   }
   /* what lies on the page is drawn a second time, exactly over itself, but only below the edge of the desk. The cut lies between two pixels, or one would see it: across also in the last blow, where he is larger */
   function studentHand(g, t, s) {
-    const M = again(t, s), { p } = M; g.save(); const v = Stage.view, k0 = v.s * v.dpr, m = v.side && g.getTransform(), top = m ? (Math.round(m.f - 7 * m.d) - m.f) / m.d : (Math.round((v.desk - 7 * v.s) * v.dpr) - v.desk * v.dpr) / k0; g.beginPath(); g.rect(-600, top, 1200, 900); g.clip();
-    const A = arms(M); if (A.u < 0.98 && p.page > 0.02) { leftHand(g, M, p.y > 40); if (p.y <= 40) sleeve(g, A.Lp); }
-    if (!p.over && p.rh[1] > -90 && Math.abs(p.rh[2]) > 1.5) { rightHand(g, M); sleeve(g, A.Rp); }
-    g.restore(); if (p.over) { rightHand(g, M, Math.floor(A.Rp.length * 0.55 * smooth(0, 30, p.rh[1]))); headOf(g, M); }      // he sleeps on it: the arm goes under his cheek, and the hand looks out
+    const M = again(t, s), { p } = M; g.save(); const v = Stage.view, k0 = v.s * v.dpr, m = v.side && g.getTransform(), top = m ? (Math.round(m.f + v.b * m.d) - m.f) / m.d : (Math.round((v.desk - 7 * v.s) * v.dpr) - v.desk * v.dpr) / k0; g.beginPath(); g.rect(-600, top, 1200, 900); g.clip();
+    const A = arms(M), side = v.side;          // across only fingers go over the edge: no arm, no sleeve, no head. A hand that lets go is off it before it turns over, and goes home behind it
+    if (A.u < (side ? 0.3 : 0.98) && p.page > 0.02) { leftHand(g, M, side || p.y > 40); if (!side && p.y <= 40) sleeve(g, A.Lp); }
+    if ((side || !p.over) && p.rh[1] > -90 && Math.abs(p.rh[2]) > 1.5) { rightHand(g, M, side); if (!side) sleeve(g, A.Rp); }
+    g.restore(); if (p.over) { const nap = () => { if (!side) rightHand(g, M, Math.floor(A.Rp.length * 0.55 * smooth(0, 30, p.rh[1]))); headOf(g, M); }; side ? F.sill(g, nap) : nap(); }      // he sleeps on it: the arm goes under his cheek, and the hand looks out
   }
 
   /* ================================================================ */
