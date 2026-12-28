@@ -22,8 +22,8 @@
   const PALE = { fill: PAPER, ink: INK, nail: INK, hi: PAPER, nails: true };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   const mirror = (s) => s.replace(/(^|\s)(-?[\d.]+),/g, (m, a, x) => a + -parseFloat(x) + ',');
-  /* where a hand rests: the corner of the page. Across it is the edge of the desk, and there the hand keeps as far from the mouth as the window allows */
-  const rest = () => { const v = Stage.view, q = corner(0, 0); if (v.side) q.x = clamp(v.l + (v.flip ? 0 : v.safe.left / v.s) - 22, -300, q.x); return q; };
+  /* where a hand rests: the corner of the page. Across it is the lower edge of their window: there the middle of the hand is `half` to the right of your heart, so that all four fingers are seen, and never further right than `most`, or it is in front of a mouth. With a left thumb it lies between your pockets and the candy */
+  const rest = (dx, half, most) => { const v = Stage.view, q = corner(dx, 0); if (v.side) q.x = Math.min(most, (v.rest - v.cx + (v.flip ? 46 * v.z : 0)) / v.s + (v.flip ? 0 : half)); return q; };
   /* a picture of parts that never bend. The knife does not tremble, so one is enough. zoom: baked bigger for a head that comes closer */
   const print = (list, draw, box, zoom = 1) => { const s = F.sprite(draw, box, { still: true, zoom }); list.push(s); return s; };
   /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.
@@ -139,9 +139,9 @@
     });
   }
   const crease = (g, x, y, w, k, ink) => line(g, [[x - w, y, 0.4], [x, y + k * 1.4, k], [x + w, y - 0.4, 0.4]], ink), bare = { w: [0, 0] };
-  /* varnish with one small light on it. dir points to the tip */
-  function nail(g, x, y, dir, w, skin) {
-    at(g, x, y, dir, w / 14, () => { g.beginPath(); g.moveTo(-4.4, 5); g.quadraticCurveTo(-5.4, -4, -3.4, -8); g.quadraticCurveTo(0, -10.6, 3.4, -8); g.quadraticCurveTo(5.4, -4, 4.4, 5); g.quadraticCurveTo(0, 7.6, -4.4, 5); g.fillStyle = skin.nail; g.fill(); if (skin.nail === skin.ink) line(g, [[-1.9, 3, 0.5], [-2.4, -2, 1.9], [-1.4, -6, 0.5]], skin.hi); else { g.lineWidth = 1.6; g.strokeStyle = skin.ink; g.stroke(); } });
+  /* varnish with one small light on it. dir points to the tip. night: black varnish over the dark panel, there the finger has to go on round it, or it looks cut off */
+  function nail(g, x, y, dir, w, skin, night) {
+    at(g, x, y, dir, w / 14, () => { if (night) { dot(g, 0, -1.4, 7.6, 10.2, skin.fill); } g.beginPath(); g.moveTo(-4.4, 5); g.quadraticCurveTo(-5.4, -4, -3.4, -8); g.quadraticCurveTo(0, -10.6, 3.4, -8); g.quadraticCurveTo(5.4, -4, 4.4, 5); g.quadraticCurveTo(0, 7.6, -4.4, 5); g.fillStyle = skin.nail; g.fill(); if (skin.nail === skin.ink) line(g, [[-1.9, 3, 0.5], [-2.4, -2, 1.9], [-1.4, -6, 0.5]], skin.hi); else { g.lineWidth = 1.6; g.strokeStyle = skin.ink; g.stroke(); } });
   }
   /* a raised hand, its palm to us. The wrist is at 0,0, the fingers point up, the thumb is on the left. p as in BT.Figure.hand. prop is drawn inside the grip */
   function raised(g, p, skin, o = {}) {
@@ -167,10 +167,10 @@
     crease(g, j[0], j[1] + 1, 5, 1.7, ink); if (a > -0.1) nail(g, e[0], e[1], a + b, 14, skin);
   }
   /* the back of a hand that lies over an edge (y 0) and lets four fingers hang down in front of it. The wrist is up on the left. H: HERS or HIS
-     o: drum(i) 0..1 lifts a finger (0 is the index), off 0..1 it comes up and hangs, dig 0..1 claws, fan 0..1 spreads, thumb 0 hides it, note() is drawn on its back, ring(i, finger, scale) round a finger */
+     o: long how long the fingers are (1), drum(i) 0..1 lifts a finger (0 is the index), off 0..1 it comes up and hangs, dig 0..1 claws, fan 0..1 spreads, thumb 0 hides it, note() is drawn on its back, ring(i, finger, scale) round a finger */
   function over(g, H, skin, o = {}) {
     const { fill, ink } = skin, off = o.off || 0, dig = o.dig || 0, fan = o.fan || 0, c = { w: H.w, ink, shade: 0.8 }, dr = o.drum || (() => 0), z = H.fingers[1][6] / 17;
-    const Q = H.fingers.map(([x, y, mx, my, lean, len, w], i) => { const d = dr(i), up = d + off * 0.75, l = len * (1 - 0.34 * up) - off * 18 * z + dig * -3 * z, f = fan * (1.5 - i) * 9 * z, bump = my - (d * 9 + off * 4 + dig * 5) * z; return { x, y, w, d, m: [mx + lean * 0.2 + f * 0.4, bump], t: [mx + lean + f + off * 3, l - w * 0.5 - d * 6 * z], e: [mx + lean * 0.7 + f * 0.75, lerp(bump, l, 0.56)] }; });
+    const Q = H.fingers.map(([x, y, mx, my, lean, len, w], i) => { const d = dr(i), up = d + off * 0.75, l = len * (o.long || 1) * (1 - 0.34 * up) - off * 18 * z + dig * -3 * z, f = fan * (1.5 - i) * 9 * z, bump = my - (d * 9 + off * 4 + dig * 5) * z; return { x, y, w, d, m: [mx + lean * 0.2 + f * 0.4, bump], t: [mx + lean + f + off * 3, l - w * 0.5 - d * 6 * z], e: [mx + lean * 0.7 + f * 0.75, lerp(bump, l, 0.56)] }; });
     if (off < 0.3) for (const f of Q) dot(g, f.t[0] + (7 + f.d * 5) * z, f.t[1] + (f.d * 7 - 2) * z, f.w * 0.52, f.w * 0.72 * (1 - off * 3.3) * (1 - f.d * 0.4), ink, 0.1);      // what it presses on is black
     const th = o.thumb !== 0 && H.thumb; if (th) { tube(g, th.map(([x, y, w], i) => [x + fan * i * 4 * z, y - off * [0, 0, 6, 8][i] * z, w]), fill, { ...c, blunt: 1.15 }); const [x, y] = th[2], [u, v] = th[3]; crease(g, (th[1][0] + x) / 2 + 2 * z, (th[1][1] + y) / 2 + (3 - off * 5) * z, 5 * z, 1.8 * z, ink); nail(g, u + (fan * 12 - 2) * z, v - (3 + off * 8) * z, 2.5, H.nail, skin); }
     H.back.draw(g, fill, ink); if (H.dark) H.back.within(g, () => H.dark.fill(g, ink));          // the thumb comes from behind it
@@ -178,7 +178,7 @@
     Q.forEach((f, i) => {
       line(g, [[f.x - f.w * 0.42, f.y - z, 0.5 * z], [f.x + z, f.y - 5 * z, 2.8 * z], [f.x + f.w * 0.4, f.y - 1.5 * z, 0.5 * z]], ink);
       if (o.ring) o.ring(i, f, z);
-      nail(g, f.t[0] + 0.4 * z, f.t[1] + 0.6 * z, Math.PI - 0.04 * (i - 1.5) - fan * (1.5 - i) * 0.12, f.w * 1.02, skin);
+      nail(g, f.t[0] + 0.4 * z, f.t[1] + 0.6 * z, Math.PI - 0.04 * (i - 1.5) - fan * (1.5 - i) * 0.12, f.w * 1.02, skin, Stage.view.side && skin.nail === ink);
     });
     for (const q of H.sinews) line(g, [[q[0], q[1], 0.4 * z], [q[2], q[3], 2.6 * z], [q[4], q[5], 0.5 * z]], ink);
     if (o.note) o.note(g);
@@ -423,14 +423,14 @@
   /* her hand on the page: where it is, and how far it has let go. lift 0 it holds the paper, 0.5 it hangs over it, 1 it is gone: down behind the desk, and
      from the middle on student() draws it, because then the page is in front of it. When she sinks it lets go as well */
   function resting(t, p, lift) {
-    const c = rest(), L = Math.max(lift, smooth(20, 90, p.sink)), go = clamp(1 - p.page), off = clamp(Math.max(smooth(0, 0.5, L), go * 1.5)), down = smooth(0.5, 1, lift), slap = p.slap * (1 - off), breath = Math.sin(t * 1.55), x = Math.max(c.x + 104, -164) - (24 * off - 16 * down) * (1 - go);
-    return { x: lerp(x, p.grab[0][0] + 6, go), y: lerp(c.y - 2, p.grab[0][1] + 26, go) - 50 * off * (1 - go * 0.6) + 132 * down + Math.max(0, p.sink - 90) - Math.sin(off * Math.PI) * 14 * (1 - down) - slap * 15 - breath * off * 2, off: Math.max(off, slap * 0.5), turn: -0.16 * off - slap * 0.05, behind: lift > 0.5 || p.sink > 90 };
+    const c = rest(104, 34, -95), L = Math.max(lift, smooth(20, 90, p.sink)), go = clamp(1 - p.page), off = clamp(Math.max(smooth(0, 0.5, L), go * 1.5)), down = smooth(0.5, 1, lift), slap = p.slap * (1 - off), breath = Math.sin(t * 1.55), x = Math.max(c.x, Stage.view.side ? -300 : -164) - (24 * off - 16 * down) * (1 - go);
+    return { x: lerp(x, p.grab[0][0] + 6, go), y: lerp(c.y + (Stage.view.side ? 2 : -2), p.grab[0][1] + 26, go) - 50 * off * (1 - go * 0.6) + 132 * down + Math.max(0, p.sink - 90) - Math.sin(off * Math.PI) * 14 * (1 - down) - slap * 15 - breath * off * 2, off: Math.max(off, slap * 0.5), turn: -0.16 * off - slap * 0.05, behind: lift > 0.5 || p.sink > 90 };
   }
   /* the arm belongs to the hand, and the hand is drawn later: how far had it let go a frame ago? */
   const letGo = (t, s) => { const dt = t - Z.held.t; return dt > 0 && dt < 0.12 ? Z.held.lift : s.lift || 0; };
   function handOnPage(g, t, p, q) {
     const busy = p.drum, tap = (i) => { const k = ((t * Math.max(1, busy)) % 2.7) * 3.6 - (3 - i) * 0.55; return busy > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
-    const dig = clamp(p.dig), fan = clamp(p.fan), wet = wash.k[STEP.skin]; Z.paw.draw(g, q.off > 0 || (wet > 0 && wet < 1) ? null : [q.x, q.y, q.turn * 99, dig, fan, wet, tap(0), tap(1), tap(2), tap(3)], [q.x - 110, q.y - 110, q.x + 120, q.y + 100], (g) => tint(g, 'skin', () => at(g, q.x, q.y, q.turn, REST, () => over(g, HERS, kid(), { off: q.off, dig, fan, drum: tap }))));
+    const dig = clamp(p.dig), fan = clamp(p.fan), wet = wash.k[STEP.skin]; Z.paw.draw(g, q.off > 0 || (wet > 0 && wet < 1) ? null : [q.x, q.y, q.turn * 99, dig, fan, wet, tap(0), tap(1), tap(2), tap(3)], [q.x - 110, q.y - 110, q.x + 120, q.y + 100], (g) => tint(g, 'skin', () => at(g, q.x, q.y, q.turn, REST, () => over(g, HERS, kid(), { off: q.off, dig, fan, drum: tap, long: Stage.view.side ? 0.94 : 1 }))));
   }
   const WRIST = [-43, -58], REST = 0.92;                               // the wrist of that hand, seen from the edge it lies on, and its size
   /* a sleeve with a forearm in it, from the elbow to where the hand comes out */
@@ -535,7 +535,7 @@
   /* it goes over the page when she stabs at it, so both draw calls can own it */
   function penArm(g, t, s, p, breath) {
     /* She has the pencil the way he has his thunderbolt: her fist round it, the lead below the little finger, the forearm coming straight from the elbow. The pose says where the pencil is and how it is turned; the wrist goes where such a fist needs it */
-    const hx = p.hand[0], hy = p.hand[1] - breath * 1.5, lie = p.wrist, held = clamp(p.held), mine = smooth(0.4, 0.95, held), grip = [hx + 37 * Math.sin(lie), hy - 37 * Math.cos(lie), lie], ea = Math.atan2(p.elbow[1] - grip[1], p.elbow[0] - grip[0]), x = lerp(hx, grip[0] + 58 * Math.cos(ea), mine), y = lerp(hy, grip[1] + 58 * Math.sin(ea), mine), up = lie + toward(0, ea - Math.PI / 2 - lie, mine), c = Math.cos(up), d = Math.sin(up), T = p.turn, k = 1.1 * p.size, tx = p.x - 4 + k * (KNOT[0] * Math.cos(T) - KNOT[1] * Math.sin(T)), ty = p.y - 198 + k * (KNOT[0] * Math.sin(T) + KNOT[1] * Math.cos(T)), tuck = clamp(p.tuck), spark = p.gloom * 0.9;
+    const v = Stage.view, hx = p.hand[0], hy = Math.min(p.hand[1], v.side && p.mood === 'attack' ? v.b - 29 : 999) - breath * 1.5, lie = p.wrist, held = clamp(p.held), mine = smooth(0.4, 0.95, held), grip = [hx + 37 * Math.sin(lie), hy - 37 * Math.cos(lie), lie], ea = Math.atan2(p.elbow[1] - grip[1], p.elbow[0] - grip[0]), x = lerp(hx, grip[0] + 58 * Math.cos(ea), mine), y = lerp(hy, grip[1] + 58 * Math.sin(ea), mine), up = lie + toward(0, ea - Math.PI / 2 - lie, mine), c = Math.cos(up), d = Math.sin(up), T = p.turn, k = 1.1 * p.size, tx = p.x - 4 + k * (KNOT[0] * Math.cos(T) - KNOT[1] * Math.sin(T)), ty = p.y - 198 + k * (KNOT[0] * Math.sin(T) + KNOT[1] * Math.cos(T)), tuck = clamp(p.tuck), spark = p.gloom * 0.9;
     sleeved(g, p.elbow[0], p.elbow[1], x - d * 13, y + c * 13, 10);
     const swing = p.lag.charm * 1.4 + Math.sin(t * 2.1) * 0.08, turning = p.mood === 'idle.twirl' && p.mt < 1.12 ? TAU * 2 * smooth(0.18, 1.12, p.mt) : 0, inside = held > 0.97 && !turning, twirl = held > 0.97 && turning;
     const loose = () => { const a = [lerp(p.pen[0], tx, tuck), lerp(p.pen[1], ty, tuck), toward(p.pen[2], KNOT[2] + T, tuck)], r = toward(a[2], grip[2], held) + turning; at(g, lerp(a[0], grip[0], held), lerp(a[1], grip[1], held), r, 1, () => (tuck > 0.5 && held < 0.6 ? inHair(g, t, (tuck - 0.5) * 2) : tint(g, 'gold', () => pencil(g, t, 0, r, held > 0.5 ? swing : r)))); };
@@ -1026,7 +1026,7 @@
   /* ---- round two: a bolt through the corner of the page, and his other hand on it. He has let go of the paper. He has not let go of the page */
   const PIN = { aim: 1.29, long: 330, grip: 84, barb: 236 };
   /* across, the page lies beside him, and the bolt goes through the edge of the desk, where his hand was */
-  function pinPoint() { const v = Stage.view, q = v.side ? { x: rest().x + 116, y: rest().y + 26 } : Stage.pageToScene(-94, -v.pageH / 2 + 20); return { x: q.x, y: q.y, c: Math.cos(PIN.aim), d: Math.sin(PIN.aim) }; }
+  function pinPoint() { const v = Stage.view, q = v.side ? { x: rest(0, 20, -120).x, y: v.b + 7 } : Stage.pageToScene(-94, -v.pageH / 2 + 20); return { x: q.x, y: q.y, c: Math.cos(PIN.aim), d: Math.sin(PIN.aim) }; }
   const shiver2 = (t) => { const u = raging(t) - STAB.lands; return u > 0 && u < 0.8 ? 0.055 * Math.exp(-u * 7) * shake(u, 62) : 0; };
   /* where the mug hangs on it */
   function hook2(t, p) { const q = pinPoint(), a = PIN.aim + shiver2(t); return [q.x - Math.cos(a) * PIN.barb - 18, q.y - Math.sin(a) * PIN.barb + 32, -0.14 + p.lag.cup * 0.7 + Math.sin(t * 1.9) * 0.05 + shiver2(t) * 6]; }
@@ -1040,7 +1040,7 @@
     if (pull > 0.99) return;
     at(g, fx, fy, 0, -0.92, () => {
       const aim = Math.PI - a, rot = aim + Math.PI * 1.5, ex = (fx + 356) / 0.92, ey = (-64 - fy - pull * 380) / 0.92 + (1 - drop) * 60, P = (z, out, w) => [lerp(ex, 16, z), lerp(ey, 22, z) + out, w], o = { shade: 2.39, ink: C.ink };
-      tube(g, [P(0, 0, 118), P(0.4, 4, 130), P(0.76, 2, 100), P(1, 0, 78)], C.hot, { ...o, w: [4, 10], round: 1, inside: dusk(0.16, -1) });
+      tube(g, (Stage.view.side ? [P(-0.9, -26, 124), P(-0.4, -8, 118)] : []).concat([P(0, 0, 118), P(0.4, 4, 130), P(0.76, 2, 100), P(1, 0, 78)]), C.hot, { ...o, w: [4, 10], round: 1, inside: dusk(0.16, -1) });      // across one sees further to the left than this arm is long
       band(g, [P(0.58, 3, 122), P(0.69, 2, 114), P(0.8, 1, 106)], -1);
       F.fist.back(g, 0, 0, rot, 1, SKIN);
       const cc = Math.cos(aim) / 0.92, dd = Math.sin(aim) / 0.92, tail = PIN.long - PIN.grip, end = PIN.grip + (stuckIn ? -2 : 14);
@@ -1052,14 +1052,13 @@
   }
   /* the hand on the page. Three rings on one finger: it's complicated */
   const vows = (g) => (i, f, z) => { if (i !== 2) return; const dx = f.m[0] - f.x, dy = f.m[1] - f.y; const x = f.x + dx * 0.3, y = f.y + dy * 0.12 + 3, w = f.w * 0.58, hoop = (y, h, e, c) => { g.beginPath(); g.moveTo(x - w - e, y); g.quadraticCurveTo(x, y + 6, x + w + e, y); g.lineTo(x + w + e, y + h); g.quadraticCurveTo(x, y + h + 6, x - w - e, y + h); g.closePath(); g.fillStyle = c; g.fill(); }; hoop(y - 2, 37, 3.4, C.ink); for (let k = 0; k < 3; k++) hoop(y + 2 + k * 10.7, 7, 0, C.accent); };
-  const FIST = 0.84;
   function pageHand(g, t, s, p, go) {
-    const c = rest(), lift = Math.max(s.lift, smooth(30, 120, p.sink)), off = clamp(Math.max(smooth(0, 0.35, lift), go)), out = smooth(0.12, 1, lift), busy = p.drum; if (lift > 0.985) return;
+    const side = Stage.view.side, FIST = side ? 0.78 : 0.84, c = rest(105, 30, -104), lift = Math.max(s.lift, smooth(30, 120, p.sink)), off = clamp(Math.max(smooth(0, 0.35, lift), go)), out = smooth(0.12, 1, lift), busy = p.drum; if (lift > 0.985) return;
     const tap = (i) => { const k = ((t * Math.max(1, busy)) % 3.1) * 3.4 - (3 - i) * 0.5; return busy > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
-    const X = c.x + 105 - out * 320 - go * 50, Y = c.y - 4 - off * 34 - out * 90 - go * 150, dig = clamp(p.dig + s.hurt), fan = clamp(p.fan);
+    const X = c.x - out * (side ? Math.max(320, c.x - Stage.view.l + 130) : 320) - go * 50, Y = c.y + (side ? 10 : -4) - off * 34 - out * 90 - go * 150, dig = clamp(p.dig + s.hurt), fan = clamp(p.fan);
     G.paw.draw(g, off > 0 ? null : [X, Y, dig, fan, tap(0), tap(1), tap(2), tap(3)], [X - 352, Y - 236, X + 165, Y + 130], (g) => at(g, X, Y, -0.2 * off - 0.2 * out, FIST, () => {
       tube(g, [[-400, -168, 156], [-262, -108, 150], [-122, -42, 100]], C.hot, { w: [4, 11], shade: 1.4, round: 1, ink: C.ink, inside: dusk(0.1) });
-      over(g, HIS, SKIN, { off, dig, fan, drum: tap, ring: vows(g) }); G.rimHand.fill(g, C.pale);
+      over(g, HIS, SKIN, { off, dig, fan, drum: tap, long: side ? 0.72 : 1, ring: vows(g) }); G.rimHand.fill(g, C.pale);
       band(g, [[-226, -92, 156], [-176, -68, 144], [-130, -47, 128]]);
     }));
   }
@@ -1075,8 +1074,8 @@
     if (u < STAB.off) pageHand(g, t, s, p, u < 0 ? 0 : u / STAB.off); else pinned(g, t, s, p, u);
     if (p.over >= 0.5) {                                              // the throw comes down over the page, and the hand that threw it slams on the paper
       if (p.mood === 'attack' && p.mt > 0.33 && p.mt < 0.4) smear(g, p.mt);
-      const h = reach(t, p, 0), v = Stage.view, up = v.side ? rest().y + 13 : 0;      // across there is no page below the window: the hand slams on the edge of the desk, and all of it is seen
-      if (p.slam > 0.5) { const k = clamp((p.mt - 0.352) / 0.05), S = 1.02 + 0.16 * Math.sin(k * Math.PI); at(g, h.x, h.y + 38 + up, 0.05, -S, () => { const ex = -(h.ex - h.x) / S, ey = (h.ey - h.y - 38 - up) / S; tube(g, [[ex, ey, 150], [lerp(ex, -122, 0.55), lerp(ey, -42, 0.55) - 8, 146], [-122, -42, 102]], C.hot, { w: [4, 11], shade: 2.0, round: 1, ink: C.ink, inside: dusk(0.14, -1) }); over(g, HIS, SKIN, { fan: 1, dig: 0.6 }); band(g, [[lerp(ex, -122, 0.66), lerp(ey, -42, 0.66) - 7, 156], [lerp(ex, -122, 0.82), lerp(ey, -42, 0.82) - 5, 144], [lerp(ex, -122, 0.97), lerp(ey, -42, 0.97) - 3, 130]], -1); }, S); }
+      const h = reach(t, p, 0), v = Stage.view, up = v.side ? v.b + v.reach * 0.45 / v.s - 28 - h.y - 38 : 0;      // across there is no page below the window: the hand slams on the edge of the window, and all of it is seen but for what your candy covers
+      if (p.slam > 0.5) { const k = clamp((p.mt - 0.352) / 0.05), S = 1.02 + 0.16 * Math.sin(k * Math.PI); at(g, h.x, h.y + 38 + up, 0.05, -S, () => { const ex = -(h.ex - h.x) / S, ey = (h.ey - h.y - 38 - up) / S; tube(g, [[ex, ey, 150], [lerp(ex, -122, 0.55), lerp(ey, -42, 0.55) - 8, 146], [-122, -42, 102]], C.hot, { w: [4, 11], shade: 2.0, round: 1, ink: C.ink, inside: dusk(0.14, -1) }); over(g, HIS, SKIN, { fan: 1, dig: 0.6, long: v.side ? 0.6 : 1 }); band(g, [[lerp(ex, -122, 0.66), lerp(ey, -42, 0.66) - 7, 156], [lerp(ex, -122, 0.82), lerp(ey, -42, 0.82) - 5, 144], [lerp(ex, -122, 0.97), lerp(ey, -42, 0.97) - 3, 130]], -1); }, S); }
       else { forearm(g, h); thunder(g, t, { ...p, cup: 0, stow: 0 }, h, spun(t), s.enraged > 0.5, null); }
     }
     g.restore();
