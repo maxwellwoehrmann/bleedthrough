@@ -279,7 +279,9 @@
     return o;
   }
   /* where the mop stands when it rests: on the corner of the page. Across it stands on the edge of the desk, as far from his face as the window allows */
-  const parked = () => { const v = Stage.view, q = corner(78, -44); if (v.side) q.x = clamp(v.l + (v.flip ? 0 : v.safe.left / v.s * 0.4) - 4, -300, q.x - 78) + 78; return q; };
+  const parked = () => { const v = Stage.view, q = corner(78, -44); if (v.side) { q.x = clamp(v.l + (v.flip ? 0 : v.safe.left / v.s * 0.4) - 4, -300, q.x - 78) + 78; if (!v.flip) q.x = Math.max(q.x, Math.min(-122, heart() + 24)); } return q; };
+  /* and most of its strings lie to the right of your heart. The ones that would lie on it stay up on the desk */
+  const heart = () => { const v = Stage.view; return (v.rest - v.cx - 9 * v.z) / v.s; };
   function frame(t, s0) {
     const s = working(s0, t); let p = G.pose(s, t); K = s.enraged > 0.5 ? DROWNED : OFFICE; const jump = t === G.t && (s.mood !== G.mood || Math.abs(s.moodT - G.mt) > 0.05), dt = jump ? 9 : t - G.t, D = G.lag, calm = s.calm ? 0.35 : 1; G.t = t; G.mood = s.mood; G.mt = s.moodT;
     { const on = s.mood === 'idle' ? 1 : 0; G.idle = dt < 0 || dt > 0.3 || G.idle === undefined ? on : on ? Math.min(1, G.idle + dt / 0.5) : Math.max(0, G.idle - dt / 0.16); }
@@ -469,12 +471,13 @@
   function strings(g, Z) {
     const { p, t, mop: m, calm, hand } = Z, flat = Math.max(p.stay * (1 - m.lift), p.press), drag = p.press > 0.5 ? 1.7 : 0.7, nx = -Math.sin(m.a), ny = Math.cos(m.a), W = p.wring, stiff = p.stiff;
     const tight = clamp((p.mouth.open || 0) / 12), sag = 9 - 7 * tight, P = (k) => [lerp(m.x + 8, hand[0] - 6, k), lerp(m.y, hand[1], k) + Math.sin(k * Math.PI) * sag], tail = (i, k) => [hand[0] + 14 + k * (26 + 8 * hash(i * 5)) + 4 * Math.sin(i), hand[1] + (i - 4) * 3.4 * (1 - k * 0.4) + k * k * (30 + 7 * hash(i * 3)) + Z.my * 0.3 * k];
+    const V0 = Stage.view, edge = V0.side && !V0.flip ? heart() + 12 : -9999;
     STRINGS.forEach((u, i) => {
       const under = i < 6 ? 1 : 0, r = Math.abs(u), h = hash(i * 9 + 4), h2 = hash(i * 5 + 1), b = m.a + Math.PI - u * p.fan, len = (80 + 24 * r + 13 * h + 9 * under) * p.long, dx = Math.cos(b) * len, dy = Math.sin(b) * len, far = 1 + 0.75 * clamp((1 - Math.sin(b)) / 2), hx = nx * u * 17, hy = ny * u * 17, sw = Math.sin(t * 1.15 + i * 1.9) * 2 * calm, lx = clamp(Z.mx * 0.9, -86, 86) + sw, ly = clamp(Z.my * 0.7, -70, 70), jag = (i % 2 ? 1 : -1) * 2.4 + Math.sin(t * 33 + i) * 1.4;
       const ex = dx * 0.62 * far + lx * far * far, ey = dy * 0.62 * far + len * 0.52 * far * far + ly * far * far, own = Math.hypot(dx * 0.62 * far, dy * 0.62 * far + len * 0.52 * far * far) + 12, taut = Math.min(1, own / (Math.hypot(ex, ey) || 1));      // they may fly, they may not stretch
       const hang = (k) => { const q = k * far, X = m.x - hx + (dx * 0.62 * q + lx * q * q) * taut, Y = m.y - hy + (dy * 0.62 * q + len * 0.52 * q * q + ly * q * q) * taut; if (!stiff) return [X, Y]; const z = k > 0.3 && k < 0.6 ? jag : k > 0.6 && k < 0.9 ? -jag : 0; return [lerp(X, m.x - hx + dx * 0.98 * k - dy / len * z, stiff), lerp(Y, m.y - hy + dy * 0.98 * k + dx / len * z, stiff)]; };
       /* on the page it slumps: down from the clamp, out over the paper, and the ends lie where they fell */
-      const tap = flat > 0.9 && !p.press ? drum(t, Z.s, u) * 11 : 0, X = u * 66 + 3 + 2 * h2, Y = 67 - 8 * under - 15 * r * r + 5 * h - tap, slump = [[m.x - hx, m.y - hy], [m.x + X * 0.52, m.y + 15 + 4 * r], [m.x + X * 0.86, m.y + 30 - 4 * r], [m.x + X * 1.01 + lx * drag * 0.55, m.y + 0.5 * (32 + Y) + (p.press ? ly * drag * 0.3 : 0)], [m.x + X * 1.07 + 3 * h2 + lx * drag, m.y + Y + ly * (p.press ? drag * 0.6 : 0.4)]];
+      const tap = flat > 0.9 && !p.press ? drum(t, Z.s, u) * 11 : 0, X = u * 66 + 3 + 2 * h2, Y = 67 - 8 * under - 15 * r * r + 5 * h - tap, slump = [[m.x - hx, m.y - hy], [m.x + X * 0.52, m.y + 15 + 4 * r], [m.x + X * 0.86, m.y + 30 - 4 * r], [m.x + X * 1.01 + lx * drag * 0.55, m.y + 0.5 * (32 + Y) + (p.press ? ly * drag * 0.3 : 0)], [m.x + X * 1.07 + 3 * h2 + lx * drag, m.y + Y + ly * (p.press ? drag * 0.6 : 0.4)]]; if (V0.side && !p.press) for (const e of slump) { const k = 1 - smooth(edge - 4, edge + 16, e[0]); e[1] = lerp(e[1] + 8 * smooth(0, 50, e[1] - m.y), Math.min(e[1], V0.b - 19 - 5 * h), k); }
       const to = VEIL[i] * p.wig[0], V = p.veil, low = p.wig[1] * (1 + 0.05 * h - 0.12 * Math.abs(VEIL[i])), hung = [[m.x + to * 0.1, m.y - 4], [m.x + to * 0.62, m.y + 6 + 26 * VEIL[i] * VEIL[i]], [m.x + to * 0.98, m.y + low * 0.26], [m.x + to + sw * 0.6 + Z.mx * 0.3, m.y + low * 0.56], [m.x + to * 1.02 + sw + Z.mx, m.y + low]];
       if (W > 0.5) return;                                              // from here on they are one rope
       cord(g, [0, 0.22, 0.48, 0.75, 1].map((k, n) => { const a = hang(k), c = slump[n], d = hung[n]; let x = lerp(a[0], c[0], flat), y = lerp(a[1], c[1], flat); if (V > 0) { x = lerp(x, d[0], V); y = lerp(y, d[1], V); } if (W > 0) { const z = W > 0.5 ? tail(i, k) : P(k); x = lerp(x, z[0], W); y = lerp(y, z[1], W); } return [x, y]; }), V > 0.5 ? lerp(16, 21, (p.wig[0] - 70) / 34) : 17, K.yarn);
