@@ -11,7 +11,7 @@
 (function (BT) {
   'use strict';
   const { TAU, clamp, lerp, smooth, outBack, inCubic, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, mix, lay, corner, hash } = F, Stage = BT.Stage;
+  const F = BT.Figure, { at, dot, line, tube, track, mix, lay, corner, sill, hash } = F, Stage = BT.Stage;
 
   const C = { ink: '#101018', deep: '#c21f3a', hot: '#3fae5a', accent: '#ffd84d', pale: '#f6f0e6' };
   const SKIN = { fill: C.pale, ink: C.ink };
@@ -73,6 +73,8 @@
   const add = (v, dx, dy) => [v[0] + dx, v[1] + dy, ...v.slice(2)];
   const ding = (mt) => { let k = 0; for (const at of SLAP.ding) { const u = mt - at; k += u < -0.09 || u > 0 ? 0 : u < -0.03 ? smooth(-0.09, -0.04, u) : -u / 0.03; } return k; };
   const pat = (mt, a) => { const k = (mt - a) / 0.26; return k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
+  /* that comes down on your page. Across the page lies beside them, and it comes down on the lower edge of their window: so much higher, and beside his mouth */
+  const rise = () => (Stage.view.side ? 73 - Stage.view.b : 0), aside = () => (Stage.view.side ? 42 : 0);
   const UP = { s: [120, -98], j1: [186, -134], w: [174, -222] };
   const ONE = {
     /* composed. All of him is a school photograph except the arm */
@@ -116,7 +118,7 @@
     attack: (mt) => { const d = ding(mt); return {
       x: track(mt, [[0, -18], [SLAP.up, 12], [SLAP.down, -32, 1], [SLAP.off, -28], [SLAP.back, 0]]), y: track(mt, [[0, 22], [SLAP.up, -12], [SLAP.down, 30, 1], [SLAP.off, 26], [SLAP.back, 0]]) - 9 * d, size: track(mt, [[0, 1.06], [SLAP.up, 0.97], [SLAP.down, 1.13, 1], [SLAP.back, 1]]), turn: track(mt, [[0, 0.02], [SLAP.up, 0.14], [SLAP.down, -0.18, 1], [SLAP.off, -0.16], [SLAP.back, -0.05]]),
       open: [1.2, 1.2], iris: 0.5, brow: [[4 + 14 * d, 0.7], [4 + 14 * d, 0.7]], gloom: track(mt, [[0.1, 1], [SLAP.up, 0]]), mouth: { on: 1, w: 60, h: 36, up: 10, jaw: track(mt, [[0, 0], [SLAP.up, 30], [SLAP.down, 54, 1], [SLAP.off, 40], [SLAP.back, 0]]) }, hair: 1, body: [track(mt, [[SLAP.up, 0], [SLAP.down, -20, 1], [SLAP.off, -16], [SLAP.back, 0]]), track(mt, [[SLAP.up, -14], [SLAP.down, 16, 1], [SLAP.back, 0]]), 0],
-      s: track(mt, [[0, [124, -98]], [SLAP.up, [126, -118]], [SLAP.down, [146, -76], 1], [SLAP.off, [144, -78]], [SLAP.back, UP.s]]), j1: track(mt, [[0, [192, -134]], [SLAP.up, [202, -156]], [SLAP.down, [196, -112], 1], [SLAP.off, [194, -114]], [SLAP.back, UP.j1]]), w: add(track(mt, [[0, [188, -212]], [SLAP.up, [218, -226]], [SLAP.down, [70, -44], 1], [SLAP.off, [72, -48]], [SLAP.back, UP.w]]), 5 * d, -17 * d),
+      s: track(mt, [[0, [124, -98]], [SLAP.up, [126, -118]], [SLAP.down, [146, -76], 1], [SLAP.off, [144, -78]], [SLAP.back, UP.s]]), j1: track(mt, [[0, [192, -134]], [SLAP.up, [202, -156]], [SLAP.down, [196, -112], 1], [SLAP.off, [194, -114]], [SLAP.back, UP.j1]]), w: add(track(mt, [[0, [188, -212]], [SLAP.up, [218, -226]], [SLAP.down, [70 + aside(), -44 - rise()], 1], [SLAP.off, [72 + aside(), -48 - rise()]], [SLAP.back, UP.w]]), 5 * d, -17 * d),
       hr: track(mt, [[0, 0.15], [SLAP.up, 0.5], [SLAP.down, -2.62, 1], [SLAP.off, -2.6], [SLAP.back, 0.05]]) - 0.1 * d, fg: STOP, hb: mt > 0.27 && mt < 0.98 ? 1 : 0, over: mt > 0.27 && mt < 0.98 ? 1 : 0, shake: 1, ap: [-178, -96, -0.2, 1], page: 0, el: [-206, 72],
     }; },
     /* ME. Even the tongue has its hand up */
@@ -405,14 +407,14 @@
       cufflink(g, -92, 33, 1.3, 0.98);
     });
   }
-  /* where the hand rests: the corner of the page. Across it is the edge of the desk, and there it goes to the very edge of the window, or the apple beside it would lie on his chin */
-  const rest = (dx, dy) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = clamp(v.l + (v.flip ? 0 : v.safe.left / v.s) + 4, -300, q.x - dx) + dx; return q; };
+  /* where the hand rests: the corner of the page. Across it is the lower edge of the window, beside your heart: the little finger may go behind that, or the apple beside the hand would lie on his chin */
+  const rest = (dx, dy) => (Stage.view.side ? corner(dx - 27, dy + 2) : corner(dx, dy));
   const pageElbow = () => { const q = rest(84, -23); return [q.x - 146, 34]; };
   /* 0 on the corner of your page .. 1 up here */
   const away = (M, s) => 1 - clamp(M.p.page) * (1 - smooth(0, 1, s.lift));
   function fruit(g, t, s, M) {
-    const { p } = M, u = away(M, s), q = rest(81, 2), DX = q.x + 108, DY = q.y - 21; if (u < 0.5) { dot(g, DX + 7, DY - 1, 35, 33, C.ink); at(g, DX, DY, 0, 0.62, () => apple(g, M, 0.12)); return; }          // on the desk, behind your page
-    const k = Math.pow(1 - clamp((u - 0.5) / 0.5), 2), X = lerp(p.ap[0], DX, k), Y = lerp(p.ap[1], DY, k), Z = lerp(p.ap[3], 0.62, k);
+    const { p } = M, u = away(M, s), q = rest(81, 2), side = Stage.view.side, DX = q.x + (side ? 87 : 108), DY = q.y - (side ? 20 : 21), dz = side ? 0.56 : 0.62; if (u < 0.5) { dot(g, DX + 7, DY - 1, 35, 33, C.ink); at(g, DX, DY, 0, dz, () => apple(g, M, 0.12)); return; }          // on the desk, behind your page
+    const k = Math.pow(1 - clamp((u - 0.5) / 0.5), 2), X = lerp(p.ap[0], DX, k), Y = lerp(p.ap[1], DY, k), Z = lerp(p.ap[3], dz, k);
     if (p.bite < 0.5 && p.grip < 1.5) { const r = M.idle && !(M.load > 0.4) ? Math.sin(t * 9) * (t % 3.3 < 1.9 ? 1 : 0.06) : 0; if (p.rub > 0.5) rub(g, M, X, Y - M.breath, p.ap[2], Z); else hold(g, t, M, X + r * 1.4, Y - M.breath + r * 3, p.ap[2] + r * 0.04, Z); return; }
     // nothing in it for the moment
     const [hx, hy, ha] = p.hd, c = Math.cos(ha), d = Math.sin(ha); armTo(g, M, [hx - d * 12, hy + c * 12]);
@@ -420,12 +422,12 @@
     else { at(g, hx + d * 52, hy - c * 52, ha - 1.1, -1.16, () => F.hold.back(g, SKIN, { r: 20, thumb: 'none', wrist: [50, 24] }), 1.16); cufflink(g, hx, hy, ha, 1.08); }        // he pulls at his own sleeve: the back of the hand, and the fingers go across the sleeve and round it
   }
   /* the hand on the edge of your page: the back of it on his side, four straight fingers next to each other over the edge, the thumb along it. 0,0 is on the edge.
-     tap(i) lifts one finger, off 0..1 the whole hand, press 0..1 it holds on */
+     tap(i) lifts one finger, off 0..1 the whole hand, press 0..1 it holds on. Across it is the edge of their window that it holds: there the thumb is behind it, as with everybody, until the hand comes up */
   function clasp(g, M, tap, off, press) {
     const H = K.paw, Q = H.x.map((x, i) => { const e = clamp(Math.max(tap(i), off)), w = H.w[i]; return { e, w, x: x + (i - 1.5) * press * 2.4, r: H.root[i] - press * 3, y: H.tip[i] - w * 0.9 * e }; }), o = { w: [2, 5.6], ink: C.ink };
     tube(g, [[-330, 6, 66], [-190, -16, 62], [-92, -31, 52]], M.coat, { w: [2.4, 7], ink: C.ink, shade: 1, blunt: 0.1, inside: (c, S, N) => F.combed(c, S, N, 0.18, C.ink, 9) });
     if (off < 0.4) { const z = 1 - off * 2.5; g.save(); g.beginPath(); g.rect(-300, 3, 600, 200); g.clip(); for (const q of Q) { const d = (6.5 + q.e * 7) * z; tube(g, [[q.x + d, -10, q.w], [q.x + d, q.y - q.w * 0.5 + 3 + q.e * 6 * z, q.w * 0.92]], C.ink, { w: [0, 0] }); } g.restore(); }
-    tube(g, [[-4, -37, 27], [42, -25, 25], [70, -5, 18.5]].map((v, i) => [v[0], v[1] - 7 * off * i, v[2]]), C.pale, { ...o, blunt: 1.15, shade: 0.9 });
+    if (!Stage.view.side || off > 0.3) tube(g, [[-4, -37, 27], [42, -25, 25], [70, -5, 18.5]].map((v, i) => [v[0], v[1] - 7 * off * i, v[2]]), C.pale, { ...o, blunt: 1.15, shade: 0.9 });
     K.back.draw(g, C.pale, C.ink); K.back.within(g, () => K.backSh.fill(g, C.ink));
     for (const { x, w, r, y, e } of Q) { const k = -w * 0.1 - e * w * 0.4;
       tube(g, [[x, r, w * 0.95], [x, k, w * 1.04], [x, y - w * 0.46, w * 0.86]], C.pale, { ...o, blunt: 1.08, root: w * 0.95, inside: () => { g.fillStyle = C.ink; g.beginPath(); for (const [a, b] of [[0.5, r - w * 0.1], [0.36, k], [0.33, y - w * 0.5], [0.1, y - w * 0.06], [-0.1, y + w * 0.2], [0.9, y + w * 0.2], [0.9, r - w * 0.1]]) g.lineTo(x + w * a, b); g.fill(); } });
@@ -434,14 +436,14 @@
   }
   function studentHand(g, t, s) {
     const M = K.now || (K.now = moment(t, s)), { p } = M, u = away(M, s); g.save(); g.translate(0, p.sink);
-    if (u < 0.5) { const q = rest(81, 2), v = u * 2, tap = (i) => { const k = (t * 1.6) % 1 * 3.4 - (3 - i) * 0.5; return M.idle && !s.calm && (t % 4.1) < 1.3 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }; at(g, q.x - 170 * v * v, q.y - 24 * v, -0.12 * v, 1.12, () => K.calm.draw(g, v > 0 ? null : [s.hurt, M.coat === C.hot ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [-410, -104, 120, 76], (g) => clasp(g, M, tap, v, s.hurt))); }
-    if (p.over) { slapped(g, t, s, M); raised(g, M, true); if (s.mood === 'attack') for (const at of SLAP.ding) { const k = (s.moodT - at) / 0.15; if (k >= 0 && k < 1) star4(g, M.w[0] + Math.sin(p.hr) * 132, M.w[1] - Math.cos(p.hr) * 132, 46 * Math.sin((0.35 + 0.65 * k) * Math.PI), C.accent); } }
+    if (u < 0.5) { const q = rest(81, 2), v = u * 2, tap = (i) => { const k = (t * 1.6) % 1 * 3.4 - (3 - i) * 0.5; return M.idle && !s.calm && (t % 4.1) < 1.3 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }; at(g, q.x - (Stage.view.side ? Math.max(170, q.x - Stage.view.l + 100) : 170) * v * v, q.y - 24 * v, -0.12 * v, 1.12, () => K.calm.draw(g, v > 0 ? null : [s.hurt, (M.coat === C.hot ? 1 : 0) + (Stage.view.side ? 2 : 0), tap(0), tap(1), tap(2), tap(3)], [-410, -104, 120, 76], (g) => clasp(g, M, tap, v, s.hurt))); }
+    if (p.over) { sill(g, () => slapped(g, t, s, M)); raised(g, M, true); if (s.mood === 'attack') for (const at of SLAP.ding) { const k = (s.moodT - at) / 0.15; if (k >= 0 && k < 1) sill(g, () => star4(g, M.w[0] + Math.sin(p.hr) * 132, Math.min(M.w[1] - Math.cos(p.hr) * 132, Stage.view.side ? Stage.view.b - 6 : 999), 46 * Math.sin((0.35 + 0.65 * k) * Math.PI), C.accent)); } }
     g.restore();
   }
   /* what the desk does when that comes down on it: two frames of everything, then it falls together */
   function slapped(g, t, s, M) {
-    const u = s.mood === 'attack' ? s.moodT - SLAP.down + 0.015 : -1; if (u < 0 || u > 0.36) return; const a = M.p.hr, x = M.w[0] + Math.sin(a) * 74, y = M.w[1] - Math.cos(a) * 74, k = u < 0.05 ? 1.2 : u < 0.16 ? 1 : 1 - Math.pow((u - 0.16) / 0.2, 1.5), T = Math.floor(t * 15); if (k < 0.04) return;
-    for (const [r, c, n, d] of [[176, C.ink, 13, 0], [140, C.accent, 13, 0], [96, C.pale, 9, 4]]) { if (c === C.pale && u > 0.16) continue; g.beginPath(); for (let i = 0; i < n * 2; i++) { const b = i / (n * 2) * TAU + 0.2, q = (i % 2 ? r * 0.62 : r * (1 + 0.28 * hash(i * 7 + T + d))) * k; g.lineTo(x + Math.cos(b) * q, y + Math.sin(b) * q * 0.72); } g.closePath(); g.fillStyle = c; g.fill(); }
+    const u = s.mood === 'attack' ? s.moodT - SLAP.down + 0.015 : -1; if (u < 0 || u > 0.36) return; const a = M.p.hr, x = M.w[0] + Math.sin(a) * 74, y = M.w[1] - Math.cos(a) * 74, k = u < 0.05 ? 1.2 : u < 0.16 ? 1 : 1 - Math.pow((u - 0.16) / 0.2, 1.5), T = Math.floor(t * 15), z = Stage.view.side ? 0.74 : 1; if (k < 0.04) return;          // across it comes down right below his face, and stays off that
+    for (const [r, c, n, d] of [[176, C.ink, 13, 0], [140, C.accent, 13, 0], [96, C.pale, 9, 4]]) { if (c === C.pale && u > 0.16) continue; g.beginPath(); for (let i = 0; i < n * 2; i++) { const b = i / (n * 2) * TAU + 0.2, q = (i % 2 ? r * 0.62 : r * (1 + 0.28 * hash(i * 7 + T + d))) * k * z; g.lineTo(x + Math.cos(b) * q, y + Math.sin(b) * q * 0.72); } g.closePath(); g.fillStyle = c; g.fill(); }
   }
 
   /* ================================================================ */

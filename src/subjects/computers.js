@@ -673,7 +673,7 @@
     s = leaving(s, t);
     const p = stand(s, t), side = Stage.view.side, q = side ? corner(47, -2) : corner(94, -12), up = smooth(0, 1, s.lift), gone = Math.max(clamp(p.away, -0.1, 1), smooth(96, 60, p.ctrlAt[1])), h = { ...s, lift: Math.max(s.lift, clamp(gone * 0.9)) };
     g.save(); if (p.sink) g.translate(-p.sink * 0.4, p.sink * 0.2);
-    if (s.lift < 0.985 && gone < 0.985) at(g, q.x - up * 190 - gone * 440, q.y - up * 250 - Math.sin(up * Math.PI) * 26 - Math.sin(clamp(gone) * Math.PI) * 46, -0.5 * up - 0.2 * gone, side ? 0.8 : 0.96, () => hub(g, t, h, p));         // its own cables reel it in. Across, the mouth is right beside it: there it is a little smaller
+    if (s.lift < 0.985 && gone < 0.985) at(g, q.x - up * (side ? Math.max(190, q.x - Stage.view.l + 110) : 190) - gone * 440, q.y - up * 250 - Math.sin(up * Math.PI) * 26 - Math.sin(clamp(gone) * Math.PI) * 46, -0.5 * up - 0.2 * gone, side ? 0.8 : 0.96, () => hub(g, t, h, p));         // its own cables reel it in. Across, the mouth is right beside it: there it is a little smaller
     g.restore(); if (p.over >= 0.5) sill(g, () => arms(g, t, p));
   }
   /* a hub for a palm, and four cables that have learned to hold things */
