@@ -589,7 +589,7 @@ Know: it has its own spring-based poser `mover`, and every pose key needs an ent
 Art and animation for Literature: library room with a crow, pupil Paige, the night world, boss The Raven (second round: his head from the front with the beak open, and Paige in it), crows as page attack and morphBeat.
 Puts `BT.Scenes.literature`, same shape as astronomy.
 Needs `BT.Ink` (knife, optional `queue` to defer late sprites), `BT.Figure`, `BT.Stage`, optional `BT.Doodles` (incl. custom `own` sets); the attack reads `a.cells`, `a.plan.arrows`, `a.cell`, `a.cols`.
-Know: its own poser `cast` requires every pose key to appear in the *_PARTS table (otherwise it throws); it has idle timetables (DAY, NIGHTLY, WITCHING). Code lines are very long with trailing comments: statements appended after `//` are silently dead (see line 493).
+Know: its own poser `cast` requires every pose key to appear in the *_PARTS table (otherwise it throws); it has idle timetables (DAY, NIGHTLY, WITCHING). Code lines are very long with trailing comments: statements appended after `//` are silently dead (see line 493). In round two everything of hers hangs on `gaped` (her head, his bill, both hands): `gape` opens and shuts it, `shut` closes it over her, `over` lets her hang out over your page, and `PRY` is the opening itself (see docs/SCENES.md).
 
 ### src/subjects/drama.js
 Drama subject: Thea (classroom, page hand) and the two-faced Phantom (world, boss, phase two with masks on sticks), plus the X/O swap attack with little curtains.
