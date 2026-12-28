@@ -577,7 +577,7 @@
     const z = alive() && !aim ? Hud.under(x, y) : null, look = z || (alive() && (may(Board.hit(x, y)) || (aim && Board.hit(x, y)))) ? 'pointer' : 'default'; if (look !== mouse.look) Stage.canvas.style.cursor = mouse.look = look;
     if ((z && z.key) === (mouse.on && mouse.on.key)) return; unpoint(); mouse.on = z; mouse.t = now;
   }
-  function unpoint() { if (mouse.card && UI.peek.on) UI.peek.hush(); if (mouse.threat) Board.threat(false); mouse.on = mouse.card = null; mouse.threat = false; }
+  function unpoint() { if (mouse.card && UI.peek.on && UI.peek.hovers !== false) UI.peek.hush(); if (mouse.threat) Board.threat(false); mouse.on = mouse.card = null; mouse.threat = false; }
   function hover() {
     const q = mouse.on; if (!q || thumb || aim || mouse.card || !ready()) return; if (q.kind === 'hold' && !mouse.threat && now - mouse.t > 0.16) { mouse.threat = true; Board.threat(true); }
     if (now - mouse.t < 0.35 || !UI.peek || UI.peek.on || !/^(knack|pocket|mark)$/.test(q.kind) || (q.kind === 'mark' && q.id === 'x')) return; mouse.card = UI.peek(cardOf(q), q.kind === 'knack' ? { trinket: q.id } : q.kind === 'pocket' ? { pocket: q.id } : { mark: q.id }, { hover: true, use: false }) || true;
