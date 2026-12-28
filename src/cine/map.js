@@ -239,20 +239,20 @@
   }
 
   // ---- the faces of the kids. Four pictures each: by day, by night, pleased with themselves, crossed out. Kept as pictures, not as canvases
-  const SHOTS = ['day', 'dusk', 'smug', 'crossed'], CUT = 184, DARK = { ink: NIGHT, deep: '#2f8a80', hot: DUSK, accent: DUSK, pale: DUSK }, album = new Map(), sitting = new Map();
-  /* o: which one. x, y: the middle of the lower edge of the frame, z: its size */
-  function shot(g, id, k, x, y, z) { const p = album.get(id), im = p && (p.cv || (p.ready && p.im)); if (!im) return false; g.drawImage(im, SHOTS.indexOf(k) * CUT, 0, CUT, CUT, x - z / 2, y - z, z, z); return true; }
+  const SHOTS = ['day', 'dusk', 'smug', 'crossed'], OVER = 0.44, DARK = { ink: NIGHT, deep: '#2f8a80', hot: DUSK, accent: DUSK, pale: DUSK }, album = new Map(), sitting = new Map();
+  /* x, y: the middle of the lower edge of the frame, z: its size. A picture is a square of p.cut and what is OVER it (a share of that): the doors on a computer are higher than wide, and whoever hangs from the ceiling must not end below it */
+  function shot(g, id, k, x, y, z) { const p = album.get(id), im = p && (p.cv || (p.ready && p.im)); if (!im) return false; const h = z * (1 + OVER), c = p.cut; g.drawImage(im, SHOTS.indexOf(k) * c, 0, c, Math.round(c * (1 + OVER)), x - z / 2, y - h, z, h); return true; }
   function sit(id) {
-    if (album.has(id) || sitting.has(id) || !BT.Scenes || !BT.Scenes[id]) return []; let h = null, F = null, z = 1, ox = 0, oy = 0, tries = 0; const at = canvas(1, 1), g = at.getContext('2d');
+    if (album.has(id) || sitting.has(id) || !BT.Scenes || !BT.Scenes[id]) return []; let h = null, F = null, z = 1, ox = 0, oy = 0, tries = 0; const at = canvas(1, 1), g = at.getContext('2d'), v = Stage.view, CUT = v.side ? Math.round(clamp(v.H * v.dpr * 0.215, 184, 380)) : 184, TALL = Math.round(CUT * (1 + OVER));      // a door on a computer is twice as large as one on a phone
     const up = () => { if (sitting.get(id) !== up) return; if (h) h.free(); h = null; drop(at); sitting.delete(id); }; sitting.set(id, up);      // gets up again before the portrait is done: next time from the start
     const fail = () => { if (h) h.free(); h = null; drop(at); sitting.delete(id); album.set(id, { ready: false, never: true }); };
     const safe = (fn) => () => { if (!sitting.has(id)) return null; try { return fn(); } catch (e) { if (h) h.free(); h = null; if (tries++ < 2) return [safe(begin)]; console.warn('Cine.map: no picture of ' + id, e); fail(); return null; } };
-    const pose = (k, t = 1, N = null) => () => { const S = h.S, i = SHOTS.indexOf(k), kid = () => S.student(g, 5, face(k === 'day' || k === 'dusk' ? 'idle' : k, { moodT: t })); quiet(() => { I.boil = 0; g.save(); g.beginPath(); g.rect(i * CUT, 0, CUT, CUT); g.clip(); g.setTransform(z, 0, 0, z, i * CUT + ox, oy); if (N) N.dip(g, kid); else kid(); g.restore(); }); if (N) N.wash(); };
+    const pose = (k, t = 1, N = null) => () => { const S = h.S, i = SHOTS.indexOf(k), kid = () => S.student(g, 5, face(k === 'day' || k === 'dusk' ? 'idle' : k, { moodT: t })); quiet(() => { I.boil = 0; g.save(); g.beginPath(); g.rect(i * CUT, 0, CUT, TALL); g.clip(); g.setTransform(z, 0, 0, z, i * CUT + ox, oy + TALL - CUT); if (N) N.dip(g, kid); else kid(); g.restore(); }); if (N) N.wash(); };
     const begin = () => { h = borrow(id, 'student'); if (!h) { fail(); return null; } return warm(h, 'student', ['idle', 'smug', 'crossed']).map(safe).concat(
-      safe(() => { F = quiet(() => measure(() => h.S.student(NIL(), 5, face('idle')))) || { eyes: [[-40, -200], [40, -200]], chin: [0, -110], top: [0, -280] }; NIL().setTransform(1, 0, 0, 1, 0, 0); const ex = F.eyes.reduce((n, e) => n + e[0], 0) / F.eyes.length; z = CUT / (Math.max(110, Math.hypot(F.chin[0] - F.top[0], F.chin[1] - F.top[1])) * 1.42); ox = CUT / 2 - ((F.chin[0] + F.top[0]) * 0.3 + ex * 0.4) * z; oy = CUT * 0.545 - (F.chin[1] + F.top[1]) / 2 * z; at.width = CUT * 4; at.height = CUT; }),
+      safe(() => { F = quiet(() => measure(() => h.S.student(NIL(), 5, face('idle')))) || { eyes: [[-40, -200], [40, -200]], chin: [0, -110], top: [0, -280] }; NIL().setTransform(1, 0, 0, 1, 0, 0); const ex = F.eyes.reduce((n, e) => n + e[0], 0) / F.eyes.length; z = CUT / (Math.max(110, Math.hypot(F.chin[0] - F.top[0], F.chin[1] - F.top[1])) * 1.42); ox = CUT / 2 - ((F.chin[0] + F.top[0]) * 0.3 + ex * 0.4) * z; oy = CUT * 0.545 - (F.chin[1] + F.top[1]) / 2 * z; at.width = CUT * 4; at.height = TALL; }),
       safe(pose('day')), safe(pose('dusk', 1, inks(K.palette(id), DARK))), safe(pose('smug', 0.9)), safe(pose('crossed', 0.5)),
       safe(() => { h.free(); h = null; }),
-      safe(() => { album.set(id, { cv: at, im: null, ready: false }); sitting.delete(id); }), () => { const p = album.get(id); if (!p || !p.cv) return; p.im = new Image(); p.im.onload = () => { p.ready = true; if (p.away) { drop(p.cv); p.cv = null; } }; p.im.src = p.cv.toDataURL('image/png'); }); };
+      safe(() => { album.set(id, { cv: at, im: null, ready: false, cut: CUT }); sitting.delete(id); }), () => { const p = album.get(id); if (!p || !p.cv) return; p.im = new Image(); p.im.onload = () => { p.ready = true; if (p.away) { drop(p.cv); p.cv = null; } }; p.im.src = p.cv.toDataURL('image/png'); }); };
     return [safe(begin)];
   }
 

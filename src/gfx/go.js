@@ -89,12 +89,6 @@
     const sx = o.sx === undefined ? 1 : o.sx, sy = o.sy === undefined ? 1 : o.sy, len = c.back + c.ahead; if (sy <= 0.01 || sx <= 0.01) return; const b = blade(len, c.w, c.a, c.seed, o.line);
     g.save(); g.translate(c.cx + (o.dx || 0), c.cy + (o.dy || 0)); g.rotate(c.a); g.scale(sx * len / b.L, sy * c.w / b.W); g.translate(-c.back * b.L / len, 0); if (o.sliver) b.sliver.draw(g, C.blue, C.ink); b.body.draw(g, C.blue, C.ink); b.body.within(g, () => { b.dark.fill(g, C.deep); b.gleam.fill(g, C.cream); b.spark.fill(g, C.cream); }); g.restore();
   }
-  /* the point of a full brush, before it has done anything. 0,0 is the tip */
-  const nibs = {};
-  function tip(g, x, y, a, k = 1) {
-    const key = Math.round(a * 20), n = nibs[key] || (nibs[key] = { body: Knife.form('0,0! -34,-19 -78,-38 -132,-41 -220,-34! -220,40! -140,40 -92,30 -50,11', { w: [2.4, 7.4], shade: 0.95 - a, step: 3 }), dark: Knife.blot('-8,1! -60,2 -110,16 -150,8! -146,18! -240,12! -240,80! -40,60!', { step: 3 }), gleam: Knife.blot('-52,-19! -84,-29 -122,-31! -88,-21!', { step: 3 }) }); g.save(); g.translate(x, y); g.rotate(a); g.scale(k, k);
-    g.lineJoin = 'miter'; g.miterLimit = 4; g.lineWidth = 6; g.strokeStyle = C.cream; g.stroke(n.body.out.p[0]); n.body.draw(g, C.blue, C.ink); n.body.within(g, () => { n.dark.fill(g, C.deep); n.gleam.fill(g, C.cream); }); g.restore();
-  }
   const hair = (g, x0, y0, x1, y1, w, col) => { const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * w / 2, ny = (x1 - x0) / l * w / 2, mx = lerp(x0, x1, 0.45), my = lerp(y0, y1, 0.45); g.fillStyle = col; g.beginPath(); g.moveTo(x0, y0); g.lineTo(mx + nx, my + ny); g.lineTo(x1, y1); g.lineTo(mx - nx, my - ny); g.closePath(); g.fill(); };
   /* a drop on its way: the point is where it comes from */
   function bead(g, x, y, a, l, w, line = 2.6, col = C.blue) {
@@ -410,7 +404,7 @@
   const HALF = 0.5, HAND = 0;      // where the first stroke of an X is finished, and which of the five X's it is, by who has drawn it
   const out = film('out', (F, events, stage) => {
     const was = films[0]; let v, z, cx, cy, close, S, D1, D2, f = was && was.rest ? was.rest : faceOf(seen), struck = (was && was.links.length && last(was.links).f) || f; F.own = true; F.covers = () => true; F.rest = f;
-    const T = (F.T = { one: 0.6, two: 1.05, cut: 1.74 }), hold = 0.12, HUSH = 0.1;
+    const T = (F.T = { one: 0.6, two: 1.05, cut: 1.74 }), hold = 0.12, HUSH = 0.1, SWING = 0.075;
     /* Upright the X is as wide as the glass, and TIC and TAC stand under it, one in the place of the other. Across it is as high as the glass, and they stand on both sides of it */
     const place = () => {
       v = V(); cx = v.W * 0.5; cy = v.H * (v.side ? 0.45 : 0.43); close = Math.min(v.W * 0.96 / f.w, v.H * (v.side ? 0.68 : 0.56) / f.h); S = Math.min(v.W * 1.36, v.H * (v.side ? 0.92 : 0.8)); z = v.side ? S / 530 : v.W / 390;
@@ -420,7 +414,7 @@
     const beside = () => cx - S * 0.4 - Math.max(v.safe.left, v.safe.right), ticks = (w) => (v.side ? clamp(beside() / wide(w, 1) * 0.86, v.H * 0.2, v.H * 0.32) : Math.min(150 * z, v.H * 0.2)), loud = () => (v.side ? v.H * 0.44 : Math.min(176 * z, v.H * 0.25)), LETTERS = [['G', -0.68, 1], ['O', 0.06, 1.05], ['!', 0.72, 1.08]];
     /* the two pictures of the X: one stroke, both strokes */
     const mark = (n) => { const id = 'x' + n, c = F.sheets && F.sheets[id]; if (c) return c; const d = v.dpr, W = S * 1.3, g = F.sheet(id, W, W); g.translate(W / 2, W / 2); g.scale(S / 100, S / 100); BT.Look.art.X(g, { v: HAND, k: n > 1 ? 1 : HALF, wet: 1, px: S }); return F.sheets[id]; };
-    const put = (g, n, k, D) => { const W = S * 1.3; g.save(); if (k < 1) { const l = lerp(-0.6, 0.62, k) * S * 1.1; g.translate(cx, cy); g.rotate(D.a); g.beginPath(); g.moveTo(-S * 2, -S); g.lineTo(l + S * 0.12, -S); g.lineTo(l - S * 0.12, S); g.lineTo(-S * 2, S); g.closePath(); g.clip(); g.rotate(-D.a); g.translate(-cx, -cy); } lay(g, mark(n), cx - W / 2, cy - W / 2); g.restore(); };
+    const put = (g, n, k, D) => { const W = S * 1.3; g.save(); if (k < 1) { const l = lerp(-0.6, 0.62, k) * S * 1.1; g.translate(cx, cy); g.rotate(D.a); g.beginPath(); g.moveTo(-S * 2, -S); g.lineTo(l - S * 0.9, -S); g.lineTo(l + S * 0.1, S * 0.02); g.lineTo(l - S * 0.9, S); g.lineTo(-S * 2, S); g.closePath(); g.clip(); g.rotate(-D.a); g.translate(-cx, -cy); } lay(g, mark(n), cx - W / 2, cy - W / 2); g.restore(); };
     const strike = (i) => { if (stage.sfx) stage.sfx(i ? 'go_tac' : 'go_tic'); if (stage.buzz) stage.buzz(i ? 60 : 40); }, done = [false, false, false];
     F.at(0, () => { lamp('hit'); if (stage.sfx) stage.sfx('hush', { secs: 0.6, tier: 5 }); }).at(0.02, () => mark(1)).at(0.06, () => mark(2)); cutAhead(F, 0.1, T.one - 0.05, [...['tic', 'tac'].map((k) => [calls(k), ticks(calls(k)), 0.13]), ...LETTERS.map(([c, , k]) => [c, loud() * k, 0.15])]); events.forEach((e) => { if (e.t !== 'win') F.at(0.01, () => F.tell(e)); }); const wins = events.filter((e) => e.t === 'win');
     /* a tap: the next stroke, now. The first one after the last blow does not count: it was meant for that one */
@@ -443,9 +437,8 @@
       const edge = Math.min(v.H - 50, cy + (v.desk - struck.y) * close - 6); slab(g, edge);
       /* across, a hand lies on that edge and its fingers reach over it, here as well: only what is below the edge is drawn a second time. Upright the face is as wide as the glass, and no hand is in the picture */
       if (v.side && c) { const tips = (q) => { q.save(); near(q, k, tt, true); q.restore(); }; over(g, edge, (q) => (n && on > 0 && !still ? parted(q, D, 30 * on * on, 10 * on * on, v.H, tips) : tips(q))); }
-      if (n > 0) { const q = 0.034; if (n > 1) { put(g, 2, 1, D2); } else { put(g, 1, 1, D1); if (T.two - u < q && !still) put(g, 2, 0.55, D2); } } else if (T.one - u < 0.034 && !still) put(g, 1, 0.55, D1);
-      /* it waits in the corner, loaded, comes a little closer, and they look at it */
-      const wait = (D, from, to) => { if (u < from || u >= to - 0.034) return; const p = outBack(clamp((u - from) / 0.12)), q = 12 * z * clamp((u - from) / (to - from)), l = lerp(S * 0.8, v.side ? S * 0.62 : (cx - 46 * z) / 0.707, p) - q; tip(g, cx - D.x * l, cy - D.y * (v.side ? lerp(S * 0.8, S * 0.4, p) - q : l * 1.25), D.a, z * 1.15); }; wait(D1, 0.08, T.one); if (n) wait(D2, T.one + hold, T.two);
+      /* a stroke is not there until it is drawn. In SWING it runs across the whole face, from its own beginning to its end, and where it ends TIC is heard. Nothing waits in a corner before that: it looked like a thing somebody had forgotten there */
+      const drawn = (to) => (still || u < to - SWING ? 0 : lerp(0.12, 0.9, clamp((u - to + SWING) / SWING))), k1 = drawn(T.one), k2 = drawn(T.two); if (n > 1) put(g, 2, 1, D2); else if (n) { put(g, 1, 1, D1); if (k2) put(g, 2, k2, D2); } else if (k1) put(g, 1, k1, D1);
       if (n && !hush) { const w = calls(n > 1 ? 'tac' : 'tic'), rim = Math.max(v.safe.left, v.safe.right), size = ticks(w), p = clamp(s / 0.05), off = n > 1 ? clamp((s - hold) / HUSH) : clamp((u - T.two + 0.12) / 0.08), y = v.H - size * 0.72 - v.safe.bottom * 0.5; word(g, w, v.side ? cx + (n > 1 ? 1 : -1) * (cx - rim - Math.max(beside() / 2, 8 + wide(w, size) * 0.54)) : cx, y, size, C.cream, { fat: 0.13, rot: n > 1 ? 0.03 : -0.04, kx: lerp(1.3, 1, outCubic(p)), ky: lerp(1.3, 1, outCubic(p)) * (1 - inCubic(off)) }); }
       if (hush) { const q = u - T.two - hold - HUSH, m = clamp(q / 0.08), y = cy + S * 0.1 + 26 * q + 520 * Math.max(0, q - 0.16) * Math.max(0, q - 0.16) * 2.4; bead(g, cx - S * 0.012, y + 20, PI / 2, (30 + 60 * q) * z * m, 15 * z * m, 3.4); }
     }

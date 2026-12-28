@@ -488,6 +488,8 @@
     }
     if (o.thumb !== false) thumb(g, c, ...bend(p));
   }
+  /* where finger i ends, in the space of the glove, and which way it points there */
+  const tipOf = (p, i) => { const u = clamp(p.curl[i], -0.1, 1.1), a = (p.lean || 0) + (p.spread || 0) * (i - 1.5) * 0.24, l = LONG[i][0] * Math.cos(u * 1.3) + LONG[i][1] * Math.cos(u * 3); return { x: KNUCK[i][0] + Math.sin(a) * l, y: KNUCK[i][1] - Math.cos(a) * l, a }; };
   const bend = (p) => { const a = p.thumb === undefined ? -0.9 : p.thumb, b = p.tuck || 0, jx = -25 + Math.sin(a) * 29, jy = -14 - Math.cos(a) * 29, tx = jx + Math.sin(a + b) * 25, ty = jy - Math.cos(a + b) * 25; return [jx, jy, tx, ty]; };
   function thumb(g, { fill, ink, hi }, jx, jy, tx, ty) {
     tube(g, [[-14, -4, 31], [jx, jy, 28], [tx, ty, 25]], fill, { w: [2, 5.5], ink, root: 24, shade: 0.8, blunt: 1.15 }); dot(g, -13, -4, 14, 13, fill);
@@ -791,7 +793,7 @@
     // out of the neck he comes. once the flask is broken she fishes him out of the pool
     const deep = e > 0.55; if (k >= 0.04) at(g, deep ? x - 14 : lerp(f.x - Math.sin(f.a) * SIT * f.size, x - 14, k), deep ? lerp(90, y - 98, k) : lerp(f.y + Math.cos(f.a) * SIT * f.size, y - 98, k), lerp(deep ? 0 : f.a + stuck(t, p), a + Math.sin(t * 29) * 0.03, k), deep ? -1.95 : lerp(1.06, -1.95, k), () => { D.duck.draw(g); for (const [ex, ey, r] of DUCK_EYES) { dot(g, ex, ey, r + 2, r + 2.4, C.ink); dot(g, ex, ey, r, r + 0.4, C.pale); dot(g, ex + 2.5 + Math.sin(t * 33) * 0.6, ey + 3, 2.2, 2.4, C.ink); } }, deep ? 1.95 : lerp(1.06, 1.95, k));
     if (shut) at(g, x, y, a, 1, () => hug(g, c, p.fingers, shut));        // not before he is there: a thumb that lies on him must also be where the hand is
-    if (p.tap > 0.5 && Math.sin(t * 8) < -0.2) { const X = x + Math.sin(a) * 122, Y = y - Math.cos(a) * 122; for (let i = 0; i < 5; i++) { const b = a - Math.PI / 2 + (i - 2) * 0.5; line(g, [[X + Math.cos(b) * 13, Y + Math.sin(b) * 13, 1], [X + Math.cos(b) * 20, Y + Math.sin(b) * 20, 4.5], [X + Math.cos(b) * 34, Y + Math.sin(b) * 34, 0.6]], C.pale); } }
+    if (p.tap > 0.5 && Math.sin(t * 8) < -0.2) at(g, x, y, a, 1, () => { const q = tipOf(p.fingers, 0); for (let i = 0; i < 5; i++) { const b = q.a + (i - 2) * 0.5, c = Math.sin(b), d = -Math.cos(b); line(g, [[q.x + c * 21, q.y + d * 21, 1], [q.x + c * 28, q.y + d * 28, 4.5], [q.x + c * 42, q.y + d * 42, 0.6]], C.pale); } });        // it has knocked: the lines stand round the tip of that finger
   }
   /* the moment the flask goes: a flash as big as she is, and everything that was glass leaves */
   function smash(g, t, f, broke) {
