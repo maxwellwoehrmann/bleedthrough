@@ -330,7 +330,7 @@
     step(dt) {
       const s = this.s, D = run && run.duel, k = Math.min(Board.speed || 1, 1.5) * dt; if (D) s.hp = clamp(D.foe.hp / D.foe.hpMax); s.calm = !!Stage.calm; s.beat = s.calm ? 0 : Math.min(Cine.kit.beat(now).hit * (unlocked ? 0.8 : 0.35), s.beat + dt * 14);      // up in three or four frames: a nod that is there from one frame to the next is a hitch, twice a second
       /* every blow lets some of the color in, as much as it took off them, and not before it has been seen to land */
-      if (!this.boss && D && mode === 'page') { const to = D.over === 'win' ? 1 : clamp(1 - shownHp / D.foe.hpMax); s.flood += clamp(to - s.flood, -dt * 6, dt * (s.calm ? 9 : 1.4)); }
+      if (!this.boss && D && mode === 'page') { const to = D.over === 'win' ? D.foe.boss && Scenes.sc.home || 1 : clamp(1 - shownHp / D.foe.hpMax); s.flood += clamp(to - s.flood, -dt * 6, dt * (s.calm ? 9 : 1.4)); }
       if (Go.covers) return; s.moodT += k; if (this.until > 0) { this.until -= k; const q = this.next; if (this.until <= 0 && q && now - q.t < 1.1) { this.next = null; this.feel(q.mood, q.secs); } } if (this.until <= 0 && s.mood !== this.rest) { s.mood = this.rest; s.moodT = 0; }
       s.hurt = Math.max(0, s.hurt - dt * 1.9); this.talkTo = Math.max(0, this.talkTo - dt); this.talk += ((this.talkTo > 0 ? 1 : 0) - this.talk) * (1 - Math.exp(-dt * 14)); s.talk = this.talk;
       /* their hand lies in the margin of the page and stays there. It only lets go while your thumb needs the place */
@@ -823,7 +823,7 @@
       const left = (run.desk || []).find((q) => q.of === 'trophy');      // what is held up here is what lies on the desk in a moment
       /* what was announced does not come any more, and the page steps back: there is one thing to look at */
       Board.play({ t: 'signs', signs: [] }); Board.play({ t: 'turn', plan: [], omen: null }); Light.set('boss'); Light.snap(); Go.clear(); await Cine.bossDown(Scenes.sc, { subject: id, trinket: left && left.ids[0], s: { enraged: act.s.enraged, moodT: act.s.mood === 'dying' ? act.s.moodT : 0 }, onRoom: () => { music('desk'); Light.set('flat'); } }); Light.set('flat');
-      act.seat(false); act.feel('rattled', 60); act.base = 'rattled'; act.s.flood = 1; before(() => Hud.sync(run), { foe: { name: R.SUBJECTS[id].student, boss: false, hp: 0 } }); await hear(lastWords); lastWords = '';      // that one goes in the yearbook
+      act.seat(false); act.feel('rattled', 60); act.base = 'rattled'; act.s.flood = Scenes.sc.home || 1; before(() => Hud.sync(run), { foe: { name: R.SUBJECTS[id].student, boss: false, hp: 0 } }); await hear(lastWords); lastWords = '';      // that one goes in the yearbook
     }
     brisk = false; earned = earned.concat(run.over ? [] : UI.meta.see(run)); if (run.over !== 'victory') await pause(boss ? 0.15 : 0.45); UI.toast.sweep(); run.doodles = []; save();
   }

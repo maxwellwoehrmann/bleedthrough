@@ -866,7 +866,7 @@
   }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.physics = { moods: ['crossed'],
+  BT.Scenes.physics = { moods: ['crossed'], home: 0.86,
     palette: C, build, free,
     classroom, student, studentHand,
     world, boss, bossHand,

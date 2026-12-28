@@ -914,5 +914,5 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); [...R.sprites, ...M.sprites, ...W.sprites, ...D.sprites].forEach((s) => s.free()); R = M = W = D = L = null; }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.chemistry = { moods: ['crossed'], sleeve: true, palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
+  BT.Scenes.chemistry = { moods: ['crossed'], home: 0.86, sleeve: true, palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});

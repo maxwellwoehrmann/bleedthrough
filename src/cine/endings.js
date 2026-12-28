@@ -156,11 +156,11 @@
         puddle = blot('-330,4! -290,-20 -240,-10 -210,-34 -150,-22 -110,-52 -40,-34 10,-58 60,-30 120,-48 170,-18 220,-30 270,-8 330,6! 260,40 120,54 -80,50 -240,40!'); hole = blot('-58,-6! -50,-34 -26,-30 -14,-56! 8,-46 34,-58! 40,-30 62,-22! 54,4 68,26! 38,32 26,56! 2,46 -28,58! -34,34 -62,30!');
         if (age < 0.4) { Stage.shake(0.9); sfx('win_boss'); }
         /* the room they come back to is in color: that ink is put on while everybody still looks at somebody else */
-        if (I.haste) ['classroom', 'student'].forEach((who) => I.haste.push(() => { if (!him) return; const c = canvas(2, 2); S[who](c.getContext('2d'), 0, Object.assign({}, base, { mood: 'rattled', flood: 1 })); I.drop(c); }));
+        if (I.haste) ['classroom', 'student'].forEach((who) => I.haste.push(() => { if (!him) return; const c = canvas(2, 2); S[who](c.getContext('2d'), 0, Object.assign({}, base, { mood: 'rattled', flood: S.home || 1 })); I.drop(c); }));
 
       },
       draw(g, t, dt, u) {
-        under(g); const v = Stage.view, st = Object.assign({}, base, { moodT: age + Math.min(u, M, Math.max(0, 1.3 - age)), hurt: Math.max(0, (o.s && o.s.hurt !== undefined ? o.s.hurt : 1) - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - KID), hurt: clamp(1 - (u - KID - 0.35) / 1.2), lift: 1 - smooth(KID + 0.35, KID + 0.65, u), look: { x: 0, y: 60 }, calm: Stage.calm || u < GIFT + 0.34 });
+        under(g); const v = Stage.view, st = Object.assign({}, base, { moodT: age + Math.min(u, M, Math.max(0, 1.3 - age)), hurt: Math.max(0, (o.s && o.s.hurt !== undefined ? o.s.hurt : 1) - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: S.home || 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - KID), hurt: clamp(1 - (u - KID - 0.35) / 1.2), lift: 1 - smooth(KID + 0.35, KID + 0.65, u), look: { x: 0, y: 60 }, calm: Stage.calm || u < GIFT + 0.34 });
         const fall = clamp((u - M) / RUN), drain = clamp((u - DRAIN) / 0.86), world = (c) => { Stage.scene(c); S.world(c, t, st); }, room = (c) => { Stage.scene(c); S.classroom(c, t, kid); };
         for (let i = 0; i < 3; i++) if (gift && BT.Icons && !gem[i] && u > M + 0.5 + i * 0.12) { gem[i] = picture(i); break; }      // while there is the least to do: they are only stamps by now
         /* their time stands still once the acting is over: most of them go on to sink behind the desk by themselves, and then there is nobody left to melt */
@@ -206,10 +206,10 @@
         begin() {
           him = full(); cutFor = glass(); if (BT.Fx && BT.Fx.clear) BT.Fx.clear(); const v = Stage.view, run = BT.Game && BT.Game.run; if (run) remember(run, 'principal'); bits = print(sheets(42, 63, 0, 0, 900), v.dpr); if (age < 0.4) Stage.shake(0.9);
           aim(); if (v.side) for (const q of bits) { q.vx *= far(); q.vy *= far(); }
-          if (I.haste) ['classroom', 'student'].forEach((who) => I.haste.push(() => { if (!him) return; const c = canvas(2, 2); S[who](c.getContext('2d'), 0, Object.assign({}, base, { mood: 'rattled', flood: 1 })); I.drop(c); }));
+          if (I.haste) ['classroom', 'student'].forEach((who) => I.haste.push(() => { if (!him) return; const c = canvas(2, 2); S[who](c.getContext('2d'), 0, Object.assign({}, base, { mood: 'rattled', flood: S.home || 1 })); I.drop(c); }));
         },
         draw(g, t, dt, u) {
-          under(g); const v = Stage.view, D = v.dpr, st = Object.assign({}, base, { moodT: age + Math.min(u, CUT), hurt: Math.max(0, base.hurt - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - HOME), hurt: 0, lift: 1 - smooth(HOME + 0.5, HOME + 0.8, u), look: { x: 0, y: 60 } });
+          under(g); const v = Stage.view, D = v.dpr, st = Object.assign({}, base, { moodT: age + Math.min(u, CUT), hurt: Math.max(0, base.hurt - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: S.home || 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - HOME), hurt: 0, lift: 1 - smooth(HOME + 0.5, HOME + 0.8, u), look: { x: 0, y: 60 } });
           if (!shot) {
             const hand = () => { if (st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); } }, them = () => { Stage.scene(g); S.world(g, t, st); Stage.scene(g); S.boss(g, t, st); }; if (v.side) { Side.pane(g, them); Side.hand(g, hand); Side.panel(g, t, dt); Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); } else { them(); Stage.page(g); page(g, t, dt); hand(); }
             if (u >= CUT) { shot = true; clear(him).drawImage(Stage.canvas, 0, 0); other = full(); }

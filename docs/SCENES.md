@@ -105,6 +105,8 @@ function boss(g, t, s) { const p = G.pose(s, t); ... }          // drawing reads
   is there with all of it at once. So what is the boss' alone must not get the boss' color on the student: Viola's hair flies like the
   Maestro's, and as long as it turned gold as well it looked like his that had stayed on her head. Hers stays black. The pictures the
   color needs have to be asked for when the student is drawn with `flood: 1` on a tiny canvas, or they come back in black and white.
+  `home: 0.86` in the scene: that much color stays when the boss has gone home (1 if nothing is said). Molly, Cal and Newt get the boss' skin with the
+  last step, just before you beat them in an ordinary class. After the boss it is over, so they stop one step earlier and are as pale as they came.
 
 ## Telegraph and attack (page space)
 

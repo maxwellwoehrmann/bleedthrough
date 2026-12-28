@@ -1035,7 +1035,7 @@
   }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.math = { moods: ['crossed'], sleeve: true,
+  BT.Scenes.math = { moods: ['crossed'], home: 0.72, sleeve: true,
     palette: C, build, free,
     classroom, student, studentHand,
     world, boss, bossHand,
