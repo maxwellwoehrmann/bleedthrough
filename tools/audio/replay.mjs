@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'), ROOT = path.j
 const argv = process.argv.slice(2), opt = {}, pos = []; for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) opt[argv[i].slice(2)] = argv[++i]; else pos.push(argv[i]);
 if (!pos.length) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]); process.exit(1); }
 const SRC = path.resolve(opt.src || ROOT), browser = await chromium.launch(), page = await browser.newPage(); page.on('console', (m) => { if (['warning', 'error'].includes(m.type())) console.log('  ' + m.text()); }); page.on('pageerror', (e) => console.log('  [pageerror] ' + e));
-await page.setContent('<title>replay</title>'); for (const f of ['engine.js', 'instruments.js', 'music.js', 'sfx.js', ...fs.readdirSync(path.join(SRC, 'songs')).filter((s) => s.endsWith('.js')).map((s) => 'songs/' + s)]) if (fs.existsSync(path.join(SRC, f))) await page.addScriptTag({ path: path.join(SRC, f) }); await remember(page, SRC);
+await page.setContent('<title>replay</title>'); for (const f of ['engine.js', 'instruments.js', 'music.js', 'sfx.js', 'voice.js', ...fs.readdirSync(path.join(SRC, 'songs')).filter((s) => s.endsWith('.js')).map((s) => 'songs/' + s)]) if (fs.existsSync(path.join(SRC, f))) await page.addScriptTag({ path: path.join(SRC, f) }); await remember(page, SRC);
 
 for (const file of pos) {
   const take = JSON.parse(fs.readFileSync(file.replace(/(\.json|\.wav)?$/, '.json'))), t0 = +(opt.from || 0), t1 = +(opt.to || take.secs), out = pos.length > 1 || !opt.out ? path.join(opt.out || path.dirname(file), path.basename(file).replace(/\.\w+$/, '') + (opt.out ? '' : '-new')) : opt.out; fs.mkdirSync(path.dirname(out), { recursive: true });

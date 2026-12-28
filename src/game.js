@@ -318,7 +318,7 @@
     /* what the page makes them feel when nothing is happening */
     settle() {
       const D = run && run.duel; if (!D || D.over) return; this.base = D.omen && D.omen.in <= 1 ? 'windup' : !this.boss && !solo(D) && D.foe.hp < D.foe.hpMax * 0.3 ? 'rattled' : 'idle';
-      this.wrath = this.boss ? (D.foe.phase - 1) / R.TUNING.rounds[D.foe.subject === 'principal' ? 'principal' : 'boss'].length : solo(D) && D.foe.enraged ? 1 : 0;
+      this.wrath = this.boss ? (D.foe.phase - 1) / (R.TUNING.rounds[D.foe.subject] || R.TUNING.rounds.boss).length : solo(D) && D.foe.enraged ? 1 : 0;
     },
     lookAt(r, c) { const q = Board.at(r, c); if (q) this.watch(q.x, q.y); },
     /* a spot on the glass */
@@ -552,7 +552,7 @@
         break;
       }
       case 'pop': case 'spark': if (!(me && me.big) && e.text) sfx('knack'); break;      // something of yours does something. In the middle of a GO! that is what the count is for
-      case 'candy': sfx(e.delta > 0 ? 'candy_gain' : 'candy_lose', { vol: 0.6 }); break;
+      case 'candy': sfx(e.delta > 0 ? 'candy_gain' : 'candy_lose', { vol: 0.6 }); if (e.delta < 0 && e.src === Scenes.id && Scenes.sc && Scenes.sc.paid) act.must('paid', Scenes.sc.paid); break;      // whoever has just been paid looks whether it is real
       case 'foeheal': shownHp = e.hp; sfx('bubble'); act.feel('smug', 1); break;
       case 'rub': case 'flip': case 'move': if (me && me.them) act.feel('smug', 1); break;
       case 'omen': Light.set('boss'); if (e.id !== Scenes.id) Scenes.give(e.id); act.settle(); act.feel('windup', 1.5); if (e.again) sfx('pencil_squeak', { vol: 0.6, pitch: -4 }); else sfx('special_warn'); break;      // again: it only follows you about
@@ -560,7 +560,7 @@
       case 'pocket': if (e.used) sfx('pocket_' + e.id); break;
       case 'phase': dizzy.on = false; jot('phase'); heat = 0.5; act.s.hurt = 0; act.settle(); act.s.enraged = Math.max(act.s.enraged, act.wrath * 0.35); act.must('roar', 1.6); sting('phase'); sfx('phase_roar'); buzz([30, 40, 90]); break;
       case 'win': jot('won'); act.base = 'rattled'; act.must('dying', 60); sting('win'); buzz([20, 30, 60]); break;      // that is when they begin to go, each in his own way
-      case 'loss': act.must('roar', 30); sting('loss'); buzz([60, 40, 120]); break;
+      case 'loss': act.must(Scenes.sc && (Scenes.sc.moods || []).includes('win') ? 'win' : 'roar', 30); sting('loss'); buzz([60, 40, 120]); break;
     }
   }
   /* The picture has to equal the rules as soon as everything has come to rest (chores). If not, say so and put it right */

@@ -45,6 +45,45 @@
 <script src="../src/gfx/doodles.js"></script>
 <script src="../src/cine/cine.js"></script>
 <script src="../src/cine/morph.js"></script>
+<script src="../src/rules/words.js"></script>
+<script src="../src/rules/tuning.js"></script>
+<script src="../src/rules/page.js"></script>
+<script src="../src/rules/marks.js"></script>
+<script src="../src/rules/trinkets.js"></script>
+<script src="../src/rules/knacks-hold.js"></script>
+<script src="../src/rules/knacks-cross.js"></script>
+<script src="../src/rules/knacks-soak.js"></script>
+<script src="../src/rules/knacks-lit.js"></script>
+<script src="../src/rules/knacks-them.js"></script>
+<script src="../src/rules/trophies.js"></script>
+<script src="../src/rules/forbidden.js"></script>
+<script src="../src/rules/voices.js"></script>
+<script src="../src/gfx/icons.js"></script>
+<script src="../src/gfx/paper.js"></script>
+<script src="../src/gfx/look-1.js"></script>
+<script src="../src/gfx/looks.js"></script>
+<script src="../src/gfx/marks.js"></script>
+<script src="../src/gfx/signs.js"></script>
+<script src="../src/gfx/board.js"></script>
+<script src="../src/ui/hud.js"></script>
+<script src="../src/ui/skin.js"></script>
+<script src="../src/cine/stall.js"></script>
+<script src="../src/gfx/things-0.js"></script>
+<script src="../src/gfx/things-1.js"></script>
+<script src="../src/gfx/things-2.js"></script>
+<script src="../src/gfx/things-3.js"></script>
+<script src="../src/gfx/things-4.js"></script>
+<script src="../src/gfx/things-5.js"></script>
+<script src="../src/gfx/things-6.js"></script>
+<script src="../src/gfx/things-7.js"></script>
+<script src="../src/gfx/things-8.js"></script>
+<script src="../src/gfx/icons-a.js"></script>
+<script src="../src/gfx/icons-b.js"></script>
+<script src="../src/gfx/icons-c.js"></script>
+<script src="../src/gfx/icons-d.js"></script>
+<script src="../src/gfx/icons-e.js"></script>
+<script src="../src/gfx/icons-f.js"></script>
+<script src="../src/gfx/icons-g.js"></script>
 <script>
 (function () {
   'use strict';
@@ -90,9 +129,9 @@
       if (!o.bare) { Stage.page(g); page(g); }
       const q = Stage.sceneToScreen(0, -190), a = { cells: B.threat, turnsLeft: 1, from: Stage.screenToPage(q.x, q.y), size: B.size, rows: B.rows, cols: B.cols, seed: 7 };
       if (o.form === 'telegraph' && S.telegraph) { Stage.page(g); S.telegraph(g, t, a); }
-      Stage.scene(g); (boss ? S.bossHand : S.studentHand)(g, t, s);
+      if (!(S.title && Stage.view.side)) { Stage.scene(g); (boss ? S.bossHand : S.studentHand)(g, t, s); }
       if (at && S.attack && t <= dur) { Stage.page(g); S.attack.draw(g, clamp(t / dur), a); }
-      bars(g, boss, o);
+      bars(g, boss, o); if (S.title && Stage.view.side) { Stage.scene(g); (boss ? S.bossHand : S.studentHand)(g, t, s); }      // across the fingers lie over the panel, as they do in the game
     }
 
     // ---- stand-ins for the board and the bars, so a scene can be judged in its real frame
@@ -128,8 +167,8 @@
       if (o.bare) return;
       const v = Stage.view; boss = boss || S.solo; const ink = boss ? P.ink : Ink.INK, pale = boss ? P.pale : Ink.PAPER; Stage.screen(g);
       g.fillStyle = ink; g.fillRect(0, 0, v.W, v.top - 3); g.fillRect(0, v.stripY, v.W, v.strip + 4); g.fillStyle = pale; g.fillRect(0, v.top - 4, v.W, 2.4);
-      Type.text(g, boss ? (id === 'myth' ? 'ZEUS' : id.toUpperCase()) : id === 'myth' ? 'ZOE' : id.toUpperCase(), 14, 27, 38, boss ? P.accent : pale);
-      g.fillStyle = boss ? P.hot : pale; g.fillRect(140, 14, (v.W - 156) * o.hp, 12);
+      Type.text(g, boss ? S.title || (id === 'myth' ? 'ZEUS' : id.toUpperCase()) : id === 'myth' ? 'ZOE' : id.toUpperCase(), 14, S.title && (v.short || !v.side) ? 24 : 27, S.title && (v.short || !v.side) ? 22 : 38, boss ? P.accent : pale);
+      g.fillStyle = boss ? P.hot : pale; { const x = S.title ? (v.short || !v.side ? 196 : 330) : 140, r = v.side ? v.hero[2] - 24 : v.W - 16; if (r > x + 20) g.fillRect(x, 14, r - x, 12); }
       Type.text(g, '155', 14, v.stripY + 32, 36, pale); Type.text(g, '1,395', v.W - 16, v.stripY + 32, 52, pale, { align: 'right' });
     }
 

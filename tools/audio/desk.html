@@ -44,6 +44,7 @@
 <script src="../../src/audio/instruments.js"></script>
 <script src="../../src/audio/music.js"></script>
 <script src="../../src/audio/sfx.js"></script>
+<script src="../../src/audio/voice.js"></script>
 <script>
   const SUBJECTS = 'history myth biology physics chemistry math art music gym lunch geography astronomy literature drama computers principal'.split(' '), IDS = 'title bring kinder map hall class class2 class3 class4 detention study event stall reward death victory'.split(' ').concat(SUBJECTS.map((s) => 'boss_' + s));
   const A = BT.Audio, $ = (q) => document.querySelector(q), wait = (s) => new Promise((r) => setTimeout(r, s * 1000)), el = (parent, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; (typeof parent === 'string' ? $(parent) : parent).append(b); return b; };

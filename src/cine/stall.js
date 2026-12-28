@@ -805,6 +805,8 @@
         if (c > 0 || (L.side && step < 1)) drawDoor(g, (1 - inCubic(c)) * 1.5, { latch: 1 - clamp((u - 1.68) / 0.1), step });
       }, end() { still(); free(); empty(); if (Cine.pageWipe) Cine.pageWipe({ ink: NIGHT, accent: SUN, pale: BONE }); } });
     },
+    /* his parts, for whoever has to draw the same man somewhere else (src/subjects/eddie.js). paint(g, key): one of PART, with nothing baked */
+    pieces() { if (!Q) Q = buildEddie(); return { Q, HANDS, WRIST, digit, nail, plaster, thing: (g, kind, id) => { (WARE[kind] || WARE.trinket)(g, id); }, paint(g, key) { g.save(); PART[key]()[1](g); g.restore(); }, box: (key) => bounds(PART[key]()[0]) }; },
     free() { free(); empty(); }, get state() { return S; },
   };
 })(window.BT = window.BT || {});

@@ -10,7 +10,7 @@ Object.assign(globalThis, { window: globalThis, innerWidth: 390, innerHeight: 84
   ResizeObserver: class { observe() {} }, Path2D: class { addPath() {} moveTo() {} lineTo() {} quadraticCurveTo() {} bezierCurveTo() {} closePath() {} rect() {} arc() {} ellipse() {} } });
 const nothing = () => {}; globalThis.BT = BT; const fs = require('fs'), dir = path.join(__dirname, '../src/subjects'), all = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)), only = process.argv.slice(2).filter((a) => all.includes(a));
 BT.Board = { state: null }; BT.Game = { run: null };
-['gfx/ink.js', 'gfx/stage.js', 'gfx/type.js', 'gfx/light.js', 'gfx/figure.js', 'gfx/doodles.js'].forEach(src); all.forEach((f) => src('subjects/' + f + '.js')); const { Stage } = BT, canvas = plain(), g = canvas.getContext('2d'); Stage.init(canvas);
+['gfx/ink.js', 'gfx/stage.js', 'gfx/type.js', 'gfx/light.js', 'gfx/figure.js', 'gfx/doodles.js', 'gfx/icons.js', ...fs.readdirSync(path.join(__dirname, '../src/gfx')).filter((f) => /^icons-/.test(f)).map((f) => 'gfx/' + f), 'cine/cine.js', 'cine/stall.js'].forEach(src); all.forEach((f) => src('subjects/' + f + '.js')); const { Stage } = BT, canvas = plain(), g = canvas.getContext('2d'); Stage.init(canvas);
 
 /* ------------------------------------------------------------ a part that breaks */
 /* a canvas that remembers its windows, like a real one: what is painted outside of them is not there */
@@ -29,13 +29,18 @@ const MOODS = 'idle smug think rattled dread hurt windup attack roar dying cross
 function play(id, boss, late) {
   const S = BT.Scenes[id], room = boss ? 'world' : 'classroom', who = boss ? 'boss' : 'student', hand = boss ? 'bossHand' : 'studentHand', D = { foe: { subject: id, boss, hp: 50, hpMax: 100, phase: late ? 2 : 1 }, cells: [], over: null, size: { rows: 3, cols: 3 } }; let t = 1, n = 0;
   BT.Game.run = { duel: D }; BT.Board.state = { run: BT.Game.run, signs: [{ icon: 'board', text: TEXT[0] }] }; Stage.calm = false;
-  for (const mood of MOODS) {
+  for (const mood of MOODS.concat((S.moods || []).filter((m) => !MOODS.includes(m)))) {
     BT.Board.state.signs = [{ icon: 'board', text: TEXT[++n % TEXT.length] }];      // Kyle writes another one on his board, whatever mood he is in
     for (let mt = 0; mt < 2.4; mt += 1 / 12, t += 1 / 12) { BT.Ink.boil = Math.floor(t * 7) % 3; const s = { mood, moodT: mt, enraged: late ? 1 : 0, hp: late ? 0.3 : 1, hurt: mood === 'hurt' ? Math.max(0, 1 - mt * 2.4) : 0, talk: mt > 1 && mt < 1.6 ? 1 : 0, look: { x: 90 * Math.sin(t), y: 120 }, lift: mt < 0.5 ? 1 - mt * 2 : 0, beat: 0, flood: late ? 0.6 : 0, load: mood === 'idle' ? mt / 2.4 : 0, cross: 0, calm: false };
       for (const [what, k] of [[room, 'the room'], [who, 'somebody'], [hand, 'the hand']]) if (S[what]) { Stage.scene(g); try { S[what](g, t, s); } catch (e) { throw new Error(`${k}, ${mood} ${mt.toFixed(2)}: ${(e.stack || String(e)).split('\n').slice(0, 3).join(' ').replace(/\(?\/\S*\/src\//g, '(')}`); } } }
   }
 }
 (only.length ? only : all).forEach((id) => { const S = BT.Scenes[id]; if (!S) return; test('everybody can be painted: ' + id, () => { if (S.build) S.build(); [[false, false], [false, true], [true, false], [true, true]].forEach(([boss, late]) => { if (S[boss ? 'boss' : 'student']) play(id, boss, late); }); if (S.free) S.free(); }); });
+
+/* ------------------------------------------------------------ a film of one's own: any second of it on its own, in both directions, calm as well, and once more after everything has been put away */
+(only.length ? only : all).forEach((id) => { const S = BT.Scenes[id]; ['film', 'defeat'].filter((k) => S && S[k]).forEach((k) => test(`the ${k} of ${id}, every second of it`, () => {
+  const F = S[k]; Stage.calm = false; eq((F.cues || []).concat(F.songs || []).filter(([at]) => !(at >= 0 && at <= F.dur)), []); S.build(); try { for (const calm of [false, true]) { Stage.calm = calm; for (let u = 0; u <= F.dur + 0.5; u += 0.04) F.draw(g, u); F.draw(g, 0.1); if (F.free) F.free(); F.draw(g, F.dur); } } finally { Stage.calm = false; S.free(); }
+})); });
 
 /* ------------------------------------------------------------ the boss has gone home */
 /* Cine.bossDown draws the room and the kid once on a canvas of two pixels, long before anybody sees them. Every big picture their colours need has to be painted by that, or they come back in black and white */

@@ -70,7 +70,7 @@
       if (src === 'line') this.say(run.hearts <= 3 ? 'last' : D.lit.length ? 'page' : 'hit', run.hearts <= 3 || D.lit.length ? 1 : 0.6); this.fire('wounded', q);
     }
     /* No single GO! carries a boss past the end of a round, chain and all (rose): he goes down, and he gets up again. What is still lit then is there for the next one */
-    rounds() { const f = this.D.foe; return f.boss ? T().rounds[f.subject === 'principal' ? 'principal' : 'boss'].map((x) => Math.floor(f.hpMax * x)) : []; }
+    rounds() { const f = this.D.foe; return f.boss ? (T().rounds[f.subject] || T().rounds.boss).map((x) => Math.floor(f.hpMax * x)) : []; }
     floor() { const f = this.D.foe; return this.rounds().slice(f.phase - 1).find((hp) => hp < f.hp) || 0; }
     tier(n) { const x = n / this.D.foe.hpMax; return x < 0.08 ? 0 : x < 0.2 ? 1 : x < 0.38 ? 2 : x < 0.65 ? 3 : x < 1.3 ? 4 : 5; }
     hit(n, k, src) {

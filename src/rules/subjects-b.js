@@ -24,7 +24,7 @@
   const R = (BT.Rules = BT.Rules || {}), SUBJECTS = R.SUBJECTS, pos = (c) => ({ r: c.r, c: c.c }), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const free = (c) => !!c && !c.m && !c.shut, all = (S, who) => S.D.cells.filter((c) => c.m === who), near = (S, c, who) => S.G.near[c.i].map((i) => S.D.cells[i]).filter((q) => q.m === who);
   const mad = (S, calm, worse) => (S.D.foe.enraged ? worse : calm), boss = (S, student, more) => (S.D.foe.boss ? more : student);
-  const show = (S, list) => { const L = list.concat(S.D.signs.filter((q) => q.by)); if (!same(L, S.D.signs)) S.signs(L); };      // what you have put there yourself (by) stays
+  const show = (S, list) => { const L = list.concat(S.D.signs.filter((q) => q.by)); if (!S.D.over && !same(L, S.D.signs)) S.signs(L); };      // what you have put there yourself (by) stays. Nobody puts anything up when it is over
   /* what is marked in red costs you something, what is marked in blue costs them something */
   const tone = (yours) => (yours ? 'bad' : 'good');
   /* these may be shut: three squares always stay open. And if nothing is free any more but what lies under slop or a crow, it goes: nobody's page is full because of them */
@@ -63,6 +63,9 @@
     /* on a big page everything takes longer, for him as well */
     P.fire = (S, o) => { if (S.subject === s) S.D.mem.calm += (typeof rest === 'function' ? rest(S) : rest === undefined ? 1 : rest) + (S.D.size.cols > 5 ? 1 : 0); fire.call(P, S, o); }; R.addPerson(s);
   }
+
+  /* the two in the basement are built with the same tools (basement.js) */
+  R.lend = { add, show, pos, free, all, mad, knock, top, dear };
 
   /* ================================================================ GYM
      Hits hard, and thinks about it afterwards */
@@ -254,7 +257,7 @@
 
   /* ================================================================ PRINCIPAL */
   /* whose specials he has on file: everybody you have beaten today, in that order. Nobody yet? Then four of the staff */
-  const record = (run) => { const has = (id) => id !== 'principal' && !!special({ id }).aim, L = [...new Set(run.beaten)].filter(has); return L.length ? L : ['gym', 'lunch', 'literature', 'drama']; };
+  const record = (run) => { const has = (id) => id !== 'principal' && !(SUBJECTS[id] || {}).deep && !!special({ id }).aim, L = [...new Set(run.beaten)].filter(has); return L.length ? L : ['gym', 'lunch', 'literature', 'drama']; };
   add({
     id: 'principal', title: "The Principal's Office", student: 'Principal Payne', boss: 'Principal Payne', bossTitle: 'PRINCIPAL PAYNE, YOUR PERMANENT RECORD', signature: 'brokenKey',
     page: { hp: 0.9 },

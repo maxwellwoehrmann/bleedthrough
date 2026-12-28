@@ -114,6 +114,6 @@ Agreed ("I agree with all the points you mentioned"):
 - looks are chosen from drafts first. The Corruption: "I like B", and "its striped tie tongue comes from the back of its throat, not its top tooth"
 - "on the map in the basement leading to the corruption, the preview should look like a regular shop to trick the player into thinking its safe. Once they enter, slow down the animation so that it's clear to the player what happened and they can see him scared before he gets corrupted"
 - Eddie's stick "hang[s] out of his mouth right above his bottom teeth", in the shop and everywhere else
-- a voice says "Tic Tac GO!" on the title screen and in the KO animations: male, "bit-crushed and low in the mix. Like in an old retro video game"
+- a voice says "Tic Tac GO!" on the title screen and in the KO animations: male, "bit-crushed and low in the mix. Like in an old retro video game". After the first takes: "Each word needs to be shorter and punchier. The go! Is way too long, they each need to be the same length and almost sound like sound effects rather than words. Needs slightly more bitcrushing"
 - arm wrestling: the player uses the right arm, both hands hold each other as two right hands do ("look at POV reference images"), and whoever loses may try again
 - when it is done: a private test version (its own artifact) where one chooses five knickknacks and two contraband, all at B or A at random, with three random special marks

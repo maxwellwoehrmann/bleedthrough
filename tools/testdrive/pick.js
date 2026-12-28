@@ -26,6 +26,7 @@
     .pickt .tile { border: 0; background: none; } .pickt .tile.on1::before { content: ''; position: absolute; inset: -3px 2px; background: #ffc914; transform: rotate(-1.6deg); } .pickt .tile > * { position: relative; } .pickt .tile.on1 { color: #120e18; }
     .pickt .from1 { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; } .pickt .from1 button { position: relative; font: 18px/1 Pencil; padding: 9px 13px 10px; color: #fffaf0; background: #2b2533; } .pickt .from1 button[aria-checked=true] { background: #ffc914; color: #120e18; font-family: Thick; font-size: 17px; }
     .pickt .foot { padding-top: 10px; } .side .pickt .foot { grid-column: 1 / -1; } .side .pickt.full .panel { grid-template-rows: auto minmax(0, 1fr) auto; } .side .pickt .now1 { justify-self: end; align-self: center; padding: 0; justify-content: flex-end; }
+    .side.short .pickt .now1 { flex-wrap: nowrap; white-space: nowrap; font-size: 18px; } .side.short .pickt .now1 small { display: none; }
   `);
   UI.bring = () => ask({ full: true, label: 'Test the basement', back: null, cls: 'yb gbook pickt', turn: (p) => p.again() }, (p, done) => {
     const old = keep.get('testdrive', {}), ids = Object.keys(R.TRINKETS).filter((id) => !(R.gone && R.gone(id)) && !['brokenKey', 'skeletonKey'].includes(id)), bagIds = Object.keys(R.CONTRABAND), fine = (L, all, n) => (L || []).filter((id) => all.includes(id)).slice(0, n);

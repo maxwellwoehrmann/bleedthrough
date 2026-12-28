@@ -20,7 +20,7 @@ const argv = process.argv.slice(2), flag = (k) => argv.includes('--' + k), opt =
 const SRC = path.resolve(opt('src', path.join(ROOT, 'src/audio'))), SLOW = +opt('slow', 4), SECS = +opt('secs', 2.5), TAP = +opt('tap', 1500);
 const have = fs.readdirSync(path.join(ROOT, 'src/audio/songs')).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3));
 const PLAY = opt('songs') ? read(opt('songs')) : route(opt('bosses') ? opt('bosses').split(',') : undefined);
-const parts = ['engine.js', 'instruments.js', 'music.js', 'sfx.js', ...have.map((s) => 'songs/' + s + '.js')];
+const parts = ['engine.js', 'instruments.js', 'music.js', 'sfx.js', 'voice.js', ...have.map((s) => 'songs/' + s + '.js')];
 const PAGE = `<!doctype html><title>day</title><body style="margin:0;height:100vh">${parts.map((f) => `<script defer src="/src/audio/${f}"></script>`).join('')}<script defer>addEventListener('DOMContentLoaded',()=>{setTimeout(()=>BT.Audio.init(),900);const go=()=>window.__tap&&__tap();for(const k of ['pointerup','touchend'])addEventListener(k,go,{capture:true});})</script>`;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
 const server = http.createServer((q, a) => {

@@ -360,7 +360,7 @@ Before you call it done: lint clean, .1 and .5 and 1 all rendered, loudness and 
 
 **As long as somebody does it.** `const h = A.hold(id, {vol, pan, pitch})` starts a loop, `h.set({vol, pan, pitch})` as often as you like moves it (it glides), `h.stop()` ends it. It always returns something you can call, and lets go by itself when nobody has said a word to it for two seconds (`keep: 0` never).
 
-**What waits.** `A.lit(lines, load, held)` in every frame: how many lines are lit, how much of them a GO would take (0 to 1), how many turns they have been held. It hums (`hum`), it itches (`itch`), and the band thins out. `A.lit(0)` when nothing is lit or something else is going on. For a clock or a heart: `A.toBeat(least, most)` says how many seconds it is to a beat.
+**What waits.** `A.lit(lines, load, held)` in every frame: how many lines are lit, how much of them a GO would take (0 to 1), how many turns they have been held. It hums (`hum`), it itches (`itch`), and the band thins out. `A.lit(0)` when nothing is lit or something else is going on. For a clock or a heart: `A.toBeat(least, most)` says how many seconds it is to a beat, or `null`; with a third number only every so many beats will do. `A.heard(ids)`: would an effect be heard just now, and are these made? For whoever has something to say only once.
 
 ## Tic, tac, GO
 
@@ -411,6 +411,10 @@ Loud: 1 just there, 2 what a pen does, 3 a bit over it, 4 a good deal, 5 the lou
 | `go_last` | | the last word is slapped onto the empty page, and the fanfare begins with it | .12 | 4 |
 | `go_burn` `go_up` | | or not: a fuse, nearer and nearer, and he is back | .5 .4 | 2 to 4, 5 |
 
+| the announcer (voice.js) | gets | what it is | s | loud |
+|---|---|---|---|---|
+| `voice_tic` `voice_tac` `voice_go` | `after beat` | a man's voice out of an old console. `after` seconds from now, with `beat` on the beat of the song that is nearest to that. One word ends the one before. The last blow asks for them with `go_tic`, `go_tac` and `go_go`, .09 s behind the stroke and at least 5 dB under it, and the title once every time it comes up. Nobody else: he is worth something as long as he is rare | .5 .6 .9 | 1 to 2 |
+
 | other things that happen | takes | what it does with it |
 |---|---|---|
 | `crowd` | `step` | the class looks up: three in the first row, half the room, all of them, and from the fourth GO in a row on they are on the tables. Comes by itself with whatever lands, in a class, in Detention and in Kindergarten, and the next GO shuts them up |
@@ -419,7 +423,7 @@ Loud: 1 just there, 2 what a pen does, 3 a bit over it, 4 a good deal, 5 the lou
 | `tally` | `step` | a pencil that counts, on the report card |
 | `cross_out` | `secs` | a stroke across a face, as long as the hand needs (0.35 to 1.8 s) |
 | `lethal` | `vol` | ask once a second while their coming turn would end the day, and call `A.dread(false)` when it would not any more. The first call drops the floor (at most every 12 s), the heart finds the beat by itself and gets used to it: half as loud after eight beats |
-| `atk_<id>` | | what each of the sixteen does when their special lands, and the nine without a boss: `brick` shakes you by the ankles, `twins` one in each ear, `gwen` two peeps and the paddle (0.68), `grout` mop and bucket (1.02), `kyle` sponge, chalk, coffee, `nibbles`, `percy` and the bell (0.62), `moe` the snore stops (he is up at 1.5), `timmy` a crayon |
+| `atk_<id>` | | what each of the sixteen does when their special lands, and the nine without a boss: `brick` shakes you by the ankles, `twins` one in each ear, `gwen` two peeps and the paddle (0.68), `grout` mop and bucket (1.02), `kyle` sponge, chalk, coffee, `nibbles`, `percy` and the bell (0.62), `moe` the snore stops (he is up at 1.5), `timmy` a crayon. And two from the basement: `eddie` pulls the chain (.23), the flush goes round and down until 1.5, and the last gurgle is at 1.7; `corruption` heaves up for a second, falls at 1.0 and runs off until 2.4 |
 
 `A.dread(true)` is the held breath without the heart, for three seconds at a time. `A.music('map', {period, boss, next: ['class', 'eddie']})`: period and boss are remembered, so `A.music('class')` finds the right song and the boss's own is ready before he is; `next`, the kinds of the nodes one can go to, says what to get ready first.
 

@@ -214,16 +214,16 @@
   W.bring = {
     title: 'What do you bring?', go: 'Take it', then: 'and start the day', fresh: 'New', honors: 'Honors',
     /* what you say when you take it */
-    take: { grandpa: 'Borrow it', frog: 'Pocket it', cast: 'Put it on', brother: 'Take him along', halloween: 'Take all of it', cold: 'Go anyway', twin: 'Go together', shoebox: 'Look inside', nothing: 'Just go', note: 'Pocket it', spurt: 'Stand up tall' },
+    take: { grandpa: 'Borrow it', frog: 'Pocket it', cast: 'Put it on', brother: 'Take him along', halloween: 'Take all of it', cold: 'Go anyway', twin: 'Go together', shoebox: 'Look inside', nothing: 'Just go', note: 'Pocket it', spurt: 'Stand up tall', goo: 'Step in it' },
     /* what is not yours yet: what you can tell about it from the outside, and how you get it */
     shut: 'Locked', rest: 'Not yours yet', how: 'To get it:', star: 'Gold star: {n}.', best: 'Your best so far: {n}.', won: 'And something new to bring!',
-    hint: { grandpa: 'Something drips', frog: 'Something hops', cast: 'Something itches', brother: 'Something giggles', toolbox: 'Something clanks', halloween: 'Something crackles', cold: 'Something sneezes', twin: 'Something whispers', shoebox: 'Something scratches', nothing: 'Nothing is there', note: 'Something rustles', spurt: 'Something stretches' },
+    hint: { grandpa: 'Something drips', frog: 'Something hops', cast: 'Something itches', brother: 'Something giggles', toolbox: 'Something clanks', halloween: 'Something crackles', cold: 'Something sneezes', twin: 'Something whispers', shoebox: 'Something scratches', nothing: 'Nothing is there', note: 'Something rustles', spurt: 'Something stretches', goo: 'Something squelches' },
     /* what is new, and what you did for it (kits.js, how) */
     unlocked: 'New to bring', lots: '{n} new things to bring',
     why: {
       grandpa: 'You got it for fully soaking 30 squares in one day.', note: 'You got it for winning three Detentions in one day.', twin: 'You got one for beating Ida and Ada.', nothing: 'You got it for carrying seven knickknacks at once.',
       frog: 'You got it because one GO! went off again by itself.', halloween: 'You got it for having 60 candy at once.', toolbox: 'You got it for using 25 gadgets in one day.', brother: 'You got him for beating a boss without losing a heart.',
-      cast: 'You got it for one GO! of 500,000.', cold: 'You got it for writing on 25 red pencils in one day.', shoebox: 'You got it for beating the principal.', spurt: 'You got it for having 40 hearts at once.',
+      cast: 'You got it for one GO! of 500,000.', cold: 'You got it for writing on 25 red pencils in one day.', shoebox: 'You got it for beating the principal.', spurt: 'You got it for having 40 hearts at once.', goo: 'You got it for cleaning up under the school.',
     },
     sewn: 'You have already made it through a day with this.', sewnon: 'You have already made it through a day with this, on {n}.',
     /* the row for whoever wants it harder. harder: what each of them does, the short way. The long one is in W.honors */
@@ -294,6 +294,8 @@
     percy: { who: "Teacher's pet. He asked to be here." },
     moe: { who: 'Asleep since October. Let him.' },
     timmy: { who: 'He is five.' },
+    eddie: { who: 'He used to sell things. Now something sells him.' },
+    corruption: { who: 'Everybody\'s worst day, in one puddle.' },
   };
 
   /* ============================================================ what happens in the hallway. The numbers come from R.EVENTS
@@ -488,6 +490,7 @@
     soldAll: ['Everything Must Go', 'Beat a boss with an empty bag.'], aplus: ['Straight A-Plus', 'Raise a knickknack to A+.'], level9: ["Teacher's Nightmare", 'No plain X left in your pencil case.'], pockets: ['Empty Your Pockets', 'Use two pieces of contraband in one fight.'],
     bothWays: ['Double Detention', 'Win two Detentions in one period.'], detention3: ['Repeat Offender', 'Win three Detentions in one day.'], goody: ['Good Influence', 'Win the day without setting foot in Detention.'], noStall: ['Iron Bladder', 'Win the day without visiting Eddie.'],
     hamster: ['Do Not Tell the Class', 'Beat Mr. Nibbles.'], breakfast: ['Saturday Regulars', 'Beat all eight of Detention. Take your time. They have time.'], classPhoto: ['Nobody Blinked', 'Beat all fifteen classmates, on any day, one way or the other.'],
+    unclogged: ['Unclogged', 'Get to the bottom of all this.'],
     pajamas: ['Pajama Day', 'Win the day with nothing but your pajamas.'], honors8: ['Valedictorian', 'Win the day on Honors VIII.'], summer3: ['Endless Summer', 'Survive three periods of Summer School.'],
     double: ['Seeing Double', 'Beat Ida and Ada.'], rich: ['Sitting on It', 'Have 60 candy at once.'], handy: ['There Is a Tool for That', 'Use 25 gadgets in one day.'], tall: ['Heart of the Class', 'Have 40 hearts at once.'], heavy: ['Property Damage', 'One GO! that hits for 500,000.'],
   };

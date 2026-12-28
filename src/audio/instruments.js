@@ -478,8 +478,8 @@
   };
 
   /* The whole workshop: one copy of everything per sample rate, made when first needed. Goes to the workers as source text. */
-  Parts.renderer = function renderer(toolkit, instruments, effects) {
-    const shops = {}, shop = (sr) => { if (!shops[sr]) { const D = (shops[sr] = { sr }); toolkit(D); instruments(D); if (effects) effects(D); } return shops[sr]; };
+  Parts.renderer = function renderer(toolkit, instruments, effects, voice) {
+    const shops = {}, shop = (sr) => { if (!shops[sr]) { const D = (shops[sr] = { sr }); toolkit(D); instruments(D); if (effects) effects(D); if (voice) voice(D); } return shops[sr]; };
     return (j) => { const D = shop(44100); let hz = j.kind === 'ir' ? j.sr : j.kind === 'sfx' ? D.fxDefs[j.id].hz || 44100 : D.native(j.id, j.note); if (j.lite && j.kind === 'zone' && !D.defs[j.id].kit) hz = Math.min(hz, 22050); return shop(hz).job(j); }; // lite: no workers, so half the work
   };
 

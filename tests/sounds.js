@@ -1,8 +1,8 @@
 /* Everybody who asks for a sound gets one: reads what index.html loads, and holds it against what src/audio/sfx.js knows. And what belongs to GO is as long as it says, and does not clip. */
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 module.exports = ({ test, ok }) => {
-  const BT = require('./load.js'), R = BT.Rules; for (const f of ['instruments', 'music', 'sfx']) require(path.join(root, 'src/audio', f + '.js'));
-  const P = BT.AudioParts, D = { sr: 32000 }; P.toolkit(D); P.instruments(D); P.effects(D); const known = D.fxDefs, asked = new Map(), odd = [];
+  const BT = require('./load.js'), R = BT.Rules; for (const f of ['instruments', 'music', 'sfx', 'voice']) require(path.join(root, 'src/audio', f + '.js'));
+  const P = BT.AudioParts, D = { sr: 32000 }; P.toolkit(D); P.instruments(D); P.effects(D); P.voice(D); const known = D.fxDefs, asked = new Map(), odd = [];
   const say = (id, f) => { if (id !== 'none') asked.set(id, (asked.get(id) || new Set()).add(f)); };
   /* names that are put together out of a word and something the rules know */
   const FAMILY = { kit_: () => Object.keys(R.KITS), door_: () => ['class', 'detention', 'event', 'eddie', 'study', 'boss'], atk_: () => Object.keys(R.SUBJECTS).filter((id) => id !== 'nobody'), pocket_: () => Object.keys(R.CONTRABAND), go_: () => ['ball', 'plane', 'slap', 'wad', 'pad'] };

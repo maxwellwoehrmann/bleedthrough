@@ -107,18 +107,20 @@
   /* a strip of tape in the pocket. Two that share a word go together as soon as they lie next to each other: that is worth something by itself. Otherwise he waits until there is no slot left, and then the two best ones share one.
      Whoever plays on a bus does not look for words */
   const BOND = 26;
+  /* somebody who saves his tape for the broken key. hoard: false, he uses all of it, true: none of it, a number: only so many strips a day */
+  const saves = (run) => R.bots.hoard === true || (R.bots.hoard !== false && run.stats.tapes >= R.bots.hoard);
   function strip(run) {
-    if (!run.tape) return null; const L = run.trinkets.filter((id) => !R.pairOf(run, id) && !(run.box && run.box.id === id)).map((id) => [id, has(run, id)]), full = run.trinkets.length - run.taped.length + (run.gum ? 1 : 0) >= run.slots; let best = null;
+    if (!run.tape || saves(run)) return null; const L = run.trinkets.filter((id) => !R.pairOf(run, id) && !(run.box && run.box.id === id)).map((id) => [id, has(run, id)]), full = run.trinkets.length - run.taped.length + (run.gum ? 1 : 0) >= run.slots; let best = null;
     L.forEach(([a, x], i) => L.slice(i + 1).forEach(([b, y]) => { const syn = who !== 'casual' && who !== 'learner' && R.synergyOf(a, b, run); if ((!syn && !full) || !R.canTape(run, a, b)) return; const v = x + y + (syn ? BOND * (1 + Math.min(R.grade(run, a), R.grade(run, b)) / 2) : 0); if (!best || v > best.v) best = { v, a, b }; })); return best ? { type: 'tape', a: best.a, b: best.b } : null;
   }
   /* no room, and a new one that is worth more than leave: it is taped to one of his own right away, if two that share a word come of it and none of his own do, or if his own have only one left that is not taped. { gain, id, tape } */
   function onto(run, ids, leave) {
-    const L = run.tape ? ids.filter((id) => R.room(run, id, 'trinket') === 'full') : []; if (!L.length) return null; const words = who !== 'casual' && who !== 'learner', two = strip(run), mine = run.trinkets.filter((id) => !(run.box && run.box.id === id)); if (two && (!words || R.synergyOf(two.a, two.b, run))) return null;
+    const L = run.tape && !saves(run) ? ids.filter((id) => R.room(run, id, 'trinket') === 'full') : []; if (!L.length) return null; const words = who !== 'casual' && who !== 'learner', two = strip(run), mine = run.trinkets.filter((id) => !(run.box && run.box.id === id)); if (two && (!words || R.synergyOf(two.a, two.b, run))) return null;
     let best = null; L.forEach((id) => { const w = worth(run, 'trinket', id, 0); if (w > leave(id)) mine.forEach((to) => { const syn = words && R.synergyOf(id, to, run); if ((two && !syn) || !R.canTapeNew(run, id, to)) return; const gain = w + (syn ? BOND : 0) + has(run, to) / 100; if (!best || gain > best.gain) best = { gain, id, tape: to }; }); }); return best;
   }
   const pocket = (run, id) => (id === 'juiceBox' ? Math.max(8, heals(run, R.CONTRABAND.juiceBox.n.hearts)) : 8 + 4 * luck(run, id));
   function desk(run) {
-    const q = R.lot(run); if (q.kind !== 'pick') return { type: 'take' }; const kind = table(q.of); if (q.of === 'contraband') return run.pockets.length < run.pocketMax ? { type: 'take', id: top(q.ids, (x) => pocket(run, x)) } : { type: 'pass' };
+    const q = R.lot(run); if (q.kind !== 'pick') return R.canMend(run) ? { type: 'take', id: 'mend' } : { type: 'take' }; const kind = table(q.of); if (q.of === 'contraband') return run.pockets.length < run.pocketMax ? { type: 'take', id: top(q.ids, (x) => pocket(run, x)) } : { type: 'pass' };
     if (kind === 'mark') { const full = R.room(run, 'bold', 'mark') === 'full', out = full ? poorest(run) : undefined, id = top(q.ids, (x) => worth(run, 'mark', x, 0, out)), gain = worth(run, 'mark', id, 0, out) - (full ? worth(run, 'mark', out, 0, out) : 0); return gain > q.pass ? { type: 'take', id, out } : { type: 'pass' }; }
     const new1 = onto(run, q.ids, () => q.pass); if (new1) return { type: 'take', id: new1.id, tape: new1.tape }; const tape = strip(run); if (tape) return tape;
     const L = q.ids.map((id) => { const how = R.room(run, id, kind); if (how === 'best') return { id, gain: 0 }; if (how === 'better') return { id, gain: better(run, id) }; if (how !== 'full') return { id, gain: worth(run, kind, id, 0) }; const s = swap(run, id); return s ? { id, out: s.out, gain: s.gain } : { id, gain: -1 }; }), b = top(L, (x) => x.gain);
@@ -141,7 +143,7 @@
     if (good && good >= Math.max(a, b, z)) return { type: 'study', op: 'clean' }; if (z && z >= Math.max(a, b)) return { type: 'study', op: 'rest' }; if (!a && !b) return { type: 'study', op: 'leave' }; return a >= b ? { type: 'study', op: 'learn', trinket: t.id } : { type: 'study', op: 'learn', mark: m.id };
   }
   /* what a pick is worth before you have seen it: a good one of that kind, but not the best. Nothing is worth less than what you get for leaving it there */
-  const usually = (run, kind, rarity) => { const full = kind === 'trinket' && R.room(run, 'gum', 'trinket') === 'full' && !run.tape, L = Object.keys(defs(kind)).filter((id) => rarity.includes(defs(kind)[id].rarity) && !defs(kind)[id].signature && !run.trinkets.includes(id)).map((id) => worth(run, kind, id)).sort((a, b) => b - a), w = L[Math.floor(L.length / 4)] || 0; return Math.max(2, full ? w - Math.min(...run.trinkets.map((id) => has(run, id))) : w); };
+  const usually = (run, kind, rarity) => { const full = kind === 'trinket' && R.room(run, 'gum', 'trinket') === 'full' && !(run.tape && !saves(run)), L = Object.keys(defs(kind)).filter((id) => rarity.includes(defs(kind)[id].rarity) && !defs(kind)[id].signature && !run.trinkets.includes(id)).map((id) => worth(run, kind, id)).sort((a, b) => b - a), w = L[Math.floor(L.length / 4)] || 0; return Math.max(2, full ? w - Math.min(...run.trinkets.map((id) => has(run, id))) : w); };
   function event(run) {
     const v = R.event.view(run); if (v.done !== null) return { type: 'event', op: v.again && v.tries < 3 && run.candy > 11 ? 'again' : 'leave' }; const thing = (e) => (e.kind === 'trinket' ? (e.id ? worth(run, 'trinket', e.id) : usually(run, 'trinket', ['common', 'uncommon']) * 0.8) : e.kind === 'mark' ? usually(run, 'mark', ['common', 'uncommon']) * 0.8 : e.kind === 'hearts' ? 0 : PRICE[e.kind] || 0);
     const odds = (e) => (e.chance ? e.chance / 100 : 1), sum = (c) => c.gives.reduce((n, e) => n + odds(e) * (e.kind === 'hearts' ? heals(run, e.n) : thing(e) * Math.max(1, e.n || 1)), 0) - c.costs.reduce((n, e) => n + odds(e) * (e.kind === 'hearts' ? -heals(run, -e.n) : e.kind === 'trinket' && c.needs ? Math.min(...c.needs.ids.map((x) => has(run, x))) : thing(e) * Math.max(1, e.n || 1)), 0);
@@ -188,5 +190,5 @@
       case 'study': return a.op === 'rest' ? R.study.rest(run) : a.op === 'clean' ? R.study.clean(run) : a.op === 'learn' ? R.study.learn(run, a.trinket ? { trinket: a.trinket } : { mark: a.mark }) : R.study.leave(run); default: return [];
     }
   }
-  R.bots = { careful: day('careful'), human: day('human'), casual: day('casual'), learner: day('learner'), hasty: day('hasty'), miser: day('miser'), chaotic, apply, between, think, BOOK, PILOT, style: null, loyal: false, cost, much, bag: (run, n) => bag(shelf(run), pens(run), n), worth: (run, kind, id, g) => { who = 'careful'; return worth(run, kind, id, g); } };
+  R.bots = { careful: day('careful'), human: day('human'), casual: day('casual'), learner: day('learner'), hasty: day('hasty'), miser: day('miser'), chaotic, apply, between, think, BOOK, PILOT, style: null, loyal: false, hoard: false, cost, much, bag: (run, n) => bag(shelf(run), pens(run), n), worth: (run, kind, id, g) => { who = 'careful'; return worth(run, kind, id, g); } };
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

@@ -2,7 +2,7 @@
  *
  *   A.init()  A.unlock()  A.ready  A.setVolume({master,music,sfx})  A.mute(bool)
  *   A.music(place | songId, {period, boss, next, flavour, round, row, fade, intensity})      see PLACES
- *   A.intensity(0..1)  A.duck(amount,seconds)  A.stinger(id)  A.beat()  A.toBeat(least, most)  A.dread(bool)
+ *   A.intensity(0..1)  A.duck(amount,seconds)  A.stinger(id)  A.beat()  A.toBeat(least, most, every)  A.heard()  A.dread(bool)
  *   A.lit(lines, load, held)         what is lit hums, a note for every line, louder the more of them a GO would take (load 0..1); and with every turn you hold there is less of the band left, and
  *                                    more of something that rises and never arrives. Ask in every frame. GO itself (A.sfx('go_press')) stops everything and brings them all back
  *   A.sfx(id,{pan,vol,pitch,step})   one sound        A.hold(id,{vol,pan,pitch}) -> {set, stop}   one that lasts as long as somebody rubs, drags or draws
@@ -64,7 +64,7 @@
     constructor(o = {}) {
       this.limit = o.limit || 37e6; this.warm = o.warm || 18e6; // bytes: packed zones, unpacked buffers
       this.zones = new Map(); this.queue = []; this.bytes = 0; this.hotBytes = 0; this.irBytes = 0; this.hot = new Set(); this.clock = 1; this.turn = 0; this.ms = 0; this.avg = {}; this.mean = 60; this.made = 0; this.rush = !!o.rush;
-      this.D = { sr: 44100 }; Parts.toolkit(this.D); Parts.instruments(this.D); if (Parts.effects) Parts.effects(this.D);
+      this.D = { sr: 44100 }; Parts.toolkit(this.D); Parts.instruments(this.D); if (Parts.effects) Parts.effects(this.D); if (Parts.voice) Parts.voice(this.D);
       this.index = {}; // inst -> note -> list of rendered layers
       this.workers = []; this.crew = clamp(((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4) - 1, 2, 3); // some phones say 2 and mean 6
       this.listeners = new Set();
@@ -75,7 +75,7 @@
        idle one still holds megabytes. A page that may not start any renders here instead, one zone at a time with rests in between */
     hire() {
       try {
-        if (!this.script) { const src = `'use strict';const run=(${Parts.renderer})((${Parts.toolkit}),(${Parts.instruments}),${Parts.effects ? `(${Parts.effects})` : 'null'});onmessage=(e)=>{const j=e.data,t=performance.now();let z,err=null;try{z=run(j);}catch(x){err=String(x&&x.stack||x);}if(err||!z)postMessage({key:j.key,err:err||'empty'});else{z.key=j.key;z.ms=performance.now()-t;postMessage(z,z.ch.map((c)=>c.buffer));}};`; this.src = src; this.script = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); }
+        if (!this.script) { const src = `'use strict';const run=(${Parts.renderer})((${Parts.toolkit}),(${Parts.instruments}),${Parts.effects ? `(${Parts.effects})` : 'null'},${Parts.voice ? `(${Parts.voice})` : 'null'});onmessage=(e)=>{const j=e.data,t=performance.now();let z,err=null;try{z=run(j);}catch(x){err=String(x&&x.stack||x);}if(err||!z)postMessage({key:j.key,err:err||'empty'});else{z.key=j.key;z.ms=performance.now()-t;postMessage(z,z.ch.map((c)=>c.buffer));}};`; this.src = src; this.script = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); }
         const w = new Worker(this.script); w.job = null; w.data = !!this.asData;
         w.onmessage = (e) => { const j = w.job; w.job = null; w.fine = this.worked = true; this.done(j, e.data); this.pump(); };
         w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); this.fire(w); const j = w.job; if (w.fine && j) { w.job = null; this.done(j, { err: e.message || 'worker stopped' }); } else this.spare(w); if (!w.fine) this.misfire(w); this.pump(); };
@@ -113,7 +113,7 @@
     /* no room for things that are only in case: forget that anybody asked */
     crowded(z) { if (!z.soft || this.bytes < this.limit * 0.92) return false; this.zones.delete(z.key); z.settle(); return true; }
     slice() {
-      if (this.timer || !this.queue.length) return; if (!this.run) this.run = Parts.renderer(Parts.toolkit, Parts.instruments, Parts.effects);
+      if (this.timer || !this.queue.length) return; if (!this.run) this.run = Parts.renderer(Parts.toolkit, Parts.instruments, Parts.effects, Parts.voice);
       this.timer = setTimeout(() => { this.timer = 0; const j = this.queue.shift(); if (!j) return; const t = clock(); j.z.queued = false; if (this.crowded(j.z)) return this.pump(); let r; try { const { z, ...msg } = j; msg.lite = true; r = this.run(msg); r.ms = clock() - t; } catch (e) { r = { err: String(e) }; } this.rest = Math.min(120, (clock() - t) * (j.z.prio >= 5 ? 0.5 : 3)); this.done(j, r); this.pump(); }, this.rest || 4);
     }
     done(job, r) {
@@ -362,6 +362,8 @@
   };
   /* sound asked for in the same breath as the first touch is played as soon as the speakers open */
   A._.audible = () => going() || (S.ctx && S.unlocked && !S.parked && clock() - S.opened < 900);
+  /* would an effect be heard just now? For whoever has something to say only once (Cine.title) */
+  A.heard = (ids) => !!(S.unlocked && A._.audible() && !silent() && S.vol.sfx && S.bank && (!ids || Parts.sfxHere(S, ids)));
 
   /* Every 60 ms: write the next notes, unpack what they need, tidy up, and compare the audio clock with the wall */
   function tick() {
@@ -455,8 +457,8 @@
     return Object.assign(S.deck.clock(t), { energy: env });
   };
   /* seconds until a beat, for something that has to be on it: not before `least`, not after `most`, a whole beat if there is one, else a half, else a quarter. It is a moment short, because whoever waits for a frame is always late: the
-     sound itself finds the beat (epic_cap). null: there is no beat */
-  A.toBeat = (least = 0.1, most = 0.3) => { const D = S.deck; if (!D || D.dead || !S.ctx || !going()) return null; const t = S.ctx.currentTime; for (const b of [1, 0.5, 0.25]) { const w = D.grid(t + least, b) - t; if (w <= most) return Math.max(0, w - 0.02); } return null; };
+     sound itself finds the beat (epic_cap). null: there is no beat. every: only every so many-th beat of the bar will do */
+  A.toBeat = (least = 0.1, most = 0.3, every = 0) => { const D = S.deck; if (!D || D.dead || !D.line.length || !S.ctx || !going()) return null; const t = S.ctx.currentTime; for (const b of every ? [every] : [1, 0.5, 0.25]) { const w = D.grid(t + least, b) - t; if (w <= most) return Math.max(0, w - 0.02); } return null; };
   /* mb: everything the bank holds. keptMB: packed zones, openMB: AudioBuffers of zones, roomMB: impulse responses */
   A.stats = () => { const b = S.bank; if (!b) return {}; const m = (x) => +(x / 1e6).toFixed(1); return { zones: b.zones.size, pending: b.queue.length, mb: m(b.total), keptMB: m(b.bytes), openMB: m(b.hotBytes), roomMB: m(b.irBytes), renderMs: Math.round(b.ms), workers: b.workers.length, alone: !!b.alone, state: S.ctx ? S.ctx.state : 'none', sr: S.ctx ? S.ctx.sampleRate : 0, late: S.deck ? S.deck.late : 0, missed: S.deck ? S.deck.missed : 0, voices: S.graph && S.ctx ? S.graph.voices.filter((v) => v.end > S.ctx.currentTime && v.t <= S.ctx.currentTime).length : 0, stolen: S.graph ? S.graph.stolen : 0, robbed: S.graph ? Object.assign({ refused: S.graph.refused }, S.graph.robbed) : {}, tier: S.tier, pace: +(S.pace || 1).toFixed(3), resets: S.resets }; };
 

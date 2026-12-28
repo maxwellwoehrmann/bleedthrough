@@ -57,7 +57,7 @@
     rough: { fights: 2, hp: 0.5 },              // yesterday ended in the first period? They have heard about you: so many Classes begin with so much health
     /* Summer School: every period is like the fourth, only more, for ever */
     summer: { hp: 4, growth: 3.4, accel: 1.15, biteEvery: 1, osEvery: 3 },
-    rounds: { boss: [0.5], principal: [2 / 3, 1 / 3] },
+    rounds: { boss: [0.5], principal: [2 / 3, 1 / 3], corruption: [2 / 3, 1 / 3] },
     omen: { first: 2, every: 3 },               // a boss announces his special on this page, and then every so many turns
 
     /* ---------- the floor plans (map.js) ---------- */
@@ -106,8 +106,11 @@
     tapeFrom: [2, 3, 4],                        // the bosses who leave a strip of tape behind. There is no other tape anywhere: exactly three a day
     /* The principal leaves half a key. One more piece of it lies on every floor in `from`, with somebody who is so much tougher for it (hp). All of them and so many strips of tape: that opens the basement */
     key: { from: [2, 3, 4], tape: 3, hp: 1.25 },
-    /* who waits down there, from the stairs to the drain, and what they are like. Nobody yet: then the key stays broken, whatever you have collected */
-    deep: { foes: [], fights: [] },
+    /* who waits down there, from the stairs to the drain, and what they are like. With nobody in foes the key stays broken, whatever you have collected */
+    deep: { foes: ['grout', 'eddie', 'corruption'], fights: [foe(7, 80000, 7, 1.5, 4, 0.8, 0.7), foe(7, 60000, 12, 2.34, 4, 0.8, 0.7), foe(7, 230000, 14, 2.34, 5, 0.9, 0.75)] },
+    /* what they do down there (basement.js). Eddie: tags [so many price tags, enraged], price [candy, enraged], climb: every one you pay for makes the next so much dearer, broke: hearts if you cannot pay, heart: so much candy he takes instead of a heart
+       The Corruption: puddle: so many squares of goo on a fresh page, spread: and so many more every turn, round by round, most: the share of the page it can cover */
+    basement: { tags: [4, 4], price: [2, 2], climb: 1, broke: 2, heart: 2, puddle: 4, spread: [2, 3, 4], most: 0.37 },
     retired: [],
   };
   R.ROOKIE = { seed: R.TUNING.rookie };

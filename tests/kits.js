@@ -72,8 +72,8 @@ const all = ({ test, eq, ok }) => {
     run = R.newRun({ kit: 'backpack', seed: 5 }); eq(now(run), []); while (R.lot(run) && R.lot(run).why !== 'kit') R.take(run); const id = R.lot(run).ids[0]; R.take(run, id); eq(run.mem.packed, id); ok(now(run)[0].includes(R.TRINKETS[id].name));
   });
 
-  test('thirteen and ten, and every word of them', () => {
-    eq([Object.keys(R.KITS).length, Object.keys(R.CONTRABAND).length], [13, 10]); const fine = (s, max, id) => ok(typeof s === 'string' && s && s.length <= max && !/undefined|\{|!\.|\btimes\b(?! more)|[\u2013\u2014]/.test(s), `${id}, ${(s || '').length}: ${s}`);
+  test('fourteen and ten, and every word of them', () => {
+    eq([Object.keys(R.KITS).length, Object.keys(R.CONTRABAND).length], [14, 10]); const fine = (s, max, id) => ok(typeof s === 'string' && s && s.length <= max && !/undefined|\{|!\.|\btimes\b(?! more)|[\u2013\u2014]/.test(s), `${id}, ${(s || '').length}: ${s}`);
     for (const id in R.KITS) { const k = R.KITS[id]; fine(k.text, 110, id); fine(k.name, 40, id); fine(k.flavor, 90, id); fine(k.with, 32, id); ok(k.short.length <= 18, k.short); if (id !== 'backpack') { fine(k.how, 90, id); ok(R.FEATS[k.star], id + ' hangs on nothing'); } eq(R.WORDS.kits[id].name, k.name); ok(k.styles.every((q) => R.STYLES[q]), id); }
     for (const id in R.CONTRABAND) { const q = R.CONTRABAND[id]; fine(q.text, 80, id); fine(q.flavor, 90, id); fine(q.shout, 30, id); ok(q.target && q.when && q.styles.every((k) => R.STYLES[k]), id); eq(R.WORDS.contraband[id].name, q.name); } eq(Object.keys(R.WORDS.kits).join(), Object.keys(R.KITS).join());
   });

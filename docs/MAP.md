@@ -127,6 +127,12 @@ What it is for: Dash, Patty, Rhodes, Luna, Paige, Thea, Chip and Principal Payne
 Puts nothing new on R: they go into R.SUBJECTS through R.addPerson.
 Needs: subjects.js before it, R.lines, voices, and the step verbs of fight.js. The local function add wraps every hook: while a special is announced (S.D.omen) the trick rests, a GO! puts the special off by a turn, and O's are taken off that turn.
 Before changing: the principal borrows all the other specials, so a special may keep things only in its omen or in S.D.mem, never in S.D.tw. Nobody may make three O's in a row by moving, turning or bringing back; ask three or S.wins first. subjects.js has its own, slightly different add.
+It lends its tools (show, top, dear, knock ...) to basement.js as `R.lend`. Nobody puts up a sign any more once a fight is over (show).
+
+### src/rules/basement.js
+What it is for: who waits under the school. Corrupted Eddie (The Bill: price tags, and his hits take candy before hearts; Flush) and The Corruption (It Spreads: goo, an X in it turns into an O, a GO! washes the row it runs along; High Tide). The first one down there is somebody everybody knows (tuning.js, `deep.foes`).
+Needs: subjects-b.js before it (`R.lend`), `R.TUNING.deep` (how strong) and `R.TUNING.basement` (what they do). The way down itself is in run.js: canMend, descend, below, and in map.js.
+Know before changing: `deep: true` on a person means a boss from the first page on: no kid before, no words for one (voices.js has only boss lines), not in the yearbook before you have met, never in the principal's office. `comes(S, tw)` and `felt(S, tw, heart)` in a twist are for the bots (pilot.js) and do nothing in a fight. `R.bots.hoard` says how many strips of tape a bot uses up instead of saving them.
 
 ### src/rules/detention.js
 The eight of Detention (Brick, Ida and Ada, Gwen, Mr. Grout, Kyle, Mr. Nibbles, Percy, Moe) and Timmy, whose fight is the tutorial.
@@ -320,6 +326,12 @@ Before changing: `moment()` computes a frame once, cached by `keyOf(t,s)`; a new
 
 ## src/ui
 
+### src/subjects/eddie.js, src/subjects/corruption.js, src/subjects/basement.js
+Who sits under the school, and the room behind them (BT.Basement, the first thing in their world()).
+Eddie is put together from the parts of the stall (`Cine.stall.pieces`), so whoever changes his face there changes it here. His entrance is `film(g, u)`, on the whole glass, a function of the second: out of the pipe, afraid, then the goo. It is slow on purpose. Both have a film for the end as well (`defeat`, played by `Scenes.film` in game.js).
+The Corruption wears one thing of every boss of today (`s.loot`, or `BT.Scenes.corruption.loot`) and has three rounds: the heap, the heap that has eaten your picture, the inside of its mouth. Its tongue is the principal's tie and begins in the throat.
+Before changing: one face, one mouth, and never more than two hands (the tentacle has suckers, it is no hand).
+
 ### src/ui/coach.js
 The tutor: six short notes, each waiting for its moment, one strip of paper and one blue arrow, drawn on the game canvas. And Kindergarten, a run of its own (run.toy) with Timmy.
 Puts on BT: UI.tutor (draw, active, known, hand, shows), UI.kinder (call, day, over).
@@ -359,10 +371,15 @@ Needs BT.Songs, BT.Audio._ (nap, SLICE), a sound bank (zoneJobs, find, want, ope
 Know first: stingers' RANK and graph.cue decide who answers a GO; bad song data is warned and skipped, not thrown; long one-line statements.
 
 ### src/audio/sfx.js
-- All sound effects, synthesized (no samples). `Parts.effects(D)` defines every sound with `D.fx(id, meta, render)` (runs in workers); the second half plays them: render ordering, per-place preloading, STAGE hooks (timing, variants, ducking, band stops around a GO), held loops, building ambience.
+- All sound effects, synthesized (no samples; the announcer is in voice.js). `Parts.effects(D)` defines every sound with `D.fx(id, meta, render)` (runs in workers); the second half plays them: render ordering, per-place preloading, STAGE hooks (timing, variants, ducking, band stops around a GO), held loops, building ambience.
 - Puts `BT.Audio.sfx/hold/air/sfxList`; on `BT.AudioParts`: effects, sfxInit, sfxNeed, sfxFor, sfxTune, sfxRest, playSfx, holdSfx, waiting, calm, air, airTick, ready, looseSting, sfxPlaces.
 - Needs the toolkit on D (buf, modes, burst, eq, room, def, random, loopXf...), the bank (want/find/zones/open), the mixer graph (admit, voices, rings, hole, duck, gate), Parts.tonal/hold/unplug/sting, `A._` (S, warnOnce, audible).
 - Before changing: ids are referenced by name in PLACE, TURN/DESK/PAGE, WITH and STAGE, so rename in all. `len` caps sound and notes. The header comment still lists draw_x1/draw_x2/draw_o names; the ids in code are draw_x and draw_o.
+
+### src/audio/voice.js
+The announcer: TIC, TAC, GO! as text, one letter a sample (9000 a second, 4 bits), unpacked with an echo by `Parts.voice(D)`, which runs in the workers next to `Parts.effects`.
+Puts Parts.voice; the sounds are voice_tic, voice_tac, voice_go. Asked for by src/cine/title.js (`speaks`, `go`) and src/gfx/go.js (`out`), played by `speak` in sfx.js's STAGE.
+Before changing: do not edit the letters, tools/audio/voice.py writes them (it needs flite and pyworld) and says where the voice comes from and under which licence. tests/voice.js holds that he is there, stays under the strokes and is asked for once.
 
 ## src/audio/songs
 
@@ -395,6 +412,11 @@ Before changing: scenes are borrowed (S.build is trapped, I.queue muted) and may
 
 ### src/cine/map.js
 See the one it was written down with, above.
+
+### src/cine/down.js
+The map of the basement: somebody tears the school map off below the ground floor, and there is what is really there. Three stops, one way.
+Puts Cine.down (with ahead, forget). Cine.map hands over to it as soon as `run.deep` is set, so nobody else has to know that there are two maps. Needs `Cine.map.kit` and `Cine.map.kid`, BT.Basement and what map.js needs.
+Before changing: Eddie's room has to look like the shop of the school map until somebody has been in it (SHOP), nothing on this map may give him away. The last door says that it is shut, and not who is behind it.
 
 ### src/cine/stall.js
 Eddie's shop: door, Eddie with his coat of wares, price tags, his hands' jobs, speech bubble, flush exit.
@@ -664,6 +686,11 @@ Puts on BT.UI: desk, desk.ahead, tiny, and night, the tool box shop.js and rooms
 Needs BT.Paper, BT.Ink, BT.Type, BT.Icons, BT.Acts, BT.Board.glyph, BT.Look, BT.Hud.paintCandy and BT.Hud.lefty, UI.ask, UI.case, UI.live, UI.meta, and BT.Rules (lot, take, pass, room, spots, priceOf, canTape, step, newRun).
 Before changing: nothing is remembered here, the desk can be opened again from run alone, and that is what happens when the window changes its size. The strip counts hearts and candy itself (B.hearts, B.candy): they change through sweets, pay and heal, not because run has changed. Rehearsing a mark puts a person called nobody into R.SUBJECTS for a moment and builds a duel by hand, so a new field in the real duel has to be added there too.
 
+### src/ui/mend.js
+The moment after the principal for whoever has all four parts of the key and three strips of tape: the sheet with the outline, the tape, GO DOWN or GO HOME.
+Puts on BT: UI.mend(run) -> 'mend' or null. Needs UI.night, BT.Key (the drawing of the key, in parts) and R.WORDS.mend.
+Before changing: it only asks. `R.take(run, 'mend')` does it afterwards, and the desk opens again from run alone, so a day that is closed here is asked again.
+
 ### src/ui/shop.js
 Eddie's counter: the coat with seven things, one scrap about whatever was touched, the strip below, and what he says about it. All rules are in R.stall and R.sell, this file only shows them.
 Puts on BT: UI.stall.
@@ -821,6 +848,9 @@ Chip voices plus the trap kit; keys move between sections, with a matching hook/
 
 ### src/audio/songs/boss_principal.js
 See the one it was written down with, above.
+
+### src/audio/songs/boss_eddie.js, src/audio/songs/boss_corruption.js
+The two songs under the school. Eddie's is his own cha-cha from the stall with something in the pipes ("Everything Must Go"). The Corruption's quotes the bosses it has eaten ("Lost and Found"), so whoever changes one of their tunes should look here as well.
 
 ## src/rules
 

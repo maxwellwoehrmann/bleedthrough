@@ -4,7 +4,7 @@
  */
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright'), ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'), i = process.argv.indexOf('--src'), SRC = i < 0 ? path.join(ROOT, 'src/audio') : path.resolve(process.argv[i + 1]);
-const PAGE = `<!doctype html><title>phone</title><body style="margin:0;height:100vh">${['engine.js', 'instruments.js', 'music.js', 'sfx.js', 'songs/title.js', 'songs/class.js'].map((f) => `<script defer src="/a/${f}"></script>`).join('')}`;
+const PAGE = `<!doctype html><title>phone</title><body style="margin:0;height:100vh">${['engine.js', 'instruments.js', 'music.js', 'sfx.js', 'voice.js', 'songs/title.js', 'songs/class.js'].map((f) => `<script defer src="/a/${f}"></script>`).join('')}`;
 const server = http.createServer((q, a) => {
   const u = q.url; if (u === '/' || u === '/csp') { const h = { 'content-type': 'text/html' }; if (u === '/csp') h['content-security-policy'] = "worker-src 'none'"; a.writeHead(200, h); return a.end(PAGE); }
   if (u === '/frame') { a.writeHead(200, { 'content-type': 'text/html' }); return a.end('<!doctype html><body style="margin:0"><iframe sandbox="allow-scripts" src="/" style="border:0;width:100vw;height:100vh"></iframe>'); }

@@ -50,6 +50,12 @@
   /* Apart, and back with a snap, and GO! jumps a little with it. Nothing else does. On every second beat of the title song; without it on a clock of our own. s: seconds since the beat */
   const HAIR = 0.85, breath = (s) => (s < 0.05 ? s / 0.05 : s < 0.1 ? 1 : s < 0.15 ? 1 - (s - 0.1) / 0.05 * 1.3 : s < 0.21 ? -0.3 * (1 - (s - 0.15) / 0.06) : 0);
   function since(t) { const b = BT.Audio && BT.Audio.beat && BT.Audio.beat(); return b && b.bpm ? ((b.bar * 4 + b.beat) % 2 + b.phase) * 60 / b.bpm : t % 0.9; }
+  /* He says it, too (src/audio/voice.js): TIC, TAC, GO!, once for every time the poster comes up, a word a beat, from the next beat of its song on, and with his GO! the disc jumps once more. No browser plays anything before the first tap, so on a first visit it writes itself in
+     silence, and he comes in with the song that this tap starts, or after a second if there is no music. If the tap was GO! itself he says it on the way into the black; and whoever presses GO! while he is speaking has the GO! at once. Nothing is said into a sheet */
+  let said = false, ears = 0, lands = 0; const LINE = ['voice_tic', 'voice_tac', 'voice_go'], clock = () => performance.now() / 1000, call = (a, gap, beat) => { said = true; lands = clock() + a + 2 * gap; LINE.forEach((id, i) => sfx(id, { after: a + i * gap, beat })); };
+  function speaks(dt) {
+    const A = BT.Audio; if (lands && clock() >= lands) { if (!calm() && clock() < lands + 0.2) P.kick(0, 0, -0.03); lands = 0; } if (said || !A || !A.heard || !A.heard(LINE)) return; ears += dt; const w = A.now() && A.now() === A.songFor('title') ? A.toBeat(0.12, 3, 1) : null; if (w !== null) call(w, 60 / A.beat().bpm, true); else if (ears > (A.volume().music ? 4 : 1)) call(0.05, 0.45);
+  }
   let k0 = S ? S.k : 1, asleep = null, boom = false; const frame = () => new Promise((ok) => requestAnimationFrame(ok));
   function step(dt, t) {
     const open = !!(BT.UI && BT.UI.open); if (el.inert !== open) el.inert = open;
@@ -57,6 +63,7 @@
     const full = open && !way && !!document.querySelector('#ui .layer.full:not(.leaving)'); if (full !== asleep && !way) { asleep = full; el.classList.toggle('night', full); P.sun(!full); }
     if (S.k > k0) { const a = k0 * P.SECS, b = S.k * P.SECS; if (S.k < 1) { P.strokes.forEach((q, i) => { if (q >= a && q < b) sfx(i % 2 ? 'clock_tac' : 'clock_tic', { step: 2 }); }); if (P.MEET >= a && P.MEET < b) sfx('block', { tier: 1, vol: 0.6 }); } k0 = S.k; }
     S.breath = !way && !open && !calm() && S.k >= 1 && !S.held && !P.wish && S.gap === 1 ? HAIR * breath(since(t)) : 0; if (S.breath > 0 && !boom) P.kick(0, 0, -0.03); boom = S.breath > 0;      // it beats like a loudspeaker
+    if (!way && !open && !S.held && S.k >= 1) speaks(dt);
     if (way === 'out' && S.shot > 0.05 && (S.iris = min(1, max(S.iris, 0.0001) + dt / 0.23)) >= 1) nightfall();      // the hit first, then the black
     if (way === 'back' && (waited += 1) > 2 && (S.iris = max(0, S.iris - dt / 0.28)) <= 0) { way = ''; el.classList.remove('over'); S.gap = 0; S.v = 52; P.kick(0, 10, 0.05, 14); sfx('block', { tier: 1, vol: 0.8 }); }
     if (way === 'night') { waited += dt; if (gone || open || Cine.active || waited > 6) away(); }
@@ -70,7 +77,7 @@
   Cine.title = function (g) { Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H); };
   Object.assign(Cine.title, {
     enter({ first } = {}) {
-      if (!P) return; gone = busy = false; told = null; asleep = null; P.calm = calm(); P.answer = null; P.deaf = false; if (first && up) return;
+      if (!P) return; gone = busy = false; told = null; asleep = null; P.calm = calm(); P.answer = null; P.deaf = false; if (first && up) return; said = false; ears = lands = 0;
       P.wish = null; up = true; S.shot = -1; S.k = k0 = 1; S.held = false; S.breath = 0; S.gap = 1; S.v = 0; el.hidden = false; el.inert = false; el.classList.remove('night'); P.sun(true); P.lay();
       /* for two pictures there is only night */
       if (calm()) { way = ''; S.iris = 0; el.classList.remove('over'); } else { way = 'back'; waited = 0; S.iris = 1; el.classList.add('over'); }
@@ -89,7 +96,7 @@
       if (P.wish) P.answer(P.wish);
     },
     go() {
-      if (!P || !up || way === 'night') return Promise.resolve(); sfx('go_press'); sfx('go_fly', { tier: 4 }); if (navigator.vibrate && !calm()) try { navigator.vibrate(18); } catch (e) { /* some browsers refuse */ }
+      if (!P || !up || way === 'night') return Promise.resolve(); sfx('go_press'); sfx('go_fly', { tier: 4 }); if (!said) { if (BT.Audio && BT.Audio.heard && BT.Audio.heard(LINE)) call(0.06, 0.3); } else if (lands > clock()) { lands = 0; sfx('voice_go', { after: 0.12 }); } if (navigator.vibrate && !calm()) try { navigator.vibrate(18); } catch (e) { /* some browsers refuse */ }
       P.deaf = true; P.wish = null; S.held = false; S.breath = 0; S.k = 1; S.shot = 0; P.kick(0, -12, -0.06, 18); el.classList.add('over'); const done = new Promise((ok) => { through = ok; }); if (calm()) nightfall(); else { way = 'out'; P.run(); } return done;
     },
     leave() { if (!up) return; gone = true; if (way !== 'out') { if (way === 'night') hush(); away(); } },

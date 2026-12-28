@@ -33,7 +33,7 @@ export async function openPage() {
   const browser = await chromium.launch(), page = await browser.newPage(); let errors = 0;
   page.on('console', (m) => { if (['warning', 'error'].includes(m.type())) { errors++; console.log('  [' + m.type() + '] ' + m.text()); } }); page.on('pageerror', (e) => { errors++; console.log('  [pageerror] ' + e); });
   await page.setContent('<title>render</title>'); const songs = fs.readdirSync(path.join(SRC, 'songs')).filter((f) => f.endsWith('.js')).map((f) => 'songs/' + f);
-  for (const f of ['engine.js', 'instruments.js', 'music.js', 'sfx.js', ...songs]) if (fs.existsSync(path.join(SRC, f))) await page.addScriptTag({ path: path.join(SRC, f) });
+  for (const f of ['engine.js', 'instruments.js', 'music.js', 'sfx.js', 'voice.js', ...songs]) if (fs.existsSync(path.join(SRC, f))) await page.addScriptTag({ path: path.join(SRC, f) });
   return { browser, page, seen: await remember(page, SRC), errors: () => errors };
 }
 const { browser, page, seen } = await openPage();

@@ -18,7 +18,7 @@
   const full = (run) => W.put('{n} of {all} slots full.', { n: R.used(run), all: run.slots });
   /* every third turn: the third, the sixth ... */
   const now = (S, n) => S.D.turn % n === 0, NTH = { 3: 'third', 4: 'fourth', 5: 'fifth' };
-  const FROG = 2, SIGNED = 6, BROTHER = 5, SNEEZE = 3, INCH = 2, TALL = 10;
+  const FROG = 2, SIGNED = 6, BROTHER = 5, SNEEZE = 3, INCH = 2, TALL = 10, GOO = 4;
   /* what has really happened is counted, not what somebody only imagines */
   const tick = (S, n, key) => { if (!S.sim && n) S.run.mem[key || 'did'] = (S.run.mem[key || 'did'] || 0) + n; };
   const say = (s, v) => W.put(s, v), did = (run) => run.mem.did || 0, gave = (run) => (run.mem.gave ? [say('So far it has added {n} damage.', { n: BT.util.fmt(run.mem.gave) })] : []);
@@ -101,11 +101,18 @@
       styles: ['sore'], hearts: SMALL, n: { hearts: SMALL, inch: INCH, tall: TALL }, press: (S) => Math.floor(S.run.hearts / TALL), afterWin(S) { tick(S, INCH); R.grow(S, INCH, 'kit_spurt'); },
       now(run) { const p = Math.floor(run.hearts / TALL); return [say('+{p} PRESS now, +{q} at {h} hearts.', { p, q: p + 1, h: (p + 1) * TALL })].concat(did(run) ? [say('You have grown {n:heart} so far.', { n: did(run) })] : [], gave(run)); },
     },
+    /* what is left of The Corruption (basement.js). It is as catching as it was down there, only that now it is on your side. Mostly */
+    goo: {
+      name: 'Goo on Your Shoe', short: 'Goo on Your Shoe', with: 'goo on your shoe', text: 'Every {every} turn an O next to one of your X\'s turns into an X. But every page begins with one more O.', flavor: 'You have tried a stick. You no longer have the stick.', how: 'Get to the bottom of all this. All the way down.',
+      styles: ['thief', 'stamp'], n: { every: NTH[GOO] }, page(S) { S.lead(1); },
+      turn(S, t) { if (!now(S, GOO)) return; const L = their(S).filter((c) => near(S, c).some((q) => q.m === 'X')); if (!L.length) return; const c = S.rng.pick(L); S.pop(t.id, 'squelch', at(c)); tick(S, S.flip([c], 'X', t.id)); },
+      now: (run) => [say('It has turned {n:O} into an X so far.', { n: did(run) })],
+    },
   };
 
   /* What each of them hangs on, and nothing else gets it: no day gives one away for being over. The easy stars come first and the hard ones last, and the stronger a thing is, the further down it stands
      (`bun tools/gift.js --kits all --stars` measures both). Whoever adds one says in `how` what the star says */
-  R.LADDER = [['grandpa', 'soaked'], ['note', 'detention3'], ['twin', 'double'], ['nothing', 'collector'], ['frog', 'chain4'], ['halloween', 'rich'], ['toolbox', 'handy'], ['brother', 'spotless'], ['cold', 'rattler'], ['shoebox', 'graduate'], ['spurt', 'tall'], ['cast', 'heavy']];
+  R.LADDER = [['grandpa', 'soaked'], ['note', 'detention3'], ['twin', 'double'], ['nothing', 'collector'], ['frog', 'chain4'], ['halloween', 'rich'], ['toolbox', 'handy'], ['brother', 'spotless'], ['cold', 'rattler'], ['shoebox', 'graduate'], ['spurt', 'tall'], ['cast', 'heavy'], ['goo', 'unclogged']];
   R.LADDER.forEach(([id, star]) => { R.KITS[id].star = star; });
 
   /* ============================================================ contraband */

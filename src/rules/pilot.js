@@ -21,11 +21,13 @@
   /* what a page is worth to somebody for whom a heart is so much, and it is their turn next */
   function value(S, heart) {
     const D = S.D, f = D.foe; if (D.over) return D.over === 'win' ? 1e9 : -1e9; const w = D.lit.length ? R.worth(S.run).total : 0, red = D.plan.filter((i) => !D.cells[i].m).length ? f.bite : 0;
-    return Math.min(w, f.hp) + (w >= f.hp ? f.hpMax : 0) + hope(D) - (red + fear(S) * f.bite * 0.22) * heart;
+    /* two of them do something after their turn that everybody can see coming (comes), and with one of them candy is worth something as well (felt): basement.js */
+    const tw = S.subject.twist || {}; let Q = S; if (tw.comes && !D.lit.length) { Q = R.imagine(S.run); Q.foe('comes'); }
+    return Math.min(w, f.hp) + (w >= f.hp ? f.hpMax : 0) + hope(Q.D) - (red + fear(Q) * f.bite * 0.22) * heart + (tw.felt ? S.foe('felt', heart) : 0);
   }
   /* what one more X could make of it after a HOLD, with everything a HOLD loads: the best square and the second best, because they block one */
   function soon(run) {
-    const H = R.imagine(run), out = []; H.D.hand = ['x']; H.D.left = 1; H.keep(); if (H.D.over) return 0; const from = H.run;
+    const H = R.imagine(run), out = []; H.D.hand = ['x']; H.D.left = 1; H.keep(); if (H.D.over) return 0; if ((H.subject.twist || {}).comes) { H.foe('comes'); H.refresh(); } const from = H.run;
     for (const c of near(H.D)) { const S = R.imagine(from), slot = S.D.hand.findIndex((x) => x); S.D.choosing = false; if (S.tap(S.D.cells[c.i], slot) && S.D.lit.length) out.push(R.worth(S.run).total); } out.sort((a, b) => b - a); return 0.6 * (out[0] || 0) + 0.4 * (out[1] || 0);
   }
   /* a page on which there is still something to write is worth what the best square makes of it */
