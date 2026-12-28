@@ -9,7 +9,7 @@
      lit           writes until something would be lit and you have to choose
      go!           writes until something is lit, then GO!             risky        writes and holds until a red pencil is open and something is lit
      win           they have one health left                           snap         one picture           bot:20      so many moves of the bot, whatever they are
-     rest:4 slide:2 lift     a finger that stays on a square, goes to another one, and goes away. rest:hold rest:go rest:write rest:mark     on a button
+     rest:4 slide:2 lift     a finger that stays on a square, goes to another one, and goes away. rest:hold rest:go rest:write rest:mark     on a button     rest:eraser     on a thing you carry, slide:4 pulls it out
      say           prints where everything stands                      eval:CODE    whatever you like
      eye           from here on every single frame is looked at. What is there for one or two of them and gone again, or gone and there again, is printed, and its three pictures are added to the strip      eye!   that is enough
      view:896x414  the phone is turned, or a window gets another size
