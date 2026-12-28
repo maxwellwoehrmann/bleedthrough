@@ -8,7 +8,8 @@
      UI.kinder(kept) -> run            Timmy's desk, a few years ago: a run of its own (run.toy), a new one or the one that was put down. R.startFight comes next. How he brings the six up is in src/rules/detention.js
      UI.kinder.over(won) -> gift       it is behind you: { line: what he says, lot: what he leaves on your desk }, or nothing for whoever has walked out
 
-   The strip lies along the far edge of the page, where no square is, and points at a square, or at something in the panel. */
+   The strip lies along the far edge of the page, where no square is, and points at a square, or at something in the panel. Across there is no such edge: it lies at the foot of the window through which one sees them, beside the page, and the
+   arrow still goes to the thing itself. */
 (function (BT) {
   'use strict';
   const UI = BT.UI, R = BT.Rules, { form, clamp, outBack } = BT.Ink, Stage = BT.Stage, C = BT.Light.C, calm = () => !!Stage.calm, sfx = (id, o) => { if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx(id, o); };
@@ -59,15 +60,20 @@
     g.save(); g.translate(x, y); g.rotate(a); g.scale(z, z); g.lineJoin = 'miter'; g.miterLimit = 3; const s = Math.cos(a), t = Math.sin(a), dx = (1.6 * s + 3 * t), dy = (3 * s - 1.6 * t);      // the shadow falls down on the glass, however it is turned
     g.strokeStyle = C.cream; g.lineWidth = 11; trace(g, dx * 0.6, dy * 0.6); g.stroke(); g.strokeStyle = g.fillStyle = C.ink; g.lineWidth = 3.4; trace(g, dx, dy); g.stroke(); g.fill(); trace(g, 0, 0); g.stroke(); g.fillStyle = C.blue; g.fill(); g.restore();
   }
+  /* across: how wide the strip can be, where it lies, and its words in one line, or in two if they would become too small */
+  function beside(g, v, z) {
+    const a = (v.flip ? v.safe.right : v.safe.left) + 8 * z, most = v.hero[2] - a - 12 * z, z0 = (v.short ? 21 : 26) * z, wide = (q) => g.measureText(q).width; g.font = `${z0}px Thick`; let L = [now.text]; if (wide(now.text) > most - 26 * z) { const W = now.text.split(' '), all = W.map((_, i) => [W.slice(0, i).join(' '), W.slice(i).join(' ')]).slice(1); L = all.sort((p, q) => Math.max(...p.map(wide)) - Math.max(...q.map(wide)))[0]; }
+    const m = Math.max(...L.map(wide)), k = Math.min(1, (most - 26 * z) / m), w = Math.min(most, m * k + 40 * z), h = (L.length > 1 ? 34 : 20) * z + z0 * k * 1.06 * L.length - (L.length > 1 ? 14 : 0) * z; return { L, k, z0: z0 * k, w, h, x: v.flip ? v.W - a - w - (most - w) / 2 : a + (most - w) / 2, y: v.foot - h - 8 * z };
+  }
   function paint(g) {
     const v = Stage.view, z = v.z || 1, sq = now.at.r !== undefined, q = sq ? BT.Board.at(now.at.r, now.at.c) : BT.Hud.spot(now.at); if (!q) return;
-    const u = calm() ? 1 : outBack(clamp(now.t / 0.15)) * (now.out === undefined ? 1 : 1 - clamp(now.out / 0.1)), beat = calm() ? 4 : 11 * Math.max(0, Math.sin(now.t * 5.2 - 1)) + (1 - u) * 46, h = 46 * z, w = Math.min(v.W - 20 * z, 420 * z), x = (v.W - w) / 2, y = v.desk - h - 2 * z;
-    /* it comes from above, and from below in the first row and at HOLD, where something is written above */
-    const up = sq ? now.at.r > 0 : now.at !== 'hold', [tx, ty, dx, dy] = [q.x, sq ? q.y + (up ? -0.3 : 0.3) * q.size : q.y + (up ? 8 * z - q.h / 2 : q.h / 2 - 7 * z), clamp(v.cx - q.x, -40, 40) * 0.5, up ? -70 : 70], a = Math.atan2(dy, dx);
-    if (u > 0.05) arrow(g, tx + Math.cos(a) * beat, ty + Math.sin(a) * beat, a - Math.PI / 2, z); if (!now.text) return;
+    const u = calm() ? 1 : outBack(clamp(now.t / 0.15)) * (now.out === undefined ? 1 : 1 - clamp(now.out / 0.1)), B = v.side && now.text ? beside(g, v, z) : null, beat = calm() ? 4 : 11 * Math.max(0, Math.sin(now.t * 5.2 - 1)) + (1 - u) * 46, h = B ? B.h : 46 * z, w = B ? B.w : Math.min(v.W - 20 * z, 420 * z), x = B ? B.x : (v.W - w) / 2, y = B ? B.y : v.desk - h - 2 * z;
+    /* it comes from above, and from below in the first row and at HOLD, where something is written above. Across there is no room below HOLD, and on a phone the buttons stand one above the other: there it comes from the page. Beside PRESS stands INK, so it squeezes in above */
+    const up = sq ? now.at.r > 0 : v.side || now.at !== 'hold', in1 = v.flip ? -1 : 1, [tx, ty, dx, dy] = !sq && v.short && now.at !== 'press' ? [q.x - in1 * (q.w / 2 - 5 * z), q.y, -70 * in1, -16] : [q.x, sq ? q.y + (up ? -0.3 : 0.3) * q.size : q.y + (up ? 8 * z - q.h / 2 : q.h / 2 - 7 * z), clamp(v.cx - q.x, -40, 40) * 0.5, up ? -70 : 70], a = Math.atan2(dy, dx);
+    if (u > 0.05) arrow(g, tx + Math.cos(a) * beat, ty + Math.sin(a) * beat, a - Math.PI / 2, v.short && now.at === 'press' ? z * 0.72 : z); if (!now.text) return;
     const key = Math.round(w) + 'x' + Math.round(h); let f = sheets.get(key); if (!f) sheets.set(key, (f = form(`1,1! ${w * 0.5},-1 ${w - 2},0! ${w},${h - 2}! ${w * 0.45},${h + 1} -1,${h}!`, { w: [1.6, 5], shade: 0.9, seed: 47311, step: 6 })));
-    g.save(); g.beginPath(); g.rect(0, 0, v.W, v.desk + 5 * z); g.clip(); g.translate(x, y + (1 - u) * (h + 12)); f.draw(g, C.cream, C.ink); let s = 23 * z; g.font = `${s}px Thick`; const m = g.measureText(now.text).width; if (m > w - 26 * z) g.font = `${(s *= (w - 26 * z) / m)}px Thick`;
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = C.ink; g.fillText(now.text, w / 2, h / 2 + s * 0.35); g.restore();
+    g.save(); g.beginPath(); g.rect(B ? v.hero[0] : 0, 0, B ? v.hero[2] : v.W, v.foot + 5 * z); g.clip(); g.translate(x, y + (1 - u) * (h + 12)); f.draw(g, C.cream, C.ink); let s = 23 * z; g.font = `${s}px Thick`; const m = g.measureText(now.text).width; if (m > w - 26 * z) g.font = `${(s *= (w - 26 * z) / m)}px Thick`;
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = C.ink; if (B) { g.font = `${B.z0}px Thick`; B.L.forEach((q, i) => g.fillText(q, w / 2, h / 2 + B.z0 * (0.35 + 1.06 * (i - (B.L.length - 1) / 2)))); g.restore(); return; } g.fillText(now.text, w / 2, h / 2 + s * 0.35); g.restore();
   }
 
   UI.tutor = {
