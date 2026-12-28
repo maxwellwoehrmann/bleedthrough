@@ -15,6 +15,10 @@
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, noise2, sample, normals, seed, merge, form, blot, brush } = BT.Ink.knife;
   const F = BT.Figure, { at, dot, line, track, mix, lay, corner } = F, Stage = BT.Stage;
+  /* across the page ends the window earlier than any upright phone does: this much closer everything on their other side has to come, 0 .. -34, so that one sees what they hold */
+  const tight = () => { const v = Stage.view; return v.side ? Math.max(-34, Math.min(0, (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) - 237)) : 0; };
+  /* across the window is narrow, and the hand that lies on the desk came so far in that it lay on the mouth. So it goes out again, as far as upright if there is room: half is how much of it has to stay in view on their other side */
+  const aside = (dx, dy, half) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = Math.max(dx - 300, Math.min(q.x, (v.flip ? (v.pr - v.cx) / v.s : v.l + v.safe.left / v.s * 0.5) + half)); return q; };
 
   const C = { ink: '#140609', deep: '#a50f2d', hot: '#ff8fa0', accent: '#d8f24a', pale: '#faf3e3' };
   const BLUE = '#1729b4', RED = '#d3231b';                            // the two marks, wherever they turn up as actors
@@ -261,7 +265,7 @@
     { const left = Math.exp(-s.moodT * 11); R.hoist = s.mood === 'hurt' || s.mood === 'dying' || s.mood === 'think' ? Math.max(R.hoist, 1 - left) : Math.min(R.hoist, left); }       // the sign is on a rope: it goes up when her hand needs the place, or when she holds up a word of her own
     flooded(g, w, 0, 3, (c) => {
       lay(g, c.room ? L.color : L.hall); if (!out) dot(g, x, y, 204, 204, c.spot);      // a fuse goes, once
-      const rope = c.room ? C.hot : PAPER; at(g, 160, -331 - 185 * R.hoist, 0.03, 1, () => { line(g, [[-50, -120, 2], [-48, -24, 2]], rope); line(g, [[50, -120, 2], [48, -24, 2]], rope); R.sign[clap][c.prop].draw(g); });
+      const rope = c.room ? C.hot : PAPER; at(g, 160 + tight(), -331 - 185 * R.hoist, 0.03, 1, () => { line(g, [[-50, -120, 2], [-48, -24, 2]], rope); line(g, [[50, -120, 2], [48, -24, 2]], rope); R.sign[clap][c.prop].draw(g); });
       const a = Math.atan2(y + 322, x + 188); at(g, -188, -322, a - Math.PI / 2 + 0.06, 0.84, () => { line(g, [[0, -30, 9], [-34, -160, 9]], c.prop ? C.ink : INK); line(g, [[-2, -30, 2.4], [-36, -160, 2.4]], c.prop ? C.hot : PAPER); R.lamp[c.prop].draw(g); });
     });
   }
@@ -465,7 +469,7 @@
     const r = T.blow(s, t), hit = T.blow.hit, live = p.act, breath = Math.sin(t * 1.5), sway = (Math.sin(t * 0.7) * 0.6 + Math.sin(t * 0.43 + 1) * 0.4) * live, sob = p.cry * live * (sc && sc[0] === 'swoon' && v < 0.4 ? Math.max(0, Math.sin(t * 6.3)) * Math.max(0, Math.sin(t * 0.9)) : 0);
     const turn = p.turn + sway * 0.03 + r * 0.11, x = p.x + sway * 5 + r * 15, y = p.y - breath * 1.6 + sob * 4 - s.beat * 3 - r * 14, hx = -12 + x, hy = -184 + y, bx = M('bx', x * 0.34, 1.7, 0.5), by = M('by', p.shoulders - breath * 1.2 - sob * 3 - r * 5, 2.2, 0.4);
     const k = { p, t, trick, r, hit, sway, breath, sob, hx, hy, turn, bx, by, sc, load: v, flat: p.flat * 0.09 + hit * 0.11, hdx: clamp(M('hx', hx, 2.1, 0.24) - hx, -60, 60), hdy: clamp(M('hy', hy + p.sink, 2.4, 0.26) - hy - p.sink, -44, 44), ht: M('ht', turn, 1.9, 0.22), tas: M('tas', turn - (M('hx', hx) - hx) * 0.018, 1.5, 0.13), flop: M('flop', p.bow + r * 0.8 - (M('by', by) - by) * 0.03, 2.6, 0.18), limp: clamp(M('limp', p.hand[0] * 0.01, 2.2, 0.2) - p.hand[0] * 0.01, -0.9, 0.9) };
-    const dx = (hx + 12) * p.on, dy = (hy + 184) * p.on; k.H = [p.hand[0] + dx, p.hand[1] + dy]; k.E = [p.elbow[0] + dx * 0.4, p.elbow[1] + dy * 0.4]; k.LH = [p.lhand[0] + dx, p.lhand[1] + dy]; k.LE = [p.lelbow[0] + dx * 0.4, p.lelbow[1] + dy * 0.4]; k.S = [112 + bx, -30 + by]; k.LS = [-112 + bx, -30 + by];
+    const dx = (hx + 12) * p.on, dy = (hy + 184) * p.on; k.H = [p.hand[0] + dx, p.hand[1] + dy]; k.E = [p.elbow[0] + dx * 0.4, p.elbow[1] + dy * 0.4]; k.LH = [p.lhand[0] + dx, p.lhand[1] + dy]; k.LE = [p.lelbow[0] + dx * 0.4, p.lelbow[1] + dy * 0.4]; { const n = tight() * smooth(90, 170, k.H[0]) * (1 - p.on); if (n) { k.H[0] += n; k.E[0] += n; } } k.S = [112 + bx, -30 + by]; k.LS = [-112 + bx, -30 + by];
     T.hx = hx * 0.9; T.hy = hy + p.sink * 0.6; return (T.k = k);
   }
 
@@ -536,12 +540,12 @@
   /* the hand on the page. When she faints it goes limp, and checks with one finger whether anybody noticed */
   function studentHand(g, t, s) { const w = tide(s, t), k = play(s, t); flooded(g, w, 4, 5, (c) => { if (k.p.grip >= 0.5) onPage(g, t, s, k, c); if (k.p.over >= 0.5) { g.save(); g.translate(0, k.p.sink); arm(g, t, s, k, c, 1); g.restore(); } }); }
   /* where the edge of the page is, and everything below it cut away */
-  function edgeOf() { const v = Stage.view, h = -v.pageH / 2, a = Stage.pageToScene(-200, h), b = Stage.pageToScene(200, h), m = (b.y - a.y) / (b.x - a.x); return (x) => a.y + (x - a.x) * m; }
+  function edgeOf() { const v = Stage.view; if (v.side) return () => (v.foot - v.desk) / v.s; const h = -v.pageH / 2, a = Stage.pageToScene(-200, h), b = Stage.pageToScene(200, h), m = (b.y - a.y) / (b.x - a.x); return (x) => a.y + (x - a.x) * m; }
   const above = (g, y) => { g.beginPath(); g.moveTo(-600, -700); g.lineTo(600, -700); g.lineTo(600, y(600) + 1); g.lineTo(-600, y(-600) + 1); g.closePath(); g.clip(); };
   /* four fingers of a long glove over the edge, and the arm comes round from her shoulder. Black satin shows where the light runs along it */
   function onPage(g, t, s, k, c) {
     const p = k.p, up = smooth(0, 1, Math.max(s.lift, clamp((1 - p.grip) * 1.8))); if (up > 0.985) return;
-    const q = corner(110, -7), z = 0.66, S = k.LS, E = [q.x - 190, -34 + 40 * up], fill = c.glove.fill, dark = fill === INK, faint = clamp(p.faint - s.hurt * 2) * (1 - up), u = s.mood === 'dying' ? s.moodT - 1.6 : t % 6.2, look = (k.sc || s.mood === 'dying') && u > 4 && u < 5.4 ? Math.sin((u - 4) / 1.4 * Math.PI) : 0;
+    const q = aside(110, -7, 75), z = 0.66, S = k.LS, E = [q.x - 190, -34 + 40 * up], fill = c.glove.fill, dark = fill === INK, faint = clamp(p.faint - s.hurt * 2) * (1 - up), u = s.mood === 'dying' ? s.moodT - 1.6 : t % 6.2, look = (k.sc || s.mood === 'dying') && u > 4 && u < 5.4 ? Math.sin((u - 4) / 1.4 * Math.PI) : 0;
     const tap = (i) => Math.max(faint * (i === 3 ? 0.9 * look : 0), p.drum > 0.05 ? 0.5 * p.drum * Math.max(0, Math.sin(t * 9 - (3 - i) * 0.9)) : 0);
     if (up < 0.5) { const a = hull([[...S, 54], [...to(S, E, 0.5), 50], [...E, 48]], { step: 8, start: 1 }), sh = { ink: c.arm.ink, w: c.arm.w, sx: Math.cos(c.arm.shade), sy: Math.sin(c.arm.shade) }; rind(g, a, sh, 0.02, 0.3); flesh(g, a, fill); dot(g, S[0], S[1] - 3, 40, 40, INK); band(g, a, 0, 0.24, INK, 4.6, 0); band(g, a, 0.21, 0.38, INK, 3, -7); band(g, a, 0.25, 0.34, c.lit, 0, -7); }
     const how = { s: z, slim: 0.84, lift: up, drum: tap, press: p.press + s.hurt - faint * 0.6 }, x = q.x, y = q.y + p.sink * 0.06, sleeved = (d, col) => (h) => line(h, [[-330, -40 - d, 88 + d], [-240, -26 - d, 84 + d], [-150, -20 - d, 82 + d]], col);
@@ -755,6 +759,7 @@
       stick = P.arms(s, t, sc && sc[0], sc && sc[1]); const c = took < 1 ? (a, b) => mix(a, b, n2) : (a, b) => b;
       p = { ...p, hr: c(p.hr, stick.hr), wr: c(p.wr, stick.wr), er: c(p.er, stick.er), grip: c(p.grip, stick.grip), hl: c(p.hl, stick.hl), wl: c(p.wl, stick.wl), el: c(p.el, stick.el), onr: 0, onl: 0, fr: c(p.fr, HAND.knuckle), fl: c(p.fl, HAND.knuckle), veil: 0, hat: [0, 0, 0], mask: [0, 0, 0] };
     }
+    { const n = tight() * 1.3 * smooth(90, 170, p.hr[0]) * (1 - p.onr); if (n) p = { ...p, hr: [p.hr[0] + n, p.hr[1]], er: [p.er[0] + n * 0.6, p.er[1]] }; }
     const r = P.blow(s, t), hit = P.blow.hit, breath = Math.sin(t * 1.2), hx = p.x + r * 13, hy = -196 + p.y - breath * 2 - s.beat * 3 - r * 13, turn = p.turn + breath * 0.008 + r * 0.09, bx = M('bx', hx * 0.4, 1.6, 0.5), by = M('by', (hy + 196) * 0.3 - r * 6, 2, 0.45), fd = dark ? s.lift : 0;
     const k = { p, t, trick, dark, stick, took, r, hit, hx, hy, turn, bx, by, sc, load: v, breath, flat: p.flat * 0.08 + hit * 0.1, S: [80 + bx, -84 + by], LS: [-80 + bx, -84 + by], H: [p.hr[0] + hx * p.onr, p.hr[1] + (hy + 196) * p.onr], E: [p.er[0] + hx * p.onr * 0.4, p.er[1] + (hy + 196) * p.onr * 0.4], w: p.wr + (dark ? 0 : trick.wrist), wl: p.wl, fl: p.fl };
     // ---- the left one: it lets go of the page in a curve, and it lands on it a little too hard
