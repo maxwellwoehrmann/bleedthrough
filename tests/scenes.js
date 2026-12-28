@@ -36,4 +36,12 @@ function play(id, boss, late) {
   }
 }
 (only.length ? only : all).forEach((id) => { const S = BT.Scenes[id]; if (!S) return; test('everybody can be painted: ' + id, () => { if (S.build) S.build(); [[false, false], [false, true], [true, false], [true, true]].forEach(([boss, late]) => { if (S[boss ? 'boss' : 'student']) play(id, boss, late); }); if (S.free) S.free(); }); });
+
+/* ------------------------------------------------------------ the boss has gone home */
+/* Cine.bossDown draws the room and the kid once on a canvas of two pixels, long before anybody sees them. Every big picture their colours need has to be painted by that, or they come back in black and white */
+(only.length ? only : all).filter((id) => BT.Scenes[id] && BT.Scenes[id].boss).forEach((id) => test('back in the classroom, and in colour at once: ' + id, () => {
+  const S = BT.Scenes[id], I = BT.Ink, keep = I.queue, born = [], late = [], kid = { mood: 'rattled', moodT: 0.6, enraged: 1, hp: 0, hurt: 1, talk: 0, look: { x: 0, y: 60 }, lift: 0, beat: 0, load: 0, cross: 0, flood: 1, calm: false }, tiny = Object.assign(sheet(), { width: 2, height: 2 }).getContext('2d'), wide = Object.assign(sheet(), { width: 390, height: 844 }).getContext('2d');
+  I.queue = Object.assign([], { born }); try { S.build(); } finally { I.queue = null; }
+  try { for (const w of ['classroom', 'student']) S[w](tiny, 0, kid); born.filter((q) => q.paint).forEach((q, i) => { const real = q.paint; q.paint = (...a) => { late.push(i); return real.apply(q, a); }; }); for (const w of ['classroom', 'student']) S[w](wide, 9, kid); eq(late, []); } finally { I.queue = keep; if (S.free) S.free(); }
+}));
 done();

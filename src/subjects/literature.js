@@ -252,7 +252,7 @@
   /* what is wet already, and the edge of what is getting wet. edge: draw that too, once in a frame */
   const SPLASH = [C.accent, C.hot, C.hot, C.deep, C.deep, C.accent];
   function flooded(g, t, s, fn, edge) {
-    if (g.canvas.width < 16) { fn(P.tone(0), 0); if (s.mood === 'hurt') fn(P.tone(6), 6); return; }         // somebody only wants to know what will be needed: with the first blow, all of it
+    if (g.canvas.width < 16) { fn(P.tone(0), 0); if (s.mood === 'hurt' || (s.flood || 0) >= 1) fn(P.tone(6), 6); return; }         // somebody only wants to know what will be needed: with the first blow, all of it, and when the raven has gone home as well: she comes back in colour
     const w = wetness(t, s); fn(P.tone(w.k), w.k); if (w.u <= 0) return;
     const r = lerp(60, 620, 1 - Math.pow(1 - w.u, 1.25)), n = 40, lobe = (i) => { const j = i % n; return 1 + 0.09 * hash(j * 7 + w.k * 31) + 0.16 * Math.pow(Math.abs(hash(j * 13 + w.k)), 3); }, ring = (k, z) => { const P = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, q = r * lobe(i) * k + z * (0.35 + 0.65 * Math.abs(hash(i * 5 + w.k))); P.push([-20 + Math.cos(a) * q, -170 + Math.sin(a) * q * 0.86]); } g.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2); for (let i = 0; i < n; i++) { const b = P[(i + 1) % n]; g.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + b[0]) / 2, (P[i][1] + b[1]) / 2); } g.closePath(); };
     g.save(); g.beginPath(); ring(1, 0); g.clip(); fn(P.tone(w.k + 1), w.k + 1); g.restore();

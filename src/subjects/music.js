@@ -140,9 +140,10 @@
 
   /* ================================================================ COLOUR COMES IN
      s.flood 0..1. With every blow the black and white room takes on more of the subject's colours: whole shapes, one after another, the loudest first. Each is
-     wiped on in 0.2 s by wet ink that runs up from the page. BW is what everything is drawn with to begin with, STEP what each step changes, and when */
-  const BW = { room: 0, moon: PAPER, wire: INK, curtain: INK, fold: PAPER, hair: INK, shine: PAPER, wood: 0, cup: PAPER, stick: PAPER, tie: PAPER, stud: PAPER, coat: INK, trim: PAPER, skin: PAPER, shade: INK, white: PAPER, tongue: PAPER };
-  const STEP = [[0.05, { curtain: C.hot, fold: INK }], [0.22, { hair: C.accent, shine: C.pale }], [0.4, { room: 1 }], [0.57, { wood: 1, cup: C.hot, stick: C.accent, tie: C.hot, stud: C.accent }], [0.74, { coat: C.deep }], [0.91, { skin: C.pale, shade: C.deep, white: C.pale, trim: C.pale, tongue: C.hot }]];
+     wiped on in 0.2 s by wet ink that runs up from the page. BW is what everything is drawn with to begin with, STEP what each step changes, and when.
+     Her hair is black and stays black: the gold comet is the Maestro's, and when he has gone home nothing of him may be left on her head */
+  const BW = { room: 0, moon: PAPER, wire: INK, curtain: INK, fold: PAPER, shine: PAPER, wood: 0, cup: PAPER, stick: PAPER, tie: PAPER, stud: PAPER, coat: INK, trim: PAPER, skin: PAPER, shade: INK, white: PAPER, tongue: PAPER };
+  const STEP = [[0.05, { curtain: C.hot, fold: INK }], [0.22, { cup: C.hot, tie: C.hot }], [0.4, { room: 1 }], [0.57, { wood: 1, stick: C.accent, stud: C.accent }], [0.74, { coat: C.deep }], [0.91, { skin: C.pale, shade: C.deep, white: C.pale, trim: C.pale, shine: C.pale, tongue: C.hot }]];
   const PAL = STEP.reduce((a, q) => a.concat(Object.assign({}, a[a.length - 1], q[1])), [BW]);
   /* n steps are dry, k is how far the next one has got. At a cut everything is as wet or dry as the number says */
   function flow() {
@@ -291,7 +292,6 @@
     seed(132000); V = { act: actor(KID, KID_ACT), look: F.gaze(260), air: thrown(), flick: flick(120), out: false,
       s: { nerve: late(1.5, 1), lean: late(1.9, 1), hx: late(1.5, 0.85), hy: late(1.5, 0.85), swing: late(1.9, 0.3), fall: late(2.3, 0.32), cans: late(4.2, 0.28), tie: late(3, 0.26), fid: late(2.8, 0.5), wire: late(1.05, 0.13) } };
     V.hair = form('60,-24! 84,-60 88,-106 60,-140 12,-150! -40,-178 -120,-186 -214,-158 -306,-92! -222,-120 -150,-118! -206,-88 -282,-26! -190,-64 -106,-70! -160,-36 -214,18! -138,-26 -94,-40! -106,-10 -126,38! -92,18 -62,-22! -64,-52 -52,-78! -30,-92 -4,-86! 16,-98 34,-84! 48,-70 54,-48!', { w: [2, 6], step: 6 });
-    V.hairSh = all(['-60,-60! -112,-84 -172,-92 -262,-62! -190,-98 -128,-108 -70,-92!', '-58,-44! -96,-56 -140,-50 -196,-8! -150,-62 -104,-74 -66,-66!', '-40,-104! -112,-134 -196,-134 -280,-104! -206,-152 -120,-156 -36,-130!', '60,-24! 50,-52 62,-86 46,-138! 92,-136 100,-60!'], blot, { step: 7 });
     V.shine = brush('-210,-60,.6 -146,-93,10 -84,-99,1');       // one pull of light on the comet: otherwise nobody can tell that it is hair
     V.face = form('-56,-84 -64,-30 -65,14 -60,46 -38,76 -4,92 28,80 56,50 63,14 64,-28 56,-84 0,-108', { w: [1.6, 4.4], shade: 0.6 });
     V.dark = blot('40,-130! 60,-40! 55,8! 41,27! 52,40! 27,80! 14,120! 110,120! 110,-130!');       // one cut down the side of her face, and it turns on the cheekbone. She is all angles
@@ -299,7 +299,6 @@
     V.nose = merge(brush('-15,29,.8 -12,37.6,4.4 -3,38.6,1'), brush('16,28,.8 13,37,4.4 4,38.4,1')); V.nostril = merge(blot('-8.4,33.6 -4.6,30.6 -1.6,34 -5,36.4', { step: 1.5 }), blot('9.6,33 5.8,30.2 2.8,33.6 6.2,36', { step: 1.5 }));
     // the fringe: three locks, and she cuts them herself
     V.fringe = form('-72,10! -78,-40 -66,-92 -22,-120 34,-118 74,-90 83,-10! 64,-34 54,-60! 46,-46 20,-38! 27,-50 25,-61! 4,-45 -31,-38! -22,-50 -23,-60! -46,-42 -62,-10!', { w: [1.6, 4.6] });
-    V.fringeLit = blot('-76,-20! -78,-44 -66,-92 -22,-120 34,-118 74,-90 79,-80! 56,-82 46,-108! 36,-78! 20,-72 12,-100! 2,-72! -14,-72 -24,-104! -34,-70! -50,-60 -60,-88! -64,-54! -72,-38 -76,-20!');       // it is ink, and what is above this has the colour
     V.fringeHi = brush('-56,-56,.6 -44,-82,6 -8,-98,1');
     V.lock = form('-60,-12! -72,20 -64,52 -47,75! -45,42 -53,0!', { w: [1.4, 3.6] });       // and one straight lock down the other side
     // headphones: a shell, the pad behind it, the plate in front
@@ -383,8 +382,7 @@
     const J = (x, y) => [hx + (x * Math.cos(turn) - y * Math.sin(turn)) * size, hy + (x * Math.sin(turn) + y * Math.cos(turn)) * size];
     const drag = clamp((V.s.swing(t, turn) - turn) * 1.15 + (hy - V.s.fall(t, hy)) * 0.011, -0.55, 0.7), jump = clamp((V.s.cans(t, hy) - hy) / size, -16, 9), up = Math.max(p.hair, lit * 0.9), whip = Math.sin(b.n * Math.PI + b.p * 3.2) * 0.06 * p.conduct * still;
     const mane = (x, y, o) => { const d = clamp((-x - 40) / 250), w = clamp((Math.hypot(x, y + 60) - 70) / 100), a = (up * 0.62 + whip + drag * (0.5 + 0.8 * d) + Math.sin(t * 1.9 - d * 4) * 0.045 * still) * d, X = x + 30, Y = y + 80, c = Math.cos(a), n = Math.sin(a), f = 4 * Math.max(0.25, up) * w * (0.3 + 0.7 * p.sway); o[0] = X * c - Y * n - 30 + Math.sin(t * 8 - d * 8 + y * 0.03) * f; o[1] = X * n + Y * c - 80 + Math.cos(t * 7 - d * 7) * f; };
-    const flat = P.hair === INK, tress = (q, w) => (flat ? q.black(g, INK, w) : q.draw(g, P.hair, INK, w));
-    g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(size, size); tress(V.hair, mane); if (!flat) V.hair.within(g, () => V.hairSh.fill(g, INK, mane), mane); g.restore();
+    g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(size, size); V.hair.black(g, INK, mane); g.restore();
     // ---- coat. one arm goes to the page, the other one does the work
     g.save(); g.translate(0, breath * -1.4 + p.shoulders); { const k = slip(s), q = elbow(kidSeat(), 0.68, s.lift), ex = lerp(q[0], -196, k), ey = lerp(q[1], 80, k), m = [lerp(-106, ex, 0.5) - 6, lerp(-22, ey, 0.5) + 14]; sleeve(g, [[-100, -20, 72], [m[0], m[1], 76], [ex, ey, 70]], P, [[-150, -58, 1], [m[0] - 14, m[1] - 41, 4.4], [ex, ey - 34, 1]]); }
     V.coat.fill(g, INK); if (P.coat !== INK) V.coatLit.fill(g, P.coat); V.shirt.draw(g, P.skin, INK); if (P.shade !== INK) V.shirt.within(g, () => V.shirtSh.fill(g, P.shade)); V.lapel.fill(g, INK); V.coatLn.fill(g, P.trim); g.restore();
@@ -404,7 +402,7 @@
     const m = { ...p.mouth }; m.open += s.talk * 15 * Math.abs(Math.sin(t * 12)) + lit * 6; if (lean) { m.w = lerp(m.w, 48, lean * lean); m.l = lerp(m.l, -18, lean); m.r = lerp(m.r, -24, lean); m.open = lerp(m.open, 17, lean); m.grit = lean; m.skew *= 1 - lean; }
     g.save(); g.translate(0, 58 + drop * 0.1); keys(g, m, { c: { ink: INK, teeth: P.white, tongue: P.tongue }, tongue: p.tongue, play: lean > 0.8 ? (b.n * 3) % 9 : -1, n: m.w < 30 ? (vise > 0.3 ? 4 : 7) : 9, t }); if (m.w < 34) { line(g, [[-m.w - 3, m.l - 9, 0.8], [-m.w - 7.4, m.l, 3.8], [-m.w - 3, m.l + 9, 0.8]], INK); line(g, [[-10, m.top + m.open + 10, 0.8], [0, m.top + m.open + 13, 3.6], [11, m.top + m.open + 9, 0.8]], INK); } g.restore();       // the corner that does not join in, and the lower lip
     if (p.tear > 0.1) for (const i of [0, 1]) { const u = (t * 0.6 + i * 0.5) % 1; F.drop(g, -40 - u * 4, 22 + u * 60, 5.8 * p.tear * Math.min(1, u * 4), Math.PI / 2, P.white, INK); }
-    if (flat) V.lock.black(g, INK, jaw); else V.lock.draw(g, P.hair, INK, jaw); V.fringe.black(g, INK, mane); if (!flat) V.fringeLit.fill(g, P.hair, mane); V.fringeHi.fill(g, P.shine, mane); V.shine.fill(g, P.shine, mane);
+    V.lock.black(g, INK, jaw); V.fringe.black(g, INK, mane); V.fringeHi.fill(g, P.shine, mane); V.shine.fill(g, P.shine, mane);
     // brows, over the fringe, so that nobody can miss what they think
     for (const [i, x, side] of [[0, -28, 1], [1, 29, -1]]) { const [u, a] = p.brow[i], y = -30 - u * 0.8 - s.talk * 3, q = (d, h, w) => [x - side * d, y + h + a * (d < 0 ? 1 : -1) * Math.abs(d) * 0.55, w], B = [q(27, 5.6, 0.8), q(-1, -7.6, 8.6), q(-22, 1, 2.4)]; line(g, B.map((z) => [z[0], z[1], z[2] > 4 ? z[2] + 6.6 : z[2] + 2]), P.skin); line(g, B, INK); }
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-28, 3, 24], [28, 3, 24]], mouth: [0, 58 + m.top, Math.max(21, m.w * 0.95)], chin: [-3, 92 + drop], brow: [0, -58, 46], top: [-4, -122, 60, 50], k: 0.74 });
