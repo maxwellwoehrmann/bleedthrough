@@ -67,8 +67,8 @@
     for (const k in base) { const n = part.length, p = names.indexOf(of[k] || names[0]); spot[k] = n; flat(base[k], []).forEach(() => part.push(p)); }
     const goal = (m, mt, t, s, load) => { const p = poses[m], q = !p || m === 'idle' ? base : F.mix(base, typeof p === 'function' ? p(mt, t, s) : p, 1); return o.nerves ? o.nerves(q, load, t, s, m) : q; };
     return function pose(s, t) {
-      const asked = poses[s.mood] ? s.mood : 'idle', key = `${asked} ${s.moodT} ${s.enraged} ${s.load} ${s.cross} ${s.hurt}`; let c = null;
-      for (const q of slots) { if (t === q.t && q.key === key) return q.now; const dt = t - q.t; if (!c && dt > 0 && dt < 0.4 && (s.moodT < 0.1 + dt * 2 || (q.asked === asked && Math.abs(s.moodT - q.mt - dt) < 0.3))) c = q; }
+      const asked = poses[s.mood] ? s.mood : 'idle', key = `${asked} ${s.moodT} ${s.enraged} ${s.load} ${s.cross} ${s.hurt}`; let c = null, sure = false;      // whoever is in this mood already goes on with it. Only if there is nobody, the last face goes over into it: a film begins a mood in the middle
+      for (const q of slots) { if (t === q.t && q.key === key) return q.now; const dt = t - q.t, on = q.asked === asked && Math.abs(s.moodT - q.mt - dt) < 0.3; if (!sure && dt > 0 && dt < 0.4 && (on || (!c && s.moodT < 0.1 + dt * 2))) { c = q; sure = on; } }
       const load = clamp(s.load || 0), dt = c ? Math.min(t - c.t, 0.1) : 0; if (!c) { c = { load, blink: -9 }; if (slots.length > 2) slots.sort((a, b) => b.used - a.used).pop(); slots.push(c); } c.used = performance.now();
       c.load += (load - c.load) * (1 - Math.exp(-dt * 7)); if (Math.abs(load - c.load) < 0.004) c.load = load;
       const act = asked === 'idle' && o.act && !s.calm ? o.act(t, s, s.moodT) : null, want = act ? act[0] : asked, mt = act ? act[1] : s.moodT;
