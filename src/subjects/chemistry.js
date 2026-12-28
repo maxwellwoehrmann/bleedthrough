@@ -3,6 +3,11 @@
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, inCubic, noise1, seed, merge, form, blot, brush, puff } = BT.Ink.knife;
   const F = BT.Figure, { at, dot, line, tube, combed, track, lay, corner } = F, Stage = BT.Stage;
+  /* across the page ends the window earlier than any upright phone does: this much closer everything on their other side has to come, 0 .. -34, so that one sees what they hold */
+  const tight = () => { const v = Stage.view; return v.side ? Math.max(-34, Math.min(0, (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) - 237)) : 0; };
+  const pulled = (p, keys, f = 1) => { const n = tight() * f; if (!n) return p; p = { ...p }; for (const k of keys) { const a = p[k]; p[k] = [a[0] + n * smooth(90, 170, a[0]), ...a.slice(1)]; } return p; };
+  /* across the window is narrow, and the hand that lies on the desk came so far in that it lay on the mouth. So it goes out again, as far as upright if there is room: half is how much of it has to stay in view on their other side */
+  const aside = (dx, dy, half) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = Math.max(dx - 300, Math.min(q.x, (v.flip ? (v.pr - v.cx) / v.s : v.l + v.safe.left / v.s * 0.5) + half)); return q; };
 
   const C = { ink: '#0e1210', deep: '#6a2bb0', hot: '#ff7a1a', accent: '#8be01f', pale: '#eef7cf' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
@@ -295,14 +300,15 @@
 
   /* sleeve from the elbow to the cuff */
   function sleeve(g, t, p, front) { wash(g, COAT, PAPER, C.hot, (c) => sleeved(g, p, front, c)); }
-  function sleeved(g, p, front, coat) {
+  /* only 1 the upper half of it, 2 the lower one */
+  function sleeved(g, p, front, coat, only = 0) {
     const [cx, cy] = p.cuff, [ex, ey] = p.elbow;
     if (!front) {
       const X = 104, Y = -34 + p.shoulders, b = Math.atan2(lerp(-34, ey, 0.6) + 8 - Y, lerp(104, ex, 0.6) - X), c = Math.cos(b), d = Math.sin(b);
       tube(g, [[104, -34 + p.shoulders, 60], [lerp(104, ex, 0.6), lerp(-34, ey, 0.6) + 8, 74], [ex, ey, 70]], coat, { w: [1.8, 6], root: 34 });
       line(g, [[X - d * 37 - c * 9, Y + c * 37 - d * 9, 14], [X - d * 37 + c * 26, Y + c * 37 + d * 26, 12], [X - d * 38 + c * 60, Y + c * 38 + d * 60, 1]], coat);             // the sleeve grows out of the shoulder: no seam where it begins, and none under the arm
     }
-    tube(g, [[ex, ey, 70], [lerp(ex, cx, 0.5) + 6, lerp(ey, cy, 0.5), 68], [cx, cy, 60]], coat, { w: [1.8, 6], round: 1, blunt: 0.5, inside: cloth(9, 0.16) });
+    if (only !== 1) tube(g, [[ex, ey, 70], [lerp(ex, cx, 0.5) + 6, lerp(ey, cy, 0.5), 68], [cx, cy, 60]], coat, { w: [1.8, 6], round: 1, blunt: 0.5, inside: cloth(9, 0.16) });
   }
   function flask(g, t, s, p, see, lit) {
     const [x, y, r] = p.flask, hold = p.held > 0.5; if (hold) holding(g, t, x, y, p.cuff, false); wash(g, JUICE, PAPER, C.accent, (c) => bulb(g, t, s, p, see, lit, x, y, r, hold, c));
@@ -375,7 +381,7 @@
   function molly(s, t) {
     if (M.last && M.last.t === t && M.last.m === s.mood && M.last.mt === s.moodT) return M.last.p;
     if (t < M.clock || t - M.clock > 0.3) M.broken = false; M.clock = t;
-    const m = s.mood, n = M.nerve(t, m === 'idle' || m === 'smug' || m === 'think' ? s.load || 0 : 0); let p = worry(M.pose(s, t), n, t); M.nerves = n; M.bead = smooth(0.34, 0.62, n);
+    const m = s.mood, n = M.nerve(t, m === 'idle' || m === 'smug' || m === 'think' ? s.load || 0 : 0); let p = pulled(worry(M.pose(s, t), n, t), ['flask', 'cuff', 'elbow']); M.nerves = n; M.bead = smooth(0.34, 0.62, n);
     if (m === 'hurt' && s.moodT < 0.3) M.broken = true; else if (M.broken && m !== 'hurt' && p.held > 0.5 && M.down > 215) M.broken = false;      // the next one is already under the bench. they come by the crate
     M.down = M.dip(t, M.broken && m !== 'hurt' && p.held > 0.5 ? 290 : 0); if (p.held <= 0.5 && p.flask[1] > 90) M.broken = false;
     const f = [p.flask[0], p.flask[1] + Math.max(-16, M.down), p.flask[2]], c = [p.cuff[0], p.cuff[1] + Math.max(-16, M.down)];
@@ -432,12 +438,13 @@
     if (p.sweat > 0.2) for (let i = 0; i < 4; i++) { const d = i % 2 ? 1 : -1, u = (t * 1.5 + i * 0.37) % 1; F.drop(g, d * (112 + u * 60), -40 - 10 * i + u * u * 80 - u * 40, 7 * p.sweat * (1 - u * 0.5), d > 0 ? 0.7 + u * 0.9 : Math.PI - 0.7 - u * 0.9, tint(JUICE, PAPER, C.pale), INK); }
     g.restore();
     const gives = p.ext > 0.02 && p.held <= 0.5; if (p.over < 0.5) { if (p.held > 0.5 || gives) sleeve(g, t, p); if (p.flask[1] < 90) flask(g, t, s, p, lit ? { x: 0, y: 0 } : lean > 0.2 ? { x: Math.sin(t * 1.3), y: 0.5 } : see, lit); if (p.ext > 0.02) extinguisher(g, t, p, hx, hy); if (gives) holding(g, t, 168, -120 + (1 - p.ext) * 320, p.cuff, 40); else if (p.held <= 0.5) { sleeve(g, t, p); bare(g, p); } }
+    else if (Stage.view.side) wash(g, COAT, PAPER, C.hot, (c) => sleeved(g, p, false, c, 1));       // across no page hides that the arm which comes over it began at her elbow
     g.restore();
   }
   /* one cough */
   function puffRing(g, x, y, r, k) { for (const [e, c] of [[4, INK], [0, PAPER]]) { dot(g, x, y, r * 0.62 * k + e * k, r * 0.5 * k + e * k, c); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4; dot(g, x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.55, r * 0.5 * k + e * k, r * 0.46 * k + e * k, c); } } }
   function studentHand(g, t, s) {
-    seep(g, t, s); const p = molly(s, t), q = corner(96, -8), up = smooth(0, 1, s.lift); if (up > 0.985) return;
+    seep(g, t, s); const p = molly(s, t), q = aside(96, -8, 60), up = smooth(0, 1, s.lift); if (up > 0.985) return;
     const tap = (i) => { const k = ((t * Math.max(1, p.drum)) % 2.1) * 3.8 - (3 - i) * 0.5; return p.drum > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2);
     at(g, q.x - up * 190, q.y - up * 230, -0.5 * up, 0.7, () => {
@@ -705,7 +712,7 @@
   /* the pose, and what is loaded on the page: she looks at it, the grin sets, and in the end she holds on to her own neck, the only thing up there with a grip */
   function doctor(s, t) {
     const m = s.mood; if (t !== D.clock) { D.clock = t; D.nerves = D.nerve(t, m === 'idle' || m === 'smug' || m === 'think' ? s.load || 0 : 0); D.bead = smooth(0.34, 0.62, D.nerves); }
-    const p = D.pose(s, t), n = D.nerves; if (n < 0.02) return p.grab > 0.5 ? onNeck(p) : p;
+    const p = pulled(D.pose(s, t), ['glove', 'elbow'], 0.5), n = D.nerves; if (n < 0.02) return p.grab > 0.5 ? onNeck(p) : p;
     const a = smooth(0.08, 0.3, n), b = smooth(0.34, 0.62, n), c = smooth(0.64, 1, n), u = (t * 0.55) % 1, peek = Math.max(a * pulse(u, 0.3, 0.36, 0.56 + 0.2 * b, 0.68 + 0.2 * b), c * 0.92), q = p.mouth, j = Stage.calm ? 0 : c * Math.sin(t * 37) * 1.6;
     return onNeck({ ...p, x: p.x - 12 * c, y: p.y - 4 * c, tip: p.tip - 0.15 * c, slosh: p.slosh - 0.12 * c, face: [p.face[0] - 12 * c, p.face[1] - 6 * c + 5 * peek * (1 - c)], turn: lerp(p.turn, -0.13, c), fat: [lerp(p.fat[0], 0.98, c), lerp(p.fat[1], 1.12, c)], lead: F.mix(p.lead, [0.05, 1, 1], peek), iris: p.iris * (1 - 0.45 * Math.max(b * 0.6, c)), top: p.top.map((v) => v * (1 - b)), bot: p.bot.map((v) => v * (1 - b)), own: p.own * (1 - 0.7 * b) * (1 - c), boil: Math.max(p.boil, c), hair: lerp(p.hair, 1.22, c), tap: b > 0.3 ? 0 : p.tap, grip: Math.max(p.grip, c), wipe: p.wipe * (1 - b),
       mouth: { ...q, w: lerp(q.w, 56, b), l: lerp(q.l, -4 + 12 * c, b), r: lerp(q.r, -6 + 14 * c, b), top: lerp(q.top, 6, b), open: lerp(q.open, 25 + j, b), skew: q.skew * (1 - b), tooth: lerp(q.tooth, 13, b), grit: Math.max(q.grit, b) }, tongue: p.tongue * (1 - b),
@@ -759,11 +766,12 @@
   /* two arms of one hose each. they come out of the back of the flask, where the shoulders would be, and one can follow both of them to a glove */
   const wrist = (p, e) => { const lift = 104 * smooth(0.62, 0.78, e) * p.own; return { x: p.glove[0] + lift * 0.04, y: p.glove[1] - lift, a: p.glove[2] + 0.3 * lift / 104, up: lift }; };
   function hoses(g, t, s, p, f, e) {
-    const c = e > 0.65 ? C.hot : C.deep, w = wrist(p, e), q = corner(96, -8), up = smooth(0, 1, s.lift || 0), sway = Math.sin(t * 2.5 - 0.9) * 4 * p.own, k = 0.84;
+    const c = e > 0.65 ? C.hot : C.deep, w = wrist(p, e), q = aside(96, -8, 77), up = smooth(0, 1, s.lift || 0), sway = Math.sin(t * 2.5 - 0.9) * 4 * p.own, k = 0.84;
     const cx = q.x - up * 210 + SEAT[0] * k, cy = q.y - up * 230 + SEAT[1] * k, b = SEAT[2] - 0.6 * up, ox = cx - Math.sin(b) * 56, oy = cy + Math.cos(b) * 56;
     const under = e > 0.55 && s.mood === 'dying' ? 1.6 * Math.max(0, p.face[1] + 24) : 0, root = f.y + 20 + under;        // they sink with her, or one could see that nobody is on the other end
     hose(g, [[f.x - 40, root, 66], [lerp(f.x - 40, ox, 0.62) + 6, Math.min(oy, root) - 34 + sway, 70], [ox + (cx - ox) * 0.1, oy + (cy - oy) * 0.1, 66], [cx, cy, 60]], c);
-    const ex = p.elbow[0] + 6, ey = p.elbow[1] - w.up * 0.55 + sway; hose(g, [[f.x + 74, f.y + 112 + under, 80], [lerp(f.x + 74, ex, 0.5), lerp(f.y + 112 + under, ey, 0.5) + 14, 82], [ex, ey, 80]], c); hose(g, [[ex, ey, 80], [w.x - Math.sin(w.a) * 42, w.y + Math.cos(w.a) * 42, 70]], c, 1);        // in two pieces: a hose that is bent too far gets its rings in a knot
+    const ex = p.elbow[0] + 6, ey = p.elbow[1] - w.up * 0.55 + sway, out = Stage.view.side ? clamp(p.over) : 0, sx = lerp(f.x + 74, ex - 24, out), sy = lerp(f.y + 112 + under, 90, out);      // across one sees the elbow of the arm that reaches over: then the other half of it comes up beside it, or it would be a stump
+    hose(g, [[sx, sy, 80], [lerp(sx, ex, 0.5), lerp(sy, ey, 0.5) + 14, 82], [ex, ey, 80]], c); hose(g, [[ex, ey, 80], [w.x - Math.sin(w.a) * 42, w.y + Math.cos(w.a) * 42, 70]], c, 1);        // in two pieces: a hose that is bent too far gets its rings in a knot
   }
   function arm(g, t, p, e, f) {
     const c = e > 0.65 ? { fill: C.deep, ink: C.ink, hi: C.pale } : RUBBER, { x, y, a } = wrist(p, e);
@@ -826,11 +834,11 @@
   }
   function bossHand(g, t, s) {
     s = leaving(s, t);
-    const p = doctor(s, t), e = s.enraged, broke = e > 0.55, q = corner(100, -8);
+    const p = doctor(s, t), e = s.enraged, broke = e > 0.55, q = aside(100, -8, 81);
     const tap = (i) => { const k = (t % 2.7) * 3.4 - (3 - i) * 0.5; return p.grip < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
-    if (broke) {                                                        // she is not staying on her side of the desk
+    if (broke) {                                                        // she is not staying on her side of the desk: upright it runs down over the top of the page, across over the edge that one still sees
       const k = clamp((e - 0.55) * 3), w = 420, runs = (pad) => { g.beginPath(); g.moveTo(-w, pad ? -6 : -11); for (let i = 0, x = -w; x < w; i++) { const v = 13 + 17 * Math.abs(F.hash(i * 7 + 2)), gap = 14 + 34 * Math.abs(F.hash(i * 5 + 9)), l = (12 + 34 * Math.pow(Math.abs(F.hash(i * 3 + 1)), 1.6) + Math.sin(t * 1.1 + i * 2) * 4) * k; g.quadraticCurveTo(x + gap * 0.5, 2 + pad, x + gap - pad * 0.6, 5 + pad); g.lineTo(x + gap - pad * 0.7, l); g.bezierCurveTo(x + gap - pad * 0.7, l + v * 0.7 + pad, x + gap + v + pad * 0.7, l + v * 0.7 + pad, x + gap + v + pad * 0.7, l); g.lineTo(x + gap + v + pad * 0.6, 5 + pad); x += gap + v; } if (pad) g.lineTo(w, -6); else for (let x = w; x >= -w; x -= 14) g.lineTo(x, -14.5 + Math.sin(x * 0.055 + t * 1.6) * 4 + Math.sin(x * 0.021 - t) * 3); g.closePath(); };        // its upper edge is a surface, too: what sinks into it is not cut off with a ruler
-      g.save(); g.translate(0, Stage.pageToScene(0, -Stage.view.pageH / 2).y); runs(5); g.fillStyle = C.ink; g.fill(); runs(0); g.fillStyle = C.accent; g.fill(); g.restore();
+      const v = Stage.view; g.save(); g.translate(0, v.side ? (v.foot - v.desk) / v.s - 9 : Stage.pageToScene(0, -v.pageH / 2).y); runs(5); g.fillStyle = C.ink; g.fill(); runs(0); g.fillStyle = C.accent; g.fill(); g.restore();
     }
     clutch(g, q.x, q.y, { drum: tap, lift: s.lift, press: p.grip + s.hurt, fill: e > 0.65 ? C.deep : C.hot, torn: e > 0.8, t });
     if (p.over >= 0.5) {                                                // the neck comes down over the page, and the glove with it
