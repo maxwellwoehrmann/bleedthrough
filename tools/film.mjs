@@ -1,6 +1,6 @@
 /* TIC TAC GO: a film strip out of the real game, in a real browser, with a clock that only moves when it is told to. So a busy machine changes nothing, and the same words give the same pictures.
 
-     node tools/film.mjs OUT.jpg "words" [--seed 5] [--subject history] [--boss] [--view 390x844] [--dpr 1] [--period 3] [--give fork,inkwell] [--grade 3] [--marks star,star] [--hp 300] [--hearts 9] [--calm] [--cols 8] [--wide 200] [--notes] [--kit shoebox]
+     node tools/film.mjs OUT.jpg "words" [--seed 5] [--subject history] [--boss] [--view 390x844] [--dpr 1] [--period 3] [--give ruler,inkwell] [--grade 3] [--marks star,star] [--hp 300] [--hearts 9] [--calm] [--cols 8] [--wide 200] [--notes] [--kit shoebox]
 
    words, one after the other. The day begins at the door of its first fight:
      in 1.2        so many seconds go by, nothing is shown             1.2/0.1     so many seconds, a picture every tenth
