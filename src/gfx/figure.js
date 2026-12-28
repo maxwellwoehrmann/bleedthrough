@@ -103,9 +103,10 @@
   /* tapered limb through [x, y, width] points: solid fill, thick-to-thin contour, round far end.
      o: w [thin, thick], shade direction of the shadow side, blunt length of the end cap,
         round also round the near end, root: over this length the contour grows from nothing, so that a finger comes out of the hand it is drawn on,
-        ink, inside(g, samples, normals) to shade it (clipped) */
+        ink, inside(g, samples, normals) to shade it (clipped)
+        per: so many points between two of q, whatever their distance (or a list, one for each), in place of one every `step`. For a limb that stretches and has a pattern on it that is counted by points: it stretches with the cloth */
   function tube(g, q, fill, o = {}) {
-    const s = sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2] })), false, o.step || 6), N = normals(s, false), n = s.length;
+    const s = sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2] })), false, o.step || 6, o.per), N = normals(s, false), n = s.length;
     const sh = o.shade === undefined ? 0.75 : o.shade, sx = Math.cos(sh), sy = Math.sin(sh), w = o.w || [1, 3.4], P = [], K = [];
     for (let i = 0, l = 0; o.root && i < n; i++) { if (i) l += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); K.push(smooth(o.root * 0.25, o.root, l)); }
     for (let i = 0; i < n; i++) { const h = s[i][2] * 0.5; P.push([s[i][0] + N[i][0] * h, s[i][1] + N[i][1] * h, N[i][0], N[i][1], K[i]]); }
@@ -150,19 +151,18 @@
     g.beginPath(); for (let i = 0; i < n; i++) { const v = lerp(0.56, off, smooth(0.24, 0.56, i / n)) * s[i][2] * d; g.lineTo(s[i][0] + N[i][0] * v, s[i][1] + N[i][1] * v); }
     g.quadraticCurveTo(...P(off * 1.8, 0.95), ...P(-0.3, 1.3)); g.lineTo(...P(2, 2.4)); for (let i = n - 1; i >= 0; i--) g.lineTo(s[i][0] + N[i][0] * s[i][2] * 0.8 * d, s[i][1] + N[i][1] * s[i][2] * 0.8 * d); g.closePath(); g.fillStyle = ink; g.fill();
   }
-  /* for tube's `inside`: bands that wrap round a sleeve. o: gap, start 0|1, bow (how round it looks), color */
+  /* for tube's `inside`: a tape measure. all: how long the limb is, at(d): the place d along it, [x, y, width, normal x, normal y].
+     Whatever is knitted, sewn or painted on a limb lies at a length, or at a share of all of it, never at the nth of its points: a limb that gets longer has more of them, and what hangs on them hops about. (Or it has always the same number: `per` in tube) */
+  function ruler(s, N) {
+    const n = s.length, far = [0]; for (let i = 1; i < n; i++) far.push(far[i - 1] + Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]));
+    return { all: far[n - 1], at(d) { let i = 1; while (i < n - 1 && far[i] < d) i++; const p = s[i - 1], q = s[i], a = N[i - 1], b = N[i], k = clamp((d - far[i - 1]) / ((far[i] - far[i - 1]) || 1)); return [lerp(p[0], q[0], k), lerp(p[1], q[1], k), lerp(p[2], q[2], k), lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; } };
+  }
+  /* for tube's `inside`: bands that wrap round a sleeve. o: gap, start 0|1, bow (how round it looks), color, end.
+     Every band is the same band as long as one looks at it. They are counted from the near end, and when the limb gets longer what is new comes out at the far one; end: the other way round, for a sleeve that goes with the hand and comes out from behind a desk */
   function stripes(g, s, N, o = {}) {
-    const gap = o.gap || 13, bow = o.bow || 6, cut = [];
-    let acc = 0;
-    for (let i = 1; i < s.length; i++) { acc += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); if (acc > gap * (cut.length + 1)) cut.push(i); }
-    const P = (i, u) => { const h = s[i][2] * 0.56 * u, z = bow * (1 - u * u); g.lineTo(s[i][0] + N[i][0] * h - N[i][1] * z, s[i][1] + N[i][1] * h + N[i][0] * z); };
+    const gap = o.gap || 13, bow = o.bow || 6, R = ruler(s, N), side = (d, f) => { const p = R.at(o.end ? R.all - d : d), h = p[2] * 0.56 * f; for (let u = -1; u < 1.01; u += 0.25) { const z = bow * (1 - u * u); g.lineTo(p[0] + p[3] * h * u - p[4] * z, p[1] + p[4] * h * u + p[3] * z); } };
     g.fillStyle = o.color || INK;
-    for (let k = o.start || 0; k + 1 < cut.length; k += 2) {
-      g.beginPath();
-      for (let u = -1; u < 1.01; u += 0.25) P(cut[k], u);
-      for (let u = 1; u > -1.01; u -= 0.25) P(cut[k + 1], u);
-      g.fill();
-    }
+    for (let d = gap * ((o.start || 0) + 1); d < R.all; d += gap * 2) { g.beginPath(); side(d, 1); side(Math.min(R.all, d + gap), -1); g.fill(); }
   }
 
   // ------------------------------------------------------------------ hands
@@ -562,5 +562,5 @@
     if (Ink.queue && Ink.queue.born) Ink.queue.born.push(s); return s;
   }
 
-  BT.Figure = { KEEP: 1, hash, dot, at, lay, corner, sill, mix, poser, track, gaze, blink, beat, line, lines, tube, combed, stripes, hand, hold, fist, grip, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
+  BT.Figure = { KEEP: 1, hash, dot, at, lay, corner, sill, mix, poser, track, gaze, blink, beat, line, lines, tube, ruler, combed, stripes, hand, hold, fist, grip, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
 })(window.BT = window.BT || {});

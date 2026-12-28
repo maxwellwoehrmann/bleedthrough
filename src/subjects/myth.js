@@ -407,8 +407,8 @@
   }
   /* bands round a sleeve, the first ones already on the bend of the elbow */
   const sleeve = (gap, start, bow) => (g, s, N) => {
-    const n = s.length, at = [], [x, y, w] = s[0], a = [-N[0][1], N[0][0]]; for (let k = 3; k > 0; k--) if (gap * k < w * 0.5) at.push([x - a[0] * gap * k, y - a[1] * gap * k, 2 * Math.sqrt(w * w / 4 - gap * gap * k * k), ...N[0]]); at.push([x, y, w, ...N[0]]);
-    let d = 0; for (let i = 1; i < n; i++) { d += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); if (d > gap) { d -= gap; at.push([...s[i], ...N[i]]); } }
+    const R = F.ruler(s, N), at = [], [x, y, w] = s[0], a = [-N[0][1], N[0][0]]; for (let k = 3; k > 0; k--) if (gap * k < w * 0.5) at.push([x - a[0] * gap * k, y - a[1] * gap * k, 2 * Math.sqrt(w * w / 4 - gap * gap * k * k), ...N[0]]); at.push([x, y, w, ...N[0]]);
+    for (let d = gap; d < R.all; d += gap) at.push(R.at(d)); at.push(R.at(R.all));
     const P = (q, u) => { const h = q[2] * 0.56 * u, z = bow * (1 - u * u); g.lineTo(q[0] + q[3] * h - q[4] * z, q[1] + q[4] * h + q[3] * z); }; g.fillStyle = INK;
     for (let k = start; k + 1 < at.length; k += 2) { g.beginPath(); for (let u = -1; u < 1.01; u += 0.25) P(at[k], u); for (let u = 1; u > -1.01; u -= 0.25) P(at[k + 1], u); g.fill(); }
   };

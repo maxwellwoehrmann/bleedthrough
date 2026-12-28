@@ -150,9 +150,9 @@
     g.fillStyle = C.ink; palm(3.4); g.fill('nonzero'); g.fillStyle = SKIN; palm(0); g.fill('nonzero'); prop(g);
     for (const [x, y, l, w, a] of [[23, -34, 17, 17, 0.2], [9, -37, 21, 19, 0.07], [-7, -38, 21.5, 19, -0.05], [-22.5, -36, 19, 18.5, -0.16]]) tube(g, [[x + Math.sin(a) * l, y - Math.cos(a) * l + w * 0.5, w * 0.96], [x, y, w * 1.06], [x - Math.sin(a) * l * 0.7, y + Math.cos(a) * l - w * 0.5, w * 0.98]], SKIN, { ...c, round: 1 });
   }
-  /* shoulder, elbow, wrist as one soft curve of points. off: how far the elbow stands away from the straight line */
+  /* shoulder, elbow, wrist as one soft curve of points, always as many: the sleeve ends at one of them. off: how far the elbow stands away from the straight line */
   function limb(sx, sy, wx, wy, off, rot) {
-    const dx = wx - sx, dy = wy - sy, l = Math.hypot(dx, dy) || 1, ex = (sx + wx) / 2 - dy / l * off, ey = (sy + wy) / 2 + dx / l * off, q = sample([{ x: sx, y: sy, w: 50 }, { x: ex, y: ey, w: 45 }, { x: wx - Math.sin(rot) * 8, y: wy + Math.cos(rot) * 8, w: 35 }], false, 9); return q.map((p) => [p[0], p[1], p[2]]);
+    const dx = wx - sx, dy = wy - sy, l = Math.hypot(dx, dy) || 1, ex = (sx + wx) / 2 - dy / l * off, ey = (sy + wy) / 2 + dx / l * off, q = sample([{ x: sx, y: sy, w: 50 }, { x: ex, y: ey, w: 45 }, { x: wx - Math.sin(rot) * 8, y: wy + Math.cos(rot) * 8, w: 35 }], false, 9, 9); return q.map((p) => [p[0], p[1], p[2]]);
   }
   const arm = (g, P) => tube(g, P, SKIN, { w: [2.6, 6], ink: C.ink, shade: 1.0, step: 9 });
   function sleeve(g, P) { const n = Math.max(3, Math.round(P.length * 0.36)), q = P.slice(0, n).map(([x, y, w], i) => [x, y, w + 9 + i * 2]); tube(g, q, C.hot, { w: [2.8, 6.5], ink: C.ink, shade: 1.0, blunt: 0.16, round: 1 }); }

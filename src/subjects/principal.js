@@ -433,7 +433,7 @@
   /* down to the floor. on its way it takes in the page */
   function tie(g, t, p, y0, y1, k, paper) {
     const [kx, ky, kr] = p.knot, w = Math.sin(t * 1.1) * 3 + kr * 26, q = [[kx, y0 + ky + 10, 17], [kx + w * 0.6, lerp(y0, y1, 0.4), 25], [w, lerp(y0, y1, 0.8), 32], [w * 1.2, y1, 33]];
-    tube(g, q, paper, { w: [1.6, 3.4], blunt: 0.7, inside: (c, a, N) => { c.fillStyle = INK; for (let i = 2; i < a.length + 3; i += 5) { const A = a[Math.min(i, a.length - 1)], B = N[Math.min(i, a.length - 1)], z = A[2] * 0.6; c.beginPath(); c.moveTo(A[0] + B[0] * z, A[1] + B[1] * z - 7); c.lineTo(A[0] - B[0] * z, A[1] - B[1] * z + 5); c.lineTo(A[0] - B[0] * z, A[1] - B[1] * z + 15); c.lineTo(A[0] + B[0] * z, A[1] + B[1] * z + 3); c.fill(); } } });
+    tube(g, q, paper, { w: [1.6, 3.4], blunt: 0.7, per: [5, 7, 4], inside: (c, a, N) => { c.fillStyle = INK; for (let i = 2; i < a.length + 3; i += 5) { const A = a[Math.min(i, a.length - 1)], B = N[Math.min(i, a.length - 1)], z = A[2] * 0.6; c.beginPath(); c.moveTo(A[0] + B[0] * z, A[1] + B[1] * z - 7); c.lineTo(A[0] - B[0] * z, A[1] - B[1] * z + 5); c.lineTo(A[0] - B[0] * z, A[1] - B[1] * z + 15); c.lineTo(A[0] + B[0] * z, A[1] + B[1] * z + 3); c.fill(); } } });
     at(g, kx, y0 + ky, kr, 1, () => P.knotShape.draw(g, paper, INK));
   }
   /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.

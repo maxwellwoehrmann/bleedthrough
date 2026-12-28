@@ -321,9 +321,9 @@
     if (m.open < 4) { for (const [u, y] of [[-0.2, -10], [-0.55, 3.4], [0.36, 3.6]]) line(g, [[u * W - 0.6, yt(u) + y, 0.5], [u * W, yt(u) + y + 3.4, 2.2], [u * W + 0.8, yt(u) + y + 7, 0.5]], c.ink); return; }
     g.save(); path(0); g.clip(); if (m.open > 34) { dot(g, 2, yb(0) + 4, W * 0.72, m.open * 0.34, c.tongue); line(g, [[2, yb(0) - m.open * 0.24, 0.8], [3, yb(0) - 2, 3.6]], c.ink); if (box < 3) { line(g, [[1, yt(0) + 10, 5], [2, yt(0) + 28, 6]], c.tongue); dot(g, 2, yt(0) + 32, 6, 7, c.tongue); } }
     if (m.teeth > 0.05) {
-      const n = Math.max(3, Math.round(W * 2 / 14.5)), grit = m.open < 30 || m.grit ? 1 : 0; g.fillStyle = c.teeth;
+      const grit = m.open < 30 || m.grit ? 1 : 0; g.fillStyle = c.teeth;          // every tooth has its place, 14.5 wide. A wider mouth shows more of them, at its corners
       const tile = (u0, u1, a, b) => { const e = 1.3; g.beginPath(); g.moveTo(u0 * W + e, a(u0) + e); g.lineTo(u1 * W - e, a(u1) + e); g.lineTo(u1 * W - e, b(u1) - e); g.lineTo(u0 * W + e, b(u0) - e); g.closePath(); g.fill(); }, mid = (u) => (yt(u) + yb(u)) / 2;
-      for (let i = 0; i < n; i++) { const u0 = -1 + 2 * i / n, u1 = u0 + 2 / n; g.fillStyle = i === n - 2 ? c.odd : c.teeth; tile(u0, u1, (u) => yt(u) - 2, (u) => (grit ? mid(u) : yt(u) + 15 * m.teeth)); g.fillStyle = c.teeth; if (grit) tile(u0, u1, (u) => (grit ? mid(u) : yb(u) - 12 * m.teeth), (u) => yb(u) + 2); }
+      for (let i = -5; i < 6; i++) { const u0 = Math.max(-1, (i - 0.5) * 14.5 / W), u1 = Math.min(1, (i + 0.5) * 14.5 / W); if ((u1 - u0) * W < 2.7) continue; g.fillStyle = i === 2 ? c.odd : c.teeth; tile(u0, u1, (u) => yt(u) - 2, (u) => (grit ? mid(u) : yt(u) + 15 * m.teeth)); g.fillStyle = c.teeth; if (grit) tile(u0, u1, (u) => (grit ? mid(u) : yb(u) - 12 * m.teeth), (u) => yb(u) + 2); }
     }
     g.restore();
   }
