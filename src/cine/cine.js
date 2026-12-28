@@ -86,6 +86,8 @@
     on('pointercancel', () => { const h = held; held = null; if (cur && cur.cancel) cur.cancel(h); });
     on('keydown', (e) => { if (!cur || e.repeat) return; if (cur.key) { if (cur.key(e) !== false) stop(e); } else if (/^(Enter| |Escape)$/.test(e.key)) { stop(e); impatient(); } });
   }
+  /* The phone was turned in the middle of it. Most films ask Stage.view every frame and need nothing else. Whoever has worked something out for the old size says so with turn(view, was) */
+  if (Stage.onTurn) Stage.onTurn((v, was) => { if (cur && cur.turn) cur.turn(v, was); });
   Object.defineProperties(Cine, { active: { get: () => cur }, wiping: { get: () => overs.length > 0 } });
   Cine.skip = () => { if (cur) cur.done(cur.value); };
   Cine.play = play;
