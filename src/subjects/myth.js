@@ -119,23 +119,17 @@
       sinews: [[-60, -70, -14, -58, 34, -30], [-78, -62, -40, -54, -4, -34], [-92, -52, -66, -48, -42, -30]] };
   }
   /* His fist round something heavy: its knuckles to us, the arm on the right, four fingers across the thing. Local y runs along the thing; F.fist.back goes behind it, this in front.
-     The thumb comes round the other side and shuts over the first finger, so that five digits do not all point the same way. ear: it is the ear of a mug, and there the thumb lies on top. open 0..1 lets go: everything flies straight */
-  function clench(g, x, y, rot, s, skin, t, open = 0, ear = false, rings = false) {
+     The thumb is behind the thing and behind the fingers, and nobody sees it: where it shut over the first finger it looked like a bean, and the owner wants it tucked away as on every other hand. open 0..1 lets go: everything flies straight */
+  function clench(g, x, y, rot, s, skin, t, open = 0, rings = false) {
     const { fill, ink } = skin, c = { w: [2.2, 6], shade: 1.1, blunt: 0.9, ink };
     at(g, x, y, rot, s, () => {
-      const thumb = () => {
-        const A = ear ? [[46, -40, 32], [28, -66, 29], [0, -76, 26], [-22, -70, 21]] : [[-30, -15, 22], [-42, -36, 28], [-22, -61, 28], [9, -51, 22]], Z = ear ? A.map(([x, y, w], i) => [x + i * 5, y - i * 13, w]) : [[6, -30, 28], [-6, -58, 28], [-14, -84, 25], [-18, -108, 20]], q = A.map((p, i) => p.map((v, j) => lerp(v, Z[i][j], open))), [u, v, w] = q[3], a = Math.atan2(v - q[2][1], u - q[2][0]) + Math.PI / 2;
-        tube(g, q, fill, { ...c, w: [2.4, 6.5], blunt: 1.1, round: ear ? 0 : 1 }); at(g, u - Math.sin(a) * 3, v + Math.cos(a) * 3, a, w / 21, () => { dot(g, 0, 0, 7.8, 10, ink); dot(g, 0, 0, 5.4, 7.6, skin.nail); });
-        const [m, n] = q[2], b = Math.atan2(n - q[1][1], m - q[1][0]); if (!ear || open < 0.5) at(g, (m + q[1][0]) / 2, (n + q[1][1]) / 2, b, 1, () => line(g, [[0, -11, 0.6], [-2, 0, 3.2], [1, 9, 0.8]], ink));
-      };
-      if (open > 0.5 && !ear) thumb();
       for (let i = 3; i >= 0; i--) {
         const yy = -36 + i * 25, q = Math.sin(t * 2.2 + i * 0.5) * 1.2, w = i === 3 ? 23 : 27, o = open * (34 + 9 * Math.sin(i * 1.3)), v = open * (i - 1.5) * 13;
         tube(g, [[44, yy + 4, w], [22 - o * 0.3, yy - 3 + v * 0.3, w * 1.06], [-6 - o * 0.8, yy - 3 + v * 0.7, w], [-27 + q - o * 1.3, yy + 4 + v * 1.4, w * 0.86]], fill, c);
         for (const [m, n] of [[18 - o * 0.3, 0.3], [-11 - o * 0.8, 0.7]]) line(g, [[m, yy - 12 + v * n, 0.6], [m - 4, yy - 1 + v * n, 3.4], [m - 1, yy + 8 + v * n, 0.8]], ink);
         if (rings && i === 2) for (const [m, z, k] of [[31, 21, ink], [24.5, 4, C.accent], [31, 4, C.accent], [37.5, 4, C.accent]]) { g.lineCap = 'butt'; g.lineWidth = z; g.strokeStyle = k; g.beginPath(); g.moveTo(m, yy - 13); g.quadraticCurveTo(m - 5, yy, m, yy + 15); g.stroke(); }       // the three rings go wherever this hand goes
       }
-      BACK.skin.draw(g, fill, ink); BACK.skin.within(g, () => BACK.dark.fill(g, ink)); if (open <= 0.5 || ear) thumb(); if (ear) dot(g, 45, -34, 12, 15, fill);
+      BACK.skin.draw(g, fill, ink); BACK.skin.within(g, () => BACK.dark.fill(g, ink));
     });
   }
   const crease = (g, x, y, w, k, ink) => line(g, [[x - w, y, 0.4], [x, y + k * 1.4, k], [x + w, y - 0.4, 0.4]], ink), bare = { w: [0, 0] };
@@ -167,12 +161,12 @@
     crease(g, j[0], j[1] + 1, 5, 1.7, ink); if (a > -0.1) nail(g, e[0], e[1], a + b, 14, skin);
   }
   /* the back of a hand that lies over an edge (y 0) and lets four fingers hang down in front of it. The wrist is up on the left. H: HERS or HIS
-     o: drum(i) 0..1 lifts a finger (0 is the index), off 0..1 it comes up and hangs, dig 0..1 claws, fan 0..1 spreads, thumb 0 hides it, note() is drawn on its back, ring(i, finger, scale) round a finger */
+     o: drum(i) 0..1 lifts a finger (0 is the index), off 0..1 it comes up and hangs, dig 0..1 claws, fan 0..1 spreads, note() is drawn on its back, ring(i, finger, scale) round a finger. As long as it lies there its thumb is tucked away behind it, like every other thumb on an edge. It comes out while the hand is lifted (free) */
   function over(g, H, skin, o = {}) {
     const { fill, ink } = skin, off = o.off || 0, dig = o.dig || 0, fan = o.fan || 0, c = { w: H.w, ink, shade: 0.8 }, dr = o.drum || (() => 0), z = H.fingers[1][6] / 17;
     const Q = H.fingers.map(([x, y, mx, my, lean, len, w], i) => { const d = dr(i), up = d + off * 0.75, l = len * (1 - 0.34 * up) - off * 18 * z + dig * -3 * z, f = fan * (1.5 - i) * 9 * z, bump = my - (d * 9 + off * 4 + dig * 5) * z; return { x, y, w, d, m: [mx + lean * 0.2 + f * 0.4, bump], t: [mx + lean + f + off * 3, l - w * 0.5 - d * 6 * z], e: [mx + lean * 0.7 + f * 0.75, lerp(bump, l, 0.56)] }; });
     if (off < 0.3) for (const f of Q) dot(g, f.t[0] + (7 + f.d * 5) * z, f.t[1] + (f.d * 7 - 2) * z, f.w * 0.52, f.w * 0.72 * (1 - off * 3.3) * (1 - f.d * 0.4), ink, 0.1);      // what it presses on is black
-    const th = o.thumb !== 0 && H.thumb; if (th) { tube(g, th.map(([x, y, w], i) => [x + fan * i * 4 * z, y - off * [0, 0, 6, 8][i] * z, w]), fill, { ...c, blunt: 1.15 }); const [x, y] = th[2], [u, v] = th[3]; crease(g, (th[1][0] + x) / 2 + 2 * z, (th[1][1] + y) / 2 + (3 - off * 5) * z, 5 * z, 1.8 * z, ink); nail(g, u + (fan * 12 - 2) * z, v - (3 + off * 8) * z, 2.5, H.nail, skin); }
+    const free = smooth(0.12, 0.6, off), th = free > 0.02 && H.thumb && H.thumb.map(([x, y, w], i) => [lerp(H.thumb[0][0], x + fan * i * 4 * z, free), lerp(H.thumb[0][1] + 6 * z, y - off * [0, 0, 6, 8][i] * z, free), w]); if (th) { tube(g, th, fill, { ...c, blunt: 1.15 }); const [x, y] = th[2], [u, v] = th[3]; crease(g, (th[1][0] + x) / 2 + 2 * z, (th[1][1] + y) / 2 + (3 - off * 5) * z, 5 * z, 1.8 * z, ink); nail(g, u - 2 * z, v - 3 * z, 2.5, H.nail, skin); }
     H.back.draw(g, fill, ink); if (H.dark) H.back.within(g, () => H.dark.fill(g, ink));          // the thumb comes from behind it
     for (const f of Q) { tube(g, [[f.x, f.y, f.w * 1.04], [f.m[0], f.m[1], f.w * 1.06], [f.e[0], f.e[1], f.w * 0.92], [f.t[0], f.t[1], f.w * 0.78]], fill, { ...c, blunt: 1.05, root: 22 * z }); tube(g, [[f.x - z, f.y - 9 * z, f.w * 0.9], [f.x, f.y, f.w * 1.1], [lerp(f.x, f.m[0], 0.75), lerp(f.y, f.m[1], 0.75), f.w * 1.07]], fill, bare); }
     Q.forEach((f, i) => {
@@ -1004,7 +998,7 @@
     if (cup > 0.02) {                                                // the moustache throws it over, the fist catches it by the ear
       const mx = x - 46 * S - 8, wall = x - 24 * S - 8, z = lerp(0.86, 0.98, clamp((S - 1.5) / 0.9)), e = 6 * z, held = smooth(0.7, 1, cup), H = (w, c) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(wall, y - 36 * z); g.bezierCurveTo(wall + 14, y - 60 * z, x - 18, y - 58 * z, x + 4, y - 55 * z); g.bezierCurveTo(x + 16, y - 20, x + 16, y + 20, x + 4, y + 57 * z); g.bezierCurveTo(x - 18, y + 66 * z, wall + 14, y + 62 * z, wall, y + 38 * z); g.stroke(); };
       F.fist.back(g, x, y, rot, z, SKIN); if (held > 0.5) { g.lineCap = 'round'; H(22 * z, C.ink); H(11 * z, C.pale); }        // a big fist needs a big ear: it goes in over the first finger and comes out under the last
-      mug(g, t, lerp(home[0], mx, cup), lerp(home[1], y + 3 * S, cup) - Math.sin(cup * Math.PI) * 90, lerp(home[2], 0.04 + shake(t, 39) * 0.012, cup) + (1 - cup) * cup * 5, S, 0, dark, held > 0.5); clench(g, x, y, rot, z, SKIN, t, cup < 0.7 ? 0.6 : 0, true);
+      mug(g, t, lerp(home[0], mx, cup), lerp(home[1], y + 3 * S, cup) - Math.sin(cup * Math.PI) * 90, lerp(home[2], 0.04 + shake(t, 39) * 0.012, cup) + (1 - cup) * cup * 5, S, 0, dark, held > 0.5); clench(g, x, y, rot, z, SKIN, t, cup < 0.7 ? 0.6 : 0);
       if (cup > 0.8) for (let i = 0; i < 2; i++) { const u = (t * 1.7 + i * 0.5) % 1; F.drop(g, mx + (i ? 1 : -1) * S * (14 + u * 26), y - S * (30 + Math.sin(u * Math.PI) * 26 - u * u * 40), 3.2 * S * (1 - u * 0.7), i ? 0.9 : 2.2, C.ink, C.pale); }
       return;
     }
@@ -1045,7 +1039,7 @@
       F.fist.back(g, 0, 0, rot, 1, SKIN);
       const cc = Math.cos(aim) / 0.92, dd = Math.sin(aim) / 0.92, tail = PIN.long - PIN.grip, end = PIN.grip + (stuckIn ? -2 : 14);
       if (p.limp > 0.05) wilted(g, 0, 0, p.limp); if (k > 0.3) F.bolt(g, -cc * (p.limp > 0.05 ? 20 : tail), -dd * (p.limp > 0.05 ? 20 : tail), cc * end, dd * end, 1.15, VOLT);
-      clench(g, 0, 0, rot, 1, SKIN, t, u < STAB.up ? 1 - k : smooth(0, 50, gone), false, true);
+      clench(g, 0, 0, rot, 1, SKIN, t, u < STAB.up ? 1 - k : smooth(0, 50, gone), true);
     }, 0.92);
     if (!stuckIn) { if (u > STAB.off && u < STAB.down && jig) zap(g, fx + 40, -470, tx - c * PIN.long, ty - d * PIN.long, tick, 26); return; }
     if (p.limp < 0.05) { const m = hook2(t, p); if (p.cup < 0.02) mug(g, t, m[0] + dx, m[1] + dy, m[2], 1, p.spill, true); if (pull > 0.05) return; const w = Math.floor(t * 1.7), f = t * 1.7 - w; if (f < 0.32) zap(g, q.x, q.y - 3, q.x + 60 + 190 * Math.abs(F.hash(w)), q.y - 20 - 8 * F.hash(w + 3), w, 12); }       // it is still live, and lets the edge of the paper know
