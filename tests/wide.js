@@ -13,7 +13,7 @@ globalThis.BT = BT; BT.Board = { state: null }; BT.Game = { run: null }; ['gfx/i
 const { Stage, Hud } = BT; Stage.init(plain());
 
 const N = { top: 0, bottom: 21, left: 47, right: 47 }, O = { top: 0, bottom: 0, left: 0, right: 0 }, I = { top: 0, bottom: 21, left: 59, right: 59 };
-const SHORT = [[896, 414, N], [844, 390, N], [852, 393, I], [932, 430, I], [812, 375, N], [667, 375, O], [736, 414, O], [640, 360, O], [568, 320, O], [896, 364, N], [896, 320, N], [915, 412, O], [800, 480, O], [1000, 590, O]], ROOM = [[1280, 800, O], [1024, 768, O], [1180, 820, { top: 24, bottom: 20, left: 0, right: 0 }], [1366, 768, O], [1440, 900, O], [1920, 1080, O], [2560, 1080, O], [2560, 1440, O], [3440, 1440, O], [800, 600, O], [1100, 610, O], [1280, 1000, O]];
+const SHORT = [[896, 350, O], [808, 350, O], [808, 330, O], [896, 370, O], [896, 414, N], [844, 390, N], [852, 393, I], [932, 430, I], [812, 375, N], [667, 375, O], [736, 414, O], [640, 360, O], [568, 320, O], [896, 364, N], [896, 320, N], [915, 412, O], [800, 480, O], [1000, 590, O]], ROOM = [[1280, 800, O], [1024, 768, O], [1180, 820, { top: 24, bottom: 20, left: 0, right: 0 }], [1366, 768, O], [1440, 900, O], [1920, 1080, O], [2560, 1080, O], [2560, 1440, O], [3440, 1440, O], [800, 600, O], [1100, 610, O], [1280, 1000, O]];
 const every = (f, list = SHORT.concat(ROOM)) => { for (const [w, h, s] of list) for (const flip of [false, true]) f(Stage.layout(w, h, s, flip), `${w}x${h}${flip ? ' left' : ''}`, w, h, s); };
 const near = (a, b, d = 1.5) => Math.abs(a - b) <= d;
 
