@@ -198,14 +198,15 @@
       k: FIST, hand: track(mt, [[0, [184, -190]], [0.12, [190, -164]], [0.36, [158, -278]], [0.5, [160, -266]], [9, [160, -266]]]).map((v, i) => v + Math.sin(t * (45 - i * 6)) * 1.8 * j), wrist: 0.08, hs: 0.94, elbow: track(mt, [[0.1, [240, -92]], [0.36, [258, -164]]]), toss: 0, press: 1, tilt: -0.03, acts: 0,
     }; },
     /* it is the noise he does not like. see his eyes */
-    attack: (mt, t) => ({
+    /* across, the lower edge of his window is the table he hits: the fist comes down on it, or half of it would be cut off */
+    attack: (mt, t) => { const v = Stage.view, far = v.side ? 1 : 0, u = far * Math.max(0, 27 - v.b); return {
       x: track(mt, [[0, -14], [0.2, 10], [0.3, -10, true], [1.1, 0]]), lean: track(mt, [[0, -0.05], [0.2, -0.09], [0.3, 0.085, true], [0.72, 0.06], [1.1, 0]]), shrug: track(mt, [[0, [0, 38]], [0.2, [-6, 58]], [0.3, [40, -22], true], [0.72, [30, -16]], [1.1, [0, 0]]]),
       head: track(mt, [[0, [-16, 14]], [0.2, [2, -8]], [0.3, [-14, 26], true], [0.72, [-10, 16]], [1.1, [0, 0]]]), turn: track(mt, [[0, -0.05], [0.2, 0.05], [0.3, -0.09, true], [1.1, 0]]), big: track(mt, [[0, 1.07], [0.2, 1], [0.3, 1.13, true], [0.72, 1.07], [1.1, 1]]),
       top: track(mt, [[0.22, [0.34, 0.34]], [0.3, [1, 1], true], [0.56, [1, 1]], [0.7, [0.3, 0.44]]]), bot: track(mt, [[0.22, [0, 0]], [0.3, [0.4, 0.4], true], [0.56, [0.4, 0.4]], [0.7, [0, 0]]]), brow: track(mt, [[0.2, [[-8, 0.16], [-8, 0.16]]], [0.3, [[-6, -0.1], [-6, -0.1]], true], [0.56, [[-4, -0.1], [-4, -0.1]]], [0.8, [[6, -0.08], [8, -0.1]]]]), gloom: track(mt, [[0.2, 0.9], [0.3, 0, true]]),
       mouth: { w: track(mt, [[0.2, 46], [0.3, 22, true], [1, 38]]), l: 3, r: 2, top: 0, open: track(mt, [[0.2, 0], [0.3, 7, true], [0.8, 2]]), skew: 0 }, lip: 0.8, milk: 1.4,
-      k: mt < 0.94 ? FIST : SCALES, hand: track(mt, [[0, [160, -266]], [0.2, [188, -300]], [0.3, [84, -16], true], [0.72, [86, -14]], [1.12, [184, -226]]]), hs: track(mt, [[0, 0.94], [0.2, 0.9], [0.3, 1.36, true], [0.72, 1.3], [1.12, 0.92]]), wrist: track(mt, [[0.2, 0.16], [0.3, -0.05, true], [1.1, -0.06]]), elbow: track(mt, [[0, [266, -150]], [0.2, [278, -214]], [0.3, [210, -128], true], [0.72, [212, -124]], [1.12, [226, -110]]]), rel: track(mt, [[0.2, [1, 0]], [0.3, [0, 0], true], [0.72, [0, 0]], [1.1, [1, 0]]]), over: mt > 0.255 && mt < 0.86 ? 1 : 0, toss: 0,
+      k: mt < 0.94 ? FIST : SCALES, hand: track(mt, [[0, [160, -266]], [0.2, [188, -300]], [0.3, [84, -16 - u], true], [0.72, [86, -14 - u]], [1.12, [184, -226]]]), hs: track(mt, [[0, 0.94], [0.2, 0.9], [0.3, 1.36 - 0.2 * far, true], [0.72, 1.3 - 0.18 * far], [1.12, 0.92]]), wrist: track(mt, [[0.2, 0.16], [0.3, -0.05, true], [1.1, -0.06]]), elbow: track(mt, [[0, [266, -150]], [0.2, [278, -214]], [0.3, [210, -128], true], [0.72, [212, -124]], [1.12, [226, -110]]]), rel: track(mt, [[0.2, [1, 0]], [0.3, [0, 0], true], [0.72, [0, 0]], [1.1, [1, 0]]]), over: mt > 0.255 && mt < 0.86 ? 1 : 0, toss: 0,
       press: track(mt, [[0.27, 1], [0.8, 0]]), rise: track(mt, [[0.29, 0], [0.31, 40, true], [0.42, 0]]), acts: 0,
-    }),
+    }; },
     /* Shh */
     roar: (mt, t) => { const k = smooth(0.08, 0.36, mt), j = Stage.calm ? 0 : 1; return {
       y: 4, size: 1.07, shrug: [34, 34], head: [Math.sin(t * 51) * 1.6 * j, track(mt, [[0, -8], [0.1, -15], [0.32, 26], [0.44, 22]])], big: 1 + 0.17 * k, top: [0.3, 0.34], ang: [0.08, 0.08], pupil: 0.3, lead: [0, 0.2, 1], brow: [[-3, 0.08], [6, 0]], gloom: 0.62, mouth: { w: 15, l: 0, r: 0, top: -4, open: 6 + Math.sin(t * 24) * 1.6, skew: 0 }, lip: 0.9, milk: 1.4,
@@ -460,7 +461,8 @@
   const SKIN = { fill: C.accent, ink: C.ink, nail: C.pale, hi: C.pale, nails: true }, GRIP = 0.67, leftElbow = (q) => [Stage.view.side ? Math.min(corner(104, 0).x - 160, Stage.view.l - 40) : corner(104, 0).x - 160, -96 - q.up * 22 + q.y * 0.5];
   function studentHand(g, t, s) {
     const q = moment(s, t), p = q.p; if (p.over > 0.5) rightArm(g, t, q); if (p.page < 0.5) return;
-    const c = corner(104, -17 * GRIP), e = leftElbow(q), to = (x, y, w) => [(x - c.x) / GRIP, (y - c.y) / GRIP, w / GRIP], k = t % 4.6, tap = (i) => q.idle * bump((k - 1.2 - (3 - i) * 0.16) / 0.5);
+    const v = Stage.view, c = corner(v.side ? 98 : 104, -17 * GRIP - (v.side ? 6 : 0)); if (v.side && !v.flip) c.x = Math.max(c.x, Math.min(-78, (v.rest - v.cx - 9 * v.z) / v.s + 70));      // on a narrow window it moves away from behind your heart
+    const e = leftElbow(q), to = (x, y, w) => [(x - c.x) / GRIP, (y - c.y) / GRIP, w / GRIP], k = t % 4.6, tap = (i) => q.idle * bump((k - 1.2 - (3 - i) * 0.16) / 0.5);
     F.grip(g, c.x, c.y, SKIN, { s: GRIP, slim: 1.06, claws: 0.86, drum: tap, lift: s.lift, press: p.press + s.hurt, arm: () => tube(g, [to(e[0], e[1], 70), to(c.x - 146, lerp(e[1], c.y - 12, 0.6), 76), [-150, -18, 92]], C.accent, { w: [3, 9], ink: C.ink, round: 1, inside: (g1, S, N) => below(g1, S, N, 0.24) }) });
   }
   function build() { L = {}; buildRoom(); buildThings(); buildHands(); buildBrick(); for (const k in L) if (k !== 'stand') L[k].paint(); D.sprites.forEach((s) => { if (s !== B.bolt[1]) s.bake(); }); }
