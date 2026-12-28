@@ -428,7 +428,7 @@
   let lastFrame = 0, helped = false, usual = 4;                               // what drawing takes when nothing new has to be painted, script only, ms
   function frame(g, t, dt) {
     const t0 = performance.now(), made = Ink.made; now = t; Stage.unwind(g); relieve();
-    setPace(dt); runTimers(dt); Light.step(dt); linger(); boop.t += dt; act.step(dt); feelMusic(dt); runNotes(dt); pulse(dt); mutter();
+    setPace(dt); runTimers(dt); Light.step(dt); linger(); hover(); boop.t += dt; act.step(dt); feelMusic(dt); runNotes(dt); pulse(dt); mutter();
     /* a full screen of paper hides everything: let the phone rest */
     if (--look < 0) { look = 8; const l = UI.open && document.querySelector('#ui .layer.full:not(.leaving):not(.behind)'); covered = !!l && t0 - (l.since = l.since || t0) > 420; } if (!UI.open) covered = false;
     if (door) atDoor(); if (tent) { if (!run || tent.of !== run.duel || tent.of.over) tent = null; else if (!tent.q && tent.seen && ready()) ponder(); else tent.seen = true; }
@@ -571,6 +571,17 @@
     if (on === 'hold' && !T.warn && now - T.t > 0.16) warn(T, true); if (T.look || now - T.t < REST) return; T.look = true; const say = Hud.tell(on); if (say && UI.peek) { UI.peek(run, say); buzz(6); }
   }
   function warn(T, on) { T.warn = on; Board.threat(on); }
+  /* A mouse needs no finger that stays: what lies under it and can be clicked says so, and if it rests on something you carry the small card comes by itself (UI.peek, without its button: that is what the click is for). On HOLD the red pencils jump */
+  const mouse = { on: null, t: 0, card: null, threat: false, look: '' };
+  function point(x, y) {
+    const z = alive() && !aim ? Hud.under(x, y) : null, look = z || (alive() && (may(Board.hit(x, y)) || (aim && Board.hit(x, y)))) ? 'pointer' : 'default'; if (look !== mouse.look) Stage.canvas.style.cursor = mouse.look = look;
+    if ((z && z.key) === (mouse.on && mouse.on.key)) return; unpoint(); mouse.on = z; mouse.t = now;
+  }
+  function unpoint() { if (mouse.card && UI.peek.on) UI.peek.hush(); if (mouse.threat) Board.threat(false); mouse.on = mouse.card = null; mouse.threat = false; }
+  function hover() {
+    const q = mouse.on; if (!q || thumb || aim || mouse.card || !ready()) return; if (q.kind === 'hold' && !mouse.threat && now - mouse.t > 0.16) { mouse.threat = true; Board.threat(true); }
+    if (now - mouse.t < 0.35 || !UI.peek || UI.peek.on || !/^(knack|pocket|mark)$/.test(q.kind) || (q.kind === 'mark' && q.id === 'x')) return; mouse.card = UI.peek(cardOf(q), q.kind === 'knack' ? { trinket: q.id } : q.kind === 'pocket' ? { pocket: q.id } : { mark: q.id }, { hover: true, use: false }) || true;
+  }
 
   /* a tap on a mark that can do something: what was it again? Nothing stops for that (UI.peek) */
   const reads = (r, c) => { const D = run.duel, q = D.cells.find((x) => x.r === r && x.c === c); if (!q || !q.k || q.k === 'x' || !UI.peek || (q.m === 'X' && !R.MARKS[q.k])) return false; UI.peek(run, q.m === 'X' ? { mark: q.k } : { foe: D.foe.subject, o: q.k }); return true; };
@@ -637,14 +648,14 @@
   const at = (e) => [e.clientX - Stage.view.left, e.clientY], same = (a, b) => !!a && !!b && a.r === b.r && a.c === b.c;
   function down(e) {
     if (!e.isPrimary || e.button > 0) return; const [x, y] = at(e); if (listening) { listening(); return; } if (mode !== 'page' || UI.open) return;
-    if (word && word.ink) word = null; if (!finish && !seq) brisk = true; try { Stage.canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
+    unpoint(); if (word && word.ink) word = null; if (!finish && !seq) brisk = true; try { Stage.canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
     if (finish && Hud.press(x, y)) { thumb = { kind: 'hud', x, y, t: now, stray: performance.now() - (UI.shutAt || -1e9) < 300 }; return; }      // stray: a card has just gone from under this finger
     /* The mark is there before the finger is gone again (pencil), also while the last one is still being shown: then the show gets a move on. While a big moment runs a finger only hurries it */
     const c = Board.hit(x, y), pen = !!c && !aim && alive() && !(seq && seq.big), on = pen && may(c); thumb = { kind: 'page', x, y, x0: x, y0: y, t: now, c, early: !!seq, pen, over: on && same(c, tent) }; caret = null; rest(null); UI.toast.clear();
     if (on && !thumb.over) pencil(c); if (seq && !(on && seq.hurry)) hurry();
   }
   function move(e) {
-    if (!e.isPrimary) return; const [x, y] = at(e); if (!thumb) { if (e.pointerType === 'mouse' && ready()) { const c = Board.hit(x, y); if (!caret) rest(may(c) && !same(c, tent) && !aim ? c : null); act.watch(x, y); } return; } thumb.x = x; thumb.y = y;
+    if (!e.isPrimary) return; const [x, y] = at(e); if (!thumb) { if (e.pointerType === 'mouse') point(x, y); if (e.pointerType === 'mouse' && ready()) { const c = Board.hit(x, y); if (!caret) rest(may(c) && !same(c, tent) && !aim ? c : null); act.watch(x, y); } return; } thumb.x = x; thumb.y = y;
     if (thumb.kind === 'hud') { const a = Hud.drag(x, y); if (a && a.id && ready() && !aim) { const pocket = !run.trinkets.includes(a.id), { list, first } = targetsOf(a.id, pocket); if (list.length && !bare(list[0])) startAim(a.id, pocket, list, first); } return; }
     /* a finger that slides takes the mark along, over every square that is free */
     if (!thumb.pen || aim || !alive() || (seq && seq.big) || (!thumb.slid && Math.hypot(x - thumb.x0, y - thumb.y0) < 16)) return; const c = Board.hit(x, y); thumb.slid = true; if (may(c) && !same(c, tent)) pencil(c);
@@ -656,7 +667,7 @@
     if (!still || T.slid) return; if (!T.c) { if (atThem(x, y)) tickle(x, y); return; } if (!may(T.c)) return refuse(T.c);
     if (T.over && tent && now - T.t < LOOK && now - tent.at > 0.35) pencil(null);      // a tap on it takes it away. Not a finger that has only looked, and not the second half of a double tap
   }
-  const atThem = (x, y) => { const v = Stage.view, [a, , w] = v.hero; return y < v.desk && x >= a && x <= a + w; };
+  const atThem = (x, y) => { const v = Stage.view, [a, , w] = v.hero; return y < v.foot && x >= a && x <= a + w; };
   /* GO!, and again: the button may still be asleep when the thumb is there already */
   const onGo = (x, y) => { const q = Hud.spot('go'); return !!q && Math.abs(x - q.x) < q.w / 2 + 6 && Math.abs(y - q.y) < q.h / 2 + 6; };
   function cancel() { if (thumb && thumb.warn) warn(thumb, false); thumb = null; Hud.release(-1e4, -1e4); rest(null); }
@@ -905,7 +916,7 @@
     /* the small card above the page: something is used from there, or somebody wants to see all of it */
     UI.onPeek = { use(a) { if (finish && run && run.duel) useGadget(a.id, null, a.kind === 'pocket'); }, async more(what) { if (!ready()) return; const r = await (what.foe ? UI.foe(run) : UI.thing(cardOf(what.pocket ? { kind: 'pocket', id: what.pocket } : { kind: 'knack', id: what.trinket }), what.marks ? { mark: what.marks[0] } : what)); if (r && finish && run && run.duel) useGadget(r.id, null, r.kind === 'pocket'); } };
     new MutationObserver((list) => list.forEach((m) => m.removedNodes.forEach(shred))).observe(document.getElementById('ui') || document.body, { childList: true, subtree: true });
-    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', cancel); cv.addEventListener('pointerleave', () => { if (!thumb) rest(null); });
+    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', cancel); cv.addEventListener('pointerleave', () => { unpoint(); if (!thumb) rest(null); });
     document.addEventListener('keydown', key); document.addEventListener('contextmenu', (e) => e.preventDefault()); ['gesturestart', 'dblclick'].forEach((k) => document.addEventListener(k, (e) => e.preventDefault(), { passive: false }));
     ['pointerup', 'touchend', 'keydown'].forEach((k) => window.addEventListener(k, unlock, { capture: true, passive: true })); ['pointerdown', 'pointermove', 'keydown'].forEach((k) => window.addEventListener(k, wake, { capture: true, passive: true }));
     document.body.addEventListener('touchstart', () => {}, { passive: true });      // Safari shows no pressed buttons on a page that does not listen

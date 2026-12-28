@@ -14,7 +14,7 @@
      Hud.press(x, y) -> bool      true: something is under this finger, and it is ours until Hud.release(x, y) -> action | null          Hud.drag(x, y) -> {kind: 'aim', id, x, y} | null     a gadget is pulled out of its slot
      Hud.resting                  what the finger is on          Hud.tell(what) -> {name, text}     what that is about to do, in whole sentences.
      Hud.say(line, {mouth}) -> Promise       a small bubble beside their head. null: they stop            Hud.band(small, big) -> Promise       an announcement across the picture
-     Hud.spot(what) -> {x, y, w, h}          x, y is the middle, in stage pixels. go hold mark ink press sum hearts hp bite foe menu chart, or the name of a thing            Hud.zones()   everything one can touch, with a name for whoever listens
+     Hud.spot(what) -> {x, y, w, h}          x, y is the middle, in stage pixels. go hold mark ink press sum hearts hp bite foe menu chart, or the name of a thing            Hud.under(x, y) -> the zone a mouse is on, or null      Hud.zones()   everything one can touch, with a name for whoever listens
      Hud.draw(g, t, dt)           with dt 0 nothing moves
    Everything is drawn in units of the stage (Stage.view.z): 1 on every phone. The noises of its own it makes itself: every heart that goes, the bar that breaks. All others are the director's and BT.Go's. */
 (function (BT) {
@@ -92,7 +92,7 @@
   function place() {
     if (Stage.view.side) return beside(); const v = Stage.view, z = v.z || 1, W = v.W / z, H = v.H / z, py = v.stripY / z, end = H - v.safe.bottom / z, tall = end - py > 155, flip = !!Hud.lefty, m = 10, GAP = 26, BIG = 36, box = (x, y, w, h) => ({ x: flip ? W - x - w : x, y, w, h });
     const r = tall ? 66 : 52, right = W - 2 * r - 23, a = py + (tall ? 12 : 8), h1 = tall ? 60 : 48, wp = round((right - m - GAP) * 0.41), wi = right - m - GAP - wp, b = a + h1 + (tall ? 9 : 6), hh = tall ? 42 : 36, zh = tall ? 50 : 42, x1 = m + zh + 11, c = b + hh + (tall ? 8 : 6), side = flip ? W - right : m;
-    const L = { W, H, z, py, end, tall, flip, top: v.top / z, safe: v.safe.top / z, desk: v.desk / z, right, r, gx: flip ? r + 11 : W - r - 11, gy: py + (tall ? 12 : 8) + r, side, ink: { x: side, y: a, w: wi, h: h1 }, press: { x: side + wi + GAP, y: a, w: wp, h: h1 }, heart: box(m, b + (hh - zh) / 2 - 3, zh, zh), hold: box(x1, b, right - x1, hh), c };
+    const L = { W, H, z, py, end, tall, flip, top: v.top / z, safe: v.safe.top / z, desk: v.foot / z, right, r, gx: flip ? r + 11 : W - r - 11, gy: py + (tall ? 12 : 8) + r, side, ink: { x: side, y: a, w: wi, h: h1 }, press: { x: side + wi + GAP, y: a, w: wp, h: h1 }, heart: box(m, b + (hh - zh) / 2 - 3, zh, zh), hold: box(x1, b, right - x1, hh), c };
     /* the counter: as large as the panel lets it, the heart keeps its place */
     { const x = flip ? m : x1, w = W - m - x1 - BIG, wp2 = round(w * 0.41), y = a - 3, h = b + hh - y; L.INK = { x, y, w: w - wp2, h }; L.PRESS = { x: x + w - wp2 + BIG, y, w: wp2, h }; }
     /* slots, a little gap, pockets, which are smaller. Fewer things have more room */
@@ -104,7 +104,7 @@
      Everything is laid out for a right thumb and mirrored for a left one. zone: what a finger hits, talk: from where to where a bubble may reach, room: the same for the line under their name */
   function beside() {
     const v = Stage.view, z = v.z, W = v.W / z, H = v.H / z, flip = v.flip, short = v.short, end = H - v.safe.bottom / z, st = v.safe.top / z, a = (flip ? v.safe.right : v.safe.left) / z, e = (flip ? v.safe.left : v.safe.right) / z, py = v.stripY / z, them = v.hero[2] / z, X = (x) => (flip ? W - x : x), box = (x, y, w, h) => ({ x: flip ? W - x - w : x, y, w, h }), two = (x, w1, gap, w2, y, h) => { const l = flip ? W - x - w1 - gap - w2 : x; return [{ x: l, y, w: w1, h }, { x: l + w1 + gap, y, w: w2, h }]; }, poly = (P) => { const Q = P.map(([x, y]) => [X(x), y]); return flip ? Q.reverse() : Q; };
-    const n = max(1, S.slots.length), p = S.pockets.length, top = v.top / z, L = { W, H, z, py, end, tall: !short, flip, short, across: true, top, safe: st, desk: v.desk / z, key: [v.W, v.H, flip].join(), at: [], pocket: [], talk: flip ? [W - them + 4, W - a * 0.6] : [a * 0.6, them - 4], room: them - a, a }, row = (x, x1, y, h, most) => { const w = min(most, (x1 - x - (n - 1) * 5) / n); for (let i = 0; i < n; i++) L.at.push(box(x + i * (w + 5), y, w, h)); };
+    const n = max(1, S.slots.length), p = S.pockets.length, top = v.top / z, L = { W, H, z, py, end, tall: !short, flip, short, across: true, top, safe: st, desk: v.foot / z, key: [v.W, v.H, flip].join(), at: [], pocket: [], talk: flip ? [W - them + 4, W - a * 0.6] : [a * 0.6, them - 4], room: them - a, a }, row = (x, x1, y, h, most) => { const w = min(most, (x1 - x - (n - 1) * 5) / n); for (let i = 0; i < n; i++) L.at.push(box(x + i * (w + 5), y, w, h)); };
     if (short) {
       const R = W - e - 6, C1 = R - 140, r = 69, gy = end - r - 3, y1 = st + 52, room = gy - r - y1 - 14, h1 = min(74, room * 0.56), hy = y1 + h1 + 8, wi = 75, wp = 47; Object.assign(L, { r, gx: X(R - r), gy, hold: box(C1, hy, 140, min(58, room - h1)), stack: true, z0: 32, z1: 74, bar: box(a + 6, st + 6, them - a - 14, 28), menu: { x: X(R - 20), y: st + 22 }, map: { x: X(R - 66), y: st + 22 } });
       [L.ink, L.press] = two(C1, wi, 140 - wi - wp, wp, y1, h1); const h2 = (end - y1 - 26) / 2; L.INK = box(C1, y1, 140, h2); L.PRESS = box(C1, y1 + h2 + 22, 140, h2); L.heart = box(a + 6, py + 1, 52, 52); const x1 = them - 10; for (let i = 0; i < p; i++) L.pocket.push(box(x1 - (p - i) * 32 + 4, py + 6, 28, 42)); row(a + 6, x1, py + 55, min(50, end - py - 60), 60); L.purse = { x: x1 - p * 32 - (p ? 8 : 0), y: py + 14 };
@@ -188,7 +188,8 @@
     const on = awake(), few = low(); if (on) { shut = null; open = calm() ? 1 : walk(open, 1, dt / 0.17); } else if (open > 0) { if (!shut) shut = { crash: !!crash }; open = calm() ? 0 : walk(open, 0, dt / (shut.crash ? 0.11 : 0.15)); } if (C0 || tail) grow = calm() ? 1 : walk(grow, 1, dt / 0.09); else if (lit()) grow = calm() ? 0 : walk(grow, 0, dt / 0.12); else if (open <= 0) grow = 0; shake *= exp(-dt * 16);
     for (const k of ['ink', 'press', 'go']) { const q = num[k]; q.x = C0 || abs(q.to - q.x) <= 1 || calm() ? q.to : lerp(q.x, q.to, 1 - exp(-dt * 34)); q.pop.step(dt); q.y.step(dt); q.turned = max(0, q.turned - dt); } go.breath = lerp(asks() && !few && !calm() ? 0.5 - 0.5 * cos(now * TAU * 1.1) : 0.3, go.breath, exp(-dt * 12)); go.size.step(dt); go.sent = max(0, go.sent - dt); go.push.to = pressed('go') || S.flying || go.sent > 0 ? 1 : 0; go.push.step(dt); slip.push.to = pressed('hold') ? 1 : 0; slip.push.step(dt); slip.size.step(dt);
     const ground = L.ground || [[-3, L.py + 1], [L.W * 0.3, L.py - 2], [L.W * 0.62, L.py + 1.5], [L.W + 3, L.py - 3], [L.W + 3, L.H + 3], [-3, L.H + 3]], y0 = L.across ? L.gy0 : L.py - 8, gl = L.across ? L.gl : 0, gr = L.across ? L.gr : L.W, gw = L.across ? gr - gl : 0;
-    if (open < 1) keep(g, 'night', [L.flip, L.tall].join(), y0, L.H - y0, (q) => {
+    const y9 = L.across ? min(y0, L.gy - L.r - 4) : y0;      // GO! sticks out of the strip, asleep as well
+    if (open < 1) keep(g, 'night', [L.flip, L.tall].join(), y9, L.H - y9, (q) => {
       q.save(); q.translate(0, -3); area(q, ground, C.ink); q.restore(); const z = L.tall ? 17 : 15, word = (b, k, s, f, n = 1) => { const m = mid(b); area(q, cut(b, k), C.sleep); text(q, s, m.x, m.y, fit(s, z * n, b.w - 8, f), C.dream, 'center', f); };      // the three words have the same letters here as on every card (BT.Type.KEYS)
       word(L.ink, 0, SAY.ink, 'KeyInk', 1.12); word(L.press, 1, SAY.press, 'KeyPress', 0.92); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, L.stack ? 0.55 : 0.95, C.sleep); word(L.hold, 2, SAY.write, 'Thick', 1.04); disc(q, L.gx, L.gy, L.r * 0.97, 0, C.sleep); shout(q, L.gx, L.gy, L.r * 1.36, C.ink);
     }, gl, gw);
@@ -332,13 +333,15 @@
     for (const most of [148, 130, 112, 96, 172, 200]) {
       const out = []; let cur = ''; s.line.split(' ').flatMap((q) => (wide(q, z, 'Pencil') > most - 20 ? q.split('\u00a0') : [q])).forEach((q) => { const n = cur ? cur + ' ' + q : q; if (cur && wide(n, z, 'Pencil') > most - 20) { out.push(cur); cur = q; } else cur = n; }); out.push(cur); const w = max(...out.map((q) => wide(q, z, 'Pencil'))) + 20, h = out.length * row + 13;
       for (const y of [under, L.desk - h - 7]) for (const right of [true, false]) {
-        const x = right ? min(x1 - 8 - w, max(half, k.x + k.w / 2 + 12)) : max(x0 + 8, min(half, k.x - k.w / 2 - 12) - w), cost = over(x, y, w, h, k.x - k.w / 2, k.y - k.h / 2, k.w, k.h) * 0.3 + spots.reduce((a, [a1, b1, r, c]) => a + c * over(x, y, w, h, a1 - r, b1 - r, r * 2, r * 2), 0) + (y > under + 1 ? 700 : 0) + (y < under - 1 || y + h > L.desk - 4 ? 4000 : 0) + abs(out.length - 3) * 60;
+        const x = right ? min(x1 - 8 - w, max(half, k.x + k.w / 2 + 12)) : max(x0 + 8, min(half, k.x - k.w / 2 - 12) - w), cost = over(x, y, w, h, k.x - k.w / 2, k.y - k.h / 2, k.w, k.h) * 0.3 + spots.reduce((a, [a1, b1, r, c]) => a + c * over(x, y, w, h, a1 - r, b1 - r, r * 2, r * 2), 0) + (y > under + 1 ? (L.short ? 150 : 700) : 0) + (y < under - 1 || y + h > L.desk - 4 ? 4000 : 0) + abs(out.length - 3) * 60;
         if (cost < best) { best = cost; Object.assign(s, { x, y, w, h, lines: out }); }
       }
     }
   }
+  /* across there is less room beside them: if they have only just looked up, and an eye is behind the words now, those move once more before anybody reads them */
+  const hides = (s, L) => { const f = BT.Game && BT.Game.face; if (s.moved > 1 || !f || !f.eyes || !s.w || !f.eyes.some((e) => { const x = e.x / L.z, y = e.y / L.z; return x > s.x - 4 && x < s.x + s.w + 4 && y > s.y - 4 && y < s.y + s.h + 4; })) return false; s.moved = (s.moved || 0) + 1; return true; };
   function drawSaid(g, L, dt) {
-    const s = said; if (!s) return; s.t += dt; if (s.t > s.dur + 0.1) { said = null; s.ok(); return; } const z = L.tall ? 17 : 16, row = z * 1.1, e = calm() ? 1 : outBack(clamp(s.t / 0.12)) * (1 - clamp((s.t - s.dur) / 0.1)); const W1 = L.key || L.W; if (s.W !== W1) { if (s.W) { s.face = (BT.Game && BT.Game.face) || null; s.mouth = null; } s.W = W1; lay(s, L, z, row); }      // the phone has been turned while they were talking: their head is somewhere else now if (e <= 0.02) return;
+    const s = said; if (!s) return; s.t += dt; if (s.t > s.dur + 0.1) { said = null; s.ok(); return; } const z = L.tall ? 17 : 16, row = z * 1.1, e = calm() ? 1 : outBack(clamp(s.t / 0.12)) * (1 - clamp((s.t - s.dur) / 0.1)); const W1 = L.key || L.W; if (L.across && s.t < 0.6 && s.W === W1 && hides(s, L)) s.W = -1; if (s.W !== W1) { if (s.W) { s.face = (BT.Game && BT.Game.face) || null; s.mouth = null; } s.W = W1; lay(s, L, z, row); } if (e <= 0.02) return;      // the phone has been turned while they were talking: their head is somewhere else now
     /* the tail comes out of the side that is nearest to the mouth, and is one piece with the bubble */
     const { x, y, w, h, M } = s, q = { x: clamp(M.x, x + 14, x + w - 14), y: clamp(M.y, y + 13, y + h - 11) }, dx = M.x - q.x, dy = M.y - q.y; if (abs(dx) > abs(dy)) q.x = dx < 0 ? x + 3 : x + w - 3; else q.y = dy < 0 ? y + 3 : y + h - 3; const l = hypot(M.x - q.x, M.y - q.y) || 1, a = (M.x - q.x) / l, b = (M.y - q.y) / l, far = min(21, l * 0.8), T = [[q.x - b * 8, q.y + a * 8], [q.x + a * far, q.y + b * far], [q.x + b * 8, q.y - a * 8]];
     const cx = x + w / 2, cy = y + h / 2, body = (g) => { area(g, rim(T, 1.6, 4.4), C.ink); card(g, [[x + 1, y + 1], [x + w, y - 1], [x + w + 1, y + h - 1], [x - 0.6, y + h + 1]], C.card, 1.3, 4.6); area(g, T, C.card); s.lines.forEach((t, i) => fell(g, t, x + 10, y + 6.5 + row * (i + 0.5), z, C.ink)); };
@@ -455,7 +458,9 @@
     S.slots.forEach((e, i) => { if (!e.ids) return; const id = e.ids.find(usable) || e.ids[0], away = e.ids.every((q) => S.disabled.includes(q)) ? ', taken away' : ''; add(e.ids[0], 'knack', e.ids.map((q) => (T[q] || { name: q }).name).join(' and ') + (e.taped ? ', taped together' : '') + (left(id) === undefined ? '' : `, ${s(left(id), 'use')} left`) + away, low1(L.at[i]), { id, gadget: usable(id) }); });
     S.pockets.forEach((id, i) => { if (id) add('pocket' + i, 'pocket', `In your pocket: ${(K[id] || { name: id }).name}`, low1(L.pocket[i]), { id, gadget: true }); }); return out;
   }
-  function press(x, y) { if (S.flying) return false; const z = zones().find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); hold = z ? { z, x, y, x0: x, y0: y, mode: 'tap' } : null; return !!z; }
+  /* what a mouse is on */
+  const under = (x, y) => zones().find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h) || null;
+  function press(x, y) { if (S.flying) return false; const z = under(x, y); hold = z ? { z, x, y, x0: x, y0: y, mode: 'tap' } : null; return !!z; }
   /* a gadget can be pulled out of its slot and carried to where it is meant to work */
   function drag(x, y) { const h = hold; if (!h) return null; const dx = x - h.x0, dy = y - h.y0; h.x = x; h.y = y; if (h.mode === 'tap') { if (h.z.gadget && (Stage.view.side ? hypot(dx, dy) > 18 && dy < 14 : dy < -16 && -dy > abs(dx) * 0.8)) {      // across the page lies beside it, not above it
       h.mode = 'aim'; sfx('card_pick'); } else if (hypot(dx, dy) > 28) h.mode = 'none'; } return h.mode === 'aim' ? { kind: 'aim', id: h.z.id, x, y } : null; }
@@ -488,7 +493,7 @@
   }
 
   const Hud = {
-    paintMap, sync, play, count, draw, press, drag, release, spot, zones, say, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
+    paintMap, sync, play, count, draw, press, drag, release, spot, zones, under, say, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
     nudge() { go.size.kick(4); slip.size.kick(4); }, thump() { life.beat = 0; life.asked = 0; }, cancel() { hold = null; }, hush() { if (said) said.t = max(said.t, said.dur); }, used: (run, id) => !!(run && run.duel && run.duel.charges[id] === 0),
     /* what is under the lid of the Mystery Meat is not on the shelf before it has been served (src/gfx/feats.js) */
     promise(events) { if (!calm()) events.forEach((e) => { if (e.t === 'feat' && e.served) e.served.forEach((id) => { thing(id).wait = true; }); }); }, serve,

@@ -39,6 +39,7 @@
        stripY   the panel begins, strip: how high it is, safe area included         tall     a phone with room to spare: the panel is 172 high, otherwise 138
        z        on a tablet everything is drawn so much larger (1 on every phone): the head and the panel work in units of W / z
        pl pr pt pb   the paper: its left and right edge, where it begins and where the panel takes over         pcx, pageY   its middle         hero   [x, y, w, h], the window through which one sees them and their room, cx is its middle
+       foot     where one's view of them ends: at the desk, and on a phone that lies across a little above it
        side     it lies across (below), short: and it is a phone. Upright both are false */
   function layout(winW, winH, safe = { top: 0, bottom: 0 }, flip = false) {
     if (sideways(winW, winH)) return across(winW, winH, Object.assign({ left: 0, right: 0 }, safe), flip);
@@ -48,7 +49,7 @@
     const room = stripY - top - above - below, grid = Math.round(Math.min(W - 26 * z, Math.max(room - clamp(room * 0.34, 146 * z, 232 * z), Math.min(244 * z, room - 102 * z)))), desk = stripY - below - grid - above;      // on a very short phone they give way, down to the eyes, before the squares get too small for a thumb
     const s = Math.max((desk - top + 16) / 372, W / 780), p = (W - 12) / 400;
     return {
-      W, H, left: Math.round((winW - W) / 2), wide, tall, z, top, strip, stripY, desk, grid, x0: Math.round((W - grid) / 2), y0: desk + above, s, p, pageH: (stripY - desk) / p,
+      W, H, left: Math.round((winW - W) / 2), wide, tall, z, top, strip, stripY, desk, foot: desk, grid, x0: Math.round((W - grid) / 2), y0: desk + above, s, p, pageH: (stripY - desk) / p,
       cx: W / 2, pageY: (stripY + desk) / 2, safe, side: false, short: false, flip: false, pl: 0, pr: W, pt: desk, pb: stripY, pcx: W / 2, hero: [0, 0, W, desk + 40], scale: 1,
       l: -W / 2 / s, r: W / 2 / s, t: (top - desk) / s, b: (H - desk) / s,   // visible scene rect
       dpr: density(W, H),
@@ -71,10 +72,11 @@
     } else {
       const more = Math.max(0, H / z - 640); top = 48 * z + st; stripY = H - sb - (108 + more * 0.35) * z; desk = stripY - 2 * z; ph = Math.min(stripY - top - 24 * z, W * 0.45); pw = Math.min(ph * 0.965, W * 0.43); grid = Math.min(pw - 36 * z, ph - 40 * z); px = W - b - 14 * z - pw; ph = Math.min(ph, pw * 1.06); py = top + 8 * z + (stripY - top - 24 * z - ph) / 2; y0 = py + (ph - grid) / 2;
     }
-    const wide = px + 10 * z, s = clamp((desk - top) / 372, wide / 780, Math.max(wide / 400, (desk - top) / 436)), p = (pw - 12 * z) / 400, R = Math.round, x = (v, w = 0) => (flip ? W - v - w : v);      // as large as they fit, but never so large that somebody's hands are cut off, nor so small that their room comes to an end
+    const foot = desk, wide = px + 10 * z, s = clamp((desk - top) / 372, wide / 780, Math.max(wide / 400, (desk - top) / 436)), p = (pw - 12 * z) / 400, R = Math.round, x = (v, w = 0) => (flip ? W - v - w : v);      // as large as they fit, but never so large that somebody's hands are cut off, nor so small that their room comes to an end
+    if (short) { const y = top + 38 * z; desk = clamp(y + (foot - y) * 0.26 + 250 * s, foot, foot + 160 * s); }      // where there is hardly any height one sees them from the chest up: the eyes (250 above the desk) are never behind their name
     const cx = x((wide + a * 0.7) / 2), hero = [R(x(0, wide)), 0, R(wide), R(stripY + 6 * z)], pl = R(x(px, pw)), pt = R(py), pb = R(py + ph);
     return {
-      W, H, left: out, wide: true, tall: !short, z, top: R(top), strip: R(H - stripY), stripY: R(stripY), desk: R(desk), grid: R(grid), x0: R(pl + (pw - grid) / 2), y0: R(y0), s, p, pageH: (pb - pt) / p,
+      W, H, left: out, wide: true, tall: !short, z, top: R(top), strip: R(H - stripY), stripY: R(stripY), desk: R(desk), foot: R(foot), grid: R(grid), x0: R(pl + (pw - grid) / 2), y0: R(y0), s, p, pageH: (pb - pt) / p,
       cx, pageY: (pt + pb) / 2, safe: { top: st, bottom: sb, left: sl, right: sr }, side: true, short, flip, col: R(col), pl, pr: pl + R(pw), pt, pb, pcx: pl + pw / 2, hero,
       l: (hero[0] - cx) / s, r: (hero[0] + hero[2] - cx) / s, t: (top - desk) / s, b: (hero[3] - desk) / s,
       dpr: density(W, H),
@@ -96,7 +98,7 @@
   let laid = null, sheet = null;
   function paper() {
     if (!view || !view.side) return view; if (laid === view) return sheet; laid = view; const z = view.z, q = view.safe;
-    return (sheet = Object.assign({}, view, { z: 1, W: view.W / z, H: view.H / z, col: view.col / z, top: view.top / z, strip: view.strip / z, stripY: view.stripY / z, desk: view.desk / z, dpr: view.dpr * z, scale: z, safe: { top: q.top / z, bottom: q.bottom / z, left: q.left / z, right: q.right / z } }));
+    return (sheet = Object.assign({}, view, { z: 1, W: view.W / z, H: view.H / z, col: view.col / z, top: view.top / z, strip: view.strip / z, stripY: view.stripY / z, desk: view.desk / z, foot: view.foot / z, dpr: view.dpr * z, scale: z, safe: { top: q.top / z, bottom: q.bottom / z, left: q.left / z, right: q.right / z } }));
   }
   /* how many pixels a picture in there needs for one of its units, never more than most */
   const grain = (most = 2) => (view && view.side ? Math.min(3, (window.devicePixelRatio || 1) * view.z) : Math.min(most, window.devicePixelRatio || 1));
