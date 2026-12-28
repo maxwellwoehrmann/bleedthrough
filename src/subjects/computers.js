@@ -670,6 +670,7 @@
   function bossHand(g, t, s) {
     s = leaving(s, t);
     const p = stand(s, t), q = corner(94, -12), up = smooth(0, 1, s.lift), gone = Math.max(clamp(p.away, -0.1, 1), smooth(96, 60, p.ctrlAt[1])), h = { ...s, lift: Math.max(s.lift, clamp(gone * 0.9)) };
+    if (Stage.view.side) q.x = Math.min(q.x, -124 - (s.mood === 'dying' ? 66 * smooth(0.2, 0.7, s.moodT) : 0));      // across, the mouth is right beside it. In a narrow window it moves over, and in the end the screen can say BYE
     g.save(); if (p.sink) g.translate(-p.sink * 0.4, p.sink * 0.2);
     if (s.lift < 0.985 && gone < 0.985) at(g, q.x - up * 190 - gone * 440, q.y - up * 250 - Math.sin(up * Math.PI) * 26 - Math.sin(clamp(gone) * Math.PI) * 46, -0.5 * up - 0.2 * gone, 0.96, () => hub(g, t, h, p));         // its own cables reel it in
     g.restore(); if (p.over >= 0.5) arms(g, t, p);
