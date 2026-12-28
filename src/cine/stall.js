@@ -94,7 +94,7 @@
     for (const s of [-1, 1]) {
       const far = (s < 0 ? -L.l : L.r) + 30, p = form(`${s * 152},96! ${s * 420},68! ${s * Math.max(far, 460)},64! ${s * Math.max(far, 460)},1500! ${s * 140},900!`, { w: [2, 6], shade: s < 0 ? 0.2 : 2.6 }), e = Math.max(far, 460) + 20; p.draw(g, NIGHT, NIGHT);
       p.within(g, (g) => { const w = blot(s < 0 ? `-${e},60! -163,60! -158,300 -166,520 -160,676! -300,670 -${e},678!` : `${e},84! 440,90 300,106 190,118 184,300 190,520 178,672! 300,678 ${e},670!`); w.fill(g, TEAL); g.save(); w.clip(g); if (s === L.dir) scratched(g); else if (far > 330) for (let i = 0; i < 12; i++) scratch(g, s * 236 + (i % 6) * 15 - 38 + (i > 5 ? 7 : 0), 500 + (i > 5 ? 52 : 0), i % 6 > 4); g.restore(); });
-      for (let x = 262; x < e; x += 210) form(`${s * x - 8},668! ${s * x + 8},668! ${s * x + 9},716! ${s * x - 9},716!`, { w: [2, 4] }).draw(g, TEAL, NIGHT);
+      for (let x = 262; x < far - 46; x += 210) form(`${s * x - 8},668! ${s * x + 8},668! ${s * x + 9},716! ${s * x - 9},716!`, { w: [2, 4] }).draw(g, TEAL, NIGHT);
       brush(`${s * 152},95,5 ${s * 260},86,6 ${s * 420},71,6 ${s * e},66,6`, { rough: 0.8 }).fill(g, BONE);
     }
     for (const [s, x, y, z, c, r] of [['X>O', -184, 126, 19, BONE, -0.1], ['no u', -183, 149, 18, SUN, 0.06]]) scrawl(g, s, x, y, z, c, r);
@@ -784,7 +784,7 @@
     /* a price tag on somebody else's canvas, in pixels: ticket(g, '+4', x, y, {on, dear, k, rot}) */
     ticket(g, str, x, y, o = {}) { const q = tag(str, o.on ? 'on' : o.dear ? 'dear' : '', o.rar, o.big || 1), k = o.k === undefined ? 1 : o.k; g.save(); g.translate(x, y); g.rotate(o.rot || 0); g.scale(k, k); g.drawImage(q.c, -q.w / 2, -q.h / 2, q.w, q.h); g.restore(); },
     picture(kind, id, size) { const D = Math.min(3, window.devicePixelRatio || 1), c = I.canvas(size * 1.5 * D, size * 1.5 * D), g = c.getContext('2d'); g.drawImage(ware(kind, id, size * D), 0, 0, c.width, c.height); Object.assign(c.style, { width: size * 1.5 + 'px', height: size * 1.5 + 'px', margin: -size * 0.25 + 'px' }); c.className = 'thing'; c.setAttribute('aria-hidden', 'true'); return c; },
-    spots() { const l = now(), w = Math.min(74 * (l.unit || 1), (Math.abs(l.pins[1][0]) - Math.abs(l.pins[0][0])) * l.S), h = 110 * l.S; return l.pins.map(([x, y], i) => ({ x: Math.round(l.cx + x * l.S - w / 2), y: Math.round(l.st + (y - 3) * l.S), w: Math.round(w), h: Math.round(Math.min(h, l.B - l.st - (y - 3) * l.S + (i > 4 ? 4 : 0))) })); },
+    spots() { const l = now(), w = Math.min(l.side && !l.short ? 108 * l.unit : 74 * (l.unit || 1), (Math.abs(l.pins[1][0]) - Math.abs(l.pins[0][0])) * l.S), h = 110 * l.S; return l.pins.map(([x, y], i) => ({ x: Math.round(l.cx + x * l.S - w / 2), y: Math.round(l.st + (y - 3) * l.S), w: Math.round(w), h: Math.round(Math.min(h, l.B - l.st - (y - 3) * l.S + (i > 4 ? 4 : 0))) })); },
     /* he only stands there and breathes: no hand on its way, nothing in the air, nothing being said */
     get still() { return !!S.on && !S.quiet && !S.jobs[-1] && !S.jobs[1] && !S.thrown && !S.face && !S.todo.length && S.shake < 0.01 && S.ow.t > 2 && S.said > Math.max(S.sayFor + 2.4, 3.4); },
     get sheetTop() { return plan(Stage.view).B; },

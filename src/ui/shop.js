@@ -34,7 +34,7 @@
   const lies = () => !!BT.Stage.ui.side, k = () => 1 / (BT.Stage.ui.scale || 1), here = (q) => { const z = k(); return { x: q.x * z, y: q.y * z, w: q.w * z, h: q.h * z }; };
   /* picture, words, name: the first of these that fits. The picture is what gives way */
   const HANG = { desk: [[232, 24, 36], [208, 23, 34], [184, 22, 32], [160, 21, 30], [136, 20, 28], [112, 19, 26]], low: [[116, 18, 23], [106, 17.5, 22], [96, 17, 21.5], [86, 17, 21], [76, 16.5, 20.5], [66, 16, 20], [56, 16, 20], [46, 16, 19.5]] };
-  const wall = () => { const low = BT.Stage.ui.short, q = here(BT.Cine.stall.at.paper), p = low ? 5 : 18; return { x: q.x + q.w / 2, y: q.y + (low ? 0 : 4), w: Math.min(q.w - 2 * p, low ? 290 : 420), h: q.h - (low ? 5 : 22), low }; };
+  const wall = () => { const low = BT.Stage.ui.short, q = here(BT.Cine.stall.at.paper), p = low ? 5 : 18; return { x: q.x + q.w / 2, y: q.y + (low ? 0 : 4), w: Math.min(q.w - 2 * p, low ? 290 : Math.max(420, Math.min(500, q.w * 0.78))), h: q.h - (low ? 5 : 22), low }; };
   const hang = (s, A) => { let m; for (const [ps, size, nz] of HANG[A.low ? 'low' : 'desk']) { m = UI.night.plan(s, A.w, { ps: Math.min(ps, A.w - 26), size, nz, tall: true }); if (m.need <= A.h) break; } return m; };
 
   // ================================================================ the counter
