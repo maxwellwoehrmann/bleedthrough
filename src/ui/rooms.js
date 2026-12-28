@@ -365,6 +365,8 @@
     nothing: () => [0, 0, 0, 1, 1],
     note: (u) => { const b = burst(u, 3, 1.1); return [0, -0.05 * b, 0.07 * b * Math.sin(u * 13), 1, 1 - 0.05 * b * Math.abs(Math.sin(u * 13))]; },
   };
+  /* who jumps or sneezes out of its little canvas gets that much more of it all round, and stands where it stood */
+  const AIR = { frog: 0.32, cold: 0.12 };
   const STILL = [0, 0, 0, 1, 1], ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
   /* one of them, its middle at x, y. m: how it is moving just now. It stands on its feet, so whatever stretches stretches upwards */
   function standing(g, id, x, y, z, m = STILL, o) {
@@ -401,7 +403,7 @@
       const rest = h('p.rest', B.rest), box = h('div.things', { role: 'listbox', 'aria-label': B.title }, spot, rest, cells), card = h('div.about1.tell'), go = button(B.go, () => take(), { cls: 'huge', seed: 'bring', first: true, sound: 'none', id: 'ok', sub: B.then });
 
       /* ---- the things. Every one is painted once, as many a frame as fit, the chosen one first. Then only that one again and again */
-      const paint = (i, u) => { const c = L.at[i], cv = cells[i].firstElementChild.tagName === 'CANVAS' ? cells[i].firstElementChild : cells[i].querySelector('canvas'), D = dpr(), S = Math.ceil(c.z * 1.7), g = cv.getContext('2d'); if (cv.width !== Math.round(S * D)) { cv.width = cv.height = Math.round(S * D); cv.style.width = cv.style.height = S + 'px'; } g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, S, S); standing(g, ids[i], S / 2, S / 2, c.z * 0.94, u === undefined ? STILL : alive(ids[i], u), i < n ? null : { solid: C.ink, edge: false }); cells[i].classList.add('drawn1'); };
+      const paint = (i, u) => { const c = L.at[i], cv = cells[i].firstElementChild.tagName === 'CANVAS' ? cells[i].firstElementChild : cells[i].querySelector('canvas'), D = dpr(), air = i < n ? Math.ceil(c.z * (AIR[ids[i]] || 0)) : 0, S = Math.ceil(c.z * 1.7) + 2 * air, g = cv.getContext('2d'); if (cv.width !== Math.round(S * D)) { cv.width = cv.height = Math.round(S * D); cv.style.width = cv.style.height = S + 'px'; if (air) cv.style.margin = -40 - air + 'px'; } g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, S, S); standing(g, ids[i], S / 2, S / 2, c.z * 0.94, u === undefined ? STILL : alive(ids[i], u), i < n ? null : { solid: C.ink, edge: false }); cells[i].classList.add('drawn1'); };
       function lay() {
         const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh || (L && L.w === w && L.hh === hh)) return; L = Object.assign(shelf1(open.map((id) => KITS[id].short), ids.length - n, w, hh), { w, hh }); rest.hidden = L.line === null; if (!rest.hidden) rest.style.top = L.line + 'px';
         L.at.forEach((c, i) => { Object.assign(cells[i].style, { left: c.x - c.w / 2 + 'px', top: c.y - c.h / 2 + 'px', width: c.w + 'px', height: c.h + 'px' }); cells[i].style.setProperty('--low', c.low + 'px'); }); jobs.length = 0; [at, ...ids.keys()].filter((i, k, l) => l.indexOf(i) === k).forEach((i) => jobs.push(() => paint(i))); jobs.shift()(); shine();
