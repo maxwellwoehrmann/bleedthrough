@@ -2,7 +2,7 @@
 (function (BT) {
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, outCubic, inCubic, rnd, noise1, seed, merge, form, blot, brush, sample, normals } = BT.Ink.knife;
-  const F = BT.Figure, { KEEP, at, dot, line, tube, track, lay, corner } = F, Stage = BT.Stage;
+  const F = BT.Figure, { KEEP, at, dot, line, tube, track, lay, corner, sill } = F, Stage = BT.Stage;
 
   const C = { ink: '#120b1c', deep: '#4d1f6b', hot: '#e8322e', accent: '#e3a21a', pale: '#f7efdc' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
@@ -82,18 +82,26 @@
   const SPAN = [[[-116, -44, 30], [-126, -22, 29], [-128, 2, 26.5], [-123, 24, 21.5]], [[-86, -58, 33], [-95, -30, 31.5], [-96, 4, 28.5], [-91, 41, 22.5]], [[-54, -62, 34], [-58, -32, 32.5], [-57, 4, 29], [-53, 47, 23]], [[-24, -53, 33], [-19, -27, 31.5], [-13, 4, 28], [-9, 35, 22]]];
   const ELBOW = [-372, -222], WRIST = [-178, -112];
   const slip = (s) => (Stage.view.side && s.mood === 'dying' ? smooth(0.14, 0.5, s.moodT) : 0);        // the last picture of a wide glass shows them without the hand on the desk, and further to the side than an arm goes: so hand and arm slip down behind the desk. 0..1
+  /* where that hand is: upright on the corner of the page. Across it lies on the lower edge of their window, the little finger right beside your heart (with a left thumb: between your pockets and the candy), and it lies there flat, low: everything above the joint that bends over the edge is seen from further above. most: further right it would be in front of a mouth */
+  function seat(dx, dy, z, most) {
+    const v = Stage.view, q = corner(dx, dy); if (!v.side) return { x: q.x, y: q.y, out: 220 }; const x = Math.min(most, v.flip ? (v.rest - v.cx + 46 * v.z) / v.s + 68 * z : (v.rest - v.cx - 9 * v.z) / v.s + 145 * z); return { x, y: v.b + v.reach / v.s - 51 * z, out: Math.max(220, x - v.l + 30), low: true };
+  }
+  const MITT = () => (Stage.view.side ? 0.86 : 0.96), kidSeat = () => seat(98, 2, 0.68, -70), manSeat = () => seat(118, -6, MITT(), -56);
+  const bow = (b) => b * (b < 0 ? 0.6 : 0.8), bent = (x, y, o) => { o[0] = x; o[1] = bow(y); };
+  /* the hand goes down behind the edge: first the fingers come up from it, and from then on the edge is in front of them */
+  function slips(g, s, deep, q, tap, fn) { const k = slip(s); if (k <= 0) { const up = Stage.view.side && s.mood === 'dying' ? smooth(0, 0.14, s.moodT) : 0; return fn(q, up ? (i) => Math.max(tap(i), up) : tap); } sill(g, () => fn({ ...q, y: q.y + deep * k }, () => 1)); }
   /* where the elbow of that arm is in the picture, so that whoever owns it can reach it from their shoulder */
-  function elbow(dx, dy, s, lift) { const { x, y } = corner(dx, dy), up = smooth(0, 1, lift || 0), c = Math.cos(-0.5 * up), n = Math.sin(-0.5 * up); return [x - up * 220 + (ELBOW[0] * c - ELBOW[1] * n) * s, y - up * 230 + (ELBOW[0] * n + ELBOW[1] * c) * s]; }
-  function pianist(g, dx, dy, o) {
-    const { x, y } = corner(dx, dy), lift = o.lift || 0, c = o.c, pl = c.plump || 0, z = o.s || 0.96, edge = (a) => (2 - dy - 0.02 * (dx + a * z)) / z; if (lift > 0.985) return; const up = smooth(0, 1, lift), turn = -0.5 * up;
-    at(g, x - up * 220, y - up * 230, turn, z, () => {
-      const D = SPAN.map((q, i) => Math.max(o.drum(i), clamp(lift * 2.4 - (3 - i) * 0.16))), Q = SPAN.map((q, i) => q.map(([a, b, w], j) => [a - D[i] * [0, 2, 1, -3][j], b - D[i] * [0, 9, 21, 31][j] + (o.press || 0) * (j > 1 ? 4 : 0), w + pl * 0.45 * j]));
+  function elbow(q, s, lift) { const { x, y } = q, up = smooth(0, 1, lift || 0), c = Math.cos(-0.5 * up), n = Math.sin(-0.5 * up), b = q.low ? bow(ELBOW[1]) : ELBOW[1]; return [x - up * q.out + (ELBOW[0] * c - b * n) * s, y - up * 230 + (ELBOW[0] * n + b * c) * s]; }
+  function pianist(g, q0, dx, dy, o) {
+    const { x, y, low } = q0, lift = o.lift || 0, c = o.c, pl = c.plump || 0, z = o.s || 0.96, B = low ? bow : (b) => b, warp = low ? bent : undefined, edge = (a) => (low ? (Stage.view.b - y) / z : (2 - dy - 0.02 * (dx + a * z)) / z); if (lift > 0.985) return; const up = smooth(0, 1, lift), turn = -0.5 * up, here = { x: x - up * q0.out, y: y - up * 230, rot: turn, s: z };
+    at(g, here.x, here.y, turn, z, () => {
+      const D = SPAN.map((q, i) => Math.max(o.drum(i), clamp(lift * 2.4 - (3 - i) * 0.16))), Q = SPAN.map((q, i) => q.map(([a, b, w], j) => [a - D[i] * [0, 2, 1, -3][j], B(b) - D[i] * [0, 9, 21, 31][j] + (o.press || 0) * (j > 1 ? 4 : 0), w + pl * 0.45 * j]));
       if (lift < 0.3) { g.save(); g.beginPath(); g.moveTo(-220, edge(-220)); g.lineTo(150, edge(150)); g.lineTo(150, 110); g.lineTo(-220, 110); g.clip(); const k = 1 - lift * 3; Q.forEach((q, i) => { const d = 9 + 15 * D[i]; tube(g, q.map(([a, b, w], j) => [a + d, b + 3 + d * 0.25 + D[i] * (j > 1 ? 13 : 0), w * k * (j === 3 ? 0.92 : 1)]), c.ink, { w: [0, 0] }); }); g.restore(); }      // four shadows, further off the higher the finger
-      { const q = [[ELBOW[0], ELBOW[1], 104], [-282, -172, 98], [WRIST[0], WRIST[1], 80]], rim = [[-362, -268, 1.5], [-292, -224, 7], [-222, -176, 1.5]]; if (o.sleeve) sleeve(g, q, o.sleeve, rim); else { tube(g, q, c.ink, { w: [2, 3], ink: c.ink, round: 1 }); line(g, rim, C.deep); } }
-      G.span.draw(g, c.fill, c.ink); G.span.within(g, () => G.spanSh.fill(g, c.shade)); G.spanLn.fill(g, c.ink);
-      for (const [a, b, w] of [[-109, -38, 6], [-76, -40, 7], [-39, -40, 14]]) line(g, [[a, b, 0.6], [a, -24, w]], c.ink);        // where two fingers part it is dark
+      sill(g, () => { const q = [[ELBOW[0], B(ELBOW[1]), 104], [-282, B(-172), 98], [WRIST[0], B(WRIST[1]), low ? 72 : 80]], rim = low ? [[-362, -182, 1.5], [-292, -146, 8], [-222, -112, 1.5]] : [[-362, -268, 1.5], [-292, -224, 7], [-222, -176, 1.5]]; if (o.sleeve) sleeve(g, q, o.sleeve, rim); else if (low) tube(g, [[-520, -150, 104]].concat(q), C.deep, { w: [4, 6], ink: c.ink, round: 1, inside: (h) => tube(h, [[-540, -110, 90]].concat(q.map(([a, b, w]) => [a, b + w * 0.42, w * 0.9])), c.ink, { w: [0, 0] }) }); else { tube(g, q, c.ink, { w: [2, 3], ink: c.ink, round: 1 }); line(g, rim, C.deep); } }, here);      // low: black in a black hall is no arm, so the light lies on it
+      G.span.draw(g, c.fill, c.ink, warp); G.span.within(g, () => G.spanSh.fill(g, c.shade, warp), warp); G.spanLn.fill(g, c.ink, warp);
+      for (const [a, b, w] of [[-109, -38, 6], [-76, -40, 7], [-39, -40, 14]]) line(g, [[a, B(b), 0.6], [a, B(-24), w]], c.ink);        // where two fingers part it is dark
       for (let i = 0; i < 4; i++) limb(g, Q[i], c, { turn, grow: 0.34, w: [2.4, 6] });
-      at(g, WRIST[0] + 4, WRIST[1] + 3, 2.2, 1.1, () => { G.cuff.draw(g, c.fill, c.ink); G.cuff.within(g, () => G.cuffSh.fill(g, c.shade)); });
+      at(g, WRIST[0] + 4, B(WRIST[1]) + 3, low ? 2 : 2.2, low ? 1 : 1.1, () => { G.cuff.draw(g, c.fill, c.ink); G.cuff.within(g, () => G.cuffSh.fill(g, c.shade)); });
     });
   }
 
@@ -361,7 +369,8 @@
   /* everything about her that has to be the same for the head and for the hand on the page */
   function kidNow(s, t) {
     let p = V.act(s, t); const calmed = 'idle smug think'.includes(s.mood) ? s.load || 0 : 0, M = moment(t, s, 8.8, 2, [3.6, 4.7], 1.6), L = V.s.nerve(t, calmed); if (L > 0.01) p = kidNerves(p, L, t);
-    const lean = V.s.lean(t, M && M.kind === 0 ? smooth(0, 1.2, M.v) * (1 - smooth(3.1, 3.6, M.v)) : 0), v = M && M.kind === 1 ? M.v : null; V.out = v !== null && v < 4.2; if (v !== null) p = visited(p, v); p = narrow(p, 'hand', 'elbow'); return { p, lean: s.morph || s.mood !== 'idle' ? 0 : lean, v, L };
+    const lean = V.s.lean(t, M && M.kind === 0 ? smooth(0, 1.2, M.v) * (1 - smooth(3.1, 3.6, M.v)) : 0), v = M && M.kind === 1 ? M.v : null; V.out = v !== null && v < 4.2; if (v !== null) p = visited(p, v); p = narrow(p, 'hand', 'elbow'); if (Stage.view.side && s.mood === 'attack') p = { ...p, hand: [p.hand[0], p.hand[1] - Math.max(0, 22 - Stage.view.b) * smooth(0.26, 0.33, s.moodT) * (1 - smooth(0.8, 1, s.moodT)), p.hand[2]] };      // across she stabs at the edge of the window, not at the candy below it
+    return { p, lean: s.morph || s.mood !== 'idle' ? 0 : lean, v, L };
   }
   function glance(s, t, p) { const k = t + s.mood + s.look.x + ',' + s.look.y; if (V.seenAt !== k) { V.seenAt = k; V.seen = V.look(s, t, -36 + p.x, -207 + p.y); } return V.seen; }
   function student(g, t, s) { bleed(g, t, s, (P) => viola(g, t, s, P)); }
@@ -377,7 +386,7 @@
     const flat = P.hair === INK, tress = (q, w) => (flat ? q.black(g, INK, w) : q.draw(g, P.hair, INK, w));
     g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(size, size); tress(V.hair, mane); if (!flat) V.hair.within(g, () => V.hairSh.fill(g, INK, mane), mane); g.restore();
     // ---- coat. one arm goes to the page, the other one does the work
-    g.save(); g.translate(0, breath * -1.4 + p.shoulders); { const k = slip(s), q = elbow(98, 2, 0.68, s.lift), ex = lerp(q[0], -196, k), ey = lerp(q[1], 80, k), m = [lerp(-106, ex, 0.5) - 6, lerp(-22, ey, 0.5) + 14]; sleeve(g, [[-100, -20, 72], [m[0], m[1], 76], [ex, ey, 70]], P, [[-150, -58, 1], [m[0] - 14, m[1] - 41, 4.4], [ex, ey - 34, 1]]); }
+    g.save(); g.translate(0, breath * -1.4 + p.shoulders); { const k = slip(s), q = elbow(kidSeat(), 0.68, s.lift), ex = lerp(q[0], -196, k), ey = lerp(q[1], 80, k), m = [lerp(-106, ex, 0.5) - 6, lerp(-22, ey, 0.5) + 14]; sleeve(g, [[-100, -20, 72], [m[0], m[1], 76], [ex, ey, 70]], P, [[-150, -58, 1], [m[0] - 14, m[1] - 41, 4.4], [ex, ey - 34, 1]]); }
     V.coat.fill(g, INK); if (P.coat !== INK) V.coatLit.fill(g, P.coat); V.shirt.draw(g, P.skin, INK); if (P.shade !== INK) V.shirt.within(g, () => V.shirtSh.fill(g, P.shade)); V.lapel.fill(g, INK); V.coatLn.fill(g, P.trim); g.restore();
     // ---- all that neck
     const base = J(0, 62), nk = [[2, -30, 70], [lerp(2, base[0], 0.36) + turn * -16, lerp(-34, base[1], 0.45), 54], [base[0], base[1], 56]]; limb(g, nk, { fill: P.skin, shade: P.shade, ink: INK, edge: 0.14 }, { grow: 0, w: [2, 4.6], turn: 0.35 });
@@ -426,7 +435,7 @@
   function studentHand(g, t, s) {
     const { p, lean, L: nerves } = kidNow(s, t), b = tempo(t);
     const tap = (i) => { const k = (b.p * 4 * Math.max(1, p.drum)) % 4 - i, bar = b.n >> 2; return Math.min(1, p.drum) * (1 - lean) * (s.calm ? 0.4 : 1) * (p.drum > 1.5 || ((b.n * 7 + bar * 3) % 5 + 5) % 5 < 3 ? 1 : 0) * (k > -0.5 && k < 0.7 ? Math.sin((k + 0.5) / 1.2 * Math.PI) : 0); };
-    g.save(); if (p.sink) g.translate(-p.sink * 0.5, p.sink * 0.2); g.save(); g.translate(0, 200 * slip(s)); bleed(g, t, s, (P) => pianist(g, 98, 2, { ...cotton(P), sleeve: P, drum: tap, lift: s.lift, press: Math.max(s.hurt, nerves > 0.8 ? 0.6 : 0), s: 0.68 })); g.restore();
+    g.save(); if (p.sink) g.translate(-p.sink * 0.5, p.sink * 0.2); bleed(g, t, s, (P) => slips(g, s, 200, kidSeat(), tap, (q, drum) => pianist(g, q, 98, 2, { ...cotton(P), sleeve: P, drum, lift: s.lift, press: Math.max(s.hurt, nerves > 0.8 ? 0.6 : 0), s: 0.68 })));
     if (p.over >= 0.5) { bleed(g, t, s, (P) => kidArm(g, t, p, kidReach(p, b, 0), P)); }
     g.restore();
   }
@@ -647,7 +656,7 @@
   }
   /* shoulder to elbow, both sides */
   function shoulders(g, s, h) {
-    const k = slip(s), q = elbow(118, -6, 0.96, s.lift), ex = lerp(q[0], -250, k), ey = lerp(q[1], 90, k), m = [lerp(-112, ex, 0.45), lerp(-104, ey, 0.45) + 16]; tube(g, [[-108, -104, 96], [m[0], m[1], 104], [ex, ey, 100]], C.ink, { w: [2, 3], ink: C.ink }); line(g, [[-136, -138, 1], [m[0] - 6, m[1] - 38, 22], [lerp(-112, ex, 0.86), lerp(-104, ey, 0.86) - 40, 1]], C.deep);
+    const k = slip(s), q = elbow(manSeat(), MITT(), s.lift), ex = lerp(q[0], -250, k), ey = lerp(q[1], 90, k), m = [lerp(-112, ex, 0.45), lerp(-104, ey, 0.45) + 16]; tube(g, [[-108, -104, 96], [m[0], m[1], 104], [ex, ey, 100]], C.ink, { w: [2, 3], ink: C.ink }); line(g, [[-136, -138, 1], [m[0] - 6, m[1] - 38, 22], [lerp(-112, ex, 0.86), lerp(-104, ey, 0.86) - 40, 1]], C.deep);
     const n = [lerp(118, h.ex, 0.5) + 6, lerp(-108, h.ey, 0.5) - 6]; tube(g, [[112, -104, 96], [n[0], n[1], 104], [h.ex, h.ey, 98]], C.ink, { w: [2, 3], ink: C.ink, round: 1 }); line(g, [[126, -138, 1], [n[0] + 20, n[1] - 34, 22], [lerp(118, h.ex, 0.86) + 30, lerp(-108, h.ey, 0.86) - 28, 1]], C.deep);
   }
   /* the last thing anybody expects under there. e {lid, iris, look} */
@@ -723,7 +732,7 @@
   function bossHand(g, t, state) {
     const { s, p, lean } = manNow(state, t), b = tempo(t), bar = b.n >> 2;
     const tap = (i) => { const d = Math.max(1, p.drum), k = (b.p * 4 * d) % 4 - [0, 1, 2, 3][bar % 3 === 1 ? 3 - i : i], rest = ((b.n * 5 + bar * 2) % 7 + 7) % 7 < 2 && p.drum < 1.5 ? 0 : 1; return Math.min(1, p.drum) * (1 - lean) * rest * (s.calm ? 0.4 : 1) * (k > -0.5 && k < 0.7 ? Math.sin((k + 0.5) / 1.2 * Math.PI) : 0); };
-    g.save(); if (p.sink) g.translate(0, p.sink * 0.3); g.save(); g.translate(0, 260 * slip(s)); pianist(g, 118, -6, { ...GLOVE, drum: tap, lift: s.lift, press: Math.max(s.hurt, p.stand) }); g.restore(); if (p.over >= 0.5) arm(g, t, p, reach(t, p, s, 0, b)); g.restore();
+    g.save(); if (p.sink) g.translate(0, p.sink * 0.3); slips(g, s, 260, manSeat(), tap, (q, drum) => pianist(g, q, 118, -6, { ...GLOVE, s: MITT(), drum, lift: s.lift, press: Math.max(s.hurt, p.stand) })); if (p.over >= 0.5) arm(g, t, p, reach(t, p, s, 0, b)); g.restore();
   }
 
   /* ================================================================ TUTTI  (page space) */
