@@ -111,7 +111,7 @@
   /* what a mark does, played by the real rules on a small page beside it, again and again (UI.tiny). null: there is nothing to show */
   function shown(kind, z) {
     let q = null; try { q = UI.tiny && kind !== 'x' ? UI.tiny(kind) : null; } catch (e) { /* then the words have to do */ } if (!q) return null; const { cv, s, put: lay } = stand(z), t0 = performance.now(); let was = -1; cv.className = 'tiny1';
-    const paint = (t) => lay((g) => { g.translate(s / 2, s / 2); q.draw(g, z, t); }), go = (now) => { if (was >= 0 && !cv.isConnected) return; const n = Math.floor((now - t0) / 33); if (n !== was) { was = n; paint(calm() ? q.secs * 0.94 : ((now - t0) / 1000) % (q.secs + 0.9)); } if (!calm()) requestAnimationFrame(go); }; requestAnimationFrame(go); return cv;
+    const paint = (t) => lay((g) => { g.translate(s / 2, s / 2); q.draw(g, z, t); }), go = (now) => { if (was >= 0 && !cv.isConnected) return; const n = Math.floor((now - t0) / 33); if (n !== was) { was = n; paint(calm() ? q.secs * 0.94 : ((now - t0) / 1000) % (q.secs + 0.9)); } if (!calm() || now - t0 < 500) requestAnimationFrame(go); }; requestAnimationFrame(go); return cv;
   }
 
   /* A picture on a card stands on the paper itself: nothing under it but its own contour and the shadow it throws, which is one flat color like every shadow here. put(fn): fn paints it round the middle of s x s, somewhere nobody sees,
@@ -167,7 +167,7 @@
     leaf(el, 'index', { seed: 'who' + what.foe, line: 999, side: ['torn', 'torn', 'torn', 'torn'], fill: '#f7f1e3' }); el.querySelectorAll('.say').forEach((q) => K.gloss(q)); return el;
   }
   const whoSheet = (run, what, o) => ask({ label: 'Who you are up against', back: null, cls: 'foe drawer', turn: true }, (p, done) => {
-    const V = BT.Stage.ui, make = () => UI.card(run, what, V.side ? Object.assign({ pic: V.short ? 128 : 260, wide: Math.min(V.short ? 540 : 480, V.W - 60 - V.safe.left - V.safe.right) - 30 }, o) : o), box = h('div.scroll', { style: 'min-height:0;margin:0 -6px;padding:4px 6px 6px' }, make()); if (UI.face) UI.face.later(what.foe, !!what.boss, () => { if (box.isConnected) box.replaceChildren(make()); }); p.append(h('div.grab', { 'aria-hidden': 'true' }), box, h('div.foot', button(SAY.close, () => done(null), { kind: 'night', first: true })));
+    const V = BT.Stage.ui, make = () => UI.card(run, what, V.side ? Object.assign({ pic: V.short ? 158 : 260, wide: Math.min(V.short ? 540 : 480, V.W - 60 - V.safe.left - V.safe.right) - 30 }, o) : o), box = h('div.scroll', { style: 'min-height:0;margin:0 -6px;padding:4px 6px 6px' }, make()); if (UI.face) UI.face.later(what.foe, !!what.boss, () => { if (box.isConnected) box.replaceChildren(make()); }); p.append(h('div.grab', { 'aria-hidden': 'true' }), box, h('div.foot', button(SAY.close, () => done(null), { kind: 'night', first: true })));
   });
   UI.foe = (run) => { const F = run.duel.foe; if (UI.photo) try { UI.photo(F.subject, F.boss, 'smug'); } catch (e) { /* then it is a shape against the light */ } return whoSheet(run, { foe: F.subject, boss: F.boss }); };
   /* somebody in a room on the map */
@@ -183,7 +183,7 @@
   const sameThing = (a, b) => !!a && !!b && (a.trinket || (a.ids || [])[0] || '') === (b.trinket || (b.ids || [])[0] || '') && (a.mark || '') === (b.mark || '') && (a.pocket || '') === (b.pocket || '') && (a.kit || '') === (b.kit || '');
   UI.bag = (run, o = {}) => ask({ full: true, label: SAY.title, back: null, cls: 'bag', turn: (p) => p.again() }, (p, done) => {
     let V, small, L, C1; const fight = fighting(run), calmNow = !fight && !!o.on && /^(map|page|desk|stall|study)$/.test(R.phase(run)), purse = h('div.purse'), five = h('div.five', { role: 'listbox', 'aria-label': SAY.things }), eight = h('div.eight', { role: 'listbox', 'aria-label': SAY.marks }), home = h('div.home1'), two = h('div.two', { role: 'listbox', 'aria-label': SAY.pockets }), box = h('div.lay.scroll'), lead = h('div.lead', { role: 'status' }), more = h('div.more1', { 'aria-hidden': 'true' }, h('span', SAY.under), K.sign('next', 15, CREAM)), hold = h('div.hold1', box, more), foot = h('div.foot'), carry = h('div.carry');
-    let now = null, asking = false, list = [], sel = null, straight = !!o.tape && run.tape > 0, busy = false, due = [], busy1 = false;
+    let now = null, asking = false, high = 0, moved = -9e9, list = [], sel = null, straight = !!o.tape && run.tape > 0, busy = false, due = [], busy1 = false;
     /* Across there are two halves: what you carry on the left (L wide), and the paper about the one you have chosen on the right (C1 wide). What can be done with it lies under the paper, at the thumb, and the way out at the other end.
        Upright neither half is there (display: contents), and everything lies one below the other */
     const lay = () => { V = BT.Stage.ui; small = low(); p.style.setProperty('--left', '0'); L = V.W - 28; if (V.side) { const pad = V.short ? 14 : Math.max(38, (V.W - 1200) / 2), all = V.W - 2 * pad - V.safe.left - V.safe.right, gap = V.short ? 18 : 40; L = Math.round(V.short ? Math.min(390, Math.max(306, all * 0.46)) : all * 0.45); C1 = all - L - gap; p.style.setProperty('--left', L + 'px'); p.style.setProperty('--pad', pad + 'px'); p.style.setProperty('--gap', gap + 'px'); } }; lay();
@@ -192,7 +192,7 @@
     const heart = () => UI.el.heart(24), tell = (ev) => { if (ev && ev.length && o.on) o.on(ev); };
     function money() { purse.replaceChildren(...[K.word(SAY.title, { size: small ? 27 : 33, max: 190, color: CREAM, tag: 'h2' }), h('span', { 'aria-label': `${run.hearts} of ${run.heartsMax} hearts` }, heart(), run.hearts, h('small', '/' + run.heartsMax)), h('span', { 'aria-label': `${run.candy} candy` }, K.candy(20), run.candy), run.tape ? h('span', { 'aria-label': `${run.tape} tape` }, art('tape') ? pic('tape', 25) : null, run.tape) : null].filter(Boolean)); }
     /* is there more of the paper further down than one can see? */
-    const under = () => { const q = !V.side && row.isConnected && row.childNodes.length ? row : box.firstElementChild; hold.classList.toggle('under', !!q && q.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom > 12); }, eye = new ResizeObserver(under), fill = (...l) => { eye.disconnect(); eye.observe(box); box.replaceChildren(...l); box.scrollTop = 0; l.forEach((q) => eye.observe(q)); under(); };
+    const under = () => { const q = !V.side && row.isConnected && row.childNodes.length ? row : box.firstElementChild; hold.classList.toggle('under', !!q && q.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom > 12); }, eye = new ResizeObserver(() => { under(); if (now && !(sel && sel.length > 1) && !busy && performance.now() - moved < 1500 && Math.abs(box.clientHeight - high) > 4) { high = box.clientHeight; show(now, true); } }), fill = (...l) => { eye.disconnect(); eye.observe(box); box.replaceChildren(...l); box.scrollTop = 0; l.forEach((q) => eye.observe(q)); under(); };
     K.slab(more, K.C.ink, { seed: 'more', bleed: 3 }); box.addEventListener('scroll', under, { passive: true });
     const tile = (b, on, col) => { const old = b.querySelector(':scope > .skin'); if (old) old.remove(); if (col) K.paper(b, { fill: col, seed: b.dataset.k, jitter: 2, w: [1, 3] }); else if (on) K.paper(b, { fill: '#f7f1e3', seed: b.dataset.k, jitter: 2.4, w: [1, 3] }); };
     const thread = (b) => K.attach(b, (g, w, hh, s) => { g.strokeStyle = ASLEEP; g.lineWidth = 2; g.lineCap = 'round'; g.setLineDash([6, 7]); g.lineDashOffset = s % 9; g.strokeRect(6, 7, w - 12, hh - 14); }, { bleed: 0, seed: 'thread' + b.dataset.k });
@@ -245,7 +245,7 @@
       const n = sel.length, [a, b] = sel; now = n ? { trinket: a } : null; paint(); told(n > 1 ? SAY.good : n ? SAY.what : SAY.which, n > 1 ? SAY.back2 : n ? SAY.back : SAY.read);
       foot.replaceChildren(button(SAY.no, stop, { kind: 'night', first: n < 2, seed: 'close', id: 'no', sub: SAY.noSub }), n > 1 ? button(SAY.yes, () => tape(a, b), { first: true, seed: 'yes', id: 'ok', sub: SAY.yesSub }) : '');
       if (!n) { fill(h('p.none', { 'aria-hidden': 'true' }, art('tape') ? pic('tape', V.side ? (small ? 130 : 210) : small ? 92 : 120) : null)); return; } if (n < 2) { show(now, quiet); return; }
-      const c = both(a, b, (box.clientHeight || V.H - 300) - 12); if (!quiet) c.classList.add('bump'); fill(c); if (!quiet) UI.live(sel.map((id) => `${R.TRINKETS[id].name}. ${textOf(run, { trinket: id })}`).join(' '));
+      const c = both(a, b, V.side ? () => box.clientHeight - 12 : (box.clientHeight || V.H - 300) - 12); if (!quiet) c.classList.add('bump'); fill(c); if (!quiet) UI.live(sel.map((id) => `${R.TRINKETS[id].name}. ${textOf(run, { trinket: id })}`).join(' '));
     }
     /* two of them on one paper, each with its whole sentence. The words they could share have their own lettering in there, so whoever looks sees for himself. What comes of it is only said when it has been found before */
     function both(a, b, room) {
@@ -254,17 +254,17 @@
         return h('div.one1', still({ trinket: id }, z), h('div', h('div.hd', h('div', { style: 'flex:1' }, rare(h('div.nm', R.TRINKETS[id].name), id)), K.stamp(R.GRADES[g], { size: 17, label: 'Grade ' + R.GRADES[g] })), say, hint ? h('p.hint', hint) : null));
       };
       const c = h('div.crd.leaf', { style: `--z:${z}px` }, one(a), line(one(b), 'two' + b), old ? h('div.known', UI.bondOf(Object.assign({}, run, { taped: [[a, b]] }), [a, b])) : null); c.querySelectorAll('.known .say').forEach((q) => K.gloss(q)); leaf(c, 'index', { seed: 'pair' + a + b, line: 999, side: ['torn', 'torn', 'torn', 'torn'], fill: '#f7f1e3' });
-      requestAnimationFrame(() => { if (c.offsetHeight > room) c.querySelectorAll('.hint').forEach((q) => q.remove()); }); return c;
+      requestAnimationFrame(() => { if (c.offsetHeight > (typeof room === 'function' ? room() : room)) c.querySelectorAll('.hint').forEach((q) => q.remove()); }); return c;
     }
     async function tape(a, b) {
       if (busy) return; const ev = R.tapeUp(run, a, b); if (!ev.length) { sfx('deny'); return; } busy = true; tell(ev); const z = small ? 96 : 124, one = h('span', { style: `margin:${-z / 2}px;transition:transform .2s cubic-bezier(.6,0,.9,.7);transform:translateX(-86px)` }, pic(a, z)), other = h('span', { style: `margin:${-z / 2}px;transition:transform .2s cubic-bezier(.6,0,.9,.7);transform:translateX(86px)` }, pic(b, z)), st = h('div.tapes', one, other); foot.replaceChildren(); lead.replaceChildren(h('b', SAY.good), h('span', '\u00a0')); fill(st);
       if (!calm()) { await sleep(160); one.style.transform = `translateX(-${z * 0.2}px) rotate(-8deg)`; other.style.transform = `translateX(${z * 0.2}px) rotate(7deg)`; await sleep(190); sfx('land', { pitch: 5 }); sfx('tape_pull'); await sleep(330); } const both = slot([a, b], z * 1.24, { splash: false }); both.style.marginLeft = both.style.marginTop = -z * 0.62 + 'px'; st.replaceChildren(both); both.classList.add('bump'); sfx('tape_press'); if (navigator.vibrate && !calm()) navigator.vibrate([12, 40, 24]); await sleep(150); sfx('taped'); await sleep(R.synergyOf && R.synergyOf(a, b, run) ? 240 : 620); if (UI.found) await UI.found(run);
       busy = straight = false; sel = null; lay(); foot.replaceChildren(way()); now = null; refresh({ ids: [a, b] });
     }
-    /* the phone was turned: the same things and the same paper, laid out for the other way. Whatever was chosen stays chosen, and a question that has been asked stays asked. In the middle of taping or selling it waits for that */
+    /* the phone was turned: the same things and the same paper, laid out for the other way. Whatever was chosen stays chosen, and a question that has been asked stays asked. In the middle of taping or selling it waits for that.
+       A phone does not get its last size at once. For a while the paper is laid out again whenever there is another amount of room for it (eye) */
     p.again = () => {
-      if (busy) return; const at = box.scrollTop, k = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; lay(); if (!V.side && row.parentNode === p) row.remove(); money(); shelves(); if (sel) chosen(true); else show(now, true); box.scrollTop = at; if (k) { const b = list.find((q) => q.b.dataset.k === k); if (b) b.b.focus({ preventScroll: true }); }
-      requestAnimationFrame(() => { if (box.isConnected && now && !(sel && sel.length > 1)) show(now, true); });
+      if (busy) return; const at = box.scrollTop, k = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; moved = performance.now(); high = 0; lay(); if (!V.side && row.parentNode === p) row.remove(); money(); shelves(); if (sel) chosen(true); else show(now, true); box.scrollTop = at; if (k) { const b = list.find((q) => q.b.dataset.k === k); if (b) b.b.focus({ preventScroll: true }); }
     };
     const way = () => button(SAY.close, () => done(null), { kind: 'night', first: true, seed: 'close', id: 'leave', sound: 'case_zip' }); sfx('case_zip', { pitch: 3 });
     carry.append(purse, home, h('div.own', h('div', h('p.lb', SAY.things), five), h('div', h('p.lb', SAY.pockets), two)), h('p.lb.mk', SAY.marks), eight, lead); p.append(carry, hold, foot); foot.append(way()); money(); shelves();

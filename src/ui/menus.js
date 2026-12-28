@@ -14,7 +14,7 @@
    UI.el.kit(id, size, locked)    -> the picture of something you bring to school */
 (function (BT) {
   'use strict';
-  const UI = BT.UI, K = BT.Skin, C = K.C, { h, ask } = UI, { button, head, leaf } = UI.el, { sfx, calm } = UI.fx, { plain } = UI.words, { brush, blot, form } = BT.Ink;
+  const UI = BT.UI, K = BT.Skin, C = K.C, { h, ask } = UI, { button, head, leaf, further } = UI.el, { sfx, calm } = UI.fx, { plain } = UI.words, { brush, blot, form } = BT.Ink;
   const R = BT.Rules, W = R.WORDS || {}, name = (id) => (R.TRINKETS[id] || {}).name || id, art = (id) => !!(BT.IconArt && BT.IconArt[id]);
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   UI.today = today;
@@ -128,7 +128,7 @@
     const plus = (q, n) => row(pic(q), who(q) + (n > 1 ? `, ${n} times` : ''), '+' + num(q.press || q.ink)), grouped = (key) => { const all = new Map(); P.filter((q) => q[key] && (q.id || q.foe || (q.k && !q.line))).forEach((q) => { const k = q.id || q.k || 'foe', o = all.get(k); if (o) { o[key] += q[key]; o.n++; } else all.set(k, Object.assign({}, q, { n: 1 })); }); return [...all.values()].map((q) => plus(q, q.n)); };
     const squares = P.filter((q) => q.r !== undefined && q.ink && !q.id && !q.k && !q.foe), lens = new Map(), wet = P.filter((q) => q.soaked).reduce((n, q) => n + q.press, 0), link = P.find((q) => q.link); P.filter((q) => q.len).forEach((q) => { const o = lens.get(q.len) || { n: 0, press: 0 }; o.n++; o.press += q.press; lens.set(q.len, o); });
     box.append(row(null, `${many(squares.length, 'X')} in ${many(e.lines.length, 'line')}`, fmt(squares.reduce((n, q) => n + q.ink, 0))), ...grouped('ink'), row(null, 'INK', fmt(e.ink), '.to'), ...[...lens].sort((a, b) => b[0] - a[0]).map(([len, o]) => row(null, `${o.n > 1 ? o.n + ' lines' : 'a line'} of ${len}`, num(o.press))), wet ? row(null, 'fully soaked', '+' + num(wet)) : '', link ? row(null, `a chain of ${link.link + 1}`, '+' + num(link.press)) : '', ...grouped('press'), ...P.filter((q) => q.xpress).map((q) => row(pic(q), who(q), '\u00d7' + num(q.xpress))), row(null, 'PRESS', num(e.press), '.to'), h('div.eq', `${fmt(e.ink)} \u00d7 ${num(e.press)} = ${fmt(e.damage)}`));
-    const sheet = h('div.maths.leaf', box); leaf(sheet, 'squared', { seed: 'sum' + e.damage }); p.append(head('Show your work', { size: 34, max: 290, sub: e.held ? (e.held === 1 ? 'held once' : `held ${e.held} times`) : null, close: () => done(null) }), sheet);
+    const sheet = h('div.maths.leaf', box); leaf(sheet, 'squared', { seed: 'sum' + e.damage }); further(box); p.append(head('Show your work', { size: 34, max: 290, sub: e.held ? (e.held === 1 ? 'held once' : `held ${e.held} times`) : null, close: () => done(null) }), sheet);
   });
 
   /* the same for what is lit just now. It is counted on a copy, so looking changes nothing, and if that comes to another number than the one on GO! nobody shows it */
@@ -151,7 +151,7 @@
   UI.rules = () => ask({ label: 'How you play', back: null, cls: 'rules drawer' }, (p, done) => {
     const w = BT.Stage.ui.W < 375 ? 82 : 92, G = W.glossary || {}, word = (id) => h('button.wd', { 'aria-label': G[id].name, onclick: (e) => { sfx('tap'); K.tell({ head: G[id].name, text: G[id].say }, e.currentTarget); } }, G[id].key && BT.Type.KEYS[G[id].key] ? h('span.kwd', h('span.kw.key.k-' + G[id].key, G[id].name)) : h('span', G[id].name));
     const sheet = h('div.leaf.five5', W.help.rows.map(([k, t, s]) => h('div.r5', drawn(HOW[k], w), h('div', h('div.nm', W.curly(t)), h('p.tx', { html: plain(W.curly(s)) }))))); leaf(sheet, 'index', { seed: 'how', line: 999, side: ['torn', 'torn', 'torn', 'torn'], fill: '#f7f1e3', big: true });
-    K.letters(); p.append(head('How you play', { size: 34, max: 280, close: () => done(null) }), h('div.scroll.how', { tabindex: 0 }, sheet, h('h3', 'Words'), h('div.wds.dusk', ['lit', 'ink', 'press', 'go', 'hold', 'stroke', 'soaked', 'fully', 'dizzy', 'red', 'chain', 'page', 'special', 'contraband'].filter((id) => G[id]).map(word)))); p.querySelectorAll('.wd').forEach((b) => K.paper(b, { fill: '#3b3444', seed: b.textContent, jitter: 3, w: [0.6, 1.4] }));
+    K.letters(); p.append(head('How you play', { size: 34, max: 280, close: () => done(null) }), further(h('div.scroll.how', { tabindex: 0 }, sheet, h('h3', 'Words'), h('div.wds.dusk', ['lit', 'ink', 'press', 'go', 'hold', 'stroke', 'soaked', 'fully', 'dizzy', 'red', 'chain', 'page', 'special', 'contraband'].filter((id) => G[id]).map(word))))); p.querySelectorAll('.wd').forEach((b) => K.paper(b, { fill: '#3b3444', seed: b.textContent, jitter: 3, w: [0.6, 1.4] }));
   });
 
   // ================================================================ the hall pass: a minute off, wherever you are

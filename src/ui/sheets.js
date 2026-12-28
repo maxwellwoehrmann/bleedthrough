@@ -121,6 +121,12 @@
      big: a whole page. It goes without the last touch to its edges, which would take as long as everything else together */
   const leaf = (el, kind, o = {}) => (BT.Paper && o.big ? K.attach(el, (g, w, hh) => BT.Paper.paint(g, kind, w, hh, Object.assign({ shadow: 3 }, o)), { bleed: 14, seed: o.seed }) : BT.Paper && BT.Paper.skin ? BT.Paper.skin(el, kind, o) : K.paper(el, { seed: o.seed, fill: o.fill || { sticky: C.accent, receipt: '#fffaf0', napkin: '#fffaf0' }[kind], w: [1.4, 6], jitter: 4 }));
 
+  /* Across there is not much height, and what goes on below the edge has to say so: a tab at the lower edge of whatever scrolls, for as long as something is hidden there. A click on it goes on by a page. Upright it is not there */
+  function further(box) {
+    const tab = h('span.further', { 'aria-hidden': 'true' }, h('span', { onclick: () => box.scrollBy({ top: box.clientHeight * 0.8, behavior: calm() ? 'auto' : 'smooth' }) }, h('span', 'more'), K.sign('next', 15, C.paper))); box.append(tab);
+    const see = () => { tab.style.bottom = '-' + getComputedStyle(box).paddingBottom; tab.classList.toggle('on', box.scrollHeight - box.scrollTop - box.clientHeight > 14); }, eye = new ResizeObserver(see); eye.observe(box); [...box.children].forEach((q) => { if (q !== tab) eye.observe(q); }); K.slab(tab.firstChild, C.ink, { seed: 'more', bleed: 3 }); box.addEventListener('scroll', see, { passive: true }); return box;
+  }
+
   // ---------------------------------------------------------------- numbers that changed
   const NUM = /([+\u00d7]?\d[\d,.]*\d(?:e\d+)?[KMBT%]?|[+\u00d7]?\d[KMBT%]?)/;
   /* The second half of a forbidden card, what it wants from you, is red wherever it is printed (BT.Rules.BUTS). f: what is done with the text around it */
@@ -333,6 +339,6 @@
     return root;
   };
 
-  Object.assign(UI, { prefs, ask, h, el: { button, head, cross, portrait, slot, slots, leaf, star }, fx: { sfx, calm, sleep }, words: { diff, plain, esc } });
+  Object.assign(UI, { prefs, ask, h, el: { button, head, cross, portrait, slot, slots, leaf, star, further }, fx: { sfx, calm, sleep }, words: { diff, plain, esc } });
   Object.defineProperty(UI, 'open', { get: () => stack.length > 0 });
 })(window.BT = window.BT || {});

@@ -8,7 +8,7 @@
    The words are in R.WORDS (synergy, synergies, glossaryBook), the rules in src/rules/synergy.js. */
 (function (BT) {
   'use strict';
-  const UI = BT.UI, K = BT.Skin, R = BT.Rules, { h, ask } = UI, { button, head, leaf } = UI.el, { sfx, calm } = UI.fx, { plain } = UI.words, { clamp, ease: { outBack, outCubic } } = BT.util;
+  const UI = BT.UI, K = BT.Skin, R = BT.Rules, { h, ask } = UI, { button, head, leaf, further } = UI.el, { sfx, calm } = UI.fx, { plain } = UI.words, { clamp, ease: { outBack, outCubic } } = BT.util;
   const W = R.WORDS || {}, S = W.synergy || {}, B = W.glossaryBook || {}, SY = R.SYNERGIES || {}, ALL = Object.keys(SY), curly = (s) => W.curly(s || ''), put = (s, v) => W.put(s, v), KEYS = () => BT.Type.KEYS, art = (id) => !!(BT.IconArt && BT.IconArt[id]), NIGHT = '#120e18';
 
   UI.css(`
@@ -100,15 +100,15 @@
       };
       const wall = (list) => { const box = h('div.tiles', { role: 'listbox', 'aria-label': 'Things' }, list.map((id) => h('button.tile', { role: 'option', 'data-id': id, 'aria-label': met(id) ? def(id).name : 'Not met yet', onclick: () => { sfx('card_hover'); show(id); } }, pic(id, large() ? 60 : 44)))); boxes.push(box); return box; }, part = (title, list) => (list.length ? [h('h3', title, h('small', `${list.filter(met).length} of ${list.length}`)), wall(list)] : []);
       const marks = Object.keys(M).filter((id) => id !== 'x' && M[id].rarity !== 'plain').map((id) => '+' + id), bags = Object.keys(Q).map((id) => '*' + id);
-      body.replaceChildren(h('div.in.scroll', { tabindex: 0 }, h('div.pens', h('p', B.pens), rank.map((r) => K.rare(h('span.p1', r === 'mythical' ? B.boss : (B.sort || {})[r] || r), r))), rank.flatMap((r) => part((B.sort || {})[r] || r, ids.filter((id) => T[id].rarity === r))), part(B.marks, marks), part(B.bags, bags)), detail); show(last || ids.find(met) || ids[0]);
+      body.replaceChildren(further(h('div.in.scroll', { tabindex: 0 }, h('div.pens', h('p', B.pens), rank.map((r) => K.rare(h('span.p1', r === 'mythical' ? B.boss : (B.sort || {})[r] || r), r))), rank.flatMap((r) => part((B.sort || {})[r] || r, ids.filter((id) => T[id].rarity === r))), part(B.marks, marks), part(B.bags, bags))), detail); show(last || ids.find(met) || ids[0]);
     };
     const synergies = () => {
       const row = (id) => {
         const ok = got.includes(id), el = h('div.syn1' + (ok ? '' : '.shut.dusk'), keyword(id), h('div', h('div.nm', ok ? SY[id].name : S.unknown, fresh.includes(id) ? h('span.new', 'new') : null), h('p.tx', { html: plain(curly(ok ? R.synergyText(id, 0) : S.locked)) }), ok && SY[id].flavor ? h('p.by', curly(SY[id].flavor)) : null)); if (ok) leaf(el, 'corner', { seed: 'syn' + id, side: ['torn', 'torn', 'torn', 'torn'], line: 999, holes: false, curl: false, fill: fills[id] }); else K.paper(el, { fill: '#241f2a', seed: 'syn' + id, jitter: 3, w: [0.6, 1.4] }); if (ok) K.gloss(el.querySelector('.tx')); return el;
       };
-      body.replaceChildren(h('div.in.scroll', { tabindex: 0 }, h('p.count', put(S.count, { n: got.length, all: ALL.length })), h('div.syns', ALL.slice().sort((x, y) => got.includes(y) - got.includes(x)).map(row)))); if (fresh.length) UI.meta.set({ newSyn: [] });
+      body.replaceChildren(further(h('div.in.scroll', { tabindex: 0 }, h('p.count', put(S.count, { n: got.length, all: ALL.length })), h('div.syns', ALL.slice().sort((x, y) => got.includes(y) - got.includes(x)).map(row))))); if (fresh.length) UI.meta.set({ newSyn: [] });
     };
-    const words = () => { K.letters(); const G = W.glossary || {}, ids = Object.keys(G).filter((id) => G[id].say && !G[id].unlisted).sort((x, y) => !!G[y].key - !!G[x].key); body.replaceChildren(h('div.in.scroll', { tabindex: 0 }, h('div.defs.dusk', ids.map((id) => h('div.d1', G[id].key && KEYS()[G[id].key] ? h('span.kwd', h('span.kw.key.k-' + G[id].key, G[id].name)) : h('span.kwd.pl', G[id].name), h('span', curly(G[id].say))))))); };
+    const words = () => { K.letters(); const G = W.glossary || {}, ids = Object.keys(G).filter((id) => G[id].say && !G[id].unlisted).sort((x, y) => !!G[y].key - !!G[x].key); body.replaceChildren(further(h('div.in.scroll', { tabindex: 0 }, h('div.defs.dusk', ids.map((id) => h('div.d1', G[id].key && KEYS()[G[id].key] ? h('span.kwd', h('span.kw.key.k-' + G[id].key, G[id].name)) : h('span.kwd.pl', G[id].name), h('span', curly(G[id].say)))))))); };
     const go = { things, synergies, words }, ears = h('div.ears', { role: 'tablist' }), turn = (id) => { here = id; [...ears.children].forEach((b) => K.ear(b, b.dataset.id === id)); go[id](); };
     [['things', B.things], ['synergies', B.synergies], ['words', B.words]].forEach(([id, label]) => ears.append(h('button.ear', { role: 'tab', 'data-id': id, onclick: () => { sfx('page_turn'); turn(id); } }, h('span', label)))); p.append(head(B.title, { back: () => done(null) }), ears, body); turn(go[tab] ? tab : 'things');
     p.again = () => { const q = body.querySelector('.in'), at = q ? q.scrollTop / Math.max(1, q.scrollHeight - q.clientHeight) : 0, k = p.contains(document.activeElement) && document.activeElement.dataset.id; go[here](); const n = body.querySelector('.in'); n.scrollTop = at * (n.scrollHeight - n.clientHeight); if (k) { const b = p.querySelector(`[data-id="${k}"]`); if (b) b.focus({ preventScroll: true }); } };      // the phone was turned

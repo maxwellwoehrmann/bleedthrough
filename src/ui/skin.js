@@ -34,7 +34,7 @@
   if (BT.Stage && BT.Stage.onResize) BT.Stage.onResize((v, lost) => { if (lost) document.querySelectorAll('.skinned').forEach((el) => { const j = jobs.get(el); if (j) j(true); }); });      // a phone may hand back every canvas empty
 
   /* and across everything is drawn larger: whatever has kept its size is painted again as fine as it has to be now */
-  if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn(() => requestAnimationFrame(() => { document.querySelectorAll('.skinned').forEach((el) => { const j = jobs.get(el); if (j) j('turned'); }); if (note) { if (noteBy && !noteBy.isConnected) hush(); else hang(); } }));
+  if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn(() => requestAnimationFrame(() => { document.querySelectorAll('.skinned').forEach((el) => { const j = jobs.get(el); if (j) j('turned'); }); if (note) { if (noteBy && !noteBy.isConnected) hush(); else { if (noteBy && noteBy.closest('.scroll')) noteBy.scrollIntoView({ block: 'nearest' }); hang(); } } }));
 
   /* a rectangle somebody has cut out with a knife: four straight sides, no two of them quite parallel */
   function cut(w, h, seed, j = 3) {
@@ -158,7 +158,7 @@
   function hang() {
     const el = note, by = noteBy, host = el.parentElement, r0 = rect(host), V = BT.Stage && BT.Stage.ui, hh = () => el.offsetHeight; if (V && V.side) {
       const q = V.safe, w = Math.min(420, r0.width - q.left - q.right - 20), r = by && rect(by); Object.assign(el.style, { width: w + 'px', right: 'auto', left: (r ? Math.max(q.left + 10, Math.min(r0.width - q.right - 10 - w, r.left - r0.left + r.width / 2 - w / 2)) : (r0.width - w) / 2) + 'px' });
-      const h = hh(), top = r ? r.top - r0.top - h - 10 : 6; el.style.top = (top > q.top + 3 ? top : r && r.bottom - r0.top + h + 14 < r0.height - q.bottom ? r.bottom - r0.top + 11 : q.top + 6) + 'px'; return;
+      const h = hh(), top = r ? r.top - r0.top - h - 10 : 6; el.style.top = Math.min(top > q.top + 3 ? top : r && r.bottom - r0.top + h + 14 < r0.height - q.bottom ? r.bottom - r0.top + 11 : q.top + 6, r0.height - q.bottom - h - 8) + 'px'; return;
     }
     el.style.width = el.style.left = el.style.right = ''; const box = by && (by.closest('.scrap, .slip, .leaf, .tell, .story') || by), r = box && rect(box), top = r ? r.top - r0.top - hh() - 9 : 6; el.style.top = (top > 3 ? top : r && r.bottom - r0.top + hh() + 12 < r0.height ? r.bottom - r0.top + 9 : 6) + 'px';
   }
