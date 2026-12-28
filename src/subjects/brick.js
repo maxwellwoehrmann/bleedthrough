@@ -455,8 +455,8 @@
     if (s.mood === 'hurt' && s.moodT < 0.7) for (let i = 0; i < 5; i++) { const u = s.moodT, a = -0.45 - i * 0.55, v = 190 + 90 * F.hash(i * 7 + 1); F.drop(g, q.hx + Math.cos(a) * v * u * -1, q.hy + 66 + Math.sin(a) * v * u + 520 * u * u, 10 * (1 - u), Math.atan2(Math.sin(a) * v + 1040 * u, -Math.cos(a) * v), C.pale, C.ink); }
     if (p.crack > 0.14 && p.crack < 0.75) for (const d of [-1, 1]) for (let i = 0; i < 5; i++) { const u = clamp((p.crack - 0.16 - i * 0.02) / 0.5), r0 = (24 - i * 2) * Math.sin(Math.min(1, u * 1.1) * Math.PI) * (1 - u * 0.3), x = d * (176 + i * 15 + u * (60 + i * 16)), y = -8 - i * 7 - u * (16 + i * 9); if (r0 > 2) { dot(g, x, y, r0 + 4, r0 * 0.86 + 4, C.ink); dot(g, x - 2, y - 2, r0, r0 * 0.86, C.pale); } }
   }
-  /* The hand that has hold of your page (BT.Figure.grip), and that arm: the sleeve ends above his elbow, the rest of it comes in from the side */
-  const SKIN = { fill: C.accent, ink: C.ink, nail: C.pale, hi: C.pale, nails: true }, GRIP = 0.67, leftElbow = (q) => [corner(104, 0).x - 160, -96 - q.up * 22 + q.y * 0.5];
+  /* The hand that has hold of your page (BT.Figure.grip), and that arm: the sleeve ends above his elbow, the rest of it comes in from the side. Across, the elbow is outside of their window: there is no desk to hide it */
+  const SKIN = { fill: C.accent, ink: C.ink, nail: C.pale, hi: C.pale, nails: true }, GRIP = 0.67, leftElbow = (q) => [Stage.view.side ? Math.min(corner(104, 0).x - 160, Stage.view.l - 40) : corner(104, 0).x - 160, -96 - q.up * 22 + q.y * 0.5];
   function studentHand(g, t, s) {
     const q = moment(s, t), p = q.p; if (p.over > 0.5) rightArm(g, t, q); if (p.page < 0.5) return;
     const c = corner(104, -17 * GRIP), e = leftElbow(q), to = (x, y, w) => [(x - c.x) / GRIP, (y - c.y) / GRIP, w / GRIP], k = t % 4.6, tap = (i) => q.idle * bump((k - 1.2 - (3 - i) * 0.16) / 0.5);

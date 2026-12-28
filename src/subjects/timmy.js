@@ -194,6 +194,8 @@
     if (m.lick > 0.05) { const x = -W * 0.7, y = m.l + op * 0.5; tube(g, [[x + 6, y, 13], [x - 3, y + 5, 15 * m.lick + 1], [x - 7, y + 14 * m.lick, 13 * m.lick + 1]], C.hot, { ink: C.ink, w: [2.4, 4] }); }
   }
 
+  /* A phone that lies across shows them only down to a point above the edge of the desk. low: how much of them is out of sight there. Upright and on a computer 0 */
+  const low = () => (Stage.view.side ? Math.max(0, 6 - Stage.view.b) : 0);
   /* everything about this instant, worked out once and used by both halves of him */
   function moment(t, s) {
     const e = clamp(s.enraged || 0), calm = s.calm || Stage.calm, load = clamp(s.load || 0), restful = /^(idle|smug|think)$/.test(s.mood), idle = s.mood === 'idle', jig = calm ? 0 : 1;
@@ -215,7 +217,7 @@
     // the blow itself, on top of whatever he was doing
     const h = clamp(s.hurt || 0), j = h * h; q.x += Math.sin(t * 71) * 7 * j * jig; q.y += Math.sin(t * 53) * 5 * j * jig; q.turn += 0.06 * j; q.sq = (q.sq || 0) + 0.05 * j;
     if (s.talk) { const o = clamp(s.talk); q.mouth = { ...q.mouth, open: Math.max(q.mouth.open, 8 + 26 * o), w: q.mouth.w - 6 * o }; }
-    q.lift = Math.max(s.lift || 0, 1 - q.page);
+    q.lift = Math.max(s.lift || 0, 1 - q.page); const up = low() * clamp((q.y - 20) / 38); if (up > 0) { q.y -= up; if (q.over) q.rh = [q.rh[0], q.rh[1] - up, q.rh[2], q.rh[3]]; }      // when he hides or sleeps, one still sees his eyes
     const hx = HEAD[0] + q.x, hy = HEAD[1] + q.y, lk = K.look(s, t, hx, hy), w = clamp(q.lead[2]); lk.x = lerp(lk.x, q.lead[0], w); lk.y = lerp(lk.y, q.lead[1], w);
     if (K.was === 'attack' && s.mood !== 'attack') K.color ^= 1; K.was = s.mood;
     return (K.now = { p: q, t, s, hx, hy, lk: { x: clamp(lk.x, -1, 1), y: clamp(lk.y, -1, 1) }, tilt: K.tilt(t, q.turn), hop: K.hop(t, q.y), jig: K.jig(t, q.y), key: keyOf(t, s) });
@@ -249,7 +251,8 @@
   function arms(M) {
     if (M.arms) return M.arms; const { p, s, t } = M, q = corner(104, 2), li = clamp(M.lift === undefined ? p.lift : M.lift), [lx, ly] = shoulder(M, -1), [rx, ry] = shoulder(M, 1);
     // the left one: on the page, or wherever the pose wants it. When only the game lifts it, it goes home beside him
-    const home = p.page > 0.5 && (s.lift || 0) > 0 ? [-168, 40, -0.4, 1] : p.lh, on = [q.x - 12, q.y - 20 + 3 * Math.max(0, p.y * 0.1), Math.PI + 0.2, 1], u = smooth(0, 1, li), L0 = li > 0.98 ? home : [lerp(on[0], home[0], u), lerp(on[1], home[1], u) - 34 * Math.sin(u * Math.PI), lerp(on[2], home[2], u), lerp(on[3], home[3], u)];
+    // across, his hand on the desk is as far up as his shoulder: it lies further out, or the arm would have nowhere to go
+    const home = p.page > 0.5 && (s.lift || 0) > 0 ? [-168, 40, -0.4, 1] : p.lh, on = [Stage.view.side ? clamp(Stage.view.l + 56, -204, -150) : q.x - 12, q.y - (Stage.view.side ? 28 : 20) + 3 * Math.max(0, p.y * 0.1), Math.PI + 0.2, 1], u = smooth(0, 1, li), L0 = li > 0.98 ? home : [lerp(on[0], home[0], u), lerp(on[1], home[1], u) - 34 * Math.sin(u * Math.PI), lerp(on[2], home[2], u), lerp(on[3], home[3], u)];
     return (M.arms = { L: L0, u, Lp: limb(lx, ly, L0[0], L0[1], lerp(-9, p.lb, u), L0[2]), Rp: limb(rx, ry, p.rh[0], p.rh[1], -p.rb, p.rh[2]) });
   }
   function leftHand(g, M, bare) { const A = arms(M), [x, y, r, f] = A.L, t = M.t, dr = M.s.mood === 'idle' ? F.beat(t, 9.1, 1.6, 0.1, 0.1, 5) : 0, c = [0, 1, 2, 3].map((i) => M.p.lf.curl[i] + dr * 0.5 * Math.max(0, Math.sin(t * 13 - i * 0.9))); if (!bare) arm(g, A.Lp); mitt(g, x, y, r, { ...M.p.lf, curl: A.u < 0.5 ? c : M.p.lf.curl }, { flip: f, back: A.u < 0.5, s: 1.06 }); }
@@ -272,9 +275,9 @@
   function crumbs(g, M) {
     const { s } = M; if (s.mood !== 'attack') return; CHOMP.forEach((a, k) => { const u = (s.moodT - a) / 0.42; if (u <= 0 || u >= 1) return; for (let i = 0; i < 7; i++) { const an = -Math.PI / 2 + hash(i * 7 + k * 31) * 1.5, v = 120 + 80 * Math.abs(hash(i * 3 + k)), x = M.hx + 44 + Math.cos(an) * v * u, y = M.hy + 62 + Math.sin(an) * v * u + 190 * u * u, r = 7.5 * (1 - u * u); dot(g, x, y, r + 2.4, r * 0.8 + 2.4, C.ink, i + u * 9); dot(g, x, y, r, r * 0.8, K.color ? C.accent : C.deep, i + u * 9); } });
   }
-  /* what lies on the page is drawn a second time, exactly over itself, but only below the edge of the desk */
+  /* what lies on the page is drawn a second time, exactly over itself, but only below the edge of the desk. The cut lies between two pixels, or one would see it: across also in the last blow, where he is larger */
   function studentHand(g, t, s) {
-    const M = again(t, s), { p } = M; g.save(); const v = Stage.view, k0 = v.s * v.dpr, top = (Math.round((v.desk - 7 * v.s) * v.dpr) - v.desk * v.dpr) / k0; g.beginPath(); g.rect(-600, top, 1200, 900); g.clip();
+    const M = again(t, s), { p } = M; g.save(); const v = Stage.view, k0 = v.s * v.dpr, m = v.side && g.getTransform(), top = m ? (Math.round(m.f - 7 * m.d) - m.f) / m.d : (Math.round((v.desk - 7 * v.s) * v.dpr) - v.desk * v.dpr) / k0; g.beginPath(); g.rect(-600, top, 1200, 900); g.clip();
     const A = arms(M); if (A.u < 0.98 && p.page > 0.02) { leftHand(g, M, p.y > 40); if (p.y <= 40) sleeve(g, A.Lp); }
     if (!p.over && p.rh[1] > -90 && Math.abs(p.rh[2]) > 1.5) { rightHand(g, M); sleeve(g, A.Rp); }
     g.restore(); if (p.over) { rightHand(g, M, Math.floor(A.Rp.length * 0.55 * smooth(0, 30, p.rh[1]))); headOf(g, M); }      // he sleeps on it: the arm goes under his cheek, and the hand looks out

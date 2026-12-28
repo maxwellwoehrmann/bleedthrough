@@ -402,6 +402,8 @@
        lamp     0..1 the light over the empty chair      kick how far somebody has pushed it      jaw how far the teeth are out (3: they meet), bite 0..1 so far, if it has any
        sign     0..1 it hangs out the sign, say what it says      gulp 0..1 something is on its way up      burp 0..1 it is here */
   const HALF = { x: 74, y: -30, r: 1, up: 0.06, low: 1, rot: 0.1 }, GLAD = { x: 74, y: -26, r: 1, up: 1, low: -0.14, rot: 0.12 }, FULL = { x: 74, y: -32, r: 1, up: 1, low: 1, rot: 0 }, CROSS = { x: 70, y: -22, r: 1.06, up: 0.2, low: 0.9, rot: 0.42 };
+  /* A phone that lies across shows them only down to a point above the edge of the desk. low: how much of them is out of sight there. Upright and on a computer 0 */
+  const low = () => (Stage.view.side ? Math.max(0, 6 - Stage.view.b) : 0);
   const VOID = {
     idle: {
       x: 0, y: 0, size: 0.96, wob: 0, tilt: -0.17, flat: 0.25, wide: 1, bend: 0, press: 0, eye: HALF, eye2: HALF, pupil: 0.62, ouch: 0, lean: -0.34, lead: [0, 0, 0], lamp: 1, kick: 0, jaw: 0, bite: 0, jet: 0, grip: 0,
@@ -444,7 +446,7 @@
     }; },
     /* it leaves the way it came: smaller and smaller, apologising */
     dying: (mt, t) => ({
-      x: noise1(t * 21, 3) * 4 * (1 - clamp(mt / 2)), y: track(mt, [[0, 0], [0.5, 18], [2.2, 84]]), size: track(mt, [[0, 0.96], [0.12, 1.12, 1], [0.24, 1.08], [0.6, 0.64, 1], [1.5, 0.5], [2.1, 0.34], [2.3, 0.42], [2.42, 0.001]]), wob: 0.6, tilt: track(mt, [[0, -0.17], [0.6, 0.14], [2.4, -1.2]]), flat: track(mt, [[0, 0.25], [2.4, 0.5]]), eye: mt < 0.24 ? FULL : { ...FULL, up: 0.4, rot: -0.44 }, eye2: mt < 0.24 ? FULL : { ...FULL, up: 0.4, rot: -0.44 }, pupil: 1, lead: [0, 0.3, 0.8], lamp: 0, 
+      x: noise1(t * 21, 3) * 4 * (1 - clamp(mt / 2)), y: track(mt, [[0, 0], [0.5, 18], [2.2, 84]]) - 0.6 * low() * smooth(0, 0.5, mt), size: track(mt, [[0, 0.96], [0.12, 1.12, 1], [0.24, 1.08], [0.6, 0.64, 1], [1.5, 0.5], [2.1, 0.34], [2.3, 0.42], [2.42, 0.001]]), wob: 0.6, tilt: track(mt, [[0, -0.17], [0.6, 0.14], [2.4, -1.2]]), flat: track(mt, [[0, 0.25], [2.4, 0.5]]), eye: mt < 0.24 ? FULL : { ...FULL, up: 0.4, rot: -0.44 }, eye2: mt < 0.24 ? FULL : { ...FULL, up: 0.4, rot: -0.44 }, pupil: 1, lead: [0, 0.3, 0.8], lamp: 0, 
       sign: smooth(0.3, 0.42, mt), say: 1, hand: [track(mt, [[0, 200], [0.6, 166], [2, 120]]), -196 + Math.sin(mt * 9) * 6], turn: 0.1 + Math.sin(mt * 9) * 0.42, curl: [0.02, 0.04, 0.08, 0.14], spread: 0.7, thumb: -0.9, big: track(mt, [[0, 1], [1.5, 0.7], [2.2, 0]]), planet: [230, -300, 0], held: 0, grip: 0,
     }),
   };
