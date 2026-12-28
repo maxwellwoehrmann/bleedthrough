@@ -258,7 +258,7 @@
   /* The boxes have crashed (the panel does that), and what comes out of it is one number. Then it is alone in the dark where the panel was, holds its breath with the line, and leaves with it */
   const alone = (L, u) => !L.flick && u >= L.dark && u < L.free + 0.1;
   function product(g, F, L, u) {
-    const v = V(); if (L.flick) return; if (v.short) { if (alone(L, u)) { g.fillStyle = C.ink; g.fillRect(v.hero[0] - 60, v.hero[3], v.hero[2] + 60, v.H); } }
+    const v = V(); if (L.flick) return; if (v.short) { if (alone(L, u)) { g.fillStyle = C.ink; g.fillRect(v.flip ? v.pr : -60, v.hero[3], (v.flip ? v.W - v.pr : v.pl) + 60, v.H); } }
     else if (u >= L.dark && u < L.free + 0.1) { g.fillStyle = C.ink; g.beginPath(); [[-3, -2], [v.W * 0.3, -5], [v.W * 0.62, -1.5], [v.W + 3, -6]].forEach(([x, y]) => g.lineTo(x, v.stripY + y)); g.lineTo(v.W + 3, v.H + 3); g.lineTo(-3, v.H + 3); g.closePath(); g.fill(); } const born = L.join + 0.05; if (u < born || u >= L.leave) return;
     const [s, z] = worthOf(L), low = v.strip - v.safe.bottom, grow = 1 + (0.03 + 0.012 * L.tier) * clamp((u - L.dark) / (L.leave - L.dark)), from = (H().spot && soft(() => H().spot('sum'))) || { x: v.W / 2, y: v.stripY + low / 2 }, k = clamp((u - born) / 0.08), e = outCubic(k), to = v.short ? column(v, wide(s, z) * grow) : { x: v.W / 2, y: v.stripY + low / 2 };
     word(g, s, lerp(from.x, to.x, e), lerp(from.y, to.y, e), z, C.yellow, { fat: u < L.dark || v.short ? NUM : 0, kx: lerp(Math.min(1.7, (v.short ? v.W * 0.5 : v.W - 16) / wide(s, z)), 1, e) * grow, ky: lerp(0.3, 1, outBack(k)) * grow });

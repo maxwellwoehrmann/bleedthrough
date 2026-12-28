@@ -254,7 +254,15 @@
 
   // ================================================================
   const NEEDS = new Set(['mastersBrush', 'ctrlV', 'beanstalk']);      // no square, no show
-  function begin(e, B, nth = 1) {
+  /* The phone is turned while something runs across the page: it goes on where the page lies now, as large as the page is now. It has worked out its way on the page it began on, so that is the page it is still told of */
+  function moved(put, B0) {
+    return (g, s, B) => {
+      if (B.x0 === B0.x0 && B.y0 === B0.y0 && B.z === B0.z) return put(g, s, B); const k = B.z / B0.z, { x0, y0, z, top, bottom, left, right } = B0; g.translate(B.x0, B.y0); g.scale(k, k); g.translate(-x0, -y0);
+      put(g, s, Object.assign({}, B, { x0, y0, z, top, bottom, left, right, mid: (i) => { const p = B.mid(i); return Object.assign({}, p, { x: x0 + (p.x - B.x0) / k, y: y0 + (p.y - B.y0) / k }); } }));
+    };
+  }
+  function begin(e, B, nth = 1) { const f = begin1(e, B, nth); if (f) f.draw = moved(f.draw, B); return f; }
+  function begin1(e, B, nth) {
     const make = FEAT[e.id]; if (!make || (NEEDS.has(e.id) && !(e.cells || []).length)) return null; const f = Object.assign({ hold: 0, lasts: 0.5, still: 0.2, how: 'drop', due: () => 0, out: null, beats: [], film: null, masks: null, draw() { } }, make(e, B)), k = nth > 1 && e.id !== 'metronome' ? 1.35 : 1; if (k === 1) return Object.assign(f, { id: e.id, k });
     const due = f.due; return Object.assign(f, { id: e.id, k, hold: f.hold / k, lasts: f.lasts / k, due: (i) => due(i) / k, out: f.out && { dur: f.out.dur / k, fn: f.out.fn }, beats: f.beats.map(([s, o]) => [s / k, o]), masks: f.masks && f.masks / k, film: f.film && Object.assign(f.film, { dur: f.film.dur / k }) });
   }
