@@ -7,7 +7,7 @@
   const C = { ink: '#120b1c', deep: '#4d1f6b', hot: '#e8322e', accent: '#e3a21a', pale: '#f7efdc' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   /* over a small page the picture comes closer: this much of each side is gone then, 0 .. -34. Whatever has to be seen whole moves in by as much, and so does the arm that acts */
-  const tight = () => Math.max(-34, Math.min(0, Stage.view.r - 237));
+  const tight = () => { const v = Stage.view; return Math.max(-34, Math.min(0, (v.side ? (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) : v.r) - 237)); };          // across it is the page that ends the window, or half a notch
   const narrow = (p, hand, elbow, f = 1) => { const n = tight() * f; if (!n) return p; const k = n * smooth(90, 170, p[hand][0]), q = (a) => [a[0] + k, ...a.slice(1)]; return { ...p, [hand]: q(p[hand]), [elbow]: q(p[elbow]) }; };
 
   let R = null, V = null, W = null, G = null, L = null;                // room, Viola, world, Maestro, layers
@@ -81,6 +81,7 @@
   /* the glove on the page: a pianist who has decided the page is a piano. x, y is on the page's edge */
   const SPAN = [[[-116, -44, 30], [-126, -22, 29], [-128, 2, 26.5], [-123, 24, 21.5]], [[-86, -58, 33], [-95, -30, 31.5], [-96, 4, 28.5], [-91, 41, 22.5]], [[-54, -62, 34], [-58, -32, 32.5], [-57, 4, 29], [-53, 47, 23]], [[-24, -53, 33], [-19, -27, 31.5], [-13, 4, 28], [-9, 35, 22]]];
   const ELBOW = [-372, -222], WRIST = [-178, -112];
+  const slip = (s) => (Stage.view.side && s.mood === 'dying' ? smooth(0.14, 0.5, s.moodT) : 0);        // the last picture of a wide glass shows them without the hand on the desk, and further to the side than an arm goes: so hand and arm slip down behind the desk. 0..1
   /* where the elbow of that arm is in the picture, so that whoever owns it can reach it from their shoulder */
   function elbow(dx, dy, s, lift) { const { x, y } = corner(dx, dy), up = smooth(0, 1, lift || 0), c = Math.cos(-0.5 * up), n = Math.sin(-0.5 * up); return [x - up * 220 + (ELBOW[0] * c - ELBOW[1] * n) * s, y - up * 230 + (ELBOW[0] * n + ELBOW[1] * c) * s]; }
   function pianist(g, dx, dy, o) {
@@ -376,7 +377,7 @@
     const flat = P.hair === INK, tress = (q, w) => (flat ? q.black(g, INK, w) : q.draw(g, P.hair, INK, w));
     g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(size, size); tress(V.hair, mane); if (!flat) V.hair.within(g, () => V.hairSh.fill(g, INK, mane), mane); g.restore();
     // ---- coat. one arm goes to the page, the other one does the work
-    g.save(); g.translate(0, breath * -1.4 + p.shoulders); { const [ex, ey] = elbow(98, 2, 0.68, s.lift), m = [lerp(-106, ex, 0.5) - 6, lerp(-22, ey, 0.5) + 14]; sleeve(g, [[-100, -20, 72], [m[0], m[1], 76], [ex, ey, 70]], P, [[-150, -58, 1], [m[0] - 14, m[1] - 41, 4.4], [ex, ey - 34, 1]]); }
+    g.save(); g.translate(0, breath * -1.4 + p.shoulders); { const k = slip(s), q = elbow(98, 2, 0.68, s.lift), ex = lerp(q[0], -196, k), ey = lerp(q[1], 80, k), m = [lerp(-106, ex, 0.5) - 6, lerp(-22, ey, 0.5) + 14]; sleeve(g, [[-100, -20, 72], [m[0], m[1], 76], [ex, ey, 70]], P, [[-150, -58, 1], [m[0] - 14, m[1] - 41, 4.4], [ex, ey - 34, 1]]); }
     V.coat.fill(g, INK); if (P.coat !== INK) V.coatLit.fill(g, P.coat); V.shirt.draw(g, P.skin, INK); if (P.shade !== INK) V.shirt.within(g, () => V.shirtSh.fill(g, P.shade)); V.lapel.fill(g, INK); V.coatLn.fill(g, P.trim); g.restore();
     // ---- all that neck
     const base = J(0, 62), nk = [[2, -30, 70], [lerp(2, base[0], 0.36) + turn * -16, lerp(-34, base[1], 0.45), 54], [base[0], base[1], 56]]; limb(g, nk, { fill: P.skin, shade: P.shade, ink: INK, edge: 0.14 }, { grow: 0, w: [2, 4.6], turn: 0.35 });
@@ -425,7 +426,7 @@
   function studentHand(g, t, s) {
     const { p, lean, L: nerves } = kidNow(s, t), b = tempo(t);
     const tap = (i) => { const k = (b.p * 4 * Math.max(1, p.drum)) % 4 - i, bar = b.n >> 2; return Math.min(1, p.drum) * (1 - lean) * (s.calm ? 0.4 : 1) * (p.drum > 1.5 || ((b.n * 7 + bar * 3) % 5 + 5) % 5 < 3 ? 1 : 0) * (k > -0.5 && k < 0.7 ? Math.sin((k + 0.5) / 1.2 * Math.PI) : 0); };
-    g.save(); if (p.sink) g.translate(-p.sink * 0.5, p.sink * 0.2); bleed(g, t, s, (P) => pianist(g, 98, 2, { ...cotton(P), sleeve: P, drum: tap, lift: s.lift, press: Math.max(s.hurt, nerves > 0.8 ? 0.6 : 0), s: 0.68 }));
+    g.save(); if (p.sink) g.translate(-p.sink * 0.5, p.sink * 0.2); g.save(); g.translate(0, 200 * slip(s)); bleed(g, t, s, (P) => pianist(g, 98, 2, { ...cotton(P), sleeve: P, drum: tap, lift: s.lift, press: Math.max(s.hurt, nerves > 0.8 ? 0.6 : 0), s: 0.68 })); g.restore();
     if (p.over >= 0.5) { bleed(g, t, s, (P) => kidArm(g, t, p, kidReach(p, b, 0), P)); }
     g.restore();
   }
@@ -646,7 +647,7 @@
   }
   /* shoulder to elbow, both sides */
   function shoulders(g, s, h) {
-    const [ex, ey] = elbow(118, -6, 0.96, s.lift), m = [lerp(-112, ex, 0.45), lerp(-104, ey, 0.45) + 16]; tube(g, [[-108, -104, 96], [m[0], m[1], 104], [ex, ey, 100]], C.ink, { w: [2, 3], ink: C.ink }); line(g, [[-136, -138, 1], [m[0] - 6, m[1] - 38, 22], [lerp(-112, ex, 0.86), lerp(-104, ey, 0.86) - 40, 1]], C.deep);
+    const k = slip(s), q = elbow(118, -6, 0.96, s.lift), ex = lerp(q[0], -250, k), ey = lerp(q[1], 90, k), m = [lerp(-112, ex, 0.45), lerp(-104, ey, 0.45) + 16]; tube(g, [[-108, -104, 96], [m[0], m[1], 104], [ex, ey, 100]], C.ink, { w: [2, 3], ink: C.ink }); line(g, [[-136, -138, 1], [m[0] - 6, m[1] - 38, 22], [lerp(-112, ex, 0.86), lerp(-104, ey, 0.86) - 40, 1]], C.deep);
     const n = [lerp(118, h.ex, 0.5) + 6, lerp(-108, h.ey, 0.5) - 6]; tube(g, [[112, -104, 96], [n[0], n[1], 104], [h.ex, h.ey, 98]], C.ink, { w: [2, 3], ink: C.ink, round: 1 }); line(g, [[126, -138, 1], [n[0] + 20, n[1] - 34, 22], [lerp(118, h.ex, 0.86) + 30, lerp(-108, h.ey, 0.86) - 28, 1]], C.deep);
   }
   /* the last thing anybody expects under there. e {lid, iris, look} */
@@ -660,7 +661,7 @@
   /* over, round the neck, and thank you. Whoever pulls it stands in the wings: the stick comes in over the right edge of the picture and stays there, in front of his arm and everything else. Only the crook goes where his neck goes */
   function crook(g, p, low) {
     const a = Math.min(0.3, p.yank * 0.0012), c = Math.cos(a), d = Math.sin(a), on = ([x, y, w]) => { const X = x + (1 - p.hook) * 420, Y = y + low; return [p.yank + X * c - Y * d, X * d + Y * c, w]; };
-    const bend = [[40, -126, 15], [-34, -129, 15], [-71, -151, 15], [-73, -183, 15], [-45, -201, 14], [-29, -187, 12]].map(on), A = bend[0], E = [Math.max(Stage.view.r, 237, A[0]) + 90, low - 70], L = Math.hypot(E[0] - A[0], E[1] - A[1]), u = (E[0] - A[0]) / L, v = (E[1] - A[1]) / L, q = [[E[0], E[1], 15], [lerp(E[0], A[0], 0.5), lerp(E[1], A[1], 0.5), 15], ...bend];
+    const bend = [[40, -126, 15], [-34, -129, 15], [-71, -151, 15], [-73, -183, 15], [-45, -201, 14], [-29, -187, 12]].map(on), A = bend[0], E = [Math.max(Stage.view.side ? 900 : Stage.view.r, 237, A[0]) + 90, low - 70], L = Math.hypot(E[0] - A[0], E[1] - A[1]), u = (E[0] - A[0]) / L, v = (E[1] - A[1]) / L, q = [[E[0], E[1], 15], [lerp(E[0], A[0], 0.5), lerp(E[1], A[1], 0.5), 15], ...bend];
     line(g, q.map((k) => [k[0] + 1, k[1] + 1.4, k[2] + 9]), C.ink); line(g, q, C.pale); for (let l = 24; l < L; l += 36) { const x = A[0] + u * l, y = A[1] + v * l; line(g, [[x + u * 7 + v * 9, y + v * 7 - u * 9, 2], [x, y, 6.4], [x - u * 7 - v * 9, y - v * 7 + u * 9, 2]], C.hot); }
   }
   /* pinned to his shirt front, so that he does not forget what he is there for. It hangs on its pin and stays there: a hand or a chin may well pass in front of it, but it does not come and go with his moods. In round two his hair does the reading */
@@ -722,7 +723,7 @@
   function bossHand(g, t, state) {
     const { s, p, lean } = manNow(state, t), b = tempo(t), bar = b.n >> 2;
     const tap = (i) => { const d = Math.max(1, p.drum), k = (b.p * 4 * d) % 4 - [0, 1, 2, 3][bar % 3 === 1 ? 3 - i : i], rest = ((b.n * 5 + bar * 2) % 7 + 7) % 7 < 2 && p.drum < 1.5 ? 0 : 1; return Math.min(1, p.drum) * (1 - lean) * rest * (s.calm ? 0.4 : 1) * (k > -0.5 && k < 0.7 ? Math.sin((k + 0.5) / 1.2 * Math.PI) : 0); };
-    g.save(); if (p.sink) g.translate(0, p.sink * 0.3); pianist(g, 118, -6, { ...GLOVE, drum: tap, lift: s.lift, press: Math.max(s.hurt, p.stand) }); if (p.over >= 0.5) arm(g, t, p, reach(t, p, s, 0, b)); g.restore();
+    g.save(); if (p.sink) g.translate(0, p.sink * 0.3); g.save(); g.translate(0, 260 * slip(s)); pianist(g, 118, -6, { ...GLOVE, drum: tap, lift: s.lift, press: Math.max(s.hurt, p.stand) }); g.restore(); if (p.over >= 0.5) arm(g, t, p, reach(t, p, s, 0, b)); g.restore();
   }
 
   /* ================================================================ TUTTI  (page space) */

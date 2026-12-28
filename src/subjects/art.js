@@ -11,13 +11,15 @@
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, outCubic, inCubic, rnd, noise1, seed, merge, form, blot, brush, Shape } = BT.Ink.knife;
   const F = BT.Figure, { at, dot, line, tube, track, lay, corner } = F, Stage = BT.Stage;
+  /* across the window is narrow, and the hand that lies on the desk came so far in that it lay on the mouth. So it goes out again, as far as upright if there is room: half is how much of it has to stay in view on their other side */
+  const aside = (dx, dy, half) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = Math.max(dx - 300, Math.min(q.x, (v.flip ? (v.pr - v.cx) / v.s : v.l + v.safe.left / v.s * 0.5) + half)); return q; };
 
   const C = { ink: '#16100a', deep: '#1f55d6', hot: '#e0288a', accent: '#d9a520', pale: '#f5e6c4' };
   const RED = '#d3231b';                                             // the foe's own color, for what she does to your marks
   const KID = { fill: PAPER, ink: INK, nail: INK, hi: PAPER }, KID2 = { fill: C.pale, ink: INK, nail: C.hot, hi: PAPER };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   /* over a small page the picture comes closer: this much of each side is gone then, 0 .. -34. Whatever has to be seen whole moves in by as much, and so does the arm that acts */
-  const tight = () => Math.max(-34, Math.min(0, Stage.view.r - 237));
+  const tight = () => { const v = Stage.view; return Math.max(-34, Math.min(0, (v.side ? (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) : v.r) - 237)); };          // across it is the page that ends the window, or half a notch
   const narrow = (p, hand, elbow, f = 1) => { const n = tight() * f; if (!n) return p; const k = n * smooth(90, 170, p[hand][0]), q = (a) => [a[0] + k, ...a.slice(1)]; return { ...p, [hand]: q(p[hand]), [elbow]: q(p[elbow]) }; };
   const mirror = (s) => s.replace(/(^|\s)(-?[\d.]+),/g, (m, a, x) => a + -parseFloat(x) + ',');
   const say = (g, str, x, y, size, turn, color, font = 'Hand') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
@@ -472,9 +474,9 @@
     });
   }
   function studentHand(g, t, s) {
-    const p = D.pose(s, t), q = corner(84, 0), busy = p.drum;
+    const p = D.pose(s, t), q = aside(84, 0, 60), busy = p.drum;
     const tap = (i) => { const k = ((t * Math.max(1, busy)) % 2.9) * 3.2 - i * 0.42; return busy > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
-    g.save(); if (p.sink) g.translate(-p.sink * 0.7, p.sink * 0.1);
+    g.save(); if (p.sink) g.translate(-p.sink * (Stage.view.side ? 1.3 : 0.7), p.sink * 0.1);
     const cloth = tint(SMOCK, PAPER, C.deep), dye = (i) => tint(PAINT, INK, [C.deep, C.hot, C.accent, C.deep, C.hot][i]);
     drape(g, q.x, q.y, skin(), {
       s: 0.92, tap, lift: s.lift, press: p.grip + s.hurt, palm: D.paw || (D.paw = pawShape()), palmSh: D.pawSh,
@@ -633,7 +635,9 @@
 
   function buildMona() {
     seed(65000); M = { move: mover(LEER.idle, LEER, LEER_PART, LEER_TEMPO), nerve: late(7, 1), n: 0, nt: -1, reach: follow(9), h: 0, look: F.gaze(260), bend: 0, rest: follow(13), cut: CUTS[0], w: 0 };
-    M.pose = (s, t) => { const m = s.mood; if (t !== M.nt) { M.nt = t; M.n = M.nerve(t, m === 'idle' || m === 'smug' || m === 'think' ? s.load || 0 : 0); M.h = M.reach(t, M.n > 0.8 ? 1 : 0); } return narrow(qualm(M.move(s, t), M.n, M.h, t), 'hand', 'elbow'); };
+    M.pose = (s, t) => { const m = s.mood; if (t !== M.nt) { M.nt = t; M.n = M.nerve(t, m === 'idle' || m === 'smug' || m === 'think' ? s.load || 0 : 0); M.h = M.reach(t, M.n > 0.8 ? 1 : 0); } return narrow(folded(qualm(M.move(s, t), M.n, M.h, t)), 'hand', 'elbow'); };
+    /* one hand lies on the other. Across the lower one lies somewhere else, and this one goes with it, but not up to her mouth */
+    const folded = (p) => { if (!Stage.view.side || p.tap < 0.01) return p; const q = aside(84, -2, 78), x = (q.x + 216) * p.tap, y = Math.max(-40, q.y + 15) * p.tap; return { ...p, hand: [p.hand[0] + x, p.hand[1] + y], elbow: [p.elbow[0] + x * 0.4, p.elbow[1] + y * 0.6] }; };
     const fine = { rough: 0.6 };
     M.hair = blot('0,-128 -56,-120 -104,-82 -130,-20 -140,40 -156,84 -150,124 -176,160 -168,214! 168,214! 176,160 150,124 156,84 140,40 130,-20 104,-82 56,-120', { rough: 1.2, step: 6 });
     M.hairLine = form('0,-128 -56,-120 -104,-82 -130,-20 -140,40 -156,84 -150,124 -176,160 -168,214! 168,214! 176,160 150,124 156,84 140,40 130,-20 104,-82 56,-120', { w: [3.2, 3.2], step: 6 });
@@ -856,7 +860,7 @@
 
   function bossHand(g, t, s) {
     s = leaving(s, t);
-    const p = M.pose(s, t), q = corner(84, -2), tap = (i) => { const k = ((t * 0.9) % 3.7) * 3 - i * 0.5; return p.tap > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) * 0.8 : 0; }, e = s.enraged;
+    const p = M.pose(s, t), q = aside(84, -2, 78), tap = (i) => { const k = ((t * 0.9) % 3.7) * 3 - i * 0.5; return p.tap > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) * 0.8 : 0; }, e = s.enraged;
     g.save(); if (p.sink) g.translate(-p.sink * 0.5, p.sink * 0.2);
     const skin = LILY;
     drape(g, q.x, q.y, skin, {

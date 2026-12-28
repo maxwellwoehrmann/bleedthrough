@@ -11,6 +11,8 @@
   'use strict';
   const { TAU, clamp, lerp, smooth, outBack, outCubic, inCubic, noise1, seed, merge, form, blot, brush, sample, normals, area } = BT.Ink.knife;
   const F = BT.Figure, { KEEP, at, dot, line, tube, combed, track, lay, corner } = F, Stage = BT.Stage;
+  /* across the page ends the window earlier than any upright phone does: this much closer everything on their other side has to come, 0 .. -34, so that one sees what they hold */
+  const tight = () => { const v = Stage.view; return v.side ? Math.max(-34, Math.min(0, (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) - 237)) : 0; };
 
   const C = { ink: '#10130f', deep: '#2f6b4f', hot: '#e5391d', accent: '#ffb800', pale: '#f4efdd' };
   const BLUE = '#1729b4', SKIN = { fill: C.pale, ink: C.ink, nail: C.pale, hi: C.pale };
@@ -300,6 +302,7 @@
     q.hx = q.x + noise1(t * 36, 2) * 11 * blow * jig; q.hy = -206 + q.y + q.rise * 0.4 - q.breath * 1.6 - 9 * blow - s.beat * 2.4; q.ang = q.turn + noise1(t * 30, 4) * 0.05 * blow * jig; q.big = q.size * (1 - blow * 0.05);
     if (q.front <= 0.5) q.ram = 0;          // off the page: then somebody has to hold it again
     q.swing = S.swing(t, q.hx + q.ang * 120) - (q.hx + q.ang * 120); q.bounce = S.bounce(t, q.hy) - q.hy;
+    { const n = tight(), k = n * smooth(80, 150, q.hand[0]); if (n) { q.sign[0] += n * smooth(70, 150, q.sign[0]); q.hand[0] += k; q.elbow = [q.elbow[0] + k * 0.6, q.elbow[1]]; } }
     // the right hand: where the pose says, or where the sign is
     const [sx, sy, sa, sk] = q.sign, R = q.reach * sk, HK = 1.15, w = q.wrist + sa * q.hold, gx = sx - Math.sin(sa) * R, gy = sy + Math.cos(sa) * R; q.hk = HK; q.wr = w;
     q.on = [gx, gy, sa, sk]; const ox = gx - (Math.cos(w) * -2 + Math.sin(w) * 44) * HK, oy = gy - (Math.sin(w) * -2 - Math.cos(w) * 44) * HK; q.hd = [lerp(q.hand[0], ox, q.hold), lerp(q.hand[1], oy, q.hold)];
@@ -433,7 +436,7 @@
         const z = 0.7 + 0.3 * outBack(burst), ww = (x, y, o) => { const r = Math.hypot(x, y), d = clamp((r - 104) / 60), a = Math.atan2(y, x); o[0] = x * lerp(1, z, clamp((r - 90) / 30)) + (Math.sin(t * 3.1 + a * 5) * 5 + q.swing * 0.5) * d; o[1] = y * lerp(1, z, clamp((r - 90) / 30)) + (Math.cos(t * 2.7 + a * 4) * 5 + q.bounce * 0.4 - q.flare * 16) * d; };
         G.wild.draw(g, C.ink, C.ink, ww); G.wildLn.fill(g, C.deep, ww);
       });
-      if (q.left === 'page') { const c = corner(PAGE, 0), up = smooth(0, 1, Math.max(s.lift, q.leave)); sleeve(g, [[-190, -46 + q.rise, 92], [lerp(-200, c.x - 180, 0.6), -58 - up * 60, 100], [c.x - 180 - up * 120, -48 - up * 160, 96]]); }
+      if (q.left === 'page') { const c = corner(PAGE, 0), up = smooth(0, 1, Math.max(s.lift, q.leave)); if (Stage.view.side && s.mood === 'dying') sleeve(g, [[-190, -46 + q.rise, 92], [-228, -12, 98], [-234, 90, 96]]); else sleeve(g, [[-190, -46 + q.rise, 92], [lerp(-200, c.x - 180, 0.6), -58 - up * 60, 100], [c.x - 180 - up * 120, -48 - up * 160, 96]]); }      // the last picture of a wide glass goes on past the end of a sleeve: there the arm hangs down behind the desk
       if (q.right === 'side') rightArm(g, t, q); coat(g, t, s, q); if (q.right === 'behind') rightArm(g, t, q); if (!before && q.right === 'edge') edges(g, t, q);
       at(g, q.hx, q.hy, q.ang, q.big, () => head(g, t, s, q)); if (q.right === 'before') rightArm(g, t, q);
       if (before && !last && !q.ram) { sign(); if (q.right === 'edge') edges(g, t, q); }
@@ -464,7 +467,8 @@
     const ram = () => { if (!q.ram) return; const [x, y, a, k] = q.sign, u = clamp((s.moodT - RAM.lands) / 0.3), R = APO * k; board(g, x, y, a, k, q.spin, s.enraged > 0.5 ? 1 : 0, 1, 0); if (u < 1 && s.moodT > RAM.lands - 0.02 && !s.calm) for (let i = 0; i < 16; i++) { const b = i / 16 * TAU + 0.2, r0 = R * (1.1 + 0.14 * u), l = R * (0.3 + 0.24 * Math.abs(F.hash(i * 3))) * (1 - u * u); line(g, [[x + Math.cos(b) * r0, y + Math.sin(b) * r0, 0.8], [x + Math.cos(b) * (r0 + l * 0.4), y + Math.sin(b) * (r0 + l * 0.4), 24 * (1 - u)], [x + Math.cos(b) * (r0 + l), y + Math.sin(b) * (r0 + l), 0.6]], C.ink); } };
     if (lift > 0.985) { ram(); return; }
     const c = corner(PAGE, 0), at1 = (x, y, w) => [(x - c.x) / KP, (y - c.y) / KP, w / KP], up = smooth(0, 1, lift);
-    at(g, c.x - up * 190, c.y - up * 250 - Math.sin(up * Math.PI) * 26, -0.5 * up, 1, () => hold(g, 0, 0, 0, KP, 1, { long: 24, free: lift > 0.3, dark: 1 - clamp(lift * 3), press: q.blow, drum: (i) => Math.max(q.tap ? q.tap[i] : 0, clamp(lift * 2.4 - (3 - i) * 0.16)), arm: () => sleeve(g, [at1(c.x - 180, -48, 88), at1(c.x - 146, -30, 76), [-146, -26, 88]]), over: () => cuff(g, -138, -26, -1.5, 44) }));
+    const slip = Stage.view.side && s.mood === 'dying';      // across the arm goes down behind the desk when it is over (student), and the hand with it
+    at(g, c.x - up * (slip ? 20 : 190), slip ? c.y + up * 240 : c.y - up * 250 - Math.sin(up * Math.PI) * 26, slip ? 0 : -0.5 * up, 1, () => hold(g, 0, 0, 0, KP, 1, { long: 24, free: lift > 0.3, dark: 1 - clamp(lift * 3), press: q.blow, drum: (i) => Math.max(q.tap ? q.tap[i] : 0, clamp(lift * 2.4 - (3 - i) * 0.16)), arm: () => sleeve(g, [at1(c.x - 180, -48, 88), at1(c.x - 146, -30, 76), [-146, -26, 88]]), over: () => cuff(g, -138, -26, -1.5, 44) }));
     ram();
   }
 
