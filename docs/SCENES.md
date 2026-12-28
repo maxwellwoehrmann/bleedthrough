@@ -99,6 +99,9 @@ function boss(g, t, s) { const p = G.pose(s, t); ... }          // drawing reads
 - **Phase two** (`s.enraged` 0..1) must be recognisable at 90 px. Change the big masses: Zeus' cream hair and beard turn storm
   teal, his face burns black, his eyes go blind white, his mouth lights up, the sky goes to ink and a second hand arrives.
   Swap parts one by one as the number passes thresholds. Never fade.
+- **A second round that has to be opened first** (the Raven): the scene has `pry: { secs, burst, sounds }`. The film (`down` in `src/gfx/go.js`) then lets them come up in the black, in the mood `windup`,
+  while `s.enraged` goes from 0.5 to 1 in `secs`; the scene draws the opening out of that number and nothing else. At `burst` the light, the roar, the new health and ROUND 2 come together. `sounds` are
+  [second, id, options] from the moment they are up, and what is new among them also belongs into `WITH` in `src/audio/sfx.js`, or it is made too late.
 - During the metamorphosis the student also gets `s.morph` 0..1 and `s.glow` (a color). The eyes
   shut early and stay shut, so nothing in it may look like an open eye.
 - `s.flood` 0..1 lets the subject's colors into the room and onto the student, and when a boss goes home (`Cine.bossDown`) the student

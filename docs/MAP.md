@@ -586,7 +586,7 @@ Needs `BT.Ink` (knife, boil), `BT.Figure`, `BT.Stage`, optional `BT.Doodles`; re
 Know: it has its own spring-based poser `mover`, and every pose key needs an entry in KIDPART/VOIDPART (or defaults to 'head'). `world` sets the spin `S.rot` that `boss` uses; phase-two sprites (E.late) are baked lazily; 'dying' is held at 1.5 s for the boss by `once`.
 
 ### src/subjects/literature.js
-Art and animation for Literature: library room with a crow, pupil Paige, the night world, boss The Raven (second phase: the reader in the window), crows as page attack and morphBeat.
+Art and animation for Literature: library room with a crow, pupil Paige, the night world, boss The Raven (second round: his head from the front with the beak open, and Paige in it), crows as page attack and morphBeat.
 Puts `BT.Scenes.literature`, same shape as astronomy.
 Needs `BT.Ink` (knife, optional `queue` to defer late sprites), `BT.Figure`, `BT.Stage`, optional `BT.Doodles` (incl. custom `own` sets); the attack reads `a.cells`, `a.plan.arrows`, `a.cell`, `a.cols`.
 Know: its own poser `cast` requires every pose key to appear in the *_PARTS table (otherwise it throws); it has idle timetables (DAY, NIGHTLY, WITCHING). Code lines are very long with trailing comments: statements appended after `//` are silently dead (see line 493).

@@ -91,5 +91,6 @@ We want the X and O art style on the page to be the same ink art style as the ch
 - "When I click and hold on a student in vertical orientation, they drop their hand and I can see them more". The same across, with a mouse as with a finger
 - Zoe's idle: "the pencil goes behind her hand. Should be in front"
 - The Raven's foot on the page: "Looks like it coming from the neck". Whatever rests on the page needs an arm or a leg one can follow back to the body
+- The Raven's second round: "I want the Raven's beak to open and the student is clawing out of it", and of four pictures: "I like option A, and in transition to this phase she should pry open the beak". So he turns his head to us and it is Paige in his open beak; she pries it open herself (two tries, the second one holds), and when he is beaten it snaps shut over her
 - "The Maestro's hair stayed on the student event after defeating it and the student transformed back"
 - What comes next: "Make this visual indicator of what's coming next not involve a "then" but instead use small arrows to show what special mark is coming next"
