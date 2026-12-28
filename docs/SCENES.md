@@ -35,7 +35,9 @@ node tools/scene-shots.mjs myth --out /tmp/shots                             con
   phone. Fingertips may reach about 45 units over the edge and no further, or they hide the first square.
 - **Across** (`Stage.view.side`) the page lies beside them and not below: one sees x ±200 on a small phone, ±224 on a computer, up to ±370 in a very wide window, and down to 6 units under
   the desk's edge. **The resting hand lies on the lower edge of their window** (`view.b`), right above what the player carries, beside the heart: the knuckles on the edge, the fingertips 8 to 14 css px over it and onto the
-  panel (`view.reach`), as if they reached out of the picture. `Figure.corner` is that place, `view.lip` is how far the hand layer is painted, and `Figure.sill(g, fn)` cuts at the edge whatever is not a finger (a sleeve, a forearm; `grip` does it for its `arm`). The heart, the candy and the
+  panel (`view.reach`), as if they reached out of the picture. `Figure.corner` is that place, `view.lip` is how far the hand layer is painted, and `Figure.sill(g, fn)` cuts at the edge whatever is not a finger (a sleeve, a forearm; `grip` does it for its `arm`). No two hands are
+  equally wide: from `view.rest` (the first free place beside the heart) and the reach of its own little finger a hand works out where it lies, so that four fingers are to be seen (`beside()` in most subjects). A hand that is lifted out of the picture leaves through
+  that edge and is only then gone. The films of a GO! and of the last blow paint the fingertips once more over the dark desk. The heart, the candy and the
   knickknacks are painted over the fingers and never hidden. Whatever flies at the page asks where it is
   (`Stage.pageToScene`, `BT.Board.at`) and never assumes "below". Left-handed the page is on their other side (`view.flip`).
   `sleeve: true` in the scene: the arm of that hand is painted by `studentHand` / `bossHand`, so the GO! picture of the last blow needs it across, or one sees a stump.
