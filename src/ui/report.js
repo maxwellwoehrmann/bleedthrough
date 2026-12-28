@@ -43,18 +43,32 @@
     return [foe.name, foe.short > 0 && foe.short < 4 ? put(SAY.short, { n: many(foe.short, 'heart') }) : put(SAY.still, { n: fmt(foe.hp) }), false];
   }
   /* o: H (how high, when it is 360 wide), k (its units on the glass), D (device pixels to one of those), rec, share.   -> { jobs, draw(g, t), end }
-     jobs: small ones, before it can be drawn. t: seconds since it was laid down; the row is written first, then the page lands, then comes the grade */
+     jobs: small ones, before it can be drawn. t: seconds since it was laid down; the row is written first, then the page lands, then comes the grade
+     o.across: the glass lies across (BT.Stage.ui). The same things in the same order, spread over the whole glass and in its units (k is 1): who it was, the row and the bag on the outside, the page as large as it gets in the middle,
+     and the grade over the buttons, which stand under the thumb. See `spread` */
+  function spread(V) {
+    const f = !!V.short, m = f ? 10 : 30, l = (V.safe.left || 0) + m, r = V.W - (V.safe.right || 0) - m, w = f ? clamp(V.W * 0.27, 186, 236) : clamp(V.W * 0.265, 264, 380), col = f ? clamp(V.W * 0.25, 178, 224) : clamp(V.W * 0.25, 252, 340), gap = f ? 14 : 24, c = V.flip ? l : r - col;
+    const x = V.flip ? r - w : l, a = V.flip ? c + col + gap : x + w + gap, b = V.flip ? x - gap : c - gap; return { f, W: V.W, x, w, c, col, bx: (a + b) / 2, bw: b - a, top: (V.safe.top || 0) + (f ? 10 : 30), end: V.H - Math.max(f ? 10 : 30, (V.safe.bottom || 0) + 6), H: V.H };
+  }
+  /* a line of handwriting that is too long becomes two, at a comma */
+  const inTwo = (str, z, max) => { const g = canvas(2, 2).getContext('2d'); g.font = `${z}px Pencil`; const i = str.lastIndexOf(', '); return i > 0 && g.measureText(str).width > max ? [str.slice(0, i + 1), str.slice(i + 2)] : [str]; };
   function dayOf(s, day, o) {
     const H = o.H, k = o.k, D = o.D, foe = day.foe, hw = !!s.daily, b = s.best, [name, how, good] = headline(s, foe), T = BT.Type, V = calm() ? 0 : 1, parts = [], jobs = [], S = (n) => n * k, out = s.won || s.summer, last = out ? PERIODS + 1 : clamp((s.death && s.death.period) || s.period || 1, 1, PERIODS), ended = !!s.death && !out;
     /* a thing of this picture: its middle x, y, when it comes (at), how it comes (way), and what it is */
     const add = (x, y, w, hh, at, way, draw, z = 0) => { const p = { x, y, at, way, z, pic: null }; parts.push(p); jobs.push(() => { p.pic = bake(S(w), S(hh), D, draw); }); return p; }, marks = [], write = (now) => { while (marks.length && marks[0].at <= now) marks.shift().go(); }, small = (g, t, x, y, z, col, al = 'left', font = 'Pencil') => T.small(g, t, S(x), S(y), S(z), col, al, font), big = (g, t, x, y, z, col, al = 'left') => T.text(g, t, S(x), S(y), S(z), col, { align: al }), fit = (t, z, max) => { const n = K.measure(t); return Math.min(z, max / n); };
-    const foot = o.share ? 40 : 0, bag = slots(s), pens = (s.marks || []).filter((m) => m !== 'x' && R.MARKS[m]), oneRow = H < 520, roomy = !!b && H > 545, Eh = !bag.length && !pens.length ? 0 : (bag.length ? 46 : 0) + (pens.length && !(oneRow && bag.length) ? 34 : 0), top = 88, sq = H < 480 ? 44 : 54, gap = H < 480 ? 9 : 11, y1 = top + sq / 2 + 2, from = top + sq + 12, to = H - foot - Eh - (Eh ? 10 : 4) - (roomy ? 46 : 0), cap = b ? 28 : 0;
+    const foot = o.share ? 40 : 0, bag = slots(s), pens = (s.marks || []).filter((m) => m !== 'x' && R.MARKS[m]), oneRow = H < 520, roomy = !!b && H > 545, Eh = !bag.length && !pens.length ? 0 : (bag.length ? 46 : 0) + (pens.length && !(oneRow && bag.length) ? 34 : 0), top = 88, from = top + (H < 480 ? 44 : 54) + 12, to = H - foot - Eh - (Eh ? 10 : 4) - (roomy ? 46 : 0), cap = b ? 28 : 0; let sq = H < 480 ? 44 : 54, gap = H < 480 ? 9 : 11, y1 = top + sq / 2 + 2;
 
     // ---- who, and how close
-    const line = (y, draw) => add(142, y, 260, 44, -1, 'still', (g) => { g.translate(S(-142), S(-y)); draw(g); }); line(20, (g) => small(g, o.what, 18, 20, 16, QUIET, 'left', 'Pencil')); line(43, (g) => big(g, name, 18, 43, fit(name, 31, 232), CREAM)); line(71, (g) => big(g, how, 18, 71, fit(how, 24, 232), good ? CREAM : BITE));
+    const Q = o.across ? spread(o.across) : null, f = !!Q && Q.f; let at0 = 0; if (Q) {      // at0: how far down the words go
+      const lz = f ? 16 : 19, nm = f ? 34 : 54, hz = f ? 23 : 34, cx = Q.x + Q.w / 2; let y = Q.top + lz * 0.5; const say = (hh, draw) => { const y0 = y; add(cx, y0, Q.w + 16, hh, -1, 'still', (g) => { g.translate(S(-cx), S(-y0)); draw(g, y0); }); };
+      inTwo(o.what, lz, Q.w).forEach((str, i) => { if (i) y += lz * 1.05; say(lz * 2, (g, y) => small(g, str, Q.x, y + lz * 0.3, lz, QUIET, 'left', 'Pencil')); }); const z1 = fit(name, nm, Q.w - 4), z2 = fit(how, hz, Q.w - 4); y += lz * 0.75 + z1 * 0.5; say(z1 * 1.6, (g, y) => big(g, name, Q.x, y, z1, CREAM)); y += z1 * 0.48 + z2 * 0.62; say(z2 * 1.7, (g, y) => big(g, how, Q.x, y, z2, good ? CREAM : BITE)); at0 = y + z2 * 0.6;
+    } else {
+      const line = (y, draw) => add(142, y, 260, 44, -1, 'still', (g) => { g.translate(S(-142), S(-y)); draw(g); }); line(20, (g) => small(g, o.what, 18, 20, 16, QUIET, 'left', 'Pencil')); line(43, (g) => big(g, name, 18, 43, fit(name, 31, 232), CREAM)); line(71, (g) => big(g, how, 18, 71, fit(how, 24, 232), good ? CREAM : BITE));
+    }
 
     // ---- the row: a cross for every period you got through, and who was sitting in the last one
-    const w5 = sq * 5 + gap * 4, X0 = 18 + sq / 2, step = Math.min(sq + gap, (324 - sq) / 4), slow = V * 0.13; let t = V * 0.25; void w5;
+    if (Q) { gap = f ? 7 : 12; sq = Math.min(f ? 42 : 62, (Q.w - gap * 4) / 5); y1 = at0 + (f ? 9 : 22) + sq / 2; }
+    const X0 = (Q ? Q.x : 18) + sq / 2, step = Q ? sq + gap : Math.min(sq + gap, (324 - sq) / 4), slow = V * 0.13; let t = V * 0.25;
     for (let p = 1; p <= PERIODS; p++) {
       const x = X0 + (p - 1) * step, done = p < last, here = p === last, at = done || here ? (t += slow) : -1;
       add(x, y1, sq + 12, sq + 12, -1, 'still', (g) => {
@@ -64,26 +78,31 @@
       });
       if (done || (here && ended)) add(x, y1, sq + 16, sq + 16, at, done ? 'pen' : 'slam', (g) => { g.translate(0, 0); mark(g, done ? 'x' : 'O', S(sq), { v: p % 5 }); }, 1).snd = done ? ['draw_x', { pitch: p }] : ['draw_o', {}];
     }
-    if (s.summer) { const n = Math.max(1, (s.period || 6) - PERIODS); add(18 + 4 * step + sq - 3, y1 + sq * 0.4, 52, 40, t, 'pop', (g) => { g.rotate(-0.08); const a = S(17), c = S(12); blot(`${-a},${-c}! ${a},${-c}! ${a},${c}! ${-a},${c}!`, { seed: 8250, rough: S(0.4), step: 4 }).fill(g, INK); T.text(g, '+' + n, 0, S(1), S(18), CREAM, { align: 'center' }); }, 2); }      // so many periods of July
+    if (s.summer) { const n = Math.max(1, (s.period || 6) - PERIODS); add((Q ? Q.x : 18) + 4 * step + sq - 3, y1 + sq * 0.4, 52, 40, t, 'pop', (g) => { g.rotate(-0.08); const a = S(17), c = S(12); blot(`${-a},${-c}! ${a},${-c}! ${a},${c}! ${-a},${c}!`, { seed: 8250, rough: S(0.4), step: 4 }).fill(g, INK); T.text(g, '+' + n, 0, S(1), S(18), CREAM, { align: 'center' }); }, 2); }      // so many periods of July
 
     // ---- the page of the best GO, and what it came to
-    t += V * 0.28; const mid = (from + to - cap) / 2; let land = t;
+    t += V * 0.28; const mid = Q ? (Q.top + Q.end) / 2 : (from + to - cap) / 2; let land = t;
+    /* across: what lies in the bag stands at the foot of its side, and what you have held and chained between that and the row */
+    const is = Q ? Math.min(f ? 44 : 63, (Q.w + 7) / 5) : 1, iz = is - (f ? 6 : 9), n1 = Q ? Math.max(1, Math.floor((Q.w + 9) / is)) : 1, pz = f ? 27 : 36, n2 = Q ? Math.max(1, Math.floor((Q.w + 4) / (pz + 5))) : 1, tallBag = Math.ceil(bag.length / n1) * is, bagTop = Q ? Q.end - tallBag - (pens.length ? (pz + 6) * Math.ceil(pens.length / n2) : 0) : 0;
     if (b) {
-      const str = whole(b.sum || b.damage), nz = Math.min(H < 480 ? 56 : roomy ? 80 : 68, 312 / Math.max(1, BT.Go.wide(str, 1))), room = to - from - cap - nz * 0.56, pw = Math.min(room / (tallOf(b, 1)), roomy ? 306 : 226), ph = tallOf(b, pw), py = from + ph / 2 + 2, ny = from + ph + nz * 0.12, whom = b.foe && !hw ? put(SAY.on, { who: nameOf(b.foe, b.boss) }) : '';
-      const P = BT.Cine && foe && !hw ? BT.Cine.kit.palette(b.foe || foe.id) : null; add(180, py + 4, 380, ph * 0.9 + 30, -1, 'still', (g) => { const a = S(ph * 0.42), q = rnd(8301); g.rotate(-0.06); brush(`${S(-190)},${S(8)},${a * 1.5} ${S(-80)},${S(-4)},${a * 1.9} ${S(70)},${S(4)},${a * 1.9} ${S(180)},${S(-6)},${a * 1.4}`, { seed: 8300, rough: S(1.6), dry: 0.1, bristle: S(3), step: 7 }).fill(g, tint(P ? P.deep : '#3a2c9e')); void q; }, -1);
-      const l0 = land, much = b.marks.filter((q) => q).length, beat = V * Math.min(0.05, 0.7 / Math.max(1, much)), full = land + V * 0.24 + much * beat; add(180, py, pw * 1.14, ph * 1.18, land, 'fall', (g) => { const l = []; g.rotate(-0.045); drawPage(g, b, S(pw), l); l.forEach((go, i) => marks.push({ at: l0 + V * 0.22 + i * beat, go })); }, 2.5).snd = ['block', { tier: 1, vol: 0.8 }]; land = full;
+      const str = whole(b.sum || b.damage), nz = Math.min(Q ? (f ? 68 : 118) : H < 480 ? 56 : roomy ? 80 : 68, (Q ? Q.bw + (f ? 10 : 30) : 312) / Math.max(1, BT.Go.wide(str, 1))), room = (Q ? Q.end - Q.top : to - from) - cap - nz * 0.56, pw = Math.min(room / (tallOf(b, 1)), Q ? Q.bw * 0.96 : roomy ? 306 : 226), ph = tallOf(b, pw), px = Q ? Q.bx : 180, from1 = Q ? Q.top + (room - ph) / 2 : from, py = from1 + ph / 2 + 2, ny = from1 + ph + nz * 0.12, bz = Q ? (Q.W / 2 + 60) / 190 : 1, whom = b.foe && !hw ? put(SAY.on, { who: nameOf(b.foe, b.boss) }) : '';
+      const P = BT.Cine && foe && !hw ? BT.Cine.kit.palette(b.foe || foe.id) : null; add(Q ? Q.W / 2 : 180, py + 4, Q ? Q.W + 80 : 380, ph * 0.9 + 30 + (Q ? Q.W * 0.07 : 0), -1, 'still', (g) => { const a = S(ph * 0.42), q = rnd(8301); g.rotate(-0.06); brush(`${S(-190 * bz)},${S(8)},${a * 1.5} ${S(-80 * bz)},${S(-4)},${a * 1.9} ${S(70 * bz)},${S(4)},${a * 1.9} ${S(180 * bz)},${S(-6)},${a * 1.4}`, { seed: 8300, rough: S(1.6), dry: 0.1, bristle: S(3), step: 7 }).fill(g, tint(P ? P.deep : '#3a2c9e')); void q; }, -1);
+      const l0 = land, much = b.marks.filter((q) => q).length, beat = V * Math.min(0.05, 0.7 / Math.max(1, much)), full = land + V * 0.24 + much * beat; add(px, py, pw * 1.14, ph * 1.18, land, 'fall', (g) => { const l = []; g.rotate(-0.045); drawPage(g, b, S(pw), l); l.forEach((go, i) => marks.push({ at: l0 + V * 0.22 + i * beat, go })); }, 2.5).snd = ['block', { tier: 1, vol: 0.8 }]; land = full;
       const nil = canvas(4, 4).getContext('2d'); [...new Set(str)].forEach((c) => jobs.push(() => { BT.Go.letters(nil, c, 0, 0, S(nz), CREAM); }));      // every figure is inked by itself, before the number is put together
-      add(180, ny, 356, nz * 2.5, land, 'slam', (g) => { if (b.press > 1.001 && b.sum === b.damage) { const m = `${fmt(b.ink)} \u00d7 ${BT.util.factor(b.press)}`; BT.Go.letters(g, m, S(-nz * 0.06), S(-nz * 0.84), S(Math.min(nz * 0.42, 220 / BT.Go.wide(m, 1))), YELLOW); } BT.Go.letters(g, str, 0, 0, S(nz), CREAM); }, 4).snd = ['stamp', {}];
-      add(180, ny + nz * 0.5 + 17, 340, 26, land, 'still', (g) => small(g, curly((o.rec ? SAY.ever : SAY.best) + whom), 0, 5, 17, o.rec ? YELLOW : QUIET, 'center'), 5);
+      add(px, ny, Q ? Q.bw + 60 : 356, nz * 2.5, land, 'slam', (g) => { if (b.press > 1.001 && b.sum === b.damage) { const m = `${fmt(b.ink)} \u00d7 ${BT.util.factor(b.press)}`; BT.Go.letters(g, m, S(-nz * 0.06), S(-nz * 0.84), S(Math.min(nz * 0.42, 220 / BT.Go.wide(m, 1))), YELLOW); } BT.Go.letters(g, str, 0, 0, S(nz), CREAM); }, 4).snd = ['stamp', {}];
+      add(px, ny + nz * 0.5 + 17, Q ? Q.bw + 40 : 340, 26, land, 'still', (g) => small(g, curly((o.rec ? SAY.ever : SAY.best) + whom), 0, 5, Q && !f ? 20 : 17, o.rec ? YELLOW : QUIET, 'center'), 5);
       /* beside it: the paper you have held on to, and GO after GO after GO */
-      const side = Math.max(38, (180 - pw / 2) / 2 + 2), sy = roomy ? to + 24 : py + ph * 0.02, sx1 = roomy ? 96 : side, sx2 = roomy ? 236 : 360 - side, count = (g, n) => T.text(g, '\u00d7' + n, S(roomy ? 34 : 0), S(roomy ? 1 : 29), S(roomy ? 31 : 25), CREAM, { align: roomy ? 'left' : 'center' });
-      add(sx1, sy, roomy ? 190 : 84, roomy ? 60 : 96, land + V * 0.22, 'pop', (g) => { g.rotate(-0.08); const a = S(29), c = S(14); blot(`${-a},${-c}! ${-a / 2},${-c + S(1.6)} 0,${-c} ${a / 2},${-c + S(1.8)} ${a},${-c}! ${a - 1},${c}! ${-a + 1},${c + 1}!`, { seed: 8310, rough: S(0.5), step: 4 }).fill(g, SLIP); T.text(g, 'HOLD', 0, 1, S(17), INK, { align: 'center' }); g.rotate(0.08); count(g, s.heldMax || 0); }, 3);
-      add(sx2, sy, roomy ? 190 : 84, roomy ? 60 : 96, land + V * 0.3, 'pop', (g) => { for (const [i, x, y, a] of [[0, -7, -5, 0.05], [1, 5, 2, -0.05]]) { g.save(); g.translate(S(x), S(y)); g.rotate(a); if (i) brush(`${S(-23)},${S(1.5)},${S(26)} 0,${S(1)},${S(30)} ${S(24)},${S(1)},${S(25)}`, { seed: 8320, rough: S(0.8), dry: 0.06, step: 4 }).fill(g, NIGHT); brush(`${S(-22)},0,${S(23)} 0,${S(-0.6)},${S(27)} ${S(23)},0,${S(22)}`, { seed: 8321 + i, rough: S(0.8), dry: 0.08, step: 4 }).fill(g, i ? YELLOW : '#9a6f04'); if (i) T.text(g, 'GO', 0, 1, S(18), INK, { align: 'center' }); g.restore(); } count(g, s.chainMax || 1); }, 3);
-    } else add(180, mid, 340, 60, land, 'pop', (g) => small(g, SAY.none, 0, 6, 22, QUIET, 'center', 'Pencil'));
+      const side = Math.max(38, (180 - pw / 2) / 2 + 2), open = roomy || !!Q, cz = Q ? Math.min(f ? 1 : 1.32, Q.w / 222) : 1, y2 = y1 + sq / 2, sy = Q ? (y2 + Math.min(bagTop, y2 + (f ? 110 : 190))) / 2 : roomy ? to + 24 : py + ph * 0.02, sx1 = Q ? Q.x + 31 * cz : roomy ? 96 : side, sx2 = Q ? Q.x + Q.w * 0.53 + 27 * cz : roomy ? 236 : 360 - side, count = (g, n) => T.text(g, '\u00d7' + n, S(open ? 34 : 0), S(open ? 1 : 29), S(open ? 31 : 25), CREAM, { align: open ? 'left' : 'center' });
+      add(sx1, sy, (open ? 190 : 84) * cz, (open ? 60 : 96) * cz, land + V * 0.22, 'pop', (g) => { if (Q) g.scale(cz, cz); g.rotate(-0.08); const a = S(29), c = S(14); blot(`${-a},${-c}! ${-a / 2},${-c + S(1.6)} 0,${-c} ${a / 2},${-c + S(1.8)} ${a},${-c}! ${a - 1},${c}! ${-a + 1},${c + 1}!`, { seed: 8310, rough: S(0.5), step: 4 }).fill(g, SLIP); T.text(g, 'HOLD', 0, 1, S(17), INK, { align: 'center' }); g.rotate(0.08); count(g, s.heldMax || 0); }, 3);
+      add(sx2, sy, (open ? 190 : 84) * cz, (open ? 60 : 96) * cz, land + V * 0.3, 'pop', (g) => { if (Q) g.scale(cz, cz); for (const [i, x, y, a] of [[0, -7, -5, 0.05], [1, 5, 2, -0.05]]) { g.save(); g.translate(S(x), S(y)); g.rotate(a); if (i) brush(`${S(-23)},${S(1.5)},${S(26)} 0,${S(1)},${S(30)} ${S(24)},${S(1)},${S(25)}`, { seed: 8320, rough: S(0.8), dry: 0.06, step: 4 }).fill(g, NIGHT); brush(`${S(-22)},0,${S(23)} 0,${S(-0.6)},${S(27)} ${S(23)},0,${S(22)}`, { seed: 8321 + i, rough: S(0.8), dry: 0.08, step: 4 }).fill(g, i ? YELLOW : '#9a6f04'); if (i) T.text(g, 'GO', 0, 1, S(18), INK, { align: 'center' }); g.restore(); } count(g, s.chainMax || 1); }, 3);
+    } else add(Q ? Q.bx : 180, mid, Q ? Q.bw + 60 : 340, 60, land, 'pop', (g) => small(g, SAY.none, 0, 6, Q && !f ? 32 : 22, QUIET, 'center', 'Pencil'));
 
     // ---- what was in the bag
     let ey = to + 10 + (roomy ? 46 : 0); const tb = land + V * 0.4;
-    if (Eh) {
+    if (Q) {
+      const thing = (g, ids) => { if (ids.length > 1 && BT.Paper && BT.Paper.pair) BT.Paper.pair(g, ids[0], ids[1], 0, 0, S(iz * 0.86), { palette: 'color' }); else BT.Icons.draw(g, ids[0], 0, 0, S(iz), { palette: 'color' }); }; bag.forEach((q, i) => { if (q.ids.length < 2 && BT.Icons.order) jobs.push(...BT.Icons.order(q.ids[0], S(iz) * D, { palette: 'color' })); add(Q.x + iz / 2 + (i % n1) * is, bagTop + is / 2 + Math.floor(i / n1) * is, iz * 1.4, iz * 1.4, tb, 'pop', (g) => thing(g, q.ids), 2); });
+      pens.forEach((m, i) => add(Q.x + pz / 2 + (i % n2) * (pz + 5), bagTop + tallBag + (Math.floor(i / n2) + 0.5) * (pz + 6), pz + 10, pz + 10, tb + V * 0.08, 'pop', (g) => { const a = S(pz / 2), q = rnd(8400 + i); g.rotate(q.range(-0.06, 0.06)); blot(`${-a},${-a}! ${a},${-a}! ${a},${a}! ${-a},${a}!`, { seed: 8400 + i, rough: 0.8, step: 4 }).fill(g, SLIP); mark(g, m, S(pz * 0.94), {}); }, 2));
+    } else if (Eh) {
       const pw1 = oneRow && bag.length ? 24 : 27, inRow = oneRow && bag.length && pens.length, wide = bag.length * 44, all = pens.length * (pw1 + 3), sx = inRow ? 18 : (360 - wide) / 2, thing = (g, ids, z) => { if (ids.length > 1 && BT.Paper && BT.Paper.pair) BT.Paper.pair(g, ids[0], ids[1], 0, 0, S(z * 0.86), { palette: 'color' }); else BT.Icons.draw(g, ids[0], 0, 0, S(z), { palette: 'color' }); };
       bag.forEach((q) => { if (q.ids.length < 2 && BT.Icons.order) jobs.push(...BT.Icons.order(q.ids[0], S(38) * D, { palette: 'color' })); });      // each picture is inked by itself as well
       if (bag.length) add(180, ey + 22, 360, 56, tb, 'pop', (g) => bag.forEach((q, i) => { g.save(); g.translate(S(sx + 22 + i * 44 - 180), 0); thing(g, q.ids, 38); g.restore(); }), 2); if (bag.length && !inRow) ey += 46;
@@ -91,11 +110,11 @@
     }
 
     // ---- the grade
-    const tg = land + V * 0.85; add(306, 46, 104, 100, -1, 'still', (g) => { g.rotate(0.07); const a = S(42), c = S(39); g.save(); g.translate(S(2.4), S(3.4)); blot(`${-a},${-c}! ${a},${-c}! ${a},${c}! ${-a},${c}!`, { seed: 8500, step: 5 }).fill(g, '#0b080d'); g.restore(); blot(`${-a},${-c}! 0,${-c + 1} ${a},${-c}! ${a - 1},0 ${a},${c}! ${-a},${c}!`, { seed: 8500, rough: S(0.5), step: 5 }).fill(g, CREAM); }, 1);
-    add(306, 46, 120, 120, tg, 'slam', (g) => { const st = K.stamp(s.grade, { size: S(s.grade.length > 1 ? 40 : 45) * D / K.dpr(), color: C.red }), q = K.dpr() / D, w = parseFloat(st.style.width) * q, hh = parseFloat(st.style.height) * q; g.rotate(-0.08); g.drawImage(st, -w / 2, -hh / 2, w, hh); }, 9).snd = ['stamp', {}];
+    const tg = land + V * 0.85, gz = Q ? (f ? 1.14 : 1.9) : 1, gx = Q ? Q.c + Q.col / 2 : 306, gy = Q ? Q.top + 42 * gz : 46; add(gx, gy, 104 * gz, 100 * gz, -1, 'still', (g) => { g.rotate(0.07); const a = S(42 * gz), c = S(39 * gz); g.save(); g.translate(S(2.4), S(3.4)); blot(`${-a},${-c}! ${a},${-c}! ${a},${c}! ${-a},${c}!`, { seed: 8500, step: 5 }).fill(g, '#0b080d'); g.restore(); blot(`${-a},${-c}! 0,${-c + 1} ${a},${-c}! ${a - 1},0 ${a},${c}! ${-a},${c}!`, { seed: 8500, rough: S(0.5), step: 5 }).fill(g, CREAM); }, 1);
+    add(gx, gy, 120 * gz, 120 * gz, tg, 'slam', (g) => { const st = K.stamp(s.grade, { size: S((s.grade.length > 1 ? 40 : 45) * gz) * D / K.dpr(), color: C.red }), q = K.dpr() / D, w = parseFloat(st.style.width) * q, hh = parseFloat(st.style.height) * q; g.rotate(-0.08); g.drawImage(st, -w / 2, -hh / 2, w, hh); }, 9).snd = ['stamp', {}];
     if (o.share) add(180, H - 22, 360, 40, -1, 'still', (g) => { g.translate(S(-180), 0); const P = BT.Cine && BT.Cine.title; if (!(P && P.print && P.print(g, S(18 + 36), 0, S(36)))) big(g, BT.NAME, 18, 0, 25, CREAM); small(g, SAY.turn, 342, 7, 23, CREAM, 'right', 'Hand'); }, 1);      // the name is the poster, small
 
-    parts.sort((a, c) => a.z - c.z); const end = tg + 0.3;
+    const loud = parts.filter((p) => p.snd); parts.sort((a, c) => a.z - c.z); const end = tg + 0.3;      // loud: what is heard, always in the same order, however the card lies: nothing is heard twice because somebody has turned it
     /* how each of them comes: 'pen' is written from the upper left, 'fall' drops onto the desk, 'slam' comes from close to your eye, 'pop' is suddenly there */
     function draw(g, now = 1e9) {
       write(now);
@@ -103,7 +122,7 @@
         if (u < 1) { if (p.way === 'fall') { z = lerp(1.6, 1, e); g.rotate(0.22 * (1 - u)); g.translate(0, S(-60) * (1 - u)); } else if (p.way === 'slam') z = lerp(2.3, 1, e); else if (p.way === 'pop') z = lerp(0.4, 1, e); else if (p.way === 'pen') { const w = p.pic.w; g.beginPath(); g.rect(-w / 2, -w / 2, w * u, w); g.clip(); } }
         if (z !== 1) g.scale(z, z); g.drawImage(p.pic.cv, -p.pic.w / 2, -p.pic.h / 2, p.pic.w, p.pic.h); g.restore(); }
     }
-    return { jobs, parts, draw, end, land, words: `${name}: ${how}.`, free() { parts.forEach((p) => { if (p.pic) drop(p.pic.cv); p.pic = null; }); } };
+    return { jobs, parts, loud, draw, end, land, words: `${name}: ${how}.`, free() { parts.forEach((p) => { if (p.pic) drop(p.pic.cv); p.pic = null; }); } };
   }
   /* a color of theirs, as it looks at night */
   const tint = (c) => { const n = parseInt(c.slice(1), 16), m = [23, 18, 28], v = [n >> 16, n >> 8 & 255, n & 255].map((q, i) => Math.round(q * 0.44 + m[i] * 0.56)); return `rgb(${v})`; };      // never so bright that anybody looks there first
@@ -134,13 +153,17 @@
     .rep .pen1 { font: 20px/1.12 Hand; color: ${BITE}; text-align: center; text-wrap: balance; padding: 0 4px; min-height: 22px; flex: none; } .rep .pen1.good { color: ${CREAM}; font: 18px/1.15 Pencil; }
     .rep .foot { margin-top: 0; } .rep .foot.low > .btn { flex: 1 1 0; min-width: 0; min-height: 50px; font-size: 19px; padding-inline: 4px 10px; } .rep .foot.low { gap: 9px; }
     @media (max-height: 720px) { .rep .panel { gap: 6px; padding-bottom: calc(7px + var(--safe-bottom)); } .rep .pen1 { font-size: 18px; line-height: 1.05; } .rep .foot .btn.huge { min-height: 54px; } .rep .foot.low > .btn { min-height: 45px; } }
+    /* across: the picture has the whole glass, and what can be pressed stands in a column under the thumb. How wide it is, and where, says spread() */
+    .side .rep.full .panel { padding: 0 var(--pr) calc(26px + var(--safe-bottom)) var(--pl); gap: 11px; justify-content: flex-end; } .side.short .rep.full .panel { padding-bottom: max(9px, calc(4px + var(--safe-bottom))); gap: 8px; } .side .rep .day1 { position: absolute; inset: 0; margin: 0; } .side .rep .pen1, .side .rep .foot { position: relative; }
+    .side .rep .pen1 { font-size: 24px; margin-bottom: 8px; } .side .rep .pen1.good { font-size: 21px; } .side .rep .foot .btn.huge { min-height: 84px; } .side .rep .foot.low { flex-wrap: wrap; } .side .rep .foot.low > .btn { flex: 1 1 40%; min-height: 54px; }
+    .side.short .rep .pen1, .side.short .rep .pen1.good { font-size: 18px; line-height: 1.05; margin-bottom: 0; } .side.short .rep .foot .btn.huge { min-height: 56px; } .side.short .rep .foot.low { gap: 8px; } .side.short .rep .foot.low > .btn { min-height: 46px; font-size: 18px; padding-inline: 4px 8px; }
 
     .prec.full { background: ${NIGHT}; } .prec .in { flex: 1; min-height: 0; margin: 0 -16px; padding: 2px 16px 16px; } .prec .hero { position: relative; display: grid; place-items: center; margin: 2px 0 4px; } .prec .hero .num { position: absolute; left: 0; right: 0; bottom: -24px; display: grid; place-items: center; } .prec .cap { text-align: center; font: 17px/1 Pencil; color: ${QUIET}; margin: 30px 0 18px; }
     .prec .nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px 6px; margin-bottom: 20px; } .prec .nums > div { grid-column: span 2; text-align: center; display: grid; justify-items: center; gap: 1px; } .prec .nums > div:nth-child(-n + 2) { grid-column: span 3; } .prec .nums span.l { font: 16px/1 Pencil; color: ${QUIET}; }
     .prec h3 { font: 22px/1.1 Thick; color: ${CREAM}; margin-bottom: 4px; } .prec li { display: grid; grid-template-columns: 44px auto minmax(0, 1fr); gap: 10px; align-items: center; min-height: 44px; border-top: 2px solid #2b2533; } .prec li .g { font: 23px/1 Thick; color: ${BITE}; } .prec li .r { font: 20px/1 Thick; color: ${CREAM}; text-align: right; } .prec .none { color: ${QUIET}; text-align: center; padding: 60px 20px; }
   `);
-  UI.report = (s, o = {}) => ask({ full: true, label: 'Report card', cls: 'rep' }, (p, done) => {
-    const live = BT.Game && BT.Game.run, m = UI.meta.get(), V = BT.Stage.ui, day = Object.assign({}, o.day || UI.dayOf(live)), hw = !!s.daily, won = s.won && !s.summer, gone = !s.won && !s.death, dare = day.dare, rec = (o.records || []).includes('hit');
+  UI.report = (s, o = {}) => { let turned = null; return ask({ full: true, label: 'Report card', cls: 'rep', turn: () => { if (turned) turned(); } }, (p, done) => {
+    const live = BT.Game && BT.Game.run, m = UI.meta.get(), day = Object.assign({}, o.day || UI.dayOf(live)), hw = !!s.daily, won = s.won && !s.summer, gone = !s.won && !s.death, dare = day.dare, rec = (o.records || []).includes('hit');
     /* ---- one sentence: what you can do better, or what has just been opened */
     const sent = dare ? UI.dared(s, day) : !won && !gone && live ? UI.remark(live, s) : o.honors ? `${R.HONORS[o.honors - 1].name} is open. ${R.HONORS[o.honors - 1].text}` : '', word = sent ? h('p.pen1' + (won || dare ? '.good' : ''), curly(sent)) : null, box = h('div.day1');
     /* ---- what now. A new day asks first what you bring, and whatever is new to bring has its moment then (UI.bring). Whoever turns round there is back here. UI.next is the day that begins */
@@ -152,18 +175,21 @@
 
     /* ---- the picture. As soon as it is known how much room there is */
     let A = null, cv = null, g = null, D = K.dpr(), t = 0, before = 0, fast = false, over = false; const heard = new Set();
-    const lay = () => { const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh || (cv && cv.w === w && cv.hh === hh)) return; if (A) A.free(); if (cv) { cv.remove(); drop(cv); } const k = Math.min(w / 360, hh / 400); cv = canvas(w * D, hh * D); cv.w = w; cv.hh = hh; Object.assign(cv.style, { width: w + 'px', height: hh + 'px' }); cv.k = k; g = cv.getContext('2d'); A = dayOf(s, day, { H: Math.min(640, hh / k), k, D, rec, what: whatDay(s, day) + (dare ? ', on a dare' : '') }); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${whatDay(s, day)}. Grade ${s.grade}. ${A.words} ${s.best ? `Best GO!: ${fmt(s.best.sum)}.` : ''} Longest hold: ${s.heldMax || 0}. One GO! went off ${s.chainMax || 1} times.`); box.append(cv); };
-    const paint = () => { g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, cv.w, cv.hh); const x = (cv.w - 360 * cv.k) / 2, y = Math.max(0, (cv.hh - 640 * cv.k) / 2); g.translate(x, y); A.draw(g, over ? 1e9 : t); };
+    const place = () => { const V = BT.Stage.ui; if (!V.side) return; const q = spread(V); p.style.setProperty('--pl', q.c + 'px'); p.style.setProperty('--pr', V.W - q.c - q.col + 'px'); }; place();
+    const lay = () => { const w = box.clientWidth, hh = box.clientHeight, V = BT.Stage.ui, how = [V.side, V.flip].join(); if (!w || !hh || (cv && cv.w === w && cv.hh === hh && cv.how === how)) return; D = K.dpr(); if (A) A.free(); if (cv) { cv.remove(); drop(cv); } const k = V.side ? 1 : Math.min(w / 360, hh / 400); cv = canvas(w * D, hh * D); cv.w = w; cv.hh = hh; cv.how = how; Object.assign(cv.style, { width: w + 'px', height: hh + 'px' }); cv.k = k; g = cv.getContext('2d'); A = dayOf(s, day, { H: Math.min(640, hh / k), k, D, rec, across: V.side ? V : null, what: whatDay(s, day) + (dare ? ', on a dare' : '') }); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${whatDay(s, day)}. Grade ${s.grade}. ${A.words} ${s.best ? `Best GO!: ${fmt(s.best.sum)}.` : ''} Longest hold: ${s.heldMax || 0}. One GO! went off ${s.chainMax || 1} times.`); box.append(cv); };
+    const paint = () => { g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, cv.w, cv.hh); if (!BT.Stage.ui.side) { const x = (cv.w - 360 * cv.k) / 2, y = Math.max(0, (cv.hh - 640 * cv.k) / 2); g.translate(x, y); } A.draw(g, over ? 1e9 : t); };
     const frame = (now) => {
       if (!box.isConnected) { if (A) A.free(); return; } lay(); if (!A) { requestAnimationFrame(frame); return; } const dt = Math.min(0.1, (now - (before || now)) / 1000); before = now;
       if (A.jobs.length) { const until = performance.now() + 8; while (A.jobs.length && performance.now() < until) { const q = A.jobs.shift()(); if (Array.isArray(q)) A.jobs.unshift(...q); } if (A.jobs.length && A.parts.some((q) => !q.pic && q.at >= 0 && q.at <= t + 0.03)) { paint(); requestAnimationFrame(frame); return; } }      // what is not inked yet holds everything up, what is ready is there at once
-      t += dt * (fast ? 5 : 1); A.parts.forEach((q) => { if (q.snd && q.at <= t && !heard.has(q)) { heard.add(q); if (!calm() || q.z === 9) sfx(q.snd[0], q.snd[1]); if (q.z === 9 && navigator.vibrate && !calm()) navigator.vibrate(30); } }); if (!A.jobs.length && (t >= A.end || calm())) over = true; paint(); if (!over) requestAnimationFrame(frame); else ended();
+      t += dt * (fast ? 5 : 1); A.loud.forEach((q, i) => { if (q.at <= t && !heard.has(i)) { heard.add(i); if (!calm() || q.z === 9) sfx(q.snd[0], q.snd[1]); if (q.z === 9 && navigator.vibrate && !calm()) navigator.vibrate(30); } }); if (!A.jobs.length && (t >= A.end || calm())) over = true; paint(); if (!over) requestAnimationFrame(frame); else ended();
     };
     /* everything stands. The face of whoever it was, if nobody has taken it yet, and the picture to send */
     const ended = () => { UI.live(cv.getAttribute('aria-label') + ' ' + (sent || '')); share.ahead(); const f = day.foe; if (f && !won && !gone && !hw) UI.face.later(f.id, f.boss, () => { if (!box.isConnected) return; const old = A; cv.w = 0; A = null; const c0 = cv; cv = null; lay(); c0.replaceWith(cv); drop(c0); old.free(); all(); }); };
     const all = () => { while (A.jobs.length) { const q = A.jobs.shift()(); if (Array.isArray(q)) A.jobs.unshift(...q); } paint(); };
     requestAnimationFrame(frame); p.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) fast = true; }, true); let off = null; off = BT.Stage.onResize(() => { if (!off) return; if (!box.isConnected) { off(); return; } if (!over) return; lay(); all(); });
-  });
+    /* turned: it lies there as it was, in its other arrangement, and goes on filling itself in from there */
+    turned = () => { if (!box.isConnected) return; place(); if (!cv) return; lay(); all(); };
+  }); };
 
   UI.report.day = dayOf;                                     // for the tools
 
