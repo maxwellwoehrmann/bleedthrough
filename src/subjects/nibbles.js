@@ -427,7 +427,7 @@
       g.restore(); { const h = farHand(f, s); if (h.up > 0.5) farArm(g, t, s, f, h); }
       });
     }
-    g.fillStyle = C.ink; g.fillRect(-540, -2, 1080, 1000);               // the desk is in front of all that
+    const far = Stage.view.side ? Math.max(340, Stage.view.r + 12) : 540; g.fillStyle = C.ink; g.fillRect(-far, -2, far * 2, 1000);               // the desk is in front of all that. Across, the last GO! shows more than his room, and there it is no wider than he is
     if (q.spill > 0.05 && (s.mood === 'hurt' || s.mood === 'dying')) { const c = f.to(-20, 92); spill(g, s.mood === 'dying' ? mt - 0.46 : mt, q.spill, c.x, c.y, s.mood === 'dying' ? 0 : 0.35); }
     if (s.mood === 'dying') { const v = mt - 0.46; if (v > 0 && v < 0.5) at(g, HOME[0] + 46 - v * 130, HOME[1] - 80 - v * 1150, -0.1 - v * 5, 0.95, () => { G.cage.draw(g); door(g, 0, -0.92, 0.3); }); } if (small >= 1) at(g, 0, Stage.view.side ? Math.min(0, Stage.view.b - 6) : 0, 0, 1, () => shrunk(g, t, mt));      // on a phone that lies across, their window ends above the desk. He is small: he stands where it ends
   }

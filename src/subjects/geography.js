@@ -692,7 +692,7 @@
     // shoulders: two hills with a road between them
     A.hump = form('-470,240! -462,-50 -404,-136 -310,-172 -220,-164 -150,-126 0,-150 150,-126 222,-166 312,-174 404,-138 464,-50 474,240!', { w: [4, 10], shade: 1.4, rough: 1.4, step: 8 });
     A.humpSh = blot('-230,-200! -250,250! 500,250! 500,-60! 400,-126! 300,-146! 200,-200!');
-    A.wide = Math.min(480, Math.max(290, Stage.view.r + 60)); A.humps = cel(A.sprites, [0, 1], (g, night) => { A.hump.draw(g, night ? C.ink : C.hot, night ? C.hot : C.ink); if (!night) shade(g, A.hump, () => A.humpSh.fill(g, C.ink)); }, [-A.wide, -190, A.wide, 130], 1);          // only as wide as the glass, and what the desk hides is left out
+    A.wide = Stage.view.side ? 480 : Math.min(480, Math.max(290, Stage.view.r + 60)); A.humps = cel(A.sprites, [0, 1], (g, night) => { A.hump.draw(g, night ? C.ink : C.hot, night ? C.hot : C.ink); if (!night) shade(g, A.hump, () => A.humpSh.fill(g, C.ink)); }, [-A.wide, -190, A.wide, 130], 1);          // only as wide as the glass, and what the desk hides is left out. Across, the last blow shows him from shoulder to shoulder
     A.eared = cel(A.sprites, [0], (g) => { A.ear.draw(g, C.hot, C.ink); A.earLn.fill(g, C.ink); }, [-20, -50, 54, 44])[0];
     // the world: the underside he knows by heart
     A.globe = bake(paintGlobe, [-380, 60, 380, 378]);
