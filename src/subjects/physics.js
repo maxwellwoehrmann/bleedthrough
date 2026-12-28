@@ -441,6 +441,8 @@
        sweat, sink, press, over (hand over the page), lead, stars: as for any other face
        crump  0..1 the nose, folded like a concertina      pop 0..1 the eye behind the lens comes out to see      slate 0..1 he has worked it out */
   const UP1 = { curl: [0, 0.92, 1, 1], spread: 0.1, thumb: 0.6, tuck: 0.6, lean: 0 };
+  /* where he points, there lies the page: before him upright, beside him across, on the right or on the left */
+  const onto = (down, right, left) => { const v = Stage.view; return !v.side ? down : v.flip ? left : right; };
   const LAW = {
     idle: {
       x: 0, y: 0, turn: 0, size: 1, lid: 0.3, low: 0.1, ang: 0.14, pupil: 0.3, lens: [0, 128, -18, 0.5], brow: [2, 0.1], jaw: 0.1, grin: 0.75, grit: 0, tongue: 0,
@@ -485,8 +487,8 @@
       x: track(mt, [[0, -4], [0.24, -14], [0.34, 14, 1], [1.2, 0]]), y: track(mt, [[0, 12], [0.24, -22], [0.34, -6, 1], [1.2, 0]]), turn: track(mt, [[0, 0.14], [0.24, -0.18], [0.34, 0.12, 1], [0.8, 0.08], [1.2, 0]]), size: track(mt, [[0, 1.05], [0.24, 1], [0.34, 1.1, 1], [1.2, 1]]),
       lid: 0, low: 0.1, ang: 0.4, pupil: 0.13, brow: [4, 0.5], jaw: track(mt, [[0, 0.2], [0.24, 0.5], [0.34, 1.05, 1], [1.2, 0.3]]), grin: 0.9, tongue: 1, flare: 0.7, press: 1, still: 0,
       // on the ceiling his finger already points the right way
-      hand: s.enraged > 0.5 ? track(mt, [[0, [200, -72]], [0.24, [212, -40]], [0.34, [172, -262], 1], [0.86, [172, -258]], [1.2, [198, -88]]]) : track(mt, [[0, [200, -72]], [0.24, [214, -128]], [0.34, [168, -74], 1], [0.86, [168, -70]], [1.2, [198, -88]]]),
-      wrist: s.enraged > 0.5 ? track(mt, [[0, 0], [0.24, 0.22], [0.34, -0.06, 1], [1.2, 0]]) : track(mt, [[0, 0], [0.24, 0.3], [0.34, -3.05, 1], [0.86, -3.05], [1.2, 0]]), elbow: s.enraged > 0.5 ? [290, 30] : track(mt, [[0.24, [290, 30]], [0.34, [300, -150], 1], [0.86, [300, -150]], [1.2, [290, 30]]]),
+      hand: s.enraged > 0.5 ? track(mt, [[0, [200, -72]], [0.24, [212, -40]], [0.34, [172, -262], 1], [0.86, [172, -258]], [1.2, [198, -88]]]) : track(mt, [[0, [200, -72]], [0.24, [214, -128]], [0.34, onto([168, -74], [118, -34], [176, -36]), 1], [0.86, onto([168, -70], [118, -30], [176, -32])], [1.2, [198, -88]]]),
+      wrist: s.enraged > 0.5 ? track(mt, [[0, 0], [0.24, 0.22], [0.34, -0.06, 1], [1.2, 0]]) : track(mt, [[0, 0], [0.24, 0.3], [0.34, onto(-3.05, 1.22, -1.44), 1], [0.86, onto(-3.05, 1.22, -1.44)], [1.2, 0]]), elbow: s.enraged > 0.5 ? [290, 30] : track(mt, [[0.24, [290, 30]], [0.34, onto([300, -150], [84, 70], [300, -20]), 1], [0.86, onto([300, -150], [84, 70], [300, -20])], [1.2, [290, 30]]]),
       over: mt > 0.28 && mt < 1 ? 1 : 0, hold: mt < 0.3 ? 1 : 0, fat: mt < 0.3 ? 1.46 : lerp(0, 1, smooth(1, 1.2, mt)), free: [180, lerp(-420, -276, smooth(0.95, 1.2, mt))], heavy: mt < 0.3 ? 1 : 0,
     }),
     roar: (mt, t) => ({
