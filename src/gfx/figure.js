@@ -21,7 +21,7 @@
   /* paint a Stage.layer without losing the space you were in (its own draw() resets the transform) */
   function lay(g, layer) { g.save(); layer.draw(g); g.restore(); }
   /* scene point at the page's top left corner on this phone, plus dx, dy: where grip() takes hold. A little higher than the paper begins, so that the fingers end in the margin and not on a square. When everything lies across the page is not in front of them: then the hand rests on the edge of the desk */
-  const LIFT = 13; function corner(dx, dy) { const S = BT.Stage; if (S.view.side) return { x: -196 + dx, y: dy - LIFT - 28 - Math.min(60, (S.view.desk - S.view.foot) / S.view.s) }; const q = S.pageToScene(-200, -S.view.pageH / 2); return { x: Math.max(q.x, -300) + dx, y: q.y + dy - LIFT }; }
+  const LIFT = 13; function corner(dx, dy) { const S = BT.Stage; const v = S.view; if (v.side) return { x: Math.max(-300, Math.min(-196, v.l + (v.flip ? 0 : v.safe.left / v.s) + 28)) + dx, y: dy - LIFT - 28 - Math.min(60, (v.desk - v.foot) / v.s) }; const q = S.pageToScene(-200, -v.pageH / 2); return { x: Math.max(q.x, -300) + dx, y: q.y + dy - LIFT }; }
   // ------------------------------------------------------------------ posing
   /* numbers, arrays and plain objects of numbers, mixed freely. a missing entry in b keeps a */
   function mix(a, b, k) {
