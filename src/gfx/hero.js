@@ -47,11 +47,14 @@
     line(g, [[28, -224, 0.8], [33, -218, 2.8], [31, -212, 0.8]], NIGHT); }, 1.02 + wide * 0.08); }
 
   // ------------------------------------------------------------ hands
-  /* round a shaft that stands upright at x 0 and is 40 wide. The palm looks at us from behind it, the arm comes from the left: so the four fingers
-     come round the right side and point left, and the thumb lies behind the shaft: its tip looks out on the right too, above the fingers, never on the left where the arm is. First palm, then the shaft, then grasp */
-  function palm(g) { skin(g, '-37,-4 -30,-13 -14,-18 12,-21 24,-14 25,2 22,24 4,28 -14,26 -29,20 -36,12', [2.2, 4.6]); skin(g, '0,-8 6,-24 14,-35 23,-38 29,-34 30,-26 28,-14 14,-4', [2.2, 4.2]); }
+  /* round a shaft that stands upright at x 0 and is 40 wide. The arm comes from the left and the palm looks at us from behind the shaft (from a photograph of somebody with a
+     microphone): the four fingers come round the right side and point left, the thumb grows out of the ball of the hand, goes over the front of the shaft and lies IN FRONT of the
+     pointer finger, with its tip to be seen. First palm, then the shaft, then grasp */
+  function palm(g) { skin(g, '-37,2 -34,-6 -27,-11.6 -20,-16.4 -8,-21 12,-21 24,-14 25,2 22,24 4,28 -14,26 -29,20 -37,12', [2.2, 4.6]); }
   function grasp(g) {
     for (const [y, a, b, h] of [[20, 23, 1, 6], [8.6, 26, -3, 6.6], [-3.6, 27, -4, 6.8], [-15.6, 25, 0, 6.4]]) skin(g, `${a - 5},${y - h} ${a},${y - h * 0.5} ${a + 0.6},${y + h * 0.4} ${a - 5},${y + h} ${b + 5},${y + h} ${b},${y + h * 0.45} ${b - 0.6},${y - h * 0.4} ${b + 5},${y - h}`, [2, 3.6]);
+    flat(g, '-26,-8! -22.6,-14.2! -19,-17 -8,-21.4 3,-23.8 10.6,-22.8 14.4,-18.4 13,-13.8 7,-11.8 -2,-11 -10,-7 -16,-2.2 -18.4,0.4! -22,-3!', BONE);      // open where it grows out of the hand: no line there
+    line(g, [[-21.6, -16.6, 2.4], [-17, -18.9, 2.8], [-8, -22, 2.8], [3, -24.4, 2.8], [10.9, -23.4, 3], [15, -18.4, 3.4], [13.4, -13.2, 3.8], [7, -11, 3.8], [-2, -10.2, 3.8], [-9.6, -6.2, 3.6], [-15.6, -1, 3], [-18.6, 3.2, 2]], NIGHT);
   }
   /* round a strap that runs up and down at x 0: the back of the hand, the arm from the left. The fingers go over the strap, the thumb lies along it and points up */
   function clasp(g) {
@@ -76,9 +79,10 @@
   }
   /* the pen held up, point first. It turns round the shoulder, which is at SHOULDER. The ink runs out at TIP */
   const SHOULDER = [38, -170], GRIP = [136, -188, 0.2], UP = 0.9, TIP = [GRIP[0] + Math.sin(GRIP[2]) * 232 * UP, GRIP[1] - Math.cos(GRIP[2]) * 232 * UP];
-  function arm(g) { const [x, y, a] = GRIP; at(g, x, y, a, 0.76, palm); limb(g, [[38, -170, 33], [84, -132, 31], [115, -178, 24]]); at(g, x, y, a + Math.PI, UP, () => { g.translate(0, 84); pen(g); }); at(g, x, y, a, 0.76, grasp); }
+  const RAISED = [[38, -170, 33], [84, -132, 31], [115, -178, 24]], PLANTED = [[38, -170, 33], [79, -115, 30], [108, -136, 24]];
+  function arm(g) { const [x, y, a] = GRIP; at(g, x, y, a, 0.76, palm); limb(g, RAISED); at(g, x, y, a + Math.PI, UP, () => { g.translate(0, 84); pen(g); }); at(g, x, y, a, 0.76, grasp); }
   function whole(g, o = {}) {
-    body(g, (over) => { if (over) { at(g, 128, -150, 0.06, 1, pen); at(g, 128, -148, 0.06, 0.76, grasp); } else { at(g, 128, -148, 0.06, 0.76, palm); limb(g, [[38, -170, 33], [80, -118, 30], [109, -141, 24]]); } });
+    body(g, (over) => { if (over) { at(g, 128, -150, 0.06, 1, pen); at(g, 128, -148, 0.06, 0.76, grasp); } else { at(g, 128, -148, 0.06, 0.76, palm); limb(g, PLANTED); } });
     head(g); look(g, o); if (o.mouth === 'oh') { oval(g, 3, -203, 13, 11.5, NIGHT); oval(g, 4, -196.5, 8, 4, HOT); } else line(g, [[-20, -207, 1], [2, -200, 4], [24, -207, 3], [30, -213, 1]], NIGHT); hat(g, o);
   }
   /* two arms that have nothing to do. front: the thumb is on this side, next to the leg */
