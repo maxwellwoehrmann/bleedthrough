@@ -388,11 +388,22 @@
     if (p.ball > 0.5) hug(g, skin, x, y, w, x - 40, y - 30, 70); band(g, W[0] - dx * 13, W[1] - dy * 13, w, 17.5 * (1 + 0.5 * near)); if (p.ball > 0.5) return;
     at(g, x, y, w, k, () => fingers(g, p.fingers, skin, Math.cos(w) > 0.35), k);
   }
+  /* something thin between the tips of his left thumb and first finger, at 0,0, and we see the BACK of that hand: the thumb is behind the thing, only its tip looks out, and the other three fingers are folded away from us.
+     (With the thumb in front and the three folded behind, as hold.pinch has it, it was a right hand on a left arm.) Asked like hold.pinch */
+  function nip(g, S, o, thing) {
+    const D1 = F.hold.digit, k = o.slim || 1, w = o.wrist, q = { bare: 1, root: 13 }, K = 0.86, P = (l) => l.map(([x, y, z]) => [x * K, y * K, z * K * k]);
+    if (o.part !== 'front') D1(g, P([[40, 40, 24], [18, 26, 22], [-3, 6, 19]]), S, { bare: 1, root: 0 });
+    if (thing) thing(g); if (o.part === 'behind') return;
+    tube(g, [[w[0], w[1], 34 * k], [lerp(w[0], 34, 0.5), lerp(w[1], 32, 0.5), 46 * k], [33, 27, 57 * k]], S.fill, { w: [1.3, 4.2], ink: S.ink });
+    for (const f of [[[24, 58, 21], [8, 49, 21], [-2, 41, 18.5]], [[34, 45, 23], [14, 34, 23], [3, 25, 20.5]], [[44, 31, 24], [24, 17, 24], [13, 8, 21]]]) D1(g, P(f), S, q);
+    D1(g, P([[52, 16, 24], [36, -10, 23], [20, -17, 21], [4, -6, 17]]), S, { root: 13 });
+    for (const [a, b, c] of [[[44, 12], [51, 14], [55, 21]], [[35, 27], [41, 29], [44, 35]], [[24, 41], [30, 42], [33, 48]]]) line(g, [[a[0] * K, a[1] * K, 0.8], [b[0] * K, b[1] * K, 3.2], [c[0] * K, c[1] * K, 0.8]], S.ink);
+  }
   /* he blows, and the whistle is between his thumb and his finger. x, y: where that is. The arm comes from his elbow */
   function blows(g, t, f, skin, x, y, a, again) {
-    const { p, bx, by } = f, S = [94 + bx, -48 + by], E = [p.elbow[0], p.elbow[1] + by * 0.4], w = [48, 78], z = 0.94, c = Math.cos(a) * z, d = Math.sin(a) * z, W = [x + c * w[0] - d * w[1], y + d * w[0] + c * w[1]], o = { wrist: w, curl: 0.5, part: 'behind' };
+    const { p, bx, by } = f, S = [94 + bx, -48 + by], E = [p.elbow[0], p.elbow[1] + by * 0.4], w = [48, 78], z = 0.94, c = Math.cos(a) * z, d = Math.sin(a) * z, W = [x + c * w[0] - d * w[1], y + d * w[0] + c * w[1]], o = { wrist: w, part: 'behind' };
     limb(g, [[S[0], S[1], 39], [lerp(S[0], E[0], 0.5), lerp(S[1], E[1], 0.5) + 2, 36], [E[0], E[1], 32]], [[E[0], E[1], 32], [lerp(E[0], W[0], 0.4) + 3, lerp(E[1], W[1], 0.4) + 2, 36], [W[0], W[1], 28]], skin.fill, INK, { sleeve: () => strap(g, f, 1) });
-    at(g, x, y, a, z, () => F.hold.pinch(g, skin, o)); again(); at(g, x, y, a, z, () => { o.part = 'front'; F.hold.pinch(g, skin, o); });
+    at(g, x, y, a, z, () => nip(g, skin, o)); again(); at(g, x, y, a, z, () => { o.part = 'front'; nip(g, skin, o); });
     band(g, W[0], W[1], Math.atan2(W[1] - E[1], W[0] - E[0]) + Math.PI / 2, 17.5);
   }
   /* his left hand on the ball, seen from behind: it is as round as the ball is, so every finger bends with it and the tips go over the edge. cx, cy, R: the ball */
@@ -413,8 +424,6 @@
   }
   const band = (g, x, y, a, w) => wash(g, TRIM, INK, C.deep, (c) => wrap(g, x, y, a, w, PAPER, c, INK));
 
-  /* where a hand rests: the corner of the page. Across it is the edge of the desk, and there the hand goes to the very edge of the window: it is a big one, and must not lie on the mouth */
-  const rest = (dx, dy) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = clamp(v.l + (v.flip ? 0 : v.safe.left / v.s) + 4, -300, q.x - dx) + dx; return q; };
   /* the arm that is on your page: shoulder, an elbow that sticks out, and a hand that was told to lie still. gone 0..1 it is taken away: up, and down
      behind the desk. side 1: the other arm does the same, on the other corner. what 1: the arm, it belongs to the body and his head comes over it. 2: the hand, that one lies on
      your page. 0: both */
@@ -423,8 +432,8 @@
     return [0, 1, 2, 3].map((i) => { const r = (R - i * 0.13 + 1) % 1; return clamp(q * run[i] + w.roll * (r < 0.42 ? Math.sin(r / 0.42 * Math.PI) : 0) * 0.85 + (i === 3 ? w.tap * (T < 0.5 ? Math.sin(T * TAU) : 0) : 0) + w.splay * (0.5 + 0.24 * Math.sin(i * 2)) + off, 0, 1.1); });
   }
   function wing(g, t, f, skin, gone, side, what = 0) {
-    const { p, jog, st, bx, by } = f, d = side ? -1 : 1, V = Stage.view, q = V.side ? { x: rest(-24, 0).x, y: rest(0, 0).y + 13 } : Stage.pageToScene(-200 * d, -V.pageH / 2), w = p.paw, u = smooth(0, 0.5, gone), v = smooth(0.5, 1, gone), S = [-94 + bx * d, -48 + by];
-    let hx, hy; if (side) { hx = -p.hand[0]; hy = p.hand[1] + q.y; } else { hx = Math.max(q.x + 100, -178); hy = q.y - 6; } hy -= 62 * u; hx -= 12 * u; if (v) { hx = lerp(hx, S[0] - 46, v); hy = lerp(hy, 130, v * v); }
+    const { p, jog, st, bx, by } = f, d = side ? -1 : 1, V = Stage.view, q = V.side ? { x: corner(-42, 0).x, y: corner(0, 12).y } : Stage.pageToScene(-200 * d, -V.pageH / 2), w = p.paw, u = smooth(0, 0.5, gone), v = smooth(0.5, 1, gone), S = [-94 + bx * d, -48 + by];
+    let hx, hy; if (side) { hx = -p.hand[0]; hy = (V.side ? Math.min(-12, p.hand[1]) : p.hand[1]) + q.y; } else { hx = V.side ? q.x + 100 : Math.max(q.x + 100, -178); hy = q.y - 6; } hy -= 62 * u; hx -= 12 * u; if (v) { hx = lerp(hx, S[0] - 46, v); hy = lerp(hy, 130, v * v); }
     const E = [lerp(side ? -p.elbow[0] : hx - 84, S[0] - 62, v), lerp(side ? p.elbow[1] : -102 + by * 0.5, -4, v)], W = [hx - 50, hy - 40], a = Math.atan2(-(W[0] - E[0]), W[1] - E[1]);
     g.save(); if (side) g.scale(-1, 1); if (what < 2) { g.save(); if (gone < 0.5 && !what && !V.side) { const a0 = Stage.pageToScene(-200, -V.pageH / 2), b0 = Stage.pageToScene(200, -V.pageH / 2), m = -d * 0 + (side ? -1 : 1), l = side ? -b0.x : a0.x, r = side ? -a0.x : b0.x, ly = side ? b0.y : a0.y, ry = side ? a0.y : b0.y; g.beginPath(); for (const [x, y] of [[-900, -900], [900, -900], [900, ry], [r, ry], [l, ly], [l, 300], [-900, 300]]) g.lineTo(x - f.dx * m, y); g.closePath(); g.clip(); }
     limb(g, [[S[0], S[1], 39], [lerp(S[0], E[0], 0.5), lerp(S[1], E[1], 0.5) - 1, 36], [E[0], E[1], 32]], [[E[0], E[1], 32], [lerp(E[0], W[0], 0.45) - 4, lerp(E[1], W[1], 0.45) + 1, 36], [W[0] + 5, W[1] - 4, 27]], skin.fill, INK, { sleeve: () => strap(g, f, side ? -1 : 0) }); g.restore(); }
@@ -689,29 +698,29 @@
     const [x, y0] = p.hand, y = y0 + Math.sin(t * BEATS - 0.6) * 5 * heave, [ex, ey] = p.elbow, c = Math.cos(p.wrist), d = Math.sin(p.wrist), S = [SHOULDER[0], SHOULDER[1] + 150 * p.deflate], h = p.hold, z = 1.42;
     /* whatever he holds is really in his hand (F.hold): where that is, how it is turned, how big, and where the hand ends. The sleeve goes there */
     const G = h ? GRASP[h] : null, ga = G ? G.a + G.lean * p.wrist : 0, gc = Math.cos(ga), gd = Math.sin(ga), gx = h === 5 ? x - 50 : G ? x + c * G.x - d * G.y : 0, gy = h === 5 ? y - 46 : G ? y + d * G.x + c * G.y : 0, W = G ? [gx + G.k * (gc * G.o.wrist[0] - gd * G.o.wrist[1]), gy + G.k * (gd * G.o.wrist[0] + gc * G.o.wrist[1])] : [x - d * 34, y + c * 34];
-    const grasp = (part) => { G.o.part = part; if (h === 1) G.o.r = 41 - 2.4 * (Math.floor(t * 2.2) % 2); at(g, gx, gy, ga, G.k, () => F.hold[G.how](g, NAILED, G.o)); };       // the thumb on the stopwatch presses, and presses
+    const grasp = (part) => { G.o.part = part; if (h === 1) G.o.r = 41 - 2.4 * (Math.floor(t * 2.2) % 2); at(g, gx, gy, ga, G.k, () => (G.how === 'nip' ? nip : F.hold[G.how])(g, NAILED, G.o)); }, cuff = () => wrap(g, W[0], W[1], ga + G.cuff, 33, C.pale, C.deep, C.ink);       // the thumb on the stopwatch presses, and presses
     if (dark) string(g, t, [[S[0], S[1], 66, 0, 1], [lerp(S[0], ex, 0.55), lerp(S[1], ey, 0.55), 60, 0, 0], [ex, ey, 58, 0, 1], [lerp(ex, W[0], 0.4), lerp(ey, W[1], 0.4), 50, 0, 0], [lerp(ex, W[0], 0.76), lerp(ey, W[1], 0.76), 42, 0, 1]]);
     else {
       const bump = p.flex > 0.05 ? () => { const k = p.flex * (1 + 0.16 * Math.max(0, Math.sin(t * 5))), bx = lerp(S[0], ex, 0.6) - 26, by = lerp(S[1], ey, 0.6) - 50; dot(g, bx + 1, by + 1, 50 * k + 7, 42 * k + 7, C.ink, 0.6); dot(g, bx, by, 50 * k, 42 * k, C.deep, 0.6); line(g, [[bx - 32 * k, by - 4, 0.8], [bx - 14, by - 26 * k, 8], [bx + 20 * k, by - 24 * k, 0.8]], C.pale); for (let i = -1; i < 2; i++) { const a = -2.1 + i * 0.42, r = 62 * k; line(g, [[bx + Math.cos(a) * r, by + Math.sin(a) * r, 0.6], [bx + Math.cos(a) * (r + 14), by + Math.sin(a) * (r + 14), 7], [bx + Math.cos(a) * (r + 32), by + Math.sin(a) * (r + 32), 0.5]], C.accent); } } : null;
       limb(g, [[S[0] + 24, S[1] - 8, 128], [lerp(S[0], ex, 0.5) + 6, lerp(S[1], ey, 0.5), 126], [ex, ey, 116]], [[ex, ey, 116], [lerp(ex, W[0], 0.5) + 8, lerp(ey, W[1], 0.5) + 6, 102], [W[0], W[1], 70]], C.deep, C.ink, { w: [3.2, 9.5], sleeve: bump, under: (q, u, N, i) => piping(q, u, N, -0.24, -0.08, 9, i) });
     }
-    if (G) { grasp('behind'); wrap(g, W[0], W[1], ga + G.cuff, 33, C.pale, C.deep, C.ink); if (h === 5) at(g, x - 40, y - 56, -0.42, -0.96, () => whistle(g, t, 0), 0.96); if (h === 1) at(g, gx, gy, p.wrist + 0.1, 1.16 * z, () => clock(g, t, 1)); }
+    if (G) { grasp('behind'); if (G.how !== 'nip') cuff(); if (h === 5) at(g, x - 40, y - 56, -0.42, -0.96, () => whistle(g, t, 0), 0.96); if (h === 1) at(g, gx, gy, p.wrist + 0.1, 1.16 * z, () => clock(g, t, 1)); }
     else wrap(g, W[0], W[1], p.wrist, 34, C.pale, C.deep, C.ink);
     if (h === 2) at(g, x, y, p.wrist + Math.sin(t * 17) * 0.05, z, () => at(g, -6, -92, -0.06, 1, () => { g.fillStyle = C.ink; g.fillRect(-31, -42, 64, 82); g.fillStyle = C.accent; g.fillRect(-27.5, -38.5, 54, 73); }));
     if (h === 4) at(g, x, y, p.wrist + Math.sin(t * 33) * 0.02, 1, () => {          // he had it ready
       g.fillStyle = C.ink; g.fillRect(-13, -190, 18, 218); g.fillStyle = C.pale; g.fillRect(-9, -186, 10, 210); at(g, -8, -184, -0.05, 1, () => { const q = (e, c) => { g.beginPath(); g.moveTo(-80 - e, -42 - e); g.lineTo(68 + e, -46 - e); g.lineTo(72 + e, 42 + e); g.lineTo(-76 - e, 46 + e); g.closePath(); g.fillStyle = c; g.fill(); }; q(7, C.ink); q(0, C.accent); at(g, -3, 1, -0.03, 1, () => say(g, 'YIKES!', 0, 0, 39, 0, C.ink, 'Thick'), 1.62); });
     });
     if (h === 3) at(g, x - 8, y - 66, Math.sin(t * 2.2) * 0.16, 1.4, () => { g.translate(0, 53); M.medal.draw(g); });
-    if (G) grasp('front'); else at(g, x, y, p.wrist, z, () => fingers(g, p.fingers, MEAT, c > 0.3, { long: 0.86, slim: 1.2, fat: 1.12 }));
+    if (G) { grasp('front'); if (G.how === 'nip') cuff(); } else at(g, x, y, p.wrist, z, () => fingers(g, p.fingers, MEAT, c > 0.3, { long: 0.86, slim: 1.2, fat: 1.12 }));
   }
-  /* stopwatch: it lies in his hand, thumb on the rim. card and medal: between thumb and finger. his own whistle too. sign: a fist round the stick
+  /* stopwatch: it lies in his hand, thumb on the rim. card and medal: between thumb and finger (nip). his own whistle too. sign: a fist round the stick
      x y from the pose's hand, a turn, lean how much of the pose's wrist, k size, cuff the turn of the cuff */
   const GRASP = {
     1: { how: 'cup', x: -6, y: -136, a: 0, lean: 1, k: 1.42, cuff: 0, o: { r: 41, slim: 1.08, wrist: [10, 104] } },
-    2: { how: 'pinch', x: 1, y: -97, a: 0, lean: 1, k: 1.36, cuff: 0, o: { slim: 1.08, curl: 0.6, wrist: [44, 84] } },
-    3: { how: 'pinch', x: -8, y: -68, a: -0.8, lean: 0, k: 1.36, cuff: 0.62, o: { slim: 1.08, curl: 0.6, wrist: [14, 92] } },
+    2: { how: 'nip', x: 1, y: -97, a: 0, lean: 1, k: 1.36, cuff: 0, o: { slim: 1.08, wrist: [44, 84] } },
+    3: { how: 'nip', x: -8, y: -68, a: -0.8, lean: 0, k: 1.36, cuff: 0.62, o: { slim: 1.08, wrist: [14, 92] } },
     4: { how: 'shaft', x: -4, y: -48, a: 0, lean: 1, k: 1.46, cuff: -0.3, o: { r: 6.5, slim: 1.06, wrist: [38, 62] } },
-    5: { how: 'pinch', x: 0, y: 0, a: 0, lean: 0, k: 1.36, cuff: -0.5, o: { slim: 1.08, curl: 0.7, wrist: [66, 74] } },
+    5: { how: 'nip', x: 0, y: 0, a: 0, lean: 0, k: 1.36, cuff: -0.5, o: { slim: 1.08, wrist: [66, 74] } },
   };
   /* the stopwatch. local 0,0 is the middle of its face. k size */
   function clock(g, t, spin) {
@@ -722,13 +731,13 @@
 
   /* his left arm is planted on your page, on its fingertips. he is doing push-ups with it */
   function bossHand(g, t, s) {
-    const p = posture(t, s), q = rest(104, 0), dark = s.enraged > 0.5, up = smooth(0, 1, s.lift); if (up > 0.985) return;
+    const p = posture(t, s), v = Stage.view, q = v.side ? corner(66, 2) : corner(104, 0), dark = s.enraged > 0.5, up = smooth(0, 1, s.lift); if (up > 0.985) return;          // across he lies beside your heart, and a little smaller, so that he does not cover his own medal
     const rep = Math.max(0, p.pump) * (1 - clamp(p.lunge)), dip = (0.5 - 0.5 * Math.cos(t * 3.1)) * rep + p.grip * 0.25 + s.hurt * 0.5, ky = -92 + dip * 14;
-    g.save(); g.translate(q.x - up * 210 - (p.sink ? p.sink * 0.4 : 0), q.y - up * 300 + (p.sink ? -p.sink * 0.1 : 0)); g.rotate(-0.4 * up);
+    g.save(); g.translate(q.x - up * (v.side ? Math.max(210, q.x - v.l + 110) : 210) - (p.sink ? p.sink * 0.4 : 0), q.y - up * 300 + (p.sink ? -p.sink * 0.1 : 0)); g.rotate(-0.4 * up); if (v.side) g.scale(0.84, 0.84);
     const K = clamp(up * 3);
     // forearm, from the shoulder that is off the edge of the picture
     if (dark) string(g, t, [[-330, -190 + dip * 20, 78, 0, 0], [-246, -156 + dip * 22, 66, 0, 1], [-172, -122 + dip * 24, 56, 0, 0], [-112, ky - 34, 48, 0, 1]]);
-    else tube(g, [[-330, -196 + dip * 20, 150], [-210, -152 + dip * 24, 138], [-96, ky - 34, 100], [-64, ky - 16, 80]], C.deep, { w: [4, 10], shade: 1, ink: C.ink, blunt: 0.4, inside: (c, u, N) => { piping(c, u, N, -0.34, -0.18, 11); F.combed(c, u, N, 0.02, C.ink, 11); } });
+    else tube(g, [v.side ? [-620, -302 + dip * 20, 160] : [-330, -196 + dip * 20, 150], [-210, -152 + dip * 24, 138], [-96, ky - 34, 100], [-64, ky - 16, 80]], C.deep, { w: [4, 10], shade: 1, ink: C.ink, blunt: 0.4, inside: (c, u, N) => { piping(c, u, N, -0.34, -0.18, 11); F.combed(c, u, N, 0.02, C.ink, 11); } });
     wrap(g, -74, ky - 24, -0.98, 48, C.pale, C.deep, C.ink);
     clasp(g, M.paw, MEAT, { bend: dip, lift: () => K, off: K, shadow: 1 - K, nail: C.pale });
     if (rep > 0.6 && dip > 0.93) for (const x of [-110, 128]) line(g, [[x, -14, 0.6], [x + Math.sign(x) * 12, -22, 5], [x + Math.sign(x) * 26, -26, 0.5]], C.ink);

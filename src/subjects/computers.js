@@ -11,7 +11,9 @@
 (function (BT) {
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, lay, corner, hash } = F, Stage = BT.Stage;
+  const F = BT.Figure, { at, dot, line, tube, track, lay, corner, sill, hash } = F, Stage = BT.Stage;
+  /* a key is pressed down on your page. Across the page lies beside them, and it is pressed on the lower edge of their window: so much higher. low: how deep the whole thing reaches down upright */
+  const rise = (low) => (Stage.view.side ? low - Stage.view.b : 0);
 
   const C = { ink: '#05070f', deep: '#0a3cff', hot: '#ff2f6a', accent: '#35f28a', pale: '#eef4ff' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
@@ -189,7 +191,7 @@
     attack: (mt) => ({
       y: track(mt, [[0, 12], [0.24, -20], [0.33, 30, 1], [1.05, 0]]), size: track(mt, [[0, 1.07], [0.24, 0.98], [0.33, 1.19, 1], [1.05, 1]]), turn: track(mt, [[0, 0.02], [0.24, 0.14], [0.33, -0.08, 1], [1.05, 0.05]]), blank: 1, brow: [[2, 1], [2, 1]], hood: 0.4, ears: 1, pile: 1,
       mouth: { w: 38, l: -2, r: -4, top: -4, open: track(mt, [[0, 14], [0.24, 24], [0.33, 44, 1], [1.05, 6]]), tooth: 10, low: 6, tongue: 1, skew: 0, lip: 6, grit: 0 },
-      hand: track(mt, [[0, [98, -102]], [0.24, [196, -286]], [0.33, [118, -57], 1], [0.74, [118, -53]], [0.86, [176, -84]], [1.05, [180, 60]]]), wrist: track(mt, [[0, -1.08], [0.24, -0.1], [0.33, -2.94, 1], [0.74, -2.94], [1.0, -1.32]]), jab: 1, elbow: track(mt, [[0, [244, 6]], [0.24, [262, -150]], [0.33, [232, -164], 1], [0.74, [234, -160]], [0.86, [262, -60]], [1.05, [262, 40]]]), hold: 0, over: mt > 0.28 && mt < 0.82 ? 1 : 0, type: 0, grip: 1, stare: 0,
+      hand: track(mt, [[0, [98, -102]], [0.24, [196, -286]], [0.33, [118, -57 - rise(96)], 1], [0.74, [118, -53 - rise(96)]], [0.86, [176, -84 - 0.4 * rise(96)]], [1.05, [180, 60]]]), wrist: track(mt, [[0, -1.08], [0.24, -0.1], [0.33, -2.94, 1], [0.74, -2.94], [1.0, -1.32]]), jab: 1, elbow: track(mt, [[0, [244, 6]], [0.24, [262, -150]], [0.33, [232, -164 - 0.4 * rise(96)], 1], [0.74, [234, -160 - 0.4 * rise(96)]], [0.86, [262, -60 - 0.2 * rise(96)]], [1.05, [262, 40]]]), hold: 0, over: mt > 0.28 && mt < 0.82 ? 1 : 0, type: 0, grip: 1, stare: 0,
     }),
     roar: (mt, t) => ({ y: -12 + Math.sin(t * 27) * 3, turn: 0.1 + Math.sin(t * 5) * 0.04, size: 1.05, joy: 1, brow: [[10, 0.5], [10, 0.5]], hood: 0.9, ears: 0.4 + 0.4 * Math.sin(t * 27), mouth: { w: 38, l: -9, r: -12, top: 0, open: 44 + Math.sin(t * 27) * 5, tooth: 10, low: 0, tongue: 1, skew: 0, lip: 6 }, hand: [200, -146 + Math.sin(t * 13) * 6], tip: 0.5, spill: 0.7, pile: 0.8, type: 0, grip: 1, shoulders: -10, stare: 0 }),
     /* battery. and then, for the first time since Tuesday, sleep */
@@ -374,16 +376,16 @@
     });
   }
   function studentHand(g, t, s) {
-    const p = stance(t, s), q = corner(112, -10), w = p.type, tap = (i) => { if (w < 0.3) return 0; const n = Math.floor(t * 7 * Math.min(2, Math.max(0.8, w))), busy = w > 2 || n % 23 < 15; return busy && Math.floor((hash(n * 7) * 0.5 + 0.5) * 4) === i ? 1 : 0; };        // he types on everything
+    const p = stance(t, s), side = Stage.view.side, q = corner(112, side ? -14 : -10), w = p.type, tap = (i) => { if (w < 0.3) return 0; const n = Math.floor(t * 7 * Math.min(2, Math.max(0.8, w))), busy = w > 2 || n % 23 < 15; return busy && Math.floor((hash(n * 7) * 0.5 + 0.5) * 4) === i ? 1 : 0; };        // he types on everything
     g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2);
     wash(g, SKIN, PALM, WARM, (c) => F.grip(g, q.x, q.y, c.fill ? c : INKY, {
       s: 0.62, slim: 0.76, claws: 0.8, drum: tap, lift: s.lift, press: p.grip + s.hurt,
-      arm: () => { tube(g, [[-380, 12, 128], [-240, -8, 118], [-128, -20, 92]], INK, { w: [3, 6], ink: tint(HOODIE, PAPER, C.hot) }); },
+      arm: () => { tube(g, [...(side ? [[-900, 40, 132]] : []), [-380, 12, 128], [-240, -8, 118], [-128, -20, 92]], INK, { w: [3, 6], ink: tint(HOODIE, PAPER, C.hot) }); },
       over: () => {                                                      // half a glove, all winter
         K.mitt.fill(g, INK); g.beginPath(); [[-132, -24], [-110, -42], [-92, -26], [-72, -49], [-54, -30], [-34, -51], [-16, -30], [4, -45], [19, -23], [33, -35]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.lineWidth = 6; g.lineJoin = 'miter'; g.lineCap = 'butt'; g.strokeStyle = tint(HOODIE, PAPER, C.accent); g.stroke();
       },
     }));
-    if (p.over >= 0.5) { if (s.moodT > 0.32) enter(g, s.moodT - 0.32, p); arm(g, t, s, p, 0, 2); }
+    if (p.over >= 0.5) sill(g, () => { if (s.moodT > 0.32) enter(g, s.moodT - 0.32, p); arm(g, t, s, p, 0, 2); });
     g.restore();
   }
   /* the last key he will need */
@@ -440,7 +442,7 @@
       y: track(mt, [[0, 8], [0.26, -30], [0.36, 34, 1], [1.15, 0]]), size: track(mt, [[0, 1.05], [0.26, 0.96], [0.36, 1.16, 1], [1.15, 1]]), jolt: track(mt, [[0.26, 0], [0.36, 0.7, 1], [1.15, 0]]), red: mt < 0.95 ? 1 : 0, open: [0.95, 0.95], slant: 0.6, pupil: [0.2, 0.2], brow: [[0, 0.3], [0, 0.3]],
       mouth: { w: 164, up: 20, open: track(mt, [[0, 46], [0.26, 60], [0.36, 92, 1], [1.15, 34]]), wave: 0, skew: 0 }, jaw: track(mt, [[0.26, 0], [0.36, 26, 1], [1.15, 0]]),
       cap: track(mt, [[0, [186, -262, 0.14, 1.2]], [0.26, [214, -322, 0.3, 1.2]], [0.345, [170, -150, -0.1, 1.4], 1], [0.35, [170, -150, -0.1, 0]], [1.0, [200, 130, 0, 0]], [1.02, [200, 130, 0, 0.94]], [1.15, [194, 20, 0.08, 0.94]]]), toss: 0, key: 4,
-      away: track(mt, [[1.04, 1], [1.15, 0.5]]), ctrlAt: track(mt, [[0, [-180, -146, -0.12]], [0.24, [-186, -262, -0.32]], [0.36, [14, 22, 0.06], 1], [0.86, [14, 20, 0.06]], [0.94, [-70, -70, -0.2]], [1.06, [-170, 130, 0]]]), over: mt > 0.29 && mt < 0.93 ? 1 : 0, grip: 1, stare: 0, 
+      away: track(mt, [[1.04, 1], [1.15, 0.5]]), ctrlAt: track(mt, [[0, [-180, -146, -0.12]], [0.24, [-186, -262, -0.32]], [0.36, [14, 22 - rise(76), 0.06], 1], [0.86, [14, 20 - rise(76), 0.06]], [0.94, [-70, -70, -0.2]], [1.06, [-170, 130, 0]]]), over: mt > 0.29 && mt < 0.93 ? 1 : 0, grip: 1, stare: 0, 
     }),
     roar: (mt, t) => ({ y: -14, size: 1.04, jolt: 0.3 + (Stage.calm ? 0 : 0.12 * Math.sin(t * 40)), red: 1, open: [1.2, 1.2], slant: 0.5, pupil: [0.14, 0.14], brow: [[14, 0.2], [14, 0.2]], mouth: { w: 108, up: 24, open: 58 + 6 * (Math.floor(t * 9) % 2), wave: 0, skew: 0 }, jaw: 12, cap: [206, -300, 0.2, 1.1], toss: 0, key: 3, grip: 1, stare: 0 }),
     /* it is now safe to turn off your opponent */
@@ -669,15 +671,14 @@
 
   function bossHand(g, t, s) {
     s = leaving(s, t);
-    const p = stand(s, t), q = corner(94, -12), up = smooth(0, 1, s.lift), gone = Math.max(clamp(p.away, -0.1, 1), smooth(96, 60, p.ctrlAt[1])), h = { ...s, lift: Math.max(s.lift, clamp(gone * 0.9)) };
-    if (Stage.view.side) q.x = Math.min(q.x, -124 - (s.mood === 'dying' ? 66 * smooth(0.2, 0.7, s.moodT) : 0));      // across, the mouth is right beside it. In a narrow window it moves over, and in the end the screen can say BYE
+    const p = stand(s, t), side = Stage.view.side, q = side ? corner(47, -2) : corner(94, -12), up = smooth(0, 1, s.lift), gone = Math.max(clamp(p.away, -0.1, 1), smooth(96, 60, p.ctrlAt[1])), h = { ...s, lift: Math.max(s.lift, clamp(gone * 0.9)) };
     g.save(); if (p.sink) g.translate(-p.sink * 0.4, p.sink * 0.2);
-    if (s.lift < 0.985 && gone < 0.985) at(g, q.x - up * 190 - gone * 440, q.y - up * 250 - Math.sin(up * Math.PI) * 26 - Math.sin(clamp(gone) * Math.PI) * 46, -0.5 * up - 0.2 * gone, 0.96, () => hub(g, t, h, p));         // its own cables reel it in
-    g.restore(); if (p.over >= 0.5) arms(g, t, p);
+    if (s.lift < 0.985 && gone < 0.985) at(g, q.x - up * (side ? Math.max(190, q.x - Stage.view.l + 110) : 190) - gone * 440, q.y - up * 250 - Math.sin(up * Math.PI) * 26 - Math.sin(clamp(gone) * Math.PI) * 46, -0.5 * up - 0.2 * gone, side ? 0.8 : 0.96, () => hub(g, t, h, p));         // its own cables reel it in. Across, the mouth is right beside it: there it is a little smaller
+    g.restore(); if (p.over >= 0.5) sill(g, () => arms(g, t, p));
   }
   /* a hub for a palm, and four cables that have learned to hold things */
   function hub(g, t, s, p) {
-    const lift = s.lift, dig = p.grip * 5 + s.hurt * 5, X = [-88, -44, 1, 45], LEN = [46, 56, 58, 48], tap = (i) => { const k = (t * 1.7) % 4; return p.grip < 0.5 && k > i * 0.32 && k < i * 0.32 + 0.22 ? 1 : 0; };
+    const lift = s.lift, dig = p.grip * 5 + s.hurt * 5, X = [-88, -44, 1, 45], LEN = Stage.view.side ? [31, 40, 42, 33] : [46, 56, 58, 48], tap = (i) => { const k = (t * 1.7) % 4; return p.grip < 0.5 && k > i * 0.32 && k < i * 0.32 + 0.22 ? 1 : 0; };
     if (lift < 0.3) { g.fillStyle = C.ink; g.fillRect(-126, -40, 204, 52); for (let i = 0; i < 4; i++) g.fillRect(X[i], 14, 27, (LEN[i] - 4) * (1 - lift * 3)); }
     const far = Stage.view.side ? [[-900, 40, 0], [-600, 26, 0]] : [], way = [...far, [-340, 0, 0], [-226, -44, 0], [-150, -62, 0], [-108, -62, 0]]; harness(g, way, t, 36, way[way.length - 2], far.length + 1);      // across the last blow shows where it comes from
     for (let i = 0; i < 4; i++) {
