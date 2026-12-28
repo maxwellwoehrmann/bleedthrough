@@ -29,12 +29,6 @@
   #poster nav i { position: absolute; background: #120e18; transform: scaleX(0); transform-origin: 0 0; transition: transform .07s linear; pointer-events: none; } #poster nav button:active i { transform: none; } #poster.keys nav button:focus-visible i { transform: none; } #poster.keys .go:focus-visible { outline: 3px solid #ffc914; outline-offset: -24px; }
   #poster p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 20px calc(18px + var(--safe-bottom)); background: #ffc914; text-align: center; font: 18px/1.35 Pencil, Georgia, serif; } #poster p button { position: static; display: block; margin: 8px auto 0; padding: 0 22px; min-height: 48px; font: inherit; color: #ffc914; background: #120e18; }
   /* a phone on its side has no room for a notebook */
-  #upright { display: none; position: fixed; inset: 0; z-index: 8; place-content: center; justify-items: center; gap: 16px; background: #120e18; color: #ffc914; text-align: center; font: 30px/1.2 Thick, Georgia, serif; }
-  #upright svg { width: 120px; height: 120px; overflow: visible; animation: upright 2.6s cubic-bezier(.5, 0, .1, 1) infinite; }
-  #upright path { fill: none; stroke: #f9ebd0; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; } #upright path + path { stroke: #ffc914; stroke-width: 9; }
-  @keyframes upright { 0%, 18% { transform: rotate(-90deg); } 46% { transform: rotate(7deg); } 54%, 100% { transform: rotate(-3deg); } }
-  @media (orientation: landscape) and (max-height: 479px) and (pointer: coarse) { #upright { display: grid; } }
-  @media (prefers-reduced-motion: reduce) { #upright svg { animation: none; } }
 </style>
 <script>
   /* With less motion it stands there from the first moment. For everybody else there is only the ground, and then the first stroke */
@@ -135,8 +129,6 @@
     lay(); move(1 / 60); paint(); root.classList.remove('blank'); P.run(); go.focus({ preventScroll: true });
   })(window.BT);
 </script>
-<div id="upright"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M29 9C44 7 58 8 71 10 73 36 72 64 70 91 56 93 42 92 30 90 27 63 28 36 29 9Z"/><path d="M41 38C48 46 54 54 60 63M61 37C53 46 47 54 40 62"/></svg><span>Hold it upright.<br>It is a notebook.</span></div>
-
 <!-- No browser touches a script of this type: the lines at the end fetch them, all at once, and they run in this order -->
 <script type="text/late" src="src/core/util.js"></script>
 <script type="text/late" src="src/core/keep.js"></script>

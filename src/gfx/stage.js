@@ -1,5 +1,5 @@
-/* TIC TAC GO: BT.Stage, one vertical canvas and the four coordinate spaces drawn on it.
-   The game is a phone held upright. On a wide window the same upright stage sits in the middle.
+/* TIC TAC GO: BT.Stage, one canvas and the four coordinate spaces drawn on it.
+   The game is a phone held upright, or it lies across: on a computer, and on a phone as soon as somebody turns it (across). Then they sit on one side and the page lies beside them.
 
    screen  CSS pixels, 0,0 top left of the stage
    scene   the opponent and their world. 0,0 is the middle of the desk's far edge, y up is negative.
@@ -20,7 +20,7 @@
      whole one. The boiling line, the acting and the score are never switched off */
   const LEVELS = [{ fine: 1 }, { fine: 0.8 }, { fine: 0.65 }, { fine: 0.5 }, { fine: 0.5, spray: 0.5, twos: true }, { fine: 0.5, spray: 0.4, twos: false, half: true }], FILM = 2;
 
-  let cv, g, view, raf = 0, last = 0, shakeAmt = 0, onSize = [], level = 0, epoch = 0;
+  let cv, g, view, raf = 0, last = 0, shakeAmt = 0, onSize = [], onTurn = [], level = 0, epoch = 0, lefty = false;
 
   /* pixels per CSS pixel. A display with single density has little to give away */
   function density(W, H) {
@@ -31,14 +31,17 @@
   function insets() {
     const s = getComputedStyle(document.documentElement);
     const px = (k) => parseFloat(s.getPropertyValue(k)) || 0;
-    return { top: px('--safe-top'), bottom: px('--safe-bottom') };
+    return { top: px('--safe-top'), bottom: px('--safe-bottom'), left: px('--safe-left'), right: px('--safe-right') };
   }
 
   /* Pure, so previews and tests can ask for any phone. The page is square and as wide as the glass, whatever lies on it (3x3 to 7x7), and whoever sits there gets a third of what is left:
        top      the bar with their name ends here (the room runs on behind it)      desk     the far edge of the desk: the paper begins      grid, x0, y0   the squares: how wide all of them are, and their upper left corner
        stripY   the panel begins, strip: how high it is, safe area included         tall     a phone with room to spare: the panel is 172 high, otherwise 138
-       z        on a tablet everything is drawn so much larger (1 on every phone): the head and the panel work in units of W / z */
-  function layout(winW, winH, safe = { top: 0, bottom: 0 }) {
+       z        on a tablet everything is drawn so much larger (1 on every phone): the head and the panel work in units of W / z
+       pl pr pt pb   the paper: its left and right edge, where it begins and where the panel takes over         pcx, pageY   its middle         hero   [x, y, w, h], the window through which one sees them and their room, cx is its middle
+       side     it lies across (below), short: and it is a phone. Upright both are false */
+  function layout(winW, winH, safe = { top: 0, bottom: 0 }, flip = false) {
+    if (sideways(winW, winH)) return across(winW, winH, Object.assign({ left: 0, right: 0 }, safe), flip);
     const H = Math.max(440, winH), wide = winW > H * 0.62 && winW > 480;      // a phone is as wide as it is, however much of its height an address bar or somebody else's page has taken
     const W = Math.round(wide ? Math.min(winW, H * 0.5625) : winW), z = clamp(Math.min(W / 430, H / 860), 1, 1.6), tall = H / z >= 740;
     const top = Math.round((tall ? 48 : 42) * z + safe.top), strip = Math.round((tall ? 172 : 138) * z + safe.bottom), above = Math.round((tall ? 24 : 18) * z), below = Math.round(9 * z), stripY = H - strip;
@@ -46,20 +49,57 @@
     const s = Math.max((desk - top + 16) / 372, W / 780), p = (W - 12) / 400;
     return {
       W, H, left: Math.round((winW - W) / 2), wide, tall, z, top, strip, stripY, desk, grid, x0: Math.round((W - grid) / 2), y0: desk + above, s, p, pageH: (stripY - desk) / p,
-      cx: W / 2, pageY: (stripY + desk) / 2, safe,
+      cx: W / 2, pageY: (stripY + desk) / 2, safe, side: false, short: false, flip: false, pl: 0, pr: W, pt: desk, pb: stripY, pcx: W / 2, hero: [0, 0, W, desk + 40], scale: 1,
       l: -W / 2 / s, r: W / 2 / s, t: (top - desk) / s, b: (H - desk) / s,   // visible scene rect
+      dpr: density(W, H),
+    };
+  }
+
+  /* A keyboard that slides up under somebody who is typing does not turn a phone: no phone is this wide while it is held upright */
+  const sideways = (w, h) => w >= 540 && w > h * 1.25;
+  /* Across. Everything is worked out in units of z, so that a computer of any size and any phone get the same picture, only larger or smaller:
+       with room (a computer, a tablet)   the bar with their name along the top, them on the left, the page on the right, the panel along the bottom: hearts and knickknacks under them, INK, PRESS, HOLD and GO! under the page
+       short (a phone held sideways)      the page is as high as the glass, because the squares have to be large enough for a thumb. They sit on the left with their bar and what you carry, the buttons stand in a column on the right, GO! in the corner under the thumb
+     flip: the thumb is on the other side, and so is everything else. src/ui/hud.js (place) lays out the panel in the same units */
+  function across(winW, winH, safe, flip) {
+    const short = winH < 600, H = winH, W = Math.round(Math.min(winW, H * (short ? 3 : 2.2))), out = Math.round((winW - W) / 2), sl = Math.max(0, safe.left - out), sr = Math.max(0, safe.right - out), st = safe.top, sb = safe.bottom;      // out: wider than anybody's desk. The rest stays black
+    const z = short ? clamp(Math.min(H / 372, W / 640), 0.9, 1.6) : clamp(Math.min(W / 1024, H / 640), 0.9, 3), a = flip ? sr : sl, b = flip ? sl : sr;      // a: the safe area on the side where they sit
+    let top, desk, stripY, pw, ph, px, py, grid, y0, col = 0;
+    if (short) {
+      col = 140 * z; top = 40 * z + st; stripY = H - sb - 104 * z; desk = stripY - 2 * z; const most = W - b - col - 14 * z - a - 208 * z;      // they never get less than 208 to sit in
+      grid = Math.min(H - sb - st - 26 * z, most - 24 * z); pw = grid + 24 * z; px = W - b - col - 14 * z - pw; ph = Math.min(H - sb - st - 8 * z, grid + 60 * z); py = st + (H - sb - st - ph) / 2; y0 = py + (ph - grid) / 2;
+    } else {
+      const more = Math.max(0, H / z - 640); top = 48 * z + st; stripY = H - sb - (108 + more * 0.35) * z; desk = stripY - 2 * z; ph = Math.min(stripY - top - 24 * z, W * 0.45); pw = Math.min(ph * 0.965, W * 0.43); grid = Math.min(pw - 36 * z, ph - 40 * z); px = W - b - 14 * z - pw; ph = Math.min(ph, pw * 1.06); py = top + 8 * z + (stripY - top - 24 * z - ph) / 2; y0 = py + (ph - grid) / 2;
+    }
+    const wide = px + 10 * z, s = clamp((desk - top) / 372, wide / 780, Math.max(wide / 400, (desk - top) / 436)), p = (pw - 12 * z) / 400, R = Math.round, x = (v, w = 0) => (flip ? W - v - w : v);      // as large as they fit, but never so large that somebody's hands are cut off, nor so small that their room comes to an end
+    const cx = x((wide + a * 0.7) / 2), hero = [R(x(0, wide)), 0, R(wide), R(stripY + 6 * z)], pl = R(x(px, pw)), pt = R(py), pb = R(py + ph);
+    return {
+      W, H, left: out, wide: true, tall: !short, z, top: R(top), strip: R(H - stripY), stripY: R(stripY), desk: R(desk), grid: R(grid), x0: R(pl + (pw - grid) / 2), y0: R(y0), s, p, pageH: (pb - pt) / p,
+      cx, pageY: (pt + pb) / 2, safe: { top: st, bottom: sb, left: sl, right: sr }, side: true, short, flip, col: R(col), pl, pr: pl + R(pw), pt, pb, pcx: pl + pw / 2, hero,
+      l: (hero[0] - cx) / s, r: (hero[0] + hero[2] - cx) / s, t: (top - desk) / s, b: (hero[3] - desk) / s,
       dpr: density(W, H),
     };
   }
 
   const size = () => { const w = Math.round(view.W * view.dpr), h = Math.round(view.H * view.dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };      // setting it wipes it, even to the same size
   function resize() {
-    view = layout(window.innerWidth, window.innerHeight, insets()); size();
+    const was = view; view = layout(window.innerWidth, window.innerHeight, insets(), lefty); size();
     Object.assign(cv.style, { width: view.W + 'px', height: view.H + 'px', left: view.left + 'px', top: '0px' });
     const r = document.documentElement.style;
-    r.setProperty('--stage-w', view.W + 'px'); r.setProperty('--stage-h', view.H + 'px'); r.setProperty('--stage-left', view.left + 'px'); r.setProperty('--strip-top', view.stripY + 'px');
+    r.setProperty('--stage-w', view.W + 'px'); r.setProperty('--stage-h', view.H + 'px'); r.setProperty('--stage-left', view.left + 'px'); r.setProperty('--strip-top', view.stripY + 'px'); r.setProperty('--z', view.side ? view.z : 1); r.setProperty('--ui-w', paper().W + 'px'); r.setProperty('--ui-h', paper().H + 'px');
+    const k = document.documentElement.classList; k.toggle('side', view.side); k.toggle('short', view.short);
     onSize.forEach((f) => f(view));
+    if (was && (view.side !== was.side || (view.side && ['W', 'H', 'flip', 'z'].some((q) => view[q] !== was[q])))) onTurn.slice().forEach((f) => f(view, was));
   }
+  /* The same stage for everything that is HTML (#ui): upright it is the view itself. Across the whole of #ui is z times as large (css/game.css), so a button stays 56 high in there and is as large on the glass as it should be:
+     whoever builds something in #ui asks here how much room there is, and never the view. In CSS that is --ui-w and --ui-h */
+  let laid = null, sheet = null;
+  function paper() {
+    if (!view || !view.side) return view; if (laid === view) return sheet; laid = view; const z = view.z, q = view.safe;
+    return (sheet = Object.assign({}, view, { z: 1, W: view.W / z, H: view.H / z, col: view.col / z, top: view.top / z, strip: view.strip / z, stripY: view.stripY / z, desk: view.desk / z, dpr: view.dpr * z, scale: z, safe: { top: q.top / z, bottom: q.bottom / z, left: q.left / z, right: q.right / z } }));
+  }
+  /* how many pixels a picture in there needs for one of its units, never more than most */
+  const grain = (most = 2) => (view && view.side ? Math.min(3, (window.devicePixelRatio || 1) * view.z) : Math.min(most, window.devicePixelRatio || 1));
   /* 0 is as good as the glass. Call between frames: the canvas is blank until the next one is drawn. Nobody is told but the
      pictures, which are measured in stage units and do not mind being stretched for a moment */
   function fine(n) { level = clamp(n, 0, LEVELS.length - 1); if (!view) return; const d = density(view.W, view.H); if (d === view.dpr) return; view = Object.assign({}, view, { dpr: d }); size(); }
@@ -68,12 +108,12 @@
     cv = el; g = cv.getContext('2d', { alpha: false });
     resize();
     /* an iPhone announces a turn before it knows its new size, and slides its address bar without announcing anything */
-    const glass = () => { const s = insets(); return [window.innerWidth, window.innerHeight, window.devicePixelRatio, s.top, s.bottom].join(); }; let q = 0, was = glass();
+    const glass = () => { const s = insets(); return [window.innerWidth, window.innerHeight, window.devicePixelRatio, s.top, s.bottom, s.left, s.right].join(); }; let q = 0, was = glass();
     const check = () => { const k = glass(); if (k !== was) { was = k; resize(); } };
     const soon = () => { clearTimeout(q); q = setTimeout(() => { check(); q = setTimeout(check, 500); }, 120); };
-    window.addEventListener('resize', soon); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon); if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
+    window.addEventListener('resize', () => { if (view.side !== sideways(window.innerWidth, window.innerHeight)) check(); soon(); }); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon); if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
     /* the safe areas can come later than the page and nobody says so. Somebody as tall as they are stands in a corner and is watched */
-    if (window.ResizeObserver) { const b = document.createElement('i'); b.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;height:calc(var(--safe-top) * 3 + var(--safe-bottom))'; document.body.append(b); new ResizeObserver(soon).observe(b); }
+    if (window.ResizeObserver) { const b = document.createElement('i'); b.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;height:calc(var(--safe-top) * 3 + var(--safe-bottom) + var(--safe-left) * 5 + var(--safe-right) * 7)'; document.body.append(b); new ResizeObserver(soon).observe(b); }
     /* a phone that was away for a while may come back with every canvas wiped. All pictures count as old then */
     cv.addEventListener('contextrestored', lost); if (!('oncontextrestored' in window)) spy();
     return Stage;
@@ -104,12 +144,12 @@
   function unwind(c) { for (let i = 0; i < 24; i++) c.restore(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   function screen(c = g) { c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); return c; }
   function scene(c = g) { screen(c); c.translate(view.cx + jx(1), view.desk + jx(2)); c.scale(view.s, view.s); return c; }
-  function page(c = g) { screen(c); c.translate(view.cx + jx(3) * 1.4, view.pageY + jx(4) * 1.4); c.rotate(TILT); c.scale(view.p, view.p); return c; }
+  function page(c = g) { screen(c); c.translate(view.pcx + jx(3) * 1.4, view.pageY + jx(4) * 1.4); c.rotate(TILT); c.scale(view.p, view.p); return c; }
   function jx(k) { return shakeAmt > 0.01 ? noise1(last * 0.045, k) * shakeAmt * 9 : 0; }
 
   const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
-  function pageToScreen(x, y) { const [a, b] = rot(x * view.p, y * view.p, TILT); return { x: view.cx + a, y: view.pageY + b }; }
-  function screenToPage(x, y) { const [a, b] = rot(x - view.cx, y - view.pageY, -TILT); return { x: a / view.p, y: b / view.p }; }
+  function pageToScreen(x, y) { const [a, b] = rot(x * view.p, y * view.p, TILT); return { x: view.pcx + a, y: view.pageY + b }; }
+  function screenToPage(x, y) { const [a, b] = rot(x - view.pcx, y - view.pageY, -TILT); return { x: a / view.p, y: b / view.p }; }
   function pageToScene(x, y) { const q = pageToScreen(x, y); return { x: (q.x - view.cx) / view.s, y: (q.y - view.desk) / view.s }; }
   function sceneToScreen(x, y) { return { x: view.cx + x * view.s, y: view.desk + y * view.s }; }
 
@@ -217,11 +257,18 @@
     /* what comes next is not the phone's fault */
     excuse() { awake = stamp; }, get stamp() { return stamp; },
     pageToScreen, screenToPage, pageToScene, sceneToScreen,
+    /* which thumb. It matters only when the phone lies across */
+    get lefty() { return lefty; }, set lefty(v) { if (!!v === lefty) return; lefty = !!v; if (cv && view.side) resize(); },
+    /* the stage as #ui sees it, and how fine a picture in there has to be */
+    get ui() { return paper(); }, grain,
     get view() { return view; }, get g() { return g; }, get canvas() { return cv; },
     /* 0..1; bigger wins, decays by itself. Honours reduced motion */
     shake(k) { if (!Stage.calm) shakeAmt = Math.max(shakeAmt, k); },
     calm: false,
     /* f(view, lost): lost when every canvas came back empty */
+    /* f(view, was): it lies across now and did not a moment ago, or the other way round, or it lies across in a window of another size. An address bar that slides away on a phone held upright is not worth a word.
+       Comes after everybody in onResize has heard of it. Gives back what takes it off the list again */
+    onTurn(f) { onTurn.push(f); return () => { onTurn = onTurn.filter((x) => x !== f); }; },
     onResize(f) { onSize.push(f); if (view) f(view); return () => { onSize = onSize.filter((x) => x !== f); }; },
   };
   BT.Stage = Stage;

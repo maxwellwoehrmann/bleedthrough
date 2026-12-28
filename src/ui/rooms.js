@@ -11,7 +11,7 @@
   const UI = BT.UI, K = BT.Skin, C = K.C, R = BT.Rules, { h, ask } = UI, { button } = UI.el, { sfx, calm, sleep } = UI.fx, { plain, esc } = UI.words;
   const { form, blot, brush, canvas, drop, rnd, noise1, clamp, lerp, outBack, TAU } = BT.Ink;
   const NIGHT = '#120e18', TEAL = '#0d6a72', HOT = '#df3d1c', SUN = '#ffc914', BONE = '#f9ebd0', WHITE = '#fffaf0';
-  const has = (id) => !!(BT.IconArt && BT.IconArt[id]), view = () => BT.Stage.view, dpr = K.dpr, G = R.GRADES || ['C', 'B', 'A', 'A+'], W = R.WORDS || {}, buzz = (ms) => { if (navigator.vibrate && !calm()) navigator.vibrate(ms); };
+  const has = (id) => !!(BT.IconArt && BT.IconArt[id]), view = () => BT.Stage.ui, dpr = K.dpr, G = R.GRADES || ['C', 'B', 'A', 'A+'], W = R.WORDS || {}, buzz = (ms) => { if (navigator.vibrate && !calm()) navigator.vibrate(ms); };
   const say = (o, key, v) => (!o || !o[key] ? '' : W.fill ? W.curly(W.fill(o, key, v)) : o[key]), curl = (s) => (W.curly ? W.curly(s || '') : s || ''), one = (run, slot, all, or = '') => (!all || !all.length ? or : R.fresh && run.said ? R.fresh(run.said, slot, all, Math.random) : all[Math.floor(Math.random() * all.length)]);
 
   // ================================================================ a picture that lives
@@ -37,7 +37,7 @@
       if (V && bad < 9) { try { if (V.draw) V.draw(g, t, Object.assign({ w, h: hh }, q)); else V(g, t, w, hh, q.p, q.pick); } catch (e) { if (!bad++) console.error('BT.Vignettes: ' + id, e); } } else empty(g, t, w, hh);
       g.restore(); if (over) over(g, t, w, hh, q);
     }, () => q.p > 0 && q.p < 1);
-    cv.watch = (el) => { const see = (e) => { if (e.type === 'pointermove' && !e.buttons && e.pointerType !== 'mouse') return; const r = cv.getBoundingClientRect(); q.look = { x: e.clientX - r.left, y: e.clientY - r.top }; seen = performance.now(); }; el.addEventListener('pointerdown', see); el.addEventListener('pointermove', see); return cv; };
+    cv.watch = (el) => { const see = (e) => { if (e.type === 'pointermove' && !e.buttons && e.pointerType !== 'mouse') return; const r = K.rect(cv), f = K.spot(e); q.look = { x: f.x - r.left, y: f.y - r.top }; seen = performance.now(); }; el.addEventListener('pointerdown', see); el.addEventListener('pointermove', see); return cv; };
     cv.free = () => { if (V && V.free) V.free(); };
     cv.show = (pick, won, more) => { const i = typeof pick === 'string' && V && V.picks ? V.picks.indexOf(pick) : pick, d = V && V.dur && V.dur[i < 0 ? 0 : i]; Object.assign(q, more, { pick, won: won !== false }); secs = V && !calm() ? d || 1 : 0.001; from = performance.now(); return sleep(calm() ? 0 : secs * 1000); };
     return cv;
@@ -71,7 +71,7 @@
   function paper(el, kind, o = {}) { const P = BT.Paper; if (!P || !P.skin) return K.paper(el, { seed: o.seed, fill: o.fill && !/^#(f9|14|12)/.test(o.fill) ? o.fill : undefined }); el.paper = [kind, o]; return P.skin(el, kind, o); }
   /* everything that is printed on it, ready to be painted on a canvas: text word by word, pictures where they stand */
   function photograph(el) {
-    el.getAnimations().forEach((a) => a.finish()); const s = el.style, keep = [s.transform, s.transition], bits = []; s.transition = s.transform = 'none'; const o = el.getBoundingClientRect(), r = document.createRange(), at = (b) => [b.left - o.left, b.top - o.top, b.width, b.height];
+    el.getAnimations().forEach((a) => a.finish()); const s = el.style, keep = [s.transform, s.transition], bits = []; s.transition = s.transform = 'none'; const Z = K.large(), o = el.getBoundingClientRect(), r = document.createRange(), at = (b) => [(b.left - o.left) / Z, (b.top - o.top) / Z, b.width / Z, b.height / Z];
     (function walk(n) {
       if (n.nodeType === 3) { const css = getComputedStyle(n.parentElement); for (const m of n.data.matchAll(/\S+/g)) { r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const q = at(r.getBoundingClientRect()); if (q[2]) bits.push([m[0], q, `${css.fontStyle} ${css.fontSize} ${css.fontFamily}`, css.color]); } return; }
       if (/^(CANVAS|IMG)$/.test(n.tagName)) { const q = at(n.getBoundingClientRect()); if (q[2]) bits.push([n, q, 1]); return; } if (!n.classList || n.classList.contains('vh')) return;
@@ -94,7 +94,7 @@
   /* an element as a loose sheet of paper, with everything that is written on it, and where it lies in the panel */
   function sheet(el) {
     const P = BT.Paper; if (calm() || !P || !el.paper) { el.style.visibility = 'hidden'; return null; }
-    const o = el.closest('.panel').getBoundingClientRect(), r = el.getBoundingClientRect(), pic = photograph(el);
+    const o = K.rect(el.closest('.panel')), r = K.rect(el), pic = photograph(el);
     return { s: P.make(el.paper[0], pic.w, pic.h, Object.assign({}, el.paper[1], { paint: pic.paint })), x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width, deep: o.height, rot: parseFloat(getComputedStyle(el).getPropertyValue('--r')) * Math.PI / 180 || 0 };
   }
   /* what you do not take is crumpled up, words and all, and flicked off the desk */
@@ -203,9 +203,9 @@
     function how(q, A) { if (A.won !== undefined) return A.won; const bad = list(q.costs).filter((e) => e.chance), good = list(q.gives).filter((e) => e.chance); return !bad.length && !good.length ? undefined : bad.length ? !list(A.lost).some((e) => e.kind === bad[0].kind) : list(A.got).some((e) => e.kind === good[0].kind); }
     /* what came out of here as yours is yours. It goes into the case at once, nobody asks again, and one sees which plain X it replaces. Only when there is no room for it something has to be decided: that is what the desk is for */
     async function walk() {
-      if (walk.on) return; walk.on = true; const slips = [...p.querySelectorAll('.came .slip:not(.cost):not(.only)')], o = p.getBoundingClientRect(); tell(R.event.leave(run));
+      if (walk.on) return; walk.on = true; const slips = [...p.querySelectorAll('.came .slip:not(.cost):not(.only)')], o = K.rect(p); tell(R.event.leave(run));
       for (let l; !D.over && R.phase(run) === 'desk' && (l = R.lot(run)) && l.why === 'event' && l.kind === 'pick' && l.ids.length < 2 && /free|better/.test(R.room(run, l.ids[0], l.of));) {
-        const id = l.ids[0], mark = l.of === 'mark', had = run.marks.slice(), li = slips.shift(), pc = li && li.querySelector('.pc'), r = pc ? pc.getBoundingClientRect() : { left: o.left + T.W / 2, top: o.top + B.y0 - 90, width: 0, height: 0 }; B.yes(null); B.no(null); B.sync(mark ? 'marks' : 'case'); const S = B.slots, old = mark ? had.indexOf('x') : -1; if (S[old]) { S[old].open = S[old].ghost = true; }
+        const id = l.ids[0], mark = l.of === 'mark', had = run.marks.slice(), li = slips.shift(), pc = li && li.querySelector('.pc'), r = pc ? K.rect(pc) : { left: o.left + T.W / 2, top: o.top + B.y0 - 90, width: 0, height: 0 }; B.yes(null); B.no(null); B.sync(mark ? 'marks' : 'case'); const S = B.slots, old = mark ? had.indexOf('x') : -1; if (S[old]) { S[old].open = S[old].ghost = true; }
         tell(R.take(run, id)); if (li) li.style.visibility = 'hidden'; const i = mark ? Math.max(0, run.marks.findIndex((k, j) => k !== had[j])) : l.of === 'contraband' ? B.pocket + run.pockets.length - 1 : R.spots(run).findIndex((q) => q && q.ids && q.ids.includes(id)); sfx('card_pick');
         await UI.night.fly(D, { id, of: l.of }, { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, size: 44 }, B.place(Math.min(i, S.length - 1), id), 300, { arc: 40 });
         if (mark) { const at = B.at(i), x = T.add({ x: at.x, y: at.y, z: 60, r: 0, draw(g, q) { g.translate(q.x, q.y); g.rotate(q.r); UI.night.cardOf(g, 'x', 0, 0, 34, 40, i, UI.night.N.grey, null, UI.night.N.ink); } }); T.play(300, (u) => { x.x = at.x - 60 * u; x.y = at.y - 90 * u + 220 * u * u; x.r = -2.4 * u; }).then(() => T.remove(x)); }

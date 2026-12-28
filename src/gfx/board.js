@@ -24,10 +24,10 @@
     drop() { const q = this.q; this.q = []; q.forEach((e) => { if (e.wait) e.fn(); }); },      // forget the show, but leave nobody waiting
     tick(dt) { this.t += dt; if (!this.q.length) return; const due = this.q.filter((e) => e.t <= this.t); if (!due.length) return; this.q = this.q.filter((e) => e.t > this.t); due.sort((a, b) => a.t - b.t).forEach((e) => e.fn()); },
   };
-  const calm = () => !!Stage.calm, up = (t0, dur) => (calm() ? 1 : clamp((clock.t - t0) / dur)), sfx = (id, i, o) => { if (Board.sound && BT.Audio && BT.Audio.sfx) BT.Audio.sfx(id, Object.assign(i === undefined || i === null ? {} : { pan: clamp((mid(i).x - S.W / 2) / (S.W * 0.65), -0.8, 0.8) }, o)); };
+  const calm = () => !!Stage.calm, up = (t0, dur) => (calm() ? 1 : clamp((clock.t - t0) / dur)), sfx = (id, i, o) => { if (Board.sound && BT.Audio && BT.Audio.sfx) BT.Audio.sfx(id, Object.assign(i === undefined || i === null ? {} : { pan: clamp((mid(i).x - S.mx) / (S.W * 0.65), -0.8, 0.8) }, o)); };
 
   // ================================================================ where things are
-  function measure(rows, cols) { const v = Stage.view, n = Math.max(rows, cols), z = v.grid / n, u = v.z || 1; return { rows, cols, z, u, W: v.W, D: v.dpr, x0: v.x0 + (n - cols) * z / 2, y0: v.y0 + (n - rows) * z / 2, left: 6 * u, right: v.W - 7 * u, top: v.desk + 1, bottom: v.stripY, cy: v.desk - 4 }; }
+  function measure(rows, cols) { const v = Stage.view, n = Math.max(rows, cols), z = v.grid / n, u = v.z || 1; return { rows, cols, z, u, W: v.pr - v.pl, ox: Math.round(v.pl * v.dpr) / v.dpr, mx: v.pcx, D: v.dpr, key: [v.W, v.H, v.pl, v.flip].join(), x0: v.x0 + (n - cols) * z / 2, y0: v.y0 + (n - rows) * z / 2, left: v.pl + 6 * u, right: v.pr - 7 * u, top: v.pt + 1, bottom: v.pb - (v.side ? ROOM : 0), cy: v.pt - 4 }; }
   const id = (p) => (typeof p === 'number' ? p : p.r * S.cols + p.c), mid = (i) => ({ x: S.x0 + (i % S.cols + 0.5) * S.z, y: S.y0 + (Math.floor(i / S.cols) + 0.5) * S.z }), seedOf = (i) => Math.floor(i / S.cols) * 7 + (i % S.cols) * 3, pos = (i) => ({ r: Math.floor(i / S.cols), c: i % S.cols });
   Board.at = (r, c) => { const q = S ? mid(r * S.cols + c) : { x: 0, y: 0 }; return { x: q.x, y: q.y, size: S ? S.z : 0 }; };
   Board.hit = (x, y) => { if (!S) return null; const c = (x - S.x0) / S.z, r = (y - S.y0) / S.z, m = 12 * S.u / S.z; return c < -m || r < -m || c > S.cols + m || r > S.rows + m ? null : { r: clamp(Math.floor(r), 0, S.rows - 1), c: clamp(Math.floor(c), 0, S.cols - 1) }; };
@@ -39,9 +39,9 @@
   const empty = () => { shelf.forEach((c) => drop(c)); shelf.clear(); held = 0; };
   function pic(name, side, draw) { const px = Math.ceil(side * S.D), key = name + '@' + px; let c = shelf.get(key); if (!c) { if (held > 2.6e7) empty(); c = canvas(px, px); held += px * px * 4; const q = c.getContext('2d'); q.setTransform(S.D, 0, 0, S.D, px / 2, px / 2); draw(q); shelf.set(key, c); } return c; }
   const lay = (g, c) => { const w = c.width / S.D; g.drawImage(c, -w / 2, -w / 2, w, w); };
-  /* large ones: as wide as the glass, from the edge of the desk to under the panel */
+  /* large ones: as wide as the paper (upright that is the glass), from its upper edge to under the panel. ox, cy: where they begin */
   const large = (c) => { const w = Math.round(S.W * S.D), h = Math.round((S.bottom + ROOM - S.cy) * S.D); if (!c) return canvas(w, h); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
-  const onto = (c, draw) => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(S.D, 0, 0, S.D, 0, -S.cy * S.D); draw(g); return c; }, blit = (g, c) => g.drawImage(c, 0, S.cy, c.width / S.D, c.height / S.D), part = (g, c, [x, y, w, h]) => { const k = S.D; g.drawImage(c, x * k, (y - S.cy) * k, w * k, h * k, x, y, w, h); }, at = (g, i, f) => { const p = mid(i), D = S.D; g.save(); g.translate(Math.round(p.x * D) / D, Math.round(p.y * D) / D); f(g); g.restore(); };
+  const onto = (c, draw) => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(S.D, 0, 0, S.D, -S.ox * S.D, -S.cy * S.D); draw(g); return c; }, blit = (g, c) => g.drawImage(c, S.ox, S.cy, c.width / S.D, c.height / S.D), part = (g, c, [x, y, w, h]) => { const k = S.D; g.drawImage(c, (x - S.ox) * k, (y - S.cy) * k, w * k, h * k, x, y, w, h); }, at = (g, i, f) => { const p = mid(i), D = S.D; g.save(); g.translate(Math.round(p.x * D) / D, Math.round(p.y * D) / D); f(g); g.restore(); };
 
   /* the sheet: cut by hand, no side is quite straight */
   function rim(q) { const p = new Path2D(), { left: a, right: b, top: t } = q, z = q.bottom + ROOM - 2; p.moveTo(a + 1, t); p.lineTo(lerp(a, b, 0.52), t + 0.2); p.lineTo(b - 1, t + 2); p.lineTo(b, z); p.lineTo(a, z); p.closePath(); return p; }
@@ -71,7 +71,7 @@
   const word = (g, s, x, y, z, col) => { g.font = z + 'px Thick'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, wide = (g, s, z) => { g.font = z + 'px Thick'; return g.measureText(s).width; };
   /* a word on a piece of card */
   function tag(g, s, x, y, z, back, col, k = 1) {
-    s = String(s); const w = wide(g, s, z) + z * 0.6, h = z * 1.2, a = w / 2, b = h / 2, thin = z * 0.07, thick = z * 0.2, m = a + thick + 3; if (k <= 0.02) return; g.save(); g.translate(clamp(x, m, S.W - m), y); if (x < a) g.translate(x - clamp(x, m, S.W - m), 0); g.scale(k, k);
+    s = String(s); const w = wide(g, s, z) + z * 0.6, h = z * 1.2, a = w / 2, b = h / 2, thin = z * 0.07, thick = z * 0.2, m = a + thick + 3; if (k <= 0.02) return; g.save(); const x1 = clamp(x, S.ox + m, S.ox + S.W - m); g.translate(x1, y); if (x - S.ox < a) g.translate(x - x1, 0); g.scale(k, k);
     const card = (l, t, r, q) => { g.beginPath(); g.moveTo(-a - l, -b - t + z * 0.05); g.lineTo(a + r - z * 0.03, -b - t); g.lineTo(a + r, b + q - z * 0.04); g.lineTo(-a - l + z * 0.05, b + q); g.closePath(); }; card(thin, thin, thick * 0.7, thick); g.fillStyle = C.ink; g.fill(); card(0, 0, 0, 0); g.fillStyle = back; g.fill(); word(g, s, 0, 0, z, col); g.restore();
   }
 
@@ -89,7 +89,7 @@
   /* something has been cut through: P.dir the way the cut went, P.cut 0..1 how far the halves have fallen apart */
   function halves(g, P, draw) { const u = P.cut, z = S.z, s = 1 - u * u; for (const d of [-1, 1]) { g.save(); g.rotate(P.dir); g.translate(z * 0.34 * u * (P.on || 0), d * z * 0.3 * outCubic(u)); g.rotate(d * 0.5 * u); g.scale(s, s); g.beginPath(); if (d < 0) g.rect(-z, -z, z * 2, z); else g.rect(-z, 0, z * 2, z); g.clip(); g.rotate(-P.dir); draw(g); g.restore(); } }
   /* the sheet is loose: what lands on one side of it tips it */
-  const bump = (i, f) => { const k = S.kick, q = mid(i); if (calm()) return; k.vy += 34 * f * S.u; k.vr += (q.x - S.W / 2) * 0.0011 * f; };
+  const bump = (i, f) => { const k = S.kick, q = mid(i); if (calm()) return; k.vy += 34 * f * S.u; k.vr += (q.x - S.mx) * 0.0011 * f; };
   function spring(dt) { const k = S.kick, n = Math.max(1, Math.ceil(Math.min(dt, 0.25) / 0.012)); dt = Math.min(dt, 0.25) / n; for (let i = 0; i < n; i++) for (const a of ['y', 'r']) { const v = 'v' + a; k[v] += (-1200 * k[a] - 30 * k[v]) * dt; k[a] += k[v] * dt; } }
   /* the pen comes down: a few short cuts all round it, and they are gone */
   const spray = (i, col, o) => { if (!calm()) S.sprays.push(Object.assign({ i, col, t0: clock.t, n: 8, r: 0.5, l: 0.2 }, o)); };
@@ -156,7 +156,7 @@
     const land = clock.t + 0.15, B = (S.batch = { src, cells: [], land, t0: clock.t }); S.until = land + 0.08; const me = S;
     clock.in(calm() ? 0.01 : 0.15, () => {
       if (S !== me || !B.cells.length) return; const f = BLOCK[src] || 0.5, hand = B.hand === undefined || src !== 'stamp' ? [] : [B.hand], L = B.cells.concat(hand), R = L.map((i) => Math.floor(i / S.cols)), Q = L.map((i) => i % S.cols), r0 = Math.min(...R), r1 = Math.max(...R), c0 = Math.min(...Q), c1 = Math.max(...Q), x = S.x0 + (c0 + c1 + 1) / 2 * S.z, y = S.y0 + (r0 + r1 + 1) / 2 * S.z;
-      Stage.shake(0.34 * f); S.kick.vy += 90 * f * S.u; S.kick.vr += (x - S.W / 2) * 0.002 * f; sfx('block', L[L.length >> 1], { tier: src === 'stamp' ? 1 : 0 }); if (src === 'stamp') { S.print = { x, y, w: (c1 - c0 + 1) * S.z, h: (r1 - r0 + 1) * S.z, t0: clock.t }; spray(L[0], C.blue, { x, y, n: 16, r: (c1 - c0 + 1.2) / 2, l: 0.34 }); hand.forEach((i) => { if (S.on[i]) anim(S.on[i], 0.2, punch(-0.14)); }); } else B.cells.forEach((i) => spray(i, C.blue, { n: 6 }));
+      Stage.shake(0.34 * f); S.kick.vy += 90 * f * S.u; S.kick.vr += (x - S.mx) * 0.002 * f; sfx('block', L[L.length >> 1], { tier: src === 'stamp' ? 1 : 0 }); if (src === 'stamp') { S.print = { x, y, w: (c1 - c0 + 1) * S.z, h: (r1 - r0 + 1) * S.z, t0: clock.t }; spray(L[0], C.blue, { x, y, n: 16, r: (c1 - c0 + 1.2) / 2, l: 0.34 }); hand.forEach((i) => { if (S.on[i]) anim(S.on[i], 0.2, punch(-0.14)); }); } else B.cells.forEach((i) => spray(i, C.blue, { n: 6 }));
     }); return B;
   };
   const PLAY = {
@@ -201,10 +201,10 @@
        Whoever wants no movement sees where the crease is, and then the prints */
     fold(e) {
       if (e.way === 'flat') return 0; const t = clock.t, side = e.way !== 'down', still = calm(), all = still ? CREASE : SHUT + LIE + OPEN + REST, end = t + (still ? CREASE : SHUT + LIE + OPEN); S.press = { src: e.src, open: t + (still ? CREASE : SHUT + LIE), end }; S.until = t + all; S.creases.forEach((q) => { q.off += all; }); S.creases.push({ side, t0: still ? t : t + SHUT, off: end + 0.3 }); if (still) return 0.3;
-      const L = e.cells.map(id), a = L.length ? mid(L[0]).x : S.W / 2; S.film = { kind: 'fold', t0: t, dur: SHUT + LIE + OPEN, side }; sfx('paper_turn', null, { vol: 1 }); clock.in(SHUT, () => { S.kick.vy += 170 * S.u; S.kick.vr += side ? 0.05 : 0; Stage.shake(0.3); sfx('block', null, { vol: 0.9 }); if (L.length) sfx('stain', L[0], { vol: 0.8 }); });
-      clock.in(SHUT + LIE, () => sfx('paper_lift', null, { vol: 1.2, pan: clamp((a - S.W / 2) / S.W, -0.6, 0.6) })); clock.in(SHUT + LIE + OPEN, () => printed(L)); return SHUT;
+      const L = e.cells.map(id), a = L.length ? mid(L[0]).x : S.mx; S.film = { kind: 'fold', t0: t, dur: SHUT + LIE + OPEN, side }; sfx('paper_turn', null, { vol: 1 }); clock.in(SHUT, () => { S.kick.vy += 170 * S.u; S.kick.vr += side ? 0.05 : 0; Stage.shake(0.3); sfx('block', null, { vol: 0.9 }); if (L.length) sfx('stain', L[0], { vol: 0.8 }); });
+      clock.in(SHUT + LIE, () => sfx('paper_lift', null, { vol: 1.2, pan: clamp((a - S.mx) / S.W, -0.6, 0.6) })); clock.in(SHUT + LIE + OPEN, () => printed(L)); return SHUT;
     },
-    soak(e) { if (printing(e)) { e.cells.forEach((c, n) => bloom(id(c), c.n, Math.max(0, S.press.open - clock.t) + 0.05 + 0.02 * n)); return 0; } e.cells.forEach((c, n) => bloom(id(c), c.n, 0.03 * n)); const a = id(e.cells[0]), z = id(e.cells[e.cells.length - 1]); sfx('soak', a, { n: e.cells.length, deep: e.cells.filter((c) => c.n > 1).length, to: clamp((mid(z).x - S.W / 2) / (S.W * 0.65), -0.8, 0.8) }); return 0.14; },
+    soak(e) { if (printing(e)) { e.cells.forEach((c, n) => bloom(id(c), c.n, Math.max(0, S.press.open - clock.t) + 0.05 + 0.02 * n)); return 0; } e.cells.forEach((c, n) => bloom(id(c), c.n, 0.03 * n)); const a = id(e.cells[0]), z = id(e.cells[e.cells.length - 1]); sfx('soak', a, { n: e.cells.length, deep: e.cells.filter((c) => c.n > 1).length, to: clamp((mid(z).x - S.mx) / (S.W * 0.65), -0.8, 0.8) }); return 0.14; },
     rub(e) {
       outage(e.cells.map(id)); if (printing(e)) { e.cells.forEach((c) => { S.on[id(c)] = null; }); return 0; }      // printed over
       const L = e.cells.map((c) => S.on[id(c)]).filter(Boolean), T = BT.Signs; if (!L.length) return 0; if (dueAt(e) >= 0) { const o = S.feat.out || { dur: 0.14, fn: shrink }; L.forEach((m) => leave(m, o.dur, o.fn, dueAt(e, m.i))); return 0; }
@@ -220,7 +220,7 @@
     move(e) {
       outage(e.moves.map((q) => id(q.from)));
       const T = 0.22, L = e.moves.map((q) => ({ m: S.on[id(q.from)], a: id(q.from), b: q.to ? id(q.to) : null })).filter((q) => q.m); if (!L.length) return 0; L.forEach((q) => { S.on[q.a] = null; });
-      L.forEach(({ m, a, b }) => { if (b === null) { const p = mid(a), d = Math.sign(p.x - S.W / 2) || 1; m.i = a; leave(m, 0.3, (P, u) => { P.x += d * S.z * 1.4 * u; P.y += S.z * 0.9 * u * u; P.rot += d * 1.4 * u; const s = 1 - inCubic(u); P.sx *= s; P.sy *= s; }); return; } const old = S.on[b]; if (old && !L.some((x) => x.m === old)) leave(old, 0.1, shrink); m.i = b; S.on[b] = m; if (calm()) return; const p = mid(a), q = mid(b); m.glow = clock.t + 0.6; const wx = e.src === 'geography' && Math.abs(q.x - p.x) > S.z * S.cols / 2 ? Math.sign(p.x - q.x) * S.z * S.cols : 0, wy = e.src === 'geography' && Math.abs(q.y - p.y) > S.z * S.rows / 2 ? Math.sign(p.y - q.y) * S.z * S.rows : 0; if (wx || wy) { anim(m, T * 1.2, (P, u) => { const k = 1 - Math.pow(1 - u, 1.7), half = k < 0.5; P.x += (q.x + wx - p.x) * k + (half ? p.x - q.x : -wx + p.x - q.x); P.y += (q.y + wy - p.y) * k + (half ? p.y - q.y : -wy + p.y - q.y); const d = 1 - Math.abs(2 * k - 1); P.sx *= 1 - 0.5 * d; P.sy *= 1 - 0.5 * d; }); return; }
+      L.forEach(({ m, a, b }) => { if (b === null) { const p = mid(a), d = Math.sign(p.x - S.mx) || 1; m.i = a; leave(m, 0.3, (P, u) => { P.x += d * S.z * 1.4 * u; P.y += S.z * 0.9 * u * u; P.rot += d * 1.4 * u; const s = 1 - inCubic(u); P.sx *= s; P.sy *= s; }); return; } const old = S.on[b]; if (old && !L.some((x) => x.m === old)) leave(old, 0.1, shrink); m.i = b; S.on[b] = m; if (calm()) return; const p = mid(a), q = mid(b); m.glow = clock.t + 0.6; const wx = e.src === 'geography' && Math.abs(q.x - p.x) > S.z * S.cols / 2 ? Math.sign(p.x - q.x) * S.z * S.cols : 0, wy = e.src === 'geography' && Math.abs(q.y - p.y) > S.z * S.rows / 2 ? Math.sign(p.y - q.y) * S.z * S.rows : 0; if (wx || wy) { anim(m, T * 1.2, (P, u) => { const k = 1 - Math.pow(1 - u, 1.7), half = k < 0.5; P.x += (q.x + wx - p.x) * k + (half ? p.x - q.x : -wx + p.x - q.x); P.y += (q.y + wy - p.y) * k + (half ? p.y - q.y : -wy + p.y - q.y); const d = 1 - Math.abs(2 * k - 1); P.sx *= 1 - 0.5 * d; P.sy *= 1 - 0.5 * d; }); return; }
         anim(m, T, (P, u) => { const k = 1 - Math.pow(1 - u, 1.7); P.x += (p.x - q.x) * (1 - k); P.y += (p.y - q.y) * (1 - k); P.lift = Math.sin(u * Math.PI) * S.z * 0.16; }, { done: () => { if (S) { anim(m, 0.18, punch(-0.14)); bump(b, 0.8); } } }); }); sfx('slide', L[0].a); return T + 0.04;
     },
     shut(e) { e.cells.forEach((c, n) => S.shut.set(id(c), { why: e.why, t0: clock.t + Math.max(0, dueAt(e, id(c))) + n * 0.05 })); if (dueAt(e) >= 0) return 0; sfx('block', id(e.cells[0]), { vol: 0.8 }); return 0.14; },
@@ -313,7 +313,7 @@
   /* the parts of the page they lie on, in whole pixels, those that touch as one. null: so much of it that both pictures can as well be laid down whole */
   function pencils(t) {
     const L = [], k = S.D, X0 = S.left + 3, X1 = S.right - 3, Y0 = S.top + 4, Y1 = S.bottom + ROOM - 4; S.plan.forEach((q, i) => { if (t < q.t0) return; const p = mid(i), m = S.z * (stops(i) ? 0.95 : 0.67); let r = [Math.max(X0, p.x - m), Math.max(Y0, p.y - m), Math.min(X1, p.x + m), Math.min(Y1, p.y + m)]; for (let j = 0; j < L.length; j++) { const o = L[j]; if (o[0] < r[2] && r[0] < o[2] && o[1] < r[3] && r[1] < o[3]) { r = [Math.min(r[0], o[0]), Math.min(r[1], o[1]), Math.max(r[2], o[2]), Math.max(r[3], o[3])]; L.splice(j, 1); j = -1; } } L.push(r); });
-    if (L.reduce((n, q) => n + (q[2] - q[0]) * (q[3] - q[1]), 0) > (X1 - X0) * (Y1 - Y0) * 0.72) return null; return L.map(([a, b, c, d]) => { const x = Math.floor(a * k) / k, y = S.cy + Math.floor((b - S.cy) * k) / k; return [x, y, Math.ceil((c - x) * k) / k, Math.ceil((d - y) * k) / k]; });
+    if (L.reduce((n, q) => n + (q[2] - q[0]) * (q[3] - q[1]), 0) > (X1 - X0) * (Y1 - Y0) * 0.72) return null; return L.map(([a, b, c, d]) => { const x = S.ox + Math.floor((a - S.ox) * k) / k, y = S.cy + Math.floor((b - S.cy) * k) / k; return [x, y, Math.ceil((c - x) * k) / k, Math.ceil((d - y) * k) / k]; });
   }
   /* and how it goes. 'taken': their pen writes over it. 'cut': you have written there. 'drop': you have struck first, and it falls out of their hand */
   const fall = (i, how) => { const q = S.plan.get(i); if (!q) return; S.plan.delete(i); if (!calm()) S.fallen.push({ i, v: q.v, how, t0: clock.t - (how === 'cut' && S.finger && S.finger.i === i ? CUT * SPLIT : 0) }); };
@@ -366,7 +366,7 @@
   /* where it is cut off, the blade goes a little further, off the page */
   const told = (l) => runs(l).map(([c, near, far]) => { const w = STEP[l.dir], cells = c.map((i) => Object.assign(pos(i), { soak: damp(i), seed: seedOf(i) })), on = (q, k) => Object.assign({}, q, { r: q.r + w[0] * k, c: q.c + w[1] * k }); if (near) cells.unshift(on(cells[0], -0.16)); if (far) cells.push(on(cells[cells.length - 1], 0.16)); return { dir: l.dir, cells }; }), toldAll = (L) => L.reduce((a, l) => a.concat(told(l)), []), where = (o) => Object.assign({ size: S.z, x0: S.x0 + S.z / 2, y0: S.y0 + S.z / 2, t: 1 }, o);
   /* the part of the page that these lines need: whole pixels */
-  const around = (L) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; L.forEach((l) => l.c.forEach((i) => { const p = mid(i); a = Math.min(a, p.x); b = Math.min(b, p.y); c = Math.max(c, p.x); d = Math.max(d, p.y); })); const m = S.z * 0.9, x = Math.max(0, Math.floor(a - m)), y = Math.max(S.cy, Math.floor(b - m)); return [x, y, Math.min(S.W, Math.ceil(c + m)) - x, Math.min(S.bottom + ROOM - 2, Math.ceil(d + m)) - y]; };
+  const around = (L) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; L.forEach((l) => l.c.forEach((i) => { const p = mid(i); a = Math.min(a, p.x); b = Math.min(b, p.y); c = Math.max(c, p.x); d = Math.max(d, p.y); })); const m = S.z * 0.9, x = Math.max(S.ox, Math.floor(a - m)), y = Math.max(S.cy, Math.floor(b - m)); return [x, y, Math.min(S.ox + S.W, Math.ceil(c + m)) - x, Math.min(S.bottom + ROOM - 2, Math.ceil(d + m)) - y]; };
   /* The yellow under the lines that are ready. It shoots out, and from then on it is a picture */
   function strips(g, t) {
     S.lines.forEach((l, k) => { if (l.off && (calm() || t - l.off > CLOSE)) S.lines.delete(k); }); if (!S.lines.size) return; const all = [...S.lines.values()], done = all.filter((l) => !l.off && up(l.t0, SHOOT) >= 1);
@@ -397,7 +397,7 @@
   const PROMISE = '#ffe58c', pale = (g, i, v, k, a) => at(g, i, (h) => { h.globalAlpha = a; Board.glyph(h, k, 0, 0, S.z, { v }); });
   /* the lines it would light: the same strips, paler, below whatever is lit already */
   function maybe(g, t) {
-    const F = S.finger; if (!F || !F.new.length) return; const u = calm() ? 1 : clamp((t - F.t1) / 0.1); if (!F.box) { S.ghost = onto(large(S.ghost), (q) => { Look.ready(q, toldAll(F.new), where()); q.globalCompositeOperation = 'source-in'; q.fillStyle = PROMISE; q.fillRect(0, S.cy, S.W, S.bottom + ROOM - S.cy); q.globalCompositeOperation = 'source-over'; }); F.box = around(F.new); }
+    const F = S.finger; if (!F || !F.new.length) return; const u = calm() ? 1 : clamp((t - F.t1) / 0.1); if (!F.box) { S.ghost = onto(large(S.ghost), (q) => { Look.ready(q, toldAll(F.new), where()); q.globalCompositeOperation = 'source-in'; q.fillStyle = PROMISE; q.fillRect(S.ox, S.cy, S.W, S.bottom + ROOM - S.cy); q.globalCompositeOperation = 'source-over'; }); F.box = around(F.new); }
     g.save(); if (u < 1) g.globalAlpha = u; part(g, S.ghost, F.box); g.restore(); grid(g); F.new.forEach((l) => l.c.forEach((i) => { const m = S.on[i]; if (m && m.who === 'X' && !m.anims.length) at(g, i, (h) => ink(h, m)); }));
   }
   /* It breathes a little, so that nobody takes it for ink. Whatever would come with it (a stamp, a mirror) lies there as well, and what they would do about it */
@@ -417,7 +417,7 @@
   function hopper(g, t) {
     const F = S.frog; if (!F) return; const z = S.z, spot = (i) => { const p = mid(i); return { x: p.x + z * 0.2, y: p.y + z * 0.47 }; }, b = spot(F.i); let { x, y } = b, h = 0, sx = 1, sy = 1, rot = 0, d = t - F.t0; const flat = (k) => { sy *= 1 - 0.3 * k; sx *= 1 + 0.22 * k; };
     if (F.from !== null && !calm() && d < 0.64) { const a = spot(F.from), far = Math.hypot(b.x - a.x, b.y - a.y) || 1; if (d < 0.1) { x = a.x; y = a.y; flat(Math.sin(d / 0.1 * 1.57)); } else if (d < 0.4) { const u = (d - 0.1) / 0.3; x = lerp(a.x, b.x, u); y = lerp(a.y, b.y, u); h = (z * 0.4 + far * 0.24) * 4 * u * (1 - u); sy = 1 + 0.2 * Math.abs(1 - 2 * u); sx = 1 - 0.13 * Math.abs(1 - 2 * u); rot = (b.x - a.x) / far * 0.4 * (2 * u - 1); } else { d = (d - 0.4) / 0.24; flat((1 - d) * Math.cos(d * 7)); } }
-    const m = S.finger ? mid(S.finger.i) : S.plan.size ? mid([...S.plan.keys()][0]) : { x: S.W / 2, y: (S.top + S.bottom) / 2 }, ex = m.x - x, ey = m.y - y + z * 0.3, l = Math.hypot(ex, ey) || 1; g.save(); g.translate(x, y - h); Marks.frog(g, { k: z * 0.0068, sx, sy, rot, ex: ex / l, ey: ey / l, lid: !calm() && t % 4.3 < 0.13 ? 1 : 0.3 }); g.restore();
+    const m = S.finger ? mid(S.finger.i) : S.plan.size ? mid([...S.plan.keys()][0]) : { x: S.mx, y: (S.top + S.bottom) / 2 }, ex = m.x - x, ey = m.y - y + z * 0.3, l = Math.hypot(ex, ey) || 1; g.save(); g.translate(x, y - h); Marks.frog(g, { k: z * 0.0068, sx, sy, rot, ex: ex / l, ey: ey / l, lid: !calm() && t % 4.3 < 0.13 ? 1 : 0.3 }); g.restore();
   }
 
   // ================================================================ one page, all of it
@@ -449,13 +449,13 @@
 
   // ================================================================ a page comes, a page goes
   /* they push it over to you */
-  function comes(g, t, u) { g.save(); g.beginPath(); g.rect(-20, S.top - 2, S.W + 40, 2000); g.clip(); g.translate(0, -(S.bottom - S.top + ROOM) * (1 - outCubic(u))); page(g, t); g.restore(); }
+  function comes(g, t, u) { g.save(); g.beginPath(); g.rect(S.ox - 20, S.top - 2, S.W + 40, 2000); g.clip(); g.translate(0, -(S.bottom - S.top + ROOM) * (1 - outCubic(u))); page(g, t); g.restore(); }
   /* A boss unfolds a bigger one. It is the page you know, it moves up to make room, and then one flap falls open to the side and one towards you */
   function unfolds(g, t) {
     const F = S.film, s = t - F.t0, e = (a, b) => clamp((s - a) / (b - a)), slam = (x) => (x < 0.7 ? (x / 0.7) * (x / 0.7) : 1 - 0.07 * Math.sin((x - 0.7) / 0.3 * Math.PI)), f = F.from / S.rows, X = S.x0 + S.z * F.from, Y = S.y0 + S.z * F.from, D0 = S.D, low = S.bottom + ROOM;
     if (s < 0.18) { const w = lerp(1, f, Ink.smooth(0.04, 0.18, s)); g.save(); g.translate(S.x0, S.y0); g.scale(w, w); g.translate(-S.x0, -S.y0); blit(g, S.small); g.restore(); return; }
-    const flap = (x0, y0, x1, y1, kx, ky) => { if (kx <= 0 || ky <= 0) return; g.drawImage(S.big, x0 * D0, (y0 - S.cy) * D0, (x1 - x0) * D0, (y1 - y0) * D0, x0, y0, (x1 - x0) * kx, (y1 - y0) * ky); const d = 1 - Math.min(kx, ky); if (d > 0.02) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = Light.shade('page', d); g.fillRect(x0, y0, (x1 - x0) * kx, (y1 - y0) * ky); g.restore(); } };
-    flap(0, S.cy, X, Y, 1, 1); flap(X, S.cy, S.W, Y, slam(e(0.2, 0.36)), 1); flap(0, Y, S.W, low, 1, slam(e(0.38, 0.56)));
+    const flap = (x0, y0, x1, y1, kx, ky) => { if (kx <= 0 || ky <= 0) return; g.drawImage(S.big, (x0 - S.ox) * D0, (y0 - S.cy) * D0, (x1 - x0) * D0, (y1 - y0) * D0, x0, y0, (x1 - x0) * kx, (y1 - y0) * ky); const d = 1 - Math.min(kx, ky); if (d > 0.02) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = Light.shade('page', d); g.fillRect(x0, y0, (x1 - x0) * kx, (y1 - y0) * ky); g.restore(); } };
+    const R = S.ox + S.W; flap(S.ox, S.cy, X, Y, 1, 1); flap(X, S.cy, R, Y, slam(e(0.2, 0.36)), 1); flap(S.ox, Y, R, low, 1, slam(e(0.38, 0.56)));
   }
   /* The page is full. Its corner is picked up and it goes over to the left: what has soaked in shows on its back, and on the fresh one below it comes through */
   function turns(g, t, u) {
@@ -476,15 +476,15 @@
   /* One half of the page comes over: the left one, or the top one. It stands up towards you, so it gets larger, and then you see its back, and what is on it through the paper. The other half lies still. What is under the page is the desk.
      The half that moves is a picture (S.old) that is cut into strips, each a little larger than the one before. It is painted again when something on it changes: that is how the prints get there */
   function folds(g, t) {
-    const F = S.film, s = t - F.t0, side = F.side, ease = (u) => u * u * (3 - 2 * u), u = s < SHUT ? Math.pow(s / SHUT, 1.6) : s < SHUT + LIE ? 1 : 1 - ease(clamp((s - SHUT - LIE) / OPEN)), a = Math.PI * u, cos = Math.cos(a), sin = Math.sin(a), [X, Y] = middle(), low = S.bottom + ROOM, far = side ? X - S.left : Y - S.top, eye = 1500 * S.u, across = side ? (S.top + low) / 2 : S.W / 2;
+    const F = S.film, s = t - F.t0, side = F.side, ease = (u) => u * u * (3 - 2 * u), u = s < SHUT ? Math.pow(s / SHUT, 1.6) : s < SHUT + LIE ? 1 : 1 - ease(clamp((s - SHUT - LIE) / OPEN)), a = Math.PI * u, cos = Math.cos(a), sin = Math.sin(a), [X, Y] = middle(), low = S.bottom + ROOM, far = side ? X - S.left : Y - S.top, eye = 1500 * S.u, across = side ? (S.top + low) / 2 : S.mx;
     /* what is on its back it has had there before. The prints are only seen when it opens */
     const back = cos < 0, wet = S.soak.some((q) => q && q.t0 >= 0 && t < q.t0 + SOAK), name = S.on.map((m) => (m ? m.id : '')).join() + S.soak.map((q) => (q ? q.n : '')).join() + Math.round(Light.page * 30) + (wet ? t : ''); if (!F.name || (!back && F.name !== name)) { F.name = name; S.old = onto(large(S.old), (q) => page(q, t)); }
     const big = (d) => 1 / (1 - d * sin / eye), reach = (d) => (side ? X : Y) - d * cos * big(d), line = (d, v) => { const p = big(d), c = across + ((v < 0 ? (side ? S.top : S.left) : (side ? low : S.right)) - across) * p; return side ? [reach(d), c] : [c, reach(d)]; };
-    g.save(); g.beginPath(); if (side) g.rect(X, -200, S.W, 4000); else g.rect(-50, Y, S.W + 100, 4000); g.clip(); page(g, t); g.restore(); if (u <= 0) return;
+    g.save(); g.beginPath(); if (side) g.rect(X, -200, S.W, 4000); else g.rect(S.ox - 50, Y, S.W + 100, 4000); g.clip(); page(g, t); g.restore(); if (u <= 0) return;
     const shape = new Path2D(); [line(0, -1), line(far, -1), line(far, 1), line(0, 1)].forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y))); shape.closePath(); const night = Light.shade('page', Math.max(Light.page, 0.75 * sin));
     if (back && u < 1) { g.save(); g.clip(S.rim); g.translate(side ? 5 * S.u + far * 0.09 * sin : 6 * S.u, side ? 9 * S.u : 5 * S.u + far * 0.09 * sin); g.fillStyle = C.ink; g.fill(shape); g.restore(); }
     g.save(); g.clip(shape); g.fillStyle = PALE; g.fill(shape);
-    const n = 24, D = S.D; for (let i = 0; i < n; i++) { const d0 = far * i / n, d1 = far * (i + 1) / n, p = big((d0 + d1) / 2), r0 = reach(d0), r1 = reach(d1), k = (r0 - r1) / (d1 - d0), o = Math.abs(k) > 0.05 ? 0.7 / Math.abs(k) : 0; if (Math.abs(k) < 0.01) continue; g.save(); if (side) { g.transform(k, 0, 0, p, r0 - k * (X - d0), across * (1 - p)); part(g, S.old, [X - d1 - o, S.cy, d1 - d0 + o, S.bottom + ROOM - S.cy]); } else { g.transform(p, 0, 0, k, across * (1 - p), r0 - k * (Y - d0)); part(g, S.old, [0, Y - d1 - o, S.W, d1 - d0 + o]); } g.restore(); }
+    const n = 24, D = S.D; for (let i = 0; i < n; i++) { const d0 = far * i / n, d1 = far * (i + 1) / n, p = big((d0 + d1) / 2), r0 = reach(d0), r1 = reach(d1), k = (r0 - r1) / (d1 - d0), o = Math.abs(k) > 0.05 ? 0.7 / Math.abs(k) : 0; if (Math.abs(k) < 0.01) continue; g.save(); if (side) { g.transform(k, 0, 0, p, r0 - k * (X - d0), across * (1 - p)); part(g, S.old, [X - d1 - o, S.cy, d1 - d0 + o, S.bottom + ROOM - S.cy]); } else { g.transform(p, 0, 0, k, across * (1 - p), r0 - k * (Y - d0)); part(g, S.old, [S.ox, Y - d1 - o, S.W, d1 - d0 + o]); } g.restore(); }
     if (back) { g.globalAlpha = u >= 1 ? 0.62 : 0.78; g.fillStyle = PALE; g.fill(shape); g.globalAlpha = 1; } g.globalCompositeOperation = 'multiply'; g.fillStyle = back ? night : Light.shade('page', 0.75 * sin); g.fill(shape); g.restore(); g.strokeStyle = C.ink; g.lineWidth = 3.2 * S.u; g.lineJoin = 'miter'; g.stroke(shape);
   }
 
@@ -494,7 +494,7 @@
     const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, k = ease(u / 0.3) * (1 - ease((u - 0.72) / 0.28)), turn = ease((u - 0.12) / 0.76), W = S.right - S.left, H = low - S.top, X = (S.left + S.right) / 2, Y = lerp((S.top + low) / 2, (S.top + S.bottom) / 2, k), R = Math.min(W, S.bottom - S.top) * 0.44, long = side ? W : H, wide = side ? H : W, n = 150, y0 = Y - S.u * 10 * k;
     const edge = (v) => { const a = v * Math.PI / 2; return [lerp(v * long / 2, R * Math.sin(a), k), lerp(wide / 2, R * Math.max(0.02, Math.cos(a)), k)]; }, shape = new Path2D(), P = []; for (let i = 0; i <= n; i++) P.push(edge(i / n * 2 - 1)); P.forEach(([a, b], i) => (side ? shape[i ? 'lineTo' : 'moveTo'](X + a, y0 - b) : shape[i ? 'lineTo' : 'moveTo'](X - b, y0 + a))); P.slice().reverse().forEach(([a, b]) => (side ? shape.lineTo(X + a, y0 + b) : shape.lineTo(X + b, y0 + a))); shape.closePath();
     if (BT.Feats && k > 0.3) BT.Feats.stand(g, X, y0, R, clamp((k - 0.3) / 0.5)); g.save(); g.translate(5 * S.u, 9 * S.u); g.fillStyle = C.ink; g.fill(shape); g.restore(); g.save(); g.clip(shape); g.fillStyle = C.cream; g.fill(shape);
-    for (let i = 0; i < n; i++) { const [a0] = P[i], [a1] = P[i + 1], b = (P[i][1] + P[i + 1][1]) / 2; let from = ((i / n - turn) % 1 + 1) % 1, left = 1 / n, a = a0; while (left > 1e-6) { const part1 = Math.min(left, 1 - from), da = (a1 - a0) * part1 * n; const s0 = from * long, sl = part1 * long; if (side) g.drawImage(S.old, (S.left + s0) * D, (S.top - S.cy) * D, Math.max(1, sl * D), H * D, X + a - 0.3, y0 - b, da + 0.6, b * 2); else g.drawImage(S.old, S.left * D, (S.top - S.cy + s0) * D, W * D, Math.max(1, sl * D), X - b, y0 + a - 0.3, b * 2, da + 0.6); a += da; left -= part1; from = 0; } }
+    for (let i = 0; i < n; i++) { const [a0] = P[i], [a1] = P[i + 1], b = (P[i][1] + P[i + 1][1]) / 2; let from = ((i / n - turn) % 1 + 1) % 1, left = 1 / n, a = a0; while (left > 1e-6) { const part1 = Math.min(left, 1 - from), da = (a1 - a0) * part1 * n; const s0 = from * long, sl = part1 * long; if (side) g.drawImage(S.old, (S.left - S.ox + s0) * D, (S.top - S.cy) * D, Math.max(1, sl * D), H * D, X + a - 0.3, y0 - b, da + 0.6, b * 2); else g.drawImage(S.old, (S.left - S.ox) * D, (S.top - S.cy + s0) * D, W * D, Math.max(1, sl * D), X - b, y0 + a - 0.3, b * 2, da + 0.6); a += da; left -= part1; from = 0; } }
     if (k > 0.05) { g.globalCompositeOperation = 'multiply'; g.fillStyle = Light.shade('page', 0.7 * k); g.beginPath(); g.rect(X - R * 3, y0 - R * 3, R * 6, R * 6); g.ellipse(X - R * 0.3, y0 - R * 0.34, lerp(long, R * 1.02, k), lerp(long, R * 1.02, k), 0, 0, TAU); g.fill('evenodd'); } g.restore(); g.strokeStyle = C.ink; g.lineJoin = 'round'; g.lineWidth = lerp(1, 5, k) * S.u; g.stroke(shape);
   }
   /* The page goes round the plughole and comes back. It is drawn anew with bent lines, that is less work than a picture in rings, and there is no step in it */
@@ -508,9 +508,14 @@
 
   // ================================================================ a frame
   /* stage pixels, with the shaking of the stage and the give of the sheet */
-  function base(g) { const v = Stage.view, k = S.kick; Stage.page(g); g.scale(1 / v.p, 1 / v.p); g.translate(-v.cx, -v.pageY); if (Math.abs(k.y) + Math.abs(k.r) * 200 > 0.05) { const x = S.W / 2, y = (S.top + S.bottom) / 2; g.translate(x, y + k.y); g.rotate(k.r); g.translate(-x, -y); } }
+  function base(g) { const v = Stage.view, k = S.kick; Stage.page(g); g.scale(1 / v.p, 1 / v.p); g.translate(-v.pcx, -v.pageY); if (Math.abs(k.y) + Math.abs(k.r) * 200 > 0.05) { const x = S.mx, y = (S.top + S.bottom) / 2; g.translate(x, y + k.y); g.rotate(k.r); g.translate(-x, -y); } }
+  /* Across: everything round their window is the dark desk, and the paper lies on it. What the paper hides anyway is left out */
+  function night(g, v, m) {
+    const [x, , w] = v.hero, [a, b] = v.flip ? [0, x] : [x + w, v.W], [l, r, t, d] = S.film || Math.abs(S.kick.y) + Math.abs(S.kick.r) * v.W > 9 ? [b, b, 0, 0] : [S.left + m, S.right - m, S.top + m, S.bottom - m]; if (l >= r) return g.fillRect(a, 0, b - a, v.H);
+    g.fillRect(a, 0, b - a, t); g.fillRect(a, d, b - a, v.H - d); g.fillRect(a, t, l - a, d - t); g.fillRect(r, t, b - r, d - t);
+  }
   Board.draw = (g, t, dt = 0) => {
-    const v = Stage.view; Stage.screen(g); g.fillStyle = C.ink; const top = v.desk - 1.5, high = v.stripY - v.desk + ROOM, m = 30 * (v.z || 1); if (!S || S.film || Math.abs(S.kick.y) + Math.abs(S.kick.r) * v.W > 9) g.fillRect(0, top, v.W, high); else { const l = S.left + m, r = S.right - m, y = S.bottom - m; g.fillRect(0, top, v.W, S.top + m - top); g.fillRect(0, top, l, high); g.fillRect(r, top, v.W - r, high); g.fillRect(l, y, r - l, top + high - y); } if (!S) return; if (S.D !== v.dpr || S.W !== v.W) layout(); clock.tick(dt * Board.speed); if (!S) return; spring(dt * Board.speed); const now = clock.t, F = S.film, u = F ? (now - F.t0) / F.dur : 0; g.save(); base(g);
+    const v = Stage.view; Stage.screen(g); g.fillStyle = C.ink; const top = v.desk - 1.5, high = v.stripY - v.desk + ROOM, m = 30 * (v.z || 1); if (v.side) { if (S) night(g, v, m); } else if (!S || S.film || Math.abs(S.kick.y) + Math.abs(S.kick.r) * v.W > 9) g.fillRect(0, top, v.W, high); else { const l = S.left + m, r = S.right - m, y = S.bottom - m; g.fillRect(0, top, v.W, S.top + m - top); g.fillRect(0, top, l, high); g.fillRect(r, top, v.W - r, high); g.fillRect(l, y, r - l, top + high - y); } if (!S) return; if (S.D !== v.dpr || S.key !== [v.W, v.H, v.pl, v.flip].join()) layout(); clock.tick(dt * Board.speed); if (!S) return; spring(dt * Board.speed); const now = clock.t, F = S.film, u = F ? (now - F.t0) / F.dur : 0; g.save(); base(g);
     if (F && u < 1) { if (F.kind === 'in') comes(g, now, u); else if (F.kind === 'unfold') unfolds(g, now); else if (F.kind === 'fold') folds(g, now); else if (F.kind === 'globe') globe(g, now, u); else if (F.kind === 'swirl') swirl(g, now, u); else turns(g, now, u); } else { if (F) { S.film = null; if (F.kind === 'in') S.kick.vy += 60 * S.u; [S.old, S.big, S.small].forEach((c) => c && drop(c)); S.old = S.big = S.small = null; } S.seen = true; page(g, now); } g.restore();
   };
   /* on top of everything, their hand as well */

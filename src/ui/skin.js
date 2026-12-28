@@ -5,7 +5,9 @@
   'use strict';
   const { form, blot, brush, merge, canvas, inkEdge, rnd, noise1, lerp, TAU } = BT.Ink;
   const C = { ink: '#120e18', paper: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#14837a', blue: '#1729b4', red: '#d3231b', soot: '#3a3444', dim: '#b4acbd' };
-  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  const dpr = () => (BT.Stage && BT.Stage.grain ? BT.Stage.grain() : Math.min(2, window.devicePixelRatio || 1));
+  /* where something is and where a finger is, in the units of #ui: when the phone lies across all of it is drawn larger (BT.Stage.ui), and the browser answers in pixels of the glass */
+  const large = () => (BT.Stage && BT.Stage.ui && BT.Stage.ui.scale) || 1, rect = (el) => { const r = el.getBoundingClientRect(), z = large(); return z === 1 ? r : { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z }; }, spot = (e) => ({ x: e.clientX / large(), y: e.clientY / large() });
   const hash = (s) => BT.util.hash(String(s)) % 90000 + 50000;
 
   // ---------------------------------------------------------------- painting behind an element
@@ -147,7 +149,7 @@
   function tell(o, by) {
     hush(); listen(); const host = (by && by.closest('.layer')) || document.getElementById('ui'); if (!host) return; const el = node('tellme'), line = (s) => (W().curly ? W().curly(s) : s); noteBy = by || null; note = el; el.setAttribute('role', 'status');
     if (o.head) { const hd = node('hd'); hd.append(node('', line(o.head))); el.append(hd); } el.append(node('tx', line(o.text))); if (o.small) el.append(node('sm', line(o.small))); if (o.joke) el.append(node('jk', line(o.joke)));
-    host.append(el); paper(el, { fill: '#e9dfe6', seed: o.text, jitter: 3 }); const r0 = host.getBoundingClientRect(), box = by && (by.closest('.scrap, .slip, .leaf, .tell, .story') || by), r = box && box.getBoundingClientRect(), hh = el.offsetHeight, top = r ? r.top - r0.top - hh - 9 : 6; el.style.top = (top > 3 ? top : r && r.bottom - r0.top + hh + 12 < r0.height ? r.bottom - r0.top + 9 : 6) + 'px'; if (BT.UI && BT.UI.live) BT.UI.live((o.head ? o.head + '. ' : '') + o.text); if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx('card_hover');
+    host.append(el); paper(el, { fill: '#e9dfe6', seed: o.text, jitter: 3 }); const r0 = rect(host), box = by && (by.closest('.scrap, .slip, .leaf, .tell, .story') || by), r = box && rect(box), hh = el.offsetHeight, top = r ? r.top - r0.top - hh - 9 : 6; el.style.top = (top > 3 ? top : r && r.bottom - r0.top + hh + 12 < r0.height ? r.bottom - r0.top + 9 : 6) + 'px'; if (BT.UI && BT.UI.live) BT.UI.live((o.head ? o.head + '. ' : '') + o.text); if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx('card_hover');
   }
 
   // ---------------------------------------------------------------- tabs and switches
@@ -183,5 +185,5 @@
 
   /* a mark out of your pencil case, the way it is written on the page */
   function mark(id, size, o) { const D = dpr(), c = canvas(size * D, size * D), g = c.getContext('2d'); g.scale(D, D); BT.Board.glyph(g, id, size / 2, size / 2, size * 0.94, o || {}); c.className = 'sketch'; c.style.width = c.style.height = size + 'px'; c.setAttribute('aria-hidden', 'true'); return c; }
-  BT.Skin = { mark, gloss, letters: listen, tell, hush, C, RARE, rare, swipe, inked, ear, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr };
+  BT.Skin = { mark, gloss, letters: listen, tell, hush, C, RARE, rare, swipe, inked, ear, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr, large, rect, spot };
 })(window.BT = window.BT || {});

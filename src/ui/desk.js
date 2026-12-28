@@ -24,7 +24,7 @@
   const thingOf = (id, of) => (R.thing ? R.thing(id, of === 'trophy' ? 'trinket' : of) : null) || (of === 'tape' ? Object.assign({ name: 'Tape', text: '' }, W().tape) : null) || { name: id, text: '' };
   const quietly = (run) => Object.assign({}, run, { duel: null }), textOf = (run, id, of, grade) => curly(of === 'trinket' || of === 'trophy' ? R.text(quietly(run), id, grade === undefined ? undefined : { grade }) : thingOf(id, of).text || '');
   const hump = (t) => Math.sin(clamp(t) * Math.PI), hash = (s, n) => BT.util.hash('q' + s) % n, text = (g, s, x, y, z, c, align) => Type.text(g, s, x, y, z, c, { align: align || 'left', dry: false }), wide = (s, z) => Type.width(s, z);
-  const safe = () => { const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.append(p); const s = getComputedStyle(p), v = [parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0]; p.remove(); return v; };
+  const safe = () => { if (BT.Stage && BT.Stage.ui && BT.Stage.ui.side) return [BT.Stage.ui.safe.top, BT.Stage.ui.safe.bottom]; const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.append(p); const s = getComputedStyle(p), v = [parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0]; p.remove(); return v; };
   /* what this file says itself. Every word can be replaced by one of the same name in R.WORDS.desk */
   const SAY = { yes: 'TAKE IT', no: 'LEAVE IT', better: 'UP TO {grade}', swap: 'SWAP', which: 'WHICH GOES?', later: 'LATER', trade: 'TRADE IN', tapeTwo: 'TAPE TWO', got: 'GOT IT', ntimes: 'You have {n} of these.' };
   const word = (k, v) => { const w = (W().desk || {})[k]; return put(typeof w === 'string' ? w : SAY[k], v || {}); };
@@ -372,12 +372,12 @@
 
   /* the strip along the lower edge, painted where nobody sees it: its letters and its sleeping pictures are stored then. on(fn): a job that paints something there; knob: one of its buttons */
   function dummy(run) {
-    const v = BT.Stage.view, D = P.dpr(), never = () => new Promise(() => {}), nil = canvas(1, 1).getContext('2d'), T = { W: v.W, H: v.H, D, add: (q) => q, remove() {}, button() {}, unbutton() {}, wake() {}, play: never, wait: never }, B = bar(T, run, safe()[1]), on = (f) => () => { nil.setTransform(D, 0, 0, D, 0, 0); nil.save(); f(nil); nil.restore(); };
+    const v = BT.Stage.ui, D = P.dpr(), never = () => new Promise(() => {}), nil = canvas(1, 1).getContext('2d'), T = { W: v.W, H: v.H, D, add: (q) => q, remove() {}, button() {}, unbutton() {}, wake() {}, play: never, wait: never }, B = bar(T, run, safe()[1]), on = (f) => () => { nil.setTransform(D, 0, 0, D, 0, 0); nil.save(); f(nil); nil.restore(); };
     return { B, T, on, knob: (q, o) => on((g) => { B.X.hide = true; Object.assign(B[q], { sub: null, n: 0, plus: q === 'Z', on: true, quiet: false, u: 1, hide: false }, o); B[q].draw(g, B[q]); }), end: () => { drop(nil.canvas); } };
   }
   /* a list of small jobs that paint the next desk before anybody looks at it, for whoever has a second to spare. Calling it twice does no harm */
   UI.desk.ahead = (run) => {
-    const v = BT.Stage && BT.Stage.view; if (!v || R.phase(run) !== 'desk') return []; const [st, sb] = safe(), d = P.dpr(), key = ['wood', v.W, v.H, d].join(), lot = run.desk.find((q) => q.kind === 'pick'), jobs = [() => { if (!ready.has(key)) ready.set(key, backdrop(v.W, v.H, d, v.H - sb - (v.H >= 740 ? 134 : 118))); return ready.get(key).jobs.splice(0); }];
+    const v = BT.Stage && BT.Stage.ui; if (!v || R.phase(run) !== 'desk') return []; const [st, sb] = safe(), d = P.dpr(), key = ['wood', v.W, v.H, d].join(), lot = run.desk.find((q) => q.kind === 'pick'), jobs = [() => { if (!ready.has(key)) ready.set(key, backdrop(v.W, v.H, d, v.H - sb - (v.H >= 740 ? 134 : 118))); return ready.get(key).jobs.splice(0); }];
     if (!lot) return jobs; lot.ids.forEach((id) => jobs.push(lot.of === 'mark' ? () => { UI.tiny(id); } : () => { const q = pid(id, lot.of), E = extent(q), z = (v.H < 700 ? 94 : 124) * Math.min(1 / E.w, 1 / E.h); return BT.Icons.order(q, z * d, { palette: 'color' }); }));
     /* the papers themselves, lying as they are going to lie, and the strip below them */
     const { B, T, on, knob, end } = dummy(run), low = v.H < 700, L = lot.ids.map((id) => about(run, id, lot.of)), G = layOut({ T, low, top: st + (low ? 44 : 62), floor: B.y0 - (low ? 9 : 14) }, run, lot, L), sum = run.desk.filter((q) => q.kind === 'candy').reduce((n, q) => n + q.n, 0); B.candy = Math.max(0, run.candy - sum); B.sync(lot.of === 'mark' ? 'marks' : 'case');
@@ -387,7 +387,7 @@
   };
   /* the same for the strip under Eddie, which lies there as soon as his coat is open (src/cine/stall.js, ahead), and for what he hangs out, as large as it is on the scrap. v: R.stall.view */
   const nightAhead = (run, v) => {
-    const { B, on, knob, end } = dummy(run), C = W().counter || {}, open = v.wares.filter((w) => w && !w.sold), size = BT.Stage.view.H < 700 ? 111 : 145, big = (id, of) => () => { const q = pid(id, of), E = extent(q); return BT.Icons.order(q, Math.min(size / E.w, size / E.h) * P.dpr(), { palette: 'color' }); }; B.sync('case');
+    const { B, on, knob, end } = dummy(run), C = W().counter || {}, open = v.wares.filter((w) => w && !w.sold), size = BT.Stage.ui.H < 700 ? 111 : 145, big = (id, of) => () => { const q = pid(id, of), E = extent(q); return BT.Icons.order(q, Math.min(size / E.w, size / E.h) * P.dpr(), { palette: 'color' }); }; B.sync('case');
     return [...B.jobs().map(on), knob('Z', { text: String(C.out || 'FLUSH'), sub: String(C.outSub || 'and out') }), ...[...new Set(open.filter((w) => w.can).map((w) => w.price))].map((n) => knob('Y', { text: String(C.buy || 'BUY'), n })), ...open.filter((w) => w.kind !== 'mark' && w.kind !== 'tape').map((w) => big(w.id, w.kind)), end];
   };
   UI.night = { ahead: nightAhead, N, sign, marker, SLEEP, FAINT, SAY, word, screen, open, bar, slab, about, plan, card, paperOf, scrap, fly, glide, pic, fit, sweet, heart, roll, halo, text, wide, cardOf, raised, aim, layOut, only, canTape, GRADES, textOf, thingOf, curly, put, once };

@@ -73,12 +73,12 @@
   const fit = (s, z, room, font) => min(z, floor2(room / max(0.01, wide(s, 1, font)))), floor2 = (z) => Math.floor(z * 2) / 2;
   const brief = (n) => (n >= 1000 ? fmt(round(n)) : String(round(n * 100) / 100)), broad = (n) => brief(n).replace(/\d/g, '0');      // as wide as it can get while it rolls
 
-  /* what has not changed is not drawn again: it is one picture. key: everything it depends on */
+  /* what has not changed is not drawn again: it is one picture. key: everything it depends on. y, h, x, w: how much of the glass it takes, all of its width if nobody says */
   const kept = {};
-  function keep(g, name, key, y, h, paint) {
-    const v = Stage.view, k = v.dpr * (v.z || 1), Y = Math.floor(y * k) / k, W = Math.ceil(v.W * v.dpr), H = Math.ceil((h + y - Y) * k), q = kept[name] || (kept[name] = { cv: Ink.canvas(1, 1), key: '' }), id = [key, W, H, Y, k, Stage.epoch].join('|');
-    if (q.key !== id) { const c = q.cv.getContext('2d'); if (q.cv.width !== W || q.cv.height !== H) { q.cv.width = W; q.cv.height = H; } else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); } c.setTransform(k, 0, 0, k, 0, -Y * k); paint(c); q.key = id; }
-    g.drawImage(q.cv, 0, Y, W / k, H / k);
+  function keep(g, name, key, y, h, paint, x = 0, w = 0) {
+    const v = Stage.view, k = v.dpr * (v.z || 1), Y = Math.floor(y * k) / k, X = Math.floor(x * k) / k, W = w ? Math.ceil((w + x - X) * k) : Math.ceil(v.W * v.dpr), H = Math.ceil((h + y - Y) * k), q = kept[name] || (kept[name] = { cv: Ink.canvas(1, 1), key: '' }), id = [key, W, H, X, Y, k, Stage.epoch].join('|');
+    if (q.key !== id) { const c = q.cv.getContext('2d'); if (q.cv.width !== W || q.cv.height !== H) { q.cv.width = W; q.cv.height = H; } else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); } c.setTransform(k, 0, 0, k, -X * k, -Y * k); paint(c); q.key = id; }
+    g.drawImage(q.cv, X, Y, W / k, H / k);
   }
 
   /* something small round 0,0 that stands still or moves as a whole: r units to every side (or [across, up and down]), painted as large as it is at rest (k). It lies on whole pixels while nothing moves */
@@ -90,7 +90,7 @@
 
   // ---------------------------------------------------------------- where things are
   function place() {
-    const v = Stage.view, z = v.z || 1, W = v.W / z, H = v.H / z, py = v.stripY / z, end = H - v.safe.bottom / z, tall = end - py > 155, flip = !!Hud.lefty, m = 10, GAP = 26, BIG = 36, box = (x, y, w, h) => ({ x: flip ? W - x - w : x, y, w, h });
+    if (Stage.view.side) return beside(); const v = Stage.view, z = v.z || 1, W = v.W / z, H = v.H / z, py = v.stripY / z, end = H - v.safe.bottom / z, tall = end - py > 155, flip = !!Hud.lefty, m = 10, GAP = 26, BIG = 36, box = (x, y, w, h) => ({ x: flip ? W - x - w : x, y, w, h });
     const r = tall ? 66 : 52, right = W - 2 * r - 23, a = py + (tall ? 12 : 8), h1 = tall ? 60 : 48, wp = round((right - m - GAP) * 0.41), wi = right - m - GAP - wp, b = a + h1 + (tall ? 9 : 6), hh = tall ? 42 : 36, zh = tall ? 50 : 42, x1 = m + zh + 11, c = b + hh + (tall ? 8 : 6), side = flip ? W - right : m;
     const L = { W, H, z, py, end, tall, flip, top: v.top / z, safe: v.safe.top / z, desk: v.desk / z, right, r, gx: flip ? r + 11 : W - r - 11, gy: py + (tall ? 12 : 8) + r, side, ink: { x: side, y: a, w: wi, h: h1 }, press: { x: side + wi + GAP, y: a, w: wp, h: h1 }, heart: box(m, b + (hh - zh) / 2 - 3, zh, zh), hold: box(x1, b, right - x1, hh), c };
     /* the counter: as large as the panel lets it, the heart keeps its place */
@@ -99,7 +99,26 @@
     const n = max(1, S.slots.length), p = S.pockets.length, hs = end - c - (tall ? 7 : 5), g1 = 5, free = right - m - (p ? 6 + (p - 1) * g1 + p * (tall ? 25 : 24) : 0), w1 = min(hs + 3, (free - (n - 1) * g1) / n); let x = side; L.at = []; for (let i = 0; i < n; i++) { L.at.push({ x, y: c, w: w1, h: hs }); x += w1 + g1; } x += 6 - g1; L.pocket = []; for (let i = 0; i < p; i++) { L.pocket.push({ x: x + 1, y: c, w: tall ? 25 : 24, h: hs }); x += (tall ? 25 : 24) + g1; }
     return L;
   }
-  const seam = (L) => { const [a, b] = boxes(L, true); return { x: (a.x + a.w + b.x) / 2, y: b.y + b.h / 2, w: 40, h: b.h }; }, boxes = (L, there) => (there && (C0 || crash) ? [L.INK, L.PRESS] : [mixed(L.ink, L.INK, grow), mixed(L.press, L.PRESS, grow)]);
+  /* The same when everything lies across (Stage.layout, across). With room: under them your heart, your knickknacks and your pockets, under the page INK, PRESS, HOLD and GO!. On a phone: all of yours in two rows under them, and
+     the buttons in a column at the edge, with GO! where the thumb is. While a GO! is counted INK and PRESS lie one above the other there (stack), so that the numbers get as large as anywhere else.
+     Everything is laid out for a right thumb and mirrored for a left one. zone: what a finger hits, talk: from where to where a bubble may reach, room: the same for the line under their name */
+  function beside() {
+    const v = Stage.view, z = v.z, W = v.W / z, H = v.H / z, flip = v.flip, short = v.short, end = H - v.safe.bottom / z, st = v.safe.top / z, a = (flip ? v.safe.right : v.safe.left) / z, e = (flip ? v.safe.left : v.safe.right) / z, py = v.stripY / z, them = v.hero[2] / z, X = (x) => (flip ? W - x : x), box = (x, y, w, h) => ({ x: flip ? W - x - w : x, y, w, h }), two = (x, w1, gap, w2, y, h) => { const l = flip ? W - x - w1 - gap - w2 : x; return [{ x: l, y, w: w1, h }, { x: l + w1 + gap, y, w: w2, h }]; }, poly = (P) => { const Q = P.map(([x, y]) => [X(x), y]); return flip ? Q.reverse() : Q; };
+    const n = max(1, S.slots.length), p = S.pockets.length, top = v.top / z, L = { W, H, z, py, end, tall: !short, flip, short, across: true, top, safe: st, desk: v.desk / z, key: [v.W, v.H, flip].join(), at: [], pocket: [], talk: flip ? [W - them + 4, W - a * 0.6] : [a * 0.6, them - 4], room: them - a, a }, row = (x, x1, y, h, most) => { const w = min(most, (x1 - x - (n - 1) * 5) / n); for (let i = 0; i < n; i++) L.at.push(box(x + i * (w + 5), y, w, h)); };
+    if (short) {
+      const R = W - e - 6, C1 = R - 140, r = 69, gy = end - r - 3, y1 = st + 52, room = gy - r - y1 - 14, h1 = min(74, room * 0.56), hy = y1 + h1 + 8, wi = 75, wp = 47; Object.assign(L, { r, gx: X(R - r), gy, hold: box(C1, hy, 140, min(58, room - h1)), stack: true, z0: 32, z1: 74, bar: box(a + 6, st + 6, them - a - 14, 28), menu: { x: X(R - 20), y: st + 22 }, map: { x: X(R - 66), y: st + 22 } });
+      [L.ink, L.press] = two(C1, wi, 140 - wi - wp, wp, y1, h1); const h2 = (end - y1 - 26) / 2; L.INK = box(C1, y1, 140, h2); L.PRESS = box(C1, y1 + h2 + 22, 140, h2); L.heart = box(a + 6, py + 1, 52, 52); const x1 = them - 10; for (let i = 0; i < p; i++) L.pocket.push(box(x1 - (p - i) * 32 + 4, py + 6, 28, 42)); row(a + 6, x1, py + 55, min(50, end - py - 60), 60); L.purse = { x: x1 - p * 32 - (p ? 8 : 0), y: py + 14 };
+      L.ground = poly([[C1 - 6, y1 - 7], [R - 40, y1 - 4], [W + 4, y1 - 8], [W + 4, H + 4], [C1 - 9, H + 4]]); L.gy0 = y1 - 10; L.gl = C1 - 10; const low = gy - r - 4;
+      L.zone = { go: box(C1 - 8, low, W - C1 + 8, H - low), sum: box(C1 - 8, y1 - 6, W - C1 + 8, h1 + 9), hold: box(C1 - 8, hy - 3, W - C1 + 8, low - hy + 3), hearts: box(0, py - 4, a + 62, 58), foe: box(0, 0, them, top + 26), chart: box(R - 92, 0, 48, st + 44), menu: box(R - 44, 0, W - R + 44, st + 44) };
+    } else {
+      const more = end - py - 108, k = clamp((W - a - e) / 1024, 0.86, 1), r = 72 + more * 0.25, R = W - e, gx = R - r - 1, wh = 128 * k, wp = 94 * k, wi = 126 * k, h1 = 77 + more * 0.5, y1 = py + (end - py - h1) / 2 + 3, xh = gx - r - 5 - wh, xp = xh - 11 - wp, xi = xp - 30 - wi, left = xi - 11, hh = 54 + more * 0.3; Object.assign(L, { r, gx: X(gx), gy: end - r - 3, hold: box(xh, y1 + (h1 - hh) / 2, wh, hh), z0: 54, z1: 72, bar: box(a + 11, st + 10, R - a - 104, 35), menu: { x: X(R - 27), y: st + 26 }, map: { x: X(R - 68), y: st + 26 } });
+      const big = R - 14 - xi - 36, w2 = round(big * 0.41); [L.ink, L.press] = two(xi, wi, 30, wp, y1, h1); [L.INK, L.PRESS] = two(xi, big - w2, 36, w2, py + 11, end - py - 20); L.heart = box(a + 6, py + 11 + more * 0.3, 83, 83); const hs = 54 + more * 0.6, ys = end - hs - 13, x1 = left - 14; for (let i = 0; i < p; i++) L.pocket.push(box(x1 - (p - i) * 38 + 4, ys, 34, hs)); row(a + 104, x1 - p * 38 - (p ? 8 : 0), ys, hs, hs + 8); L.purse = { x: x1, y: py + 8 };
+      L.ground = poly([[left + 1, py + 1], [lerp(left, W, 0.45), py + 4], [W + 4, py - 2], [W + 4, H + 4], [left - 10, H + 4]]); L.gy0 = py - 8; L.gl = left - 14;
+      L.zone = { go: box(gx - r - 2, py, W, H - py), sum: box(left, py, xh - 3 - left, H - py), hold: box(xh - 3, py, wh + 6, H - py), hearts: box(0, py, a + 98, H - py), foe: box(0, 0, R - 92, top + 26), chart: box(R - 90, 0, 44, top), menu: box(R - 46, 0, W - R + 46, top) };
+    }
+    if (flip) { L.at.reverse(); L.pocket.reverse(); } L.gr = flip ? W - L.gl : W + 4; L.gl = flip ? -4 : L.gl; L.c = L.at[0].y; L.right = L.side = 0; return L;
+  }
+  const seam = (L) => { const [a, b] = boxes(L, true); if (L.stack && (C0 || crash)) return { x: a.x + a.w / 2, y: (a.y + a.h + b.y) / 2, w: a.w, h: 40 }; return { x: (a.x + a.w + b.x) / 2, y: b.y + b.h / 2, w: 40, h: b.h }; }, boxes = (L, there) => (there && (C0 || crash) ? [L.INK, L.PRESS] : [mixed(L.ink, L.INK, grow), mixed(L.press, L.PRESS, grow)]);
 
   // ---------------------------------------------------------------- the head
   /* A boss has more than one life, and the bar is the one he is in: from where the last round ended to where this one does. No blow goes past that end (Step.floor), so whatever GO! promises beyond it is simply more than enough */
@@ -111,7 +130,7 @@
   const widest = (z) => (roundOf() >= 1e4 ? max(wide('0,000', z), wide('00.0K', z)) : wide(fmt(roundOf()).replace(/\d/g, '0'), z));
   /* the map lies next to the menu, if there is a day with a map: what comes after this fight is worth knowing in the middle of it */
   const charted = () => !!(theRun && !theRun.toy && theRun.map);
-  const barAt = (L) => { const y = L.safe + (L.tall ? 9 : 7), h = L.top - y - 10, m = charted() ? 38 : 0, x = L.flip ? 42 + m : 9, w = L.W - 51 - m; return { x, y, w, h, z: round(h * 0.72), num: widest(round(h * 0.72)) + 20 + 11 * toCome() }; };
+  const barAt = (L) => { if (L.across) return Object.assign({}, L.bar, { z: round(L.bar.h * 0.7), num: widest(round(L.bar.h * 0.7)) + 20 + 11 * toCome() }); const y = L.safe + (L.tall ? 9 : 7), h = L.top - y - 10, m = charted() ? 38 : 0, x = L.flip ? 42 + m : 9, w = L.W - 51 - m; return { x, y, w, h, z: round(h * 0.72), num: widest(round(h * 0.72)) + 20 + 11 * toCome() }; };
   /* what is said under the name. a: loud and red, b: the sentence, paper: it lies on a strip of paper */
   function line() {
     if (S.hp <= 0 || S.flying) return null; const f = bar.flash; if (f && ran < f.until) return { a: f.text, b: '', paper: true }; const q = S.omen;
@@ -119,10 +138,10 @@
   }
   function drawHead(g, L, dt) {
     bar.hurt += dt; bar.line += dt; bar.born += dt; const goal = leftOf(S.hp); bar.read = abs(bar.read - goal) < 1 ? goal : lerp(bar.read, goal, 1 - exp(-dt * 14)); const b = barAt(L), max1 = b.w - b.num, full = calm() ? 1 : clamp(bar.born / 0.34), u = bar.part * full, take = min(u, biting() / roundOf()), said = S.name ? line() : null, menu = pressed('menu'), chart = pressed('chart'); purse.down = crowded(L, said);
-    keep(g, 'head', [S.name, S.hpMax, S.phase, u.toFixed(4), take.toFixed(4), round(bar.read), said && said.a, said && said.b, said && said.loud, menu, L.flip, charted(), chart, String(S.candy).length].join('~'), 0, L.top + 30, (q) => {
-      area(q, [[-2, -2], [L.W + 2, -2], [L.W + 2, L.top - 3], [L.W * 0.6, L.top - 1], [-2, L.top + 2]], C.ink);
-      { const x = L.flip ? 23 : L.W - 22, y = b.y + b.h / 2, c = menu ? C.card : C.quiet; if (theRun && theRun.toy) fell(q, SAY.skip, x, y - 1, 19, c, 'center'); else { area(q, [[x - 11, y - 9], [x + 11, y - 8.4], [x + 10, y - 5], [x - 11, y - 5.4]], c); area(q, [[x - 10.4, y - 1.6], [x + 11, y - 2], [x + 11, y + 1.6], [x - 11, y + 1.8]], c); area(q, [[x - 11, y + 5], [x + 10.4, y + 5.4], [x + 11, y + 9], [x - 10, y + 8.4]], c); } }
-      if (charted()) paintMap(q, L.flip ? 62 : L.W - 61, b.y + b.h / 2 + (chart ? 1 : 0), chart ? 0.92 : 1);
+    keep(g, 'head', [S.name, S.hpMax, S.phase, u.toFixed(4), take.toFixed(4), round(bar.read), said && said.a, said && said.b, said && said.loud, menu, L.flip, charted(), chart, String(S.candy).length].join('~'), 0, L.top + (L.short ? 50 : 30), (q) => {
+      { const W = L.short ? L.room + L.a : L.W, P = [[-2, -2], [W + 2, -2], [W + 2, L.top - 3], [W * 0.6, L.top - 1], [-2, L.top + 2]]; area(q, L.flip && L.across ? P.map(([x, y]) => [L.W - x, y]).reverse() : P, C.ink); }
+      { const x = L.across ? L.menu.x : L.flip ? 23 : L.W - 22, y = L.across ? L.menu.y : b.y + b.h / 2, c = menu ? C.card : C.quiet; if (theRun && theRun.toy) fell(q, SAY.skip, x, y - 1, 19, c, 'center'); else { area(q, [[x - 11, y - 9], [x + 11, y - 8.4], [x + 10, y - 5], [x - 11, y - 5.4]], c); area(q, [[x - 10.4, y - 1.6], [x + 11, y - 2], [x + 11, y + 1.6], [x - 11, y + 1.8]], c); area(q, [[x - 11, y + 5], [x + 10.4, y + 5.4], [x + 11, y + 9], [x - 10, y + 8.4]], c); } }
+      if (charted()) paintMap(q, L.across ? L.map.x : L.flip ? 62 : L.W - 61, (L.across ? L.map.y : b.y + b.h / 2) + (chart ? 1 : 0), chart ? 0.92 : 1);
       if (!S.name) return; const P = cut(b, 2), z = b.z, y = b.y + b.h / 2, tx = b.x + 11, name = fit(S.name, z, max1 - 20); area(q, P, C.back); text(q, S.name, tx, y, name, C.quiet); text(q, fmt(round(bar.read)), b.x + b.w - 10, y, z, bar.hurt < 0.5 ? C.card : C.bone, 'right');
       const piece = (a, c, col, over) => { if (c - a < 0.002) return; q.save(); slice(q, b, max1, a, c); q.clip(); trace(q, P); q.clip(); q.fillStyle = col; q.fillRect(0, 0, L.W, L.top + 10); text(q, S.name, tx, y, name, over); q.restore(); }; piece(0, u - take, C.red, C.card); piece(u - take, u, C.yellow, C.ink);
       for (let i = toCome(); i > 0; i--) { const x = b.x + b.w - 10 - widest(z) - 11 * i; area(q, [[x + 2, b.y + 6], [x + 9, b.y + 6], [x + 6, b.y + b.h - 6], [x - 1, b.y + b.h - 6]], C.red); }
@@ -136,19 +155,27 @@
   /* a stretch of the bar, both ends cut on the slant */
   const slice = (g, b, w, a, c) => { const l = a > 0 ? b.x + w * a : b.x - 20, r = b.x + w * c, k = 5; trace(g, [[l + (a > 0 ? k : 0), b.y - 4], [r + k, b.y - 4], [r - k, b.y + b.h + 4], [l - (a > 0 ? k : 0), b.y + b.h + 4]]); };
   /* how wide the words may get. The candy lies on the same line, at the other end. If an announcement needs all of it, the candy hangs a little lower as long as that is there */
-  const crowd = { key: '', v: false }, spare = (L, q) => L.W - 34 - (q.a ? wide(q.a, 17) + (q.b ? 8 : 0) : 0);
-  function crowded(L, q) { if (S.candy === null || !q || !q.b) return false; const key = [L.W, S.candy, q.a, q.b].join('|'); if (crowd.key !== key) { crowd.key = key; crowd.v = wide(curly(q.b), 14.5, 'Pencil') > spare(L, q) - purseWide() - 4; } return crowd.v; }
-  const roomFor = (L, q) => spare(L, q) - (S.candy === null || crowded(L, q) ? 0 : purseWide() + 4);
+  const crowd = { key: '', v: false }, spare = (L, q) => (L.across ? L.room : L.W) - 34 - (q.a ? wide(q.a, 17) + (q.b ? 8 : 0) : 0);
+  function crowded(L, q) { if (S.candy === null || !q || !q.b || L.across) return false; const key = [L.W, S.candy, q.a, q.b].join('|'); if (crowd.key !== key) { crowd.key = key; crowd.v = wide(curly(q.b), 14.5, 'Pencil') > spare(L, q) - purseWide() - 4; } return crowd.v; }
+  const roomFor = (L, q) => spare(L, q) - (S.candy === null || L.across || crowded(L, q) ? 0 : purseWide() + 4);
   function tab(g, L, q) {
-    const y = L.top - 1, h = q.paper ? 25 : 21, z = 17, a = q.a ? wide(q.a, z) + (q.b ? 8 : 0) : 0, room = roomFor(L, q); let s = curly(q.b), k = q.paper ? 17 : 16; const wideOf = () => wide(s, k, 'Pencil'); while (k > 14 && wideOf() > room) k -= 0.5; if (wideOf() > room) { while (s.includes(' ') && wide(s + '\u2026', k, 'Pencil') > room) s = s.replace(/[\s,]*\s\S*$/, ''); s += '\u2026'; }
+    if (L.short) return strip(g, L, q); const y = L.top - 1, h = q.paper ? 25 : 21, z = 17, a = q.a ? wide(q.a, z) + (q.b ? 8 : 0) : 0, room = roomFor(L, q); let s = curly(q.b), k = q.paper ? 17 : 16; const wideOf = () => wide(s, k, 'Pencil'); while (k > 14 && wideOf() > room) k -= 0.5; if (wideOf() > room) { while (s.includes(' ') && wide(s + '\u2026', k, 'Pencil') > room) s = s.replace(/[\s,]*\s\S*$/, ''); s += '\u2026'; }
     const w = 11 + a + (s ? wideOf() : 0) + 13, X = (x) => (L.flip ? L.W - x : x), P = [[X(-4), y], [X(w + 5), y], [X(w - 2), y + h], [X(-4), y + h + 0.6]]; if (L.flip) P.reverse(); area(g, [[X(-4), y - 5], [X(w + 6.4), y - 5], [X(w + 4), y + 3], [X(-4), y + 3]], C.ink); if (q.paper) card(g, P, C.card, 1, 4.6); else area(g, P, C.ink); const x0 = L.flip ? L.W - w + 2 : 11, m = y + h / 2 - (q.paper ? 0 : 1.4);
     if (q.a) text(g, q.a, x0, m, z, C.red); if (s) fell(g, s, x0 + a, m, k, q.paper ? C.ink : q.loud ? C.card : C.bone);
   }
+  /* the same on a phone that lies across: there is less room beside each other and more below, so it may take two lines */
+  function strip(g, L, q) {
+    const z = 16, room = L.room - 24, s = curly(q.b || ''), wideOf = (t, k) => wide(t, k, 'Pencil'), a = q.a ? wide(q.a, z) + (s ? 7 : 0) : 0, words = s.split(' '); let best = [s], k = 16, w1 = a + wideOf(s, k);
+    if (w1 > room && words.length > 1) { w1 = 1e9; for (let i = q.a ? 0 : 1; i < words.length; i++) { const l = [words.slice(0, i).join(' '), words.slice(i).join(' ')], w = max(a + wideOf(l[0], k), wideOf(l[1], k)); if (w < w1) { w1 = w; best = l; } } }
+    if (w1 > room) { const f = max(0.8, room / w1); k = floor2(k * f); w1 = max(a + wideOf(best[0], k), best[1] ? wideOf(best[1], k) : 0); } const w = w1 + 22, h = best.length > 1 ? 37 : 23, y = L.top - 1, X = (x) => (L.flip ? L.W - x : x), P = [[X(-4), y], [X(L.a + w + 5), y], [X(L.a + w - 2), y + h], [X(-4), y + h + 0.6]]; if (L.flip) P.reverse();
+    area(g, [[X(-4), y - 5], [X(L.a + w + 6), y - 5], [X(L.a + w + 4), y + 3], [X(-4), y + 3]], C.ink); if (q.paper) card(g, P, C.card, 1, 4.6); else area(g, P, C.ink); const x0 = L.flip ? L.W - L.a - w + 6 : L.a + 9, y0 = y + (best.length > 1 ? 11 : h / 2 - (q.paper ? 0 : 1)), col = q.paper ? C.ink : q.loud ? C.card : C.bone;
+    if (q.a) text(g, q.a, x0, y0, z, C.red); fell(g, best[0], x0 + a, y0, k, col); if (best[1]) fell(g, best[1], x0, y0 + 15.5, k, col);
+  }
   /* your candy, on a tab of its own under the lines. Some HOLDs cost it, some things of yours eat it: it says how much is left, and hops when that changes */
-  const purse = { pop: spring(), t: 9, up: false, low: 0, down: false }, purseWide = () => 47 + wide(String(S.candy), 19), purseAt = (L) => { const w = purseWide(), y = L.top - 1 + 25 * (1 - (1 - purse.low) ** 3); return { x: L.flip ? 0 : L.W - w, y, w, h: 25 }; };
+  const purse = { pop: spring(), t: 9, up: false, low: 0, down: false }, purseWide = () => 47 + wide(String(S.candy), 19), purseAt = (L) => { if (L.across) { const w = purseWide(); return { x: L.flip ? L.W - L.purse.x : L.purse.x - w, y: L.purse.y, w, h: 25 }; } const w = purseWide(), y = L.top - 1 + 25 * (1 - (1 - purse.low) ** 3); return { x: L.flip ? 0 : L.W - w, y, w, h: 25 }; };
   function drawPurse(g, L, dt) {
-    if (S.candy === null || !S.name) return; purse.pop.step(dt); purse.t += dt; purse.low = calm() ? +purse.down : clamp(purse.low + (purse.down ? dt : -dt) / 0.16); const b = purseAt(L), X = (x) => (L.flip ? L.W - x : x), l = L.W - b.w, y = b.y, h = b.h, k = purse.pop.x, hot = purse.t < 0.6, P = [[X(l - 5), y - 4], [X(L.W + 4), y - 4], [X(L.W + 4), y + h], [X(l + 2), y + h - 0.6]]; if (L.flip) P.reverse(); area(g, P, C.ink);
-    const cx = X(l + 18), m = y + h / 2 - 2; at(g, cx, m, k, () => BT.Icons.draw(g, 'candy', 0, 0, 29)); at(g, X(l + 35 + (L.W - 9 - l - 35) / 2), m, k, () => text(g, String(S.candy), 0, 0, 19, hot ? (purse.up ? C.yellow : C.rose) : S.candy ? C.card : C.rose, 'center'));
+    if (S.candy === null || !S.name) return; purse.pop.step(dt); purse.t += dt; purse.low = calm() ? +purse.down : clamp(purse.low + (purse.down ? dt : -dt) / 0.16); const b = purseAt(L), X = (x) => (L.flip && !L.across ? L.W - x : x), l = L.across ? b.x : L.W - b.w, y = b.y, h = b.h, k = purse.pop.x, hot = purse.t < 0.6, P = [[X(l - 5), y - 4], [X(L.W + 4), y - 4], [X(L.W + 4), y + h], [X(l + 2), y + h - 0.6]]; if (L.flip) P.reverse(); if (!L.across) area(g, P, C.ink);
+    const cx = X(l + 18), m = y + h / 2 - 2; at(g, cx, m, k, () => BT.Icons.draw(g, 'candy', 0, 0, 29)); at(g, X(l + 35 + (b.w - 9 - 35) / 2), m, k, () => text(g, String(S.candy), 0, 0, 19, hot ? (purse.up ? C.yellow : C.rose) : S.candy ? C.card : C.rose, 'center'));
   }
   function drain(hp, col) { const a = share(hp), b = bar.part; if (a < b - 0.0005) { if (!calm()) bar.bits.push({ a, b, t: 0, turn: bar.bits.length % 2 ? -1 : 1, col }); bar.hurt = 0; } S.hp = hp; bar.part = a; }
 
@@ -160,29 +187,29 @@
   function drawPanel(g, L, dt) {
     const on = awake(), few = low(); if (on) { shut = null; open = calm() ? 1 : walk(open, 1, dt / 0.17); } else if (open > 0) { if (!shut) shut = { crash: !!crash }; open = calm() ? 0 : walk(open, 0, dt / (shut.crash ? 0.11 : 0.15)); } if (C0 || tail) grow = calm() ? 1 : walk(grow, 1, dt / 0.09); else if (lit()) grow = calm() ? 0 : walk(grow, 0, dt / 0.12); else if (open <= 0) grow = 0; shake *= exp(-dt * 16);
     for (const k of ['ink', 'press', 'go']) { const q = num[k]; q.x = C0 || abs(q.to - q.x) <= 1 || calm() ? q.to : lerp(q.x, q.to, 1 - exp(-dt * 34)); q.pop.step(dt); q.y.step(dt); q.turned = max(0, q.turned - dt); } go.breath = lerp(asks() && !few && !calm() ? 0.5 - 0.5 * cos(now * TAU * 1.1) : 0.3, go.breath, exp(-dt * 12)); go.size.step(dt); go.sent = max(0, go.sent - dt); go.push.to = pressed('go') || S.flying || go.sent > 0 ? 1 : 0; go.push.step(dt); slip.push.to = pressed('hold') ? 1 : 0; slip.push.step(dt); slip.size.step(dt);
-    const ground = [[-3, L.py + 1], [L.W * 0.3, L.py - 2], [L.W * 0.62, L.py + 1.5], [L.W + 3, L.py - 3], [L.W + 3, L.H + 3], [-3, L.H + 3]];
-    if (open < 1) keep(g, 'night', [L.flip, L.tall].join(), L.py - 8, L.H - L.py + 8, (q) => {
-      q.save(); q.translate(0, -3); area(q, ground, C.ink); q.restore(); const z = L.tall ? 17 : 15, word = (b, k, s, f, n = 1) => { const m = mid(b); area(q, cut(b, k), C.sleep); text(q, s, m.x, m.y, z * n, C.dream, 'center', f); };      // the three words have the same letters here as on every card (BT.Type.KEYS)
-      word(L.ink, 0, SAY.ink, 'KeyInk', 1.12); word(L.press, 1, SAY.press, 'KeyPress', 0.92); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, 0.95, C.sleep); word(L.hold, 2, SAY.write, 'Thick', 1.04); disc(q, L.gx, L.gy, L.r * 0.97, 0, C.sleep); shout(q, L.gx, L.gy, L.r * 1.36, C.ink);
-    });
+    const ground = L.ground || [[-3, L.py + 1], [L.W * 0.3, L.py - 2], [L.W * 0.62, L.py + 1.5], [L.W + 3, L.py - 3], [L.W + 3, L.H + 3], [-3, L.H + 3]], y0 = L.across ? L.gy0 : L.py - 8, gl = L.across ? L.gl : 0, gr = L.across ? L.gr : L.W, gw = L.across ? gr - gl : 0;
+    if (open < 1) keep(g, 'night', [L.flip, L.tall].join(), y0, L.H - y0, (q) => {
+      q.save(); q.translate(0, -3); area(q, ground, C.ink); q.restore(); const z = L.tall ? 17 : 15, word = (b, k, s, f, n = 1) => { const m = mid(b); area(q, cut(b, k), C.sleep); text(q, s, m.x, m.y, fit(s, z * n, b.w - 8, f), C.dream, 'center', f); };      // the three words have the same letters here as on every card (BT.Type.KEYS)
+      word(L.ink, 0, SAY.ink, 'KeyInk', 1.12); word(L.press, 1, SAY.press, 'KeyPress', 0.92); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, L.stack ? 0.55 : 0.95, C.sleep); word(L.hold, 2, SAY.write, 'Thick', 1.04); disc(q, L.gx, L.gy, L.r * 0.97, 0, C.sleep); shout(q, L.gx, L.gy, L.r * 1.36, C.ink);
+    }, gl, gw);
     if (open > 0) {
       g.save(); const e = open * open * (3 - 2 * open), k = 22;
-      if (open < 1) { const q = seam(L), A = shut && shut.crash ? lerp(q.x, -k * 2, e) : shut ? lerp(L.W + k * 2, -k * 2, e) : -k * 2, B = shut && shut.crash ? lerp(q.x, L.W + k * 2, e) : shut ? L.W + k * 3 : lerp(-k, L.W + k * 2, e); trace(g, [[A + k, L.py - 12], [B + k, L.py - 12], [B - k, L.H + 4], [A - k, L.H + 4]]); g.clip(); }
+      if (open < 1) { const q = seam(L), A = shut && shut.crash ? lerp(q.x, gl - k * 2, e) : shut ? lerp(gr + k * 2, gl - k * 2, e) : gl - k * 2, B = shut && shut.crash ? lerp(q.x, gr + k * 2, e) : shut ? gr + k * 3 : lerp(gl - k, gr + k * 2, e); trace(g, [[A + k, y0 - 4], [B + k, y0 - 4], [B - k, L.H + 4], [A - k, L.H + 4]]); g.clip(); }
       /* nothing moves on it but the two discs: the rest is a picture */
       const flat = open >= 1 && grow <= 0 && !crash && !shut && !(shake > 0.05) && !C0 && slip.push.x === 0 && slip.size.x === 1 && ['ink', 'press'].every((k) => { const q = num[k]; return q.x === q.to && q.pop.x === 1 && q.y.x === 0 && q.turned <= 0; });
-      if (flat) { keep(g, 'day', [L.flip, L.tall, num.ink.to, num.ink.any, num.press.to, num.press.any, tail, lit(), asks(), !!S.tent, S.hand.join(), S.next, S.hearts, S.risk ? JSON.stringify(S.risk) : ''].join('~'), L.py - 9, L.H - L.py + 9, (q) => { area(q, ground.map(([x, y]) => [x, y - 3]), C.ink); area(q, ground, C.yellow); drawHold(q, L); counter(q, L); }); drawGo(g, L); }
+      if (flat) { keep(g, 'day', [L.flip, L.tall, num.ink.to, num.ink.any, num.press.to, num.press.any, tail, lit(), asks(), !!S.tent, S.hand.join(), S.next, S.hearts, S.risk ? JSON.stringify(S.risk) : ''].join('~'), y0 - 1, L.H - y0 + 1, (q) => { area(q, ground.map(([x, y]) => [x, y - 3]), C.ink); area(q, ground, C.yellow); drawHold(q, L); counter(q, L); }, gl, gw); drawGo(g, L); }
       else { area(g, ground.map(([x, y]) => [x, y - 3]), C.ink); area(g, ground, C.yellow); if (shake > 0.05 && !calm()) g.translate(noise1(now * 60, 1) * shake, noise1(now * 60, 2) * shake);
       if (!crash && !(shut && shut.crash)) { if (grow < 0.6) drawHold(g, L); if (grow < 1) drawGo(g, L); counter(g, L); } } g.restore();
     }
     drawCrash(g, L, dt);
   }
   function counter(g, L) {
-    const [A, B] = boxes(L), u = grow, z0 = L.tall ? 47 : 37, z1 = L.tall ? 92 : 74, count = !!C0 || tail || !lit();
+    const [A, B] = boxes(L), u = grow, z0 = L.z0 || (L.tall ? 47 : 37), z1 = L.z1 || (L.tall ? 92 : 74), count = !!C0 || tail || !lit();
     const one = (b, k, word, q, own, f, n) => {
-      const flip = q.turned > 0, col = flip ? C.card : own, over = flip ? C.ink : C.card, m = mid(b), p = 1 + (q.pop.x - 1) * lerp(0.35, 0.22, u), s = count && !q.any ? '' : brief(abs(q.to - q.x) < 1 ? q.to : round(q.x)); g.save(); g.translate(m.x, m.y + q.y.x); g.scale(p, p); g.translate(-m.x, -m.y); card(g, cut(b, k), col, 1.4, lerp(5, 7, u)); text(g, word, b.x + lerp(9, 11, u), b.y + lerp(L.tall ? 12.5 : 10, L.tall ? 17 : 14, u), lerp(L.tall ? 13 : 11.5, L.tall ? 19 : 16, u) * n, over, 'left', f);
+      const flip = q.turned > 0, col = flip ? C.card : own, over = flip ? C.ink : C.card, m = mid(b), p = 1 + (q.pop.x - 1) * lerp(0.35, 0.22, u), s = count && !q.any ? '' : brief(abs(q.to - q.x) < 1 ? q.to : round(q.x)); g.save(); g.translate(m.x, m.y + q.y.x); g.scale(p, p); g.translate(-m.x, -m.y); card(g, cut(b, k), col, 1.4, lerp(5, 7, u)); const zw = lerp(L.tall ? 13 : 11.5, L.tall ? 19 : 16, u) * n, in1 = L.stack ? lerp(5, 11, u) : lerp(9, 11, u); text(g, word, b.x + in1, b.y + lerp(L.tall ? 12.5 : 10, L.tall ? 17 : 14, u), L.stack ? fit(word, zw, b.w - in1 * 2, f) : zw, over, 'left', f);
       if (s) { const z = fit(broad(q.to), lerp(z0, z1, u), b.w - lerp(14, 18, u)), w = wide(s, z), x = lerp(b.x + b.w - 8 - w / 2, m.x, u), y = b.y + b.h - lerp(z0 * 0.355 + (L.tall ? 7 : 5.5), (b.h - 18) / 2 + 3, u); g.translate(x, y); g.scale(q.pop.x, q.pop.x); text(g, s, 0, 0, z, over, 'center'); } g.restore();
     };
-    one(A, 0, SAY.ink, num.ink, C.blue, 'KeyInk', 1.2); one(B, 1, SAY.press, num.press, C.ink, 'KeyPress', 0.92); times(g, (A.x + A.w + B.x) / 2 + lerp(1.4, 2.2, u), mid(A).y + 1, lerp(0.92, 1.38, u), C.ink);
+    one(A, 0, SAY.ink, num.ink, C.blue, 'KeyInk', 1.2); one(B, 1, SAY.press, num.press, C.ink, 'KeyPress', 0.92); if (L.stack) { const p = L.ink, q = L.INK; times(g, lerp((p.x + p.w + L.press.x) / 2 + 1, q.x + q.w / 2, u), lerp(p.y + p.h / 2, (q.y + q.h + L.PRESS.y) / 2, u), lerp(0.55, 0.9, u), C.ink); } else times(g, (A.x + A.w + B.x) / 2 + lerp(1.4, 2.2, u), mid(A).y + 1, lerp(0.92, 1.38, u), C.ink);
   }
   /* the poster's two discs, and black where they lie over each other. gap: how far they are apart. While it waits they breathe, unless somebody's heart has something more important to say */
   function drawGo(g, L) {
@@ -242,7 +269,7 @@
   /* they run into each other, and for a moment there are splinters of both */
   function burst(L, stays) { if (calm()) return; const q = seam(L); for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU + (Math.random() - 0.5) * 0.5, v = 300 + Math.random() * 260; shards.push({ x: q.x + cos(a) * 34, y: q.y + sin(a) * 22, vx: cos(a) * v, vy: sin(a) * v * 0.7, a: a + (Math.random() - 0.5), w: (Math.random() - 0.5) * 16, z: 11 + Math.random() * 11, k: 0.3 + Math.random() * 0.4, col: i % 3 ? C.blue : stays ? C.ink : C.yellow, t: 0 }); } }
   function drawCrash(g, L, dt) {
-    if (crash) { const q = crash, t = (q.t += dt), A = L.INK, B = L.PRESS; if (t > 0.15 || calm()) crash = null; else { const e = clamp(t / 0.045), f = clamp((t - 0.05) / 0.09), w = (1 - f * f), one = (b, k, col, side) => { const x0 = side < 0 ? b.x : lerp(b.x, q.at.x - 6, e), x1 = side < 0 ? lerp(b.x + b.w, q.at.x + 6, e) : b.x + b.w, c = { x: lerp(x0, q.at.x - 10, max(f, side < 0 ? e * 0.42 : 0)), y: 0, w: 0, h: max(2, b.h * w * (1 + 0.1 * sin(e * PI))) }; c.w = max(3, lerp(x1, q.at.x + 10, max(f, side > 0 ? e * 0.42 : 0)) - c.x); c.y = q.at.y - c.h / 2; card(g, cut(c, k), col, 1.4, 6 * w); }; one(A, 0, C.blue, -1); one(B, 1, C.ink, 1); } }
+    if (crash) { const q = crash, t = (q.t += dt), A = L.INK, B = L.PRESS; if (t > 0.15 || calm()) crash = null; else { const e = clamp(t / 0.045), f = clamp((t - 0.05) / 0.09), w = (1 - f * f), one = (b, k, col, side) => { if (L.stack) { const y0 = side < 0 ? b.y : lerp(b.y, q.at.y - 6, e), y1 = side < 0 ? lerp(b.y + b.h, q.at.y + 6, e) : b.y + b.h, c = { x: 0, y: lerp(y0, q.at.y - 10, max(f, side < 0 ? e * 0.42 : 0)), w: max(2, b.w * w * (1 + 0.1 * sin(e * PI))), h: 0 }; c.h = max(3, lerp(y1, q.at.y + 10, max(f, side > 0 ? e * 0.42 : 0)) - c.y); c.x = q.at.x - c.w / 2; return card(g, cut(c, k), col, 1.4, 6 * w); } const x0 = side < 0 ? b.x : lerp(b.x, q.at.x - 6, e), x1 = side < 0 ? lerp(b.x + b.w, q.at.x + 6, e) : b.x + b.w, c = { x: lerp(x0, q.at.x - 10, max(f, side < 0 ? e * 0.42 : 0)), y: 0, w: 0, h: max(2, b.h * w * (1 + 0.1 * sin(e * PI))) }; c.w = max(3, lerp(x1, q.at.x + 10, max(f, side > 0 ? e * 0.42 : 0)) - c.x); c.y = q.at.y - c.h / 2; card(g, cut(c, k), col, 1.4, 6 * w); }; one(A, 0, C.blue, -1); one(B, 1, C.ink, 1); } }
     shards = shards.filter((s) => (s.t += dt) < 0.24); shards.forEach((s) => { const u = s.t, k = s.z * (1 - (u / 0.24) * (u / 0.24)); g.save(); g.translate(s.x + s.vx * u, s.y + s.vy * u + 900 * u * u); g.rotate(s.a + s.w * u); card(g, [[-k, -k * s.k], [k, -k * 0.2], [-k * 0.3, k * s.k]], s.col, 0.8, 2.4); g.restore(); });
   }
 
@@ -289,9 +316,9 @@
     };
     const pocket = (q, b, id, up) => { const m = mid(b); q.save(); if (up && !calm()) q.translate(0, -5); if (id) { icon(q, 'pocket_' + id, m.x, m.y - 5, b.w * 1.12); } const y = b.y + b.h * (id ? 0.5 : 0.24), P = [[b.x, y], [b.x + b.w, y + 0.8], [b.x + b.w - 0.6, y + (b.y + b.h - y) * 0.62], [m.x, b.y + b.h + 1], [b.x + 0.6, y + (b.y + b.h - y) * 0.62]]; area(q, P, id ? '#232c63' : C.sleep); area(q, [[b.x - 0.6, y + 2.6], [b.x + b.w + 0.4, y + 3.4], [b.x + b.w + 0.4, y + 4.8], [b.x - 0.6, y + 4.2]], C.ink); q.restore(); };
     const lively = S.slots.map((e) => (e.ids || NONE).some(busy)); const key = [L.flip, open > 0, S.slots.map((e, i) => (lively[i] ? '*' : (e.box ? '#' : '') + (e.ids || [e.gum ? 'gum' : '']).map((id) => id + (waits(id) ? '?' : '') + (usable(id) ? left(id) : '-') + S.disabled.includes(id) + (things.get(id) ? things.get(id).tag : '') + touched(id)).join('+'))), S.pockets.map((id) => (id || '') + (id && (id === aim || touched(id))))].join('~');
-    if (open > 0) area(g, shelf, C.ink);
-    keep(g, 'case', key, L.c - 8, L.H - L.c + 8, (q) => { S.slots.forEach((e, i) => { if (!lively[i]) slot(q, L.at[i], e, false, i); else area(q, cut(L.at[i], 3), C.sleep); }); S.pockets.forEach((id, i) => pocket(q, L.pocket[i], id, id && (id === aim || touched(id)))); });
-    return () => { S.slots.forEach((e, i) => { if (lively[i]) slot(g, L.at[i], e, true, i); }); S.slots.forEach((e, i) => (e.ids || NONE).forEach((id) => { const q = things.get(id); if (!q || !q.text || q.pop > 0.8 || C0) return; const z = 17, w = wide(q.text, z) / 2 + 8, b = mid(L.at[i]), k = calm() ? 1 : lerp(min(1.6, L.W * 0.46 / w), 1, clamp(q.pop / 0.08)); at(g, clamp(b.x, w * k + (L.flip ? 6 : L.heart.x + L.heart.w + 6), (L.flip ? L.heart.x - 4 : L.W - 6) - w * k), L.c - 13, k, () => { card(g, [[-w, -11], [w + 1, -12], [w, 11], [-w + 1, 10]], C.ink, 1.4, 3, C.card); text(g, q.text, 0, 0, z, C.card, 'center'); }); })); };
+    if (open > 0 && !L.across) area(g, shelf, C.ink); const y0 = L.across ? min(L.c, ...L.pocket.map((b) => b.y)) - 8 : L.c - 8;
+    keep(g, 'case', key, y0, L.H - y0, (q) => { S.slots.forEach((e, i) => { if (!lively[i]) slot(q, L.at[i], e, false, i); else area(q, cut(L.at[i], 3), C.sleep); }); S.pockets.forEach((id, i) => pocket(q, L.pocket[i], id, id && (id === aim || touched(id)))); });
+    return () => { S.slots.forEach((e, i) => { if (lively[i]) slot(g, L.at[i], e, true, i); }); S.slots.forEach((e, i) => (e.ids || NONE).forEach((id) => { const q = things.get(id); if (!q || !q.text || q.pop > 0.8 || C0) return; const z = 17, w = wide(q.text, z) / 2 + 8, b = mid(L.at[i]), k = calm() ? 1 : lerp(min(1.6, L.W * 0.46 / w), 1, clamp(q.pop / 0.08)); at(g, L.across ? clamp(b.x, L.talk[0] + w * k, L.talk[1] - w * k) : clamp(b.x, w * k + (L.flip ? 6 : L.heart.x + L.heart.w + 6), (L.flip ? L.heart.x - 4 : L.W - 6) - w * k), L.c - 13, k, () => { card(g, [[-w, -11], [w + 1, -12], [w, 11], [-w + 1, 10]], C.ink, 1.4, 3, C.card); text(g, q.text, 0, 0, z, C.card, 'center'); }); })); };
   }
 
   // ---------------------------------------------------------------- what they say
@@ -300,18 +327,18 @@
   function say(s, o = {}) { if (said) { const q = said; said = null; q.ok(); } if (!s) return Promise.resolve(); const q = (said = { line: curly(s), t: 0, face: o.face || (BT.Game && BT.Game.face) || null, mouth: o.mouth, W: 0 }); q.dur = clamp(1.1 + q.line.length * 0.04, 1.8, 4.6); return new Promise((ok) => { q.ok = ok; }); }
   /* A small bubble beside their head. Every width and every corner is tried, and the one that hides least of the face wins: an eye or the mouth counts most. The last sentence stays in one piece if it can (voices.js glues it) */
   function lay(s, L, z, row) {
-    const f = s.face, u = 1 / L.z, M = s.mouth || (f && f.mouth) || { x: L.W * L.z / 2, y: lerp(L.top, L.desk, 0.62) * L.z }, m = (s.M = { x: M.x * u, y: M.y * u }), H = L.desk - L.top, k = f ? { x: f.x * u, y: f.y * u, w: f.w * u, h: (f.h || f.w * 1.2) * u } : { x: m.x, y: m.y - H * 0.22, w: H * 0.5, h: H * 0.75 }, spots = ((f && f.eyes) || [{ x: (m.x - H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }, { x: (m.x + H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }]).map((e) => [e.x * u, e.y * u, max(14, (e.r || 10) * u * 1.4), 9]).concat([[m.x, m.y, 15, 6]]);
+    const [x0, x1] = L.talk || [0, L.W], half = (x0 + x1) / 2, under = L.top + (L.short ? 41 : 30), f = s.face, u = 1 / L.z, M = s.mouth || (f && f.mouth) || { x: half * L.z, y: lerp(L.top, L.desk, 0.62) * L.z }, m = (s.M = { x: M.x * u, y: M.y * u }), H = L.desk - L.top, k = f ? { x: f.x * u, y: f.y * u, w: f.w * u, h: (f.h || f.w * 1.2) * u } : { x: m.x, y: m.y - H * 0.22, w: H * 0.5, h: H * 0.75 }, spots = ((f && f.eyes) || [{ x: (m.x - H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }, { x: (m.x + H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }]).map((e) => [e.x * u, e.y * u, max(14, (e.r || 10) * u * 1.4), 9]).concat([[m.x, m.y, 15, 6]]);
     const over = (x, y, w, h, a, b, c, d) => max(0, min(x + w, a + c) - max(x, a)) * max(0, min(y + h, b + d) - max(y, b)); let best = 1e9;
     for (const most of [148, 130, 112, 96, 172, 200]) {
       const out = []; let cur = ''; s.line.split(' ').flatMap((q) => (wide(q, z, 'Pencil') > most - 20 ? q.split('\u00a0') : [q])).forEach((q) => { const n = cur ? cur + ' ' + q : q; if (cur && wide(n, z, 'Pencil') > most - 20) { out.push(cur); cur = q; } else cur = n; }); out.push(cur); const w = max(...out.map((q) => wide(q, z, 'Pencil'))) + 20, h = out.length * row + 13;
-      for (const y of [L.top + 30, L.desk - h - 7]) for (const right of [true, false]) {
-        const x = right ? min(L.W - 8 - w, max(L.W * 0.5, k.x + k.w / 2 + 12)) : max(8, min(L.W * 0.5, k.x - k.w / 2 - 12) - w), cost = over(x, y, w, h, k.x - k.w / 2, k.y - k.h / 2, k.w, k.h) * 0.3 + spots.reduce((a, [a1, b1, r, c]) => a + c * over(x, y, w, h, a1 - r, b1 - r, r * 2, r * 2), 0) + (y > L.top + 31 ? 700 : 0) + (y < L.top + 29 || y + h > L.desk - 4 ? 4000 : 0) + abs(out.length - 3) * 60;
+      for (const y of [under, L.desk - h - 7]) for (const right of [true, false]) {
+        const x = right ? min(x1 - 8 - w, max(half, k.x + k.w / 2 + 12)) : max(x0 + 8, min(half, k.x - k.w / 2 - 12) - w), cost = over(x, y, w, h, k.x - k.w / 2, k.y - k.h / 2, k.w, k.h) * 0.3 + spots.reduce((a, [a1, b1, r, c]) => a + c * over(x, y, w, h, a1 - r, b1 - r, r * 2, r * 2), 0) + (y > under + 1 ? 700 : 0) + (y < under - 1 || y + h > L.desk - 4 ? 4000 : 0) + abs(out.length - 3) * 60;
         if (cost < best) { best = cost; Object.assign(s, { x, y, w, h, lines: out }); }
       }
     }
   }
   function drawSaid(g, L, dt) {
-    const s = said; if (!s) return; s.t += dt; if (s.t > s.dur + 0.1) { said = null; s.ok(); return; } const z = L.tall ? 17 : 16, row = z * 1.1, e = calm() ? 1 : outBack(clamp(s.t / 0.12)) * (1 - clamp((s.t - s.dur) / 0.1)); if (s.W !== L.W) { s.W = L.W; lay(s, L, z, row); } if (e <= 0.02) return;
+    const s = said; if (!s) return; s.t += dt; if (s.t > s.dur + 0.1) { said = null; s.ok(); return; } const z = L.tall ? 17 : 16, row = z * 1.1, e = calm() ? 1 : outBack(clamp(s.t / 0.12)) * (1 - clamp((s.t - s.dur) / 0.1)); const W1 = L.key || L.W; if (s.W !== W1) { if (s.W) { s.face = (BT.Game && BT.Game.face) || null; s.mouth = null; } s.W = W1; lay(s, L, z, row); }      // the phone has been turned while they were talking: their head is somewhere else now if (e <= 0.02) return;
     /* the tail comes out of the side that is nearest to the mouth, and is one piece with the bubble */
     const { x, y, w, h, M } = s, q = { x: clamp(M.x, x + 14, x + w - 14), y: clamp(M.y, y + 13, y + h - 11) }, dx = M.x - q.x, dy = M.y - q.y; if (abs(dx) > abs(dy)) q.x = dx < 0 ? x + 3 : x + w - 3; else q.y = dy < 0 ? y + 3 : y + h - 3; const l = hypot(M.x - q.x, M.y - q.y) || 1, a = (M.x - q.x) / l, b = (M.y - q.y) / l, far = min(21, l * 0.8), T = [[q.x - b * 8, q.y + a * 8], [q.x + a * far, q.y + b * far], [q.x + b * 8, q.y - a * 8]];
     const cx = x + w / 2, cy = y + h / 2, body = (g) => { area(g, rim(T, 1.6, 4.4), C.ink); card(g, [[x + 1, y + 1], [x + w, y - 1], [x + w + 1, y + h - 1], [x - 0.6, y + h + 1]], C.card, 1.3, 4.6); area(g, T, C.card); s.lines.forEach((t, i) => fell(g, t, x + 10, y + 6.5 + row * (i + 0.5), z, C.ink)); };
@@ -320,8 +347,8 @@
   /* something is announced: one strip across the picture. The next may begin when it has been read */
   function band(a, b) { if (banner && banner.ok) banner.ok(); return new Promise((ok) => { banner = { a, b, t: 0, ok }; }); }
   function drawBand(g, L, dt) {
-    const q = banner; if (!q) return; const stay = 1.3; q.t += dt; if (q.t > stay - 0.12 && q.ok) { q.ok(); q.ok = null; } if (q.t > stay + 0.14) { banner = null; return; } const u = calm() ? 1 : clamp(q.t / 0.1), v = calm() ? 0 : clamp((q.t - stay) / 0.12), W = L.W, y = L.desk - 46, X = (u - 1 + v) * (W + 40), z = fit(q.b, 42, W - 40);
-    g.save(); g.translate(X, y); card(g, [[-14, -34], [W * 0.4, -36], [W + 14, -32], [W + 14, 36], [W * 0.55, 33], [-14, 37]], C.card, 2, 7); text(g, q.a, 20, -17, 18, C.red); at(g, 20, 12, calm() ? 1 : 1 + 0.3 * exp(-max(0, q.t - 0.1) * 24), () => text(g, q.b, 0, 0, z, C.ink)); g.restore();
+    const q = banner; if (!q) return; const stay = 1.3; q.t += dt; if (q.t > stay - 0.12 && q.ok) { q.ok(); q.ok = null; } if (q.t > stay + 0.14) { banner = null; return; } const u = calm() ? 1 : clamp(q.t / 0.1), v = calm() ? 0 : clamp((q.t - stay) / 0.12), W = L.across ? L.talk[1] - L.talk[0] + 8 : L.W, y = L.desk - 46, X = (u - 1 + v) * (W + 40), z = fit(q.b, 42, W - 40);
+    g.save(); if (L.across) { g.beginPath(); g.rect(L.talk[0] - 4, 0, W, L.H); g.clip(); g.translate(L.talk[0] - 4, 0); } g.translate(X, y); card(g, [[-14, -34], [W * 0.4, -36], [W + 14, -32], [W + 14, 36], [W * 0.55, 33], [-14, 37]], C.card, 2, 7); text(g, q.a, 20, -17, 18, C.red); at(g, 20, 12, calm() ? 1 : 1 + 0.3 * exp(-max(0, q.t - 0.1) * 24), () => text(g, q.b, 0, 0, z, C.ink)); g.restore();
   }
 
   // ---------------------------------------------------------------- one frame
@@ -412,28 +439,34 @@
   }
   /* every place one can touch, in stage pixels, with a name for the keyboard and the screen reader (BT.UI) */
   function zones(L = place()) {
-    const Q = R(), T = Q.TRINKETS || {}, K = Q.CONTRABAND || {}, z = L.z, out = [], add = (key, kind, label, b, o) => out.push(Object.assign({ key, kind, label, x: b.x * z, y: b.y * z, w: b.w * z, h: b.h * z }, o)), s = (n, a) => `${n} ${a}${n === 1 ? '' : 's'}`, words = (what) => { const q = tell(what); return q ? `${q.name}. ${q.text}` : ''; };
-    if (S.name) {
+    const Q = R(), T = Q.TRINKETS || {}, K = Q.CONTRABAND || {}, z = L.z, out = [], add = (key, kind, label, b, o) => out.push(Object.assign({ key, kind, label, x: b.x * z, y: b.y * z, w: b.w * z, h: b.h * z }, o)), s = (n, a) => `${n} ${a}${n === 1 ? '' : 's'}`, words = (what) => { const q = tell(what); return q ? `${q.name}. ${q.text}` : ''; }, foeSays = () => `${S.name}, ${fmt(leftOf(S.hp))} of ${fmt(roundOf())} health${S.ends.length ? ` in round ${S.phase} of ${S.ends.length + 1}` : ''}. ${S.trick}`;
+    if (S.name && L.across) {
+      const Z = L.zone; add('go', 'go', words('go'), Z.go); add('sum', 'sum', lit() ? `${SAY.ink} ${brief(num.ink.to)}, ${SAY.press} ${brief(num.press.to)}` : `${SAY.ink} \u00d7 ${SAY.press}`, Z.sum);
+      if (asks()) add('hold', 'hold', words('hold'), Z.hold); else if (S.tent || !S.special) add('write', 'hold', words('write'), Z.hold); else if (showsMark()) add('mark', 'mark', words('mark'), Z.hold, { id: S.hand.find((k) => k) || 'x' }); add('hearts', 'hearts', `You have ${S.hearts} of ${s(S.heartsMax, 'heart')}`, Z.hearts);
+      add('foe', 'foe', foeSays(), Z.foe); if (S.candy !== null) { const b = purseAt(L); add('candy', 'candy', `You have ${S.candy} candy`, { x: b.x - 4, y: b.y - 6, w: b.w + 8, h: b.h + 10 }); }
+    } else if (S.name) {
       const x1 = L.flip ? 0 : L.right + 5, half = (L.ink.y + L.ink.h + L.hold.y) / 2; add('go', 'go', words('go'), { x: x1, y: L.py, w: L.W - L.right - 5, h: L.H - L.py });
       add('sum', 'sum', lit() ? `${SAY.ink} ${brief(num.ink.to)}, ${SAY.press} ${brief(num.press.to)}` : `${SAY.ink} \u00d7 ${SAY.press}`, { x: L.side - 10, y: L.py, w: L.right - 5, h: half - L.py }); const b = { x: L.hold.x - 3, y: half, w: L.hold.w + 6, h: L.c - 5 - half };
       if (asks()) add('hold', 'hold', words('hold'), b); else if (S.tent || !S.special) add('write', 'hold', words('write'), b); else if (showsMark()) add('mark', 'mark', words('mark'), b, { id: S.hand.find((k) => k) || 'x' }); add('hearts', 'hearts', `You have ${S.hearts} of ${s(S.heartsMax, 'heart')}`, { x: L.heart.x - 10, y: half, w: L.heart.w + 12, h: L.c - 5 - half });
-      add('foe', 'foe', `${S.name}, ${fmt(leftOf(S.hp))} of ${fmt(roundOf())} health${S.ends.length ? ` in round ${S.phase} of ${S.ends.length + 1}` : ''}. ${S.trick}`, { x: L.flip ? 46 + (charted() ? 34 : 0) : 0, y: 0, w: L.W - 46 - (charted() ? 34 : 0), h: L.top + 26 }); if (S.candy !== null) { const b = purseAt(L); add('candy', 'candy', `You have ${S.candy} candy`, { x: b.x - 4, y: L.top + 6, w: b.w + 8, h: b.h + 6 }); }
+      add('foe', 'foe', foeSays(), { x: L.flip ? 46 + (charted() ? 34 : 0) : 0, y: 0, w: L.W - 46 - (charted() ? 34 : 0), h: L.top + 26 }); if (S.candy !== null) { const b = purseAt(L); add('candy', 'candy', `You have ${S.candy} candy`, { x: b.x - 4, y: L.top + 6, w: b.w + 8, h: b.h + 6 }); }
     }
-    if (charted()) add('chart', 'chart', R().WORDS.map.open || 'The map', { x: L.flip ? 46 : L.W - 80, y: 0, w: 34, h: L.top + 6 });
-    add('menu', 'menu', theRun && theRun.toy ? SAY.skip : 'Menu', { x: L.flip ? 0 : L.W - 46, y: 0, w: 46, h: L.top + 6 }); const low1 = (b) => ({ x: b.x - 2.5, y: L.c - 5, w: b.w + 5, h: L.H - L.c + 5 });
+    if (charted()) add('chart', 'chart', R().WORDS.map.open || 'The map', L.across ? L.zone.chart : { x: L.flip ? 46 : L.W - 80, y: 0, w: 34, h: L.top + 6 });
+    add('menu', 'menu', theRun && theRun.toy ? SAY.skip : 'Menu', L.across ? L.zone.menu : { x: L.flip ? 0 : L.W - 46, y: 0, w: 46, h: L.top + 6 }); const low1 = (b) => (L.across ? { x: b.x - 2.5, y: b.y - 5, w: b.w + 5, h: b.y + b.h + 24 > L.end ? L.H - b.y + 5 : b.h + 9 } : { x: b.x - 2.5, y: L.c - 5, w: b.w + 5, h: L.H - L.c + 5 });
     S.slots.forEach((e, i) => { if (!e.ids) return; const id = e.ids.find(usable) || e.ids[0], away = e.ids.every((q) => S.disabled.includes(q)) ? ', taken away' : ''; add(e.ids[0], 'knack', e.ids.map((q) => (T[q] || { name: q }).name).join(' and ') + (e.taped ? ', taped together' : '') + (left(id) === undefined ? '' : `, ${s(left(id), 'use')} left`) + away, low1(L.at[i]), { id, gadget: usable(id) }); });
     S.pockets.forEach((id, i) => { if (id) add('pocket' + i, 'pocket', `In your pocket: ${(K[id] || { name: id }).name}`, low1(L.pocket[i]), { id, gadget: true }); }); return out;
   }
   function press(x, y) { if (S.flying) return false; const z = zones().find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); hold = z ? { z, x, y, x0: x, y0: y, mode: 'tap' } : null; return !!z; }
   /* a gadget can be pulled out of its slot and carried to where it is meant to work */
-  function drag(x, y) { const h = hold; if (!h) return null; const dx = x - h.x0, dy = y - h.y0; h.x = x; h.y = y; if (h.mode === 'tap') { if (h.z.gadget && dy < -16 && -dy > abs(dx) * 0.8) { h.mode = 'aim'; sfx('card_pick'); } else if (hypot(dx, dy) > 28) h.mode = 'none'; } return h.mode === 'aim' ? { kind: 'aim', id: h.z.id, x, y } : null; }
+  function drag(x, y) { const h = hold; if (!h) return null; const dx = x - h.x0, dy = y - h.y0; h.x = x; h.y = y; if (h.mode === 'tap') { if (h.z.gadget && (Stage.view.side ? hypot(dx, dy) > 18 && dy < 14 : dy < -16 && -dy > abs(dx) * 0.8)) {      // across the page lies beside it, not above it
+      h.mode = 'aim'; sfx('card_pick'); } else if (hypot(dx, dy) > 28) h.mode = 'none'; } return h.mode === 'aim' ? { kind: 'aim', id: h.z.id, x, y } : null; }
+  const onPanel = (x, y) => { const v = Stage.view; if (!v.side) return y > v.stripY; const [a, , w] = v.hero, in1 = x >= a && x <= a + w; return in1 || !v.short ? y > v.stripY : v.flip ? x < v.pl : x > v.pr; };
   function release(x, y) {
-    const h = hold; hold = null; if (!h) return null; const z = h.z; if (h.mode === 'aim') return y > Stage.view.stripY ? null : { kind: z.kind === 'pocket' ? 'pocket' : 'use', id: z.id, x, y }; if (h.mode !== 'tap') return null; if (z.kind === 'go' && lit()) go.sent = 0.25;      // it stays down until the count begins
+    const h = hold; hold = null; if (!h) return null; const z = h.z; if (h.mode === 'aim') return onPanel(x, y) ? null : { kind: z.kind === 'pocket' ? 'pocket' : 'use', id: z.id, x, y }; if (h.mode !== 'tap') return null; if (z.kind === 'go' && lit()) go.sent = 0.25;      // it stays down until the count begins
     if (z.kind === 'knack' && z.gadget && lastTap && lastTap.id === z.id && now - lastTap.t < 0.34) { lastTap = null; return { kind: 'use', id: z.id }; } lastTap = z.id ? { id: z.id, t: now } : null; return z.id ? { kind: z.kind, id: z.id } : { kind: z.kind };
   }
   function spot1(what) {
     const L = place(), i = slotOf(what), j = S.pockets.indexOf(what), b = barAt(L), w = b.w - b.num, part = (a, c) => ({ x: b.x + w * a, y: b.y, w: max(6, w * (c - a)), h: b.h }); if (i >= 0) return mid(L.at[i]); if (j >= 0) return mid(L.pocket[j]); if (what === 'sum') return seam(L); const [A, B] = boxes(L, true), take = min(bar.part, biting() / roundOf());
-    return mid({ go: { x: L.gx - L.r, y: L.gy - L.r, w: 2 * L.r, h: 2 * L.r }, hold: L.hold, write: L.hold, mark: L.hold, ink: A, press: B, hearts: L.heart, hp: part(0, bar.part), bite: part(bar.part - take, bar.part), foe: { x: 0, y: L.top, w: 200, h: 22 }, menu: { x: L.flip ? 0 : L.W - 44, y: b.y, w: 44, h: b.h }, chart: { x: L.flip ? 46 : L.W - 80, y: b.y, w: 34, h: b.h } }[what] || L.hold);
+    return mid({ go: { x: L.gx - L.r, y: L.gy - L.r, w: 2 * L.r, h: 2 * L.r }, hold: L.hold, write: L.hold, mark: L.hold, ink: A, press: B, hearts: L.heart, hp: part(0, bar.part), bite: part(bar.part - take, bar.part), foe: { x: L.across ? L.talk[0] : 0, y: L.top, w: 200, h: 22 }, menu: L.across ? { x: L.menu.x - 22, y: L.menu.y - 15, w: 44, h: 30 } : { x: L.flip ? 0 : L.W - 44, y: b.y, w: 44, h: b.h }, chart: L.across ? { x: L.map.x - 17, y: L.map.y - 15, w: 34, h: 30 } : { x: L.flip ? 46 : L.W - 80, y: b.y, w: 34, h: b.h } }[what] || L.hold);
   }
   const spot = (what) => { const q = spot1(what), z = Stage.view.z || 1; return { x: q.x * z, y: q.y * z, w: q.w * z, h: q.h * z }; };
 

@@ -330,7 +330,7 @@
       if (Go.covers) return; s.moodT += k; if (this.until > 0) { this.until -= k; const q = this.next; if (this.until <= 0 && q && now - q.t < 1.1) { this.next = null; this.feel(q.mood, q.secs); } } if (this.until <= 0 && s.mood !== this.rest) { s.mood = this.rest; s.moodT = 0; }
       s.hurt = Math.max(0, s.hurt - dt * 1.9); this.talkTo = Math.max(0, this.talkTo - dt); this.talk += ((this.talkTo > 0 ? 1 : 0) - this.talk) * (1 - Math.exp(-dt * 14)); s.talk = this.talk;
       /* their hand lies in the margin of the page and stays there. It only lets go while your thumb needs the place */
-      const v = Stage.view, lift = thumb && thumb.kind === 'page' && thumb.y < v.desk + 70 ? 1 : 0; s.lift += (lift - s.lift) * (1 - Math.exp(-dt * 13)); if (Math.abs(lift - s.lift) < 0.01) s.lift = lift;
+      const v = Stage.view, lift = thumb && thumb.kind === 'page' && !v.side && thumb.y < v.desk + 70 ? 1 : 0; s.lift += (lift - s.lift) * (1 - Math.exp(-dt * 13)); if (Math.abs(lift - s.lift) < 0.01) s.lift = lift;
       const load = D && !D.over && odds.lit ? odds.load * (D.held ? 1 : 0.6) : 0; s.load += clamp(load - s.load, -dt * 6, dt * 2.4); if (mode === 'page') this.gaze(dt); if (boop.t < 0.8) this.watch(boop.x, boop.y);
       s.enraged += clamp(this.wrath - s.enraged, -dt * 2, dt * 1.6);
     },
@@ -355,10 +355,10 @@
   const part = (what, g, fn) => Stage.part(g, fn, (e) => { const s = 'drawing ' + what + ' ' + (Scenes.id || ''); if (!trouble.some((x) => x.startsWith(s))) oops(s, e); });
   const black = (g) => { Stage.screen(g); g.fillStyle = INK; g.fillRect(0, 0, Stage.view.W, Stage.view.H); };
   function drawBack(g, t) {
-    const sc = Scenes.sc, v = Stage.view; black(g); if (!sc) return; anchors = null; const cut = () => { g.beginPath(); g.rect(0, 0, v.W, v.desk + 40); g.clip(); Stage.scene(g); };
+    const sc = Scenes.sc, v = Stage.view; black(g); if (!sc) return; anchors = null; const cut = () => { g.beginPath(); g.rect(...v.hero); g.clip(); Stage.scene(g); };
     part('the room of', g, () => { cut(); (act.boss ? sc.world : sc.classroom)(g, t, act.s); }); part('somebody:', g, () => { cut(); wobbly(() => { Stage.scene(g); (act.boss ? sc.boss : sc.student)(g, t, act.s); }); });
   }
-  function drawHand(g, t) { const sc = Scenes.sc; if (sc) part('the hand of', g, () => wobbly(() => { Stage.scene(g); (act.boss ? sc.bossHand : sc.studentHand)(g, t, act.s); })); }
+  function drawHand(g, t) { const sc = Scenes.sc, v = Stage.view; if (sc) part('the hand of', g, () => wobbly(() => { if (v.side) { Stage.screen(g); g.beginPath(); g.rect(...v.hero); g.clip(); } Stage.scene(g); (act.boss ? sc.bossHand : sc.studentHand)(g, t, act.s); })); }
   /* on twos, on a phone that is out of breath: every other frame is the one we already have */
   function drawFar(g, t) {
     if (!Stage.extras.twos || boop.t < 0.6) { if (far) { Ink.drop(far); far = null; } return drawBack(g, t); } const c = Stage.canvas; if (!far || far.width !== c.width || far.height !== c.height) { if (far) Ink.drop(far); far = Ink.canvas(c.width, c.height); farAt = -9; }
@@ -366,7 +366,10 @@
   }
   /* When a film covers everything nobody else draws the room, them or the page */
   function drawPage(g, t, dt) {      // whoever explains something waits until they have finished talking (words)
-    if (!Go.covers) { drawFar(g, t); findFace(); Board.draw(g, t, dt); if (!Go.hand) drawHand(g, t); Board.over(g, t); }
+    if (!Go.covers) {
+      drawFar(g, t); findFace(); const side = Stage.view.side; if (side && !Go.hand) drawHand(g, t);      // across the page lies beside them: their hand is on the desk in front of them and never on the paper
+      Board.draw(g, t, dt); if (!side && !Go.hand) drawHand(g, t); Board.over(g, t);
+    }
     Hud.draw(g, t, dt); Go.draw(g, t, dt); if (UI.tutor) UI.tutor.draw(g, dt, run, ready() && !thumb && now > words && !(tent && !tent.q), tent && tent.pen); if (word) drawWord(g, dt);
   }
   /* a sound they make, written on the glass */
@@ -588,7 +591,7 @@
   /* HOLD, and in the same place WRITE: if nothing is lit there is nothing to hold. Asleep it says what is missing */
   function hold() {
     if (!alive()) return; const on = !!tent || R.canHold(run); if (seq) { if (on) keep({ hold: true }); hurry(); return; }
-    if (!on) { const v = Stage.view; sfx('deny', { vol: 0.4 }); Board.nudge(); word = { text: SAY.look, x: v.cx, y: (v.desk + v.stripY) / 2, t: 0, dur: 1.1, size: 30, ink: true }; return; }
+    if (!on) { const v = Stage.view; sfx('deny', { vol: 0.4 }); Board.nudge(); word = { text: SAY.look, x: v.pcx, y: (v.pt + v.pb) / 2, t: 0, dur: 1.1, size: 30, ink: true }; return; }
     stopAim(); keep(null); UI.toast.clear(); Hud.ask = false; buzz(8); if (tent) commit(dream(tent).hold ? 'hold' : 'write'); else after(R.hold(run), { held: true });
   }
   /* your mark is down and somebody touches the page. That is no answer: GO! and HOLD jump */
@@ -650,9 +653,10 @@
     if (!e.isPrimary || !thumb) return; const [x, y] = at(e), T = thumb; thumb = null; if (T.kind === 'hud') { if (T.warn) warn(T, false); const a = Hud.release(x, y); if (T.look || (T.stray && ((a && a.kind === 'go') || onGo(x, y)))) return; if (seq && (!a || a.kind === 'sum') && onGo(x, y)) return go(); if (!a && aim) stopAim(); onHud(a); return; }
     const c = Board.hit(x, y), still = Math.hypot(x - T.x0, y - T.y0) < 16 || same(c, T.c); if (T.early || seq || !ready()) return;
     if (aim) { if (fire(Board.pick(T.x0, T.y0, x, y))) return; if (Board.grab) sfx('hover'); else if (!c && !T.c) stopAim(); else sfx('deny', { vol: 0.5 }); return; }      // grab: it takes two taps, and that was the first: this one, and where to?
-    if (!still || T.slid) return; if (!T.c) { if (y < Stage.view.desk) tickle(x, y); return; } if (!may(T.c)) return refuse(T.c);
+    if (!still || T.slid) return; if (!T.c) { if (atThem(x, y)) tickle(x, y); return; } if (!may(T.c)) return refuse(T.c);
     if (T.over && tent && now - T.t < LOOK && now - tent.at > 0.35) pencil(null);      // a tap on it takes it away. Not a finger that has only looked, and not the second half of a double tap
   }
+  const atThem = (x, y) => { const v = Stage.view, [a, , w] = v.hero; return y < v.desk && x >= a && x <= a + w; };
   /* GO!, and again: the button may still be asleep when the thumb is there already */
   const onGo = (x, y) => { const q = Hud.spot('go'); return !!q && Math.abs(x - q.x) < q.w / 2 + 6 && Math.abs(y - q.y) < q.h / 2 + 6; };
   function cancel() { if (thumb && thumb.warn) warn(thumb, false); thumb = null; Hud.release(-1e4, -1e4); rest(null); }

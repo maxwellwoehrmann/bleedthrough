@@ -37,7 +37,9 @@
   UI.css = (text) => { const el = document.createElement('style'); el.textContent = text; document.head.append(el); return el; };
 
   // ---------------------------------------------------------------- one layer
-  /* o: full (covers the stage), cls, label (for screen readers), back (value when dismissed; leave out to forbid), hatch:false, tall
+  /* o.turn: the phone was turned while this was open (or a window has another size now). true: everything in it is built again, for a screen that remembers nothing but what `run` knows. A function gets (panel, layer) and puts things
+     where they belong now. Without it the CSS has to do (.side, .short on <html>, --ui-w and --ui-h)
+     o: full (covers the stage), cls, label (for screen readers), back (value when dismissed; leave out to forbid), hatch:false, tall
      again: a second tap on the same spot while it is still rising, so a double tap can mean something
    build(panel, done, layer) fills it. Resolves with whatever done() was given */
   let tapped = { x: -99, y: -99 };
@@ -46,7 +48,7 @@
     UI.mount(); if (UI.peek && UI.peek.on) UI.peek.hush(true);
     return new Promise((resolve) => {
       const from = document.activeElement, canBack = 'back' in o;
-      const panel = h('div.panel', { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.label, tabindex: -1 });
+      const blank = () => h('div.panel', { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.label, tabindex: -1 }); let panel = blank();
       const layer = h('div.layer.' + (o.full ? 'full' : 'sheet') + (o.cls ? '.' + o.cls.split(' ').join('.') : ''), o.full || o.hatch === false ? null : h('div.hatch'), panel);
       let over = false;
       const done = (v) => {
@@ -56,13 +58,16 @@
         if (from && from.isConnected && from !== document.body && from.focus) from.focus({ preventScroll: true });
         resolve(v);
       };
-      const me = { layer, back: canBack ? () => { sfx('tap'); done(o.back); } : null };
+      const fill = () => { if (canBack && !o.full) slideAway(panel, me.back); if (!o.full) K.desk(panel, { seed: o.label }); build(panel, done, layer); };
+      const me = { layer, back: canBack ? () => { sfx('tap'); done(o.back); } : null, turn: !o.turn ? null : typeof o.turn === 'function' ? () => o.turn(panel, layer) : () => {
+        if (over) return; const old = panel, at = [...old.querySelectorAll('.scroll')].map((q) => q.scrollTop); panel = blank(); old.replaceWith(panel); fill(); [...panel.querySelectorAll('.scroll')].forEach((q, i) => { q.scrollTop = at[i] || 0; });
+        if (layer.getAnimations) layer.getAnimations({ subtree: true }).forEach((a) => { try { a.finish(); } catch (e) { /* it never ends */ } }); (panel.querySelector('[data-first]') || panel).focus({ preventScroll: true });      // it lies there already: nothing rises a second time
+      } };
       const born = performance.now(); let mine = false;      // the finger that opened this must not also press something in it, however long the opening took: a click counts if its finger came down in here
       layer.addEventListener('pointerdown', () => { mine = true; }, true); layer.addEventListener('click', (e) => { if (!mine && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
       if (o.again) { const at = tapped; layer.addEventListener('pointerdown', (e) => { if (performance.now() - born < 420 && Math.hypot(e.clientX - at.x, e.clientY - at.y) < 40) { e.stopPropagation(); o.again(done); } }, true); }
-      if (canBack && !o.full) { layer.querySelector('.hatch') && layer.querySelector('.hatch').addEventListener('click', () => me.back()); slideAway(panel, me.back); }
-      if (!o.full) K.desk(panel, { seed: o.label });
-      build(panel, done, layer);
+      if (canBack && !o.full) { layer.querySelector('.hatch') && layer.querySelector('.hatch').addEventListener('click', () => me.back()); }
+      fill();
       stack.push(me); root.append(layer); refresh(); UI.toast.clear(); if (o.full) UI.toast.sweep();
       const first = panel.querySelector('[data-first]') || panel; first.focus({ preventScroll: true });
     });
@@ -73,7 +78,7 @@
   function slideAway(panel, back) {
     let y0 = null, y = 0, t0 = 0;
     panel.addEventListener('pointerdown', (e) => { if (e.target.closest('button,input,.scroll') || e.clientY > panel.getBoundingClientRect().top + 90) return; y0 = e.clientY; y = 0; t0 = performance.now(); panel.setPointerCapture(e.pointerId); panel.style.transition = 'none'; });
-    panel.addEventListener('pointermove', (e) => { if (y0 === null) return; y = Math.max(0, e.clientY - y0); panel.style.transform = `translateY(${y}px)`; });
+    panel.addEventListener('pointermove', (e) => { if (y0 === null) return; y = Math.max(0, e.clientY - y0) / K.large(); panel.style.transform = `translateY(${y}px)`; });
     const end = () => { if (y0 === null) return; const quick = y > 30 && performance.now() - t0 < 260; y0 = null; panel.style.transition = ''; panel.style.transform = ''; if (y > 90 || quick) back(); };
     panel.addEventListener('pointerup', end); panel.addEventListener('pointercancel', end);
   }
@@ -87,7 +92,7 @@
     const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d || document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'range') return;
     // arrows go to whatever is nearest that way
     e.preventDefault(); if (i < 0) { if (all[0]) all[0].focus(); return; }
-    const c = (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = c(all[i]), hor = /Left|Right/.test(e.key); let best = null, bd = 1e9;
+    const c = (b) => { const r = K.rect(b); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = c(all[i]), hor = /Left|Right/.test(e.key); let best = null, bd = 1e9;
     all.forEach((b, j) => { if (j === i) return; const [a, q] = c(b), along = (hor ? a - x : q - y) * d, off = Math.abs(hor ? q - y : a - x); if (along < 4) return; const w = along + off * 2.2; if (w < bd) { bd = w; best = b; } });
     if (best) best.focus();
   }
@@ -165,7 +170,7 @@
   let still = null; const wantsCalm = () => (prefs.calm === null ? !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) : prefs.calm);
   function applyPrefs() {
     if (BT.Audio && BT.Audio.setVolume) BT.Audio.setVolume({ music: prefs.music, sfx: prefs.sfx });
-    if (BT.Stage) BT.Stage.calm = wantsCalm(); if (BT.Hud) { BT.Hud.lefty = prefs.lefty; BT.Hud.speed = prefs.speed; } if (BT.Board) BT.Board.speed = prefs.speed;
+    if (BT.Stage) { BT.Stage.calm = wantsCalm(); BT.Stage.lefty = prefs.lefty; } if (BT.Hud) { BT.Hud.lefty = prefs.lefty; BT.Hud.speed = prefs.speed; } if (BT.Board) BT.Board.speed = prefs.speed;
     if (root) { root.classList.toggle('calm', wantsCalm()); root.classList.toggle('lefty', prefs.lefty); }
     watchers.forEach((f) => f(prefs));
   }
@@ -309,6 +314,7 @@
     if (root) return root;
     root = h('div#ui'); live = h('div.vh', { 'aria-live': 'polite' }); toasts = h('div.toasts'); lows = h('div.toasts.low'); unders = h('div.toasts.under'); keys = h('div.hudkeys', { role: 'toolbar', 'aria-label': 'Your desk' });
     root.append(keys, live, toasts, lows, unders); (parent && parent.nodeType ? parent : document.body).append(root);
+    if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn(() => stack.forEach((s) => { if (s.turn) s.turn(); }));
     document.addEventListener('keydown', onKey); document.addEventListener('pointerdown', () => { root.classList.remove('keys'); if (BT.Hud) BT.Hud.focus = null; }, true); setInterval(syncKeys, 400); applyPrefs();
     try { still = matchMedia('(prefers-reduced-motion: reduce)'); still.addEventListener('change', applyPrefs); } catch (e) { /* an old browser is asked once */ }      // whoever switches it on in the middle of the day means now. Held on to, or WebKit forgets that somebody listens
     return root;

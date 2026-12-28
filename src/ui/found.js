@@ -46,7 +46,7 @@
   function show(run, q) {
     const Y = SY[q.id], key = KEYS()[q.id], [a, b] = q.pair, col = key.tape, word = (S.words || {})[q.id] || q.id;
     return ask({ full: true, label: S.found, cls: 'found' }, (p, done, layer) => {
-      const V = BT.Stage.view, D = K.dpr(), cv = BT.Ink.canvas(V.W * D, V.H * D), g = cv.getContext('2d'), low = V.H < 720, cx = V.W / 2, cy = V.H * (low ? 0.3 : 0.33), size = Math.min(V.W * 0.46, low ? 150 : 190), T0 = performance.now(); cv.className = 'show1'; cv.setAttribute('aria-hidden', 'true');
+      const V = BT.Stage.ui, D = K.dpr(), cv = BT.Ink.canvas(V.W * D, V.H * D), g = cv.getContext('2d'), low = V.H < 720, cx = V.W / 2, cy = V.H * (low ? 0.3 : 0.33), size = Math.min(V.W * 0.46, low ? 150 : 190), T0 = performance.now(); cv.className = 'show1'; cv.setAttribute('aria-hidden', 'true');
       const tale = h('div.tale', h('div.nm', Y.name), h('p.say', { html: plain(curly(R.synergyText(q.id, q.g))) }), Y.flavor ? h('p.joke', curly(Y.flavor)) : null); leaf(tale, 'corner', { seed: 'found' + q.id, side: ['torn', 'torn', 'torn', 'torn'], line: 999, holes: false, curl: false }); K.gloss(tale.querySelector('.say'));
       p.append(cv, h('div.low1', tale, h('p.kept', S.kept), button(S.yes || 'Got it', () => { on = false; done(null); }, { first: true, id: 'ok', seed: 'foundok' })));
       let on = true, heard = 0; const beat = (n, fn) => { if (heard === n) { heard++; fn(); } }, still = calm();

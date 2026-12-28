@@ -1,10 +1,11 @@
 /* TIC TAC GO: the page itself and everything BT.UI puts over the canvas.
    Load after fonts.css. The inked shapes behind papers, buttons and sheets are painted by src/ui/skin.js;
-   this file only places things. All sizes are for a phone held upright: a computer shows the same stage, centred.
+   this file only places things. All sizes are for a phone held upright. When it lies across (.side on <html>, and .short as well on a phone) the whole box is drawn --z times as large, and there is another
+   amount of room in it: --ui-w by --ui-h. See "it lies across" below; what only one screen needs stands with that screen (UI.css).
    Nothing under 16px, nothing tappable under 44px. */
 
 :root {
-  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); --z: 1;
   --ink: #120e18; --paper: #f3ecdc; --hot: #df3d1c; --accent: #ffc914; --deep: #0d6a72; --blue: #1729b4; --soot: #3b332f; --dim: #b9ae9d;
   --slap: cubic-bezier(.2, 1.5, .4, 1); --pull: cubic-bezier(.16, 1.12, .3, 1);
 }
@@ -21,6 +22,10 @@ b { font-weight: 400; }
 /* ---- the stage-sized box everything lives in */
 #ui { position: fixed; top: 0; left: var(--stage-left, 0px); width: var(--stage-w, 100vw); height: var(--stage-h, 100vh); max-height: 100dvh; pointer-events: none; overflow: hidden; overflow: clip; z-index: 2; }
 #ui .layer { position: absolute; inset: 0; pointer-events: auto; }
+/* ---- it lies across. The safe areas are measured on the glass, and in here everything is z times as large */
+.side #ui { width: var(--ui-w); height: var(--ui-h); max-height: none; transform: scale(var(--z)); transform-origin: 0 0;
+  --safe-top: calc(env(safe-area-inset-top, 0px) / var(--z)); --safe-bottom: calc(env(safe-area-inset-bottom, 0px) / var(--z));
+  --safe-left: calc(max(0px, env(safe-area-inset-left, 0px) - var(--stage-left)) / var(--z)); --safe-right: calc(max(0px, env(safe-area-inset-right, 0px) - var(--stage-left)) / var(--z)); }
 /* the map is being looked at: whatever else is on the screen steps aside (chart in src/game.js) */
 #ui .layer.behind, #ui .layer.behind * { visibility: hidden !important; pointer-events: none !important; }
 .hudkeys { position: absolute; left: 0; bottom: 0; }
@@ -52,6 +57,9 @@ b { font-weight: 400; }
 .full { background: var(--ink); } .full .panel { position: absolute; inset: 0; padding: calc(12px + var(--safe-top)) 16px calc(12px + var(--safe-bottom)); gap: 10px; animation: slap .26s var(--pull) both; }
 @keyframes slap { from { transform: translateY(46px) rotate(-1.6deg); } }
 .full.leaving { animation: toss .2s ease-in both; } @keyframes toss { to { transform: translateY(104%) rotate(3deg); } }
+/* across nobody reads a line as long as the glass, and a sheet is as wide as a sheet */
+.side .full .panel { padding-left: max(calc(16px + var(--safe-left)), calc((var(--ui-w) - 880px) / 2)); padding-right: max(calc(16px + var(--safe-right)), calc((var(--ui-w) - 880px) / 2)); }
+.side .sheet .panel { --w: min(560px, calc(100% - var(--safe-left) - var(--safe-right) - 16px)); left: 50%; right: auto; width: var(--w); margin-left: calc(var(--w) / -2); }
 .scroll { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; } .scroll::-webkit-scrollbar { display: none; }
 
 .head { display: flex; align-items: flex-start; gap: 6px; min-height: 46px; flex: none; }

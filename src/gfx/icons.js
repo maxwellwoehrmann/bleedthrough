@@ -94,7 +94,7 @@
   /* a knickknack that sits in an open shoebox: one sees what it is, and where it came from */
   function boxed(g, id, x, y, z, o) { draw(g, id, x, y - z * 0.1, z * 0.86, o); draw(g, 'kit_tray', x, y, z, o); }
   const urls = new Map();
-  function packed(id, z, o, span) { const D = Math.min(3, window.devicePixelRatio || 1), px = clamp(Math.round(z * D), 8, 900), key = keyOf(id, o) + '|' + px + '|' + span; let u = urls.get(key); if (!u) { const cv = bake(id, px, o, span, true); u = { url: cv.toDataURL('image/png'), w: cv.width / px * z }; drop(cv); if (urls.size > 240) urls.delete(urls.keys().next().value); urls.set(key, u); } return u; }
+  function packed(id, z, o, span) { const D = BT.Stage && BT.Stage.grain ? BT.Stage.grain(3) : Math.min(3, window.devicePixelRatio || 1), px = clamp(Math.round(z * D), 8, 900), key = keyOf(id, o) + '|' + px + '|' + span; let u = urls.get(key); if (!u) { const cv = bake(id, px, o, span, true); u = { url: cv.toDataURL('image/png'), w: cv.width / px * z }; drop(cv); if (urls.size > 240) urls.delete(urls.keys().next().value); urls.set(key, u); } return u; }
   const url = (id, z = 64, o = {}) => packed(id, z, o, SPAN / BOX).url;
   function img(id, z = 64, o = {}) { const el = new Image(), q = packed(id, z, o, NEW[id] ? 1.1 : SPAN / BOX); el.src = q.url; el.alt = ''; el.draggable = false; el.className = 'icon'; el.style.cssText = `width:${q.w}px;height:${q.w}px;max-width:none;margin:${(z - q.w) / 2}px;pointer-events:none`; return el; }
   function sheet(o = {}) {

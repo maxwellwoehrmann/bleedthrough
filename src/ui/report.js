@@ -13,7 +13,7 @@
   'use strict';
   const UI = BT.UI, K = BT.Skin, C = K.C, R = BT.Rules, U = BT.util, { h, ask } = UI, { button, head, slots } = UI.el, { sfx, calm } = UI.fx, { plain } = UI.words, { form, blot, brush, canvas, rnd, clamp, lerp, outBack, drop } = BT.Ink, fmt = U.fmt;
   const W = R.WORDS || {}, INK = '#120e18', NIGHT = '#17121c', CREAM = '#fffaf0', QUIET = '#a398ab', ASLEEP = '#3b3444', YELLOW = '#ffc914', BLUE = '#1729b4', RED = '#d3231b', BITE = '#ff5a48', SLIP = '#e9dfe6', PERIODS = 5;
-  const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`, art = (id) => !!(BT.IconArt && BT.IconArt[id]), low = () => BT.Stage.view.H < 720, curly = (s) => (W.curly ? W.curly(s) : s), whole = (n) => (n < 1e7 ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : fmt(n));      // every figure of it, as long as there is room
+  const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`, art = (id) => !!(BT.IconArt && BT.IconArt[id]), low = () => BT.Stage.ui.H < 720, curly = (s) => (W.curly ? W.curly(s) : s), whole = (n) => (n < 1e7 ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : fmt(n));      // every figure of it, as long as there is room
   const SAY = Object.assign({ best: 'Best GO!', ever: 'Best GO! ever', on: ', on {who}', none: 'Not one GO! all day.', you: 'You got out', left: 'You left', early: 'early', hall: 'The hallway', got: 'got you', short: '{n} short', still: '{n} left', spare: '{n} left', turn: 'Your turn.', hold: 'Longest hold', row: 'Longest chain', days: 'Days', bosses: 'Bosses', stars: 'Stars', lately: 'Lately', records: 'Records', blank: 'Nothing yet. That is what today is for.' }, W.report), put = (s, v) => (W.put ? W.put(s, v) : s);
 
   // ================================================================ the page of a GO, small
@@ -140,7 +140,7 @@
     .prec h3 { font: 22px/1.1 Thick; color: ${CREAM}; margin-bottom: 4px; } .prec li { display: grid; grid-template-columns: 44px auto minmax(0, 1fr); gap: 10px; align-items: center; min-height: 44px; border-top: 2px solid #2b2533; } .prec li .g { font: 23px/1 Thick; color: ${BITE}; } .prec li .r { font: 20px/1 Thick; color: ${CREAM}; text-align: right; } .prec .none { color: ${QUIET}; text-align: center; padding: 60px 20px; }
   `);
   UI.report = (s, o = {}) => ask({ full: true, label: 'Report card', cls: 'rep' }, (p, done) => {
-    const live = BT.Game && BT.Game.run, m = UI.meta.get(), V = BT.Stage.view, day = Object.assign({}, o.day || UI.dayOf(live)), hw = !!s.daily, won = s.won && !s.summer, gone = !s.won && !s.death, dare = day.dare, rec = (o.records || []).includes('hit');
+    const live = BT.Game && BT.Game.run, m = UI.meta.get(), V = BT.Stage.ui, day = Object.assign({}, o.day || UI.dayOf(live)), hw = !!s.daily, won = s.won && !s.summer, gone = !s.won && !s.death, dare = day.dare, rec = (o.records || []).includes('hit');
     /* ---- one sentence: what you can do better, or what has just been opened */
     const sent = dare ? UI.dared(s, day) : !won && !gone && live ? UI.remark(live, s) : o.honors ? `${R.HONORS[o.honors - 1].name} is open. ${R.HONORS[o.honors - 1].text}` : '', word = sent ? h('p.pen1' + (won || dare ? '.good' : ''), curly(sent)) : null, box = h('div.day1');
     /* ---- what now. A new day asks first what you bring, and whatever is new to bring has its moment then (UI.bring). Whoever turns round there is back here. UI.next is the day that begins */
@@ -169,7 +169,7 @@
 
   // ================================================================ records
   UI.records = ({ meta } = {}) => ask({ full: true, label: SAY.records, back: null, cls: 'prec' }, (p, done) => {
-    const m = meta || UI.meta.get(), b = m.best, V = BT.Stage.view, beaten = Object.values(m.past || {}).reduce((n, q) => n + ((q.boss || {}).won || 0), 0), F = Object.keys(R.FEATS), num = (label, v) => h('div', K.word(String(v), { size: 38, max: (V.W - 40) / 3 - 8, color: CREAM }), h('span.l', label)), D = K.dpr();
+    const m = meta || UI.meta.get(), b = m.best, V = BT.Stage.ui, beaten = Object.values(m.past || {}).reduce((n, q) => n + ((q.boss || {}).won || 0), 0), F = Object.keys(R.FEATS), num = (label, v) => h('div', K.word(String(v), { size: 38, max: (V.W - 40) / 3 - 8, color: CREAM }), h('span.l', label)), D = K.dpr();
     p.append(head(SAY.records, { back: () => done(null), size: 36 })); if (!m.runs) { p.append(h('p.big.none', SAY.blank)); return; }
     let hero = null; if (b.hit) { const pg = b.page, str = whole(b.hit), nz = Math.min(low() ? 60 : 74, (V.W - 60) / BT.Go.wide(str, 1)), n = bake(V.W, nz * 1.3, D, (g) => BT.Go.letters(g, str, 0, 0, nz, CREAM)); Object.assign(n.cv.style, { width: n.w + 'px', height: n.h + 'px' }); hero = h('div.hero', { role: 'img', 'aria-label': `${SAY.best}: ${str}`, style: pg ? null : `min-height:${nz * 1.3}px` }, pg ? UI.el.page(pg, Math.min(V.W * 0.6, (low() ? 180 : 250) * pg.cols / pg.rows)) : null, h('div.num', n.cv)); if (pg) hero.firstChild.style.transform = 'rotate(-2.6deg)'; }
     /* a day as a row: a cross for every period, and an O where it ended */

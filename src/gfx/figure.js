@@ -20,8 +20,8 @@
 
   /* paint a Stage.layer without losing the space you were in (its own draw() resets the transform) */
   function lay(g, layer) { g.save(); layer.draw(g); g.restore(); }
-  /* scene point at the page's top left corner on this phone, plus dx, dy: where grip() takes hold. A little higher than the paper begins, so that the fingers end in the margin and not on a square */
-  const LIFT = 13; function corner(dx, dy) { const S = BT.Stage, q = S.pageToScene(-200, -S.view.pageH / 2); return { x: Math.max(q.x, -300) + dx, y: q.y + dy - LIFT }; }
+  /* scene point at the page's top left corner on this phone, plus dx, dy: where grip() takes hold. A little higher than the paper begins, so that the fingers end in the margin and not on a square. When everything lies across the page is not in front of them: then the hand rests on the edge of the desk */
+  const LIFT = 13; function corner(dx, dy) { const S = BT.Stage; if (S.view.side) return { x: -196 + dx, y: dy - LIFT }; const q = S.pageToScene(-200, -S.view.pageH / 2); return { x: Math.max(q.x, -300) + dx, y: q.y + dy - LIFT }; }
   // ------------------------------------------------------------------ posing
   /* numbers, arrays and plain objects of numbers, mixed freely. a missing entry in b keeps a */
   function mix(a, b, k) {

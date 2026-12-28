@@ -35,7 +35,7 @@
     q.s.used = clock; return Object.assign(e, { s: q.s, x: q.x, y: q.y, cw: r - l, ch: b - t, dx: l / D - pad, dy: t / D - size * 0.75, W: (r - l) / D, H: (b - t) / D });
   }
   /* on the stage as fine as the stage, on a sheet of paper as fine as the glass */
-  function density(g) { const S = BT.Stage; stage = !!(S && S.view) && g.canvas === S.canvas; D = stage ? S.view.dpr : Math.min(2, window.devicePixelRatio || 1); }
+  function density(g) { const S = BT.Stage; stage = !!(S && S.view) && g.canvas === S.canvas; D = stage ? S.view.dpr : S && S.grain ? S.grain() : Math.min(2, window.devicePixelRatio || 1); }
 
   function width(str, size) {
     size = Math.round(size); let w = 0;

@@ -17,6 +17,7 @@
      --slam             closes it at any moment, in the middle of films and of blows as well
      --home             goes home from the menu now and then and comes back
      --peek             looks at the map in the middle of fights and of stories, and wants everything to be the way it was afterwards
+     --turn             turns the phone every few seconds, whatever is happening, and --notch: a phone with a notch (tools/notch.mjs)
      --summer           stays for Summer School       --minutes 8     stops after that long and reports what it saw
      --first            somebody who has never played before          --calm   reduced motion       --dpr 3
      --blind            nothing is painted and there is no sound, and the clock runs as fast as the machine can count: a whole day in a minute or two.
@@ -38,6 +39,7 @@
    tap on the map into a room, and frame timing per kind of screen. */
 import http from 'node:http';
 import fs from 'node:fs';
+import { notch } from './notch.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -46,14 +48,14 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url); let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = createRequire('/')('playwright')); }
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), argv = process.argv.slice(2);
 const flag = (k) => argv.includes('--' + k), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const [W, H] = opt('view', '390x844').split('x').map(Number), DAYS = +opt('days', 1), BOT = opt('bot', 'careful'), OUT = opt('out', fs.mkdtempSync(path.join(os.tmpdir(), 'ttg-')));
+let [W, H] = opt('view', '390x844').split('x').map(Number), turned = 0, turns1 = 0; const DAYS = +opt('days', 1), BOT = opt('bot', 'careful'), OUT = opt('out', fs.mkdtempSync(path.join(os.tmpdir(), 'ttg-')));
 fs.mkdirSync(OUT, { recursive: true });
 
 const SWAP = Object.fromEntries(argv.map((a, i) => (a === '--swap' ? argv[i + 1].split('=') : null)).filter(Boolean));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png' };
 const server = http.createServer((q, a) => {
   const u = decodeURIComponent(q.url.split('?')[0]), f = SWAP[u.slice(1)] || path.join(ROOT, u.replace(/\/$/, '/index.html'));
-  fs.readFile(f, (e, b) => { a.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); a.end(e ? '' : b); });
+  fs.readFile(f, (e, b) => { a.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); a.end(e ? '' : notch(b, f, flag('notch'))); });
 });
 const STATE = opt('state'), PORT = STATE ? 21000 + [...STATE].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 38000, 7) : 0;      // what is stored belongs to an address, and the port is part of it
 await new Promise((ok) => server.listen(PORT, '127.0.0.1', ok));
@@ -215,6 +217,7 @@ async function day(d) {
   const t0 = Date.now(); let result = null, daySeed = null, usedGadgets = 0, over = d > 0, homes = 0; if (d === 0 && going) over = false;      // over: the title should start a new day, not go back to the old one
   while (!result) {
     if (Date.now() > END) return 'still going at period ' + (await look()).run?.period + ', seed ' + await page.evaluate(() => BT.Game.run && BT.Game.run.seed);
+    if (flag('turn') && Date.now() > turned) { turned = Date.now() + 500 + Math.random() * (QUICK ? 1500 : 5000); if (turns1++) { [W, H] = [H, W]; await page.setViewportSize({ width: W, height: H }); await sleep(Math.random() < 0.5 ? 0 : 300); } }
     const s = await look(), key = keyOf(s);
     if (wasStuck(s)) { problems.push('STUCK at ' + key + ' ' + JSON.stringify(Object.assign({}, s, { diary: undefined, frames: undefined, pace: undefined, turns: undefined })).slice(0, 1600)); await shot('stuck'); return 'stuck'; }
     if (s.frames && s.mode === 'page') timing[key] = s.frames;
