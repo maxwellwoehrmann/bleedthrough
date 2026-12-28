@@ -299,7 +299,7 @@
   /* where things lie. area: {x, y, w, h}, all of the table that is free, mid: its middle, low: there is little height. Upright it is as wide as the glass */
   function frame(D, T, B, st, o = {}) {
     if (!B.L.across) { D.low = T.H < 700; D.top = st + (D.low ? 44 : 62); D.floor = B.y0 - (D.low ? 9 : 14); D.area = { x: 0, y: D.top, w: T.W, h: D.floor - D.top }; D.mid = T.W / 2; return; }
-    const f = B.free, low = D.low = B.L.short, pad = low ? 9 : 26, y = low ? f.y + 12 : o.window ? f.y + 22 : f.y + 82, end = f.y + f.h - (low ? 8 : 18); D.area = { x: f.x + pad, y, w: f.w - 2 * pad, h: end - y }; D.top = y; D.floor = end; D.mid = f.x + f.w / 2; if (o.window) D.win = Object.assign(windowOf(), { y: 0, h: B.y0 });
+    const f = B.free, low = D.low = B.L.short, pad = low ? 9 : 26, y = low ? f.y + 12 : o.window ? f.y + 22 : f.y + 94, end = f.y + f.h - (low ? 8 : 18); D.area = { x: f.x + pad, y, w: f.w - 2 * pad, h: end - y }; D.top = y; D.floor = end; D.mid = f.x + f.w / 2; if (o.window) D.win = Object.assign(windowOf(), { y: 0, h: B.y0 });
   }
   /* a heading in as many lines as it needs */
   function heading(s, w, h, most) { for (let z = most; ; z--) { const l = []; let cur = ''; for (const q of s.split(' ')) { const t = cur ? cur + ' ' + q : q; if (cur && wide(t, z) > w) { l.push(cur); cur = q; } else cur = t; } l.push(cur); if (z <= 16 || (l.length * z * 1.06 <= h && Math.max(...l.map((q) => wide(q, z))) <= w)) return { z, l }; } }
