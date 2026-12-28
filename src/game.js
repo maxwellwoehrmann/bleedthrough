@@ -667,7 +667,7 @@
     if (!still || T.slid) return; if (!T.c) { if (atThem(x, y)) tickle(x, y); return; } if (!may(T.c)) return refuse(T.c);
     if (T.over && tent && now - T.t < LOOK && now - tent.at > 0.35) pencil(null);      // a tap on it takes it away. Not a finger that has only looked, and not the second half of a double tap
   }
-  const atThem = (x, y) => { const v = Stage.view, [a, , w] = v.hero; return y < v.desk && x >= a && x <= a + w; };
+  const atThem = (x, y) => { const v = Stage.view, [a, , w] = v.hero; return y < v.foot && x >= a && x <= a + w; };
   /* GO!, and again: the button may still be asleep when the thumb is there already */
   const onGo = (x, y) => { const q = Hud.spot('go'); return !!q && Math.abs(x - q.x) < q.w / 2 + 6 && Math.abs(y - q.y) < q.h / 2 + 6; };
   function cancel() { if (thumb && thumb.warn) warn(thumb, false); thumb = null; Hud.release(-1e4, -1e4); rest(null); }
