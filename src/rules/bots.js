@@ -38,7 +38,7 @@
       megaphone: [9, 36, -18, 2, -8, -4], paperclip: [19, 42, -29, 6, 1, 0], bullseye: [42, 64, -34, 3, -4, -4], extraCredit: [25, 43, -30, 22, -5, 2], goldChart: [23, 72, 22, -2, -25, 7], photocopier: [11, 33, -10, -5, 5, 2],
       carbon: [11, 55, 39, -8, 2, 12], inkwell: [23, 47, 6, -14, 3, 3], ballpoint: [13, 46, -3, -1, -9, 1], bleeder: [22, 70, -2, 5, -21, 0], warmup: [16, 45, 11, -4, -13, 1], dominoes: [53, 107, -12, 1, 10, 14],
       permanentMarker: [25, 62, -1, 3, 5, 2], sponge: [36, 57, 1, -2, -10, -2], boomerang: [15, 30, 23, -4, 8, 12], stopwatch: [13, 49, 30, -22, -7, 6], sneakers: [10, 31, 42, -18, -4, 8], pomPoms: [6, 56, 30, -18, -3, 4],
-      jumpRope: [3, 25, 33, -14, 5, 2], hotPotato: [36, 80, 0, -11, -1, 0], eraser: [11, 15, 1, 1, -7, 72], firecracker: [14, 53, -3, 6, -5, 32], chalkDust: [24, 57, 3, 4, 2, 2], trickPencil: [24, 25, -10, 3, 9, 46],
+      jumpRope: [3, 25, 33, -14, 5, 2], hotPotato: [36, 80, 0, -11, -1, 0], eraser: [11, 15, 1, 1, -7, 72], firecracker: [14, 53, -3, 6, -5, 32], chalkDust: [24, 57, 3, 4, 2, 2], trickPencil: [24, 25, -10, 3, 9, 46], crayonBox: [26, 77, 11, 1, -16, 0],
       loveLetter: [37, 68, -18, 3, -10, 21], boxingGlove: [10, 10, 6, 3, -2, 75], bandaid: [23, 51, -14, 6, 19, 2], whoopee: [11, 26, 6, 4, 18, -3], ribbon: [21, 43, -9, 3, 7, -5], lastStraw: [16, 31, -1, 1, 1, -1],
       nurseNote: [1, 3, 2, -3, -4, -4], looseChange: [2, 3, -3, -3, -4, -3], toothFairy: [1, 4, -1, -4, 4, 0], piggyBank: [24, 78, 24, 2, -9, 6], vendingKey: [39, 75, -17, 1, -6, 12], sharpener: [20, 62, -10, 1, -3, 1],
       apple: [4, 6, -2, -10, 1, -1], bicorneHat: [103, 184, -17, -3, 14, 48], stolenThunder: [66, 163, 0, 2, 15, 35], mastersBrush: [57, 97, -34, 7, -12, 122], dodgeball: [52, 79, -4, 7, -28, 172], twoFaces: [19, 62, 3, -4, -13, 45],
@@ -58,11 +58,13 @@
   const table = (kind) => (kind === 'mark' ? 'mark' : 'trinket'), defs = (kind) => (kind === 'mark' ? R.MARKS : R.TRINKETS), entry = (kind, id) => ((BOOK[kind] || {})[id] || NONE);
 
   /* ============================================================ what a bag can do */
+  /* A Crayon Box is worth as much as there is in the pencil case. What the book says of it is for four special marks (measured: one is half of that, eight are half as much again) */
+  const much = (id, M) => (id === 'crayonBox' ? Math.sqrt(M.length / 4) : 1);
   /* L: [[id, grade]] as it lies on the shelf, M: the pencil case. How much shorter a fight on n x n gets, and how much less it hurts, three ways */
   function bag(L, M, n) {
     const t = [0, 0, 0], s = [0, 0, 0], styles = {}, big = (n - 5) / 2;
     const one = (id, g, k) => { const q = entry('trinket', id), d = R.TRINKETS[id]; if (!d || d.first > n) return; const at = q[0] + (q[1] - q[0]) * g / 3 + q[4] * big; for (let w = 0; w < 3; w++) { t[w] += (at + (w ? q[1 + w] : 0)) * k; s[w] += q[5] * k; } };
-    L.forEach(([id, g], i) => { if (id === 'photocopier') { const q = L[(i + 1) % L.length]; if (q[0] !== id) one(q[0], g, 0.8); } else one(id, g, 1); for (const k of R.stylesOf(id, 'trinket')) styles[k] = (styles[k] || 0) + 1; });
+    L.forEach(([id, g], i) => { if (id === 'photocopier') { const q = L[(i + 1) % L.length]; if (q[0] !== id) one(q[0], g, 0.8 * much(q[0], M)); } else one(id, g, much(id, M)); for (const k of R.stylesOf(id, 'trinket')) styles[k] = (styles[k] || 0) + 1; });
     let pairs = 0; for (const k in styles) pairs += (BOOK.pair || {})[k] ? BOOK.pair[k] * styles[k] * (styles[k] - 1) / 2 : 0;
     for (const id of M) { const q = entry('mark', id); for (let w = 0; w < 3; w++) { t[w] += q[0] + (w ? q[w] : 0); s[w] += q[3]; } } return { t: t.map((x) => (x + pairs) / 100), s: s.map((x) => x / 100) };
   }
@@ -180,5 +182,5 @@
       case 'study': return a.op === 'rest' ? R.study.rest(run) : a.op === 'clean' ? R.study.clean(run) : a.op === 'learn' ? R.study.learn(run, a.trinket ? { trinket: a.trinket } : { mark: a.mark }) : R.study.leave(run); default: return [];
     }
   }
-  R.bots = { careful: day('careful'), human: day('human'), casual: day('casual'), learner: day('learner'), hasty: day('hasty'), miser: day('miser'), chaotic, apply, between, think, BOOK, PILOT, style: null, loyal: false, cost, bag: (run, n) => bag(shelf(run), pens(run), n), worth: (run, kind, id, g) => { who = 'careful'; return worth(run, kind, id, g); } };
+  R.bots = { careful: day('careful'), human: day('human'), casual: day('casual'), learner: day('learner'), hasty: day('hasty'), miser: day('miser'), chaotic, apply, between, think, BOOK, PILOT, style: null, loyal: false, cost, much, bag: (run, n) => bag(shelf(run), pens(run), n), worth: (run, kind, id, g) => { who = 'careful'; return worth(run, kind, id, g); } };
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

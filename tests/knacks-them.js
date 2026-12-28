@@ -1,8 +1,8 @@
-/* What the seventeen knickknacks of src/rules/knacks-them.js do, one after the other.   bun tests/knacks-them.js */
+/* What the eighteen knickknacks of src/rules/knacks-them.js do, one after the other.   bun tests/knacks-them.js */
 const BT = require(process.env.LOAD || './load.js'), R = BT.Rules, U = BT.util; let good = 0, bad = 0;
 const test = (name, f) => { try { f(); good++; } catch (e) { bad++; console.log('  NO    ' + name + '\n          ' + (e.stack || String(e)).split('\n').slice(0, 3).join('\n          ')); } };
 const eq = (a, b, why) => { const [x, y] = [a, b].map((q) => (typeof q === 'string' ? q : JSON.stringify(q))); if (x !== y) throw new Error(`${why ? why + ': ' : ''}${x} and not ${y}`); }, ok = (x, why) => { if (!x) throw new Error(why || 'no'); };
-const MINE = 'eraser firecracker chalkDust trickPencil loveLetter boxingGlove bandaid whoopee ribbon lastStraw nurseNote looseChange toothFairy piggyBank vendingKey sharpener apple'.split(' '), STYLES = 'hold long cross soak stamp thief quick sweet sore'.split(' ');
+const MINE = 'eraser firecracker chalkDust trickPencil loveLetter boxingGlove bandaid whoopee ribbon lastStraw nurseNote looseChange toothFairy piggyBank vendingKey sharpener crayonBox apple'.split(' '), STYLES = 'hold long cross soak stamp thief quick sweet sore'.split(' ');
 R.SUBJECTS.nobody = { id: 'nobody', student: 'Nobody', boss: 'Nobody', say: {}, twist: null, special: null };
 /* a fight on a page that looks like the picture: X yours, O theirs, . free, ! free, and pencilled in red. have: { id: grade }, in the order of the shelf. They write one O a turn, and take what is pencilled in */
 let spec = null; R.here = () => ({ foe: 'nobody', id: 1, kind: 'class', row: 1 }); R.phase = () => 'page'; R.pageSpec = () => spec;
@@ -74,6 +74,12 @@ test('the vending key: 2 candy, and one more mark to write, a special one', () =
 test('the vending key at A+: once a turn', () => { const run = page('..... ..... ..... ..... .....', { vendingKey: 3 }); R.gadget(run, 'vendingKey', {}); eq(R.targets(run, 'vendingKey').length, 0); run.duel.hand = ['x']; run.duel.left = 1; R.place(run, 0, 0); eq(R.targets(run, 'vendingKey').length, 1); });
 
 /* ---------- and the two for everybody */
+test('the crayon box: every X, for every special mark in the pencil case', () => V('crayonBox', 'n').forEach((n, g) => {
+  const box = (marks, pict = ROW) => { const run = page(pict, { crayonBox: g }); marks.split(' ').filter(Boolean).forEach((k, i) => { run.marks[i] = k; }); run.tv++; return run; };
+  for (const [marks, k] of [['', 0], ['star', 1], ['star star', 2], ['wet gold trap', 3], ['bold wet dice gold trap star glue twin', 8]]) { const run = box(marks); eq(R.worth(run).ink, 30 + 3 * n * k, marks); eq(tag(run, 'crayonBox'), k ? '+' + n * k : null, marks); }
+  eq(R.worth(box('gold gold', 'X.X. .X.. X.X. ....')).ink, 5 * (10 + 2 * n), 'the one in the middle once'); eq(part(R.go(box('star star')), 'crayonBox').reduce((a, p) => a + p.ink, 0), 6 * n, 'and it says so'); }));
+test('the crayon box: a mark that breaks for good is missed, one that lies on the page is not', () => { const run = page(ROW, { crayonBox: 0 }), n = V('crayonBox', 'n')[0]; run.marks[0] = 'glass'; run.marks[1] = 'star'; run.duel.cells[15].m = 'X'; run.duel.cells[15].k = 'star'; run.tv++; eq(tag(run, 'crayonBox'), '+' + 2 * n); run.duel.cells[0].k = 'glass'; const S = R.step(run); S.shatter(run.duel.cells[0]); eq(tag(run, 'crayonBox'), '+' + n); });
+test('the crayon box: a GO! counts the case as it was when it began', () => { const run = page(ROW, { crayonBox: 0 }), n = V('crayonBox', 'n')[0], S = R.step(run); run.marks[0] = 'glass'; S.blowing = true; S.fire('going', {}); S.D.cells[0].k = 'glass'; S.shatter(S.D.cells[0]); eq(S.count({ k: 1, held: 0, lines: S.rows('X') }).ink, 30 + 3 * n); S.blowing = false; eq(S.count({ k: 0, held: 0, lines: S.rows('X') }).ink, 30, 'and afterwards it is missed'); });
 test('the sharpener: every X, once', () => V('sharpener', 'n').forEach((n, g) => { eq(R.worth(page(ROW, { sharpener: g })).ink, 30 + 3 * n); eq(R.worth(page('X.X. .X.. X.X. ....', { sharpener: g })).ink, 5 * (10 + n)); }));
 test('the apple: hearts, when it is over', () => { const run = page('.... .... .... ....', { apple: 1 }, { hearts: 20 }); R.step(run).fire('fightWon', {}); eq(run.hearts, 23); });
 

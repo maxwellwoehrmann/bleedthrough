@@ -136,6 +136,14 @@
       fly(CURL, 0.16, 0.58, -6, 14, -26, 6, 16, -4); fly(CURL, 0.34, 0.78, -8, -12, -26, -20, 30, 5, 0.85); fly(CURL, 0.5, 0.94, 2, 18, -10, 6, 16, 3, 0.9);
     });
   }
+  { // somebody has knocked on the bottom of it: up it goes, and crumbs of every color with it
+    const RED = S('H', '-3.6,-5! 0,-9! 3.6,-5! 3.6,8! -3.6,8!'), GOLD = S('Y', '-3.6,-5! 0,-9! 3.6,-5! 3.6,8! -3.6,8!'), CRUMB = S('L', '-3,-2! 2,-3.4! 3.4,2! -2,3!');
+    add('crayonBox', 0.48, 0.42, () => {
+      const p = hit(0.18, 0.32, 0.62) * k, q = max(0, p);
+      fly(RED, 0.2, 0.84, -4, -26, -20, -20, 34, -3.4, 0.9); fly(GOLD, 0.24, 0.92, 9, -26, 22, -18, 36, 3.6, 0.9); fly(CRUMB, 0.3, 0.9, 2, -28, 5, -20, 26, 4);
+      hang(0, 38, 0.09 * sin(TAU * 1.5 * at(0.26, 0.9)) * k, 1 - 0.1 * p, 1 + 0.12 * p, 0, -5 * q); all();
+    });
+  }
   { // squeezed from below: the glue stands up, and one thread of it will not let go
     const GLUE = cut('-36,-28 -36,-48 46,-48 46,-5 18,-13 -11,-21.5'), THREAD = S('L', '0,0,5 4,-7,2.4 12,-10,1.7 19,-6,2.4 23,2,6');
     add('gluestick', 0.42, 0.46, () => {

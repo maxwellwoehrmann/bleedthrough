@@ -1753,6 +1753,7 @@
       bandaid: "Rawr. It's a dinosaur. Rawr.",
       lastStraw: "It's been chewed. Not by me. Mostly.",
       sharpener: "The shavin's are extra. I season stuff with 'em.",
+      crayonBox: "Don't eat the green one. The red one's fine.",
       apple: 'Wash that. Wash it a lot.',
       looseChange: 'You just gave me change for change.',
       vendingKey: "Don't tell B4. He gets his hopes up.",

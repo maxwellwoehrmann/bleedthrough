@@ -84,7 +84,7 @@ Needs: R.values4, R.knack, R.often (trinkets.js), R.TUNING.soakMax, and the verb
 Before changing: numbers are given per grade (C, B, A, A+). What has to be remembered lies in S.D.mem (one fight) or S.run.mem (the day) under the id, never in the thing itself, because everything also runs on copies for the preview. The words of these cards stand here, not in words.js.
 
 ### src/rules/knacks-them.js
-Knickknacks about their O's, hearts and candy: Pink Eraser, Firecracker, Chalk Dust, Trick Pencil, Love Letter, Boxing Glove, Dinosaur Band-Aid, Whoopee Cushion, Participation Ribbon, Last Straw, Nurse's Note, Loose Change, Tooth Fairy, Piggy Bank, Vending Key, Pencil Sharpener, Apple.
+Knickknacks about their O's, hearts and candy: Pink Eraser, Firecracker, Chalk Dust, Trick Pencil, Love Letter, Boxing Glove, Dinosaur Band-Aid, Whoopee Cushion, Participation Ribbon, Last Straw, Nurse's Note, Loose Change, Tooth Fairy, Piggy Bank, Vending Key, Pencil Sharpener, Crayon Box, Apple.
 Puts on BT: entries in `R.TRINKETS`, names in `R.EASY`, and hangs R.EASY into `R.TUNING.easy.knacks` (tuning.js has to be loaded before this file for that).
 Needs trinkets.js at load; fight.js, `R.MARKS`, `R.TUNING.markWeights`, `R.heal` at play time.
 Know before changing: Loose Change and the Magnet show themselves only through a sign with `by` in S.D.signs; whoever replaces the signs has to keep those. Chalk Dust counts O's by their id, so whatever removes an O must go through S.rub, S.flip or the stroke.

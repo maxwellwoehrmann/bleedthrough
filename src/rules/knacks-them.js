@@ -80,6 +80,10 @@
 
   /* ============================================================ AND WHAT GOES WITH EVERYTHING */
   common({ id: 'sharpener', name: 'Pencil Sharpener', styles: [], values: { n: up(6, 12, 20, 30) }, text: (v) => `Every X: +${v.n} INK.`, flavor: 'The shavings are the best part.', ink: (S, t) => t.v.n });
+  /* for whoever fills his pencil case: with one special mark it is half a sharpener, with eight of them four. It counts what is in the case, not what lies on the page, so one that breaks for good is missed here as well. A whole GO! counts what was in there when it began: the button has promised that */
+  const special = (run) => run.marks.filter((k) => k !== 'x').length;
+  uncommon({ id: 'crayonBox', name: 'Crayon Box', styles: [], first: 4, values: { n: up(3, 5, 8, 12) }, text: (v) => `Every X: +${v.n} INK for every special mark in your pencil case.`, flavor: 'Somebody chewed the green one. It tasted green.',
+    tag: (run, v) => (special(run) ? '+' + special(run) * v.n : null), going(S) { S.D.mem.crayonBox = special(S.run); }, ink: (S, t) => (S.blowing ? S.D.mem.crayonBox : special(S.run)) * t.v.n });
   common({ id: 'apple', name: 'Apple for the Teacher', styles: [], values: { n: up(2, 3, 4, 5) }, text: (v) => `Win a fight: ${s(v.n, 'heart')} back.`, flavor: 'She never eats it.', fightWon(S, t) { R.heal(S, t.v.n, t.id); } });
 
   R.EASY.push('eraser', 'firecracker', 'whoopee', 'looseChange', 'sharpener', 'apple');
