@@ -101,13 +101,17 @@
   /* The phone lies across, and a film is still told in the room it belongs to: in the window through which one sees them, on the paper beside it, and round both of them on the panel, which is asleep. src/cine/endings.js uses the same.
      pane(g, fn)       fn paints only in their window. Upright: everywhere       paper(g, fn)   only on the paper: BT.Board paints the dark desk round it as well, and that belongs to the film
      panel(g, t, dt)   the panel as it was before and will be afterwards. Not the bar with their name, that is the film's as well. Upright: nothing
-     now(fn)           turned in the middle of a film: rooms and faces that were painted for the other glass are painted again while nothing else is going on, and in a film something always is. In here whoever is shown is painted at once */
+     now(fn)           turned in the middle of a film: rooms and faces that were painted for the other glass are painted again while nothing else is going on, and in a film something always is. In here whoever is shown is painted at once
+     turned            it has been turned at some time since the start, or the thumb has changed: then a film can begin while what it shows is still waiting to be painted again */
   const Side = (Cine.side = {
+    turned: false,
     now(fn) { const I = BT.Ink, keep = I.queue; I.queue = null; try { return fn(); } finally { I.queue = keep; } },
     pane(g, fn) { const v = Stage.view; if (!v.side) return fn(g); g.save(); Stage.screen(g); g.beginPath(); g.rect(...v.hero); g.clip(); fn(g); g.restore(); },
     paper(g, fn) { const v = Stage.view, k = 1.5 * v.z; if (!v.side) return fn(g); g.save(); Stage.screen(g); g.beginPath(); [[v.pl - k, v.pt], [v.pr, v.pt - k], [v.pr + k, v.pb], [v.pl, v.pb + k]].forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.clip(); fn(g); g.restore(); },
     panel(g, t, dt) { const v = Stage.view, [x, , w] = v.hero, y = v.stripY; if (!v.side || !BT.Hud || !BT.Hud.draw) return; g.save(); Stage.screen(g); g.beginPath(); if (v.short) { g.rect(x, y, w, v.H - y); g.rect(v.flip ? -20 : v.pr + 1, -20, v.flip ? v.pl + 19 : v.W - v.pr + 19, v.H + 40); } else g.rect(-20, y, v.W + 40, v.H - y + 20); g.clip(); try { BT.Hud.draw(g, t, dt); } finally { g.restore(); } },
   });
+
+  if (Stage.onTurn) Stage.onTurn(() => { Side.turned = true; });
 
   // ------------------------------------------------------------------ the change
   /* transform_rumble is cut to these: a heart until 1.12, a held breath, and then it runs up to the burst at 1.77. Whoever moves one has to move the other */
@@ -198,7 +202,7 @@
     function draw(g, t, dt, now) {
       const v = Stage.view, calm = Stage.calm ? 0 : 1, u = now, out = u >= BEAT.burst[0], landed = u - BEAT.land;
       if (!opts.quiet) once('go', () => sfx('transform_rumble'));
-      rolling = true; if (todo.length) ready(u); if (cutFor !== glass()) { moved = true; turned(u); } if (moved && BT.Ink.queue) return Side.now(() => draw(g, t, dt, now)); if (v.side) return across(g, t, dt, u);
+      rolling = true; if (todo.length) ready(u); if (cutFor !== glass()) { moved = true; turned(u); } if ((moved || Side.turned) && BT.Ink.queue) return Side.now(() => draw(g, t, dt, now)); if (v.side) return across(g, t, dt, u);
       const kid = kidAt(u), boss = bossAt(u), night = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = P.ink; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); };
 
       if (!out) {

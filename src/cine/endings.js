@@ -138,7 +138,7 @@
     let him, hole, puddle, cols, tops, small = null, looked = 0, poses = [], froze = 0, gem = [], hung = null, taken = false; const base = Object.assign({ mood: 'dying', moodT: 0, enraged: 0, hp: 0, hurt: 1, talk: 0, look: { x: 0, y: 20 }, lift: 0, beat: 0, calm: Stage.calm }, o.s || {});
     const full = () => canvas(Stage.view.W * Stage.view.dpr, Stage.view.H * Stage.view.dpr), Side = Cine.side, glass = () => { const v = Stage.view; return [v.W, v.H, v.dpr, v.side, v.flip].join(); }; let cutFor = glass(), moved = false;
     /* a film that can be turned: `again` cuts anew what was cut for the other glass, and from then on nobody waits for his picture */
-    const turning = (film, again) => { const draw = film.draw; film.draw = (g, t, dt, u) => { if (cutFor !== glass()) { cutFor = glass(); moved = true; again(); } if (moved) Side.now(() => draw(g, t, dt, u)); else draw(g, t, dt, u); }; return Cine.play(film); };
+    const turning = (film, again) => { const draw = film.draw; film.draw = (g, t, dt, u) => { if (cutFor !== glass()) { cutFor = glass(); moved = true; again(); } if (moved || Side.turned) Side.now(() => draw(g, t, dt, u)); else draw(g, t, dt, u); }; return Cine.play(film); };
     /* where their picture ends, in scene units: at the desk, and across at the lower edge of their window, which on a phone lies a little above it */
     const low = () => { const v = Stage.view; return v.side ? Math.min(0, (v.foot - v.desk) / v.s) : 0; }, ends = () => { const v = Stage.view; return v.side ? v.hero[1] + v.hero[3] : v.desk + 8 * v.s; };
     const posed = () => [0, 1, 2].map(() => ({ cv: canvas(him.width, Math.min(him.height, Math.round((ends() + 14) * Stage.view.dpr))), at: null }));
@@ -605,7 +605,7 @@
       // ---- the class of today
       const order = A.list, n = order.length, A0 = kx + 176 * k, A1 = r - 92 * k, seat = (q, y, z) => [lerp(A0, A1, q), y, z], seats = n >= 5 ? [[l + 84 * k, 0.88, 0.35], seat(1, 0.82, 0.34), seat(0, 0.95, 0.36), seat(0.67, 0.84, 0.35), seat(0.34, 0.815, 0.36)] : [[l + 84 * k, 0.88, 0.37], seat(1, 0.82, 0.36), seat(0.08, 0.93, 0.37), seat(0.56, 0.835, 0.36)], back = (i) => (seats[i] ? seats[i][1] : 0);
       order.map((c, i) => i).filter((i) => seats[i]).sort((i, j) => back(i) - back(j)).forEach((i, turn) => classmate(g, t, u, h, order[i], i, turn, seats[i], k));
-      you(g, t, u, { y0: h * 0.76, y1: h * 0.7, x0: lerp(kx, 0, 0.6), x1: kx, s0: 0.85 * k, s1: 0.6 * k, rise: h, beat });
+      you(g, t, u, { y0: h * (Stage.view.short ? 0.82 : 0.76), y1: h * 0.7, x0: lerp(kx, 0, 0.6), x1: kx, s0: 0.85 * k, s1: 0.6 * k, rise: h, beat });
       // ---- the good news, over you
       if (u > 1.4) { const w = clamp((u - 1.4) / 0.13), s = lerp(2.4, 1, outCubic(w)), wide = Math.min(390, sx - 128 * k - l), x = l + 10 + wide / 2, z = Math.min(76, 62 * (wide - 16) / BT.Type.width("School's out", 62)); at('word', u, 1.5, () => { sfx('stamp'); Stage.shake(0.4); }); g.save(); g.translate(x, h * 0.02 + z * 0.78); g.rotate(-0.04); g.scale(s, s); for (const [d, c] of [[5, NIGHT], [2.6, NIGHT], [0, BONE]]) word(g, "School's out", d, d * 1.2, z, c); g.restore(); }
       // ---- the other news, under them, and the wooden hand on it
