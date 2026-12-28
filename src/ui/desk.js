@@ -126,7 +126,7 @@
      nook (o.nook, short only): beside a picture on the left. Then what you carry lies in two rows under that one, exactly where it is in the fight, and whatever is between the picture and the column is as high as the glass */
   const lies = () => (BT.Stage && BT.Stage.ui) || {}, across = () => !!lies().side, stripAt = (H, sb, nook) => { const v = lies(); return !v.side ? H - sb - (H >= 740 ? 134 : 118) : v.short ? H - sb - (nook ? 104 : 56) : H - v.strip; };
   /* the window in which they sit in the fight, for whoever has a picture to show */
-  const windowOf = () => { const v = BT.Stage.view, k = v.z || 1; return { x: v.hero[0] / k, w: v.hero[2] / k }; };
+  const windowOf = () => { const v = BT.Stage.view, k = v.z || 1; return { x: v.hero[0] / k, w: v.hero[2] / k, h: BT.Stage.ui.short ? stripAt(BT.Stage.ui.H, BT.Stage.ui.safe.bottom, true) : stripAt(BT.Stage.ui.H) }; };
   /* what the strip, the column and the window leave of the glass, without what the phone keeps for itself. Pure, for whoever has to know it before there is a table. v: BT.Stage.ui, across */
   const free = (v, nook) => { const { left, right, top, bottom } = v.safe, y = v.short ? v.H - bottom - (nook ? 104 : 56) : v.H - v.strip, side = v.short ? 6 + 140 + 8 : 0, w = nook ? windowOf().w : 0, x0 = v.flip ? left + side : w || left, x1 = v.flip ? v.W - (w || right) : v.W - right - side; return { x: x0, y: top, w: x1 - x0, h: (nook && v.short ? v.H - bottom : y - 5) - top }; };
   /* It lies on a table T. sb: what the phone keeps for itself at the lower edge
@@ -299,15 +299,15 @@
   /* where things lie. area: {x, y, w, h}, all of the table that is free, mid: its middle, low: there is little height. Upright it is as wide as the glass */
   function frame(D, T, B, st, o = {}) {
     if (!B.L.across) { D.low = T.H < 700; D.top = st + (D.low ? 44 : 62); D.floor = B.y0 - (D.low ? 9 : 14); D.area = { x: 0, y: D.top, w: T.W, h: D.floor - D.top }; D.mid = T.W / 2; return; }
-    const f = B.free, low = D.low = B.L.short, pad = low ? 9 : 26, y = low ? f.y + 12 : o.window ? f.y + 22 : f.y + 82, end = f.y + f.h - (low ? 8 : 18); D.area = { x: f.x + pad, y, w: f.w - 2 * pad, h: end - y }; D.top = y; D.floor = end; D.mid = f.x + f.w / 2; if (o.window) D.win = Object.assign(windowOf(), { y: 0, h: B.y0 });
+    const f = B.free, low = D.low = B.L.short, pad = low ? 9 : 26, y = low ? f.y + 12 : o.window ? f.y + 22 : f.y + 94, end = f.y + f.h - (low ? 8 : 18); D.area = { x: f.x + pad, y, w: f.w - 2 * pad, h: end - y }; D.top = y; D.floor = end; D.mid = f.x + f.w / 2; if (o.window) D.win = Object.assign(windowOf(), { y: 0, h: B.y0 });
   }
   /* a heading in as many lines as it needs */
   function heading(s, w, h, most) { for (let z = most; ; z--) { const l = []; let cur = ''; for (const q of s.split(' ')) { const t = cur ? cur + ' ' + q : q; if (cur && wide(t, z) > w) { l.push(cur); cur = q; } else cur = t; } l.push(cur); if (z <= 16 || (l.length * z * 1.06 <= h && Math.max(...l.map((q) => wide(q, z))) <= w)) return { z, l }; } }
-  const headed = (D) => !D.win && !!D.B.L.head;      // it stands in the column, so it has to be painted after that
+  const headed = (D) => !!D.B.L.head;      // it stands in the column, so it has to be painted after that
   function titled(g, D, o) {
     const { T, B } = D, L = B.L, flip = L.flip, say = (s, x, y, z, al) => { if (o.alpha) for (let k = 0; k < 8; k++) text(g, s, x + 2.4 * Math.cos(k * Math.PI / 4), y + 2.4 * Math.sin(k * Math.PI / 4), z, N.ink, al); text(g, s, x, y, z, N.cream, al); };
-    if (D.win) { const e = lies().safe, x = flip ? T.W - e.right - 16 : e.left + 16, z = Math.min(D.low ? 26 : 40, 40 * (D.win.w - 40) / wide(D.title, 40)); say(D.title, x, D.st + (D.low ? 25 : 40), z, flip ? 'right' : 'left'); return; }
-    if (L.head) { const b = L.head, q = heading(D.title, b.w - 4, b.h, 27); q.l.forEach((s, i) => say(s, b.x + b.w / 2, b.y + q.z * (0.6 + i * 1.06), q.z, 'center')); return; }
+        if (L.head) { const b = L.head, q = heading(D.title, b.w - 4, b.h, 27); q.l.forEach((s, i) => say(s, b.x + b.w / 2, b.y + q.z * (0.6 + i * 1.06), q.z, 'center')); return; }
+    if (D.win) { const e = lies().safe, x = flip ? T.W - e.right - 16 : e.left + 16, z = Math.min(40, 40 * (D.win.w - 40) / wide(D.title, 40)); say(D.title, x, D.st + 40, z, flip ? 'right' : 'left'); return; }
     const z = Math.min(42, 42 * D.area.w / wide(D.title, 42)); say(D.title, flip ? D.area.x + D.area.w : D.area.x, D.st + 46, z, flip ? 'right' : 'left');
   }
   function open(p, run, on, o = {}) {
