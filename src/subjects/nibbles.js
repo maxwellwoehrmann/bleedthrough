@@ -492,5 +492,5 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); G.sprites.forEach((s) => s.free()); R = G = L = W0 = null; }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.nibbles = { moods: ['crossed'], sleeve: true, solo: true, palette: C, build, free, classroom, student, studentHand };
+  BT.Scenes.nibbles = { moods: ['crossed'], solo: true, palette: C, build, free, classroom, student, studentHand };
 })(window.BT = window.BT || {});

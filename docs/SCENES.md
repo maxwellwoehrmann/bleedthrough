@@ -40,7 +40,7 @@ node tools/scene-shots.mjs myth --out /tmp/shots                             con
   that edge and is only then gone. The films of a GO! and of the last blow paint the fingertips once more over the dark desk. The heart, the candy and the
   knickknacks are painted over the fingers and never hidden. Whatever flies at the page asks where it is
   (`Stage.pageToScene`, `BT.Board.at`) and never assumes "below". Left-handed the page is on their other side (`view.flip`).
-  `sleeve: true` in the scene: the arm of that hand is painted by `studentHand` / `bossHand`, so the GO! picture of the last blow needs it across, or one sees a stump.
+  `sleeve: true` in the scene: across, part of that arm is painted by `student` / `boss` and comes in from the side of the window. In the GO! picture of the last blow the star is that window, and the body ends at it like the hand does.
 - **The right hand is the actor**, up beside the face, at x 180..210.
 
 ## A classroom with the punch of the boss world
