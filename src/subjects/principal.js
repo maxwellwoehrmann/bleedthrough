@@ -257,7 +257,7 @@
     attack: (mt) => ({
       x: track(mt, [[0, 0], [0.24, 8], [0.33, 12, 1], [1, 0]]), y: track(mt, [[0, 20], [0.24, -12], [0.33, 40, 1], [1, 6]]), size: track(mt, [[0, 1.1], [0.24, 1.02], [0.33, 1.24, 1], [1, 1.04]]), turn: track(mt, [[0, 0], [0.24, 0.08], [0.33, -0.05, 1], [1, 0.04]]),
       open: [1.15, 1.2], slant: [0.7, 0.7], iris: 0.5, brow: [[0, 0.8], [0, 0.8]], gloom: track(mt, [[0.2, 1], [0.34, 0]]), mouth: { w: 52, l: -14, r: -14, top: 2, open: track(mt, [[0, 17], [0.24, 24], [0.33, 40, 1], [1, 16]]), tooth: 11, low: 9, tongue: 0.8 },
-      hand: track(mt, [[0, [172, -148]], [0.24, [206, -190]], [0.33, [98, -52], 1], [0.74, [99, -50]], [1.05, [170, -108]]]), wrist: track(mt, [[0, 0.08], [0.24, 0.5], [0.33, 3.06, 1], [0.76, 3.06], [1.05, 0.05]]), flip: track(mt, [[0.24, 1], [0.33, -1, 1], [0.76, -1], [1.05, 1]]), elbow: track(mt, [[0, [262, -40]], [0.24, [258, -110]], [0.33, [250, -146], 1], [0.76, [250, -144]], [1.05, [258, -14]]]),
+      hand: track(mt, [[0, [172, -148]], [0.24, [206, -190]], [0.33, [98, -52 - ledge(50)], 1], [0.74, [99, -50 - ledge(50)]], [1.05, [170, -108]]]), wrist: track(mt, [[0, 0.08], [0.24, 0.5], [0.33, 3.06, 1], [0.76, 3.06], [1.05, 0.05]]), flip: track(mt, [[0.24, 1], [0.33, -1, 1], [0.76, -1], [1.05, 1]]), elbow: track(mt, [[0, [262, -40]], [0.24, [258, -110]], [0.33, [250, -146 - ledge(50) * 0.6], 1], [0.76, [250, -144 - ledge(50) * 0.6]], [1.05, [258, -14]]]),
       see: track(mt, [[0.2, 1], [0.32, 0, 1], [0.8, 0], [1, 1]]), over: mt > 0.28 && mt < 0.8 ? 1 : 0, grip: 1, drum: 0, fish: 1, spro: 0.4,
     }),
     /* ha. ha. ha. each one is written down */
@@ -272,6 +272,8 @@
         wig: gone > 0.01 ? [(26 * k + 6) * gone, -(low + 60 * k + 12) / 0.92 * gone * (k > 0.01 ? 1 : 0), -turn * gone + Math.sin(t * 3) * 0.05 * gone + 0.3 * (1 - gone)] : [0, 0, 0.3 - 0.08 * Math.min(1, (mt - 1.18) * 3)] };
     },
   };
+  /* upright the stamp comes down on your page. Across, the lower edge of his window is the desk it lands on, or it would stand on your candy. d: how deep it goes upright */
+  function ledge(d) { const v = Stage.view; return v.side ? Math.max(0, d - v.b) : 0; }
   const MR_SPEED = { hurt: 0.05, crossed: 0.05, dread: 0.1, attack: 0.08, rattled: 0.15, windup: 0.45, dying: 0.08, smug: 0.42, think: 0.42 };
 
   function buildPayne() {
@@ -395,7 +397,7 @@
   function student(g, t, s) {
     const p = stance(s, t), calm = s.calm ? 0 : 1, lean = leanAt(t, s, P), sigh = sighAt(t, s, P), lit = clamp((s.morph || 0) * 6), blow = s.hurt * s.hurt, breath = Math.sin(t * 1.25);
     g.save(); g.translate(noise1(t * 40, 6) * 9 * blow * calm, p.sag * 60 - blow * 5);
-    const out = root(s, DESK); tube(g, out, INK, { w: [0, 0], round: 1 }); if (!s.lift) quad(g, INK, ...out[0].slice(0, 2), ...out[1].slice(0, 2), out[1][0] + 130, -20, -146, 20); P.body.fill(g, INK); g.fillStyle = INK; g.fillRect(-228, 0, 456, 90); wash(g, HAIR, PAPER, C.deep, (c) => P.pin.fill(g, c));        // no light under that arm
+    const out = root(s, DESK); tube(g, out, INK, { w: [0, 0], round: 1 }); if (!s.lift) quad(g, INK, ...out[0].slice(0, 2), ...out[1].slice(0, 2), out[1][0] + 130, -20, -146, 20); if (Stage.view.side && !s.lift) quad(g, INK, out[1][0] - 20, out[1][1] - 30, out[1][0] + 130, out[1][1] - 30, out[1][0] + 130, 60, out[1][0] - 90, 60); P.body.fill(g, INK); g.fillStyle = INK; g.fillRect(-228, 0, 456, 90); wash(g, HAIR, PAPER, C.deep, (c) => P.pin.fill(g, c));        // no light under that arm
     P.shirt.fill(g, PAPER); P.lapel.forEach((l) => l.fill(g, PAPER));
     wash(g, TIE, PAPER, C.hot, (c) => tie(g, t, p, -74, 22, 0, c));
     P.wing.forEach((w) => w.draw(g, PAPER, INK));
@@ -454,9 +456,11 @@
      o: k size, dx how far in from the corner, skin, shoulder [x, y, width] where that arm begins, sleeve(points), cuff(g) */
   /* across one sees that elbow, and his hand lies higher up. higher: the elbow goes along. lies: when he sinks, the arm stays on the desk and stretches, or a sleeve would lie there with an open end */
   const higher = () => (Stage.view.side ? corner(0, 0).y + 13 : 0), lies = (s) => (Stage.view.side && s.mood === 'dying' ? 90 * smooth(0, 0.5, s.moodT) : 0);
-  const root = (s, o) => { const q = corner(o.dx, 0), up = smooth(0, 1, s.lift); return [[...o.shoulder], [q.x - 176 - up * 190 - lies(s), -66 + higher() * 0.5 - up * 250, o.shoulder[2] * 0.92]]; };
+  /* and on a narrow window it moves away from behind your heart */
+  const spot = (dx, dy) => { const v = Stage.view, q = corner(dx, dy); if (v.side && !v.flip) q.x = Math.max(q.x, Math.min(-72, (v.rest - v.cx - 9 * v.z) / v.s + 70)); return q; };
+  const root = (s, o) => { const q = spot(o.dx, 0), up = smooth(0, 1, s.lift); return [[...o.shoulder], [q.x - 176 - up * 190 - lies(s), -66 + higher() * 0.5 - up * 250, o.shoulder[2] * 0.92]]; };
   function hold(g, t, s, p, o) {
-    const k = o.k, q = corner(o.dx, -17 * k + p.sag * 14), X = (v) => -36 + (v + 36) * 0.86, to = (x, y, w) => [(x - q.x) / k, (y - q.y) / k, w / k], l = lies(s); q.x = Math.min(q.x, Math.max(q.x - 0.7 * l, -170));      // and it makes room: his smile is the last thing one sees
+    const k = o.k, q = spot(o.dx, -17 * k + p.sag * 14 - (Stage.view.side ? 6 : 0)), X = (v) => -36 + (v + 36) * 0.86, to = (x, y, w) => [(x - q.x) / k, (y - q.y) / k, w / k], l = lies(s); q.x = Math.min(q.x, Math.max(q.x - 0.7 * l, -170));      // and it makes room: his smile is the last thing one sees
     const tap = (i) => { const u = ((t * Math.max(1, p.drum)) % 2.6) * 3.4 - (3 - i) * 0.42; return p.drum > 0.5 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; };
     const lift = s.lift || 0;
     o.paw.draw(g, lift > 0 || (wet.k[SKIN] > 0 && wet.k[SKIN] < 1) ? null : [q.x, q.y, p.grip + s.hurt, o.skin.fill === PAPER ? 1 : 0, wet.k[BRASS] >= 0.5 ? 1 : 0, tap(0), tap(1), tap(2), tap(3), l], [q.x - 250, q.y - 110, q.x + 76, q.y + 84], (g) => F.grip(g, q.x, q.y, o.skin, { s: k, slim: 0.72, claws: 1.05, drum: tap, lift: s.lift, press: p.grip + s.hurt,
@@ -577,7 +581,7 @@
     attack: (mt) => (Object.assign({
       x: track(mt, [[0, -8], [0.24, 6], [0.33, 14, 1], [1, 0]]), y: track(mt, [[0, 10], [0.24, -22], [0.33, 56, 1], [1, 6]]), size: track(mt, [[0, 1.05], [0.24, 0.98], [0.33, 1.22, 1], [1, 1.02]]), turn: track(mt, [[0, 0.03], [0.24, 0.07], [0.33, -0.05, 1], [1, 0]]),
       open: [1.15, 1.2], slant: [0.7, 0.7], iris: 0.46, brow: [[0, 0.8], [0, 0.8]], gloom: track(mt, [[0.2, 1], [0.34, 0]]), mouth: { w: 58, l: -16, r: -16, top: 0, open: track(mt, [[0, 17], [0.24, 28], [0.33, 48, 1], [1, 16]]), tooth: 12, low: 10, tongue: 0.8 },
-      hand: track(mt, [[0, [172, -150]], [0.23, [198, -196]], [0.33, [142, -72], 1], [0.76, [144, -70]], [1.05, [172, -96]]]), wrist: track(mt, [[0, 0.07], [0.23, 0.46], [0.33, 3.08, 1], [0.76, 3.08], [1.05, 0.05]]), flip: track(mt, [[0.23, 1], [0.33, -1, 1], [0.76, -1], [1.05, 1]]), elbow: track(mt, [[0, [280, -10]], [0.23, [276, -90]], [0.33, [250, -214], 1], [0.76, [250, -212]], [1.05, [270, 24]]]),
+      hand: track(mt, [[0, [172, -150]], [0.23, [198, -196]], [0.33, [142, -72 - ledge(39)], 1], [0.76, [144, -70 - ledge(39)]], [1.05, [172, -96]]]), wrist: track(mt, [[0, 0.07], [0.23, 0.46], [0.33, 3.08, 1], [0.76, 3.08], [1.05, 0.05]]), flip: track(mt, [[0.23, 1], [0.33, -1, 1], [0.76, -1], [1.05, 1]]), elbow: track(mt, [[0, [280, -10]], [0.23, [276, -90]], [0.33, [250, -214], 1], [0.76, [250, -212]], [1.05, [270, 24]]]),
       see: track(mt, [[0.2, 1], [0.32, 0, 1], [0.8, 0], [1, 1]]), over: mt > 0.27 && mt < 0.86 ? 1 : 0, grip: 1, drum: 0, spin: 1, ring: mt > 0.3 && mt < 0.7 ? 1 : 0,
     }, T.busy > 0 ? { over: 0, gone: mt > 0.24 && mt < 1 ? 1 : 0, flip: 1, see: 1, wrist: 0.2, hand: track(mt, [[0, [172, -150]], [0.05, [176, -130]], [0.22, [206, -700]], [0.98, [206, -700]], [1.17, [172, -96]]]), elbow: track(mt, [[0, [280, -10]], [0.05, [280, 6]], [0.22, [290, -560]], [0.98, [290, -560]], [1.17, [270, 24]]]) } : null)),
     /* he bends down to say it to your face */
