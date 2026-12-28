@@ -17,6 +17,14 @@
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, outCubic, inCubic, rnd, noise1, seed, merge, form, blot, brush, sample, normals, pts } = BT.Ink.knife;
   const F = BT.Figure, { at, dot, line, tube, track, mix, lay, corner, hash } = F, Stage = BT.Stage;
 
+  /* Where the hand lies. Upright: dx, dy from the corner of the page. Across it lies on the lower edge of their window, to the right of your heart: out is how far it is from its middle to the left of the finger next to the little one, which has to be seen.
+     most: no further in than that, or it lies on the mouth. On a small glass one sees more of them below the mouth, and it may go further. With the left thumb there is no heart on that side, and half of it is what has to stay in the window. low: so much further over the edge */
+  const beside = (dx, dy, o) => {
+    const v = Stage.view, q = corner(dx, dy); if (!v.side) return q; const room = Math.max(0, q.y - dy + 30) * (o.room || 2.8); q.y += o.low || 0;
+    q.x = v.flip ? Math.max(dx - 300, Math.min(q.x, (v.pr - v.cx) / v.s + o.half)) : Math.min(o.most + room, (v.rest - (v.short ? 10 : 18) * v.z - v.cx) / v.s + o.out); return q;
+  };
+  const HIS = { half: 58, out: 51, most: -151, low: 6, room: 3.6 }, MITT = { half: 62, out: 51, most: -148, low: 6, room: 2.6 };      // Norm's hand, and Napoleon's
+
   const C = { ink: '#101426', deep: '#1f3fa8', hot: '#c8102e', accent: '#f2b632', pale: '#f6ead2' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
 
@@ -415,9 +423,11 @@
     paint(g, SKIN, x + 40, y, x, y, (T) => tube(g, [[x + 32, y + 134, 32], [x + 8, y + 130 + w, 34]], T.skin, { w: [2, 4.6], blunt: 0.4 })); for (const k of [0, 1]) line(g, [[x + 27, y + 127 + k * 11, 0.8], [x + 15, y + 125 + k * 11 + w, 3.4], [x + 5, y + 124 + k * 11 + w, 0.8]], INK); line(g, [[x + 4, y + 96, 2], [x + 9, y + 130, 10], [x + 2, y + 170, 2]], INK);
   }
   /* The arm that is out. It leaves over the wall by way of an elbow. w 0 out .. 0.58 home, behind the wall */
-  const HOME = 0.58, away = (p, s) => Math.max(p.wall, p.gone, s.lift || 0), elbowOf = (p) => [-113 + p.x * 0.25, -112 + p.y * 0.06];
+  const HOME = 0.58, away = (p, s) => Math.max(p.wall, p.gone, s.lift || 0), elbowOf = (p) => {
+    const v = Stage.view, q = beside(45, -2, HIS), d = q.x + 151, near = v.side && Math.abs(d) < 30 ? 1 : 0; return [-113 + p.x * 0.25 + d * near, -112 + p.y * 0.06 + (q.y + 32) * near];      // across it goes along with the hand, or the wrist lies on the elbow and the sleeve does not know which way to point
+  };
   function reach(g, t, p, s, live) {
-    const w = away(p, s); if (w >= HOME) return; const fold = smooth(0, 0.4, w), down = smooth(0.3, HOME, w), q = corner(45, -2), [ex, ey0] = elbowOf(p), ey = ey0 + down * 74, high = p.aloft[1] < -50 || fold > 0.3, k = 0.88, lean = 0.62;
+    const w = away(p, s); if (w >= HOME) return; const fold = smooth(0, 0.4, w), down = smooth(0.3, HOME, w), q = beside(45, -2, HIS), [ex, ey0] = elbowOf(p), ey = ey0 + down * 74, high = p.aloft[1] < -50 || fold > 0.3, k = 0.88, lean = 0.62;
     const tick = p.tap ? Math.max(0, tock(t, 0.2, (i) => ((i % 7) < 4 && i & 1 ? 1 : 0), 0.05)) * p.tap * live : 0, x = q.x + p.aloft[0], y = q.y + p.aloft[1] + (s.hurt || 0) * 4 * live, page = wristOf(x, y, k, lean);
     const wx = lerp(page[0], ex - 8, fold), wy = lerp(page[1], ey - 34, fold) + down * 150, a = Math.atan2(wy - ey, wx - ex), c = Math.cos(a), d = Math.sin(a);
     g.save(); if (down > 0) { g.beginPath(); g.rect(-420, -420, 840, 420 - 70); g.clip(); }
@@ -842,16 +852,16 @@
   }
   /* doodles go on his face. only what grows on a head goes on the hat */
   const FACE = ['glasses', 'moustache', 'tooth', 'pox', 'cross'], HAT = ['horns'], HATFUL = { horns: [{ on: 'top', s: ['=-2.7,1.02,1! -2.35,1.72,.9! -1.95,.94,1! -1.5,1.7,.9! -1.05,.86,1! -.55,1.6,.9! 0,.84,1! .5,1.62,.9! 1,.86,1! 1.5,1.7,.9! 1.95,.94,1! 2.35,1.74,.9! 2.7,1.04,1! 0,.76,1 -2.74,1.02,1!', '-1.1,-.62,1.2 -.5,-1.14,2 .9,-.72,1.4', '2.9,.5,1 3.12,.9,1.4 2.84,1.22,1', '-2.9,.5,1 -3.12,.9,1.4 -2.84,1.22,1'], drip: [[0, 0.2, 18], [0, 0.62, 30], [1, 0.4, 0]] }] };
-  /* The arm that is out: from under the epaulette straight to the corner of the page. It is exactly long enough. With lift and off he takes it back, and the hand goes behind his back, where an emperor keeps it */
+  /* The arm that is out: from under the epaulette straight to the corner of the page. It is exactly long enough. Across the hand hangs beside him, and his elbow goes up over it (near: he stands behind it, and the elbow is out to the side). With lift and off he takes it back, and the hand goes behind his back, where an emperor keeps it */
   function holding(p, s) {
-    const up = smooth(0, 1, Math.max(s.lift || 0, p.off)), q = corner(48, -3), body = p.y * 0.55 - p.toes * 11, sx = -78, sy = -98 + body, k = lerp(0.88, 0.7, up), lean = 0.72;
-    const x = lerp(q.x, sx - 30, up), y = lerp(q.y, sy + 70, up) - Math.sin(up * Math.PI) * 20 + (s.hurt || 0) * 4 * (s.calm ? 0 : 1) + p.grip * 2; return { up, k, lean, x, y, sx, sy, w: wristOf(x, y, k, lean) };
+    const up = smooth(0, 1, Math.max(s.lift || 0, p.off)), q = beside(48, -3, MITT), body = p.y * 0.55 - p.toes * 11, sx = -78, sy = -98 + body, k = lerp(0.88, 0.7, up), side = Stage.view.side ? 1 - up : 0, lean = 0.72 - 0.66 * side;
+    const x = lerp(q.x, sx - 30, up), y = lerp(q.y, sy + 70, up) - Math.sin(up * Math.PI) * 20 + (s.hurt || 0) * 4 * (s.calm ? 0 : 1) + p.grip * 2, w = wristOf(x, y, k, lean), near = side * smooth(-118, -96, w[0]); return { up, k, lean, x, y, sx, sy, w, near, e: [lerp(lerp(sx, w[0], 0.52) - 3, w[0] + 9 - 72 * near, side), lerp(lerp(sy, w[1], 0.52) - 5 - 6 * up, w[1] - 27, side)] };
   }
   /* half 0 the upper arm, behind him; half 1 the rest of it, in front of the page */
   function outArm(g, h, half) {
-    const [wx, wy] = h.w, mx = lerp(h.sx, wx, 0.52) - 3, my = lerp(h.sy, wy, 0.52) - 5 - 6 * h.up, a = Math.atan2(wy - my, wx - mx), c = Math.cos(a), d = Math.sin(a), o = { w: [2.4, 5.5], ink: C.ink, blunt: 0.2, inside: sleeve };
+    const [wx, wy] = h.w, [mx, my] = h.e, a = Math.atan2(wy - my, wx - mx), c = Math.cos(a), d = Math.sin(a), o = { w: [2.4, 5.5], ink: C.ink, blunt: 0.2, inside: sleeve };
     if (!half) { tube(g, h.up > 0.6 ? [[h.sx, h.sy, 44], [h.sx - 38, h.sy + 26, 45], [h.sx - 4, h.sy + 56, 42]] : [[h.sx, h.sy, 44], [mx, my, 44], [wx, wy, 41]], C.deep, o); return; }
-    tube(g, [[mx + c * 4, my + d * 4, 43], [wx - c * 4, wy - d * 4, 41]], C.deep, { ...o, w: [0, 0], inside: null }); tube(g, [[wx - c * 15, wy - d * 15, 52], [wx + c * 7, wy + d * 7, 49]], C.hot, { w: [2.4, 5], ink: C.ink, blunt: 0.16, round: 0 }); dot(g, wx - c * 4 + d * 9, wy - d * 4 - c * 9, 4.8, 4.8, C.ink); dot(g, wx - c * 4 + d * 9, wy - d * 4 - c * 9, 3.1, 3.1, C.accent);
+    tube(g, [[mx + c * 4, my + d * 4, 43], [wx - c * 4, wy - d * 4, 41]], C.deep, h.near > 0.5 ? { ...o, round: 1 } : { ...o, w: [0, 0], inside: null }); tube(g, [[wx - c * 15, wy - d * 15, 52], [wx + c * 7, wy + d * 7, 49]], C.hot, { w: [2.4, 5], ink: C.ink, blunt: 0.16, round: 0 }); dot(g, wx - c * 4 + d * 9, wy - d * 4 - c * 9, 4.8, 4.8, C.ink); dot(g, wx - c * 4 + d * 9, wy - d * 4 - c * 9, 3.1, 3.1, C.accent);
   }
   function pads(g, t, wag) { for (const d of [-1, 1]) at(g, d * 80, -108, d * 0.12, 1, () => epaulette(g, t, d, wag)); }
   function epaulette(g, t, d, wag) {

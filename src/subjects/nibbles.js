@@ -12,6 +12,17 @@
   const F = BT.Figure, { at, dot, line, tube, track, lay, corner, hash } = F, Stage = BT.Stage;
 
   const C = { ink: '#1a0f0a', deep: '#c96a2b', hot: '#ff8fa3', accent: '#ffcf5c', pale: '#fff1dd' };
+  /* Where the hand lies. Upright: dx, dy from the corner of the page. Across it lies on the lower edge of their window, to the right of your heart: out is how far it is from its middle to the left of the finger next to the little one, which has to be seen.
+     most: no further in than that, or it lies on the mouth. On a small glass one sees more of them below the mouth, and it may go further. With the left thumb there is no heart on that side, and half of it is what has to stay in the window. low: so much further over the edge */
+  const beside = (dx, dy, o) => {
+    const v = Stage.view, q = corner(dx, dy); if (!v.side) return q; const room = Math.max(0, q.y - dy + 30) * (o.room || 2.8); q.y += (o.low || 0) - (v.flip ? 0 : room * 0.1);
+    q.x = v.flip ? Math.max(dx - 300, Math.min(q.x, (v.pr - v.cx) / v.s + o.half)) : Math.min(o.most + room, (v.rest - (v.short ? 10 : 18) * v.z - v.cx) / v.s + o.out); return q;
+  };
+  const PAW = { half: 50, out: 90, most: -112, low: -9, room: 2.6 };
+  /* the lower edge of his window, in whole pixels, and nothing under it */
+  const edge = () => { const v = Stage.view; return (v.hero[3] - v.desk) / v.s; };
+  const indoors = (g) => { if (!Stage.view.side) return; g.beginPath(); g.rect(-3e3, -3e3, 6e3, 3e3 + edge()); g.clip(); };
+
   const BLUE = '#1729b4';                              // yours: the only color he did not bring himself
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
 
@@ -388,7 +399,9 @@
   /* shut 0 hangs open to the left, 1 closed */
   function door(g, shut, open, sag) { const sx = lerp(open, 1.24, shut); at(g, -51, -11, lerp(sag, 0, shut), 1, () => { g.scale(Math.abs(sx) < 0.08 ? 0.08 : sx, 1.02); G.door.draw(g); }); }
   /* where the far hand is: up 0 on your page .. 1 up here with him */
-  const farHand = (f, s) => { const q = f.q, up = clamp(Math.max(smooth(0, 1, s.lift), 1 - q.hold)), c = corner(84, -4), l = f.to(q.left[0], q.left[1]), low = up * (1 - smooth(160, 230, q.root[3])), round = (a, b, c) => lerp(lerp(a, b, low), lerp(b, c, low), low), root = f.to(round(q.root[2], -207, -164), round(q.root[3], 54, 234)), x = lerp(c.x, l.x, up), y = lerp(c.y, l.y, up) - Math.sin(up * Math.PI) * 26; return { up, x, y, rot: lerp(-Math.PI + 0.3, q.left[2] + f.turn, up), rx: root.x, ry: above(root.x, root.y, x, y) }; };
+  const farHand = (f, s) => { const q = f.q, up = clamp(Math.max(smooth(0, 1, s.lift), 1 - q.hold)), c = beside(84, -4, PAW), l = f.to(q.left[0], q.left[1]), low = up * (1 - smooth(160, 230, q.root[3])), round = (a, b, c) => lerp(lerp(a, b, low), lerp(b, c, low), low), root = f.to(round(q.root[2], -207, -164), round(q.root[3], 54, 234)), x = lerp(c.x, l.x, up), y = lerp(c.y, l.y, up) - Math.sin(up * Math.PI) * 26;
+    // his far arm comes from over his chest, or from outside a page that stands upright. Across, the window is so low that it would lie on his mouth, or begin in the middle of his cheek: there it comes up from behind the desk, until the paw is up here with him
+    const desk = Stage.view.side ? 1 - smooth(0.7, 1, up) : 0; if (desk) { root.x = lerp(root.x, x - 88, desk); root.y = lerp(root.y, 64, desk); } return { up, x, y, desk, rot: lerp(-Math.PI + 0.3, q.left[2] + f.turn, up), rx: root.x, ry: above(root.x, root.y, x, y) }; };
 
   /* everything that is him. Head space, already turned */
   function head(g, t, s, f) {
@@ -434,13 +447,13 @@
   /* the far arm. On your page it is drawn after the page, up here before it. page: its corner. His hand is in front of the page, his elbow is not */
   function farArm(g, t, s, f, h, page) {
     const q = f.q, dark = s.enraged > 0.26, tap = (i) => { const u = (t % 2.9) * 4 - i * 0.4; return h.up < 0.05 && !s.calm && s.mood === 'idle' && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; };
-    const mid = [lerp(h.rx, h.x, 0.55), lerp(h.ry, h.y, 0.5) - 8 * (1 - h.up), 58 - 4 * h.up]; g.save(); if (page) { const y = (x) => page.y + 1 + Math.tan(Stage.TILT) * (x - page.x); g.beginPath(); g.moveTo(-700, -900); g.lineTo(700, -900); g.lineTo(700, y(700)); g.lineTo(-700, y(-700)); g.closePath(); g.clip(); }
-    sleeve(g, [[h.rx, h.ry, 62 - 6 * h.up], mid, [h.x - Math.sin(h.rot) * 12, h.y + Math.cos(h.rot) * 12, 40]], dark ? C.ink : C.deep, dark ? C.deep : C.ink, q.root[2] > -60 ? 1 : 0, 0); g.restore(); paw(g, h.x, h.y, h.rot, HAND, { spread: h.up > 0.5 ? q.spread : 0.75, curl: h.up > 0.5 ? q.curl : 0, tap, back: Math.cos(h.rot) < 0.34 || q.cage > 0.5 });
+    const mid = [lerp(h.rx, h.x, 0.55), lerp(h.ry, h.y, 0.5) - 8 * (1 - h.up), 58 - 4 * h.up]; g.save(); if (page && Stage.view.side) indoors(g); else if (page) { const y = (x) => page.y + 1 + Math.tan(Stage.TILT) * (x - page.x); g.beginPath(); g.moveTo(-700, -900); g.lineTo(700, -900); g.lineTo(700, y(700)); g.lineTo(-700, y(-700)); g.closePath(); g.clip(); }
+    sleeve(g, [[h.rx, h.ry, 62 - 6 * h.up], mid, [h.x - Math.sin(h.rot) * 12, h.y + Math.cos(h.rot) * 12, 40]], dark ? C.ink : C.deep, dark ? C.deep : C.ink, (q.root[2] > -60 ? 1 : 0) * (1 - h.desk), 0); g.restore(); paw(g, h.x, h.y, h.rot, HAND, { spread: h.up > 0.5 ? q.spread : 0.75, curl: h.up > 0.5 ? q.curl : 0, tap, back: Math.cos(h.rot) < 0.34 || q.cage > 0.5 });
   }
   function studentHand(g, t, s) {
     const f = live(t, s), q = f.q; if (s.mood === 'dying' && s.moodT > 0.5) return;
-    if (q.over) { g.save(); pose2(g, f); snout(g, t, s, f); if (BT.Doodles) BT.Doodles.draw(g, t, FACE(f, ['moustache', 'tooth'])); g.restore(); }
-    const h = farHand(f, s); if (h.up <= 0.5) farArm(g, t, s, f, h, Stage.view.side ? { x: 0, y: -3 } : corner(0, 0));      // across, no page covers his elbow. It goes on down to the desk
+    if (q.over) { g.save(); indoors(g); pose2(g, f); snout(g, t, s, f); if (BT.Doodles) BT.Doodles.draw(g, t, FACE(f, ['moustache', 'tooth'])); g.restore(); }
+    const h = farHand(f, s); if (h.up <= 0.5) farArm(g, t, s, f, h, corner(0, 0));
   }
   /* nobody closed it. So he does */
   function shrunk(g, t, mt) {

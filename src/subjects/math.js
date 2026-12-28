@@ -209,10 +209,24 @@
       line(g, [[-len * 0.25, -h * 0.9, 0.6], [-len * 0.18, 0, 2.2], [-len * 0.25, h * 0.9, 0.6]], ink); if (o.stud) dot(g, -len * 0.58, h * (o.at === undefined ? 0.5 : o.at), 3.6, 3.6, o.stud);
     });
   }
-  /* the page's upper edge under scene x. Across the page lies beside him, and his hand is on the edge of the desk */
-  const edgeY = (x) => { const v = Stage.view; if (v.side) return corner(0, 0).y; const q = Stage.sceneToScreen(x, 0), p = Stage.screenToPage(q.x, v.desk); return Stage.pageToScene(p.x, -v.pageH / 2).y; };
-  /* where his hand has the page. Across it stays as far from his face as the window allows, or it would lie on his mouth */
-  const holdX = (dx) => { const v = Stage.view; return v.side ? clamp(v.l + (v.flip ? 0 : v.safe.left / v.s) + 76, -300 + dx, -196 + dx) : corner(dx, 0).x; };
+  /* Where the hand lies. Upright: dx, dy from the corner of the page. Across it lies on the lower edge of their window, to the right of your heart: out is how far it is from its middle to the left of the finger next to the little one, which has to be seen.
+     most: no further in than that, or it lies on the mouth. On a small glass one sees more of them below the mouth, and it may go further. With the left thumb there is no heart on that side, and half of it is what has to stay in the window. low: so much further over the edge */
+  const beside = (dx, dy, o) => {
+    const v = Stage.view, q = corner(dx, dy); if (!v.side) return q; const room = Math.max(0, q.y - dy + 30) * (o.room || 2.8); q.y += o.low || 0;
+    q.x = v.flip ? Math.max(dx - 300, Math.min(q.x, (v.pr - v.cx) / v.s + o.half)) : Math.min(o.most + room, (v.rest - (v.short ? 10 : 18) * v.z - v.cx) / v.s + o.out); return q;
+  };
+  /* across only the fingers go over the edge of their window: what is left of x, a sleeve or an arm, ends there. gone 0..1: the whole hand goes down behind it. The edge is taken in whole pixels, or a sleeve leaves a grey hair on it */
+  const edge = () => { const v = Stage.view; return (v.hero[3] - v.desk) / v.s; };
+  const sleeveless = (g, x, gone) => { if (!Stage.view.side) return; const y = edge(), w = y + (1 - gone) * 90; g.beginPath(); [[-3e3, -3e3], [3e3, -3e3], [3e3, w], [x, w], [x, y], [-3e3, y]].forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.clip(); };
+  const HAND = { half: 74, out: 62, most: -140, room: 2.2 };
+  /* the page's upper edge under scene x. Across the page lies beside him, and his hand is on the lower edge of his window */
+  const edgeY = (x) => { const v = Stage.view; if (v.side) return beside(0, 0, HAND).y; const q = Stage.sceneToScreen(x, 0), p = Stage.screenToPage(q.x, v.desk); return Stage.pageToScene(p.x, -v.pageH / 2).y; };
+  /* where his hand has the page. Across it lies to the right of your heart */
+  const holdX = (dx) => beside(dx, 0, HAND).x;
+  /* he has let go, and his hand goes down behind the page. Across that is behind the desk */
+  const behind = (g) => { if (Stage.view.side) { sleeveless(g, 3e3, 1); return; } const y0 = edgeY(-300), y1 = edgeY(300); g.beginPath(); g.moveTo(-700, -900); g.lineTo(700, -900); g.lineTo(700, y1 - 1); g.lineTo(300, y1 - 1); g.lineTo(-300, y0 - 1); g.lineTo(-700, y0 - 1); g.closePath(); g.clip(); };
+  /* across the desk begins higher up, and a finger that comes down on it comes down by that much earlier: or it would lie on your candy */
+  const desk = () => (Stage.view.side ? 46 : 0);
   /* what he throws, he throws at the page: down upright, across to the side where it lies, right or left */
   const aim = (down, right, left) => { const v = Stage.view; return !v.side ? down : v.flip ? left : right; };
   /* ================================================================ ROOM
@@ -337,7 +351,7 @@
     attack: (mt) => ({
       x: track(mt, [[0, -8], [0.22, 8], [0.31, -16, 1], [1, 0]]), y: track(mt, [[0, 10], [0.22, -16], [0.31, 24, 1], [1, 4]]), size: track(mt, [[0, 1.05], [0.22, 1], [0.31, 1.15, 1], [1, 1.02]]), turn: track(mt, [[0, 0.05], [0.22, 0.14], [0.31, -0.06, 1], [1, 0.05]]),
       open: [1.05, 1.05], slant: [0.24, 0.24], iris: 0.6, brow: [[4, 0.2], [4, 0.2]], mouth: { w: 34, l: 0, r: -2, top: -4, open: track(mt, [[0, 14], [0.31, 40, 1], [1, 18]]), fang: 1.1 }, collar: 0.5, hair: 0.4, body: track(mt, [[0, [0, 3, 0]], [0.22, [4, -6, 0.02]], [0.31, [-6, 12, -0.04], 1], [1, [0, 0, 0]]]),
-      wrist: track(mt, [[0, [184, -134]], [0.22, [212, -176]], [0.31, [120, -46], 1], [0.72, [122, -44]], [1.05, [183, -140]]]), elbow: track(mt, [[0, [228, 0]], [0.22, [240, -60]], [0.31, [216, -112], 1], [0.72, [216, -108]], [1.05, [226, -2]]]), rot: track(mt, [[0, 0.04], [0.22, 0.3], [0.31, 3.5, 1], [0.72, 3.45], [1.05, 0.1]]), curl: [0, 1, 1, 1], thumb: 0.6, over: mt > 0.28 && mt < 0.86 ? 1 : 0, grip: 1,
+      wrist: track(mt, [[0, [184, -134]], [0.22, [212, -176]], [0.31, [120, -46 - desk()], 1], [0.72, [122, -44 - desk()]], [1.05, [183, -140]]]), elbow: track(mt, [[0, [228, 0]], [0.22, [240, -60]], [0.31, [216, -112 - desk()], 1], [0.72, [216, -108 - desk()]], [1.05, [226, -2]]]), rot: track(mt, [[0, 0.04], [0.22, 0.3], [0.31, 3.5, 1], [0.72, 3.45], [1.05, 0.1]]), curl: [0, 1, 1, 1], thumb: 0.6, over: mt > 0.28 && mt < 0.86 ? 1 : 0, grip: 1,
     }),
     /* ha. ha. ha. evenly spaced. he has to hold on to himself, and to hit something */
     roar: (mt, t) => { const k = tick(t, 0.24, 0.05), n = k.n % 2; return {
@@ -460,7 +474,7 @@
   }
   /* His right arm. The hand is on the corner of the page, or lets go, lifts, and is drawn back behind it */
   function calGrip(s, t, p) {
-    const q = { x: holdX(118) }, off = clamp(Math.max(s.lift || 0, p.poof > 0 ? smooth(0, 0.12, p.poof) : 0)), a = smooth(0, 0.36, off), b = smooth(0.24, 1, off), x = q.x - 22 * b + p.body[0] * 0.2, up = K.swing.slap(p.slap, t), y = edgeY(q.x) - 30 * a + 128 * b - 24 * up, rot = -0.1 * a - 0.34 * b - 0.1 * up, c = Math.cos(rot), d = Math.sin(rot), wx = -72, wy = -31;
+    const q = { x: holdX(118) }, off = clamp(Math.max(s.lift || 0, p.poof > 0 ? smooth(0, 0.12, p.poof) : 0)), a = smooth(0, 0.36, off), b = smooth(0.24, 1, off), x = q.x - 22 * b + p.body[0] * 0.2, up = K.swing.slap(p.slap, t), y = edgeY(q.x) - 30 * a + (Stage.view.side ? 160 : 128) * b - 24 * up, rot = -0.1 * a - 0.34 * b - 0.1 * up, c = Math.cos(rot), d = Math.sin(rot), wx = -72, wy = -31;
     const w = [x + wx * c - wy * d, y + wx * d + wy * c]; return { x, y, rot, off: Math.max(a, up * 0.42), away: off, behind: b > 0.02, wrist: w, elbow: [w[0] - 34 - 12 * p.body[2] * 20, w[1] - 84 + b * 40 + p.body[1] * 0.6 + Math.sin(t * 1.4) * 1.4], shoulder: [-112 + p.body[0], -66 + p.body[1]] };
   }
   const CLOTH = () => ({ rim: Q.rim, soft: 3.5, line: 3.4 });
@@ -554,7 +568,7 @@
   function kidRight(g, t, s) {
     const p = calNow(s, t); if (p.poof > 0.12) return; const G = calGrip(s, t, p), roll = drum(s, t, 0.26, 13); g.save();
     const tap = (i) => (p.nerve.stiff < 0.5 ? roll(i) : 0);
-    if (G.behind) { const y0 = edgeY(-300), y1 = edgeY(300); g.beginPath(); g.moveTo(-700, -900); g.lineTo(700, -900); g.lineTo(700, y1 - 1); g.lineTo(300, y1 - 1); g.lineTo(-300, y0 - 1); g.lineTo(-700, y0 - 1); g.closePath(); g.clip(); }
+    if (G.behind) behind(g); else if (G.away <= 0) sleeveless(g, G.x - 66, 0);
     if (G.away < 0.985) {
       sleeve(g, [G.shoulder, G.elbow, G.wrist], [76, 66, 44], INK, CLOTH());
       at(g, G.x, G.y, G.rot, 1, () => kidHook(g, Q.skin, { tap, dig: p.grip + s.hurt + p.nerve.away, off: G.off }));
@@ -829,10 +843,11 @@
   const onBody = (p, lean, x, y) => { const c = Math.cos(lean), d = Math.sin(lean); return [p.x + x * c - y * d, -206 + p.y + x * d + y * c]; };
   /* where the hand is that belongs to the page. c 0: on the corner, or let go and drawn back behind it. c 1: up at the cape's edge */
   function lordGrip(s, t, p, lean) {
-    const c = p.cloak, q = { x: holdX(120) }, off = clamp(Math.max(s.lift || 0, smooth(40, 330, p.sink))) * (1 - clamp(c * 3)), a = smooth(0, 0.36, off), b = smooth(0.24, 1, off), up = D.swing.slap(p.slap, t), home = [q.x - 24 * b, edgeY(q.x) - 32 * a + 140 * b - 26 * up], H = c ? swing(home, p.hold, c, 0.22) : home, k = clamp(c), rot = -0.1 * a - 0.34 * b - 0.08 * k, wx = lerp(-85, -60, k), wy = lerp(-52, 58, k), x = Math.cos(rot), y = Math.sin(rot);
-    const w = [H[0] + wx * x - wy * y, H[1] + wx * y + wy * x]; return { x: H[0], y: H[1], rot, z: 0.94, off: Math.max(a, up * 0.5, Math.sin(Math.PI * clamp(c * 1.25)) * 0.8), away: off, behind: b > 0.02, c, wrist: w, elbow: mix([w[0] - 32, w[1] - 78 + b * 40], [w[0] - 130, w[1] + 60], k), shoulder: onBody(p, lean, -128, 150) };
+    const c = p.cloak, q = { x: holdX(120) }, off = clamp(Math.max(s.lift || 0, smooth(40, 330, p.sink))) * (1 - clamp(c * 3)), a = smooth(0, 0.36, off), b = smooth(0.24, 1, off), up = D.swing.slap(p.slap, t), home = [q.x - 24 * b, edgeY(q.x) + (Stage.view.side ? 8 : 0) - 32 * a + (Stage.view.side ? 176 : 140) * b - 26 * up], H = c ? swing(home, p.hold, c, 0.22) : home, k = clamp(c), rot = -0.1 * a - 0.34 * b - 0.08 * k, wx = lerp(Stage.view.side ? -100 : -85, -60, k), wy = lerp(-52, 58, k), x = Math.cos(rot), y = Math.sin(rot);
+    const w = [H[0] + wx * x - wy * y, H[1] + wx * y + wy * x]; return { x: H[0], y: H[1], rot, z: 0.94, off: Math.max(a, up * 0.5, Math.sin(Math.PI * clamp(c * 1.25)) * 0.8), away: off, behind: b > 0.02, c, wrist: w, elbow: mix(Stage.view.side ? [w[0] - 78, w[1] - 74 + b * 40] : [w[0] - 32, w[1] - 78 + b * 40], [w[0] - 130, w[1] + 60], k), shoulder: onBody(p, lean, -128, 150) };
   }
   const SLEEVE = () => ({ ink: C.ink, edge: 5 });       // black in front of black: a cuff and a hand are enough
+  const LIT = () => (Stage.view.side ? { ink: C.ink, edge: 5, rim: C.deep, line: 6 } : SLEEVE());      // across one sees the whole arm, and without light on it the hand would come out of nowhere
   /* the line he is divided by. head space */
   const CUT = 44, SKULL = [[-88, -92], [-70, -160], [-33, -193], [37, -193], [72, -162], [87, -92], [81, -22], [97, 26], [77, 75], [44, 138], [21, 173], [-20, 173]];       // all round his dark side, over the top and down to the chin
   /* his skull, all of it that is not a hole. burn: half of him is dark */
@@ -917,7 +932,7 @@
   }
   /* the arm the hand on the page belongs to. It is drawn with the hand, except when it is under the cape */
   function pageArm(g, G, two) {
-    sleeve(g, [G.shoulder, G.elbow, G.wrist], [92, 82, 58], C.ink, SLEEVE(two)); if (G.c < 0.6) cuff(g, G.elbow, G.wrist[0], G.wrist[1], 62, 24, C.pale, C.ink, { stud: C.deep });
+    sleeve(g, [G.shoulder, G.elbow, G.wrist], [92, 82, 58], C.ink, LIT()); if (G.c < 0.6) cuff(g, G.elbow, G.wrist[0], G.wrist[1], 62, 24, C.pale, C.ink, { stud: C.deep });
     if (G.c > 0.2 && G.c < 0.75) at(g, G.x, G.y, G.rot, G.z, () => claw(g, VAMP, { off: 0 }, 1));
   }
   /* he is hollow */
@@ -963,13 +978,13 @@
   function bossHand(g, t, s) {
     const p = lordNow(s, t), sway = p.still > 0.5 || p.bats > 0 ? 0 : 1, q = tick(t, 0.6), lean = p.lean + lerp(F.hash(q.n), F.hash(q.n + 1), q.e) * 0.0175 * sway, G = lordGrip(s, t, p, lean), blow = s.hurt * s.hurt, roll = drum(s, t, 0.31, 17);
     if (p.empty < 0.5 && G.away < 0.985) {
-      g.save(); g.translate(0, p.sink * 0.4); if (G.behind) { const y0 = edgeY(-300), y1 = edgeY(300); g.beginPath(); g.moveTo(-700, -900); g.lineTo(700, -900); g.lineTo(700, y1 - 1); g.lineTo(300, y1 - 1); g.lineTo(-300, y0 - 1); g.lineTo(-700, y0 - 1); g.closePath(); g.clip(); }
+      g.save(); g.translate(0, p.sink * 0.4); if (G.behind) behind(g); else if (G.c <= 0 && G.away <= 0) sleeveless(g, G.x - 74, 0);
       if (G.c <= 0.04) pageArm(g, G, s.enraged > 0.5);
       const tap = (i) => (p.nerve.stiff > 0.5 ? 0 : roll(i));
       const o = { tap, dig: p.grip * 0.6 + blow + p.nerve.away, off: G.off * (1 - clamp(G.c * 1.4 - 0.4)), shadow: clamp(1 - G.c * 8) * (1 - G.away * 3) };
       D.claw.draw(g, G.c > 0.04 || G.away > 0 ? null : [G.x, G.y, G.rot, o.dig, o.off, tap(0), tap(1), tap(2), tap(3)], [G.x - 128, G.y - 104, G.x + 84, G.y + 84], (c) => at(c, G.x, G.y, G.rot, G.z, () => claw(c, VAMP, o, G.c > 0.2 ? 2 : 3))); g.restore();
     }
-    if (p.over > 0.5) arm(g, t, s, p, lean);
+    if (p.over > 0.5) { g.save(); sleeveless(g, 3e3, 1); arm(g, t, s, p, lean); g.restore(); }
   }
   /* ================================================================ ZERO  (page space)
      Carry the zero: the fullest row is worth nothing. Telegraph: every square of it gets a nought, tall and open, and what is written there stands inside. When it is the next turn they beat.
