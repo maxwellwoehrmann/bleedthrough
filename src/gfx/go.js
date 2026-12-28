@@ -101,18 +101,23 @@
 
   // ================================================================ words and numbers: the letters of the cover, cut out
   let ruler = null; const wide = (s, size) => { ruler = ruler || canvas(1, 1).getContext('2d'); ruler.font = '100px Thick'; return ruler.measureText(String(s)).width * size / 100; };
-  /* x, y: its middle. o: { rot, kx, ky: stretched, fat: how much ink is round it (a block, as if it had been cut out of thick card) }. Those with a block are pictures: painted once, moved often */
-  const cards = Ink.shelf(3e6); let rough = null;      // the sheet on which the block is pushed along: always the same one
-  function card(s, size, col, e) {
-    const d = Math.min(2, V().dpr), key = [s, size, col, e.toFixed(1), d].join('|'), old = cards.get(key); if (old) return old; const w = wide(s, size), m = e * 1.4 + 2, dx = e * 0.72, dy = e * 0.96, W = w + m * 2 + dx, h = size * 1.04 + m * 2 + dy, c = canvas(Math.ceil(W * d), Math.ceil(h * d)), q = c.getContext('2d'), px = m + w / 2, py = m + size * 0.52, n = Math.max(2, Math.ceil(Math.hypot(dx, dy) / 1.2));
-    q.scale(d, d); q.translate(px, py + size * 0.355); q.font = `${size}px Thick`; q.textAlign = 'center'; q.textBaseline = 'alphabetic'; q.lineJoin = 'miter'; q.miterLimit = 3; q.fillStyle = q.strokeStyle = C.ink; q.lineWidth = e * 1.3; q.strokeText(s, 0, 0); q.fillText(s, 0, 0);
+  /* where every letter of a word stands, from its middle, for letters of size 1 */
+  const rows = new Map(); const spots = (s) => { let l = rows.get(s); if (!l) { if (rows.size > 300) rows.clear(); const w = wide(s, 1); l = [...s].map((c, i, a) => [c, wide(a.slice(0, i + 1).join(''), 1) - wide(c, 1) / 2 - w / 2]).filter((q) => q[0].trim()); if (document.fonts.check('100px Thick')) rows.set(s, l); } return l; };
+  /* x, y: its middle. o: { rot, kx, ky: stretched, fat: how much ink is round it (a block, as if it had been cut out of thick card) }. The block is a picture of every letter by itself, in ink, in a few sizes, and the face is written on top.
+     So a number that climbs needs nothing new: a chain late in the day has forty of them, and a picture for each was what a phone stumbled over. All figures in all sizes a GO! needs have room on the shelf: the largest is blown up a little, it is only ink */
+  const cards = Ink.shelf(3.2e6), FIG = '0123456789,', NUM = 0.09, room = (size, c) => Math.ceil(Math.pow(1.25, Math.min(FIG.includes(c) ? 22 : 99, Math.ceil(Math.log(size * 0.999) / Math.log(1.25))))); let rough = null;      // the sheet on which the block is pushed along: always the same one
+  function card(c, size, fat) {
+    const d = Math.min(2, V().dpr), z = room(size, c), key = [c, z, fat, d].join('|'), old = cards.get(key); if (old) return old; const e = z * fat, w = wide(c, z), m = e * 1.4 + 2, dx = e * 0.72, dy = e * 0.96, W = w + m * 2 + dx, h = z * 1.04 + m * 2 + dy, cv = canvas(Math.ceil(W * d), Math.ceil(h * d)), q = cv.getContext('2d'), px = m + w / 2, py = m + z * 0.52;
+    q.scale(d, d); q.translate(px, py + z * 0.355); q.font = `${z}px Thick`; q.textAlign = 'center'; q.textBaseline = 'alphabetic'; q.lineJoin = 'miter'; q.miterLimit = 3; q.fillStyle = q.strokeStyle = C.ink; q.lineWidth = e * 1.3; q.strokeText(c, 0, 0); q.fillText(c, 0, 0);
     /* the block: the outline once, and then its picture pushed along, twice as far every time. Drawing the outline again for every step took a tenth of a second, in the most important moment */
-    if (e > 0) { const X = Math.round(dx * d), Y = Math.round(dy * d), far = Math.max(X, Y), b = rough && rough.width >= c.width && rough.height >= c.height ? rough : (Ink.drop(rough), (rough = canvas(c.width, c.height))), h = b.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); for (let i = 1; i <= far; i *= 2) { const r = Math.min(i, far - i + 1); if (r < 1) break; h.clearRect(0, 0, c.width, c.height); h.drawImage(c, 0, 0); q.drawImage(b, 0, 0, c.width, c.height, Math.round(X * r / far), Math.round(Y * r / far), c.width, c.height); } q.setTransform(d, 0, 0, d, px * d, (py + size * 0.355) * d); }
-    q.fillStyle = col; q.fillText(s, 0, 0); return cards.put(key, { cv: c, px, py, d });
+    const X = Math.round(dx * d), Y = Math.round(dy * d), far = Math.max(X, Y), b = rough && rough.width >= cv.width && rough.height >= cv.height ? rough : (Ink.drop(rough), (rough = canvas(Math.max(cv.width, rough ? rough.width : 0), Math.max(cv.height, rough ? rough.height : 0)))), g = b.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0);
+    for (let i = 1; i <= far; i *= 2) { const r = Math.min(i, far - i + 1); if (r < 1) break; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(cv, 0, 0); q.drawImage(b, 0, 0, cv.width, cv.height, Math.round(X * r / far), Math.round(Y * r / far), cv.width, cv.height); }
+    return cards.put(key, { cv, px, py, d, z });
   }
   function word(g, s, x, y, size, col = C.cream, o = {}) {
-    s = String(s); size = Math.round(size); const kx = o.kx === undefined ? 1 : o.kx, ky = o.ky === undefined ? 1 : o.ky, e = size * (o.fat === undefined ? 0.1 : o.fat); if (kx <= 0.01 || ky <= 0.01 || size < 2) return; g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); g.scale(kx, ky);
-    if (e) { const p = card(s, size, col, e); g.drawImage(p.cv, -p.px, -p.py, p.cv.width / p.d, p.cv.height / p.d); } else { g.font = `${size}px Thick`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, 0, size * 0.355); } g.restore();
+    s = String(s); size = Math.round(size); const kx = o.kx === undefined ? 1 : o.kx, ky = o.ky === undefined ? 1 : o.ky, fat = o.fat === undefined ? 0.1 : o.fat; if (kx <= 0.01 || ky <= 0.01 || size < 2) return; g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); g.scale(kx, ky);
+    if (fat) for (const [c, at] of spots(s)) { const p = card(c, size, fat), k = size / p.z / p.d; g.drawImage(p.cv, at * size - p.px * k * p.d, -p.py * k * p.d, p.cv.width * k, p.cv.height * k); }
+    g.font = `${size}px Thick`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, 0, size * 0.355); g.restore();
   }
   /* an X or an O that is thrown about: the picture that lies on the page, however it is turned and squeezed */
   const token = (g, what, size, v = 0) => BT.Look[what](g, size, { v, px: size * V().dpr * 1.4 });
@@ -237,17 +242,17 @@
   /* how large the number under their face is, and what it says on its way up (0..STEPS) */
   const sizeOf = (F, L) => { const w = V(); return Math.min((Math.max(...F.links.slice(0, L.i + 1).map((q) => [64, 72, 86, 102, 122, 142][q.tier])) + 8 * Math.min(5, L.i)) * w.z, (w.W - 44) / Math.max(0.1, wide(whole(L.total || L.sum), 1))); }, climb = (L, i) => whole(Math.round(lerp(L.k ? L.sum - L.go.damage : L.sum, L.sum, i / STEPS)));
   /* these numbers are cut out of card while there is still time for it, one a frame: not when the blow lands */
-  function cutOut(F, L) { const one = (t, f) => F.at(t, f, true), ahead = (s, z, col, fat) => { z = Math.round(z); if (z > 1) card(s, z, col, z * fat); }, n = L.k ? STEPS : 1; one(L.at + 0.01, () => { const [s, z] = worthOf(L); ahead(s, z, C.yellow, 0.1); }); for (let i = 0; i < n; i++) one(lerp(L.at + 0.02, L.join, (i + 1) / (n + 1)), () => ahead(climb(L, L.k ? i + 1 : STEPS), sizeOf(F, L), C.cream, 0.085)); }
+  function cutOut(F, L) { const one = (t, f) => F.at(t, f, true), ahead = (s, z, fat) => { z = Math.round(z); if (z > 1) for (const c of new Set(s)) card(c, z, fat); }, n = L.k ? STEPS : 1; one(L.at + 0.01, () => { const [s, z] = worthOf(L); ahead(s, z, NUM); }); for (let i = 0; i < n; i++) one(lerp(L.at + 0.02, L.join, (i + 1) / (n + 1)), () => ahead(climb(L, L.k ? i + 1 : STEPS), sizeOf(F, L), NUM)); }
   /* The boxes have crashed (the panel does that), and what comes out of it is one number. Then it is alone in the dark where the panel was, holds its breath with the line, and leaves with it */
   function product(g, F, L, u) {
     const v = V(); if (L.flick) return; if (u >= L.dark && u < L.free + 0.1) { g.fillStyle = C.ink; g.beginPath(); [[-3, -2], [v.W * 0.3, -5], [v.W * 0.62, -1.5], [v.W + 3, -6]].forEach(([x, y]) => g.lineTo(x, v.stripY + y)); g.lineTo(v.W + 3, v.H + 3); g.lineTo(-3, v.H + 3); g.closePath(); g.fill(); } const born = L.join + 0.05; if (u < born || u >= L.leave) return;
     const [s, z] = worthOf(L), low = v.strip - v.safe.bottom, grow = 1 + (0.03 + 0.012 * L.tier) * clamp((u - L.dark) / (L.leave - L.dark)), from = (H().spot && soft(() => H().spot('sum'))) || { x: v.W / 2, y: v.stripY + low / 2 }, k = clamp((u - born) / 0.08), e = outCubic(k);
-    word(g, s, lerp(from.x, v.W / 2, e), lerp(from.y, v.stripY + low / 2, e), z, C.yellow, { fat: u < L.dark ? 0.1 : 0, kx: lerp(Math.min(1.7, (v.W - 16) / wide(s, z)), 1, e) * grow, ky: lerp(0.3, 1, outBack(k)) * grow });
+    word(g, s, lerp(from.x, v.W / 2, e), lerp(from.y, v.stripY + low / 2, e), z, C.yellow, { fat: u < L.dark ? NUM : 0, kx: lerp(Math.min(1.7, (v.W - 16) / wide(s, z)), 1, e) * grow, ky: lerp(0.3, 1, outBack(k)) * grow });
   }
   /* What it was worth. It lands with the head, not with the stroke. In a chain it climbs: this is what they have got so far */
   function tally(g, F, u) {
     const L = F.links.filter((q) => u >= q.free + 0.02).pop(); if (!L || !L.cuts || (u >= last(F.links).end && !F.hold)) return; const w = V(), v = u - L.free - 0.02, round = L.laps > 0 ? clamp(Math.floor((u - L.round) / L.lap), 0, L.laps) : 0, s = round ? whole(L.sum + L.hits.slice(1, 1 + round).reduce((n, h) => n + (h.damage || 0), 0)) : climb(L, Math.ceil(clamp(v / 0.12) * STEPS)), z = sizeOf(F, L), k = clamp((round ? u - L.round - L.lap * round : v) / 0.07), shut = L.more || F.hold ? 0 : clamp((u - (L.end - 0.1)) / 0.09), c = last(L.cuts), big = Math.min(1.7, w.W * 1.08 / wide(whole(L.sum), z)), sw = calm() ? 0 : Math.exp(-v * 9), y = w.desk + z * (F.links.length > 1 ? 0.04 : 0.14);
-    word(g, s, w.W / 2 + c.x * 16 * sw, y + c.y * 10 * sw, z, C.cream, { rot: -0.03, fat: 0.085, kx: lerp(big, 1, outCubic(k)), ky: lerp(big, 1, outCubic(k)) * (1 - inCubic(shut)) });
+    word(g, s, w.W / 2 + c.x * 16 * sw, y + c.y * 10 * sw, z, C.cream, { rot: -0.03, fat: NUM, kx: lerp(big, 1, outCubic(k)), ky: lerp(big, 1, outCubic(k)) * (1 - inCubic(shut)) });
   }
   /* it dies quickly, and goes the way of the stroke. The whole glass goes, whatever is on it */
   function shake(L, u) { if (!L.cuts || calm()) return; const v = u - L.free; if (v < 0 || v > 0.5) return; const e = (5 + 2.6 * L.tier + 2 * Math.min(4, L.i)) * Math.exp(-v * 13), c = last(L.cuts), o = Math.cos(v * 95); jolt(c.x * e * o + Math.sin(v * 71) * e * 0.25, c.y * e * o + Math.cos(v * 83) * e * 0.25); }
@@ -349,7 +354,7 @@
     const fall = 0.26, slap = 0.56, up = 0.76, shut = 1.28, end = 1.6, c0 = links.length && last(links).cuts ? last(last(links).cuts) : { a: -0.09, x: 1, y: 0, cx: f.x, cy: f.y, seed: 2, dir: 'h' }, up1 = { a: -PI / 2 + 0.04, x: 0, y: -1, cx: f.x, cy: f.y, seed: 3, dir: 'v' }, base = v.desk + 30, since = F.cast ? F.cast.s.moodT : 0; F.own = true; F.covers = (u) => !F.told; F.rest = f;
     F.sound(0.04, 'go_fall').sound(slap, 'arm_slam').at(slap, () => { if (stage.buzz) stage.buzz(20); }).sound(up, 'go_up').at(up - 0.01, () => { F.tell(e0); if (stage.buzz) stage.buzz([30, 40, 90]); }); let w = up + 0.3; events.forEach((e) => { if (e !== e0) F.at(e.t === 'say' ? shut : Math.min((w += e.t === 'mark' ? 0.06 : 0.03), end - 0.01), () => F.tell(e)); }); F.at(shut + 0.1, () => lamp('write')); F.open = end;
     /* the words are cut out while nobody sits there */
-    const size = text ? Math.min(84 * z, (v.W - 70 * z) / wide(text, 1)) : 0; if (size > 2) F.at(fall + 0.06, () => card(text, Math.round(size), C.cream, Math.round(size) * 0.12), true);
+    const size = text ? Math.min(84 * z, (v.W - 70 * z) / wide(text, 1)) : 0; if (size > 2) F.at(fall + 0.06, () => { for (const c of new Set(text.replace(/\s/g, ''))) card(c, Math.round(size), 0.12); }, true);
     F.paint = (g, F, u, t) => {
       const c = F.cast; painted = true; const gone = u >= fall && u < up, big = !calm() && u >= up, k = !big ? 1 : u < shut ? lerp(1.34, 1.24, outCubic((u - up) / 0.4)) : lerp(1.24, 1, ease(shut, end, u)), rise = u < up ? 0 : calm() ? 1 : outBack(clamp((u - up) / 0.11)), open = !big ? 0 : u < shut ? 1 : 1 - ease(shut, shut + 0.16, u), lampK = 1 - clamp((u - (end - 0.2)) / 0.2);
       if (c) { if (u < up) feels(c, 'hurt', since + u, 0); else feels(c, 'roar', u - up, 0, { enraged: rage, look: { x: 0, y: 190 } }); }
@@ -421,5 +426,5 @@
     /* somebody left: nothing is shown any more, and nobody is left waiting */
     clear() { const l = films; films = []; l.forEach((f) => f.free()); push = null; glass(); Ink.drop(own.who, own.poster, rough); own.who = own.poster = rough = null; }, free() { Go.clear(); kept.clear(); cards.sweep(); },
     /* a list of jobs for when nothing happens: what the next GO! would otherwise have to make in the middle of itself */
-    ahead: () => Object.keys(OWN).map((k) => () => { sheetOf(k, px(V().W + OWN[k] * 2), px(V().H + OWN[k] * 2)).getContext('2d').clearRect(0, 0, 1, 1); }) });
+    ahead: () => Object.keys(OWN).map((k) => () => { sheetOf(k, px(V().W + OWN[k] * 2), px(V().H + OWN[k] * 2)).getContext('2d').clearRect(0, 0, 1, 1); }).concat([19, 20, 21, 22].flatMap((n) => [...FIG].map((c) => () => { card(c, Math.pow(1.25, n), NUM); }))) });
 })(window.BT = window.BT || {});

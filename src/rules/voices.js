@@ -1629,7 +1629,7 @@
       cold: "Don't sneeze in here. The echo never leaves.",
       spurt: "Were you that tall this mornin'? The door says no.",
       twin: "I'm seein' two of you. That's the tank water.",
-      shoebox: "What's in the box? Don't tell me. It's scratchin'.",
+      shoebox: "Nice box. After a boss there's somethin' else in it.",
       note: "My ma wrote me a note once. It said 'no.'",
       grandpa: 'Does your grandpa know? He does? I like your grandpa.',
       toolbox: "I didn't touch your toolbox. It was open when I touched it.",
@@ -1802,7 +1802,7 @@
     once: ["Three a visit. This wrist's an antique.", 'I only got three signatures in me. You watched them leave.'],
     short: ["{n} short. Try standin' on somethin'.", "{n} more and we're friends.", "Missin' {n}. Check your shoes. I always check shoes."],
     best: ["Yours is perfect. I'd only be sellin' you a sad twin."],
-    box: ["I ain't touchin' the box. The box blinked.", 'My cousin had a box like that. HAD a cousin.'],
+    box: ["A boss falls, the box swaps it. The grade stays.", "The box swaps it after a boss. What I fix stays fixed."],
     gum: ['Peanut butter gets that out. Then you got peanut butter.', "That's in there till a boss knocks it loose. I seen it."],
     broke: [
       'Come back when you jingle.',

@@ -92,18 +92,17 @@
     const n = up.length - 1, E = up[n], q = up[n - 1], L = Math.hypot(q[0] - E[0], q[1] - E[1]) || 1, r = E[2] * 0.42; tube(g, low, ink, { w, ink, round: 1, shade: 0.9 });
     tube(g, [[E[0], E[1], E[2] + 0.3], [E[0] + (q[0] - E[0]) / L * r, E[1] + (q[1] - E[1]) / L * r, E[2] + 0.5]], fill, { w: [0, 0], round: 1 }); tube(g, low, fill, { w: [0.9, 0], round: 1, inside: inside(1) });
   }
-  /* a hand that lies over the edge of your page: the broad back of it on that side, four short fingers side by side over the edge, the thumb behind it. 0,0 is on the edge.
+  /* a hand that lies over the edge of your page: the broad back of it on that side, four short fingers side by side over the edge, the thumb behind it and out of sight. 0,0 is on the edge.
      m: x where each finger is, w how thick, root its knuckle, tip its end, thumb, back, dark, w0 the contour     o: lift(i) 0..1 raises a finger, fan 0..1 spreads them, bend 0..1 the
-     wrist goes down and the knuckles come up, shadow 0..1 what it throws on the paper, far where the paper begins, for the thumb, nail its colour, or none */
+     wrist goes down and the knuckles come up, shadow 0..1 what it throws on the paper, off 0..1 how far the hand has left it (then the thumb shows), nail its colour, or none */
   function clasp(g, m, skin, o) {
     const { fill, ink } = skin, bend = o.bend || 0, fan = o.fan || 0, Q = m.x.map((x, i) => { const e = clamp(o.lift ? o.lift(i) : 0, 0, 1.1), out = (i - 1.5) * (m.w[1] * 0.24 * fan), w = m.w[i]; return { e, w, a: x + out * 0.3, b: x + out, r: m.root[i] - bend * 3, y: m.tip[i] - w * (0.8 * e - 0.05 * bend) }; });
     if (o.shadow > 0.02) { g.save(); g.beginPath(); g.rect(-300, m.edge, 600, 200); g.clip(); for (const q of Q) { const d = (m.w[0] * 0.27 + q.e * 9) * o.shadow, u = q.e * 7 * o.shadow; tube(g, [[q.b + d, -10, q.w], [q.b + d, q.y - q.w * 0.5 + 3 + u, q.w * 0.94]], ink, { w: [0, 0] }); } g.restore(); }
-    const far = !(o.off > 0.3); if (far) { g.save(); g.beginPath(); g.rect(-300, -300, 600, 300 + o.far); g.clip(); }       // the paper is between the thumb and the fingers
-    tube(g, m.thumb.map((v, i) => [v[0] + 5 * fan * i, v[1] - (5 * fan + 9 * (o.off || 0)) * i, v[2]]), fill, { w: m.w0, ink, blunt: 1.1, shade: 0.9 }); if (far) g.restore(); else if (o.nail) { const [a, b] = m.thumb.slice(-2), z = Math.atan2(b[1] - a[1], b[0] - a[0]); at(g, b[0] + 5 * fan * 2 + Math.cos(z) * 2, b[1] - (5 * fan + 9 * (o.off || 0)) * 2 + Math.sin(z) * 2 - 2, z + Math.PI / 2, b[2] / 30, () => nail(g, o.nail, ink)); }
+    if (o.off > 0.3) { tube(g, m.thumb.map((v, i) => [v[0] + 5 * fan * i, v[1] - (5 * fan + 9 * (o.off || 0)) * i, v[2]]), fill, { w: m.w0, ink, blunt: 1.1, shade: 0.9 }); if (o.nail) { const [a, b] = m.thumb.slice(-2), z = Math.atan2(b[1] - a[1], b[0] - a[0]); at(g, b[0] + 5 * fan * 2 + Math.cos(z) * 2, b[1] - (5 * fan + 9 * (o.off || 0)) * 2 + Math.sin(z) * 2 - 2, z + Math.PI / 2, b[2] / 30, () => nail(g, o.nail, ink)); } }
     const wrist = (x, y, p) => { p[0] = x; p[1] = y + bend * m.dip * smooth(-24, -96, y); }; m.back.draw(g, fill, ink, wrist); m.back.within(g, () => m.dark.fill(g, ink, wrist), wrist);
-    for (const q of Q) {
-      const { w, a, b, r, y, e } = q, k = -w * 0.1 - e * w * 0.4;      // over the edge the finger comes towards you, so there it is thickest
-      tube(g, [[a, r, w * 0.96], [b, k, w * 1.06], [b, y - w * 0.46, w * 0.92]], fill, { w: m.w0, ink, blunt: 1.04, root: w * 0.95, inside: () => { g.fillStyle = ink; g.beginPath(); for (const [u, v] of [[0.5, r - w * 0.1], [0.36, k], [0.34, y - w * 0.5], [0.12, y - w * 0.08], [-0.1, y + w * 0.2], [0.9, y + w * 0.2], [0.9, r - w * 0.1]]) g.lineTo(b + w * u, v); g.fill(); } });
+    for (const q of Q) {      // the index finger, whose side is seen, comes out of the back of the hand without a corner
+      const { w, a, b, r, y, e } = q, z = q === Q[3] ? 1 : 0, k = -w * 0.1 - e * w * 0.4;      // over the edge the finger comes towards you, so there it is thickest
+      tube(g, [[a - w * 0.16 * z, r - w * 0.3 * z, w * (0.96 - 0.24 * z)], [b, k, w * 1.06], [b, y - w * 0.46, w * 0.92]], fill, { w: m.w0, ink, blunt: 1.04, root: w * 0.95, inside: () => { g.fillStyle = ink; g.beginPath(); for (const [u, v] of [[0.5, r - w * 0.1], [0.36, k], [0.34, y - w * 0.5], [0.12, y - w * 0.08], [-0.1, y + w * 0.2], [0.9, y + w * 0.2], [0.9, r - w * 0.1]]) g.lineTo(b + w * u, v); g.fill(); } });
       line(g, [[a - w * 0.34, r + w * 0.12, 0.6], [a - w * 0.02, r - w * 0.1, m.w0[1] * 0.8], [a + w * 0.3, r + w * 0.1, 0.6]], ink);      // the knuckle
       if (o.nail) at(g, b - w * 0.07, y - w * 0.42, 0, w / 38, () => nail(g, o.nail, ink));
     }
@@ -427,10 +426,10 @@
     const E = [lerp(side ? -p.elbow[0] : hx - 84, S[0] - 62, v), lerp(side ? p.elbow[1] : -102 + by * 0.5, -4, v)], W = [hx - 50, hy - 40], a = Math.atan2(-(W[0] - E[0]), W[1] - E[1]);
     g.save(); if (side) g.scale(-1, 1); if (what < 2) { g.save(); if (gone < 0.5 && !what) { const a0 = Stage.pageToScene(-200, -V.pageH / 2), b0 = Stage.pageToScene(200, -V.pageH / 2), m = -d * 0 + (side ? -1 : 1), l = side ? -b0.x : a0.x, r = side ? -a0.x : b0.x, ly = side ? b0.y : a0.y, ry = side ? a0.y : b0.y; g.beginPath(); for (const [x, y] of [[-900, -900], [900, -900], [900, ry], [r, ry], [l, ly], [l, 300], [-900, 300]]) g.lineTo(x - f.dx * m, y); g.closePath(); g.clip(); }
     limb(g, [[S[0], S[1], 39], [lerp(S[0], E[0], 0.5), lerp(S[1], E[1], 0.5) - 1, 36], [E[0], E[1], 32]], [[E[0], E[1], 32], [lerp(E[0], W[0], 0.45) - 4, lerp(E[1], W[1], 0.45) + 1, 36], [W[0] + 5, W[1] - 4, 27]], skin.fill, INK, { sleeve: () => strap(g, f, side ? -1 : 0) }); g.restore(); }
-    if (v < 0.98 && what !== 1) { band(g, lerp(E[0], W[0], 0.52), lerp(E[1], W[1], 0.52), a, 20); at(g, hx, hy, -0.2 * u - 0.5 * v, 1.06, () => paw(g, t, f, skin, u, (q.y + 6.5 - hy) / 1.06)); }
+    if (v < 0.98 && what !== 1) { band(g, lerp(E[0], W[0], 0.52), lerp(E[1], W[1], 0.52), a, 20); at(g, hx, hy, -0.2 * u - 0.5 * v, 1.06, () => paw(g, t, f, skin, u)); }
     g.restore();
   }
-  function paw(g, t, f, skin, off, far) { const w = f.p.paw, up = drums(t, f.p, f.st, off); clasp(g, D.paw, skin, { lift: (i) => up[i], fan: w.splay, bend: w.grip, off, far, shadow: 1 - clamp(off * 2.4) }); }
+  function paw(g, t, f, skin, off) { const w = f.p.paw, up = drums(t, f.p, f.st, off); clasp(g, D.paw, skin, { lift: (i) => up[i], fan: w.splay, bend: w.grip, off, shadow: 1 - clamp(off * 2.4) }); }
   /* whatever holds the page does not shake with him */
   const stay = (g, f, fn) => { g.save(); g.translate(-f.dx * 0.6, f.p.sink ? -f.p.sink * 0.35 : -f.dy); fn(); g.restore(); };
   function studentHand(g, t, s) {
@@ -729,7 +728,7 @@
     if (dark) string(g, t, [[-330, -190 + dip * 20, 78, 0, 0], [-246, -156 + dip * 22, 66, 0, 1], [-172, -122 + dip * 24, 56, 0, 0], [-112, ky - 34, 48, 0, 1]]);
     else tube(g, [[-330, -196 + dip * 20, 150], [-210, -152 + dip * 24, 138], [-96, ky - 34, 100], [-64, ky - 16, 80]], C.deep, { w: [4, 10], shade: 1, ink: C.ink, blunt: 0.4, inside: (c, u, N) => { piping(c, u, N, -0.34, -0.18, 11); F.combed(c, u, N, 0.02, C.ink, 11); } });
     wrap(g, -74, ky - 24, -0.98, 48, C.pale, C.deep, C.ink);
-    clasp(g, M.paw, MEAT, { bend: dip, lift: () => K, off: K, shadow: 1 - K, nail: C.pale, far: F.tuck(q.y - up * 300, 1) });
+    clasp(g, M.paw, MEAT, { bend: dip, lift: () => K, off: K, shadow: 1 - K, nail: C.pale });
     if (rep > 0.6 && dip > 0.93) for (const x of [-110, 128]) line(g, [[x, -14, 0.6], [x + Math.sign(x) * 12, -22, 5], [x + Math.sign(x) * 26, -26, 0.5]], C.ink);
     g.restore();
   }

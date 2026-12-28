@@ -485,7 +485,7 @@
     at(g, x - up * 190, y - up * 250 - Math.sin(up * Math.PI) * 26, -0.5 * up, 0.63, () => {
       const D = GRIP.map((f, i) => { const d = Math.max(o.tap(i), clamp(o.lift * 2.4 - (3 - i) * 0.16)), b = Math.sin(clamp(d) * Math.PI / 2), z = (i - 1.5) * b; return { d, q: [[f[0], f[1], f[8] * 0.98], [f[2], f[3] - 8 * b, f[8] * 1.07], [f[4] + z * 3, f[5] - 24 * b - o.press * 2, f[8] * 0.96], [f[6] + z * 8, f[7] - 38 * b + o.press * 4, f[8] * 0.74]] }; });
       if (on > 0.1) half(EDGE, 200, () => { for (const { d, q } of D) tube(g, q.map(([a, b, w]) => [a + (12 + d * 12) * on, b + (4 + d * 9) * on, w]), INK, { w: [0, 0], blunt: 1.2, step: 14 }); });
-      o.arm(); half(-200, 200 + F.tuck(y, 0.63), () => tube(g, [[34, -40, 40], [76, -30, 36], [99, -4, 32], [104, 26, 28], [98, 64, 24]], skin.fill, c)); K.back.draw(g, skin.fill, INK); o.over();
+      o.arm(); K.back.draw(g, skin.fill, INK); o.over();
       for (const { q } of D) tube(g, q, skin.fill, { ...c, blunt: 1.2, root: 64 }); for (let i = 0; i < 3; i++) { const a = D[i].q[1], b = D[i + 1].q[1], X = (a[0] + a[2] / 2 + b[0] - b[2] / 2) / 2; line(g, [[X + 4, -34 + i * 2, 0.8], [X, -4, 6], [X - 1, 22, 7], [X - 3, 48, 1]], INK); }
     });
   }

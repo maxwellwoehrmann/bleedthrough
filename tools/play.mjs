@@ -9,6 +9,7 @@
      --kinds event,eddie,study   what the first stops are, in this order. class detention event eddie study boss
      --kit frog         what it brings                --hearts 6      starts with so many
      --give dodgeball,flask   has these knickknacks from the start, all of them at --grade 0 to 3
+     --period 4         the day begins there          --marks star,bomb   what is in the pencil case
      --lose             plays as badly as it can (holds always, writes wherever)      --win           every fight is over after a few taps: to see the day and not the fights
      --impatient        taps while things are still moving, the way people do
      --watch            never skips a cinematic       --speed 2       the speed setting
@@ -22,7 +23,7 @@
                         Twenty frames a second, like a phone that has seen better days; --fps 60 for a new one
      --fast             the same, but everything that is photographed is painted: all pictures, a tenth of the work. The way to look at things on a busy machine
      --state FILE       goes on where the last run with this file stopped, and writes down where this one does: a long day in short pieces
-     --leaks            how many megabytes of canvas are still held at every stop: a phone closes the game when there are too many
+     --leaks            how many megabytes of canvas are still held at every stop (a phone closes the game when there are too many), and what else may pile up: heap, elements, listeners, sound nodes
      --mute             no sound (rendering the instruments is most of the work of a short run)
      --rate 4           the processor of a middling phone: everything takes four times as long
      --chip             a phone has a chip that fills in the big picture, this browser does it by hand and needs longer for that than for everything else together.
@@ -61,7 +62,8 @@ const URL0 = flag('file') ? 'file://' + path.join(ROOT, 'index.html') : `http://
 const browser = await chromium.launch({ args: [...(flag('leaks') ? ['--js-flags=--expose-gc'] : []), ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)] }), errors = [], shots = [], notes = [], going = STATE && fs.existsSync(STATE);
 const context = await browser.newContext({ ...(going ? { storageState: STATE } : {}), viewport: { width: W, height: H }, deviceScaleFactor: +opt('dpr', 2), hasTouch: true, isMobile: true, reducedMotion: flag('calm') ? 'reduce' : 'no-preference' });
 if (flag('leaks')) await context.addInitScript(() => { const make = document.createElement.bind(document), all = window.__canvases = []; document.createElement = (k, ...a) => { const e = make(k, ...a); if (String(k).toLowerCase() === 'canvas') { all.push(new WeakRef(e)); e.by = (new Error().stack.split('\n').slice(2).find((l) => !/gfx\/ink\.js/.test(l)) || '').replace(/^\s*at /, '').replace(/\(?https?:.*\/src\/(.*):\d+\)?$/, '$1'); } return e; }; });
-const leaks = [], weigh = async (where) => { if (flag('leaks')) leaks.push(where + ' ' + await page.evaluate(() => { if (window.gc) gc(); let n = 0, b = 0; const all = window.__canvases, who = {}; for (let i = all.length - 1; i >= 0; i--) { const c = all[i].deref(); if (!c) { all.splice(i, 1); continue; } const s = c.width * c.height * 4; if (s > 4) { n++; b += s; const q = who[c.by] = who[c.by] || [0, 0]; q[0] += s; q[1]++; } } return (b / 1e6).toFixed(1) + ' MB in ' + n + (b > 9e7 ? ': ' + Object.entries(who).sort((x, y) => y[1][0] - x[1][0]).slice(0, 9).map(([k, q]) => `${k} ${(q[0] / 1e6).toFixed(1)} in ${q[1]}`).join(', ') : ''); })); };
+let pulse = null; const piles = async () => { if (!pulse) { pulse = await context.newCDPSession(page); await pulse.send('Performance.enable'); } await pulse.send('HeapProfiler.collectGarbage'); const m = Object.fromEntries((await pulse.send('Performance.getMetrics')).metrics.map((q) => [q.name, q.value])); return `heap ${(m.JSHeapUsedSize / 1e6).toFixed(1)} MB, elements ${m.Nodes}, listeners ${m.JSEventListeners}, sound nodes ${m.AudioHandlers}`; };
+const leaks = [], weigh = async (where) => { if (flag('leaks')) leaks.push(where + ' ' + await piles() + ' · ' + await page.evaluate(() => { if (window.gc) gc(); let n = 0, b = 0; const all = window.__canvases, who = {}; for (let i = all.length - 1; i >= 0; i--) { const c = all[i].deref(); if (!c) { all.splice(i, 1); continue; } const s = c.width * c.height * 4; if (s > 4) { n++; b += s; const q = who[c.by] = who[c.by] || [0, 0]; q[0] += s; q[1]++; } } return (b / 1e6).toFixed(1) + ' MB in ' + n + (b > 9e7 ? ': ' + Object.entries(who).sort((x, y) => y[1][0] - x[1][0]).slice(0, 9).map(([k, q]) => `${k} ${(q[0] / 1e6).toFixed(1)} in ${q[1]}`).join(', ') : ''); })); };
 if (flag('mute') || flag('blind') || flag('fast')) await context.addInitScript(() => { delete window.AudioContext; delete window.webkitAudioContext; });
 /* brushes that do not touch the paper, and a clock that goes one frame further as soon as the last one is through. Whatever waits for a timer waits an eighth as long.
    With --fast only the pictures that are made anew in every frame are left out, and not even those while somebody is looking (__see) */
@@ -126,16 +128,16 @@ async function choose(ids, sure = ['ok']) {
 }
 
 /* every day that begins from here on, whichever button starts it */
-const rig = (d) => page.evaluate(([seed, subject, boss, kinds, kit, hearts, plain, give, grade]) => {
+const rig = (d) => page.evaluate(([seed, subject, boss, kinds, kit, hearts, plain, give, grade, period, marks]) => {
   if (plain && !BT.Rules.plain) { const Q = BT.Rules, mark = Q.addMark; Q.plain = true; if (plain > 1) for (const id in Q.SUBJECTS) { Q.SUBJECTS[id].twist = null; Q.SUBJECTS[id].special = null; } setInterval(() => { const run = BT.Game.run; if (run) { if (run.marks.some((k) => k !== 'x')) run.marks = run.marks.map(() => 'x'); if (run.pockets.length) run.pockets = []; } }, 50); }
   const R = BT.Rules, make = R.trueNewRun || (R.trueNewRun = R.newRun); if (subject && !R.SUBJECTS[subject]) throw new Error('nobody is called ' + subject + '. There are ' + Object.keys(R.SUBJECTS).join(' '));
   R.newRun = (q) => {
-    const run = make(Object.assign({}, q, seed === null ? {} : { seed }, kit ? { kit } : {})), all = [].concat(...run.map.rows), used = () => all.map((n) => n.foe); if (hearts) run.hearts = Math.min(run.heartsMax, hearts); if (give.length) { give.forEach((id) => { if (!R.TRINKETS[id]) throw new Error('no knickknack is called ' + id); run.trinkets.push(id); run.grades[id] = grade; }); run.slots = Math.max(run.slots, run.trinkets.length); run.tv++; }
+    const run = make(Object.assign({}, q, seed === null ? {} : { seed }, kit ? { kit } : {})), all = [].concat(...run.map.rows), used = () => all.map((n) => n.foe); if (period > 1) { run.period = period; run.desk = []; R.unfold(run); all.splice(0, all.length, ...[].concat(...run.map.rows)); } marks.forEach((id, i) => { run.marks[i] = id; }); if (hearts && period > 1) run.heartsMax = hearts; if (hearts) run.hearts = Math.min(run.heartsMax, hearts); if (give.length) { give.forEach((id) => { if (!R.TRINKETS[id]) throw new Error('no knickknack is called ' + id); run.trinkets.push(id); run.grades[id] = grade; }); run.slots = Math.max(run.slots, run.trinkets.length); run.tv++; }
     if (kinds.length) kinds.forEach((kind, r) => (run.map.rows[r] || []).forEach((n) => { const fight = /class|detention|boss/.test(kind); if (n.kind === 'boss') return; if (fight && !n.foe) n.foe = Object.keys(R.SUBJECTS).find((id) => !used().includes(id) && id !== 'principal' && id !== 'timmy'); n.kind = kind; if (!fight) { delete n.foe; delete n.pay; } else n.pay = kind === 'class' ? 'trinket' : kind === 'boss' ? 'trophy' : 'trinket'; }));
     if (subject || boss) { const n = run.map.rows[0][0], id = subject || run.map.boss; all.forEach((m) => { if (m !== n && m.foe === id) m.foe = Object.keys(R.SUBJECTS).find((q) => !used().includes(q) && q !== 'principal' && q !== 'timmy'); }); n.foe = id; n.kind = boss || id === 'principal' ? 'boss' : R.SUBJECTS[id].solo ? 'detention' : 'class'; n.pay = n.kind === 'boss' ? 'trophy' : 'trinket'; run.map.rows[0] = [n]; }
     return run;
   };
-}, [opt('seed') === undefined ? null : +opt('seed') + d, opt('subject') || null, flag('boss'), (opt('kinds') || '').split(',').filter(Boolean), opt('kit') || null, +opt('hearts', 0), flag('plain') ? 2 : flag('nomarks') ? 1 : 0, (opt('give') || '').split(',').filter(Boolean), +opt('grade', 0)]);
+}, [opt('seed') === undefined ? null : +opt('seed') + d, opt('subject') || null, flag('boss'), (opt('kinds') || '').split(',').filter(Boolean), opt('kit') || null, +opt('hearts', 0), flag('plain') ? 2 : flag('nomarks') ? 1 : 0, (opt('give') || '').split(',').filter(Boolean), +opt('grade', 0), +opt('period', 1), (opt('marks') || '').split(',').filter(Boolean)]);
 
 const timing = {}; const keyOf = (s) => (s.boot || s.loading ? 'loading' : s.layer ? 'sheet ' + s.layer.split(' ').slice(0, 2).join(' ') : s.onMap && s.cine ? 'map' : s.cine ? 'cine ' + s.phase + (s.boss ? ' boss' : '') : s.mode === 'page' ? (s.boss ? 'boss ' : 'class ') + s.scene : s.mode);
 

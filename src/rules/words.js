@@ -210,7 +210,7 @@
   W.bring = {
     title: 'What do you bring?', go: 'Take it', then: 'and start the day', fresh: 'New', honors: 'Honors',
     /* what you say when you take it */
-    take: { grandpa: 'Borrow it', frog: 'Pocket it', cast: 'Put it on', brother: 'Take him along', halloween: 'Take all of it', cold: 'Go anyway', twin: 'Go together', shoebox: 'Do not look', nothing: 'Just go', note: 'Pocket it', spurt: 'Stand up tall' },
+    take: { grandpa: 'Borrow it', frog: 'Pocket it', cast: 'Put it on', brother: 'Take him along', halloween: 'Take all of it', cold: 'Go anyway', twin: 'Go together', shoebox: 'Look inside', nothing: 'Just go', note: 'Pocket it', spurt: 'Stand up tall' },
     /* what is not yours yet: what you can tell about it from the outside, and how you get it */
     shut: 'Locked', rest: 'Not yours yet', how: 'To get it:', star: 'Gold star: {n}.', best: 'Your best so far: {n}.', won: 'And something new to bring!',
     hint: { grandpa: 'Something drips', frog: 'Something hops', cast: 'Something itches', brother: 'Something giggles', toolbox: 'Something clanks', halloween: 'Something crackles', cold: 'Something sneezes', twin: 'Something whispers', shoebox: 'Something scratches', nothing: 'Nothing is there', note: 'Something rustles', spurt: 'Something stretches' },
@@ -424,6 +424,7 @@
   W.desk = {
     trinket: ['Pick one'], detention: ['Pick one'], one: ['Take it or leave it'], trophy: ['Take their thing'], kit: ['Pack one thing'], timmy: ['From Timmy'], contraband: ['Something for your pocket'],
     mark: ['Pick a mark', ['It takes the place of a plain X.']],
+    box: ['This is in the shoebox'], boxNew: ['{was} turned into this'], boxFoot: ['Changes after every boss'], boxed: 'It sits in your shoebox. After the next boss it turns into a different one.',
     candy: ['{n} candy', ['The bag has been opened, counted and closed again.', 'Not from a stranger. From somebody you beat.', 'Do not eat it all at once. Do not eat it at all. It is money.']],
     /* a little picture has been touched */
   };

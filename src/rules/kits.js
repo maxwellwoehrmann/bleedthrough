@@ -79,11 +79,12 @@
       now: (run) => [did(run) ? say('Your twin has given you {n:X} so far.', { n: did(run) }) : 'Your twin has not turned up yet.'],
     },
     shoebox: {
-      name: 'A Shoebox. Something Is in It', short: 'A Shoebox', with: 'a shoebox', text: 'A rare knickknack at grade {grade}, never for sale, and after every boss it is something else.', flavor: 'It has air holes. You did not make them.', how: 'Beat Principal Payne. Something will follow you home.',
+      name: 'A Shoebox. Something Is in It', short: 'A Shoebox', with: 'a shoebox', text: 'A rare knickknack at grade {grade}. After every boss it turns into another one and keeps its grade. Never for sale.', flavor: 'It has air holes. You did not make them.', how: 'Beat Principal Payne. Something will follow you home.',
       styles: [], n: { grade: 'A' },
-      start(run, give, luck) { const id = R.shoebox(run, luck); give(id, 2); run.box = { id, shut: true }; },
-      bossDown(S, luck) { const run = S.run, old = run.box && run.box.id; if (!old || !run.trinkets.includes(old)) return; const id = R.shoebox(run, luck); R.swapIn(run, old, id, 2); run.box = { id, shut: false }; S.emit({ t: 'trinket', id: old, got: 'gone', box: true }); S.emit({ t: 'trinket', id, got: 'new', grade: 2, box: true }); },
-      now(run) { const b = run.box; return !b || !run.trinkets.includes(b.id) ? ['There is nothing in it any more.'] : [b.shut ? 'The lid is still shut.' : say('In it right now: {name}.', R.TRINKETS[b.id])]; },
+      /* everybody sees what is in there, from the first morning on (run.box.id): it lies on the desk once, and after that it is a knickknack like any other that happens to sit in a box */
+      start(run, give, luck) { const id = R.shoebox(run, luck); give(id, 2); run.box = { id }; run.desk.push({ kind: 'box', id }); },
+      bossDown(S, luck) { const run = S.run, old = run.box && run.box.id; if (!old || !run.trinkets.includes(old)) return; const id = R.shoebox(run, luck), g = Math.max(2, R.grade(run, old)); R.swapIn(run, old, id, g); run.box = { id }; S.emit({ t: 'trinket', id: old, got: 'gone', box: true }); S.emit({ t: 'trinket', id, got: 'new', grade: g, box: true }); return { kind: 'box', id, was: old }; },
+      now(run) { const b = run.box; return !b || !run.trinkets.includes(b.id) ? ['There is nothing in it any more.'] : [say('In it right now: {name}.', R.TRINKETS[b.id])]; },
     },
     nothing: {
       name: 'Nothing. You Forgot It Is a School Day', short: 'Nothing', with: 'nothing at all', text: '{slots} slots instead of {usual}, but no candy and no knickknack.', flavor: 'Pajamas. The ones with the ducks.', how: 'Carry seven knickknacks at once. Something has to stay at home.',

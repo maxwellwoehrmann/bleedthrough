@@ -46,7 +46,7 @@
   /* scale and nudge, measured from the finished pictures, so each one fills the box and sits in its middle */
   const FIT = {
     backpack: [1, -1.2, 0.7], grandpa: [0.93, 2.3, 0], frog: [0.97, -0.5, -1], cast: [0.97, -1, 1.2], brother: [1.02, -2.6, -1.7], toolbox: [1, 1, 2.7],
-    halloween: [0.97, -1, 4], cold: [0.98, 0, 1.7], twin: [0.96, -0.5, 2.5], shoebox: [0.96, 0, 0], nothing: [0.97, -3.4, -2.2], note: [1, -4.6, 1], spurt: [0.93, 0, 3.4],
+    halloween: [0.97, -1, 4], cold: [0.98, 0, 1.7], twin: [0.96, -0.5, 2.5], shoebox: [0.96, 0, 0], tray: [0.88, 0, 3.4], nothing: [0.97, -3.4, -2.2], note: [1, -4.6, 1], spurt: [0.93, 0, 3.4],
   };
   const add = (id, draw) => { art['kit_' + id] = (g, P) => { const f = FIT[id]; if (f) { g.translate(f[1], f[2]); g.scale(f[0], f[0]); } draw(kit(g, P)); }; };
 
@@ -252,6 +252,12 @@
       const f = k.cut('-68,0! -18,3! -18,13! -67,9!', M ? L : H, [1, 2.2]); k.line(K, '-65,5.6,.5 -44,7,1.6 -20,9.4,.6');
       k.line(K, '-55,8,6 -54,0,6! -35,-11,6'); k.line(L, '-55.4,8,3 -54,0,3! -35,-11,3'); k.line(L, '-55.4,7,2.4 -59,12,2 -62,12,.8', '-55.4,7,2.4 -54,13,1.8 -51,15,.8');
     });
+  });
+
+  // the front of that box, without the lid: whatever has come out of it sits behind this (Icons.boxed)
+  add('tray', (k) => {
+    const { L, Y, H, K, M } = k, c = M ? L : Y; k.line(K, '-40,16,5 0,18,5 41,15,5');
+    const b = k.cut('-41,14! 0,16! 41,13! 37,41! 0,43! -37,42!', c, [1.4, 3]); k.in(b, () => k.flat(M ? K : H, '-50,35! 50,33! 50,50! -50,50!')); k.line(K, '-38,20,1.2 0,22.4,3 38,19.4,1.2'); for (const x of [-20, 0, 20]) k.flat(K, ell(x, 29, 3.2));
   });
 
   // pajamas. The ones with the ducks

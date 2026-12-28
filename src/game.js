@@ -283,7 +283,7 @@
   }
   /* nobody has touched anything for a while: breathing looks the same at half the frames, and the phone stays cool */
   function doze(dt, busy) {
-    idle = seq || thumb || (Cine.active && !(onMap && !Cine.active.busy)) || covered || busy || listening || word || Hud.busy || Board.busy || Cine.wiping || (mode === 'title' && !Cine.title.still) ? 0 : idle + dt; const calm = idle > 8;
+    idle = seq || thumb || (Cine.active && !(onMap && !Cine.active.busy)) || covered || busy || listening || word || Hud.busy || Board.busy || Cine.wiping || (mode === 'title' && !Cine.title.still) || (mode === 'stall' && !Cine.stall.still) ? 0 : idle + dt; const calm = idle > (pace.level > 0 ? 0.8 : 1.5);      // a phone that is hot already rests sooner
     Stage.rest(idle > 30 || (calm && UI.open && mode === 'page') ? 50 : calm || (UI.open && mode === 'page') ? 33 : 0);      // under a sheet it is dark, nobody sees them breathe
   }
   const wake = () => { idle = 0; Stage.rest(0); Stage.blank(0); };

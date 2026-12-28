@@ -203,7 +203,7 @@ Before changing: the director calls step(dt) every frame. shade() is white for a
 
 ### src/gfx/icons.js
 Paints every thing's picture once and keeps it as a sprite at the exact size (about 20 MB cap, oldest evicted).
-BT.Icons (draw, img, url, has, ids, sheet, order, ready, warm, clear), and creates BT.Things (new drawings) and BT.IconArt (old ones, inheriting from Things). Needs BT.Ink, BT.Cut.C.
+BT.Icons (draw, boxed, img, url, has, ids, sheet, order, ready, warm, clear), and creates BT.Things (new drawings) and BT.IconArt (old ones, inheriting from Things). Needs BT.Ink, BT.Cut.C.
 Never replace BT.Things or BT.IconArt, only write into them. A missing id draws a "?" tag and warns.
 
 ### src/gfx/figure.js

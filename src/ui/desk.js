@@ -26,7 +26,7 @@
   const hump = (t) => Math.sin(clamp(t) * Math.PI), hash = (s, n) => BT.util.hash('q' + s) % n, text = (g, s, x, y, z, c, align) => Type.text(g, s, x, y, z, c, { align: align || 'left', dry: false }), wide = (s, z) => Type.width(s, z);
   const safe = () => { const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.append(p); const s = getComputedStyle(p), v = [parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0]; p.remove(); return v; };
   /* what this file says itself. Every word can be replaced by one of the same name in R.WORDS.desk */
-  const SAY = { yes: 'TAKE IT', no: 'LEAVE IT', better: 'UP TO {grade}', swap: 'SWAP', which: 'WHICH GOES?', later: 'LATER', trade: 'TRADE IN', tapeTwo: 'TAPE TWO', ntimes: 'You have {n} of these.' };
+  const SAY = { yes: 'TAKE IT', no: 'LEAVE IT', better: 'UP TO {grade}', swap: 'SWAP', which: 'WHICH GOES?', later: 'LATER', trade: 'TRADE IN', tapeTwo: 'TAPE TWO', got: 'GOT IT', ntimes: 'You have {n} of these.' };
   const word = (k, v) => { const w = (W().desk || {})[k]; return put(typeof w === 'string' ? w : SAY[k], v || {}); };
 
   // ================================================================ pictures
@@ -134,21 +134,21 @@
     B.at = (i) => { const n = B.slots.length, k = B.pocket, d = Math.min(B.kind === 'case' ? 56 : 48, L.row.w / Math.max(1, n)); return { x: L.row.x + d * (i + 0.5) + (i >= k ? L.side : 0), y: L.y2 + L.C / 2 + B.dy, w: d, h: L.C }; };
     B.sync = (kind) => {
       if (kind) B.kind = kind; const fresh = (q) => Object.assign({ hop: 0, rot: 0, k: 1, dx: 0, awake: false, open: false, away: false, out: false, tag: null }, q);
-      B.slots.forEach((q) => T.unbutton(q)); B.slots = (B.kind === 'marks' ? run.marks.map((id) => ({ ids: [id], of: 'mark' })) : R.spots(run).map((s) => ({ ids: (s && s.ids) || null, of: 'trinket', gum: s && s.gum, shut: s && s.box && s.shut })).concat(Array.from({ length: run.pocketMax || 2 }, (_, j) => ({ ids: run.pockets[j] ? [run.pockets[j]] : null, of: 'contraband', pocket: true })))).map((q, i) => fresh(Object.assign(q, { i }))); T.wake();
+      B.slots.forEach((q) => T.unbutton(q)); B.slots = (B.kind === 'marks' ? run.marks.map((id) => ({ ids: [id], of: 'mark' })) : R.spots(run).map((s) => ({ ids: (s && s.ids) || null, of: 'trinket', gum: s && s.gum, box: !!(s && s.box && !s.taped) })).concat(Array.from({ length: run.pocketMax || 2 }, (_, j) => ({ ids: run.pockets[j] ? [run.pockets[j]] : null, of: 'contraband', pocket: true })))).map((q, i) => fresh(Object.assign(q, { i }))); T.wake();
     };
     /* where the pockets begin: on somebody's first day not all of the slots are there */
     Object.defineProperty(B, 'pocket', { get: () => { const i = B.slots.findIndex((q) => q.pocket); return i < 0 ? 1e9 : i; } });
     B.wake = (fn) => { B.slots.forEach((q) => { q.awake = !!fn(q); }); T.wake(); };
     B.place = (i, id) => { const p = B.at(i), of = B.slots[i].of; return { x: p.x, y: p.y - (of === 'contraband' ? 7 : 0), size: of === 'mark' ? Math.min(p.w - 5, 38) : of === 'contraband' ? 34 : Math.min(p.w, 44) * 0.96 }; };      // where it is going to lie, as pic() wants it
     /* the names of what lies there, for a thumb and for a screen reader */
-    B.buttons = (tap, id = (q) => 'mine:' + q.ids[0]) => B.slots.forEach((q, i) => { if (!q.ids) { T.unbutton(q); return; } const p = B.at(i); q.x = p.x; q.y = p.y; q.z = 52; T.button(q, { id: id(q), label: (q.shut ? BT.Hud.tell('box').name : q.ids.map((a) => thingOf(a, q.of).name).join(' and ')) + (q.tag ? `, ${q.tag} candy` : ''), w: p.w, h: L.C, tap: () => tap(q, i) }); });
+    B.buttons = (tap, id = (q) => 'mine:' + q.ids[0]) => B.slots.forEach((q, i) => { if (!q.ids) { T.unbutton(q); return; } const p = B.at(i); q.x = p.x; q.y = p.y; q.z = 52; T.button(q, { id: id(q), label: q.ids.map((a) => thingOf(a, q.of).name).join(' and ') + (q.tag ? `, ${q.tag} candy` : ''), w: p.w, h: L.C, tap: () => tap(q, i) }); });
     function slot(g, q, i) {
       const p = B.at(i), x = p.x + q.dx, up = q.awake || q.out, y = p.y - q.hop; if (q.away) { if (!q.pocket && q.of !== 'mark') { g.save(); g.translate(p.x, p.y); thread().fill(g, q.open ? N.cream : N.asleep); g.restore(); } if (!q.pocket) return; }
       if (q.of === 'mark') { const plain = q.ids[0] === 'x', w = Math.min(p.w - 5, 38), h = Math.min(L.C - 6, 42); g.save(); g.translate(x, y); g.rotate(q.rot + (i % 2 ? 0.03 : -0.03)); g.scale(q.k, q.k); if (q.open) { g.save(); g.scale(w / 38, h / 38); thread().fill(g, N.cream); g.restore(); if (!q.ghost) g.globalAlpha = 0.35; } cardOf(g, q.ids[0], 0, 0, w, h, i, up ? N.cream : plain ? N.grey : '#c9becb', up ? '#b3a68f' : null, plain && !up ? N.ink : null); g.restore(); if (q.out) struck(g, x, y, w); return; }
       if (q.pocket) { const c = pocket(); g.save(); g.translate(x, p.y); const z = Math.min(1, (p.w + 1) / 46); g.scale(z, z); if (q.ids && !q.away) { g.save(); g.translate(0, -7 - q.hop); g.rotate(i % 2 ? 0.1 : -0.08); pic(g, q.ids[0], 'contraband', 0, 0, 34, { night: !up }); g.restore(); g.translate(0, 2); c.cloth.fill(g, up ? '#22307a' : '#1b2660'); c.hem.fill(g, up ? '#3a4cae' : '#2c3a86'); c.seam.fill(g, up ? N.cream : '#8d8194'); } else { g.translate(0, 2); c.seam.fill(g, q.open ? N.cream : N.asleep); c.hem.fill(g, q.open ? N.cream : N.asleep); } g.restore(); if (q.out) struck(g, x, y, 36); if (q.tag) price(g, x, p.y + 18, q.tag); return; }
       g.save(); g.translate(x, y); if (!q.ids) { if (q.gum) { P.shape(g, '-15,3 -13,-7 -4,-12 7,-10 15,-3 14,7 5,9 7,17 1,19 0,9 -9,11', '#8c5a68', [0.4, 0.4]); } else thread().fill(g, q.open ? N.cream : N.asleep); g.restore(); return; }
-      g.rotate(q.rot); g.scale(q.k, q.k); const z = Math.min(p.w, 44) * 0.96; if (q.shut && drawn('kit_shoebox')) fit(g, 'kit_shoebox', 0, 0, z, z, { palette: up ? 'color' : SLEEP }); else pic(g, q.ids[0], 'trinket', 0, 0, z, { night: !up, pair: q.ids[1] }); g.restore();
-      const gr = q.ids.length === 1 && !q.shut ? R.grade(run, q.ids[0]) : 0; if (q.out) struck(g, x, y, z); if (q.tag) price(g, x, p.y + 17, q.tag); else if (gr) halo(g, GRADES()[gr], x + z * 0.36, p.y + 15 - q.hop, 15, up ? N.cream : '#c4b9cc', N.ink);
+      g.rotate(q.rot); g.scale(q.k, q.k); const z = Math.min(p.w, 44) * 0.96; if (q.box) BT.Icons.boxed(g, q.ids[0], 0, 0, z, { palette: up ? 'color' : SLEEP }); else pic(g, q.ids[0], 'trinket', 0, 0, z, { night: !up, pair: q.ids[1] }); g.restore();
+      const gr = q.ids.length === 1 ? R.grade(run, q.ids[0]) : 0; if (q.out) struck(g, x, y, z); if (q.tag) price(g, x, p.y + 17, q.tag); else if (gr) halo(g, GRADES()[gr], x + z * 0.36, p.y + 15 - q.hop, 15, up ? N.cream : '#c4b9cc', N.ink);
     }
     const struck = (g, x, y, z) => brush(`${x - z * 0.55},${y + z * 0.45},3 ${x},${y - 2},8 ${x + z * 0.55},${y - z * 0.45},2`, { seed: 41300, rough: 0.8 }).fill(g, N.red), price = (g, x, y, n) => halo(g, '+' + n, x, y, 16, N.cream, N.ink);
     let kept = null, was = '', same = 0; const state = () => [T.W, T.H, B.y0, B.hearts, run.heartsMax, B.candy, B.hot.hearts, B.hot.candy, run.tv, B.kind].concat(B.slots.map((q) => [q.ids, q.awake, q.open, q.out, q.away, q.tag, q.hop, q.rot, q.k, q.dx].join())).join('|');
@@ -270,7 +270,7 @@
     D.soon = (jobs) => { const go = () => { if (D.over || !jobs.length) return; if (!T.moving) Ink.toil(jobs, 9); setTimeout(go, 24); }; setTimeout(go, 60); }; D.ink = (id, of, size) => [() => { const q = pid(id, of), E = extent(q); return BT.Icons.order(q, Math.min(size / E.w, size / E.h) * T.D, { palette: 'color' }); }];
     D.shake = (s) => D.B.slots.filter((z) => z.ids && z.of === s.of && z.awake).forEach((v, i) => T.wait(i * 25).then(() => B.jump(v, 8)));
     /* something of yours is touched, and nothing else is going on */
-    D.mine = (q) => { const s = q.ids.map((id) => about(run, id, q.of, q.of === 'trinket' ? R.grade(run, id) : undefined)); if (q.shut) { D.tell(BT.Hud.tell('box')); return; } B.jump(q, 7); const n = q.of === 'mark' ? run.marks.filter((k) => k === q.ids[0]).length : 1; D.tell({ key: q.of + q.i, id: s[0].id, of: q.of, pair: q.ids[1], at: s.length < 2 && s[0].at, names: s, name: s.map((a) => a.name).join(' and '), text: s.map((a) => a.text).join(' ') + (n > 1 && q.ids[0] !== 'x' ? ' ' + word('ntimes', { n }) : '') }); };
+    D.mine = (q) => { const s = q.ids.map((id) => about(run, id, q.of, q.of === 'trinket' ? R.grade(run, id) : undefined)); B.jump(q, 7); const n = q.of === 'mark' ? run.marks.filter((k) => k === q.ids[0]).length : 1; D.tell({ key: q.of + q.i, id: s[0].id, of: q.of, pair: q.ids[1], at: s.length < 2 && s[0].at, names: s, name: s.map((a) => a.name).join(' and '), text: s.map((a) => a.text).join(' ') + (n > 1 && q.ids[0] !== 'x' ? ' ' + word('ntimes', { n }) : '') }); };
     /* a tap on nothing hurries whatever is still moving */
     p.addEventListener('pointerdown', (e) => { if (D.over || (e.target.closest('button') && !T.moving)) return; const me = D.haste = {}; T.rate = 3; T.wait(1500).then(() => { if (D.haste === me) T.rate = 1; }); });
     D.done = () => { D.over = true; T.free(); }; return D;
@@ -291,7 +291,7 @@
   const sheetKey = (c, w, h) => ['sheet', c.key, w, h, P.dpr()].join(), paperOf = (c, w, h) => take1(sheetKey(c, w, h)) || P.make(c.kind, w, h, c.o), titles = (lot) => { const d = W().desk || {}, k = lot.why === 'timmy' ? 'timmy' : lot.why === 'kit' ? 'kit' : lot.ids.length < 2 ? 'one' : lot.of; return (d[k] || ['Pick one'])[0]; };
 
   /* The strip answers: the place something is going to opens, and what it goes with wakes up. If there is no room, everything in there has a price, and one of them goes: choose(i). out: the one that has been chosen.
-     Only what came in the shoebox has none, and stays asleep: it is never for sale, whether the lid is on or not
+     Only what came in the shoebox has none, and stays asleep: it is never for sale
      mine(q): somebody touches one of his own */
   function aim(D, s, out, choose, mine) {
     const { B, run } = D, S = B.slots, same = (z) => z.ids && z.of === s.of && (s.of !== 'trinket' || R.canSell(run, z.ids[0])), marks = s.of === 'mark'; S.forEach((z) => { Object.assign(z, { open: false, out: false, tag: null, awake: false, hop: 0, lifted: false }); });
@@ -353,7 +353,7 @@
   }
   /* the bag, with the roll in your hand. One can sell and eat in there as well, and the strip only knows what it is told: so it is told */
   async function taping(D) { const { B, run } = D, candy = run.candy, hearts = run.hearts; await UI.case(run, { on: D.on, tape: true }); B.candy += run.candy - candy; B.hearts += run.hearts - hearts; B.sync('case'); }
-  const canTape = (run) => { const l = R.spots(run).filter((q) => q && q.ids && q.ids.length === 1 && !(q.box && q.shut)).map((q) => q.ids[0]); return run.tape > 0 && l.some((a) => l.some((b) => a !== b && R.canTape(run, a, b))); };
+  const canTape = (run) => { const l = R.spots(run).filter((q) => q && q.ids && q.ids.length === 1).map((q) => q.ids[0]); return run.tape > 0 && l.some((a) => l.some((b) => a !== b && R.canTape(run, a, b))); };
 
   UI.desk = (run, o = {}) => screen({ label: 'Your desk' }, async (p, done, lay) => {
     const D = lay(run, o.on), { T, B } = D, sum = (k) => run.desk.filter((q) => q.kind === k).reduce((n, q) => n + q.n, 0), nC = sum('candy'), nH = sum('hearts'), top = { x: T.W / 2, y: D.st + 40 }; B.candy = Math.max(0, run.candy - nC); B.hearts = Math.max(0, run.hearts - nH); B.sync((run.desk.find((q) => q.kind === 'pick') || {}).of === 'mark' ? 'marks' : 'case');
@@ -361,7 +361,10 @@
     const loose = () => { while (!D.over && R.phase(run) === 'desk' && /candy|hearts/.test(R.lot(run).kind)) D.on(R.take(run)); }, more = run.desk.some((q) => !/candy|hearts/.test(q.kind)), rain = () => Promise.all([nC && more ? B.sweets(nC, top) : null, nH ? B.heal(nH, { x: T.W / 2, y: D.st + 60 }) : null]); loose(); let falling = T.wait(more ? 160 : 0).then(rain);
     if (!more && nC) { const w = (W().desk || {}).candy || ['{n} candy', ['']], s = { id: 'candy', of: 'candy', name: put(w[0], { n: nC }), text: curly(w[1][(run.seed + run.period + nC) % w[1].length]), known: [] }; await only(D, s, (ok, q) => B.yes(word('yes'), { tap: () => { falling = falling.then(() => B.sweets(nC, q.spot())); q.empty = true; ok(); } })); }
     while (!D.over && R.phase(run) === 'desk') {
-      const lot = R.lot(run); if (lot.kind === 'pick') { await pick(D, lot); continue; } if (lot.kind !== 'tape') { D.on(R.take(run)); continue; }
+      const lot = R.lot(run); if (lot.kind === 'pick') { await pick(D, lot); continue; } 
+      /* the shoebox: this is what is in there now. It lies in its slot already */
+      if (lot.kind === 'box' && run.trinkets.includes(lot.id)) { const w = (W().desk || {})[lot.was ? 'boxNew' : 'box'] || [''], s = about(run, lot.id, 'trinket', R.grade(run, lot.id)); s.foot = ((W().desk || {}).boxFoot || [''])[0]; D.say(put(w[0], { was: lot.was ? thingOf(lot.was, 'trinket').name : '' })); B.wake((q) => q.box); await only(D, s, (ok) => B.yes(word('got'), { id: 'ok', tap: () => ok() })); const q = B.slots.find((v) => v.box); if (q) B.jump(q, 13); D.title = ''; B.wake(() => false); D.on(R.take(run)); continue; }
+      if (lot.kind !== 'tape') { D.on(R.take(run)); continue; }
       const can = canTape(run), s = about(run, 'tape', 'tape'), v = await only(D, s, (ok) => { if (can) B.no(word('later'), { id: 'ok', tap: () => ok('later') }); B.yes(word(can ? 'tapeTwo' : 'yes'), { id: can ? 'tape' : 'ok', tap: () => ok(can ? 'now' : 'later') }); }); D.on(R.take(run)); if (v === 'now') await taping(D);
     }
     await falling; await T.wait(60); done(true);

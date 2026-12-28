@@ -92,7 +92,7 @@
     run.trinkets.forEach((id) => {
       if (done.has(id)) return;
       const p = pairOf(run, id); (p || [id]).forEach((q) => done.add(q));
-      out.push(Object.assign(p ? { ids: p.slice(), taped: true } : { ids: [id] }, run.box && (p || [id]).includes(run.box.id) ? { box: true, shut: !!run.box.shut } : null));
+      out.push(Object.assign(p ? { ids: p.slice(), taped: true } : { ids: [id] }, run.box && (p || [id]).includes(run.box.id) ? { box: true } : null));
     });
     if (run.gum) out.push({ gum: true });
     while (out.length < run.slots && !(run.first && out[out.length - 1] === null)) out.push(null);
@@ -404,7 +404,8 @@
   const simple = (run, what) => (run.first && run.period === 1 && T().easy ? T().easy[what] : null);
   const drawContraband = (run, luck, n) => luck.shuffle(Object.keys(R.CONTRABAND)).slice(0, n);
   /* something rare that is not already here */
-  R.shoebox = (run, luck) => luck.pick(pool('rare').filter((id) => !run.trinkets.includes(id) && !early(run, id)));
+  /* what is in the shoebox next. The Photocopier copies its neighbour: with nobody beside it, it would be an empty box */
+  R.shoebox = (run, luck) => { const alone = run.trinkets.every((id) => run.box && run.box.id === id); return luck.pick(pool('rare').filter((id) => !run.trinkets.includes(id) && !early(run, id) && !(alone && id === 'photocopier'))); };
 
   /* ============================================================ the desk */
   const lot = (run) => run.desk[0] || null;
@@ -520,9 +521,9 @@
     const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * K.hearts.boss), 'boss'), picks = run.desk.filter((q) => q.kind === 'pick'), rest = run.desk.filter((q) => q.kind !== 'pick');
     run.desk = rest; bag(run, had, 'boss');
     if (got) rest.push({ kind: 'hearts', n: got, why: 'boss' });
+    const box = kit(run).bossDown && kit(run).bossDown(S, R.luck(run, 'box', p)); if (box) rest.push(box);      // before the tape: nobody tapes something that has just become something else
     if (K.tapeFrom.includes(p)) { gainTape(S, 1, 'boss'); rest.push({ kind: 'tape', n: 1, why: 'boss' }); }
     if (run.gum) { run.gum = 0; S.emit({ t: 'gum', n: 0 }); }
-    if (kit(run).bossDown) kit(run).bossDown(S, R.luck(run, 'box', p));
     run.desk = rest.concat(picks); over(run, 'won');
     newPeriod(run, S);
   }

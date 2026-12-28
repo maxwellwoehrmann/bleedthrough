@@ -544,11 +544,10 @@
     const q = corner(110, -7), z = 0.66, S = k.LS, E = [q.x - 190, -34 + 40 * up], fill = c.glove.fill, dark = fill === INK, faint = clamp(p.faint - s.hurt * 2) * (1 - up), u = s.mood === 'dying' ? s.moodT - 1.6 : t % 6.2, look = (k.sc || s.mood === 'dying') && u > 4 && u < 5.4 ? Math.sin((u - 4) / 1.4 * Math.PI) : 0;
     const tap = (i) => Math.max(faint * (i === 3 ? 0.9 * look : 0), p.drum > 0.05 ? 0.5 * p.drum * Math.max(0, Math.sin(t * 9 - (3 - i) * 0.9)) : 0);
     if (up < 0.5) { const a = hull([[...S, 54], [...to(S, E, 0.5), 50], [...E, 48]], { step: 8, start: 1 }), sh = { ink: c.arm.ink, w: c.arm.w, sx: Math.cos(c.arm.shade), sy: Math.sin(c.arm.shade) }; rind(g, a, sh, 0.02, 0.3); flesh(g, a, fill); dot(g, S[0], S[1] - 3, 40, 40, INK); band(g, a, 0, 0.24, INK, 4.6, 0); band(g, a, 0.21, 0.38, INK, 3, -7); band(g, a, 0.25, 0.34, c.lit, 0, -7); }
-    const how = { s: z, slim: 0.84, lift: up, drum: tap, press: p.press + s.hurt - faint * 0.6 }, x = q.x, y = q.y + p.sink * 0.06, behind = s.lift < 0.3 && up < 0.3, sleeved = (d, col) => (h) => line(h, [[-330, -40 - d, 88 + d], [-240, -26 - d, 84 + d], [-150, -20 - d, 82 + d]], col);
-    if (behind) { const Y = edgeOf(), w = x + 43; g.save(); g.beginPath(); for (const [a, b] of [[x - 270, y - 190], [x + 190, y - 190], [x + 190, Y(x + 190) + 7], [w, Y(w) + 7], [w, y + 190], [x - 270, y + 190]]) g.lineTo(a, b); g.closePath(); g.clip(); }       // the fingers lie on the page, but her thumb is behind it: it ends where the paper begins, however far she sinks
-    if (dark) F.grip(g, x - 2.4, y - 3.6, { fill: PAPER, ink: PAPER, nail: PAPER, hi: PAPER }, { ...how, short: 3, arm: sleeved(2, PAPER) });       // black satin on a black dress: first the light, then the hand in front of it
+    const how = { s: z, slim: 0.84, lift: up, drum: tap, press: p.press + s.hurt - faint * 0.6 }, x = q.x, y = q.y + p.sink * 0.06, sleeved = (d, col) => (h) => line(h, [[-330, -40 - d, 88 + d], [-240, -26 - d, 84 + d], [-150, -20 - d, 82 + d]], col);
+    if (dark) F.grip(g, x - 2.4, y - 3.6, { fill: PAPER, ink: PAPER, nail: PAPER, hi: PAPER }, { ...how, arm: sleeved(2, PAPER) });       // black satin on a black dress: first the light, then the hand in front of it
     F.grip(g, x, y, { fill, ink: INK, nail: fill, hi: fill }, { ...how, arm: (h) => { if (!dark) sleeved(8, INK)(h); sleeved(0, fill)(h); },
-      over: (h) => { if (dark) for (const [a, b] of [[-84, -87], [-38, -39], [9, 13]]) line(h, [[a + 3, -36, 0.8], [a, -8, 5], [b, 26, 5], [b, 44, 0.8]], PAPER); } }); if (behind) g.restore();
+      over: (h) => { if (dark) for (const [a, b] of [[-84, -87], [-38, -39], [9, 13]]) line(h, [[a + 3, -36, 0.8], [a, -8, 5], [b, 26, 5], [b, 44, 0.8]], PAPER); } });
   }
 
   /* ================================================================ STAGE

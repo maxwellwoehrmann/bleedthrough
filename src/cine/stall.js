@@ -716,6 +716,8 @@
     ticket(g, str, x, y, o = {}) { const q = tag(str, o.on ? 'on' : o.dear ? 'dear' : '', o.rar, o.big || 1), k = o.k === undefined ? 1 : o.k; g.save(); g.translate(x, y); g.rotate(o.rot || 0); g.scale(k, k); g.drawImage(q.c, -q.w / 2, -q.h / 2, q.w, q.h); g.restore(); },
     picture(kind, id, size) { const D = Math.min(3, window.devicePixelRatio || 1), c = I.canvas(size * 1.5 * D, size * 1.5 * D), g = c.getContext('2d'); g.drawImage(ware(kind, id, size * D), 0, 0, c.width, c.height); Object.assign(c.style, { width: size * 1.5 + 'px', height: size * 1.5 + 'px', margin: -size * 0.25 + 'px' }); c.className = 'thing'; c.setAttribute('aria-hidden', 'true'); return c; },
     spots() { const l = L && L.key === [Stage.view.W, Stage.view.H, Stage.view.safe.top].join() ? L : plan(Stage.view), w = Math.min(74, (Math.abs(l.pins[1][0]) - Math.abs(l.pins[0][0])) * l.S), h = 110 * l.S; return l.pins.map(([x, y], i) => ({ x: Math.round(l.W / 2 + x * l.S - w / 2), y: Math.round(l.st + (y - 3) * l.S), w: Math.round(w), h: Math.round(Math.min(h, l.B - l.st - (y - 3) * l.S + (i > 4 ? 4 : 0))) })); },
+    /* he only stands there and breathes: no hand on its way, nothing in the air, nothing being said */
+    get still() { return !!S.on && !S.quiet && !S.jobs[-1] && !S.jobs[1] && !S.thrown && !S.face && !S.todo.length && S.shake < 0.01 && S.ow.t > 2 && S.said > Math.max(S.sayFor + 2.4, 3.4); },
     get sheetTop() { return plan(Stage.view).B; },
     /* the counter is up: night, but for what they can pay for */
     get night() { return !!S.night; }, set night(v) { S.night = !!v; },

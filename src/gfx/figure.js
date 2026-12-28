@@ -22,9 +22,6 @@
   function lay(g, layer) { g.save(); layer.draw(g); g.restore(); }
   /* scene point at the page's top left corner on this phone, plus dx, dy: where grip() takes hold. A little higher than the paper begins, so that the fingers end in the margin and not on a square */
   const LIFT = 13; function corner(dx, dy) { const S = BT.Stage, q = S.pageToScene(-200, -S.view.pageH / 2); return { x: Math.max(q.x, -300) + dx, y: q.y + dy - LIFT }; }
-  /* how far below y (a height in the scene) the paper begins, in the measure of a hand that is s big: up to there a thumb behind the paper can be seen */
-  const tuck = (y, s) => clamp((corner(0, LIFT + 7).y - y) / s, 17, 70);
-
   // ------------------------------------------------------------------ posing
   /* numbers, arrays and plain objects of numbers, mixed freely. a missing entry in b keeps a */
   function mix(a, b, k) {
@@ -89,6 +86,8 @@
     const s = sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2], c: !!a[3] })), false, 3.5);
     stripe(g, s, normals(s, false)); g.fillStyle = color; g.fill();
   }
+  /* several lines of one color as one fill: a fringe, a row of stitches. All of them have to run the same way and lie side by side, or they cut holes into each other */
+  function lines(g, list, color = INK) { g.beginPath(); for (const q of list) { const s = sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2], c: !!a[3] })), false, 3.5); stripe(g, s, normals(s, false), undefined, true); } g.fillStyle = color; g.fill(); }
   function cap(out, e, n, r, blunt) {
     const K = r > 24 ? 16 : 8, a0 = Math.atan2(n[1], n[0]);
     for (let k = 1; k < K; k++) {
@@ -249,8 +248,9 @@
     },
   };
 
-  /* a hand that has hold of the page: the back of it on this side of the edge, four long fingers bent over it, the thumb behind the paper. x,y is on the page's edge.
-     o: s scale, short how much less of the thumb there is, slim 1 heavy .. .7 slender, drum(i) 0..1 raises finger i (0 is the little finger), lift 0..1 lets go and leaves,
+  /* a hand that has hold of the page: the back of it on this side of the edge, four long fingers bent over it. x,y is on the page's edge.
+     The thumb is behind the paper, and nobody sees anything of it: what looked out was a thin hook with a cut end, and the owner wants it tucked away. That goes for every hand on the page.
+     o: s scale, slim 1 heavy .. .7 slender, drum(i) 0..1 raises finger i (0 is the little finger), lift 0..1 lets go and leaves,
         press 0..1 digs in, claws nail length, arm(g) draws the sleeve in hand units: it should come in from x < -140, over(g) what is on the back of the hand */
   const GF = [[-97, -20, -109, 12, -109, 42, -102, 61, 32], [-55, -33, -63, 8, -63, 50, -57, 76, 36], [-9, -36, -13, 7, -12, 54, -6, 84, 37], [35, -25, 39, 11, 39, 48, 33, 71, 35]], EDGE = 17;       // each finger: its knuckle, the joint on the edge, the last joint, the tip, how thick
   const BACK = sample(BT.Ink.pts('-168,-56 -132,-70 -92,-82 -48,-84 -4,-76 36,-58 62,-34 74,-6 68,16! 20,22 -40,24 -96,22 -134,22 -168,24'), true, 6), BACKN = normals(BACK, true);
@@ -266,8 +266,6 @@
       const finger = (f, col, q, dx = 0, dy = 0) => tube(g, [[f.k[0] + dx, f.k[1] + dy, f.w * 0.96], [f.b[0] + dx, f.b[1] + dy, f.w * 1.08], [f.m[0] + dx, f.m[1] + dy, f.w * 0.95], [f.t[0] + dx, f.t[1] + dy, f.w * 0.72]], col, q);
       if (lift < 0.3) { g.save(); g.beginPath(); g.rect(-300, EDGE, 600, 200); g.clip(); for (const f of F) finger(f, ink, { w: [0, 0], blunt: 1.2, step: 14 }, (12 + f.d * 12) * (1 - lift * 3), (3 + f.d * 9) * (1 - lift * 3)); g.restore(); }       // what a finger throws on the paper has the shape of the finger
       if (o.arm) o.arm(g);
-      if (lift < 0.3) { g.save(); g.beginPath(); g.rect(-300, -200, 600, 200 + tuck(y, o.s || 1) - (o.short || 0)); g.clip(); }                    // the thumb is on the other side of the paper
-      tube(g, [[X(36), -40, 40 * slim], [X(78), -30, 36 * slim], [X(101), -4, 32 * slim], [X(106), 26, 28 * slim], [X(100), 64, 24 * slim]], fill, { ...c, inside: (q, s, N) => combed(q, s, N, 0.3, ink, 7) }); if (lift < 0.3) g.restore();
       const ring = (f) => { g.beginPath(); BACK.forEach((p, i) => { const n = BACKN[i], q = f(n); g.lineTo(X(p[0]) + n[0] * q, p[1] * (p[1] < 0 ? 0.4 + slim * 0.6 : 1) + n[1] * q); }); g.closePath(); };
       ring((n) => 2.2 + 4.6 * clamp(n[0] * 0.7 + n[1] * 0.7)); g.fillStyle = ink; g.fill(); ring(() => 0); g.fillStyle = fill; g.fill();
       g.fillStyle = ink; for (let i = 0; i < 3; i++) { const p = F[i], q = F[i + 1]; g.beginPath(); g.moveTo((p.k[0] + q.k[0]) / 2 - 3, (p.k[1] + q.k[1]) / 2 + 14); g.lineTo(q.b[0] - q.w * 0.3, EDGE + 3); g.lineTo(q.b[0] - q.w * 0.3, 30); g.lineTo(p.b[0] + p.w * 0.3, 30); g.lineTo(p.b[0] + p.w * 0.3, EDGE + 3); g.closePath(); g.fill(); }        // between two fingers it is dark
@@ -558,5 +556,5 @@
     if (Ink.queue && Ink.queue.born) Ink.queue.born.push(s); return s;
   }
 
-  BT.Figure = { KEEP: 1, hash, dot, at, lay, corner, mix, poser, track, gaze, blink, beat, line, tube, combed, stripes, hand, hold, fist, grip, tuck, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
+  BT.Figure = { KEEP: 1, hash, dot, at, lay, corner, mix, poser, track, gaze, blink, beat, line, lines, tube, combed, stripes, hand, hold, fist, grip, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
 })(window.BT = window.BT || {});

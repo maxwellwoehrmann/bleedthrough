@@ -376,11 +376,11 @@
     const half = (y0, fn) => { g.save(); g.beginPath(); g.rect(-160, y0, 320, 200); g.clip(); fn(); g.restore(); };
     const bent = (u, v, z) => { const a = (lean - 0.62) * smooth(-24, -80, v), e = Math.cos(a), f = Math.sin(a); z[0] = u * e - (v + 42) * f; z[1] = -42 + u * f + (v + 42) * e; };        // the knuckles stay over the edge, the wrist goes where the sleeve is
     at(g, x, y, 0, k, () => {
-      const P = OVER.map(([kx, ky, jx, jy, tx, ty, w], i) => { const u = lift(i), s = (i - 1.4) * grab * 3; return { u, w, kx, ky, jx: jx + s * 0.4, jy: jy - 9 * u, tx: tx + s, ty: ty - w * 0.42 - 22 * u + 3 * grab }; });
-      const finger = (f, col, z, dx = 0, dy = 0) => tube(g, [[f.kx + dx, f.ky + dy, f.w * 1.2], [f.jx + dx, f.jy + dy, f.w * 1.05], [f.tx + dx, f.ty + dy, f.w * 0.84]], col, z);
+      const P = OVER.map(([kx, ky, jx, jy, tx, ty, w], i) => { const u = lift(i), s = (i - 1.4) * grab * 3; return { u, w, r: i < 3 ? 1.2 : 1.08, kx: i < 3 ? kx : kx - 1, ky: i < 3 ? ky : ky - 4, jx: jx + s * 0.4, jy: jy - 9 * u, tx: tx + s, ty: ty - w * 0.42 - 22 * u + 3 * grab }; });
+      const finger = (f, col, z, dx = 0, dy = 0) => tube(g, [[f.kx + dx, f.ky + dy, f.w * f.r], [f.jx + dx, f.jy + dy, f.w * 1.05], [f.tx + dx, f.ty + dy, f.w * 0.84]], col, z);
       if (!o.free) half(EDGE, () => { for (const f of P) finger(f, ink, { w: [0, 0], blunt: 1.05 }, 4 + 8 * f.u, 5 + 6 * f.u); });
       const thumb = () => tube(g, [[30, -56, 30], [58, -40, 27], [67, -10, 24], [62, 24, 18]], fill, { ...q, root: 0 });
-      if (o.free) thumb(); else half(EDGE - 196, thumb);
+      if (o.free) thumb();
       N.paw.draw(g, fill, ink, bent); N.paw.within(g, () => N.pawSh.fill(g, ink), bent);
       for (const f of P) finger(f, fill, q);        // the knuckle belongs to the hand: the line of a finger only begins where it leaves it
       for (const f of P) line(g, [[f.jx - f.w * 0.36, f.jy + 1, 0.6], [f.jx - 1, f.jy - 3, 4], [f.jx + f.w * 0.26, f.jy + 0.5, 0.6]], ink);       // where it bends
@@ -853,14 +853,15 @@
   }
   function pads(g, t, wag) { for (const d of [-1, 1]) at(g, d * 80, -108, d * 0.12, 1, () => epaulette(g, t, d, wag)); }
   function epaulette(g, t, d, wag) {
-    for (let i = -3; i <= 3; i++) { const x = i * 11, w = Math.sin(t * 2.5 + i * 0.6) * 2.4, u = wag * 0.7; line(g, [[x, 2, 10], [x + w + d * 1.5, 19 + u * 0.5, 9], [x + w * 1.6 + d * 2, 31 - Math.abs(i) * 1.4 + u, 7]], C.ink); line(g, [[x, 2, 5.4], [x + w + d * 1.5, 18 + u * 0.5, 5], [x + w * 1.6 + d * 2, 28 - Math.abs(i) * 1.4 + u, 3.4]], i > 1 ? C.ink : C.accent); }
+    const u = wag * 0.7, outer = [], inner = []; for (let i = -3; i <= 3; i++) { const x = i * 11, w = Math.sin(t * 2.5 + i * 0.6) * 2.4; outer.push([[x, 2, 10], [x + w + d * 1.5, 19 + u * 0.5, 9], [x + w * 1.6 + d * 2, 31 - Math.abs(i) * 1.4 + u, 7]]); if (i < 2) inner.push([[x, 2, 5.4], [x + w + d * 1.5, 18 + u * 0.5, 5], [x + w * 1.6 + d * 2, 28 - Math.abs(i) * 1.4 + u, 3.4]]); }
+    F.lines(g, outer, C.ink); F.lines(g, inner, C.accent);
     B.padded.draw(g);
   }
   const sleeve = belly(0.4, C.ink);
   /* two jets out of two ears. The hat keeps the rest in */
   function kettle(g, x, y, d, t, k, dark) {
     const puffs = []; for (let i = 0; i < 4; i++) { const u = (t * 1.7 + i / 4) % 1, r = (5 + 15 * u) * Math.min(1, k) * (1 - Math.pow(u, 5)); if (r > 1) puffs.push([x + d * (u * 78 * (0.6 + 0.4 * k)), y - u * u * 34 + noise1(t * 3 + i, i) * 4, r, i]); }
-    const lumps = (pad, col, ox, oy, q) => { for (const [a, b, r, i] of puffs) for (let j = 0; j < 3; j++) { const z = j * 2.1 + i * 1.3 + t * 2 * d; dot(g, a + Math.cos(z) * r * 0.62 + ox * r, b + Math.sin(z) * r * 0.5 + oy * r, r * q + pad, r * q + pad, col); } };
+    const lumps = (pad, col, ox, oy, q) => { g.fillStyle = col; g.beginPath(); for (const [a, b, r, i] of puffs) for (let j = 0; j < 3; j++) { const z = j * 2.1 + i * 1.3 + t * 2 * d, x = a + Math.cos(z) * r * 0.62 + ox * r, s = r * q + pad; g.moveTo(x + s, b + Math.sin(z) * r * 0.5 + oy * r); g.arc(x, b + Math.sin(z) * r * 0.5 + oy * r, s, 0, Math.PI * 2); } g.fill(); };      // one fill for all the steam of one color: there are two kettles, and he boils for a whole round
     if (dark) { lumps(2.6, C.accent, 0.06, 0.12, 0.76); lumps(1, C.ink, 0, 0, 0.78); } else { lumps(3, C.ink, 0, 0, 0.78); lumps(0, C.accent, 0, 0, 0.78); lumps(0, C.pale, -0.16, -0.2, 0.66); } if (k > 0.3) for (const v of [-9, 9]) line(g, [[x - d * 2, y + v * 0.4, 0.6], [x + d * 13, y + v * 0.9 - 2, 3], [x + d * 30, y + v * 1.5 - 5, 0.6]], dark ? C.accent : C.ink);
   }
   /* the famous hand. it is warm in there */

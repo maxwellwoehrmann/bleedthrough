@@ -68,3 +68,10 @@ We want the X and O art style on the page to be the same ink art style as the ch
 - The CRY and LAUGH cards: "It would make sense as a stage trick if they flick their wrist and the card flips out and is held between the pointer and middle finger"
 - Norm letting go of the page: "Leave it". The Lunch Lady's button: "Remove it". "Make carbon paper uncommon" (it is)
 - "Dot's thumb on the left also is coming out of her knuckle. Fix that so her thumb comes out from behind the main four fingers. Also her right hand looks weird holding things, can you make it look a little less wonky"
+
+## Notes from the next playtest, 28 December. Word for word
+- "In the menu remove the "how do they play" because I don't think we need that when fighting enemies". And: "When I view my bag, I need to see the starting set I chose and, where applicable, where their stats are now"
+- The hand on the page: "I do not like how the thumb looks for these bosses, they are thin curves that do not look like thumbs. Also the tips are seen and do not look good." Of three drafts: "Option A where the thumb is tucked away is way better"
+- "My game started slowing down near the end of my run. This could be because I'm on an iPhone 11 and it's running a little hot"
+- "I really like the infinity sign animation. Feels really good to see the multiple hits snip away at the boss health bar". It stays as it is
+- "I just started a run with shoe in a box, I couldn't tell what knickknack was in it. When I clicked on the icon of the box, nothing happened." Nor could they tell whether it did anything in a fight, and after the boss it was another knickknack without a box. So nothing about the box is a secret any more

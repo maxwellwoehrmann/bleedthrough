@@ -98,8 +98,8 @@ function flow(p, A, cut, tol) {
 const slack = g => { const m = g.getTransform(), k = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)); return k > 0 ? clamp(.14 / k, .01, 2) : 2; };
 /* An open line, sampled: s and its normals N, k times half its width to either side. The path is begun and closed, and nothing is filled yet */
 let ROOM = new Float64Array(2048); const roomy = n => (ROOM.length < n ? (ROOM = new Float64Array(n * 2)) : ROOM), CUT = [];
-function stripe(g, s, N, tol = slack(g)) {
-  const n = s.length, A = roomy(n * 4), c = s.cut; g.beginPath(); if (!n) return; CUT.length = 0;
+function stripe(g, s, N, tol = slack(g), more = false) {      // more: it joins the path that has begun already
+  const n = s.length, A = roomy(n * 4), c = s.cut; if (!more) g.beginPath(); if (!n) return; CUT.length = 0;
   for (let i = 0, o = 0, e = (n * 2 - 1) * 2; i < n; i++, o += 2, e -= 2) { const q = s[i], x = N[i][0] * q[2] * .5, y = N[i][1] * q[2] * .5; A[o] = q[0] + x; A[o + 1] = q[1] + y; A[e] = q[0] - x; A[e + 1] = q[1] - y; }
   for (let i = 0; i < c.length; i++) CUT.push(c[i]); for (let i = c.length - 1; i >= 0; i--) CUT.push((n * 2 - 1 - (c[i] >> 1)) * 2 + (c[i] & 1));
   g.moveTo(A[0], A[1]); flow(g, A, CUT, tol); g.closePath();

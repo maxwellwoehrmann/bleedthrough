@@ -411,12 +411,12 @@
       for (const d of q.left === 'edge' ? [-1, 1] : [1]) {
         const b = sa + d * (Math.PI / 2 - out), nx = Math.sin(d * out + sa), ny = -Math.cos(d * out + sa), ux = d * Math.cos(b), uy = d * Math.sin(b), late = d < 0 ? clamp((sx - 30) / 90) : 0, x = sx + nx * n + ux * m - late * 90, y = sy + ny * n + uy * m + late * 210, wx = x + ux * 92 + nx * 12, wy = y + uy * 92 + ny * 12;
         const ex = Math.max(178, d * wx + 74) * d, ey = Math.max(62, wy + 104);
-        sleeve(g, [[ex, ey, 92], [lerp(wx, ex, 0.56) + d * 5, lerp(wy, ey, 0.44), 84], [wx, wy, 60]]); hold(g, x, y, b, k, -d, { far: 0, arm: () => { cuff(g, -140, -22, -1.5, 38); } });
+        sleeve(g, [[ex, ey, 92], [lerp(wx, ex, 0.56) + d * 5, lerp(wy, ey, 0.44), 84], [wx, wy, 60]]); hold(g, x, y, b, k, -d, { arm: () => { cuff(g, -140, -22, -1.5, 38); } });
       }
       return;
     }
     for (const d of q.left === 'edge' ? [-1, 1] : [1]) { const [x, y] = on(d), k = 0.6; const ex = d * Math.max(222, d * x + 60), ey = Math.max(26, y + 150);
-      sleeve(g, [[d * 196, -52 + q.rise, 92], [lerp(d * 200, ex, 0.6) + d * 6, lerp(-52, ey, 0.5), 96], [ex, ey, 90]]); sleeve(g, [[ex, ey, 90], [lerp(ex, x + d * 13, 0.5) + d * 8, lerp(ey, y + 88, 0.5), 80], [x + d * 13, y + 88, 60]]); hold(g, x + d * 3, y - 6, sa + d * Math.PI / 2, k, -d, { far: 0, arm: () => { cuff(g, -140, -22, -1.5, 36); } }); }
+      sleeve(g, [[d * 196, -52 + q.rise, 92], [lerp(d * 200, ex, 0.6) + d * 6, lerp(-52, ey, 0.5), 96], [ex, ey, 90]]); sleeve(g, [[ex, ey, 90], [lerp(ex, x + d * 13, 0.5) + d * 8, lerp(ey, y + 88, 0.5), 80], [x + d * 13, y + 88, 60]]); hold(g, x + d * 3, y - 6, sa + d * Math.PI / 2, k, -d, { arm: () => { cuff(g, -140, -22, -1.5, 36); } }); }
   }
   /* She has two hands, and this is the only place that says where they are. left: 'page' or 'edge' of the sign. right: 'edge', 'side' (down, behind the coat), 'before' or 'behind' her head */
   function hands(q) { const both = q.clutch > 0.5; q.left = both ? 'edge' : 'page'; q.right = both || q.grab > 0.5 ? 'edge' : q.ram ? 'none' : q.hd[1] > 100 && q.hold < 0.5 ? 'side' : q.over > 0.5 ? 'before' : 'behind'; }
@@ -441,16 +441,16 @@
     }
     if (last) sign(); g.restore();
   }
-  /* round an edge, of the sign or of your page: four fingers, all the same length, nails cut straight across, and the thumb is on the far side of it. x, y is on the edge, the
+  /* round an edge, of the sign or of your page: four fingers, all the same length, nails cut straight across, and the thumb is on the far side of it, out of sight. x, y is on the edge, the
      fingers point down (turn it). f: 1 her left hand, -1 the right one     o: drum(i) lifts a finger, press, long: how much further the fingers reach, dark 0..1: shadow on what she
-     holds, far: where the edge is that the thumb goes behind, arm() is drawn behind the hand and over() on it */
+     holds, free: it is in the air, and the thumb shows, arm() is drawn behind the hand and over() on it */
   const PAGE = 104, KP = 0.65, TIPS = [[-74, 31], [-39, 33], [-4, 33], [30, 31]];
   function hold(g, x, y, turn, k, f, o = {}) {
     const drum = o.drum || (() => 0), tip = 42 + (o.long || 0) + (o.press || 0) * 5, lit = f * Math.cos(turn) > 0.3 ? 0.24 : 0.36;
     at(g, x, y, turn, k * f, () => {
       if (o.dark > 0.02) { g.save(); g.beginPath(); g.rect(-200, 0, 400, 200); g.clip(); TIPS.forEach(([a, w], i) => { const d = (11 + drum(i) * 5) * o.dark, u = drum(i) * -9; tube(g, [[a + d, -20, w], [a + d, 10 + u, w], [a + d, tip - w * 0.5 + 4 + u, w * 0.9]], C.ink, { w: [0, 0] }); }); g.restore(); }
       if (o.arm) o.arm();
-      const thumb = () => tube(g, [[34, -34, 34], [68, -26, 31], [82, -2, 27], [78, 30, 22]], C.pale, { w: [1.8, 5], ink: C.ink, blunt: 1.1 }); if (o.far === undefined) thumb(); else { g.save(); g.beginPath(); g.rect(-200, -200, 500, 200 + o.far); g.clip(); thumb(); g.restore(); }      // it is on the other side of what the fingers are on
+      const thumb = () => tube(g, [[34, -34, 34], [68, -26, 31], [82, -2, 27], [78, 30, 22]], C.pale, { w: [1.8, 5], ink: C.ink, blunt: 1.1 }); if (o.free) thumb();
       G.palm.draw(g, C.pale, C.ink);
       TIPS.forEach(([a, w], i) => {
         const u = drum(i) * 14, end = tip - u * 1.3; tube(g, [[a, -34, w * 0.94], [a, 6 - u * 0.7, w * 1.06], [a, end - w * 0.5, w * 0.9]], C.pale, { w: [2, 5.4], ink: C.ink, blunt: 1.02, root: 30, inside: (h) => { h.fillStyle = C.ink; h.beginPath(); for (const [z, b] of [[0.56, -8], [lit, 20 - u], [lit, end - 12], [0.08, end + 6], [0.8, end + 6], [0.8, -8]]) h.lineTo(a + w * z, b); h.fill(); } });
@@ -464,7 +464,7 @@
     const ram = () => { if (!q.ram) return; const [x, y, a, k] = q.sign, u = clamp((s.moodT - RAM.lands) / 0.3), R = APO * k; board(g, x, y, a, k, q.spin, s.enraged > 0.5 ? 1 : 0, 1, 0); if (u < 1 && s.moodT > RAM.lands - 0.02 && !s.calm) for (let i = 0; i < 16; i++) { const b = i / 16 * TAU + 0.2, r0 = R * (1.1 + 0.14 * u), l = R * (0.3 + 0.24 * Math.abs(F.hash(i * 3))) * (1 - u * u); line(g, [[x + Math.cos(b) * r0, y + Math.sin(b) * r0, 0.8], [x + Math.cos(b) * (r0 + l * 0.4), y + Math.sin(b) * (r0 + l * 0.4), 24 * (1 - u)], [x + Math.cos(b) * (r0 + l), y + Math.sin(b) * (r0 + l), 0.6]], C.ink); } };
     if (lift > 0.985) { ram(); return; }
     const c = corner(PAGE, 0), at1 = (x, y, w) => [(x - c.x) / KP, (y - c.y) / KP, w / KP], up = smooth(0, 1, lift);
-    at(g, c.x - up * 190, c.y - up * 250 - Math.sin(up * Math.PI) * 26, -0.5 * up, 1, () => hold(g, 0, 0, 0, KP, 1, { long: 24, far: lift < 0.3 ? F.tuck(c.y, KP) : undefined, dark: 1 - clamp(lift * 3), press: q.blow, drum: (i) => Math.max(q.tap ? q.tap[i] : 0, clamp(lift * 2.4 - (3 - i) * 0.16)), arm: () => sleeve(g, [at1(c.x - 180, -48, 88), at1(c.x - 146, -30, 76), [-146, -26, 88]]), over: () => cuff(g, -138, -26, -1.5, 44) }));
+    at(g, c.x - up * 190, c.y - up * 250 - Math.sin(up * Math.PI) * 26, -0.5 * up, 1, () => hold(g, 0, 0, 0, KP, 1, { long: 24, free: lift > 0.3, dark: 1 - clamp(lift * 3), press: q.blow, drum: (i) => Math.max(q.tap ? q.tap[i] : 0, clamp(lift * 2.4 - (3 - i) * 0.16)), arm: () => sleeve(g, [at1(c.x - 180, -48, 88), at1(c.x - 146, -30, 76), [-146, -26, 88]]), over: () => cuff(g, -138, -26, -1.5, 44) }));
     ram();
   }
 

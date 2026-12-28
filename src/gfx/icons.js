@@ -73,23 +73,26 @@
 
   // ---------------------------------------------------------------- the shelf
   /* id and look -> { all: sprites of it, asked: how often somebody wanted a size that is not there }. Who asks for the first time gets one that is a little finer than he needs, or one that lies there and is not much too fine:
-     so nothing is painted again and again while it grows or shakes. Who asks for the same size three times stands still, and gets one that fits to the pixel */
+     so nothing is painted again and again while it grows or shakes. Who asks for the same size again stands still, and gets one that fits to the pixel. On the glass that means three frames in a row: a knickknack that hops goes through
+     the same sizes with every GO!, and each of them had its own picture painted in the middle of the chain */
   const shelf = new Map(), keyOf = (id, o) => { const q = o.solid ? null : dress(o); return id + '|' + (o.solid ? 's' + o.solid : q ? q.key : ''); }, size = (px, o) => clamp(Math.round(o.most ? Math.min(px, o.most) : px), 8, 1024); let held = 0, clock = 0;
   const room = (px) => { let q = 20; while (q < px) q = Math.ceil(q * 1.16); return q; }, find = (key, n) => { let best = null; for (const e of (shelf.get(key) || { all: [] }).all) { if (e.px === n) return e; if (e.px >= n * 0.99 && e.px <= n * 2 && (!best || e.px < best.px)) best = e; } return best; };      // the one that fits comes first: a neighbour that is nearly as large would have it painted over and over
   function put(key, n, cv) {
     let s = shelf.get(key); if (!s) shelf.set(key, (s = { all: [], asked: new Map() })); const e = { px: n, cv, used: ++clock }; s.all.push(e); held += cv.width * cv.height; if (held <= LIMIT) return e;
     const all = []; for (const q of shelf.values()) for (const x of q.all) if (x !== e) all.push([x, q]); all.sort((a, b) => a[0].used - b[0].used); for (const [x, q] of all) { if (held < LIMIT * 0.7) break; held -= x.cv.width * x.cv.height; drop(x.cv); q.all.splice(q.all.indexOf(x), 1); } return e;
   }
-  function sprite(id, px, o) {
+  function sprite(id, px, o, glass) {
     const n = size(px, o), key = keyOf(id, o); let e = find(key, n);
-    if (!e) { const q = room(n); e = put(key, q, bake(id, q, o)); } else if (e.px !== n) { const A = shelf.get(key).asked, k = (A.get(n) || 0) + 1; if (A.size > 60) A.clear(); A.set(n, k); if (k > 1) { A.delete(n); e = put(key, n, bake(id, n, o)); } }
+    if (!e) { const q = room(n); e = put(key, q, bake(id, q, o)); } else if (e.px !== n) { const A = shelf.get(key).asked, at = BT.Stage ? BT.Stage.stamp : 0, was = A.get(n), k = !was || (glass && at - was.at > 130) ? 1 : was.k + (glass && was.at === at ? 0 : 1); if (A.size > 60) A.clear(); A.set(n, { k, at }); if (k > (glass ? 2 : 1)) { A.delete(n); e = put(key, n, bake(id, n, o)); } }
     e.used = ++clock; return e;
   }
 
   // ---------------------------------------------------------------- for everybody
   function draw(g, id, x, y, z, o = {}) {
-    if (!(z > 0)) return; const m = g.getTransform(), k = (Math.hypot(m.a, m.b) || 1) / (o.grown || 1), e = sprite(id, z * k, o), w = e.cv.width / (Math.abs(e.px - z * k) < 0.6 ? k : e.px / z); g.drawImage(e.cv, x - w / 2, y - w / 2, w, w);
+    if (!(z > 0)) return; const m = g.getTransform(), k = (Math.hypot(m.a, m.b) || 1) / (o.grown || 1), e = sprite(id, z * k, o, BT.Stage && g.canvas === BT.Stage.canvas), w = e.cv.width / (Math.abs(e.px - z * k) < 0.6 ? k : e.px / z); g.drawImage(e.cv, x - w / 2, y - w / 2, w, w);
   }
+  /* a knickknack that sits in an open shoebox: one sees what it is, and where it came from */
+  function boxed(g, id, x, y, z, o) { draw(g, id, x, y - z * 0.1, z * 0.86, o); draw(g, 'kit_tray', x, y, z, o); }
   const urls = new Map();
   function packed(id, z, o, span) { const D = Math.min(3, window.devicePixelRatio || 1), px = clamp(Math.round(z * D), 8, 900), key = keyOf(id, o) + '|' + px + '|' + span; let u = urls.get(key); if (!u) { const cv = bake(id, px, o, span, true); u = { url: cv.toDataURL('image/png'), w: cv.width / px * z }; drop(cv); if (urls.size > 240) urls.delete(urls.keys().next().value); urls.set(key, u); } return u; }
   const url = (id, z = 64, o = {}) => packed(id, z, o, SPAN / BOX).url;
@@ -100,5 +103,5 @@
   }
   const ready = (id, px, o = {}) => !!find(keyOf(id, o), size(px, o)), order = (id, px, o = {}) => [() => { if (!ready(id, px, o)) { const n = size(px, o); put(keyOf(id, o), n, bake(id, n, o)); } return null; }];
   const clear = () => { shelf.forEach((s) => s.all.forEach((e) => drop(e.cv))); shelf.clear(); urls.clear(); held = 0; };
-  BT.Icons = { draw, img, url, has, ids, sheet, order, ready, clear, PALETTES, SPAN, BOX, warm: (list, px, o = {}) => list.forEach((id) => order(id, px, o)[0]()), get held() { return held; } };
+  BT.Icons = { draw, boxed, img, url, has, ids, sheet, order, ready, clear, PALETTES, SPAN, BOX, warm: (list, px, o = {}) => list.forEach((id) => order(id, px, o)[0]()), get held() { return held; } };
 })(window.BT = window.BT || {});

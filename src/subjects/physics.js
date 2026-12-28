@@ -376,11 +376,11 @@
     const side = (h, s, M) => { const n = s.length - 1, d = M[n >> 1][0] > 0 ? 1 : -1; h.beginPath(); for (let i = 0; i <= n; i++) { const z = (0.5 - 0.2 * Math.sin(Math.min(1, i / n * 1.15) * Math.PI)) * s[i][2] * d; h.lineTo(s[i][0] + M[i][0] * z, s[i][1] + M[i][1] * z); } for (let i = n; i >= 0; i--) h.lineTo(s[i][0] + M[i][0] * s[i][2] * 0.7 * d, s[i][1] + M[i][1] * s[i][2] * 0.7 * d); h.closePath(); h.fillStyle = ink; h.fill(); };
     const q = { w: [2, 4.4], shade: 0.85, ink, blunt: 1.05, root: 36, inside: side }, half = (y0, fn) => { g.save(); g.beginPath(); g.rect(-160, y0, 320, 170); g.clip(); fn(); g.restore(); };
     at(g, x, y, 0, k, () => {
-      const P = OVER.map(([a, jx, jy, tx, ty, w0], i) => { const u = lift(i), s = (i - 1.4) * grab * 3, w = w0 * slim, [kx, ky] = turn(a, 0); return { u, w, kx, ky, jx: jx + s * 0.4, jy: jy - 5 * u, tx: tx + s, ty: ty * long - w * 0.42 - 19 * u + 3 * grab }; });
-      const finger = (f, col, z, dx = 0, dy = 0) => tube(g, [[f.kx + dx, f.ky + dy, f.w], [f.jx + dx, f.jy + dy, f.w * 1.07], [f.tx + dx, f.ty + dy, f.w * 0.84]], col, z);
+      const P = OVER.map(([a, jx, jy, tx, ty, w0], i) => { const u = lift(i), s = (i - 1.4) * grab * 3, w = w0 * slim, [kx, ky] = i < 3 ? turn(a, 0) : turn(a - 1.5, -5); return { u, w, kx, ky, r: i < 3 ? 1 : 0.86, jx: jx + s * 0.4, jy: jy - 5 * u, tx: tx + s, ty: ty * long - w * 0.42 - 19 * u + 3 * grab }; });
+      const finger = (f, col, z, dx = 0, dy = 0) => tube(g, [[f.kx + dx, f.ky + dy, f.w * f.r], [f.jx + dx, f.jy + dy, f.w * 1.07], [f.tx + dx, f.ty + dy, f.w * 0.84]], col, z);
       if (!o.free) half(1, () => { for (const f of P) finger(f, ink, { w: [0, 0], blunt: 1.05 }, 4 + 8 * f.u, 5 + 6 * f.u); });
       const thumb = () => { const [ax, ay] = turn(22, -34), [bx, by] = turn(50, -20); tube(g, [[ax, ay, 24], [bx, by, 21.5], [bx + 9 - 6 * sn, by + 23, 19], [bx + 4 - 10 * sn, by + 46, 14]], fill, q); };
-      if (o.free) thumb(); else half(-170, thumb);
+      if (o.free) thumb();
       at(g, 0, -42, lean, 1, () => { A.paw.draw(g, fill, ink); A.paw.within(g, () => at(g, 0, 0, -lean, 1, () => A.pawSh.fill(g, ink))); });
       for (const f of P) {
         const w = f.w; finger(f, fill, q);
