@@ -13,16 +13,16 @@
   // ---------------------------------------------------------------- painting behind an element
   const jobs = new WeakMap();
   const eye = new ResizeObserver((list) => list.forEach((e) => { const j = jobs.get(e.target); if (j) j(); }));
-  /* paint(g, w, h, seed). bleed: how far it may spill over the edges. frames: 3 makes the line boil */
+  /* paint(g, w, h, seed). bleed: how far it may spill over the edges. frames: 3 makes the line boil. turns: it looks different when the phone lies across, or for the other thumb */
   function attach(el, paint, o = {}) {
     const b = o.bleed === undefined ? 8 : o.bleed, n = o.frames && !(BT.Stage && BT.Stage.calm) ? o.frames : 1, seed = o.seed === undefined ? hash((el.className || '') + (el.textContent || '')) : hash(o.seed);
     const old = el.querySelector(':scope > .skin'); if (old) old.remove();
     const box = document.createElement('span'), cv = document.createElement('canvas');
     box.className = 'skin' + (n > 1 ? ' boil' : ''); box.setAttribute('aria-hidden', 'true'); box.style.inset = -b + 'px'; box.append(cv); el.prepend(box); el.classList.add('skinned');
-    let W = 0, H = 0;
+    let W = 0, H = 0, how = '';
     jobs.set(el, (again) => {
-      const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h || (!again && w === W && h === H)) return;
-      W = w; H = h; const D = dpr(), g = cv.getContext('2d'), keep = BT.Ink.boil;
+      const w = el.offsetWidth, h = el.offsetHeight, D = dpr(), v = o.turns && BT.Stage && BT.Stage.view, how1 = D + (v ? v.side + ' ' + v.flip : ''); if (!w || !h || (again !== true && w === W && h === H && (!again || how === how1))) return;
+      W = w; H = h; how = how1; const g = cv.getContext('2d'), keep = BT.Ink.boil;
       cv.width = Math.ceil((w + 2 * b) * D); cv.height = Math.ceil((h + 2 * b) * D) * n; cv.style.height = n * 100 + '%';
       for (let k = 0; k < n; k++) { BT.Ink.boil = k; g.setTransform(D, 0, 0, D, b * D, b * D + k * cv.height / n); paint(g, w, h, seed); }
       BT.Ink.boil = keep;
@@ -32,6 +32,9 @@
   }
 
   if (BT.Stage && BT.Stage.onResize) BT.Stage.onResize((v, lost) => { if (lost) document.querySelectorAll('.skinned').forEach((el) => { const j = jobs.get(el); if (j) j(true); }); });      // a phone may hand back every canvas empty
+
+  /* and across everything is drawn larger: whatever has kept its size is painted again as fine as it has to be now */
+  if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn(() => requestAnimationFrame(() => { document.querySelectorAll('.skinned').forEach((el) => { const j = jobs.get(el); if (j) j('turned'); }); if (note) { if (noteBy && !noteBy.isConnected) hush(); else hang(); } }));
 
   /* a rectangle somebody has cut out with a knife: four straight sides, no two of them quite parallel */
   function cut(w, h, seed, j = 3) {
@@ -48,11 +51,17 @@
     const q = rnd(seed), r = (a) => q.range(0, a), k = Math.min(5, 1.5 + h * 0.06); g.beginPath(); [[r(k), r(k)], [w - r(k), r(k) * 0.6], [w - r(k) * 0.5, h - r(k)], [r(k) * 0.6, h - r(k) * 0.4]].forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fillStyle = color; g.fill();
   }
   const slab = (el, color, o = {}) => attach(el, (g, w, h, s) => { if (o.under) { g.save(); g.translate(2.5, 4); pull(g, w, h, o.under, s); g.restore(); } pull(g, w, h, color, s); }, Object.assign({}, o, { frames: 1 }));
-  /* the black desk comes up over whatever was there: its far edge is one slanted cut with a step in it */
+  /* the black desk comes up over whatever was there: its far edge is one slanted cut with a step in it. Across one can see more of its edges: it stands in the middle and comes up from below, or (.small) it lies there all by itself, or (.drawer) it is
+     pulled out of the side where the thumb is, and that one cut runs from top to bottom */
+  const lying = (el, w, h, q) => {
+    const at = (el.closest('.layer') || el).classList, e = () => q.range(-3, 3); if (at.contains('drawer')) { const a = h * q.range(0.2, 0.34), b = h * q.range(0.62, 0.8), x = [q.range(0, 4), q.range(-6, -3), q.range(3, 7), q.range(-5, -1), q.range(2, 6)], P = [[x[0], -14], [x[1], a], [x[2], a + 15], [x[3], b], [x[4], h + 14], [w + 14, h + 14], [w + 14, -14]]; return BT.Stage.view.flip ? P.map(([X, y]) => [w - X, y]).reverse() : P; }
+    const a = w * q.range(0.24, 0.4), low = at.contains('small'), top = [[e() - 3, e()], [a, q.range(-6, -2)], [a + 16, q.range(1, 5)], [w * q.range(0.6, 0.8), q.range(-5, -1)], [w + 3 + e(), e()]]; return top.concat(low ? [[w + 1 + e(), h + e()], [w * 0.5, h + e() + 2], [e() - 1, h + e()]] : [[w + 8, h + 30], [-8, h + 30]]);
+  };
   const desk = (el, o = {}) => attach(el, (g, w, h, s) => {
+    if (BT.Stage && BT.Stage.view && BT.Stage.view.side) { const P = lying(el, w, h, rnd(s)), draw = (c) => { g.beginPath(); P.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fillStyle = g.strokeStyle = c; }; g.lineJoin = 'miter'; g.miterLimit = 3; draw(o.rim || C.paper); g.lineWidth = 9; g.stroke(); draw(o.fill || C.ink); g.fill(); return; }
     const q = rnd(s), a = w * q.range(0.24, 0.4), b = w * q.range(0.6, 0.8), y = [q.range(-2, 3), q.range(-6, -2), q.range(1, 5), q.range(-5, -1), q.range(0, 4)], top = [[-14, y[0]], [a, y[1]], [a + 16, y[2]], [b, y[3]], [w + 14, y[4]]];
     for (const [dy, c] of [[-4.5, o.rim || C.paper], [0, o.fill || C.ink]]) { g.beginPath(); top.forEach(([x, v], i) => g.lineTo(x, v + dy * (1 + 0.35 * (i % 2)))); g.lineTo(w + 14, h + 30); g.lineTo(-14, h + 30); g.closePath(); g.fillStyle = c; g.fill(); }
-  }, Object.assign({ bleed: 14 }, o));
+  }, Object.assign({ bleed: 14, turns: true }, o));
   /* flat splash of colour, for behind icons */
   const splash = (el, color, o = {}) => attach(el, (g, w, h, s) => {
     const q = rnd(s), p = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, r = q.range(0.44, 0.56); p.push(`${(w / 2 + Math.cos(a) * r * w).toFixed(1)},${(h / 2 + Math.sin(a) * r * h).toFixed(1)}!`); }
@@ -145,11 +154,19 @@
     document.addEventListener('click', said, true); document.addEventListener('keydown', said, true); document.addEventListener('pointerdown', (e) => { if (note && !(e.target.closest && e.target.closest('.kw, [data-plain]') === noteBy)) hush(); }, true);
   }
   const hush = () => { const n = note; note = noteBy = null; if (!n) return; n.classList.add('gone'); setTimeout(() => n.remove(), 160); };
+  /* where it hangs: over the paper with that word on it, as wide as the glass. Across the papers are as high as the glass and the glass is wide: there it hangs over the word itself, or under it, and is as wide as a note */
+  function hang() {
+    const el = note, by = noteBy, host = el.parentElement, r0 = rect(host), V = BT.Stage && BT.Stage.ui, hh = () => el.offsetHeight; if (V && V.side) {
+      const q = V.safe, w = Math.min(420, r0.width - q.left - q.right - 20), r = by && rect(by); Object.assign(el.style, { width: w + 'px', right: 'auto', left: (r ? Math.max(q.left + 10, Math.min(r0.width - q.right - 10 - w, r.left - r0.left + r.width / 2 - w / 2)) : (r0.width - w) / 2) + 'px' });
+      const h = hh(), top = r ? r.top - r0.top - h - 10 : 6; el.style.top = (top > q.top + 3 ? top : r && r.bottom - r0.top + h + 14 < r0.height - q.bottom ? r.bottom - r0.top + 11 : q.top + 6) + 'px'; return;
+    }
+    el.style.width = el.style.left = el.style.right = ''; const box = by && (by.closest('.scrap, .slip, .leaf, .tell, .story') || by), r = box && rect(box), top = r ? r.top - r0.top - hh() - 9 : 6; el.style.top = (top > 3 ? top : r && r.bottom - r0.top + hh() + 12 < r0.height ? r.bottom - r0.top + 9 : 6) + 'px';
+  }
   /* a note held up over the paper that was touched, until the next touch. o: {head, text, small, joke} */
   function tell(o, by) {
     hush(); listen(); const host = (by && by.closest('.layer')) || document.getElementById('ui'); if (!host) return; const el = node('tellme'), line = (s) => (W().curly ? W().curly(s) : s); noteBy = by || null; note = el; el.setAttribute('role', 'status');
     if (o.head) { const hd = node('hd'); hd.append(node('', line(o.head))); el.append(hd); } el.append(node('tx', line(o.text))); if (o.small) el.append(node('sm', line(o.small))); if (o.joke) el.append(node('jk', line(o.joke)));
-    host.append(el); paper(el, { fill: '#e9dfe6', seed: o.text, jitter: 3 }); const r0 = rect(host), box = by && (by.closest('.scrap, .slip, .leaf, .tell, .story') || by), r = box && rect(box), hh = el.offsetHeight, top = r ? r.top - r0.top - hh - 9 : 6; el.style.top = (top > 3 ? top : r && r.bottom - r0.top + hh + 12 < r0.height ? r.bottom - r0.top + 9 : 6) + 'px'; if (BT.UI && BT.UI.live) BT.UI.live((o.head ? o.head + '. ' : '') + o.text); if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx('card_hover');
+    host.append(el); paper(el, { fill: '#e9dfe6', seed: o.text, jitter: 3 }); hang(); if (BT.UI && BT.UI.live) BT.UI.live((o.head ? o.head + '. ' : '') + o.text); if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx('card_hover');
   }
 
   // ---------------------------------------------------------------- tabs and switches
