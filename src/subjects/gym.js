@@ -719,7 +719,7 @@
     1: { how: 'cup', x: -6, y: -136, a: 0, lean: 1, k: 1.42, cuff: 0, o: { r: 41, slim: 1.08, wrist: [10, 104] } },
     2: { how: 'nip', x: 1, y: -97, a: 0, lean: 1, k: 1.36, cuff: 0, o: { slim: 1.08, wrist: [44, 84] } },
     3: { how: 'nip', x: -8, y: -68, a: -0.8, lean: 0, k: 1.36, cuff: 0.62, o: { slim: 1.08, wrist: [14, 92] } },
-    4: { how: 'shaft', x: -4, y: -48, a: 0, lean: 1, k: 1.46, cuff: -0.3, o: { r: 6.5, slim: 1.06, wrist: [38, 62] } },
+    4: { how: 'shaft', x: -4, y: -48, a: 0, lean: 1, k: 1.46, cuff: -0.3, o: { r: 6.5, slim: 1.06, knob: 26, wrist: [38, 62] } },
     5: { how: 'nip', x: 0, y: 0, a: 0, lean: 0, k: 1.36, cuff: -0.5, o: { slim: 1.08, wrist: [66, 74] } },
   };
   /* the stopwatch. local 0,0 is the middle of its face. k size */

@@ -320,7 +320,7 @@
         mass(g, [[w[0], w[1], 33 * k], [lerp(w[0], x0, 0.55), lerp(w[1], 8, 0.6), 38 * k], [x0, 1, 58]], S, { inside: (g, s, N) => combed(g, s, N, near ? 0.36 : 0.18, S.ink, 5) });
         if (o.thumb === 'up') digit(g, [[r + 14, -14, 20 * k], [r + 6, -34, 19 * k], [r * 0.3, -56, 14 * k]], S, { bare: 1 });
         else if (near && o.thumb !== 'none') digit(g, [[-r - 8, 4, 22 * k], [-r - 9, -18, 20 * k], [-r + 3, -33, 17.4 * k], [r * 0.5, -36, 13.4 * k]], S, { bare: 1, root: 9 });
-        else if (o.thumb !== 'none') digit(g, [[r + 18, -8, 21 * k], [r + 9, -27, 19.6 * k], [-r * 0.2, -34, 17.4 * k], [-r - 8, -29, 13.4 * k]], S, { bare: 1, root: 0, round: 1 });       // behind the thing and behind the fingers: only its back and its tip look out above them
+        else if (o.thumb !== 'none') digit(g, [[r + 18, -8, 21 * k], [r + 9, -27, 19.6 * k], [-r * 0.2, -34, 17.4 * k], [-r - 8, -29, 13.4 * k]], S, { bare: 1, root: o.knob || 0, round: 1 });       // behind the thing and behind the fingers: only its back and its tip look out above them. knob: on a very big fist one sees where it begins, and no line belongs there
       }
       if (thing) thing(g); if (o.part === 'behind') return;
       const Y = [-22, -6, 9.6, 23.8], T = [16.6, 17, 16, 13.6], E = [0, -3, -2, 3];
