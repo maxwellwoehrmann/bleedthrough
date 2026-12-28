@@ -636,12 +636,14 @@
       hand: F.mix(p.hand, [286, -128], h), wrist: lerp(p.wrist, -0.7, h), elbow: F.mix(p.elbow, [312, -24], h), fingers: F.mix(p.fingers, GRAB, smooth(0, 0.5, h)), zoom: lerp(p.zoom, 1.14, h), back: h > 0.4 ? 1 : p.back, over: h > 0.4 ? 0 : p.over, tap: p.tap * (1 - b), grip: Math.max(p.grip, c) };
   }
   const GRAB = { curl: [0.46, 0.42, 0.46, 0.54], spread: 0.3, thumb: -0.1, tuck: 0.3, lean: 0 };
-  /* the idle is a film with frames missing: [until, x, y, size, turn, lids, iris, smile width, lift, out] */
+  /* the idle: she sits there and breathes, and every now and then she is closer, all at once. One lunge, a quarter of a second, and never from one frame to the next: that was meant as a film with frames missing, and it looked like a phone that cannot keep up. [until, x, y, size, turn, lids, iris, smile width, lift, out] */
   const CUTS = [[3.0, 0, 0, 1, 0, 0.62, 1, 0, 0, 0], [4.6, -20, 4, 1.02, -0.11, 0.5, 1, 4, 6, 0], [4.68, -20, 4, 1.02, -0.11, 0, 1, 4, 6, 0], [6.3, 24, -2, 0.98, 0.13, 0.7, 1, 8, 10, 0], [6.8, 8, -4, 1.2, 0.05, 0.86, 0.8, 8, 12, 1], [8.7, 0, -20, 1.44, -0.03, 1.12, 0.5, 0, 10, 1], [8.78, 0, 0, 1, 0, 0, 1, 0, 0, 0], [9.6, 0, 0, 1, 0, 0.62, 1, 0, 0, 0]];
+  /* all of that on its way: [0, x, y, size, turn, lids, iris, width, lift, out, how far the smile has crept by itself]. The lids are quicker, or she never gets to blink */
+  function gliding() { const F1 = CUTS[0].concat(0).map((_, i) => follow(i === 5 ? 24 : 9)); return (t, c, creep) => F1.map((f, i) => f(t, i === 10 ? creep : i ? c[i] : 0)); }
   function cutAt(t, calm) { const k = (t + 0.6) % 9.6; let c = CUTS.find((q) => k < q[0]); if (calm && c[9]) c = CUTS[0]; return c; }
 
   function buildMona() {
-    seed(65000); M = { move: mover(LEER.idle, LEER, LEER_PART, LEER_TEMPO), nerve: late(7, 1), n: 0, nt: -1, reach: follow(9), h: 0, look: F.gaze(260), bend: 0, rest: follow(13), cut: CUTS[0], w: 0 };
+    seed(65000); M = { move: mover(LEER.idle, LEER, LEER_PART, LEER_TEMPO), nerve: late(7, 1), n: 0, nt: -1, reach: follow(9), h: 0, look: F.gaze(260), bend: 0, rest: follow(13), cut: CUTS[0], glide: gliding(), w: 0 };
     M.pose = (s, t) => { const m = s.mood; if (t !== M.nt) { M.nt = t; M.n = M.nerve(t, m === 'idle' || m === 'smug' || m === 'think' ? s.load || 0 : 0); M.h = M.reach(t, M.n > 0.8 ? 1 : 0); } return narrow(folded(qualm(M.move(s, t), M.n, M.h, t)), 'hand', 'elbow'); };
     /* one hand lies on the other. Across the lower one lies somewhere else, and this one goes with it, but not up to her mouth */
     const folded = (p) => { if (!Stage.view.side || p.tap < 0.01) return p; const q = beside(84, -2, 70, 3), x = (q.x + 216) * p.tap, y = Math.max(-40, q.y + 15) * p.tap; return { ...p, hand: [p.hand[0] + x, p.hand[1] + y], elbow: [p.elbow[0] + x * 0.4, p.elbow[1] + y * 0.6] }; };
@@ -772,8 +774,8 @@
     s = leaving(s, t);
     const p = M.pose(s, t), e = s.enraged, dark = e > 0.5, calm = s.calm, jig = calm ? 0 : 1, blow = s.hurt * s.hurt, idle = s.mood === 'idle' && s.moodT > 0.4 ? 1 : 0, rest = M.rest(t, idle) * (1 - smooth(0.2, 0.55, M.n));
     if (idle) M.cut = cutAt(t, calm); if (rest < 0.02) M.cut = CUTS[0];
-    const cut = M.cut.map((v, i) => (i === 3 || i === 9 || (i > 4 && i < 7) || !i ? v : v * rest)), out = Math.max(p.out, cut[9] * rest) > 0.5;
-    const near = cut[3], size = p.size * lerp(1, near, rest) * (1 - blow * 0.05), hx = p.x + cut[1] + noise1(t * 34, 2) * 12 * blow * jig, hy = -206 + p.y + cut[2] - blow * 8 + s.beat * -3, turn = p.turn + cut[4] + blow * 0.08;
+    const at0 = (t + 0.6) % 9.6, cut = M.glide(t, M.cut, calm || at0 > 8.7 ? 0 : at0 * 1.6).map((v, i) => (i === 3 || i === 9 || (i > 4 && i < 7) || !i ? v : v * rest)), out = Math.max(p.out, cut[9] * rest) > 0.5;
+    const near = cut[3], size = p.size * lerp(1, near, rest) * (1 - blow * 0.05), hx = p.x + cut[1] + noise1(t * 34, 2) * 12 * blow * jig + (Math.sin(t * 0.83) * 3 + Math.sin(t * 1.9)) * rest * jig, hy = -206 + p.y + cut[2] - blow * 8 + s.beat * -3 + Math.sin(t * 1.3) * 2.2 * rest, turn = p.turn + cut[4] + blow * 0.08 + Math.sin(t * 0.71) * 0.014 * rest * jig;
     // the frame is springy: it goes on ringing after she has moved
     const want = Math.max(p.bow, cut[9] * rest * (near > 1.4 ? 1.35 : 0.7)); M.v = (M.v || 0); const dt = clamp(t - (M.last || 0), 0, 0.05); M.last = t; M.v += ((want - M.bend) * 420 - M.v * 13) * dt; M.bend += M.v * dt; if (dt === 0 || Math.abs(M.bend) > 4) { M.bend = want; M.v = 0; }
     const warp = bower(t, M.bend, hy + 20), swing = p.hang + blow * 0.05 * Math.sin(t * 40) * jig + Math.sin(t * 0.8) * 0.004;
@@ -787,8 +789,8 @@
     // ---- the sitter
     const sitter = () => { const br = Math.sin(t * 1.1) * 1.4;
       g.save(); g.translate(0, br); M.gown.fill(g, C.ink); g.restore(); };
-    const see = M.look(s, t, hx, hy), eye = { x: lerp(clamp(see.x * 1.25, -1, 1), p.lead[0], p.lead[2]), y: lerp(see.y, p.lead[1], p.lead[2]) }, stareAt = cut[9] && near > 1.4 && rest > 0.5 ? { x: 0, y: 0.3 } : eye;
-    const m = { ...p.smile }; if (rest > 0.01) { const more = calm ? 0 : ((t + 0.6) % 9.6) * 1.6 * rest; m.w += cut[7] + more; m.lift += cut[8] + more * 0.8; m.open += cut[9] * 8 * rest; m.run = Math.max(m.run, cut[9] * rest); } m.open += s.talk * 20 * Math.abs(Math.sin(t * 12));
+    const see = M.look(s, t, hx, hy), eye = { x: lerp(clamp(see.x * 1.25, -1, 1), p.lead[0], p.lead[2]), y: lerp(see.y, p.lead[1], p.lead[2]) }, held = smooth(1.2, 1.42, near) * rest, stareAt = { x: lerp(eye.x, 0, held), y: lerp(eye.y, 0.3, held) };
+    const m = { ...p.smile }; if (rest > 0.01) { m.w += cut[7] + cut[10]; m.lift += cut[8] + cut[10] * 0.8; m.open += cut[9] * 8 * rest; m.run = Math.max(m.run, cut[9] * rest); } m.open += s.talk * 20 * Math.abs(Math.sin(t * 12));
     const ctx = { dark, tag: worth(s), eye: stareAt, shut: blow > 0.5 && s.mood !== 'hurt' && s.mood !== 'dying' && s.mood !== 'crossed' ? 1 : 0, grinNow: m, jawDrop: Math.max(0, m.open - 24) * 0.62 }, q = p;
     const sit = (dark) => { ctx.dark = dark; const P = rest > 0.01 ? { ...q, lid: [lerp(q.lid[0], cut[5], rest), lerp(q.lid[1], cut[5], rest)], iris: lerp(q.iris, cut[6], rest) } : q; g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(size, size); head(g, t, s, P, ctx); if (dark) overlay(g, t, P, ctx); if (BT.Doodles) { const w = Math.min(m.w, 74), o = p.off > 0.4; BT.Doodles.draw(g, t, { eyes: [[-44, 0, 29], [44, 0, 29]], mouth: o ? [6, 72, 30] : [0, 80 - m.open * 0.45, w], chin: [0, 118 + ctx.jawDrop], brow: [-24, -76, 56], top: [0, -112, 78, 60], k: 1.1 }); } g.restore(); };
     /* the varnish tears open from the bridge of her nose, and the other one is underneath */
