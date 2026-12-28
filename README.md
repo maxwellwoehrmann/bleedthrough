@@ -4,7 +4,7 @@
 
 A tic-tac-toe roguelike set over one school day. Somebody across the desk pushes a page at you. You write an X, they write an O. Three in a row light up: press **GO!**, and INK × PRESS is what it does to them, or **HOLD** and make it bigger. But then it is their turn, and three O's in a row hurt.
 
-Made for a phone, held upright, one thumb. On a computer the same upright picture stands in the middle of the window.
+Made for a phone and one thumb. Turned on its side, at any moment, or on a computer, everything lies across: them on the left, the page on the right, the whole day from left to right.
 
 ## Play it
 
@@ -19,7 +19,7 @@ Open `index.html`. That is all: nothing to build, nothing to install, no network
 - **A day** is a note with a floor plan for every period: classes, Detention, things that happen in the hallway, Eddie in stall three, Study Hall, and a boss at the top. Four periods, then the principal. Beat him, and there is summer school.
 - **Five slots** for knickknacks, two pockets for contraband, eight marks in your pencil case. Tape joins two things for good, and two that share a key word (INK, PRESS, HOLD ...) do something extra together: ten synergies, found by trying, kept in the Glossary.
 
-Any tap hurries what is moving. On a computer: arrows and Enter on the page, G for GO!, H to hold, Escape for the menu. The day is saved after every move. Settings has the whole save as one word to copy, and from the title it can be brought in on another phone or in a newer version; where a window may not keep anything (the preview of a file), the game says so. Reduced motion and no sound are fine.
+Any tap hurries what is moving. On a computer: arrows and Enter on the page, G for GO!, H to hold, M for the map, Escape for the menu, and whatever you carry says what it does when the mouse rests on it. The day is saved after every move. Settings has the whole save as one word to copy, and from the title it can be brought in on another phone or in a newer version; where a window may not keep anything (the preview of a file), the game says so. Reduced motion and no sound are fine.
 
 ## How it is built
 

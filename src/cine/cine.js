@@ -86,6 +86,8 @@
     on('pointercancel', () => { const h = held; held = null; if (cur && cur.cancel) cur.cancel(h); });
     on('keydown', (e) => { if (!cur || e.repeat) return; if (cur.key) { if (cur.key(e) !== false) stop(e); } else if (/^(Enter| |Escape)$/.test(e.key)) { stop(e); impatient(); } });
   }
+  /* The phone was turned in the middle of it. Most films ask Stage.view every frame and need nothing else. Whoever has worked something out for the old size says so with turn(view, was) */
+  if (Stage.onTurn) Stage.onTurn((v, was) => { if (cur && cur.turn) cur.turn(v, was); });
   Object.defineProperties(Cine, { active: { get: () => cur }, wiping: { get: () => overs.length > 0 } });
   Cine.skip = () => { if (cur) cur.done(cur.value); };
   Cine.play = play;
@@ -252,9 +254,9 @@
   /* blank notebook paper over the whole stage */
   function paper(g, v, o = {}) {
     g.fillStyle = '#f3ecdc'; g.fillRect(0, 0, v.W, v.H);
-    const R = rnd(o.seed || 12), gap = 27 * v.W / 390;
+    const R = rnd(o.seed || 12), one = v.z, gap = v.side ? 27 * one : 27 * v.W / 390, red = 60 * one;
     for (let y = gap * 2.4, i = 0; y < v.H; y += gap, i++) dline(g, [[-4, y + R.range(-1, 1), 1.1], [v.W * 0.5, y + R.range(-1, 1), 1.5], [v.W + 4, y + R.range(-1, 1), 1]], '#a9b7cf');
-    dline(g, [[v.W * 0.115, -4, 1.6], [v.W * 0.117, v.H * 0.5, 2.2], [v.W * 0.113, v.H + 4, 1.6]], '#d3231b');
+    dline(g, v.side ? [[red, -4, 1.6], [red + one, v.H * 0.5, 2.2], [red - one, v.H + 4, 1.6]] : [[v.W * 0.115, -4, 1.6], [v.W * 0.117, v.H * 0.5, 2.2], [v.W * 0.113, v.H + 4, 1.6]], '#d3231b');
   }
 
   /* the subject's five colors, from its scene file when that is loaded */
