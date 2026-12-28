@@ -333,20 +333,22 @@
       if (!this.boss && D && mode === 'page') { const to = D.over === 'win' ? D.foe.boss && Scenes.sc.home || 1 : clamp(1 - shownHp / D.foe.hpMax); s.flood += clamp(to - s.flood, -dt * 6, dt * (s.calm ? 9 : 1.4)); }
       if (Go.covers) return; s.moodT += k; if (this.until > 0) { this.until -= k; const q = this.next; if (this.until <= 0 && q && now - q.t < 1.1) { this.next = null; this.feel(q.mood, q.secs); } } if (this.until <= 0 && s.mood !== this.rest) { s.mood = this.rest; s.moodT = 0; }
       s.hurt = Math.max(0, s.hurt - dt * 1.9); this.talkTo = Math.max(0, this.talkTo - dt); this.talk += ((this.talkTo > 0 ? 1 : 0) - this.talk) * (1 - Math.exp(-dt * 14)); s.talk = this.talk;
-      /* their hand lies in the margin of the page and stays there. It only lets go while your thumb needs the place */
-      const v = Stage.view, lift = thumb && thumb.kind === 'page' && !v.side && thumb.y < v.desk + 70 ? 1 : 0; s.lift += (lift - s.lift) * (1 - Math.exp(-dt * 13)); if (Math.abs(lift - s.lift) < 0.01) s.lift = lift;
+      /* their hand lies in the margin of the page and stays there. It only lets go while your thumb needs the place, or for as long as you hold on to them: then you see more of them */
+      const v = Stage.view, lift = thumb && thumb.kind === 'page' && (v.side ? !thumb.pen && thumb.x > v.hero[0] && thumb.x < v.hero[0] + v.hero[2] && thumb.y < v.hero[1] + v.hero[3] + 30 : thumb.y < v.desk + 70) ? 1 : 0; s.lift += (lift - s.lift) * (1 - Math.exp(-dt * 13)); if (Math.abs(lift - s.lift) < 0.01) s.lift = lift;
       const load = D && !D.over && odds.lit ? odds.load * (D.held ? 1 : 0.6) : 0; s.load += clamp(load - s.load, -dt * 6, dt * 2.4); if (mode === 'page') this.gaze(dt); if (boop.t < 0.8) this.watch(boop.x, boop.y);
       s.enraged += clamp(this.wrath - s.enraged, -dt * 2, dt * 1.6);
     },
   };
   let shownHp = 1;                                            // their health as far as somebody has seen it
   /* Every character tells the doodles where its eyes and its mouth are, in every frame. That is worth listening to: a stroke has to hit a face, and what they say comes out of a mouth */
-  let anchors = null, face = null, far = null, farAt = -9;
+  let anchors = null, heads = [], face = null, far = null, farAt = -9;
   if (BT.Doodles) {
     const put = BT.Doodles.draw; BT.Doodles.draw = (g, t, f) => {
-      if (f && f.eyes && f.eyes.length && !f.echo && (g.canvas === Stage.canvas || g.canvas === far)) {
+      if (f && f.eyes && f.eyes.length && (!f.echo || f.echo === 'twin') && (g.canvas === Stage.canvas || g.canvas === far)) {
         const m = g.getTransform(), d = Stage.view.dpr, at = (x, y) => ({ x: (m.a * x + m.c * y + m.e) / d, y: (m.b * x + m.d * y + m.f) / d }), k = Math.hypot(m.a, m.b) / d;
-        if (!anchors || f.eyes.length >= anchors.eyes.length) anchors = { t: now, eyes: f.eyes.map((e) => Object.assign(at(e[0], e[1]), { r: e[2] * k })), mouth: at(f.mouth[0], f.mouth[1]), chin: at(f.chin[0], f.chin[1]), brow: at(f.brow[0], f.brow[1]), w: Math.max(f.brow[2], f.mouth[2]) * k };
+        if (!f.echo && (!anchors || f.eyes.length >= anchors.eyes.length)) anchors = { t: now, eyes: f.eyes.map((e) => Object.assign(at(e[0], e[1]), { r: e[2] * k })), mouth: at(f.mouth[0], f.mouth[1]), chin: at(f.chin[0], f.chin[1]), brow: at(f.brow[0], f.brow[1]), w: Math.max(f.brow[2], f.mouth[2]) * k };
+        /* a ring round the forehead: its middle, how wide, and which way this head stands (whoever hangs upside down has it round the chin: that is his upper end). Some draw one face in two goes, and the twins have two heads, each with the other one's eyes behind her own */
+        const T = f.top || f.brow, xs = f.eyes.slice(0, 2).map((e) => e[0]), up = m.d < 0 ? -1 : 1, r = Math.max(f.brow[2] * 1.42, T[2], (Math.max(...xs) - Math.min(...xs)) / 2 + f.eyes[0][2] * 1.15) * k, c = at(f.brow[0], f.brow[1]), q = at(f.chin[0], f.chin[1]); if (!heads.some((h) => Math.hypot(h.q.x - q.x, h.q.y - q.y) < r * 0.8)) heads.push({ c: up < 0 ? q : c, q, r, ax: m.a / d / k, ay: m.b / d / k, dx: up * m.c / Math.hypot(m.c, m.d), dy: up * m.d / Math.hypot(m.c, m.d) });
       } put(g, t, f);
     };
   }
@@ -359,7 +361,7 @@
   const part = (what, g, fn) => Stage.part(g, fn, (e) => { const s = 'drawing ' + what + ' ' + (Scenes.id || ''); if (!trouble.some((x) => x.startsWith(s))) oops(s, e); });
   const black = (g) => { Stage.screen(g); g.fillStyle = INK; g.fillRect(0, 0, Stage.view.W, Stage.view.H); };
   function drawBack(g, t) {
-    const sc = Scenes.sc, v = Stage.view; black(g); if (!sc) return; anchors = null; const cut = () => { g.beginPath(); g.rect(...v.hero); g.clip(); Stage.scene(g); };
+    const sc = Scenes.sc, v = Stage.view; black(g); if (!sc) return; anchors = null; heads = []; const cut = () => { g.beginPath(); g.rect(...v.hero); g.clip(); Stage.scene(g); };
     part('the room of', g, () => { cut(); (act.boss ? sc.world : sc.classroom)(g, t, act.s); }); part('somebody:', g, () => { cut(); wobbly(() => { Stage.scene(g); (act.boss ? sc.boss : sc.student)(g, t, act.s); }); });
   }
   function drawHand(g, t) { const sc = Scenes.sc, v = Stage.view; if (sc) part('the hand of', g, () => wobbly(() => { if (v.side) { Stage.screen(g); g.beginPath(); g.rect(...v.lip); g.clip(); } Stage.scene(g); (act.boss ? sc.bossHand : sc.studentHand)(g, t, act.s); })); }
@@ -380,13 +382,18 @@
   let word = null;
   /* over their heads, where everybody looks who wonders why nothing comes */
   const overhead = (text) => { const v = Stage.view, b = v.hero, f = face || { x: v.cx, y: v.y0 - 60, h: 60 }, w = BT.Type.width(text, 23) / 2 + 12; word = { text, x: clamp(f.x, b[0] + w + 6, b[0] + b[2] - w - 6), y: Math.max(b[1] + 62, f.y - f.h * 1.6), t: 0, dur: 1.35, size: 23, label: w, fill: '#ffc914', col: INK }; };
-  /* Too dizzy to write: stars go round the head, for as long as that lasts (D.away), and long enough to be seen. Behind the head there are none */
-  const dizzy = { until: -9, u: 0, told: null };
+  /* Too dizzy to write: stars go round the head from the blow on, through the turn they lose and all of your next one, until they take up the pencil again (the owner's wish). While everything rests the rules know that (reeling), while a turn is being shown its events say it (feel, think). Behind the head there are none */
+  const dizzy = { on: false, u: 0, told: null }, reeling = (D) => !!D && !D.over && D.away !== undefined && D.turn - D.away <= 1;
   function drawDizzy(g, dt) {
-    const D = run && run.duel, on = !!D && !D.over && (now < dizzy.until || (!seq && D.away === D.turn)); dizzy.u = clamp(dizzy.u + (on ? dt * 6 : -dt * 4)); if (dizzy.u <= 0 || !face || Go.covers || act.s.mood === 'dying') return;
-    const v = Stage.view, rx = face.w * 0.78, ry = rx * 0.26, y = face.y - face.h * 0.92, z = clamp(face.w * 0.18, 9, 17), spin = act.s.calm ? 0.6 : now * 3.4, L = [0, 1, 2, 3, 4].map((i) => { const a = spin + i * Math.PI * 0.4; return { x: face.x + Math.cos(a) * rx, y: y + Math.sin(a) * ry + Math.cos(a) * ry * 0.35, d: Math.sin(a), a: a * 0.7 + i }; }).filter((q) => q.d > -0.35).sort((a, b) => a.d - b.d);
-    Stage.screen(g); g.save(); g.beginPath(); g.rect(...v.hero); g.clip(); g.lineJoin = 'round';
-    for (const q of L) { const s = z * dizzy.u * (0.72 + 0.28 * q.d) * clamp((q.d + 0.35) * 4); if (s < 1) continue; g.beginPath(); for (let i = 0; i < 10; i++) { const a = q.a + i * Math.PI / 5, r = i % 2 ? s * 0.46 : s; g[i ? 'lineTo' : 'moveTo'](q.x + Math.cos(a) * r, q.y + Math.sin(a) * r); } g.closePath(); g.lineWidth = Math.max(2.4, s * 0.34); g.strokeStyle = INK; g.stroke(); g.fillStyle = '#ffc914'; g.fill(); }
+    const D = run && run.duel; if (!seq) dizzy.on = reeling(D); const on = dizzy.on && !!D && !D.over; dizzy.u = clamp(dizzy.u + (on ? dt * 6 : -dt * 4)); if (dizzy.u <= 0 || !face || Go.covers || act.s.mood === 'dying') return;
+    const spin = act.s.calm ? 0.6 : now * 3; Stage.screen(g); g.save(); g.beginPath(); g.rect(...Stage.view.hero); g.clip(); g.lineJoin = 'round'; g.strokeStyle = INK; g.fillStyle = '#ffc914';
+    for (const h of heads) {
+      const rx = h.r * (on ? 1 : 1.35 - dizzy.u * 0.35), ry = h.r * 0.24, z = Math.max(8, h.r * 0.19) * dizzy.u;      // the front of the ring runs along the forehead, over the eyes and not across them. When it is over they fly off
+      for (let n = 0; n < 5; n++) {
+        const w = spin + n * Math.PI * 0.4, d = Math.sin(w), s = z * (0.74 + 0.26 * d) * clamp((d + 0.35) * 4); if (s < 1) continue; const u = Math.cos(w) * rx, e = (d - 1) * ry, x = h.c.x + h.ax * u + h.dx * e, y = h.c.y + h.ay * u + h.dy * e;
+        g.beginPath(); for (let i = 0; i < 10; i++) { const a = w * 0.7 + n + i * Math.PI / 5, l = i % 2 ? s * 0.46 : s; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * l, y + Math.sin(a) * l); } g.closePath(); g.lineWidth = Math.max(2.4, s * 0.34); g.stroke(); g.fill();
+      }
+    }
     g.restore();
   }
   function drawWord(g, dt) { const w = word, u = clamp((w.t += dt) / (w.dur || 0.7)); if (u >= 1) { word = null; return; } const z = (w.size || 32) * (u < 0.86 ? ease.outBack(clamp(w.t * 8)) : (1 - u) * 7), s = (x, y, c) => BT.Type.text(g, w.text, x, y, z, c, { align: 'center', dry: false }); if (z < 2) return; Stage.screen(g); g.translate(w.x, w.y - 16 * u); if (w.label) { const k = z / w.size, a = w.label * k, h = w.size * 0.7 * k; g.beginPath(); [[-a, -h + 3], [a - 5, -h - 1], [a, h - 3], [-a + 6, h + 1]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); g.fillStyle = w.fill; g.fill(); s(0, 0, w.col); return; } const [out, col] = w.ink ? ['#fffaf0', INK] : [INK, '#fffaf0']; [[-2.4, 0], [2.8, 0], [0, -2.4], [0, 3], [-1.8, -1.8], [2, 2]].forEach(([x, y]) => s(x, y, out)); s(0, 0, col); }
@@ -505,7 +512,7 @@
   }
   /* They write, and mostly at once: nothing changes but the page. If you have held they pay attention: their eyes go along your line before they make up their mind */
   async function think(e, me) {
-    act.feel('think', 0.6); const L = me.held && e.t === 'mark' ? run.duel.cells.filter((c) => c.m === 'X' && run.duel.lit.some((k) => k.replace(/^\D+/, '').split('.').includes(String(c.i)))).slice(0, 2) : []; if (me.held || e.t === 'special') Light.set('them');
+    act.feel('think', 0.6); dizzy.on = false; const L = me.held && e.t === 'mark' ? run.duel.cells.filter((c) => c.m === 'X' && run.duel.lit.some((k) => k.replace(/^\D+/, '').split('.').includes(String(c.i)))).slice(0, 2) : []; if (me.held || e.t === 'special') Light.set('them');
     for (const c of L) { act.lookAt(c.r, c.c); await beat(0.1); if (me.dead) return; } if (e.r !== undefined) act.lookAt(e.r, e.c); await beat(L.length ? 0.05 : 0.1);
   }
   /* BT.Go tells a scene and says when each thing in it happens (stage.play). What it has not said when it is done is said at once, in its order */
@@ -522,14 +529,14 @@
     switch (e.t) {
       case 'mark': if (e.who === 'O' || !thumb) act.lookAt(e.r, e.c); if (e.src === 'hand') buzz(8); break;
       case 'lit': if (e.fresh.length && !(me && me.big)) { heat = Math.min(0.5, heat + 0.04); buzz(14); } break;
-      case 'turn': weigh(); act.settle(); lamp(); break;
+      case 'turn': dizzy.on = reeling(run.duel); weigh(); act.settle(); lamp(); break;
       case 'choose': weigh(); act.settle(); Light.set('choose'); break;
       case 'hold': sfx('hold'); act.feel(odds.red.length ? 'smug' : 'think', 0.8); break;
       case 'go': heat = Math.min(0.55, heat + 0.08); break;
       case 'hit': shownHp = e.hp; act.flinch(e.tier, e.k > 0 || (me && me.hits > 0)); if (me) { me.hits = (me.hits || 0) + 1; me.clean = me.time + 0.6; } if (!(me && me.big)) buzz(12 + e.tier * 9); if (e.tier > 1 && !(me && me.last)) scrawl(); heat = Math.min(0.6, heat + 0.04 * e.tier); if (me && me.last) { if (A.duck) A.duck(0.95, 1.1); } else if (e.k > 0 || e.tier > 1) sting(e.k > 0 ? 'combo' : 'score'); break;      // after the last one nobody plays a note
-      case 'reel': if (act.s.mood === 'hurt') act.until = Math.max(act.until, 0.7); dizzy.until = now + 1.2; break;      // too dizzy to write
-      case 'skip': if (e.why === 'dizzy') dizzy.until = now + 1.7; overhead(R.WORDS.fight[e.why === 'dizzy' && dizzy.told !== run.duel.foe ? 'dizzy1' : e.why]); if (e.why === 'dizzy') dizzy.told = run.duel.foe; break;
-      case 'his': act.must('smug', 1.9); break;
+      case 'reel': if (act.s.mood === 'hurt') act.until = Math.max(act.until, 0.7); dizzy.on = true; break;      // too dizzy to write
+      case 'skip': dizzy.on = e.why === 'dizzy'; overhead(R.WORDS.fight[e.why === 'dizzy' && dizzy.told !== run.duel.foe ? 'dizzy1' : e.why]); if (e.why === 'dizzy') dizzy.told = run.duel.foe; break;
+      case 'his': dizzy.on = false; act.must('smug', 1.9); break;
       case 'hurt': buzz(40); act.feel('smug', 1); break;
       case 'heart': {
         if (e.delta > 0) sfx('heart_heal', { step: e.delta, vol: 0.6 }); else buzz(30);
@@ -543,7 +550,7 @@
       case 'omen': Light.set('boss'); if (e.id !== Scenes.id) Scenes.give(e.id); act.settle(); act.feel('windup', 1.5); if (e.again) sfx('pencil_squeak', { vol: 0.6, pitch: -4 }); else sfx('special_warn'); break;      // again: it only follows you about
       case 'special': { const at = BT.Scenes[Scenes.id] && BT.Scenes[Scenes.id].attack; Light.set('boss'); act.base = 'idle'; act.must('attack', at ? at.dur || 0.9 : 0.8); sfx('special_fire'); sfx('atk_' + Scenes.id); heat = Math.min(0.6, heat + 0.12); break; }
       case 'pocket': if (e.used) sfx('pocket_' + e.id); break;
-      case 'phase': jot('phase'); heat = 0.5; act.s.hurt = 0; act.settle(); act.s.enraged = Math.max(act.s.enraged, act.wrath * 0.35); act.must('roar', 1.6); sting('phase'); sfx('phase_roar'); buzz([30, 40, 90]); break;
+      case 'phase': dizzy.on = false; jot('phase'); heat = 0.5; act.s.hurt = 0; act.settle(); act.s.enraged = Math.max(act.s.enraged, act.wrath * 0.35); act.must('roar', 1.6); sting('phase'); sfx('phase_roar'); buzz([30, 40, 90]); break;
       case 'win': jot('won'); act.base = 'rattled'; act.must('dying', 60); sting('win'); buzz([20, 30, 60]); break;      // that is when they begin to go, each in his own way
       case 'loss': act.must('roar', 30); sting('loss'); buzz([60, 40, 120]); break;
     }

@@ -513,7 +513,7 @@
     if (f > 0.4) { g.fillStyle = C.ink; g.beginPath(); g.ellipse(0, -90, 96 * f, 33, 0, 0, TAU); g.fill(); }
     const end = s.mood === 'dying';
     if (f > 0.02) tilted(g, t, f, s.calm, () => { both((d) => { g.save(); g.beginPath(); g.rect(-700, -900, 701.6, 1200); g.clip(); one(d, { ...(end ? P(d) : I), echo: d < 0 }); g.restore(); }); sewn(g, t, s, I, S[1], c, f, N.mt); if (f > 0.5) midEye(g, t, s, I, S[1], c, N); });
-    else { I.more = [[(-J.x + 102 + 37) / 0.97 + 105, 0, 27], [(-J.x + 102 - 37) / 0.97 + 105, 0, 27]]; J.echo = true; both((d) => one(d, P(d)), first); if (end && e > 0.5 && N.mt < 0.6) sewn(g, t, s, I, S[1], c, f, N.mt); }
+    else { I.more = [[(-J.x + 102 + 37) / 0.97 + 105, 0, 27], [(-J.x + 102 - 37) / 0.97 + 105, 0, 27]]; J.echo = 'twin'; both((d) => one(d, P(d)), first); if (end && e > 0.5 && N.mt < 0.6) sewn(g, t, s, I, S[1], c, f, N.mt); }
     g.restore();
     if (s.mood === 'hurt') Object.assign(cry, { t, mt: N.mt, b: struck }); const gone = t - cry.t;
     if (f < 0.3 && cry.mt + gone > CONK && gone >= 0 && gone < 0.16 && !/dying|attack|windup/.test(s.mood)) owch(g, t, cry.mt + gone, cry.b, 1 - smooth(0, 0.16, gone)); else if (s.mood === 'idle' && A.rest > 0.3) bless(g, t, A);

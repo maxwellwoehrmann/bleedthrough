@@ -24,7 +24,7 @@
   /* across only the fingers go over the edge of their window: what is left of x, a sleeve or an arm, ends there. gone 0..1: the whole hand goes down behind it. The edge is taken in whole pixels, or a sleeve leaves a grey hair on it */
   const edge = () => { const v = Stage.view; return (v.hero[3] - v.desk) / v.s; };
   const sleeveless = (g, x, gone) => { if (!Stage.view.side) return; const y = edge(), w = y + (1 - gone) * 90; g.beginPath(); [[-3e3, -3e3], [3e3, -3e3], [3e3, w], [x, w], [x, y], [-3e3, y]].forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.clip(); };
-  const PAGE = { half: 75, out: 62, most: -136, room: 2.2 }, FOOT = { half: 78, out: 74, most: -126, low: -7, high: 0.09, room: 2.2 };      // Paige's hand, as a girl and as the reader, and the bird's foot
+  const PAGE = { half: 75, out: 62, most: -136, room: 2.2 }, FOOT = { half: 78, out: 98, most: -80, low: -7, high: 0.09, room: 2.2 };      // Paige's hand, as a girl and as the reader, and the bird's foot
 
   const C = { ink: '#0d0d12', deep: '#2c2f78', hot: '#b3122c', accent: '#ff9a2b', pale: '#efe6d0' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
@@ -813,7 +813,9 @@
     // the foot: three toes over the edge, and a claw on each that has never been cut
     V.toe = [[[-6, -50], [-46, -50], [-76, -26], [-84, 6], 1], [[0, -48], [-2, -36], [-5, -14], [-8, 12], 1], [[6, -50], [42, -48], [66, -24], [70, 6], -1]];
     V.claw = form('-10,-12! -15,6 -13,26 3,58! 9,38 13,14 10,-12!', { w: [0, 0], rough: 0.4 }).inn; V.clawRim = blot('-10,-12! -15,6 -13,26 3,62! 13,40 17.4,14 13,-12!', { rough: 0.4 });
-    V.cuff = form('-150,-240! -60,-250! -20,-150 -34,-108! -46,-124! -58,-92! -70,-120! -84,-98! -96,-126! -118,-112! -130,-150!', { w: [2, 5], shade: 1 }); V.cuffLit = brush('-96,-238,1 -76,-186,13 -84,-128,1');
+    // and the leg it belongs to: a thigh in feather trousers. It comes up from behind the edge, bends at the knee, and only the shin has nothing on
+    V.thigh = form('-330,300! -330,60 -306,-22 -262,-80 -204,-116 -146,-130 -92,-132 -50,-122! -62,-108 -36,-100! -60,-95 -46,-81! -70,-82 -66,-62! -86,-72 -92,-48! -104,-62 -124,-34! -120,-8 -128,30 -132,300!', { w: [2, 4.6], shade: 1, rough: 0.5 });
+    V.thighLit = ['-290,0,1 -246,-66,9 -190,-102,14 -136,-115,10 -88,-117,1', '-276,70,1 -246,-2,8 -200,-52,10 -150,-76,1', '-216,60,1 -196,4,7 -158,-34,1', '-136,-92,1 -104,-94,7 -74,-78,1'].map((q) => brush(q));
     // the bill is of horn: unless somebody bends it, each half is one picture by day of the first bird, and one of the second
     V.bills = [C.deep, C.hot].map((c, two) => [bake((g) => { V.low.draw(g, C.ink, C.ink); V.lowLit.fill(g, c); }, [-34, -14, 216, 62]), bake((g) => { V.up.draw(g, C.ink, C.ink); V.upLit.fill(g, c); V.upHi.fill(g, C.pale); V.nares.fill(g, C.ink); if (!two) { V.tuft.fill(g, C.ink); V.tuftLn.fill(g, C.deep); } }, [-84, -110, 294, 84])]);
     V.sash = [0, 1].map((lit) => bake((g) => glazed(g, lit), [-150, -150, 150, 150])); V.rest = [resting(V.sprites), resting(V.sprites)];
@@ -1049,24 +1051,24 @@
     });
   }
 
-  /* the foot on the corner of the page. it taps. gently. off 0..1: it lets go, closes, and is drawn up into the trouser */
+  /* the foot on the corner of the page. it taps. gently. off 0..1: it lets go, closes, is lifted over the edge, and the whole leg goes down behind it */
   function talon(g, t, s, p, off) {
-    if (off > 0.985) return; const q = beside(104, -17, FOOT), press = p.grip + s.hurt, k = t % 3.7, tap = p.grip < 0.5 && !s.calm && off < 0.1 && k < 0.84 ? Math.pow(Math.abs(Math.sin(k / 0.84 * Math.PI * 3)), 0.7) : 0, curl = smooth(0, 0.45, off), home = smooth(0.25, 1, off), skin = C.accent;
+    if (off > 0.985) return; const q = beside(104, -17, FOOT), press = p.grip + s.hurt, k = t % 3.7, tap = p.grip < 0.5 && !s.calm && off < 0.1 && k < 0.84 ? Math.pow(Math.abs(Math.sin(k / 0.84 * Math.PI * 3)), 0.7) : 0, curl = smooth(0, 0.45, off), home = -74 * smooth(0, 0.4, off) + 330 * smooth(0.36, 1, off), skin = C.accent;
     const dusk = (c, u, n) => { const m = u.length, side = (i) => (n[i][0] * 0.7 + n[i][1] * 0.7 > 0 ? 1 : -1), to = (i, z) => { const e = z * u[i][2] * side(i); c.lineTo(u[i][0] + n[i][0] * e, u[i][1] + n[i][1] * e); }; c.beginPath(); for (let i = 0; i < m; i++) to(i, 0.2 + 0.36 * smooth(0.62, 1, i / (m - 1))); for (let i = m - 1; i >= 0; i--) to(i, 0.8); c.closePath(); c.fillStyle = C.ink; c.fill(); };
     /* a bird's foot is made of rings. Three or four to a toe */
     const scute = (c, u, n) => { for (let i = 3; i < u.length - 2; i += 4) { const h = u[i][2] * 0.55, b = 5; line(c, [[u[i][0] - n[i][0] * h, u[i][1] - n[i][1] * h, 2], [u[i][0] - n[i][1] * -b, u[i][1] + n[i][0] * -b, 4.6], [u[i][0] + n[i][0] * h, u[i][1] + n[i][1] * h, 2]], C.ink); } dusk(c, u, n); };
-    V.rest[0].draw(g, off > 0 ? null : [q.x, q.y, press, tap], [q.x - 170, q.y - 250, q.x + 130, q.y + 90], (g) => at(g, q.x - home * 78, q.y - home * 172, 0, 0.92, () => {
-      g.save(); if (home > 0.01) { g.beginPath(); g.rect(-400, -124 + home * 187, 800, 500); g.clip(); }
+    V.rest[0].draw(g, off > 0 ? null : [q.x, q.y, press, tap], [q.x - 310, q.y - 140, q.x + 100, q.y + 90], (g) => at(g, q.x, q.y, 0, 0.92, () => {
+      const brim = ((Stage.view.side ? edge() : 1.5) - q.y) / 0.92, behind = (e = 0) => { g.beginPath(); g.rect(-500, -700, 1000, 700 + brim + e); g.clip(); }; g.save(); if (off > 0.34) behind();       // where the paper begins: everything but the toes is on the far side of it
       const toes = V.toe.map(([a, b, c, d, side], i) => { const up = (i === 2 ? tap * 15 : 0) + curl * 34, e = [lerp(d[0], d[0] * 0.55, curl) - side * press * 2, d[1] - up], m = [lerp(c[0], c[0] * 0.8, curl), c[1] - up * 0.7]; return { a, b: [b[0], b[1] - up * 0.3], m, e, side, i, turn: [0.14, 0.04, -0.12][i] + side * (press * 0.06 - curl * 0.5) }; });
       const claw = (f, fn, x = 0, y = 0) => { g.save(); g.translate(f.e[0] + x, f.e[1] + 5 + press * 2 + y); g.scale(f.side, 1); g.rotate(f.turn * f.side); fn(); g.restore(); };
       if (off < 0.12) { g.save(); g.beginPath(); g.rect(-160, 4, 340, 110); g.clip(); for (const f of toes) claw(f, () => V.claw.fill(g, C.ink), 11 + (f.i === 2 ? tap * 9 : 0), 7 + (f.i === 2 ? tap * 10 : 0)); g.restore(); }       // each claw throws the shadow of a claw
-      tube(g, [[-74, -200, 46], [-56, -160, 38], [-16, -92, 32], [0, -48, 42]], skin, { w: [2.6, 7], ink: C.ink, inside: scute });
+      g.translate(0, home); tube(g, [[-98, -112, 30], [-66, -96, 31], [-28, -68, 32], [0, -48, 42]], skin, { w: [2.6, 7], ink: C.ink, inside: scute });
+      g.save(); g.translate(0, -home); behind(1.4); g.save(); behind(); g.translate(0, home - press * 2); V.thigh.draw(g, C.ink, C.pale); for (const q of V.thighLit) q.fill(g, C.deep); g.restore(); g.translate(0, home - press * 2); g.beginPath(); g.rect(-320, brim - home - 2, 188, 40); g.fillStyle = C.ink; g.fill(); g.restore();       // a cut through a light edge and the dark on it leaves a grey hair: ink over it
       for (const f of toes) {
         claw(f, () => { V.clawRim.fill(g, C.pale); V.claw.fill(g, C.ink); line(g, [[-8, 0, 0.8], [-7.6, 18, 4.4], [-1, 40, 0.6]], C.pale); });            // the claw first, so the toe sits on it
         tube(g, [[...f.a, 36], [...f.b, 34], [...f.m, 29], [...f.e, 25]], skin, { w: [2.6, 7], ink: C.ink, blunt: 1.15, per: [6, 5, 5], inside: scute });
       }
-      dot(g, -1, -51, 21, 16, skin); line(g, [[-18, -56, 1], [0, -45, 4.6], [17, -56, 1]], C.ink);
-      g.restore(); g.translate(home * 84, home * 187); V.cuff.draw(g, C.ink, C.ink); V.cuffLit.fill(g, C.deep);
+      dot(g, -1, -51, 21, 16, skin); line(g, [[-18, -56, 1], [0, -45, 4.6], [17, -56, 1]], C.ink); g.restore();
     }));
   }
   function bossHand(g, t, s) {

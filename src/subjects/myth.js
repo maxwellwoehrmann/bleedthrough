@@ -534,7 +534,7 @@
     const swing = p.lag.charm * 1.4 + Math.sin(t * 2.1) * 0.08, turning = p.mood === 'idle.twirl' && p.mt < 1.12 ? TAU * 2 * smooth(0.18, 1.12, p.mt) : 0, inside = held > 0.97 && !turning, twirl = held > 0.97 && turning;
     const loose = () => { const a = [lerp(p.pen[0], tx, tuck), lerp(p.pen[1], ty, tuck), toward(p.pen[2], KNOT[2] + T, tuck)], r = toward(a[2], grip[2], held) + turning; at(g, lerp(a[0], grip[0], held), lerp(a[1], grip[1], held), r, 1, () => (tuck > 0.5 && held < 0.6 ? inHair(g, t, (tuck - 0.5) * 2) : tint(g, 'gold', () => pencil(g, t, 0, r, held > 0.5 ? swing : r)))); };
     if (inside) { const f = lie + Math.PI / 2, a = ea - f; tint(g, 'skin', () => at(g, grip[0], grip[1], f, 0.96, () => F.hold.shaft(g, kid(), { r: 7, slim: 0.92, wrist: [Math.max(26, 66 * Math.cos(a)), 66 * Math.sin(a)] }, () => at(g, 0, 0, -Math.PI / 2, 1, () => tint(g, 'gold', () => pencil(g, t, spark, lie, swing)))))); }
-    else tint(g, 'skin', () => at(g, x, y, up, 0.98, () => raised(g, p.fingers, kid(), { dark: c > 0.4, prop: twirl ? () => at(g, 0, -56, lie + turning - up, 1, () => tint(g, 'gold', () => pencil(g, t, 0, lie + turning, swing))) : null })));       // while it goes round it goes round between her fingers
+    else tint(g, 'skin', () => at(g, x, y, up, 0.98, () => { raised(g, p.fingers, kid(), { dark: c > 0.4 }); if (twirl) at(g, 0, -56, lie + turning - up, 1, () => tint(g, 'gold', () => pencil(g, t, 0, lie + turning, swing))); }));       // while it goes round it goes round in front of her fingers, all of it
     cuff(g, x - d * 12, y + c * 12, up, 19);
     if (inside || twirl || (tuck > 0.9 && held < 0.5) || p.sink > 200) return; loose();
   }
