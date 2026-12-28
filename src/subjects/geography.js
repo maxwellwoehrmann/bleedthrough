@@ -492,9 +492,9 @@
   /* the hand on the page. It loses its grip a finger at a time, and once there is nothing of it left on the paper it goes down behind it */
   function pageHand(g, t, s, r, behind) {
     const p = r.p, skin = wet[6] > 0.5 ? LIT : PALE, sl = clamp(p.slip), down = behind ? smooth(0.5, 1, sl) * 190 : 0; if (behind && down > 170) return;
-    const q = corner(112 + 6 * r.l3, -8), tap = (i) => { const k = ((t * Math.max(1, p.drum)) % 2.1) * 3.8 - (3 - i) * 0.4; return sl > 0 ? 0.5 * smooth(i * 0.1, i * 0.1 + 0.14, sl) : p.drum > 0.5 && r.l3 < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
+    const q = corner((Stage.view.side ? 92 : 112) + 6 * r.l3, -8), tap = (i) => { const k = ((t * Math.max(1, p.drum)) % 2.1) * 3.8 - (3 - i) * 0.4; return sl > 0 ? 0.5 * smooth(i * 0.1, i * 0.1 + 0.14, sl) : p.drum > 0.5 && r.l3 < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     grip(g, q.x - 12 * smooth(0, 0.5, sl), q.y - 50 * smooth(0.12, 0.5, sl) + down, skin, { tap, lift: s.lift, press: Math.max(p.grip, r.l3) * (1 - sl) + s.hurt,
-      arm: () => { tube(g, [[-380, 0, 126], [-240, -14, 108], [-150, -20, 86]], skin.fill, { w: [2.4, 8], shade: 1.2, inside: (c, u, n) => F.combed(c, u, n, 0.2, INK, 9) }); tube(g, [[-400, -10, 160], [-300, -16, 146]], dye(3, INK, C.accent), { w: [3, 5], ink: dye(3, PAPER, INK), blunt: 0.2, inside: wet[3] > 0.5 ? (c, u, n) => F.combed(c, u, n, 0.02, INK, 5) : null }); },
+      arm: () => { tube(g, [[-380, 0, 126], [-240, -14, 108], [-150, -20, 86]], skin.fill, { w: [2.4, 8], shade: 1.2, inside: (c, u, n) => F.combed(c, u, n, 0.2, INK, 9) }); tube(g, [[Stage.view.side ? -540 : -400, -10, 160], [-300, -16, 146]], dye(3, INK, C.accent), { w: [3, 5], ink: dye(3, PAPER, INK), blunt: 0.2, inside: wet[3] > 0.5 ? (c, u, n) => F.combed(c, u, n, 0.02, INK, 5) : null }); },      // across, the last blow shows more of his sleeve than his window does
       over: () => tube(g, [[-236, -15, 100], [-176, -18, 90], [-148, -20, 86], [-128, -24, 60]], skin.fill, { w: [0, 0], step: 12 }) });
   }
   function studentHand(g, t, s) {
@@ -692,7 +692,7 @@
     // shoulders: two hills with a road between them
     A.hump = form('-470,240! -462,-50 -404,-136 -310,-172 -220,-164 -150,-126 0,-150 150,-126 222,-166 312,-174 404,-138 464,-50 474,240!', { w: [4, 10], shade: 1.4, rough: 1.4, step: 8 });
     A.humpSh = blot('-230,-200! -250,250! 500,250! 500,-60! 400,-126! 300,-146! 200,-200!');
-    A.wide = Math.min(480, Math.max(290, Stage.view.r + 60)); A.humps = cel(A.sprites, [0, 1], (g, night) => { A.hump.draw(g, night ? C.ink : C.hot, night ? C.hot : C.ink); if (!night) shade(g, A.hump, () => A.humpSh.fill(g, C.ink)); }, [-A.wide, -190, A.wide, 130], 1);          // only as wide as the glass, and what the desk hides is left out
+    A.wide = Stage.view.side ? 480 : Math.min(480, Math.max(290, Stage.view.r + 60)); A.humps = cel(A.sprites, [0, 1], (g, night) => { A.hump.draw(g, night ? C.ink : C.hot, night ? C.hot : C.ink); if (!night) shade(g, A.hump, () => A.humpSh.fill(g, C.ink)); }, [-A.wide, -190, A.wide, 130], 1);          // only as wide as the glass, and what the desk hides is left out. Across, the last blow shows him from shoulder to shoulder
     A.eared = cel(A.sprites, [0], (g) => { A.ear.draw(g, C.hot, C.ink); A.earLn.fill(g, C.ink); }, [-20, -50, 54, 44])[0];
     // the world: the underside he knows by heart
     A.globe = bake(paintGlobe, [-380, 60, 380, 378]);
@@ -743,7 +743,7 @@
   }
   function boss(g, t, s) {
     s = leaving(s, t); const r = bear(s, t), { p, calm, blow, dark, down, lean, orb, hands, me, breath } = r;
-    g.save(); g.beginPath(); g.rect(-560, -720, 1120, 760); g.clip(); if (p.sink) g.translate(0, p.sink); if (blow) g.translate(noise1(t * 40, 6) * 11 * blow * calm, 8 * blow);       // from here down it is your desk
+    g.save(); g.beginPath(); g.rect(-560, -720, 1120, 760); g.clip(); if (p.sink) g.translate(0, p.sink); if (Stage.view.side) g.translate(0, -0.45 * clamp(6 - Stage.view.b, 0, 60)); if (blow) g.translate(noise1(t * 40, 6) * 11 * blow * calm, 8 * blow);       // from here down it is your desk. On a phone that lies across, their window ends above it, and he stands a little taller: his mouth is part of it
     // ---- the back that holds everything
     at(g, 0, 40, r.a * 0.4, 1, () => { g.translate(0, -40 + breath * 2 - down * 60 + p.lift * 0.12 * (1 - down)); const night = dark && p.doze < 0.5; if (Stage.view.r + 50 > A.wide || Math.abs(r.a) > 0.35) A.humps.live(g, night ? 1 : 0); else A.humps[night ? 1 : 0].draw(g); });
     const arms = () => { arm(g, hands[0], -1, down); if (!dark) arm(g, hands[1], 1, down); }; if (dark) arms();

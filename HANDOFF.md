@@ -15,7 +15,7 @@ Decided last: every X counts once for INK; the stroke of a GO! soaks the whole r
 Open `index.html`, or `python3 -m http.server`. `bun tools/one-file.js OUT.html` puts the whole game into one file to send around. The preview of a file in an app forgets everything when it is closed: Settings, "Copy my save" and "Bring a save" (`BT.util.store.code`, `tests/saving.js`) carry a game over. On claude.ai the game runs as an artifact and keeps the save in the player's account (`src/core/keep.js`, `tests/keep.js`; capabilities `db`, `user`, `ui: {claims: 'all'}`): `bun tools/artifact.js OUT` lays the files out in an empty folder and prints the list to publish. No build, no dependencies. Tests: `tests/all.sh` (needs bun). Browser tools need Playwright: `tools/play.mjs` (whole days), `tools/film.mjs` (film strips). `tools/ten.js` is the yardstick for knickknacks.
 
 ## Where it stands
-- **Tests**: `tests/all.sh` is green, all 26 files, nothing left open. Whole days in a real browser (`tools/play.mjs`) without an error, `--peek` looks at the map all the time while it plays.
+- **Tests**: `tests/all.sh` is green, all 27 files, nothing left open. Whole days in a real browser (`tools/play.mjs`) without an error, `--peek` looks at the map all the time while it plays.
 - **After the owner's second playtest** (docs/handoff/OWNER.md, the last part): the X is tentative until GO!, HOLD or WRITE; no GO! carries a boss past more than one round; 25 hearts and every bite one more; Classes never pay a knickknack, Detention does; a clean bill of health (+5 hearts at most) in Study Hall and at the nurse; rarity is a highlighter behind the name; every day starts with "What do you bring?".
 - **Found on the way**: two gadgets that are taped together have a button each in a fight (`UI.peek`; before, only the first could be used). Esc closes the pause menu and no longer opens it again at once.
 - **Forbidden knickknacks** (red, `src/rules/forbidden.js`): six, each strong and each with a price, only from the event `drawer` (question mark rooms from period 2 on, 60 % each, once a day). Measured with `tools/gift.js` (the bot "human" is given one at the start of period 2, 40 to 60 days each, so give or take 6 %): nothing 24 to 29 % of the days won, a rare one 30, Cheat Sheet 42, Grudge Book 38, Raccoon 38, Superglue 35, Red Button 31, Shaken Soda about 28. The last two ask for somebody who plans a GO!, which the bot does not. If one of them is too strong or too weak, change `values` at the top of its entry.
@@ -51,10 +51,10 @@ Then the owner looked at the hands alone: things lay on top of fists, thumbs lay
 ## Small things nobody has done yet
 - X's that appear without showing where they come from: Snowball, the pair bonus `extra` and Homemade Volcano most of all (random squares, no picture); Newton's Apple, Boomerang, Carbon Paper, Dominoes (the card says that something moves, nothing does); Twin X, Ivy X and Beanstalk a little. The owner asked for a picture for the Inkblot, these are the same thing.
 - Seen once in about ten bot days with a racing clock, and not again on the same day: a paper plane that was used still stood in the pocket ("picture is wrong: panel: pockets", `Hud.wrong`). The game puts that right by itself at once.
-- The sound `quilt` is not used any more. If the window changes its size while the map is open, the map is not laid out again.
+- The sound `quilt` is not used any more.
 - The map has scribbles ("if lost", "mom says hi"): idea of the last director, to calm it down. Not asked for by the owner.
 
-The wide version for computers is decided and not begun: `docs/handoff/wide/NOTES.md`. Pictures of the current look: `docs/handoff/images/`. The X and O comparison there is what the owner was shown.
+The game lies across on a computer and on a phone that is turned on its side, every screen of it: how it is built and what nobody has looked at yet is in `docs/handoff/wide/NOTES.md`, the layout itself in `docs/STAGE.md`. Pictures of the current look: `docs/handoff/images/`. The X and O comparison there is what the owner was shown.
 
 ## Next, in this order
 1. Fresh players, and a real phone with sound. 2. Make playing well count for more, fewer one-blow Classes in periods 3 and 4. 3. Kits and small signs in the new style. 4. Release.

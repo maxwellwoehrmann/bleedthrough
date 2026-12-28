@@ -20,7 +20,7 @@
      whole one. The boiling line, the acting and the score are never switched off */
   const LEVELS = [{ fine: 1 }, { fine: 0.8 }, { fine: 0.65 }, { fine: 0.5 }, { fine: 0.5, spray: 0.5, twos: true }, { fine: 0.5, spray: 0.4, twos: false, half: true }], FILM = 2;
 
-  let cv, g, view, raf = 0, last = 0, shakeAmt = 0, onSize = [], onTurn = [], level = 0, epoch = 0, lefty = false;
+  let cv, g, view, raf = 0, last = 0, shakeAmt = 0, onSize = [], onTurn = [], level = 0, epoch = 0, lefty = false, wiped = false;
 
   /* pixels per CSS pixel. A display with single density has little to give away */
   function density(W, H) {
@@ -83,7 +83,7 @@
     };
   }
 
-  const size = () => { const w = Math.round(view.W * view.dpr), h = Math.round(view.H * view.dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };      // setting it wipes it, even to the same size
+  const size = () => { const w = Math.round(view.W * view.dpr), h = Math.round(view.H * view.dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; wiped = true; } };      // setting it wipes it, even to the same size: the very next frame has to be painted, however quiet it is
   function resize() {
     const was = view; view = layout(window.innerWidth, window.innerHeight, insets(), lefty); size();
     Object.assign(cv.style, { width: view.W + 'px', height: view.H + 'px', left: view.left + 'px', top: '0px' });
@@ -203,11 +203,11 @@
       before = did;
       /* nothing to see: skip a frame, or two. Half a refresh of slack, because stamps wobble */
       const slow = Math.max(rest, LEVELS[level].half ? 2 * Math.max(15, gov ? gov.period : 16) : 0), every = Math.max(slow, FAST);
-      if (blanks > 0 || now - prev < every - 5) { did = 'blank'; if (blanks > 0) blanks--; return; }
+      if (!wiped && (blanks > 0 || now - prev < every - 5)) { did = 'blank'; if (blanks > 0) blanks--; return; }
       const dt = far(now - prev, slow); prev = now; last = Math.max(0, now - t0);   // the first frame's stamp can predate t0
       shakeAmt *= Math.pow(0.0008, dt);
       const t = last / 1000; Ink.boil = Math.floor(t * 7) % 3; did = 'own';
-      did = frame(g, t, dt) || 'own';
+      wiped = false; did = frame(g, t, dt) || 'own';
     })(prev);
   }
   function stop() { cancelAnimationFrame(raf); }

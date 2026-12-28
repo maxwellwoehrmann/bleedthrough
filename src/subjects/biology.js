@@ -9,6 +9,9 @@
   const mirror = (s) => s.replace(/(^|\s)(-?[\d.]+),/g, (m, a, x) => a + -parseFloat(x) + ',');
   const both = (s) => [s, mirror(s)];
 
+  /* where a hand rests: the corner of the page. Across it is the edge of the desk, and there the hand goes to the very edge of the window: it is a big one, and must not lie on the mouth */
+  const rest = (dx, dy) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = clamp(v.l + (v.flip ? 0 : v.safe.left / v.s) + 4, -300, q.x - dx) + dx; return q; };
+
   let Z = null, W = null, M = null, L = null, klass = false;           // Bea, garden world, Mother, layers; which of the two is on
 
   /* ================================================================ COLOUR
@@ -323,7 +326,7 @@
     if (k > 0.9) { for (let i = 0; i < 11; i++) { const q = i / 11 * TAU + hash(b + i) * 0.4, m = 24 + 12 * hash(b * 3 + i); line(g, [[fx, fy, 8], [fx + Math.cos(q) * m, fy + Math.sin(q) * m * 0.8, 0.6]], INK); } dot(g, fx, fy, 9, 8, PAPER); }
   }
   function studentHand(g, t, s) {
-    const p = Z.pose(s, t), q = corner(112, -10), tap = (i) => { const k = (t % 2.7) * 3.2 - (3 - i) * 0.55; return k > 0 && k < 1 ? Math.sin(k * Math.PI) * clamp(p.drum) : 0; };
+    const p = Z.pose(s, t), q = rest(112, -10), tap = (i) => { const k = (t % 2.7) * 3.2 - (3 - i) * 0.55; return k > 0 && k < 1 ? Math.sin(k * Math.PI) * clamp(p.drum) : 0; };
     g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2);
     F.grip(g, q.x, q.y, palm(), {
       s: 0.62, slim: 0.94, claws: 0.7, drum: tap, lift: s.lift, press: p.grip + s.hurt,
@@ -657,7 +660,7 @@
     for (let i = 0; i < 6; i++) { const u = (t * 1.7 + i / 6) % 1, sp = (i % 3 - 1) * 12, q = [rx - 14 * u + sp * (0.5 + u), ry + 150 * u * u + 26 * u]; if (i > 6 * k) continue; F.drop(g, ...q, 7.6, Math.PI / 2, C.ink, C.ink); F.drop(g, ...q, 6, Math.PI / 2, C.pale, C.ink); }
   }
   function bossHand(g, t, s) {
-    const p = M.pose(s, t), q = corner(94, -14), lift = s.lift, up = smooth(0, 1, lift), high = p.slap;
+    const p = M.pose(s, t), q = rest(94, -14), lift = s.lift, up = smooth(0, 1, lift), high = p.slap;
     g.save(); if (p.sink) g.translate(-p.sink * 0.3, p.sink * 0.3);
     if (lift < 0.985) at(g, q.x - up * 190 - high * 8, q.y - up * 250 - Math.sin(up * Math.PI) * 26 - high * 66, -0.5 * up - 0.2 * high, 0.95, () => glove(g, t, s, p, Math.max(lift, high > 0.04 ? 0.31 + high * 0.08 : 0)));
     if (p.over >= 0.5) canArm(g, t, p, 0);

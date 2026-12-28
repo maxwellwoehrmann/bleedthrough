@@ -186,7 +186,7 @@
   function hold(list) {
     let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
     const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
-      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr, v.cx].concat(key);
       if (!near(on, k)) {
         const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
         if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
@@ -368,8 +368,8 @@
     return () => { tube(g, [[x - dx * 26, y - dy * 26, 52], [x - dx * 1, y - dy * 1, 45]], c.wool, { w: [2.6, 6.4], shade: 1.9, ink: C.ink, round: 1, blunt: 0.35 }); for (let i = -1; i < 2; i++) line(g, [[x - dx * 29 - dy * i * 14.6, y - dy * 29 + dx * i * 14.6, 1.2], [x - dx * 13 - dy * i * 15.4, y - dy * 13 + dx * i * 15.4, 4.4], [x + dx * 2 - dy * i * 13, y + dy * 2 + dx * i * 13, 1.2]], C.ink); };
   }
   const KH = 0.88;
-  /* where each of them takes hold of the page, in her own space. It lies a little crooked, so that is not the same height */
-  const edge = (d) => { if (d > 0) return corner(88, -7); const q = Stage.pageToScene(200, -Stage.view.pageH / 2); return { x: -Math.min(q.x, 300) + 88, y: q.y - 20 }; };
+  /* where each of them takes hold of the page, in her own space. It lies a little crooked, so that is not the same height. Across they have the edge of the desk, each at her own end of the window */
+  const edge = (d) => { const v = Stage.view; if (d > 0) return corner(88, -7); if (v.side) return { x: clamp((v.flip ? v.safe.right / v.s : 0) + 28 - v.r, -300, -196) + 88, y: corner(0, -7).y }; const q = Stage.pageToScene(200, -Stage.view.pageH / 2); return { x: -Math.min(q.x, 300) + 88, y: q.y - 20 }; };
   /* where a raised hand is. On its way up it leaves the page hanging down and turns over */
   function reach(p, q) { const k = smooth(0.1, 1, p.up), arc = Math.sin(k * Math.PI) * -16; return { x: lerp(q.x - 14, p.hand[0], k) + arc, y: lerp(q.y - 24, p.hand[1], k), a: lerp(2.7, p.wrist, smooth(0.05, 0.8, p.up)), ex: lerp(q.x - 110, p.elbow[0], k), ey: lerp(20, p.elbow[1], k), k }; }
   function armUp(g, t, p, c, q) {

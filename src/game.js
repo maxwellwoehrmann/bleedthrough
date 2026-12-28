@@ -554,7 +554,7 @@
   }
   /* slips of paper wait their turn, and never land on something you are reading */
   let notes = [], hush = 0;
-  function runNotes(dt) { if (hush > 0) { hush -= dt; return; } if (!notes.length || mode !== 'page' || UI.open || Cine.active || listening || seq || thumb || !finish) return; UI.star(notes.shift()); hush = 3.1; }
+  function runNotes(dt) { if (hush > 0) { hush -= dt; return; } if (!notes.length || mode !== 'page' || UI.open || Cine.active || listening || seq || thumb || !finish || (Stage.view.side && UI.peek.on)) return; UI.star(notes.shift()); hush = 3.1; }
 
   // ================================================================ the thumb
   let thumb = null, aim = null, queued = null, finish = null;   // pointer, gadget being aimed, a button kept for later, how a duel ends

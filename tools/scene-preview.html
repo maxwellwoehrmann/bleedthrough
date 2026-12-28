@@ -155,7 +155,7 @@
           const boss = form !== 'class' && !S.solo, s = { mood: 'idle', moodT: 3, enraged, hp: 0.6, hurt: 0, talk: 0, look: { x: 0, y: 90 }, lift: 1, beat: 0, calm: true }, [r, gr, b] = inkOf(boss || S.solo ? P.ink : Ink.INK);
           Stage.screen(g); g.fillStyle = '#ff00ff'; g.fillRect(0, 0, v.W, v.H); Stage.scene(g); (boss ? S.world : S.classroom)(g, 3, s);
           const read = () => { const h = Math.round(v.desk * v.dpr); return [g.getImageData(0, 0, Stage.canvas.width, Stage.canvas.height).data, Math.round(v.top * v.dpr) * Stage.canvas.width * 4, h * Stage.canvas.width * 4]; };
-          let [d] = read(), bare = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 250 && d[i + 1] < 5 && d[i + 2] > 250) bare++;
+          let [d] = read(), bare = 0; const W = Stage.canvas.width, [x0, , w0, h0] = v.side ? v.hero.map((q) => q * v.dpr) : [0, 0, 1e9, 1e9]; for (let i = 0; i < d.length; i += 4) if (d[i] > 250 && d[i + 1] < 5 && d[i + 2] > 250) { const x = (i / 4) % W, y = (i / 4 - x) / W; if (x >= x0 + 1 && x < x0 + w0 - 1 && y < h0 - 1) bare++; }      // across only their window counts, not the page and the panel
           Stage.scene(g); (boss ? S.boss : S.student)(g, 3, s); const [e, from, to] = read(); let ink = 0; for (let i = from; i < to; i += 4) if (Math.abs(e[i] - r) + Math.abs(e[i + 1] - gr) + Math.abs(e[i + 2] - b) < 24) ink++;
           out[form] = { bare, ink: ink / ((to - from) / 4) };
         }
