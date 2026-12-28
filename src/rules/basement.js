@@ -42,7 +42,7 @@
      All that ever ran out of anybody. It lies in a corner and it spreads. You may write in it, but an X that still stands in it after their turn has gone over to them. A GO! washes the whole row it runs along.
      While High Tide is on its way nothing turns and nothing spreads (add, subjects-b.js: a trick rests while the special is on the table) */
   const way = (S, x) => { const out = new Set(); for (const l of x.lines) for (const q of S.G.rays) if (q.dir === l.dir && q.i.includes(l.i[0]) && q.i.includes(l.i[l.i.length - 1])) q.i.forEach((i) => out.add(i)); return out; };      // the rows, columns and slants a GO! runs along
-  const speed = (S) => B().spread[Math.min(B().spread.length, S.D.foe.phase) - 1], most = (S) => Math.floor(S.D.cells.length * B().most), sign = (S, tw) => (tw.goo.length ? [{ kind: 'cells', cells: tw.goo.map((i) => pos(S.D.cells[i])), text: '', tone: 'bad', icon: 'goo' }] : []);
+  const speed = (S) => B().spread[Math.min(B().spread.length, S.D.foe.phase) - 1] + Math.floor((S.D.turn - 1) / B().haste), most = (S) => Math.floor(S.D.cells.length * B().most), sign = (S, tw) => (tw.goo.length ? [{ kind: 'cells', cells: tw.goo.map((i) => pos(S.D.cells[i])), text: '', tone: 'bad', icon: 'goo' }] : []);
   const shore = (S, tw) => { const g = new Set(tw.goo); return S.D.cells.filter((c) => !g.has(c.i) && (g.size ? S.G.near[c.i].some((i) => g.has(i)) : S.G.edge[c.i])); };
   /* it goes for your X's first, and then for what is empty */
   const creep = (S, tw) => { tw.goo = tw.goo.concat(top(S, shore(S, tw), (c) => (c.m === 'X' ? 1.2 : c.m ? 0 : 0.4), Math.max(0, Math.min(speed(S), most(S) - tw.goo.length))).map((c) => c.i)); };

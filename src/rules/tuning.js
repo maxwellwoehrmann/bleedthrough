@@ -107,10 +107,11 @@
     /* The principal leaves half a key. One more piece of it lies on every floor in `from`, with somebody who is so much tougher for it (hp). All of them and so many strips of tape: that opens the basement */
     key: { from: [2, 3, 4], tape: 3, hp: 1.25 },
     /* who waits down there, from the stairs to the drain, and what they are like. With nobody in foes the key stays broken, whatever you have collected */
-    deep: { foes: ['grout', 'eddie', 'corruption'], fights: [foe(7, 80000, 7, 1.5, 4, 0.8, 0.7), foe(7, 60000, 12, 2.34, 4, 0.8, 0.7), foe(7, 230000, 14, 2.34, 5, 0.9, 0.75)] },
+    deep: { foes: ['grout', 'eddie', 'corruption'], fights: [foe(7, 80000, 7, 1.5, 4, 0.8, 0.7), foe(7, 70000, 13, 2.5, 4, 0.8, 0.8), foe(7, 200000, 15, 2.5, 6, 0.95, 0.95)] },
     /* what they do down there (basement.js). Eddie: tags [so many price tags, enraged], price [candy, enraged], climb: every one you pay for makes the next so much dearer, broke: hearts if you cannot pay, heart: so much candy he takes instead of a heart
-       The Corruption: puddle: so many squares of goo on a fresh page, spread: and so many more every turn, round by round, most: the share of the page it can cover */
-    basement: { tags: [4, 4], price: [2, 2], climb: 1, broke: 2, heart: 2, puddle: 4, spread: [2, 3, 4], most: 0.37 },
+       The Corruption: puddle: so many squares of goo on a fresh page, spread: and so many more every turn, round by round, haste: after so many turns it grows a square a turn faster, and again after so many more, most: the share of the page it can cover.
+       Of the bags that beat the principal without any tape 44 in 100 get through all three: a third of the weak ones, two thirds of the strong ones (104 bags, the careful bot; he saves his tape on purpose and beats the principal on one day in five) */
+    basement: { tags: [4, 4], price: [2, 2], climb: 1, broke: 2, heart: 2, puddle: 4, spread: [2, 3, 4], haste: 6, most: 0.62 },
     retired: [],
   };
   R.ROOKIE = { seed: R.TUNING.rookie };

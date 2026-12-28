@@ -110,7 +110,7 @@ Agreed ("I agree with all the points you mentioned"):
 - the principal always leaves the broken key, and it takes no slot
 - whoever loses in the basement has still won the day
 - Eddie and the scribbles in the hallway drop hints
-- beating Corrupted Eddie gives Eddie's Hat: everything you carry gets a grade better
+- beating Corrupted Eddie gives Eddie's Hat: everything you carry gets a grade better (and no hearts: with both, the last fight had to be too long)
 - looks are chosen from drafts first. The Corruption: "I like B", and "its striped tie tongue comes from the back of its throat, not its top tooth"
 - "on the map in the basement leading to the corruption, the preview should look like a regular shop to trick the player into thinking its safe. Once they enter, slow down the animation so that it's clear to the player what happened and they can see him scared before he gets corrupted"
 - Eddie's stick "hang[s] out of his mouth right above his bottom teeth", in the shop and everywhere else

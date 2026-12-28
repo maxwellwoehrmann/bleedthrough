@@ -551,11 +551,11 @@
     run.usedPeriod = {}; run.flawless = true; run.excuses = 0; R.unfold(run); S.fire('periodStart');
     const ev = S.close(); ev.feats = checkFeats(run); return ev;
   }
-  /* one of them down there is beaten. Eddie leaves his hat: everything you carry gets a grade better. After the last one there is nothing left to clean */
+  /* one of them down there is beaten. Eddie leaves his hat: everything you carry gets a grade better. The hat is all he leaves: nobody down there gives you hearts back. After the last one there is nothing left to clean */
   function below(run, S, node, had) {
-    const K = T(); over(run, 'won');
+    over(run, 'won');
     if (node.to.length) {
-      const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * K.hearts.boss), 'boss'), up = run.trinkets.filter((id) => grade(run, id) < 3); run.desk = []; bag(run, had, 'boss'); if (got) run.desk.push({ kind: 'hearts', n: got, why: 'boss' });
+      const up = run.trinkets.filter((id) => grade(run, id) < 3); run.desk = []; bag(run, had, 'boss');
       graded(S, () => up.forEach((id) => setGrade(run, id, grade(run, id) + 1))); run.desk.push({ kind: 'hat', ids: up, why: 'boss' }); return;
     }
     run.desk = []; run.cleaned = true; run.over = 'victory';
