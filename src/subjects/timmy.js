@@ -275,9 +275,9 @@
   function crumbs(g, M) {
     const { s } = M; if (s.mood !== 'attack') return; CHOMP.forEach((a, k) => { const u = (s.moodT - a) / 0.42; if (u <= 0 || u >= 1) return; for (let i = 0; i < 7; i++) { const an = -Math.PI / 2 + hash(i * 7 + k * 31) * 1.5, v = 120 + 80 * Math.abs(hash(i * 3 + k)), x = M.hx + 44 + Math.cos(an) * v * u, y = M.hy + 62 + Math.sin(an) * v * u + 190 * u * u, r = 7.5 * (1 - u * u); dot(g, x, y, r + 2.4, r * 0.8 + 2.4, C.ink, i + u * 9); dot(g, x, y, r, r * 0.8, K.color ? C.accent : C.deep, i + u * 9); } });
   }
-  /* what lies on the page is drawn a second time, exactly over itself, but only below the edge of the desk */
+  /* what lies on the page is drawn a second time, exactly over itself, but only below the edge of the desk. The cut lies between two pixels, or one would see it: across also in the last blow, where he is larger */
   function studentHand(g, t, s) {
-    const M = again(t, s), { p } = M; g.save(); const v = Stage.view, k0 = v.s * v.dpr, top = (Math.round((v.desk - 7 * v.s) * v.dpr) - v.desk * v.dpr) / k0; g.beginPath(); g.rect(-600, top, 1200, 900); g.clip();
+    const M = again(t, s), { p } = M; g.save(); const v = Stage.view, k0 = v.s * v.dpr, m = v.side && g.getTransform(), top = m ? (Math.round(m.f - 7 * m.d) - m.f) / m.d : (Math.round((v.desk - 7 * v.s) * v.dpr) - v.desk * v.dpr) / k0; g.beginPath(); g.rect(-600, top, 1200, 900); g.clip();
     const A = arms(M); if (A.u < 0.98 && p.page > 0.02) { leftHand(g, M, p.y > 40); if (p.y <= 40) sleeve(g, A.Lp); }
     if (!p.over && p.rh[1] > -90 && Math.abs(p.rh[2]) > 1.5) { rightHand(g, M); sleeve(g, A.Rp); }
     g.restore(); if (p.over) { rightHand(g, M, Math.floor(A.Rp.length * 0.55 * smooth(0, 30, p.rh[1]))); headOf(g, M); }      // he sleeps on it: the arm goes under his cheek, and the hand looks out
