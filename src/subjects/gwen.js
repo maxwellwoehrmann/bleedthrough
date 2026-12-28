@@ -11,6 +11,8 @@
   'use strict';
   const { TAU, clamp, lerp, smooth, outBack, outCubic, inCubic, noise1, seed, merge, form, blot, brush, sample, normals, area } = BT.Ink.knife;
   const F = BT.Figure, { KEEP, at, dot, line, tube, combed, track, lay, corner } = F, Stage = BT.Stage;
+  /* across the page ends the window earlier than any upright phone does: this much closer everything on their other side has to come, 0 .. -34, so that one sees what they hold */
+  const tight = () => { const v = Stage.view; return v.side ? Math.max(-34, Math.min(0, (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) - 237)) : 0; };
 
   const C = { ink: '#10130f', deep: '#2f6b4f', hot: '#e5391d', accent: '#ffb800', pale: '#f4efdd' };
   const BLUE = '#1729b4', SKIN = { fill: C.pale, ink: C.ink, nail: C.pale, hi: C.pale };
@@ -300,6 +302,7 @@
     q.hx = q.x + noise1(t * 36, 2) * 11 * blow * jig; q.hy = -206 + q.y + q.rise * 0.4 - q.breath * 1.6 - 9 * blow - s.beat * 2.4; q.ang = q.turn + noise1(t * 30, 4) * 0.05 * blow * jig; q.big = q.size * (1 - blow * 0.05);
     if (q.front <= 0.5) q.ram = 0;          // off the page: then somebody has to hold it again
     q.swing = S.swing(t, q.hx + q.ang * 120) - (q.hx + q.ang * 120); q.bounce = S.bounce(t, q.hy) - q.hy;
+    { const n = tight(), k = n * smooth(80, 150, q.hand[0]); if (n) { q.sign[0] += n * smooth(70, 150, q.sign[0]); q.hand[0] += k; q.elbow = [q.elbow[0] + k * 0.6, q.elbow[1]]; } }
     // the right hand: where the pose says, or where the sign is
     const [sx, sy, sa, sk] = q.sign, R = q.reach * sk, HK = 1.15, w = q.wrist + sa * q.hold, gx = sx - Math.sin(sa) * R, gy = sy + Math.cos(sa) * R; q.hk = HK; q.wr = w;
     q.on = [gx, gy, sa, sk]; const ox = gx - (Math.cos(w) * -2 + Math.sin(w) * 44) * HK, oy = gy - (Math.sin(w) * -2 - Math.cos(w) * 44) * HK; q.hd = [lerp(q.hand[0], ox, q.hold), lerp(q.hand[1], oy, q.hold)];
