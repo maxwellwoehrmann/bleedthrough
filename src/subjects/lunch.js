@@ -244,7 +244,7 @@
     const chew = p.chew * (1 - gulp) * (1 - lit), ch = t * 5.4, side = Math.sin(ch) * chew, bite = Math.max(0, Math.sin(ch * 2)) * chew;
     g.save(); g.beginPath(); g.rect(-560, -620, 1120, 632); g.clip(); g.translate(noise1(t * 40, 6) * 10 * blow * jig, p.sink - 6 * blow);
     // ---- a large black hoodie
-    seep(g, t, s); sleeveOf(g, [[-120, -30, 90], [-200, 6, 96], [-260, 50, 90]], { w: [2, 3] }); wash(g, HOODIE, INK, C.deep, (c) => P.torso.fill(g, c)); if (wet.k[HOODIE] > 0.5) quad(g, [[-420, -72], [96, -72], [128, -30], [134, 60], [-420, 60]], INK);          // under her chin it is always night
+    seep(g, t, s); sleeveOf(g, [[-120, -30, 90], [-200, 6, 96], [-260, 50, 90]], { w: [2, 3] }); wash(g, HOODIE, INK, C.deep, (c) => P.torso.fill(g, c)); if (wet.k[HOODIE] > 0.5) { const x = Stage.view.side && s.mood === 'dying' ? -150 : -420; quad(g, [[x, -72], [96, -72], [128, -30], [134, 60], [x, 60]], INK); }          // under her chin it is always night
     // ---- head. hair, net and cheeks come after it
     if (s.mood !== P.wore) { if (s.moodT > 0.2) { P.lx.cut(); P.ly.cut(); } P.wore = s.mood; } const dx = clamp(p.x - P.lx(t, p.x), -26, 26) * jig, dy = clamp(p.y - P.ly(t, p.y), -26, 26) * jig, turned = s.moodT > 0.02 && s.moodT < 0.1 && TURNS[s.mood] ? 1 : 0;
     const hx = -22 + p.x + side * 2, hy = -150 + p.y + breath * -1.4 + bite * 1.6 - s.beat * 2 + gulp * -4, size = 1.02 * p.size * (1 + gulp * 0.05 - blow * 0.04), turn = p.turn * (1 - gulp * 0.8) * (1 - lit) + side * 0.012;
@@ -598,15 +598,16 @@
     if (p.let <= 0.5 && p.lid <= 0.5) mittThumb(g, l, SKIN); drawLadle(g, t, l, p);
     const up = clamp(p.let * 2 - 1), rim = p.lid > 0.5 ? SHIELD.grip : 0;         // an open hand goes up on a raised arm, a fist comes in from the side, on the lid it has hold of the rim
     const skin = { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: (c, S, N) => F.combed(c, S, N, 0.16, C.ink, 5) }, elbow = [lerp(lerp(330, l.x + rim, 0.62), l.x + 62, up), lerp(lerp(ey, l.y, 0.7) - 2, l.y + 142, up) + wob * 0.6], wrist = [lerp(l.x + 50 + rim, l.x + 12, up), l.y + 8 + 58 * up];
-    if (up > 0.6) { tube(g, [[500, ey, 214], [330, ey - 22 + wob + 40 * up, 190], [elbow[0] + 10, elbow[1], 150]], C.pale, skin); tube(g, [[elbow[0], elbow[1] + 20, 150], [lerp(elbow[0], wrist[0], 0.5), lerp(elbow[1], wrist[1], 0.5), 124], [wrist[0], wrist[1], 90]], C.pale, skin); }      // bent as far as this, one tube would tear open at the elbow
-    else tube(g, [[500, ey, 214], [330, ey - 22 + wob + 40 * up, 190], [elbow[0], elbow[1], 142], [wrist[0], wrist[1], 96]], C.pale, skin);
+    const root = Stage.view.side && s.mood === 'dying' ? [[1200, ey, 214], [500, ey, 214]] : [[500, ey, 214]];      // the last picture of a wide glass goes on past the end of an arm
+    if (up > 0.6) { tube(g, [...root, [330, ey - 22 + wob + 40 * up, 190], [elbow[0] + 10, elbow[1], 150]], C.pale, skin); tube(g, [[elbow[0], elbow[1] + 20, 150], [lerp(elbow[0], wrist[0], 0.5), lerp(elbow[1], wrist[1], 0.5), 124], [wrist[0], wrist[1], 90]], C.pale, skin); }      // bent as far as this, one tube would tear open at the elbow
+    else tube(g, [...root, [330, ey - 22 + wob + 40 * up, 190], [elbow[0], elbow[1], 142], [wrist[0], wrist[1], 96]], C.pale, skin);
     if (p.let > 0.5) at(g, l.x, l.y + 24, 0.02, 1.22, () => { F.hand(g, { curl: [0.06, 0, 0.02, 0.1], spread: 1.15, thumb: -1.1, tuck: 0.1, lean: 0 }, SKIN, { long: 0.82, slim: 1.42, shade: false }); }); else if (p.lid > 0.5) { l.x += tight() * 0.8; shield(g, t, l.x, l.y); mitt(g, t, { x: l.x + rim, y: l.y + 2, a: 0.1 }, SKIN); } else mitt(g, t, l, SKIN);
     return l;
   }
 
   function boss(g, t, s) {
     const e = risen(t, s), b = e > 0.02 ? Q.beast(s, t) : null, p = Q.pose(s, t), jig = s.calm ? 0 : 1, blow = s.hurt * s.hurt, breath = Math.sin(t * 0.95), see = notice(t, s);
-    g.save(); g.beginPath(); g.rect(-560, -620, 1120, 632); g.clip(); if (p.sink) g.translate(0, p.sink); if (blow) g.translate(noise1(t * 36, 6) * 11 * blow * jig, -5 * blow);       // all of this is behind the counter
+    const wide = Stage.view.side ? 1300 : 560; g.save(); g.beginPath(); g.rect(-wide, -620, wide * 2, 632); g.clip(); if (p.sink) g.translate(0, p.sink); if (blow) g.translate(noise1(t * 36, 6) * 11 * blow * jig, -5 * blow);       // all of this is behind the counter
     if (s.mood !== Q.was) { if (s.moodT > 0.2) { Q.lx.cut(); Q.ly.cut(); } Q.was = s.mood; } const dx = clamp(p.x - Q.lx(t, p.x), -26, 26) * jig, dy = clamp(p.y - Q.ly(t, p.y), -26, 26) * jig, turned = s.moodT > 0.02 && s.moodT < 0.1 && TURNS[s.mood] ? 1 : 0;
     const heave = breath * -3.2, under = track(e, [[0, 0], [0.09, -20], [0.13, -14], [0.32, 470]]);
     if (e > 0.28) loaf(g, t, s, b, clamp((e - 0.28) / 0.34)); if (e > 0.6) spoon(g, t, s, b, clamp((e - 0.6) / 0.4));

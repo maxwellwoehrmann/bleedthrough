@@ -436,7 +436,7 @@
         const z = 0.7 + 0.3 * outBack(burst), ww = (x, y, o) => { const r = Math.hypot(x, y), d = clamp((r - 104) / 60), a = Math.atan2(y, x); o[0] = x * lerp(1, z, clamp((r - 90) / 30)) + (Math.sin(t * 3.1 + a * 5) * 5 + q.swing * 0.5) * d; o[1] = y * lerp(1, z, clamp((r - 90) / 30)) + (Math.cos(t * 2.7 + a * 4) * 5 + q.bounce * 0.4 - q.flare * 16) * d; };
         G.wild.draw(g, C.ink, C.ink, ww); G.wildLn.fill(g, C.deep, ww);
       });
-      if (q.left === 'page') { const c = corner(PAGE, 0), up = smooth(0, 1, Math.max(s.lift, q.leave)); sleeve(g, [[-190, -46 + q.rise, 92], [lerp(-200, c.x - 180, 0.6), -58 - up * 60, 100], [c.x - 180 - up * 120, -48 - up * 160, 96]]); }
+      if (q.left === 'page') { const c = corner(PAGE, 0), up = smooth(0, 1, Math.max(s.lift, q.leave)); if (Stage.view.side && s.mood === 'dying') sleeve(g, [[-190, -46 + q.rise, 92], [-228, -12, 98], [-234, 90, 96]]); else sleeve(g, [[-190, -46 + q.rise, 92], [lerp(-200, c.x - 180, 0.6), -58 - up * 60, 100], [c.x - 180 - up * 120, -48 - up * 160, 96]]); }      // the last picture of a wide glass goes on past the end of a sleeve: there the arm hangs down behind the desk
       if (q.right === 'side') rightArm(g, t, q); coat(g, t, s, q); if (q.right === 'behind') rightArm(g, t, q); if (!before && q.right === 'edge') edges(g, t, q);
       at(g, q.hx, q.hy, q.ang, q.big, () => head(g, t, s, q)); if (q.right === 'before') rightArm(g, t, q);
       if (before && !last && !q.ram) { sign(); if (q.right === 'edge') edges(g, t, q); }

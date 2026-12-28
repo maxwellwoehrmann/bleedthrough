@@ -376,7 +376,7 @@
     const flat = P.hair === INK, tress = (q, w) => (flat ? q.black(g, INK, w) : q.draw(g, P.hair, INK, w));
     g.save(); g.translate(hx, hy); g.rotate(turn); g.scale(size, size); tress(V.hair, mane); if (!flat) V.hair.within(g, () => V.hairSh.fill(g, INK, mane), mane); g.restore();
     // ---- coat. one arm goes to the page, the other one does the work
-    g.save(); g.translate(0, breath * -1.4 + p.shoulders); { const [ex, ey] = elbow(98, 2, 0.68, s.lift), m = [lerp(-106, ex, 0.5) - 6, lerp(-22, ey, 0.5) + 14]; sleeve(g, [[-100, -20, 72], [m[0], m[1], 76], [ex, ey, 70]], P, [[-150, -58, 1], [m[0] - 14, m[1] - 41, 4.4], [ex, ey - 34, 1]]); }
+    g.save(); g.translate(0, breath * -1.4 + p.shoulders); { const [ex, ey] = Stage.view.side && s.mood === 'dying' ? [-196, 80] : elbow(98, 2, 0.68, s.lift), m = [lerp(-106, ex, 0.5) - 6, lerp(-22, ey, 0.5) + 14]; sleeve(g, [[-100, -20, 72], [m[0], m[1], 76], [ex, ey, 70]], P, [[-150, -58, 1], [m[0] - 14, m[1] - 41, 4.4], [ex, ey - 34, 1]]); }
     V.coat.fill(g, INK); if (P.coat !== INK) V.coatLit.fill(g, P.coat); V.shirt.draw(g, P.skin, INK); if (P.shade !== INK) V.shirt.within(g, () => V.shirtSh.fill(g, P.shade)); V.lapel.fill(g, INK); V.coatLn.fill(g, P.trim); g.restore();
     // ---- all that neck
     const base = J(0, 62), nk = [[2, -30, 70], [lerp(2, base[0], 0.36) + turn * -16, lerp(-34, base[1], 0.45), 54], [base[0], base[1], 56]]; limb(g, nk, { fill: P.skin, shade: P.shade, ink: INK, edge: 0.14 }, { grow: 0, w: [2, 4.6], turn: 0.35 });

@@ -880,11 +880,11 @@
   /* how far the curtain is shut. He is struck out behind it, and then it takes a moment to open */
   let shut = 0, open0 = 0; const drawn = (s, p) => { if (s.mood !== 'crossed') return (shut = p.peek); if (s.moodT < 0.02) open0 = shut; shut = Math.max(p.peek, open0 * (1 - smooth(0.02, 0.24, s.moodT))); return shut; };
   function peekaboo(g, t, k, hx, hy, busy) {
-    const v = Stage.view, far = Math.max(400, v.r + 20), j = calm() ? 0 : 1, Y = [-470, -400, -330, -290, -250, -210, -170, -130, -90, -40, 20, 60], gap = (y) => (1 - k) * 330 + 5 + 80 * Math.exp(-Math.pow((y - hy - 2) / 50, 4)) + 3 * Math.sin(t * 29 + y * 0.05) * j;
+    const v = Stage.view, far = Math.max(v.side ? 660 : 400, v.r + 20), j = calm() ? 0 : 1, Y = [-470, -400, -330, -290, -250, -210, -170, -130, -90, -40, 20, 60], gap = (y) => (1 - k) * 330 + 5 + 80 * Math.exp(-Math.pow((y - hy - 2) / 50, 4)) + 3 * Math.sin(t * 29 + y * 0.05) * j;
     for (const d of [-1, 1]) {
       const edge = (e) => Y.map((y) => [hx * 0.5 + d * (gap(y) - e), y]), path = (e) => { g.beginPath(); edge(e).forEach((q) => g.lineTo(q[0], q[1])); g.lineTo(d * far, 60); g.lineTo(d * far, -470); g.closePath(); };
       path(7); g.fillStyle = C.ink; g.fill(); path(0); g.fillStyle = C.deep; g.fill();
-      for (let i = 0; i < 6; i++) { const x = (y) => hx * 0.5 + d * (gap(y) * (1 - i * 0.12) + 30 + i * 58), w = 15 + (i * 7) % 9; line(g, [[x(-460), -470, w * 0.5], [x(-210) + d * 8, -210, w], [x(-120), -110, w * 0.7], [x(40) + d * 4, 60, w * 1.6]], C.ink); if (i % 2) line(g, [[x(-460) - d * 14, -470, 1], [x(-210) - d * 9, -200, 5], [x(40) - d * 14, 50, 1]], C.hot); }
+      for (let i = 0; i < (v.side ? 11 : 6); i++) { const x = (y) => hx * 0.5 + d * (gap(y) * (1 - Math.min(i, 8) * 0.12) + 30 + i * 58), w = 15 + (i * 7) % 9; line(g, [[x(-460), -470, w * 0.5], [x(-210) + d * 8, -210, w], [x(-120), -110, w * 0.7], [x(40) + d * 4, 60, w * 1.6]], C.ink); if (i % 2) line(g, [[x(-460) - d * 14, -470, 1], [x(-210) - d * 9, -200, 5], [x(40) - d * 14, 50, 1]], C.hot); }
       line(g, edge(-3).map((q) => [q[0], q[1], 6]), C.accent);
     }
     if (k > 0.6 && busy !== null) for (const [d, y] of busy ? [[1, -84]] : [[-1, -100], [1, -62]]) {

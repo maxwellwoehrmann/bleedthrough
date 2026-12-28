@@ -507,7 +507,7 @@
     const head = (fn) => at(g, hx, hy, turn, size, fn);
     head(() => { P.hair.fill(g, INK, sw); P.shine.fill(g, K.shine, sw); });
     // ---- body
-    const lift = breath * -1.4 + p.shoulders; g.save(); g.translate(0, lift); { const e = aside(112, 0, 75).x - 196; tube(g, [[-116, 0, 72], [lerp(-116, e, 0.5), 4, 66], [e, 34, 58]], INK, { w: [-3, 4.4], ink: K.rim, shade: -1.4, root: 120 }); dot(g, -112, -6, 44, 36, INK); } P.torso.draw(g, INK, INK); g.restore();
+    const lift = breath * -1.4 + p.shoulders; g.save(); g.translate(0, lift); { const gone = Stage.view.side && s.mood === 'dying', e = gone ? -176 : aside(112, 0, 75).x - 196; tube(g, [[-116, 0, 72], [lerp(-116, e, 0.5), 4, 66], [e, gone ? 90 : 34, 58]], INK, { w: [-3, 4.4], ink: K.rim, shade: -1.4, root: 120 }); dot(g, -112, -6, 44, 36, INK); } P.torso.draw(g, INK, INK); g.restore();      // the last picture of a wide glass goes on past the end of a sleeve: there the arm hangs down
     // ---- head
     head(() => {
       const drop = Math.max(0, p.mouth.open + s.talk * 8 - 8) * 0.8, jaw = (x, y, o) => { const k = smooth(34, 100, y); o[0] = x; o[1] = y + drop * k; }, up = clamp(p.hide), gone = smooth(0.62, 0.9, up);
@@ -866,7 +866,7 @@
     const p = V.pose(s, t), dark = s.enraged > 0.5, q = poise(t, s, p), away = scatter(t, s), breath = q.breath;
     g.save(); if (p.sink) g.translate(0, p.sink);
     if (p.span > 0.02) for (const side of dark ? [-1, 1] : [-1]) for (let i = 0; i < 6; i++) { const k = clamp(p.span * 1.5 - i * 0.08); at(g, side < 0 ? -230 : 40, side < 0 ? -110 : -20, side * (0.1 + i * 0.24 * k) + Math.sin(t * 2 + i) * 0.02, lerp(0.3, side < 0 ? 1.35 : 1.5, k) * (1 - i * 0.05), () => V.great.draw(g)); }
-    at(g, 0, 60, 0, 1 - away * 0.66, () => { g.translate(0, -60 - breath * 3); V.back.fill(g, C.ink); });
+    at(g, 0, 60, 0, 1 - away * 0.66, () => { g.translate(0, -60 - breath * 3); V.back.fill(g, C.ink); if (Stage.view.side && s.mood === 'dying') { g.fillStyle = C.ink; g.beginPath(); [[-440, -110], [-486, -30], [-476, -34], [-520, 46], [-506, 40], [-540, 130], [-440, 130]].forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.fill(); } });      // the last picture of a wide glass shows where his back ends
     if (dark) flock(g, t, s, p, 1, away);
     if (!dark) wingArm(g, t, s, p, q, 0);
     // ---- the ruff, and the way it leaves
