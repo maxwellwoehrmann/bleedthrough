@@ -177,13 +177,15 @@ const generic = async (s) => { const b = thing(s, 'ok', 'leave', 'pass') || butt
 
 /* what leaves to make room for it, if the sheet wants to know */
 async function room(out) { const t = await look(); if (!t.layer || out === undefined || out === null) return; const o = await find('out:' + out, out); if (!o) return; await press(o); await sleep(240); const u = await find('ok'); if (u) await press(u); await sleep(200); }
+/* or what it is taped to as it comes: the roll, one of his own next to it, and yes */
+async function onto(id, to) { const w = await find(id); if (!w) return false; await press(w); await sleep(260); const b = await find('tape'); if (!b) return false; await press(b); await sleep(400); if (!seen.has('tape-new')) { seen.add('tape-new'); await shot('tape-new'); } if (!(await choose([to], ['ok']))) return false; await sleep(1900); return true; }
 /* one sheet of the day, the way the bot wants it. True if something was pressed. Whoever does not find what he wants takes what there is */
 async function sheet(s) {
   const a = await want(), k = s.phase + ' ' + JSON.stringify(a) + ' ' + (s.run && s.run.stop), n = tries[k] = (tries[k] || 0) + 1; if (!a || n > 6) return generic(s); const op = a.op || a.type, other = () => generic(s);
   if (a.type === 'walk') { const b = await find(a.id); if (!b) return other(); await press(b); return true; }
-  if (a.type === 'take') { if (a.id === undefined) return other(); if (!(await choose([a.id]))) return other(); await room(a.out); await sleep(300); return true; }
+  if (a.type === 'take') { if (a.id === undefined) return other(); if (a.tape) return (await onto(a.id, a.tape)) || other(); if (!(await choose([a.id]))) return other(); await room(a.out); await sleep(300); return true; }
   if (op === 'pass') { const b = await find('pass'); if (!b) return other(); await press(b); await sleep(300); return true; }
-  if (op === 'buy') { if (!(await choose(['ware' + a.slot]))) return other(); await room(a.out); await sleep(350); return true; }
+  if (op === 'buy') { if (a.tape) return (await onto('ware' + a.slot, a.tape)) || other(); if (!(await choose(['ware' + a.slot]))) return other(); await room(a.out); await sleep(350); return true; }
   /* of two things that are taped together the first touch means the one in front, and the second touch the other */
   const lead = op === 'upgrade' && await page.evaluate((id) => { const q = BT.Rules.spots(BT.Game.run).find((z) => z && z.ids && z.ids.includes(id)); return q ? q.ids[0] : id; }, a.id);
   if (lead && lead !== a.id) { for (let i = 0; i < 2; i++) { const b = await find(lead); if (!b) return other(); await press(b); await sleep(260); } const u = await find('upgrade'); if (!u) return other(); await press(u); await sleep(500); return true; }
@@ -194,7 +196,7 @@ async function sheet(s) {
     const c = await find('case'); let b = null; if (c) { await press(c); await sleep(300); const p = await find(a.a); if (p) { await press(p); await sleep(260); } b = await find('tape'); }
     else for (const id of s.phase === 'stall' ? ['ware0', 'ware1', 'ware2'] : (s.buttons || []).filter((q) => q.id && !/^(ok|pass|leave|out:|mine:)/.test(q.id)).map((q) => q.id)) { const w = await find(id); if (!w) continue; await press(w); await sleep(260); b = await find('tape'); if (b) break; }
     if (!b) { const l = s.phase === 'stall' && await find('leave'); if (!l) return other(); await press(l); await sleep(300); return true; }
-    await press(b); await sleep(300); if (!c) { const p = await find(a.a); if (p) { await press(p); await sleep(200); } } await choose([a.b], ['ok']); await sleep(1600); const l = await find('leave'); if (l && (c || (await look()).layer !== s.layer)) await press(l); await sleep(200); return true;
+    await press(b); await sleep(300); if (!c) { const f = await find('place0'); if (f && !f.off) { await press(f); await sleep(200); } const p = await find(a.a); if (p) { await press(p); await sleep(200); } } await choose([a.b], ['ok']); await sleep(1600); const l = await find('leave'); if (l && (c || (await look()).layer !== s.layer)) await press(l); await sleep(200); return true;
   }
   if (op === 'rest' || op === 'clean') { if (!(await choose([op]))) return other(); await sleep(300); return true; }
   if (op === 'learn') { if (!(await find(a.trinket || a.mark))) { const b = await find('learn'); if (b) { await press(b); await sleep(200); } } if (!(await choose([a.trinket || a.mark]))) return other(); await sleep(300); return true; }
