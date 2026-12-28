@@ -103,7 +103,7 @@
   trophy('music', {
     id: 'metronome', name: 'Metronome', styles: ['hold'], values: { p: up(40, 60, 120, 220) }, order: 70, flavor: 'It has never been wrong. It was always Ben.',
     text: (v) => `Every HOLD hits them too, ${v.p}% as hard as GO!, and they are too dizzy to write.`,
-    held(S, t) { const L = S.rows('X'); if (!L.length) return; const x = S.count({ k: 0, held: S.D.held, how: 'look', lines: L }); S.pop(t.id); feat(S, t, { beat: S.D.held }); S.hit(x.damage * t.v.p / 100, 0, t.id); if (!S.D.over) S.daze(); },
+    held(S, t) { const L = S.rows('X'); if (!L.length || S.D.over) return; const x = S.count({ k: 0, held: S.D.held, how: 'look', lines: L }); S.pop(t.id); feat(S, t, { beat: S.D.held }); S.hit(x.damage * t.v.p / 100, 0, t.id); if (!S.D.over) S.daze(); },
   });
 
   /* ============================================================ every GO! */
@@ -166,9 +166,14 @@
     shuns: (S, t, c) => c.soak > 0, ink: (S, t, c) => (c.soak > 0 ? t.v.ink : 0), wrote(S, t, c, src) { if (src === 'hand' && c.soak > 0) feat(S, t, { at: at(c) }); },
   });
 
+  /* The key, broken and whole. free: it hangs on a string round your neck and takes no slot. Nobody buys it and nothing is taped to it */
+  const turns = (v) => `Every gadget works ${v.n > 1 ? v.n + ' more times' : 'one more time'} in every fight.`;
+  function turn(S, t) { const L = Object.keys(S.D.charges); L.forEach((id) => { S.D.charges[id] += t.v.n; }); if (L.length) { feat(S, t, { ids: L }); S.pop(t.id, '+' + t.v.n); } }
   trophy('principal', {
-    id: 'skeletonKey', name: 'Skeleton Key', styles: [], values: { n: up(1, 2, 3, 5) }, order: -20, flavor: 'Opens every door in the building. Including that one.',
-    text: (v) => `Every gadget works ${v.n > 1 ? v.n + ' more times' : 'one more time'} in every fight.`,
-    fightStart(S, t) { const L = Object.keys(S.D.charges); L.forEach((id) => { S.D.charges[id] += t.v.n; }); if (L.length) { feat(S, t, { ids: L }); S.pop(t.id, '+' + t.v.n); } },
+    id: 'brokenKey', name: 'Broken Skeleton Key', styles: [], free: true, values: { n: up(1, 2, 3, 5) }, order: -20, flavor: 'A broken key. Maybe it can be fixed?', text: turns, fightStart: turn,
+  });
+  /* the same one, whole again (run.js, mendKey). Nobody has it to give: one has to make it */
+  trophy('principal', {
+    id: 'skeletonKey', name: 'Skeleton Key', styles: [], free: true, values: { n: up(2, 3, 5, 8) }, order: -20, flavor: 'Opens every door in the building. Including that one.', text: turns, fightStart: turn,
   });
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

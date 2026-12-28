@@ -74,7 +74,7 @@ const all = ({ test, eq, ok }) => {
   });
   test('Skeleton Key: one more of everything you tap', () => { const run = start(4, { mastersBrush: 0, skeletonKey: 0, bicorneHat: 3 }); const own = V('mastersBrush', 0, 'uses'); eq(run.duel.charges, { mastersBrush: own + V('skeletonKey', 0, 'n'), bicorneHat: 1 + V('skeletonKey', 0, 'n') }); eq(start(4, { mastersBrush: 0, skeletonKey: 3 }).duel.charges.mastersBrush, own + V('skeletonKey', 3, 'n')); });
 
-  const mine = Object.keys(R.TRINKETS).filter((id) => R.TRINKETS[id].signature);
+  const mine = Object.keys(R.TRINKETS).filter((id) => R.TRINKETS[id].signature && id !== 'skeletonKey');      // that one nobody leaves behind: it is made of the broken one
   test('sixteen, one for every boss, and every grade says something else', () => {
     eq(mine.length, 16); mine.forEach((id) => { const t = R.TRINKETS[id], L = [0, 1, 2, 3].map((g) => R.text(null, id, { grade: g })); eq(t.rarity, 'mythical'); eq((R.SUBJECTS[t.signature] || {}).signature, id, id); ok(new Set(L).size === 4, id + ': ' + L.join(' / ')); L.forEach((s) => ok(s.length <= 90 && !/undefined|NaN|\{|!\.|[\u2013\u2014]/.test(s), `${id}, ${s.length}: ${s}`)); ok(t.flavor && Array.isArray(t.styles) && t.styles.every((k) => R.STYLES[k]), id); });
   });

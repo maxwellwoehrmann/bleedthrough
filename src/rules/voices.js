@@ -1600,7 +1600,7 @@
   };
 
   /* Sticky-Fingers Eddie, stall three. He whispers, drops his g's and has standards. {n} candy, {thing} a knickknack.
-     You come in, the first that fits: kit[what you brought] once a day · last the stall in the long hallway · about[id] somebody you met in this period · full your case is · rich 30 candy or more
+     You come in, the first that fits: kit[what you brought] once a day · shard[how many pieces of the key you carry] once each · last the stall in the long hallway · about[id] somebody you met in this period · full your case is · rich 30 candy or more
        poor nothing here costs that little · again not the first visit today · greet
      You look: browse for a while already · lookMark lookContraband lookTape lookYours lookShake lookRaise the first thing of its kind you touch · fits it goes with what you carry
      You buy: sold[id] what he says about that one, once · buy · mark contraband tape · melt a second one of something · swap something had to leave for it
@@ -1639,6 +1639,12 @@
       'I never been in that office. I been under it.',
       "After me it's just him and the fish.",
       "Whatever you don't spend, he files.",
+    ],
+    /* you carry a piece of the key: the first, the second, all of them */
+    shard: [
+      "A bit of a key, huh? Keep it. Keep your tape, too.",
+      "Two bits. There's a door under us. I said nothin'.",
+      "That's all of 'em. He's got the rest. Three strips, kid.",
     ],
     full: ["Somethin's gotta go. Not you. The stuff.", "No room? I buy, too. I got nothin' but room. Look at me."],
     poor: ["Light today, huh? Look around. Lookin's free.", "I can hear your pockets. They're whisperin'."],

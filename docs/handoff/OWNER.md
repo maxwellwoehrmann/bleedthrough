@@ -94,3 +94,25 @@ We want the X and O art style on the page to be the same ink art style as the ch
 - The Raven's second round: "I want the Raven's beak to open and the student is clawing out of it", and of four pictures: "I like option A, and in transition to this phase she should pry open the beak". So he turns his head to us and it is Paige in his open beak; she pries it open herself (two tries, the second one holds), and when he is beaten it snaps shut over her
 - "The Maestro's hair stayed on the student event after defeating it and the student transformed back"
 - What comes next: "Make this visual indicator of what's coming next not involve a "then" but instead use small arrows to show what special mark is coming next"
+
+## The basement (28 December, being built)
+
+The plan, in the owner's words: the principal's knickknack becomes a broken Skeleton Key, "A broken key. Maybe it can be fixed?", with "the same effect it does now so that players can use it in summer school". Pieces of it are found on the way. "They can choose to hold onto the tape and not tape together any knickknacks." With everything together "they get a hidden option to combine the broken skeleton key and the pieces with the tape which takes them to the locked school basement".
+- "The basement theme is that it has been filled with the essence that has been corrupting all the students and principal, the same essence that slides away after we beat the bosses."
+- Three fights: a normal one, "a mini boss: Corrupted Eddie. Eddie's animation should be he comes out a sewer pipe (since he gets flushed down the toilet after every shop visit) and then gets corrupted", and "The Corruption", "some kind of blobbish black and colored goo"
+- "I want both battles to be pretty challenging, only an experience player who has a strong build can beat it."
+- "There should be a starter set based on goo (Goo on Shoe?) that unlocks after beating the corruption."
+
+Agreed ("I agree with all the points you mentioned"):
+- three pieces to find and the half from the principal: four parts, three strips. One piece on every floor from the second period on, always there, never for nothing
+- exactly three strips of tape a day, from the bosses of periods 2, 3 and 4, and from nowhere else (the janitor's closet has good pens now)
+- the principal always leaves the broken key, and it takes no slot
+- whoever loses in the basement has still won the day
+- Eddie and the scribbles in the hallway drop hints
+- beating Corrupted Eddie gives Eddie's Hat: everything you carry gets a grade better
+- looks are chosen from drafts first. The Corruption: "I like B", and "its striped tie tongue comes from the back of its throat, not its top tooth"
+- "on the map in the basement leading to the corruption, the preview should look like a regular shop to trick the player into thinking its safe. Once they enter, slow down the animation so that it's clear to the player what happened and they can see him scared before he gets corrupted"
+- Eddie's stick "hang[s] out of his mouth right above his bottom teeth", in the shop and everywhere else
+- a voice says "Tic Tac GO!" on the title screen and in the KO animations: male, "bit-crushed and low in the mix. Like in an old retro video game"
+- arm wrestling: the player uses the right arm, both hands hold each other as two right hands do ("look at POV reference images"), and whoever loses may try again
+- when it is done: a private test version (its own artifact) where one chooses five knickknacks and two contraband, all at B or A at random, with three random special marks

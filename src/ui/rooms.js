@@ -38,13 +38,15 @@
   function vignette(id, over, item, both) {
     const V = (BT.Vignettes || {})[id], q = { p: 0, pick: 0, won: true, item, both }; let from = 0, secs = 0, bad = 0, seen = 0; if (warm !== id) ahead(null); warm = null;
     const cv = pane((g, t, w, hh) => {
-      if (secs) q.p = clamp((performance.now() - from) / 1000 / secs); if (q.look && performance.now() - seen > 1800) q.look = null; g.save();
+      if (secs) q.p = clamp((performance.now() - from) / 1000 / secs); if (q.look && performance.now() - seen > 1800) q.look = null; if (q.since) { q.off = clamp((performance.now() - q.since) / 260); if (q.off >= 1) cv.rest(true); } g.save();
       if (V && bad < 9) { try { if (V.draw) V.draw(g, t, Object.assign({ w, h: hh }, q)); else V(g, t, w, hh, q.p, q.pick); } catch (e) { if (!bad++) console.error('BT.Vignettes: ' + id, e); } } else empty(g, t, w, hh);
       g.restore(); if (over) over(g, t, w, hh, q);
-    }, () => q.p > 0 && q.p < 1);
+    }, () => (q.p > 0 && q.p < 1) || !!q.since);
+    /* back to the beginning, for whoever tries it again. What lies there because of the last time goes first (q.off, 0 to 1) */
+    cv.rest = (now) => { if (!now && !calm() && q.p > 0) { q.since = performance.now(); return; } secs = 0; Object.assign(q, { p: 0, pick: 0, won: true, item, both, give: undefined, items: undefined, since: 0, off: 0 }); };
     cv.watch = (el) => { const see = (e) => { if (e.type === 'pointermove' && !e.buttons && e.pointerType !== 'mouse') return; const r = K.rect(cv), f = K.spot(e); q.look = { x: f.x - r.left, y: f.y - r.top }; seen = performance.now(); }; el.addEventListener('pointerdown', see); el.addEventListener('pointermove', see); return cv; };
     cv.free = () => { if (V && V.free) V.free(); };
-    cv.show = (pick, won, more) => { const i = typeof pick === 'string' && V && V.picks ? V.picks.indexOf(pick) : pick, d = V && V.dur && V.dur[i < 0 ? 0 : i]; Object.assign(q, more, { pick, won: won !== false }); secs = V && !calm() ? d || 1 : 0.001; from = performance.now(); return sleep(calm() ? 0 : secs * 1000); };
+    cv.show = (pick, won, more) => { const i = typeof pick === 'string' && V && V.picks ? V.picks.indexOf(pick) : pick, d = V && V.dur && V.dur[i < 0 ? 0 : i]; Object.assign(q, more, { pick, won: won !== false, since: 0, off: 0 }); secs = V && !calm() ? d || 1 : 0.001; from = performance.now(); return sleep(calm() ? 0 : secs * 1000); };
     return cv;
   }
   /* no picture yet: an empty hallway, and a lamp that is not sure */
@@ -157,7 +159,7 @@
   /* what it sounds like, and when: seconds after the choice, as the picture plays it. '+' and '-' where luck decides */
   const NOISE = {
     vending: { pay: [['candy_one', 0.1], ['machine_drop', 0.64]], 'shake+': [['machine_shake', 0], ['machine_drop', 0.58], ['machine_drop', 0.74]], 'shake-': [['machine_fall', 0]] }, lostfound: { take: [['rummage', 0.1], ['unpin', 0.6]], dig: [['rummage', 0.18]] }, firedrill: { out: [['alarm_bell', 0]], coats: [['rummage', 0], ['whoosh', 0.6]] }, photo: { smile: [['flash', 0.24]], face: [['flash', 0.24], ['land', 0.66]] },
-    swap: { swap: [['swap', 0], ['bite', 0.42], ['paper_lift', 0.94], ['paper_lift', 1.04], ['paper_lift', 1.14]], leave: [['paper_land', 0.46]] }, nurse: { bandage: [['plaster', 0.42]], good: [['drip', 0.5]], clean: [['stamp', 0.3]] }, gum: { chew: [['gum_chew', 0.4], ['gum_pop', 0.66]], peel: [['gum_peel', 0.3]] }, closet: { tape: [['bleach', 0.4]], scrub: [['bleach', 0]] }, armwrestle: { candy: [['arm_strain', 0], ['arm_slam', 0.9]], thing: [['arm_strain', 0], ['arm_slam', 0.9]] },
+    swap: { swap: [['swap', 0], ['bite', 0.42], ['paper_lift', 0.94], ['paper_lift', 1.04], ['paper_lift', 1.14]], leave: [['paper_land', 0.46]] }, nurse: { bandage: [['plaster', 0.42]], good: [['drip', 0.5]], clean: [['stamp', 0.3]] }, gum: { chew: [['gum_chew', 0.4], ['gum_pop', 0.66]], peel: [['gum_peel', 0.3]] }, closet: { climb: [['bleach', 0.4]], scrub: [['bleach', 0]] }, armwrestle: { candy: [['arm_strain', 0], ['arm_slam', 0.9]], thing: [['arm_strain', 0], ['arm_slam', 0.9]] },
     drawer: { one: [['rummage', 0.05], ['unpin', 0.5]], two: [['rummage', 0.05], ['unpin', 0.5]], shut: [['paper_slide', 0.1], ['paper_land', 0.5]] }, answers: { 'copy+': [['paper_slide', 0.2]], 'copy-': [['paper_slide', 0.1], ['alarm_bell', 0.6]], back: [['paper_slide', 0.2]] }, secondgrader: { give: [['candy_one', 0.1]], walk: [['sob', 0.1]] }, forge: { sign: [['signature', 0.1]] }, capsule: { bury: [['dig', 0]], dig: [['dig', 0]] }, trenchcoat: { deal: [['swap', 0.1]] },
   };
   /* A second try and a day that is somebody else's do not count. What is buried there stays there (UI.meta.see), so nobody promises that it comes back */
@@ -197,16 +199,16 @@
     [...p.children].forEach((c) => c.remove()); p.classList.remove('snug', 'snugger'); const D = lay(run, null, { alpha: true, window: true }), { T, B, mem: M } = D, side = !!D.win, was = { at: M.at, extra: M.extra }, low = view().H - B.y0; B.sync('case'); p.style.paddingBottom = side ? 0 : low + 9 + 'px';
     /* M is what outlives a turn of the phone: the picture, which goes on where it was, the lamp, and what had been touched. laid: this lies there already and does not come in again */
     if (M.left) { gone(); return; } let lamp = M.lamp || 0; M.dusk = lamp; const laid = (e) => { if (D.turned && e) e.classList.add('laid'); return e; }, swing = (to, wait = 0) => T.wait(wait).then(() => { if (lamp === to) return; lamp = M.lamp = to; const a = M.dusk; return T.play(to ? 140 : 200, (q) => { M.dusk = lerp(a, to, q); }); });
-    let v = honest(run, R.event.view(run)), at = null, extra = null, busy = false; const tell = (ev) => { if (on && ev && ev.length) on(ev); return ev || []; }, name = (q) => q.key || q.id || null, fly = aloft(p);
-    const pic = M.pic || (M.pic = vignette(v.id, (g, t, w, hh) => { const dusk = M.dusk; if (dusk >= 0.01) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lerp(255, 112, dusk) | 0},${lerp(255, 102, dusk) | 0},${lerp(255, 134, dusk) | 0})`; g.fillRect(0, 0, w, hh); g.restore(); } slit(g, w, hh); }, (held({ got: v.choices.flatMap((q) => list(q.gives)) }) || {}).id, v.choices.flatMap((q) => list(q.gives)).filter((e) => e.bare).map((e) => e.id)).watch(p)), told = curl(v.text), story = h('div.story.dusk', h('p.tx', told)), scraps = h('div.scraps'), tall = side ? !D.low : view().H > 760, yes = (s, fn, id) => B.yes(s, fn ? { tap: fn, id: id || 'ok' } : { on: false, asleep: s !== 'DO IT', tap: () => { sfx('tap'); if (at === null && !calm()) cards.forEach((c, i) => c.animate([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], { duration: 200, delay: i * 40 })); } });
+    let scraps = h('div.scraps'), v = honest(run, R.event.view(run)), at = null, extra = null, busy = false; const tell = (ev) => { if (on && ev && ev.length) on(ev); return ev || []; }, name = (q) => q.key || q.id || null, fly = aloft(p);
+    const pic = M.pic || (M.pic = vignette(v.id, (g, t, w, hh) => { const dusk = M.dusk; if (dusk >= 0.01) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lerp(255, 112, dusk) | 0},${lerp(255, 102, dusk) | 0},${lerp(255, 134, dusk) | 0})`; g.fillRect(0, 0, w, hh); g.restore(); } slit(g, w, hh); }, (held({ got: v.choices.flatMap((q) => list(q.gives)) }) || {}).id, v.choices.flatMap((q) => list(q.gives)).filter((e) => e.bare).map((e) => e.id)).watch(p)), told = curl(v.text), story = h('div.story.dusk', h('p.tx', told)), tall = side ? !D.low : view().H > 760, yes = (s, fn, id) => B.yes(s, fn ? { tap: fn, id: id || 'ok' } : { on: false, asleep: s !== 'DO IT', tap: () => { sfx('tap'); if (at === null && !calm()) cards.forEach((c, i) => c.animate([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], { duration: 200, delay: i * 40 })); } });
     /* across the picture has one side of the glass and the words the other: a leaf of its own, which scrolls if there is more on it than it can hold */
     const A0 = D.area, lw = Math.min(A0.w, 600), leaf = side ? h('div.leaf', { style: `left:${D.mid - lw / 2 - 10}px;top:${A0.y - 6}px;width:${lw + 20}px;height:${A0.h + 6}px` }) : p; if (side && D.low) D.say(v.title);
     /* on a phone on its side more than five of your things stand in one row all the same: it goes on below the name of the place, which steps aside for that long, and so does the black of the column, which would lie on top of them */
     const gx = D.mid - lw / 2 - 10, spare = side && D.low ? view().flip ? gx - B.L.yes.x : B.L.yes.x + B.L.yes.w - gx - lw - 20 : 0, col = side && B.L.column, broad = (on) => { if (!spare || leaf.classList.contains('broad') === on) return; leaf.classList.toggle('broad', on); leaf.style.setProperty('--spare', spare + 'px'); leaf.style.width = lw + 20 + (on ? spare : 0) + 'px'; if (view().flip) leaf.style.left = gx - (on ? spare : 0) + 'px'; B.L.column = on ? view().W + 8 : col; D.title = on ? '' : curl(v.title); T.wake(); };
-    const cards = v.choices.map((q, i) => {
+    let cards = []; const deal = () => v.choices.map((q, i) => {
       const off = q.can === false, b = h('button.scrap', { 'data-id': 'choice' + i, 'aria-pressed': false, 'aria-disabled': off ? 'true' : null, style: `--r:${[-0.8, 0.7, -0.5][i % 3]}deg;--i:${i}`, onclick: () => pick(i) }, off ? crossed(h('span.lb.off', curl(q.label))) : h('span.lb', barred(q) || lit(curl(q.label))), off && q.why ? h('span.terms', h('span.ln.why', q.why)) : terms(q));
       laid(b); return paper(b, 'corner', { seed: v.id + i, from: [1, 2, 4][i % 3], curl: false, line: tall ? 40 : 32, gap: tall ? 26 : 23 });
-    });
+    }); cards = deal();
     const snug = () => { const over = () => { const e = side ? leaf.lastElementChild : scraps; return !!e && e.isConnected && e.offsetTop + e.offsetHeight > (side ? leaf.clientHeight - 3 : B.y0 - 4); }; if (side) leaf.classList.remove('long'); for (const c of ['snug', 'snugger']) if (over()) p.classList.add(c); if (side && over()) leaf.classList.add('long'); };
     /* first the thing, then which one of them. The words make room for that: they have been read by now */
     function pick(i, again) {
@@ -248,13 +250,23 @@
     async function result(again) {
       const A = v.after || {}, got = list(A.got).filter((e) => e.kind !== 'nothing'), lost = list(A.lost); busy = true; broad(false); scraps.remove(); story.replaceChildren(h('p.tx.then', curl(A.text))); const own = (e) => !!e.id, a = lost.filter((e) => !own(e)), b = got.filter((e) => !own(e)), box = h('ul.came', lost.filter(own).map((e, i) => thing(run, e, true, i)), got.filter(own).map((e, i) => thing(run, e, false, i + 1)), a.length || b.length ? counted(a, b, 2) : null); story.after(box); if (side) { p.classList.remove('snug', 'snugger'); snug(); }      // measured before it begins to grow out of nothing
       if (again) [...box.children].forEach(laid); else { room(box, 1); [...box.children].forEach((e, i) => setTimeout(() => sfx('paper_land', { pitch: 3 + i }), 90 * i + 160)); }
-      UI.live(A.text || ''); count(); yes('WALK ON', walk, 'leave');
+      UI.live(A.text || ''); count(); if (v.again) { B.no('WALK ON', { id: 'leave', tap: walk }); yes('AGAIN', once, 'again'); } else yes('WALK ON', walk, 'leave');
+    }
+    /* whoever has lost may sit down again: the same words and the same scraps, with what is still there to bet */
+    function once() {
+      if (walk.on || !v.again) return; tell(R.event.again(run)); v = honest(run, R.event.view(run)); at = M.at = null; extra = M.extra = null; busy = false; pic.rest(); sfx('paper_lift', { pitch: 3 });
+      [...leaf.querySelectorAll('.came')].forEach((e) => e.remove()); story.replaceChildren(h('p.tx', told)); delete story.dataset.ask; scraps = h('div.scraps'); scraps.append(...(cards = deal())); story.after(scraps); p.classList.remove('snug', 'snugger'); snug(); requestAnimationFrame(snug); ready();
+    }
+    /* the scraps are there, and nobody has touched one */
+    function ready() {
+      if (!D.turned || v.tries) cards.forEach((c, i) => setTimeout(() => sfx('paper_land', { pitch: i, vol: 0.7 }), 45 * i + 120)); yes('DO IT'); swing(1, 1300); const can = v.choices.filter((q) => q.can !== false).length;
+      if (!can) yes('WALK ON', walk, 'leave'); else if (can < 2 || v.tries) B.no('WALK ON', { id: 'leave', tap: walk });      // nothing in here is for you today, or only one thing, or you have been at it before: then nobody has to
     }
     /* what it did to you, down where your hearts and your candy are */
     function count() { const from = { x: D.mid, y: B.y0 - 90 }, dH = run.hearts - B.hearts, dC = run.candy - B.candy; if (dH > 0) B.heal(dH, from); else if (dH < 0) { sfx('heart_bite', { step: -dH }); B.hearts = run.hearts; T.play(260, (q) => { B.hot.hearts = Math.sin(q * 9) * (1 - q); }); } if (dC > 0) B.sweets(dC, from); else if (dC < 0) B.pay(-dC, from); B.sync('case'); T.wake(); }
     const sf = view().safe, W1 = D.win, notch = side ? (view().flip ? sf.right : sf.left) : 0; if (side) p.append(leaf);
     p.append(h('div.stagebox', side ? { style: `left:${W1.x}px;width:${W1.w}px;height:${W1.h}px;--n:${notch}px` } : {}, pic, side && D.low ? h('h2.vh', v.title) : laid(banner(v.title, side ? 40 : tall ? 34 : 28, side ? W1.w - notch - 70 : 0)), charted(run, () => busy))); leaf.append(story, scraps); scraps.append(...cards); snug(); requestAnimationFrame(snug);
-    if (v.after) { if (!D.turned) pic.show(v.done || 0, v.after.won, { item: (held(v.after) || {}).id }); lamp = M.lamp = M.dusk = 0; result(D.turned); } else { if (!D.turned) cards.forEach((c, i) => setTimeout(() => sfx('paper_land', { pitch: i, vol: 0.7 }), 45 * i + 120)); yes('DO IT'); swing(1, 1300); const can = v.choices.filter((q) => q.can !== false).length; if (!can) yes('WALK ON', walk, 'leave'); else if (can < 2) B.no('WALK ON', { id: 'leave', tap: walk });      // nothing in here is for you today, or only one thing: then nobody has to
+    if (v.after) { if (!D.turned) pic.show(v.done || 0, v.after.won, { item: (held(v.after) || {}).id }); lamp = M.lamp = M.dusk = 0; result(D.turned); } else { ready();
       if (was.at !== undefined && was.at !== null) { pick(was.at, true); if (was.extra !== null && was.extra !== undefined && mine[was.extra]) mine[was.extra](); } }
   }));
 

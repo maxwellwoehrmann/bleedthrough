@@ -116,7 +116,7 @@
       bicorneHat: 'Choose the row you have begun. They finish it.', stolenThunder: 'Use it in the middle. At the edge half of it misses.', mastersBrush: 'The best O is the one in the middle of your own line.', dodgeball: 'Wait until there is one in every row.',
       twoFaces: 'Let them fill the page first.', ctrlV: 'Copy the big one, not the small one after it.', beanstalk: 'Light a small line and wait. That is gardening.', metronome: 'The hit comes every time. Dizzy is only every other time.',
       newtonsApple: 'Leave the top row free, or nothing can fall.', flask: 'A line they make or stretch goes off in the same GO!', infinitySign: 'The whole attack again, chain and all.', mysteryMeat: 'It takes no slot, and it is gone after the fight.',
-      pangaea: 'The two ends of a row are next to each other now.', pocketVoid: 'An X on each side of it, and that is three.', ravenQuill: 'A soaked row is yours, GO! after GO!', skeletonKey: 'Without a gadget in your bag it is only a key.',
+      pangaea: 'The two ends of a row are next to each other now.', pocketVoid: 'An X on each side of it, and that is three.', ravenQuill: 'A soaked row is yours, GO! after GO!', skeletonKey: 'Without a gadget in your bag it is only a key.', brokenKey: 'It works on gadgets. Doors would need the rest of it.',
       /* what is not allowed */
       redButton: 'One big GO! is cheaper than three small ones.', shakenSoda: 'A boss that gets up again shakes it again.', grudgeBook: 'More hearts for good: that still works.', cheatSheet: 'Two lines in one turn. Look for the crossing.',
       superglue: 'One more X, and it is a line again.', raccoon: 'Go to Eddie first. What is spent it cannot eat.',
@@ -263,6 +263,8 @@
     'there is no pool on the roof', 'ask the spider. she is nice', 'lost: 1 tooth. keep it', 'kevin??', 'I cried here (allergies)', 'the lunch line starts here', 'gwen can see this corner', 'that clock is wrong. always was',
     'free gum. look under it', 'if you hear an organ, walk', 'the printer wants a day off', 'last seen: my left shoe', 'timmy was here. he ate it', 'norm fell off his books here', 'rhodes, if you read this: UP', 'somebody lives in here',
     'mom says hi', 'the fish knows', 'wrong door. do not ask', 'the left fountain. LEFT', 'they painted over the window', 'I ran here once. ask gwen', 'X marks nothing here', 'brick says hi. give him candy', 'detention has the good stuff',
+    /* and about the way down, for whoever reads such things */
+    'these stairs go on. and on', 'the drain said my name', 'half a key is not a key', 'save your tape. trust me', 'grout will not go down there',
   ];
 
   /* ============================================================ who they are, in one line: under their trick on the map, in the yearbook */
@@ -357,9 +359,9 @@
     },
     closet: {
       title: "The Janitor's Closet",
-      text: 'Unlocked, for once. Mops. A chair. A photo of a clean floor, in a frame. And on the top shelf, behind the bleach: tape.',
+      text: 'Unlocked, for once. Mops. A chair. A photo of a clean floor, in a frame. And on the top shelf, behind the bleach: the good pens.',
       choices: {
-        tape: { label: 'Climb up', gives: 'A strip of tape', costs: '{hearts:heart}, in bleach', after: 'You got the tape. The bucket got you.' },
+        climb: { label: 'Climb up', gives: 'A rare mark', costs: '{hearts:heart}, in bleach', after: 'You got a good pen. The bucket got you.' },
         scrub: { label: 'Scrub a mark off', gives: '{candy} candy', costs: 'One of your special marks', after: 'Mr. Grout watches you scrub off your {mark}. He wipes away a tear. He mops up the tear.' },
       },
     },
@@ -422,7 +424,7 @@
     },
   };
   /* why a scrap cannot be picked up, in four words */
-  W.why = { candy: 'You have {n} candy.', hearts: 'You have {n:heart}.', thing: 'You carry nothing.', bet: 'Nothing worth betting.', pen: 'Only plain ones left.', full: 'Your bag is full.', fullHearts: 'You feel fine.', twice: 'Once is enough.', bitten: 'You lost {n:heart} on this floor.', grudge: 'Your Grudge Book says no.', forbidden: 'Nobody touches the forbidden ones.' };
+  W.why = { candy: 'You have {n} candy.', hearts: 'You have {n:heart}.', thing: 'You carry nothing.', bet: 'Nothing worth betting.', again: 'You have nothing left to bet.', pen: 'Only plain ones left.', full: 'Your bag is full.', fullHearts: 'You feel fine.', twice: 'Once is enough.', bitten: 'You lost {n:heart} on this floor.', grudge: 'Your Grudge Book says no.', forbidden: 'Nobody touches the forbidden ones.' };
 
   /* ============================================================ what lies on your desk: [what stands above it, more about it]. Nobody reads more than a heading while something lies there to be picked */
   W.desk = {
@@ -430,6 +432,9 @@
     mark: ['Pick a mark', ['It takes the place of a plain X.']],
     box: ['This is in the shoebox'], boxNew: ['{was} turned into this'], boxFoot: ['Changes after every boss'], boxed: 'It sits in your shoebox. After the next boss it turns into a different one.',
     candy: ['{n} candy', ['The bag has been opened, counted and closed again.', 'Not from a stranger. From somebody you beat.', 'Do not eat it all at once. Do not eat it at all. It is money.']],
+    /* a piece of the key: [what it is, what stands below it], one for every floor that has one. And above it: the first, the second, the last */
+    shard: ['Something was in their desk', 'Another piece of it', 'The last piece'], shards: { keyJaw: ['The Jaw', 'It belonged to a key once. Somewhere there is more of it.'], keyRibs: ['The Ribs', 'A piece of the same key. No teeth yet.'], keyBit: ['The Teeth', 'They bite into a lock. All that is missing now is the head.'] },
+    key: ['This fell out of his pocket'], keyFoot: ['Maybe it can be fixed?'], hat: ['He left this behind'], hatName: "Eddie's Hat", hatText: 'It is still warm. Everything you carry gets one grade better.', wear: 'PUT IT ON',
     /* a little picture has been touched */
   };
 

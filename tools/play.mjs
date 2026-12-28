@@ -201,6 +201,7 @@ async function sheet(s) {
   if (op === 'rest' || op === 'clean') { if (!(await choose([op]))) return other(); await sleep(300); return true; }
   if (op === 'learn') { if (!(await find(a.trinket || a.mark))) { const b = await find('learn'); if (b) { await press(b); await sleep(200); } } if (!(await choose([a.trinket || a.mark]))) return other(); await sleep(300); return true; }
   if (a.type === 'event' && a.i !== undefined) { const b = await find('choice' + a.i); if (!b) return other(); await press(b); await sleep(260); if (!seen.has('event-pick')) { seen.add('event-pick'); await shot('event-pick'); } if (a.extra !== undefined && a.extra !== null) { const e = await find(a.extra, 'mark' + a.extra); if (e) { await press(e); await sleep(200); } } const g = await find('ok'); if (g) await press(g); await sleep(500); return true; }
+  if (op === 'again') { const b = await find('again'); if (!b) return other(); await press(b); await sleep(600); if (!seen.has('event-again')) { seen.add('event-again'); await shot('event-again'); } return true; }
   if (op === 'leave') { const b = await find('leave', 'ok'); if (!b) return other(); await press(b); await sleep(300); return true; }
   return other();
 }

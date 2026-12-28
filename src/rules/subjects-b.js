@@ -256,7 +256,7 @@
   /* whose specials he has on file: everybody you have beaten today, in that order. Nobody yet? Then four of the staff */
   const record = (run) => { const has = (id) => id !== 'principal' && !!special({ id }).aim, L = [...new Set(run.beaten)].filter(has); return L.length ? L : ['gym', 'lunch', 'literature', 'drama']; };
   add({
-    id: 'principal', title: "The Principal's Office", student: 'Principal Payne', boss: 'Principal Payne', bossTitle: 'PRINCIPAL PAYNE, YOUR PERMANENT RECORD', signature: 'skeletonKey',
+    id: 'principal', title: "The Principal's Office", student: 'Principal Payne', boss: 'Principal Payne', bossTitle: 'PRINCIPAL PAYNE, YOUR PERMANENT RECORD', signature: 'brokenKey',
     page: { hp: 0.9 },
     twist: {
       name: 'No', text: 'He stamps NO on one of your knickknacks. Another one every round.', short: 'He says NO to one of your knickknacks.',

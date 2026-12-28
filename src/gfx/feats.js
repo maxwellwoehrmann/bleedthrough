@@ -240,7 +240,7 @@
   }
   const BIT = (g) => { const S = '-6,-3! 34,-4! 34,-14! 41,-14! 41,-4! 46,-4! 46,4! -6,4!'; body(g, S, '#e0a526', '-60,1! 60,0.4! 60,40! -60,40!', null, [2, 4]); body(g, '-4,0 -8,14 -22,21 -38,17 -46,4 -46,-4 -38,-17 -22,-21 -8,-14', C.cream, '-60,60! -50,12 -34,14 -18,12 -4,4! 60,60!', () => { dot(g, -34, -6, 6, 5); dot(g, -34, 7, 5.4, 5); flat(g, '-23,-3! -17,0! -23,3!', N); }); };
   FEAT.skeletonKey = (e, B) => {
-    const ids = e.ids || [], x0 = cx(B), y0 = cy(B), W = wide(B), H = high(B), z = W * 0.16, S = min(W * 0.4, H * 0.5), IN = 0.34, TURN = 0.48, FLY = 0.66;
+    const ids = e.ids || [], me = e.id || 'skeletonKey', x0 = cx(B), y0 = cy(B), W = wide(B), H = high(B), z = W * 0.16, S = min(W * 0.4, H * 0.5), IN = 0.34, TURN = 0.48, FLY = 0.66;
     return { hold: 0.9, lasts: 1.14, still: 0.3, beats: [[0.02, { sfx: 'atk_principal', o: { vol: 0.6 } }], [0.12, { sfx: 'block', y: 60 }], [IN, { sfx: 'tap', y: 30, r: 0.03 }], [TURN, { sfx: 'atk_gym', o: { vol: 0.4 }, shake: 0.4, r: 0.08, y: 150 }], [FLY + 0.2, { sfx: 'pop' }]],
       draw(g, s) {
         const T = tools(), on = outCubic(span(s, 0, 0.12)), open = s - TURN, fall = span(s, TURN + 0.02, TURN + 0.42), lx = x0, ly = y0 + S * 0.05; dark(g, B, 0.6 * on * (1 - span(s, TURN, TURN + 0.1)));
@@ -249,9 +249,10 @@
         T.pow(g, lx, ly, S * 0.9, open, C.blue, 0.2); T.bits(g, lx, ly, S * 0.9, open, '#e0a526', 0.36, 10);
         /* in, round, and one for everybody who has something to open */
         if (s > 0.14 && s < TURN + 0.12) { const u = ease(span(s, 0.14, IN)), t = ease(span(s, IN + 0.02, TURN)), side = S * 1.3; g.save(); g.translate(lx + side * 0.36 + W * 0.9 * (1 - u), ly + S * 0.07); lay(g, 'bit', 0, 0, side, BIT, { fine: 1.6, sx: -1, sy: s < IN ? 1 : max(0.12, abs(cos(t * PI))), k: 1 - inCubic(span(s, TURN + 0.02, TURN + 0.12)) }); g.restore(); }
-        ids.forEach((id, i) => { const u = ease(span(s, FLY - 0.16 + 0.03 * i, FLY + 0.2 + 0.03 * i)), q = BT.Hud && BT.Hud.spot && BT.Hud.spot(id); if (s < TURN || u >= 1) return; const tx = q ? q.x : x0, ty = q ? q.y : B.bottom, a = i / max(1, ids.length) * TAU + 0.5; thing(g, 'skeletonKey', lerp(lx + cos(a) * S * 0.3, tx, u), lerp(ly + sin(a) * S * 0.3, ty, u) - sin(u * PI) * H * 0.2, S * 0.46, { a: s * 9, k: outBack(span(s, TURN, TURN + 0.1)) * lerp(1, 0.5, u) }); });
+        ids.forEach((id, i) => { const u = ease(span(s, FLY - 0.16 + 0.03 * i, FLY + 0.2 + 0.03 * i)), q = BT.Hud && BT.Hud.spot && BT.Hud.spot(id); if (s < TURN || u >= 1) return; const tx = q ? q.x : x0, ty = q ? q.y : B.bottom, a = i / max(1, ids.length) * TAU + 0.5; thing(g, me, lerp(lx + cos(a) * S * 0.3, tx, u), lerp(ly + sin(a) * S * 0.3, ty, u) - sin(u * PI) * H * 0.2, S * 0.46, { a: s * 9, k: outBack(span(s, TURN, TURN + 0.1)) * lerp(1, 0.5, u) }); });
       } };
   };
+  FEAT.brokenKey = FEAT.skeletonKey;      // it still opens small things
 
   // ================================================================ what is lit (src/rules/knacks-lit.js). No boss has left these behind, so they are quicker
   const LAMPS = [C.red, '#ffb52e', C.teal, C.pink], GLOW = '#d8ffe9';

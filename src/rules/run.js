@@ -85,18 +85,20 @@
   const PLAIN = { now: 1, price: 1, tag: 1, text: 1, aim: 1, use: 1, ready: 1, armed: 1, start: 1, does: 1, but: 1, afterWin: 1, bossDown: 1, also: 1 };
   /* ============================================================ slots, tape, selling */
   const pairOf = (run, id) => run.taped.find((p) => p.includes(id)) || null;
-  const used = (run) => run.trinkets.length - run.taped.length + (run.gum ? 1 : 0);
+  /* the key hangs round your neck: it takes no slot, and it is neither sold nor taped to anything */
+  const neck = (id) => !!(R.TRINKETS[id] && R.TRINKETS[id].free), used = (run) => run.trinkets.filter((id) => !neck(id)).length - run.taped.length + (run.gum ? 1 : 0);
   /* the case as it lies in front of you: always as long as there are slots. On somebody's first day only the next free one is there: one thing at a time */
   function spots(run) {
-    const out = [], done = new Set();
+    const out = [], done = new Set(), own = run.trinkets.filter(neck);
     run.trinkets.forEach((id) => {
+      if (neck(id)) return;
       if (done.has(id)) return;
       const p = pairOf(run, id); (p || [id]).forEach((q) => done.add(q));
       out.push(Object.assign(p ? { ids: p.slice(), taped: true } : { ids: [id] }, run.box && (p || [id]).includes(run.box.id) ? { box: true } : null));
     });
     if (run.gum) out.push({ gum: true });
     while (out.length < run.slots && !(run.first && out[out.length - 1] === null)) out.push(null);
-    return out;
+    return out.concat(own.map((id) => ({ ids: [id], free: true })));
   }
   /* is there room for it? kind only matters for a name that two kinds of things share */
   function room(run, id, kind) {
@@ -107,7 +109,7 @@
     return k ? 'free' : null;
   }
   const worthOf = (id, g) => T().price[R.TRINKETS[id].rarity] + T().gradeWorth[g];
-  const canSell = (run, id) => copies(run, id) > 0 && !(run.box && (pairOf(run, id) || [id]).includes(run.box.id));
+  const canSell = (run, id) => copies(run, id) > 0 && !neck(id) && !(run.box && (pairOf(run, id) || [id]).includes(run.box.id));
   /* half of what it is worth. A taped pair goes as one */
   function priceOf(run, id) {
     if (!canSell(run, id)) return 0;
@@ -138,7 +140,7 @@
     if (!calm(run) || !canSell(run, id)) return [];
     const S = R.step(run); letGo(S, id, 'sell'); return S.close();
   }
-  const canTape = (run, a, b) => calm(run) && run.tape > 0 && a !== b && copies(run, a) > 0 && copies(run, b) > 0 && !pairOf(run, a) && !pairOf(run, b);
+  const canTape = (run, a, b) => calm(run) && run.tape > 0 && a !== b && copies(run, a) > 0 && copies(run, b) > 0 && !neck(a) && !neck(b) && !pairOf(run, a) && !pairOf(run, b);
   function bind(S, a, b) {
     const run = S.run; run.taped = run.taped.concat([[a, b]]); run.tv++; run.stats.tapes++;
     S.emit({ t: 'trinket', id: a, got: 'taped', with: b, grade: grade(run, a) }); gainTape(S, -1, 'taped');
@@ -149,7 +151,7 @@
     const ev = S.close(); ev.feats = checkFeats(run); return ev;
   }
   /* A new one that finds no room may be taped to one of yours at once: it shares that slot, and nothing has to go. Only then: where there is room it comes in like any other */
-  const canTapeNew = (run, id, to) => calm(run) && run.tape > 0 && room(run, id, 'trinket') === 'full' && copies(run, to) > 0 && !pairOf(run, to);
+  const canTapeNew = (run, id, to) => calm(run) && run.tape > 0 && room(run, id, 'trinket') === 'full' && copies(run, to) > 0 && !neck(to) && !pairOf(run, to);
   function gainTape(S, n, src) { S.run.tape += n; S.emit({ t: 'tape', delta: n, left: S.run.tape, src }); }
 
   /* ============================================================ hearts */
@@ -240,10 +242,11 @@
   function pageSpec(run, at) {
     const n = at && at.kind ? at : at ? R.node(run, at) : R.here(run), K = T(), m = mods(run), at01 = (x) => Math.max(0, Math.min(1, x)); if (!n || !n.foe) return null;
     const boss = n.kind === 'boss', solo = n.kind === 'detention', p = Math.min(run.period, K.periods), row = K.fights[Math.min(p, K.fights.length) - 1];
-    const s = Object.assign({}, boss ? K.bosses[run.period > K.periods ? K.bosses.length - 2 : p - 1] : row[Math.min(n.row, row.length - 1)]);
+    const s = Object.assign({}, run.deep ? K.deep.fights[n.row] : boss ? K.bosses[run.period > K.periods ? K.bosses.length - 2 : p - 1] : row[Math.min(n.row, row.length - 1)]);
     if (solo) { const d = K.detention[Math.min(p, K.detention.length) - 1]; s.hp *= d.hp; s.bite += d.bite; s.wit += d.wit; s.sees += d.sees; s.lead += d.lead; }
     if (run.period > K.periods) { const k = run.period - K.periods - 1, u = K.summer; s.hp *= u.hp * R.power(u.growth, k) * R.power(u.accel, k * (k - 1) / 2); if (!k && !n.row && !boss) s.hp /= 2; s.bite += 1 + Math.floor(k / u.biteEvery); s.os += Math.floor((k + 1) / u.osEvery) * 0.5; }
     if (m.rough && n.kind === 'class' && n.row < K.rough.fights) s.hp *= K.rough.hp;
+    if (n.shard) s.hp *= K.key.hp;
     const own = (R.person(n.foe) || {}).page || {}, q = Object.assign({}, own, s.cols < 4 ? own.small : null); if (q.hp) s.hp *= q.hp; for (const k of ['bite', 'os', 'lead', 'wit', 'sees']) if (q[k]) s[k] += q[k]; if (q.mind) s.mind = q.mind;      // somebody who is quicker, meaner or sleepier than the others on his floor
     s.hp = Math.min(K.cap, Math.round(s.hp * m.hp * (run.talk || 1) / 5) * 5); s.bite = Math.max(1, s.bite + m.bite); s.wit = at01(s.wit + m.wit); s.sees = at01(s.sees + m.sees); s.lead += m.lead;
     s.boss = boss; s.solo = solo; s.usual = Math.max(1, Math.round(run.heartsMax * K.usual[n.kind][Math.min(run.period, K.usual[n.kind].length) - 1])); return s;
@@ -256,7 +259,7 @@
      at(run)       [how far today got, how far it has to be]: what the report card says about the one you nearly had
      so(meta)      the best you have ever done, in words, where the save knows it: what stands on the lock of the thing that hangs on it
      Names and sentences are R.WORDS.feats. An id keeps its meaning for ever: whoever has it keeps it */
-  const won = (run) => run.over === 'victory' || run.summer, S = (run) => run.stats, way = (run) => run.way || [], most = (o) => Math.max(0, ...Object.values(o || {}));
+  const won = (run) => run.over === 'victory' || run.summer || !!run.passed, S = (run) => run.stats, way = (run) => run.way || [], most = (o) => Math.max(0, ...Object.values(o || {}));
   const jail = (run, p) => way(run).filter((q) => q.kind === 'detention' && q.end === 'won' && (!p || q.period === p)).length;
   const HEAVY = 5e5, GROWN = 40, top = (run) => Math.max(run.hearts, S(run).heartsTop || 0);
   R.FEATS = {
@@ -329,7 +332,7 @@
       desk: [], stall: { open: false, at: null, rolls: 0, up: false, wares: null }, study: null, event: null, upgrades: 0, excuses: k.excuses || 0, box: null,
       mark: 0, buried: null, capsule: null, lost: o.lost && has(R.TRINKETS, o.lost.id) ? { id: o.lost.id, grade: 0 } : null,
       taps: 0, mem: {}, said: {}, usedPeriod: {}, flawless: true,
-      talk: 1, heard: [], dry: 0, over: null, summer: false, death: null, feats: [], duel: null, last: null, best: null, stats: Object.assign({}, STATS),
+      talk: 1, heard: [], dry: 0, over: null, summer: false, shards: [], passed: false, deep: false, cleaned: false, death: null, feats: [], duel: null, last: null, best: null, stats: Object.assign({}, STATS),
     };
     const m = mods(run);
     run.hearts = run.heartsMax = Math.max(1, (k.hearts || (run.first ? K.hearts.first : K.hearts.start)) + m.hearts);
@@ -374,7 +377,7 @@
   const ahead = (run) => { const K = T(), n = R.here && run.map ? R.here(run) : null, p = Math.min(run.period, K.periods), last = n && run.map.rows ? run.map.rows.length - 2 : 99; return n && (n.kind === 'boss' || n.row >= last) ? K.bosses[p - 1].rows : K.fights[Math.min(p, K.fights.length) - 1][0].rows; };
   const early = (run, id) => R.TRINKETS[id].first > ahead(run);
   const pool = (rarity) => Object.keys(R.TRINKETS).filter((id) => R.TRINKETS[id].rarity === rarity && !R.TRINKETS[id].signature && !gone(id));
-  const trophies = () => Object.keys(R.TRINKETS).filter((id) => (R.TRINKETS[id].signature || R.TRINKETS[id].rarity === 'mythical') && !gone(id) && id !== 'skeletonKey');
+  const trophies = () => Object.keys(R.TRINKETS).filter((id) => (R.TRINKETS[id].signature || R.TRINKETS[id].rarity === 'mythical') && !gone(id) && !neck(id));
   /* n different knickknacks. o: rarity (all of one kind), weights ([common, uncommon, rare, mythical]), lean (chance that the last one goes with what
      you carry), not (one that is not among them), of ('kit': things that already do something on the first page). Nothing you have at A+ already.
      All the dice are thrown first, always the same number of them, and what you carry only decides what is passed over: so two people with the same
@@ -445,6 +448,7 @@
   /* o: { out } what goes for it, { tape } the one of yours it is taped to (canTapeNew). Both are one step */
   function take(run, id, o) {
     const q = phase(run) === 'desk' ? lot(run) : null; if (!q) return [];
+    if (q.kind === 'key') { if (id === 'mend') return descend(run); if (id === undefined || id === null) { run.desk = []; run.over = 'victory'; } return []; }
     if (q.kind !== 'pick') { if (id === undefined || id === null) run.desk = run.desk.slice(1); return []; }      // booked long ago, only shown. A second tap on a card that is gone must not clear the next thing
     if (!q.ids.includes(id)) return [];
     const S = R.step(run); if (!get(S, q.of, id, o)) return [];
@@ -472,7 +476,8 @@
     if (node.pay === 'mark') put('mark', drawMarks(run, luck, K.picks.mark));
     if (node.pay === 'contraband') put('contraband', drawContraband(run, luck, K.picks.contraband));
     if (node.pay === 'trophy' && node.foe !== 'principal') put('trophy', drawTrophies(run, luck, node.foe, lean));
-    const found = run.desk[run.desk.length - 1]; if (found && (node.pay === 'trinket' || node.pay === 'trophy') && run.trinkets.length > 1) run.dry = found.ids.some((id) => R.fits(run, id).score > 1) ? 0 : run.dry + 1;
+    if (node.shard) { run.shards = run.shards.concat(run.period); run.desk.push({ kind: 'shard', n: run.shards.length, why }); S.emit({ t: 'shard', n: run.shards.length }); }
+    const found = run.desk.filter((q) => q.kind === 'pick').pop(); if (found && (node.pay === 'trinket' || node.pay === 'trophy') && run.trinkets.length > 1) run.dry = found.ids.some((id) => R.fits(run, id).score > 1) ? 0 : run.dry + 1;
   }
   /* a small paper bag with all of it, on top of everything else */
   const bag = (run, had, why) => { if (run.candy > had) run.desk.unshift({ kind: 'candy', n: run.candy - had, why }); };
@@ -489,7 +494,7 @@
     const out = { won: D.over === 'win', events: [], feats: [], rewards: [], next: 'over' };
     if (D.over === 'loss') {
       run.hearts = Math.max(0, run.hearts); over(run, 'lost');
-      run.over = run.summer ? 'summer' : 'over';
+      run.over = run.summer ? 'summer' : run.deep ? 'victory' : 'over';      // whoever has beaten the principal has won the day, whatever happens downstairs
       run.death = { src: D.lostTo || 'line', period: run.period, row: node.row, kind: node.kind, subject: node.foe, boss: node.kind === 'boss', page: D.page };
       out.feats = checkFeats(run);
       return (run.last = out);
@@ -521,7 +526,9 @@
     if (last(run) && !last(run).lost) st.flawless++;
     run.beaten = run.beaten.concat(node.foe);
     graded(S, () => S.fire('bossWon'));
-    if (p === K.periods) { over(run, 'won'); run.over = 'victory'; run.desk = []; return; }
+    if (run.deep) return below(run, S, node, had);
+    /* half a key falls out of him, and it is yours, whatever you carry. Before the last bell rings it lies on the desk once (take): there it can be mended */
+    if (p === K.periods) { over(run, 'won'); run.passed = true; keyed(run, S); run.desk = [{ kind: 'key', why: 'boss' }]; return; }
     const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * K.hearts.boss), 'boss'), picks = run.desk.filter((q) => q.kind === 'pick'), rest = run.desk.filter((q) => q.kind !== 'pick');
     run.desk = rest; bag(run, had, 'boss');
     if (got) rest.push({ kind: 'hearts', n: got, why: 'boss' });
@@ -530,6 +537,27 @@
     if (run.gum) { run.gum = 0; S.emit({ t: 'gum', n: 0 }); }
     run.desk = rest.concat(picks); over(run, 'won');
     newPeriod(run, S);
+  }
+  const keyed = (run, S) => { if (run.trinkets.some(neck)) return; run.trinkets = run.trinkets.concat('brokenKey'); run.grades.brokenKey = 0; run.tv++; if (S) S.emit({ t: 'trinket', id: 'brokenKey', got: 'new', grade: 0 }); };
+  /* ---------- the basement ---------- */
+  /* All the pieces, the half that he had, and tape for every place where it is broken */
+  const canMend = (run) => { const q = lot(run), K = T(); return phase(run) === 'desk' && !!q && q.kind === 'key' && copies(run, 'brokenKey') > 0 && run.shards.length >= K.key.from.length && run.tape >= K.key.tape && K.deep.foes.length > 0; };
+  /* The key is whole and the door is open. It is a period like any other, with a floor plan of its own (map.js), only that nobody has to win it: the day is won already */
+  function descend(run) {
+    if (!canMend(run)) return [];
+    const S = R.step(run), K = T(); gainTape(S, -K.key.tape, 'key'); swapIn(run, 'brokenKey', 'skeletonKey', grade(run, 'brokenKey')); run.shards = []; S.emit({ t: 'trinket', id: 'skeletonKey', got: 'new', grade: grade(run, 'skeletonKey') });
+    run.deep = true; run.desk = []; const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * K.hearts.boss), 'boss'); if (got) run.desk.push({ kind: 'hearts', n: got, why: 'boss' });
+    run.usedPeriod = {}; run.flawless = true; run.excuses = 0; R.unfold(run); S.fire('periodStart');
+    const ev = S.close(); ev.feats = checkFeats(run); return ev;
+  }
+  /* one of them down there is beaten. Eddie leaves his hat: everything you carry gets a grade better. After the last one there is nothing left to clean */
+  function below(run, S, node, had) {
+    const K = T(); over(run, 'won');
+    if (node.to.length) {
+      const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * K.hearts.boss), 'boss'), up = run.trinkets.filter((id) => grade(run, id) < 3); run.desk = []; bag(run, had, 'boss'); if (got) run.desk.push({ kind: 'hearts', n: got, why: 'boss' });
+      graded(S, () => up.forEach((id) => setGrade(run, id, grade(run, id) + 1))); run.desk.push({ kind: 'hat', ids: up, why: 'boss' }); return;
+    }
+    run.desk = []; run.cleaned = true; run.over = 'victory';
   }
   /* Word gets around. Whoever hits hard on one floor meets tougher people on the next, and whoever had a hard time finds it a little easier: half as much as it would take to make their pages last as long as pages should
      (T.talk.turns a fight). So a strong bag stays strong, and nobody falls over from one blow or has to be scratched to death. It only changes when the bell rings: what the map says is what you get */
@@ -550,11 +578,12 @@
     const had = run.candy; wages(run, S, node, 0); bag(run, had, node.kind); over(run, 'out');
     const ev = S.close(); ev.feats = checkFeats(run); return ev;
   }
-  /* The last bell has rung and you are staying. Take the Skeleton Key first. */
+  /* The last bell has rung and you are staying. Not on a stretcher, though: whoever has been carried out of the basement goes home */
+  const canStay = (run) => run.over === 'victory' && !run.death;
   function enterSummer(run) {
-    if (run.over !== 'victory') return false;
-    run.over = null; run.summer = true; run.duel = null; run.period = T().periods + 1; run.usedPeriod = {}; run.excuses = kit(run).excuses || 0;
-    run.desk = [{ kind: 'pick', of: 'trophy', ids: ['skeletonKey'].concat(drawTrophies(run, R.luck(run, 'july'), null)).slice(0, T().picks.trophy), pass: T().pay.pass, why: 'summer' }];
+    if (!canStay(run)) return false;
+    keyed(run); run.deep = false; run.over = null; run.summer = true; run.duel = null; run.period = T().periods + 1; run.usedPeriod = {}; run.excuses = kit(run).excuses || 0;
+    run.desk = [{ kind: 'pick', of: 'trophy', ids: drawTrophies(run, R.luck(run, 'july'), null), pass: T().pay.pass, why: 'summer' }];
     R.unfold(run);
     return true;
   }
@@ -684,7 +713,7 @@
     const letter = win ? (st.flawless >= 4 ? 'S+' : st.flawless >= 2 || run.honors >= 4 ? 'S' : 'A+') : (letters.find(([x]) => f >= x) || [0, 'F'])[1];
     const styles = R.builds(run), top = Object.keys(styles).sort((a, b) => styles[b] - styles[a])[0];
     return {
-      grade: letter, won: !!win, seed: run.seed, kit: run.kit, honors: run.honors, daily: run.daily, summer: run.summer,
+      grade: letter, won: !!win, seed: run.seed, kit: run.kit, honors: run.honors, daily: run.daily, summer: run.summer, deep: run.deep || run.cleaned, cleaned: run.cleaned,
       progress: f, pages: st.pages, period: run.period, bosses: run.beaten.slice(), death: run.death,
       bestHit: st.bestHit, linesMax: st.linesMax, chainMax: st.chainMax, longest: st.longest, heldMax: st.heldMax, damage: st.damage, turns: st.turns, goes: st.goes, holds: st.holds, bites: st.bites,
       flawless: st.flawless, hearts: run.hearts, heartsMax: run.heartsMax, heartsLost: st.heartsLost, candy: run.candy, candyEarned: st.candyEarned, candySpent: st.candySpent,
@@ -695,7 +724,7 @@
 
   Object.assign(R, {
     copies, count, owned, grade, setGrade, gradesRaised, val, tag, text, current, changes, loadout, mods, pageSpec, checkFeats,
-    shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canExcuse, excuse, stopOver: over,
+    shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canStay, canMend, canExcuse, excuse, stopOver: over,
     pairOf, spots, used, room, canSell, priceOf, sell, canTape, canTapeNew, tapeUp, gainTape, remove, swapIn, cure, heal, ache, grow, bruises, health, checkup, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
   });
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

@@ -103,7 +103,11 @@
     upgrade: [11, 14, 17, 21, 25, 30, 35, 40],  // the first, second ... upgrade of the day
     upgrades: 3,                                // and so many in one visit: that is what somebody with a full bag spends his candy on
     shake: [2, 3, 4, 6, 8],                     // shaking his coat, again and again in one visit
-    tapeFrom: [2, 3],                           // the bosses who leave a strip of tape behind. Eddie sells none, and one lies behind the bleach: three a day, and no more
+    tapeFrom: [2, 3, 4],                        // the bosses who leave a strip of tape behind. There is no other tape anywhere: exactly three a day
+    /* The principal leaves half a key. One more piece of it lies on every floor in `from`, with somebody who is so much tougher for it (hp). All of them and so many strips of tape: that opens the basement */
+    key: { from: [2, 3, 4], tape: 3, hp: 1.25 },
+    /* who waits down there, from the stairs to the drain, and what they are like. Nobody yet: then the key stays broken, whatever you have collected */
+    deep: { foes: [], fights: [] },
     retired: [],
   };
   R.ROOKIE = { seed: R.TUNING.rookie };

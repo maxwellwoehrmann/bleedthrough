@@ -173,10 +173,10 @@
       if (q.pocket) { const c = pocket(); g.save(); g.translate(x, p.y); const z = Math.min(1, (p.w + 1) / 46); g.scale(z, z); if (q.ids && !q.away) { g.save(); g.translate(0, -7 - q.hop); g.rotate(i % 2 ? 0.1 : -0.08); pic(g, q.ids[0], 'contraband', 0, 0, 34, { night: !up }); g.restore(); g.translate(0, 2); c.cloth.fill(g, up ? '#22307a' : '#1b2660'); c.hem.fill(g, up ? '#3a4cae' : '#2c3a86'); c.seam.fill(g, up ? N.cream : '#8d8194'); } else { g.translate(0, 2); c.seam.fill(g, q.open ? N.cream : N.asleep); c.hem.fill(g, q.open ? N.cream : N.asleep); } g.restore(); if (q.out) struck(g, x, y, 36); if (q.tag) price(g, x, p.y + 18, q.tag); return; }
       g.save(); g.translate(x, y); if (!q.ids) { if (q.gum) { P.shape(g, '-15,3 -13,-7 -4,-12 7,-10 15,-3 14,7 5,9 7,17 1,19 0,9 -9,11', '#8c5a68', [0.4, 0.4]); } else thread().fill(g, q.open ? N.cream : N.asleep); g.restore(); return; }
       g.rotate(q.rot); g.scale(q.k, q.k); const z = Math.min(p.w, 44) * 0.96; if (q.box) BT.Icons.boxed(g, q.ids[0], 0, 0, z, { palette: up ? 'color' : SLEEP }); else pic(g, q.ids[0], 'trinket', 0, 0, z, { night: !up, pair: q.ids[1] }); g.restore();
-      const gr = q.ids.length === 1 ? R.grade(run, q.ids[0]) : 0; if (q.out) struck(g, x, y, z); if (q.tag) price(g, x, p.y + 17, q.tag); else if (gr) halo(g, GRADES()[gr], x + z * 0.36, p.y + 15 - q.hop, 15, up ? N.cream : '#c4b9cc', N.ink);
+      const gr = q.ids.length > 1 ? 0 : q.gr === undefined ? R.grade(run, q.ids[0]) : q.gr; if (q.out) struck(g, x, y, z); if (q.tag) price(g, x, p.y + 17, q.tag); else if (gr) halo(g, GRADES()[gr], x + z * 0.36, p.y + 15 - q.hop, 15, up ? N.cream : '#c4b9cc', N.ink);
     }
     const struck = (g, x, y, z) => brush(`${x - z * 0.55},${y + z * 0.45},3 ${x},${y - 2},8 ${x + z * 0.55},${y - z * 0.45},2`, { seed: 41300, rough: 0.8 }).fill(g, N.red), price = (g, x, y, n) => halo(g, '+' + n, x, y, 16, N.cream, N.ink);
-    let kept = null, was = '', same = 0; const state = () => [T.W, T.H, B.y0, B.hearts, run.heartsMax, B.candy, B.hot.hearts, B.hot.candy, run.tv, B.kind].concat(B.slots.map((q) => [q.ids, q.awake, q.open, q.out, q.away, q.tag, q.hop, q.rot, q.k, q.dx].join())).join('|');
+    let kept = null, was = '', same = 0; const state = () => [T.W, T.H, B.y0, B.hearts, run.heartsMax, B.candy, B.hot.hearts, B.hot.candy, run.tv, B.kind].concat(B.slots.map((q) => [q.ids, q.gr, q.awake, q.open, q.out, q.away, q.tag, q.hop, q.rot, q.k, q.dx].join())).join('|');
     /* it is painted once, and kept for as long as nothing in it moves */
     B.draw = (g) => {
       if (L.across) ground(g); const s = state(), y = B.y0 - 34; if (s !== was) { was = s; same = 0; } if (++same < 3) { inked(g); return; } if (same === 3 || !kept) { const w = Math.round(T.W * T.D), h = Math.round((T.H - y) * T.D); if (!kept || kept.width !== w || kept.height !== h) { drop(kept); kept = canvas(w, h); } const c = kept.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(T.D, 0, 0, T.D, 0, -y * T.D); inked(c); }
@@ -437,6 +437,26 @@
   /* two of yours, or id, for which there is no room, and one of yours */
   const canTape = (run, id) => { const l = R.spots(run).filter((q) => q && q.ids && q.ids.length === 1).map((q) => q.ids[0]); return run.tape > 0 && l.some((a) => (id && R.canTapeNew(run, id, a)) || l.some((b) => a !== b && R.canTape(run, a, b))); };
 
+  /* what belongs to the basement. A piece of the key: which one it is depends on the floor it lay on, so nobody ever finds the same one twice */
+  const PIECES = ['keyJaw', 'keyRibs', 'keyBit'], say = (k) => (W().desk || {})[k];
+  async function shard(D, lot) {
+    const { run, B } = D, id = PIECES[Math.max(0, R.TUNING.key.from.indexOf(run.shards[lot.n - 1])) % 3], [name, line] = (say('shards') || {})[id] || [id, '']; D.say(curly((say('shard') || [''])[lot.n - 1] || ''));
+    await only(D, { id, of: 'shard', how: 'free', name: curly(name), text: curly(line), known: [], from: null, to: null }, (ok) => B.yes(word('yes'), { id: 'ok', tap: () => ok() })); D.title = ''; D.on(R.take(run));
+  }
+  /* the half that the principal had. It hangs round your neck already. Whoever has all of it, and all the tape, is asked something else (UI.mend), and only he ever knows that there was a question */
+  async function key(D) {
+    const { run, B } = D, can = R.canMend(run) && UI.mend; if (run.trinkets.includes('brokenKey')) {
+      const s = about(run, 'brokenKey', 'trinket', R.grade(run, 'brokenKey')), i = B.slots.findIndex((q) => q.ids && q.ids[0] === 'brokenKey'), z = B.slots[i]; s.foot = (say('keyFoot') || [''])[0]; if (z) z.away = true; D.T.wake(); D.say(curly((say('key') || [''])[0]));
+      await only(D, s, (ok, q) => B.yes(word('yes'), { id: 'ok', tap: async () => { B.yes(null); q.empty = true; if (z) { await fly(D, s, q.spot(), B.place(i, 'brokenKey')); z.away = false; sfx('land'); B.jump(z, 13); } ok(); } })); D.title = ''; if (D.over) return;
+    }
+    const v = can ? await UI.mend(run) : null; if (!D.over) D.on(R.take(run, v === 'mend' ? 'mend' : undefined));
+  }
+  /* Eddie's hat. In the rules everything is better already, here it still has the old grade until you have put it on */
+  async function hat(D, lot) {
+    const { run, B, T } = D, L = lot.ids.map((id) => B.slots.find((q) => q.ids && q.ids.length === 1 && q.ids[0] === id)).filter(Boolean); L.forEach((q) => { q.gr = Math.max(0, R.grade(run, q.ids[0]) - 1); q.awake = true; }); T.wake(); D.say(curly((say('hat') || [''])[0]));
+    await only(D, { id: 'eddiesHat', of: 'hat', how: 'free', name: curly(say('hatName') || ''), text: curly(say('hatText') || ''), known: [], from: null, to: null }, (ok) => B.yes(say('wear') || word('yes'), { id: 'ok', tap: async () => { B.yes(null); sfx('case_zip'); for (const q of L) { delete q.gr; sfx('grade_up'); await Promise.race([B.jump(q, 14), T.wait(120)]); } await T.wait(260); ok(); } })); D.title = ''; D.on(R.take(run));
+  }
+
   UI.desk = (run, o = {}) => screen({ label: 'Your desk' }, async (p, done, lay) => {
     const D = lay(run, o.on), { T, B, mem: M } = D; if (M.bag) { B.sync('case'); await M.bag; if (D.over) return; D.rush(); }      // turned while the bag lay on top of all this: it waits below until that one is shut
     /* what has fallen in is booked at once. If it is the only thing there is it lies there until somebody takes it, also on a desk that was turned */
@@ -448,6 +468,9 @@
       const lot = R.lot(run); if (lot.kind === 'pick') { await pick(D, lot); continue; } 
       /* the shoebox: this is what is in there now. It lies in its slot already */
       if (lot.kind === 'box' && run.trinkets.includes(lot.id)) { const w = (W().desk || {})[lot.was ? 'boxNew' : 'box'] || [''], s = about(run, lot.id, 'trinket', R.grade(run, lot.id)); s.foot = ((W().desk || {}).boxFoot || [''])[0]; D.say(put(w[0], { was: lot.was ? thingOf(lot.was, 'trinket').name : '' })); B.wake((q) => q.box); await only(D, s, (ok) => B.yes(word('got'), { id: 'ok', tap: () => ok() })); const q = B.slots.find((v) => v.box); if (q) B.jump(q, 13); D.title = ''; B.wake(() => false); D.on(R.take(run)); continue; }
+      if (lot.kind === 'shard') { await shard(D, lot); continue; }
+      if (lot.kind === 'key') { await key(D); continue; }
+      if (lot.kind === 'hat') { await hat(D, lot); continue; }
       if (lot.kind !== 'tape') { D.on(R.take(run)); continue; }
       const can = canTape(run), s = about(run, 'tape', 'tape'), v = await only(D, s, (ok) => { if (can) B.no(word('later'), { id: 'ok', tap: () => ok('later') }); B.yes(word(can ? 'tapeTwo' : 'yes'), { id: can ? 'tape' : 'ok', tap: () => ok(can ? 'now' : 'later') }); }); D.on(R.take(run)); if (v === 'now') await taping(D);
     }

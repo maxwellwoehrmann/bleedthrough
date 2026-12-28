@@ -7,6 +7,7 @@
      R.event.begin(run, node)          walked in: run.event = { id, at, deal, done, after }
      R.event.view(run)                 { id, title, text, choices: [{ i, key, label, costs, gives, can, why, needs }], done, after }
      R.event.choose(run, i, extra)     -> events. extra: the id when the choice has `needs: {what, ids}`
+     R.event.again(run)                the same room once more, where that is allowed (view.again): you have lost, and there is something left to bet. A new throw every time
      R.event.leave(run)                what has to be picked up lies on the desk
    costs and gives are lists of { kind, n, id, text, chance }, kind one of hearts heartsMax candy trinket contraband mark tape slot nothing, and catch: what a forbidden thing wants from you, in words. bare: the text says what the thing does, not what it is.
    after = { text, got, lost, won }, the same entries, luck included. won: true or false where luck had a say.
@@ -93,12 +94,13 @@
     closet: {
       n: { hearts: 4, candy: 9 },
       choices: (run) => ({
-        tape: { costs: [is('hearts', 4)], gives: [is('tape')], go(E) { E.tape(1); } },
+        climb: { costs: [is('hearts', 4)], gives: [is('mark')], go(E) { E.marks(1, 'rare'); } },
         scrub: { costs: [is('mark')], gives: [is('candy', 9)], needs: { what: 'mark', ids: pens(run) }, why: say('pen'), go(E, id) { E.lose(id); E.candy(9); } },
       }),
     },
+    /* again: whoever has lost may sit down once more, as long as there is something to bet. Whoever has won leaves quickly */
     armwrestle: {
-      n: { bet: 6, back: 14, win: 50, lose: 50 },
+      again: true, n: { bet: 6, back: 14, win: 50, lose: 50 },
       choices: (run) => ({
         candy: { costs: [is('candy', 6)], gives: [odds(50, is('candy', 14))], go(E) { if (!E.chance(50)) return 'lost'; E.candy(14); return 'won'; } },
         thing: { costs: [odds(50, is('trinket'))], gives: [odds(50, is('trinket'))], needs: { what: 'trinket', ids: bettable(run) }, why: say('bet'), go(E, id) { const won = E.chance(50); E.raise(id, won ? 1 : -1); return won ? 'won' : 'lost'; } },
@@ -158,7 +160,6 @@
     grow(n) { R.grow(this.S, n, 'event'); this.more(n); }
     more(n) { this.note(this.got, 'heartsMax', n, W.put('{n:heart}, for good', { n })); }
     checkup() { const n = R.checkup(this.S, 'event'); if (n) this.more(n); }
-    tape(n) { R.gainTape(this.S, n, 'event'); this.note(this.got, 'tape', n, W.put('{n:strip} of tape', { n })); }
 copy(id) { R.addMark(this.S, id); this.n.mark = R.MARKS[id].name; this.note(this.got, 'mark', 1, R.MARKS[id].name, id); }
     lose(id) { R.dropMark(this.S, id); this.n.mark = R.MARKS[id].name; this.note(this.lost, 'mark', 1, R.MARKS[id].name, id); }
     raise(id, n) { const g = R.grade(this.run, id) + n; R.setGrade(this.run, id, g); this.S.emit({ t: 'trinket', id, got: n > 0 ? 'better' : 'worse', grade: g }); this.n.thing = R.TRINKETS[id].name; this.note(n > 0 ? this.got : this.lost, 'trinket', 1, `${R.TRINKETS[id].name}, ${R.GRADES[g]}`, id); }
@@ -207,16 +208,18 @@ marks(n, rarity) { const ids = rarity ? this.luck.shuffle(Object.keys(R.MARKS).f
     },
     view(run) {
       const q = run.event; if (!q) return null; const e = R.EVENTS[q.id];
-      return { id: q.id, title: e.title, text: e.text, choices: q.done === null ? options(run).map((c) => ({ i: c.i, key: c.key, label: c.label, costs: c.costs, gives: c.gives, can: c.can, why: c.why, needs: c.needs ? { what: c.needs.what, ids: c.needs.ids.slice() } : null })) : [], done: q.done, after: q.after };
+      return { id: q.id, title: e.title, text: e.text, choices: q.done === null ? options(run).map((c) => ({ i: c.i, key: c.key, label: c.label, costs: c.costs, gives: c.gives, can: c.can, why: c.why, needs: c.needs ? { what: c.needs.what, ids: c.needs.ids.slice() } : null })) : [], done: q.done, after: q.after, again: R.event.may(run), tries: q.tries || 0 };
     },
+    may(run) { const q = run.event; return !!(q && q.done !== null && R.EVENTS[q.id].again && q.after && q.after.won === false && options(run).some((c) => c.can)); },
+    again(run) { if (R.phase(run) !== 'event' || !R.event.may(run)) return []; const q = run.event; q.tries = (q.tries || 0) + 1; q.done = q.after = null; return []; },
     choose(run, i, extra) {
       const q = run.event; if (!q || q.done !== null || R.phase(run) !== 'event') return [];
       const c = options(run)[i]; if (!c || !c.can || (c.needs && !c.needs.ids.includes(extra))) return [];
-      const E = new Room(run, R.luck(run, 'choice', run.period, q.at, i));
+      const E = new Room(run, R.luck(run, 'choice', run.period, q.at, i, ...(q.tries ? [q.tries] : [])));
       E.S.emit({ t: 'choice', id: q.id, i, key: c.key });
       const h = sure(c, 'hearts'), p = sure(c, 'candy'); if (p) E.candy(-p); if (h) E.ache(h);
       const end = c.go(E, extra), w = c.words;
-      q.done = i; q.after = Object.assign({ text: W.put(c.fill(w[end] || w.after || ''), E.n), got: E.got, lost: E.lost }, end ? { won: end === 'won' } : null);
+      q.done = i; q.after = Object.assign({ text: W.put(c.fill(w[end] || w.after || ''), E.n), got: E.got, lost: E.lost }, end ? { won: end === 'won' } : null); if (R.EVENTS[q.id].again && end === 'lost' && !R.event.may(run)) q.after.text += ' ' + say('again');
       const ev = E.S.close(); ev.feats = R.checkFeats(run);
       return ev;
     },

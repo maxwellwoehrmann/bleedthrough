@@ -178,8 +178,17 @@
     const row = (r, kind, to, extra) => [Object.assign({ id: r + 1 + 'b', row: r, lane: 1, kind, to }, extra)];
     return { period: run.period, boss: 'principal', rows: [row(0, 'eddie', ['2b']), row(1, 'study', ['3b']), row(2, 'boss', [], { foe: 'principal', pay: null })] };
   }
+  /* The basement: one way, and it goes down. Who waits there is in tuning.js (deep). The rooms have names of their own (d), for it is still the fifth period, and that has had a hallway already. The first is a fight like any other, all others change in the middle of it like a boss */
+  function cellar(run) {
+    const L = T().deep.foes; return { period: run.period, deep: true, boss: L[L.length - 1], rows: L.map((foe, r) => [{ id: r + 1 + 'd', row: r, lane: 1, kind: r ? 'boss' : 'class', foe, pay: null, to: r < L.length - 1 ? [r + 2 + 'd'] : [] }]) };
+  }
+  /* Somebody on this floor has found a piece of the key and is not giving it away for nothing. Not in the first room, and rather where everybody can still get to, whichever door he takes first */
+  function hide(run, map) {
+    const key = T().key, all = map.rows.flat().filter((n) => n.row && (n.kind === 'class' || n.kind === 'detention')); if (run.first || run.summer || !key.from.includes(map.period) || !all.length) return map;
+    const L = routes(map), from = (n) => map.rows[0].filter((a) => L.some((w) => w[0] === a && w.includes(n))).length, best = Math.max(...all.map(from)); R.luck(run, 'shard', map.period).pick(all.filter((n) => from(n) === best)).shard = true; return map;
+  }
   function makeMap(run, period) {
-    const M = T().map, end = T().periods; if (period === end) return hallway(run);
+    const M = T().map, end = T().periods; if (run.deep) return cellar(run); if (period === end) return hallway(run);
     const summer = period > end, luck = R.luck(run, 'map', period), rows = at(M.rows, period);
     const order = bossOrder(run), bosses = order.slice(0, end - 1);
     const boss = summer ? R.luck(run, 'summer', period).shuffle(R.STUDENTS.filter((id) => !run.beaten.slice(-6).includes(id)))[0] : bosses[period - 1];
@@ -208,7 +217,7 @@
       return node;
     }));
     out.push([{ id: rows + 1 + 'b', row: rows, lane: 1, kind: 'boss', foe: boss, pay: 'trophy', to: [] }]);
-    return { period, boss, rows: out };
+    return hide(run, { period, boss, rows: out });
   }
   /* the next floor plan is on the table */
   function unfold(run) {

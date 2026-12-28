@@ -411,17 +411,20 @@
     mouth(g, t, o);
     stamp(g, 'hat'); g.save(); g.translate(104, -44); g.rotate(Math.sin(t * 1.9) * 0.16 + o.jerk * 0.6 + o.bob * 0.5); g.translate(-104, 44); stamp(g, 'pom'); g.restore();
   }
-  /* it lives on one side of his face. bite: what you sell him goes in here first, between the lips and the teeth */
+  /* it lives on one side of his face. bite: what you sell him goes in here first, between the lips and the teeth.
+     lip: where the lower one is, from the middle of his mouth to the corner; row: his bottom teeth, as many as there is room for. The stick lies on them, behind the ones above */
+  const lip = (x, op, sk) => { const u = (-14 + Math.sqrt(196 + 52 * (25 - x))) / 26, v = 1 - u; return v * v * (-6 - sk * 0.6) + 2 * u * v * (4 + op * 1.3) + u * u * (3 + op * 1.25); }, row = (op) => clamp((op - 4) * 0.8, 0, 4.6);
   function mouth(g, t, o) {
     const { talk } = o, op = Math.max(talk * 13 + o.grin * 7, o.bite * 15), sk = o.grin * 5, sad = o.sad; g.save(); g.translate(-2, 76);
+    // a lollipop he did not pay for. It hangs over his lip, out of the dark between the two rows
+    const open = op > 1.5, sx = 18, sy = open ? lip(sx, op, sk) - row(op) * 0.8 - 1.2 : lerp(-3, 1.6, sad), stick = () => { if (o.bite >= 0.3) return; g.save(); g.translate(sx, sy); g.rotate(0.3 + Math.sin(t * 2.1) * 0.1 + talk * 0.16); g.translate(open ? lerp(-7, -2.4, Math.min(1, op / 16)) : 0, -1); stamp(g, 'stick'); g.restore(); };
     if (op > 1.5) {
-      const path = () => { g.beginPath(); g.moveTo(-26 - sk, -4 - sk); g.quadraticCurveTo(-4, 4, 25, -6 - sk * 0.6); g.quadraticCurveTo(18, 4 + op * 1.3, -2, 3 + op * 1.25); g.quadraticCurveTo(-20, 2 + op, -26 - sk, -4 - sk); g.closePath(); }; path(); g.lineJoin = 'round'; g.lineWidth = 4.6; g.strokeStyle = NIGHT; g.stroke(); g.fillStyle = NIGHT; g.fill(); g.save(); path(); g.clip(); if (op > 9) oval(g, 2, 5 + op * 1.2, 13, 6, HOT); teeth(g); g.restore();
+      const path = () => { g.beginPath(); g.moveTo(-26 - sk, -4 - sk); g.quadraticCurveTo(-4, 4, 25, -6 - sk * 0.6); g.quadraticCurveTo(18, 4 + op * 1.3, -2, 3 + op * 1.25); g.quadraticCurveTo(-20, 2 + op, -26 - sk, -4 - sk); g.closePath(); }; path(); g.lineJoin = 'round'; g.lineWidth = 4.6; g.strokeStyle = NIGHT; g.stroke(); g.fillStyle = NIGHT; g.fill(); g.save(); path(); g.clip(); if (op > 9) oval(g, 2, 3 + op * 1.2 - row(op), 13, 6, HOT); const d = row(op); if (d) [-9, -1, 7, 14.6].forEach((x, i) => { g.fillStyle = BONE; g.fillRect(x - 3.4, lip(Math.max(x, -2), op, sk) - d - (i === 1 ? 0.8 : 0), 6.8, 12); }); g.restore(); stick(); g.save(); path(); g.clip(); teeth(g, o.bite < 0.3 ? sy - 4.4 : 9); g.restore();
       dline(g, [[-30 - sk, -8 - sk * 1.4, 0.8], [-27 - sk, -3 - sk, 4], [-30 - sk, 3 - sk, 0.8]], NIGHT);
-    } else dline(g, [[-29, lerp(-6, 5, sad), 1], [-22, 0, 3.6], [-4, 2, 4.2], [14, lerp(-2, 1, sad), 3.6], [26, lerp(-8, 5, sad), 1.2]], NIGHT);
-    // a lollipop he did not pay for
-    if (o.bite < 0.3) { const w = Math.sin(t * 2.1) * 0.12 + talk * 0.2; g.save(); g.translate(22, op * 0.4 - 3); g.rotate(0.25 + w); stamp(g, 'stick'); g.restore(); } g.restore();
+    } else { stick(); dline(g, [[-29, lerp(-6, 5, sad), 1], [-22, 0, 3.6], [-4, 2, 4.2], [14, lerp(-2, 1, sad), 3.6], [26, lerp(-8, 5, sad), 1.2]], NIGHT); } g.restore();
   }
-  const teeth = (g) => [[-19, 9, 9], [-9.6, 9, 11], [1, 10, 12], [15, 8, 9]].forEach((q, i) => { g.fillStyle = i === 1 ? SUN : BONE; g.fillRect(q[0] - q[1] / 2, -6, q[1], q[2] - (i === 2 ? 0 : 1)); });
+  /* the last one has made room for the stick: nothing of it is lower than most */
+  const teeth = (g, most) => [[-19, 9, 8], [-9.6, 9, 10], [1, 10, 12], [15, 8, Math.max(0, Math.min(8, most + 6))]].forEach((q, i) => { g.fillStyle = i === 1 ? SUN : BONE; g.fillRect(q[0] - q[1] / 2, -6, q[1], q[2]); });
 
   // ============================================================ his hands. Two, whatever he is doing
   /* A job is what one of them is up to: keyframes in his own units with x counted outwards from the middle, so that both sides can do everything.
