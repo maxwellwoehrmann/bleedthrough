@@ -254,7 +254,7 @@
   /* one plait. d -1 left, 1 right. up 0 calm .. 1 on end */
   function plait(g, t, d, up, look, dx = 0, dy = 0) {
     const w = Math.sin(t * 0.9 + d) * 5 * (1 - up), j = up * noise1(t * 30, d + 4) * 5, q = [[d * 92, 34, 36], [d * 138, 56 - up * 40, 44], [d * lerp(182, 176, up), 40 - up * 100 + w, 42], [d * lerp(209, 190, up) + j, 0 - up * 146 + w * 1.6, 36], [d * lerp(210, 186, up) + j, -36 - up * 164 + w * 2, 27]]; [0.12, 0.4, 0.8, 1.2].forEach((k, i) => { q[i + 1][0] += dx * k; q[i + 1][1] += dy * k; });
-    wash(g, HAIR, PAPER, C.hot, (c) => braid(g, q, { gap: 0.44, pics: Z.lobes, fill: c, ink: INK, from: 0 }));        // on the dark side too all the way to her cheek: starting further out it hung in the air as soon as she turned her head
+    wash(g, HAIR, PAPER, C.hot, (c) => braid(g, q, { gap: 0.44, pics: Z.lobes, fill: c, ink: INK }));        // on the dark side too all the way to her cheek: starting further out it hung in the air as soon as she turned her head
     const e = q[4], a = Math.atan2(e[1] - q[3][1], e[0] - q[3][0]) + Math.PI / 2;
     at(g, e[0], e[1] - 6, a, 0.92, () => { wash(g, HAIR, PAPER, C.hot, (c) => Z.tuft.draw(g, c, INK)); at(g, 0, 2, 0.1 * Math.sin(t * 2), 0.92, () => { Z.bow.draw(g, tint(GEAR, PAPER, C.accent), INK); dot(g, 0, 0, 5, 5, INK); }); });
   }
@@ -565,13 +565,13 @@
     inner(); g.fillStyle = ink; g.fill(); g.lineWidth = 2.6; g.stroke();
     if (o > 3) {
       g.save(); inner(); g.clip();
-      const white = c.teeth || C.pale, n = c.n || Math.round(w / 5), wide = o > 24;
+      const white = c.teeth || C.pale, gap = c.n ? w * 2 / c.n : 10.2, wide = o > 24;          // c.n: so many teeth, and they grow with the mouth. Without it they stay as they are, and a wider mouth shows more of them
       if (wide) { dot(g, 0, mid + o * 0.98, w * 0.5, o * 0.4, c.tongue || C.hot); line(g, [[0, mid + o * 0.72, 0.5], [1, mid + o * 0.9, 2.6], [0, mid + o, 0.6]], ink); }
       const h = Math.min(o * 0.5, 17);
-      if (!wide) { g.fillStyle = white; g.fillRect(-w - 4, -u - 20, w * 2 + 8, 200); g.fillStyle = ink; for (let i = 1; i < n; i++) { const x = -w + i / n * w * 2, z = i === Math.round(n / 2) ? 2.8 : 1.4; g.fillRect(x - z, -u - 20, z * 2, 200); } if (o > 13) { g.beginPath(); g.moveTo(-w, yl); g.bezierCurveTo(-w * 0.5, mid * 0.9 + o * 0.5, w * 0.5, mid * 0.9 + o * 0.5, w, yr); g.lineWidth = 3; g.stroke(); } }
-      else for (let i = 0; i < n; i++) {
-        const k = (i + 0.5) / n, x = -w + k * w * 2, v = 1 - k, b = 3 * v * k, yu = v * v * v * yl + b * mid * 0.9 + k * k * k * yr, yd = v * v * v * yl + b * (mid + o * 1.32) + k * k * k * yr, tw = w / n * 0.86, room = Math.min(h, (yd - yu) * 0.4);
-        g.fillStyle = white; if (i !== n >> 1) { g.beginPath(); g.moveTo(x - tw, yu - 4); g.lineTo(x + tw, yu - 4); g.lineTo(x + tw * 0.8, yu + room); g.lineTo(x - tw * 0.8, yu + room); g.fill(); } g.beginPath(); g.moveTo(x - tw, yd + 5); g.lineTo(x + tw, yd + 5); g.lineTo(x + tw * 0.7, yd - room * 0.7); g.lineTo(x - tw * 0.7, yd - room * 0.7); g.fill();
+      if (!wide) { g.fillStyle = white; g.fillRect(-w - 4, -u - 20, w * 2 + 8, 200); g.fillStyle = ink; for (let i = -0.5 - Math.floor(w / gap); i * gap < w; i++) { const x = i * gap, z = i === 0.5 ? 2.8 : 1.4; g.fillRect(x - z, -u - 20, z * 2, 200); } if (o > 13) { g.beginPath(); g.moveTo(-w, yl); g.bezierCurveTo(-w * 0.5, mid * 0.9 + o * 0.5, w * 0.5, mid * 0.9 + o * 0.5, w, yr); g.lineWidth = 3; g.stroke(); } }
+      else for (let i = 1 - Math.ceil(w / gap); i * gap < w; i++) {
+        const x = i * gap, k = (x / w + 1) / 2, v = 1 - k, b = 3 * v * k, yu = v * v * v * yl + b * mid * 0.9 + k * k * k * yr, yd = v * v * v * yl + b * (mid + o * 1.32) + k * k * k * yr, tw = gap * 0.43, room = Math.min(h, (yd - yu) * 0.4);
+        g.fillStyle = white; if (i) { g.beginPath(); g.moveTo(x - tw, yu - 4); g.lineTo(x + tw, yu - 4); g.lineTo(x + tw * 0.8, yu + room); g.lineTo(x - tw * 0.8, yu + room); g.fill(); } g.beginPath(); g.moveTo(x - tw, yd + 5); g.lineTo(x + tw, yd + 5); g.lineTo(x + tw * 0.7, yd - room * 0.7); g.lineTo(x - tw * 0.7, yd - room * 0.7); g.fill();
       }
       g.restore();
     }
@@ -581,10 +581,10 @@
   /* a rope of vine (or, on Bea, of hair): fat lobes laid left over right. q: [x, y, width] points */
   function braid(g, q, o) {
     const s = BT.Ink.sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2] })), false, 5), N = BT.Ink.normals(s, false);
-    let acc = 1e9, k = 0; const P = [];
-    for (let i = 0; i < s.length; i++) { if (i) acc += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); if (acc > s[i][2] * (o.gap || 0.36)) { P.push([s[i], N[i], k++]); acc = 0; } }
+    // each lobe lies at a length of its own, counted from the tip, and so it stays in its place there. A longer vine has more of them: they come out where it begins, behind her cheek or under the desk
+    const R = F.ruler(s, N), P = []; for (let d = R.all, k = 0, a; d > 0; d -= a[2] * (o.gap || 0.36) + 2.5) P.unshift([a = R.at(d), a.slice(3), k++, 0.5 + 0.5 * smooth(0, 6, d)]);
     if (o.back !== false) tube(g, q.map((a) => [a[0], a[1], a[2] * 0.7]), o.ink, { w: [0, 0] });
-    for (const [a, n, i] of P) { if (i < (o.from || 0)) continue; const d = i % 2 ? 1 : -1, z = a[2] / 34; at(g, a[0] + n[0] * d * a[2] * 0.2, a[1] + n[1] * d * a[2] * 0.2, Math.atan2(n[1], n[0]) + (d > 0 ? 0.62 : -0.62) + (o.up ? Math.PI : 0), z * d, () => { if (o.pics[o.fill]) o.pics[o.fill].draw(g); else o.pics.live(g, o.fill); }, z); }
+    for (const [a, n, i, k] of P) { const d = i % 2 ? 1 : -1, z = a[2] / 34 * k; at(g, a[0] + n[0] * d * a[2] * 0.2, a[1] + n[1] * d * a[2] * 0.2, Math.atan2(n[1], n[0]) + (d > 0 ? 0.62 : -0.62) + (o.up ? Math.PI : 0), z * d, () => { if (o.pics[o.fill]) o.pics[o.fill].draw(g); else o.pics.live(g, o.fill); }, z); }
     return s;
   }
   const VINE = () => ({ pics: M.lobes, fill: C.deep, ink: C.ink });

@@ -116,7 +116,7 @@
     if (m.open > 2.5) {
       g.beginPath(); U.forEach((q) => g.lineTo(q[0], q[1])); for (let i = n; i >= 0; i--) g.lineTo(D[i][0], D[i][1]); g.closePath(); g.fillStyle = C.ink; g.fill(); g.save(); g.clip();
       if (m.tongue > 0.05) { const q = D[n >> 1]; dot(g, q[0], q[1] + 5 - m.open * 0.1, Math.abs(U[n][0] - U[0][0]) * 0.3, m.open * 0.3 * m.tongue + 3, C.hot); line(g, [[q[0], q[1] - m.open * 0.2, 0.6], [q[0], q[1] + 2, 2.2]], C.ink); }
-      const N = clamp(Math.round(w / 6.4), 4, 7), tw = Math.max(1, Math.abs(U[n][0] - U[0][0]) / N * 0.5 - 1); g.fillStyle = C.pale;
+      const N = cx > 18 ? 7 : 5, tw = Math.max(1, Math.abs(U[n][0] - U[0][0]) / N * 0.5 - 1); g.fillStyle = C.pale;
       for (let i = 0; i < N; i++) { const k = (i + 0.5) / N, j = Math.min(n - 1, k * n | 0), f = k * n - j; for (const [P, d] of m.grit > 0.35 ? [[U, 1], [D, -1]] : [[U, 1]]) { if (d > 0 && i === Math.round(N * 0.6)) continue; const x = lerp(P[j][0], P[j + 1][0], f), y = lerp(P[j][1], P[j + 1][1], f), th = d * (m.grit > 0.35 ? Math.max(1, (lerp(D[j][1], D[j + 1][1], f) - lerp(U[j][1], U[j + 1][1], f)) * 0.5 - 1.2) : Math.min(m.open * 0.6, 9.4)); g.fillRect(x - tw, Math.min(y - d * 4, y + th), tw * 2, Math.abs(th) + 4); } }
       g.restore();
     }
@@ -150,7 +150,7 @@
     }
     // combed until it hurts, and the crooked parting it hurts along: it runs down into her forehead
     const crown = (a, y) => { const th = a * Math.PI / 180 + p.yaw * TURN, r = 98 * Math.sqrt(Math.max(0, 1 - Math.pow((y + 28) / 95, 2))); return [r * Math.sin(th), y, Math.cos(th)]; };
-    for (const q of H.comb) { const P = q.map(([a, y, w]) => { const k = crown(a, y); return [k[0], k[1], w * clamp(k[2] * 1.6), k[2]]; }); if (P.some((k) => k[3] < 0.12)) continue; line(g, P.map((k) => [k[0], k[1], k[2]]), c.gloss); }
+    for (const q of H.comb) { const P = q.map(([a, y, w]) => { const k = crown(a, y); return [k[0], k[1], w * clamp(k[2] * 1.6), k[2]]; }); const z = smooth(0.1, 0.4, Math.min(...P.map((k) => k[3]))); if (z > 0.05) line(g, P.map((k) => [k[0], k[1], k[2] * z]), c.gloss, Math.max(1.01, 6 * z)); }          // round the side of her head it gets thin, and then it is gone
     { const P = PARTING.map(([a, y, w]) => { const k = crown(a, y); return [k[0], k[1], w, 1, k[2]]; }), [x, y] = P[2], q = cut([23, -84]).slice(), l = Math.hypot(q[0] - x, q[1] - y) || 1, dx = (q[0] - x) / l, dy = (q[1] - y) / l, mx = x + dx * l * 0.4, my = y + dy * l * 0.4;
       if (P[1][4] > 0.15 && f < 0.5) { line(g, [...P, [mx, my, 5]], c.skin); g.beginPath(); g.moveTo(mx + dy * 2.5, my - dx * 2.5); for (const e of [[26, -77], [19, -77]]) { const a = cut(e); g.lineTo(a[0], a[1]); } g.lineTo(mx - dy * 2.5, my + dx * 2.5); g.closePath(); g.fillStyle = c.skin; g.fill(); } }
     earOf(g, W, false, c);
@@ -225,7 +225,8 @@
   function rollOf(g, x, y, r, front, c) {
     const z = r / 42, q = front ? [[x - r, y - 7 * z, 18], [x - r * 0.64, y + 5 * z, 22], [x, y + 10 * z, 24], [x + r * 0.64, y + 5 * z, 22], [x + r, y - 7 * z, 18]] : [[x - r, y - 7 * z, 18], [x - r * 0.57, y - 15 * z, 20], [x, y - 18 * z, 20], [x + r * 0.57, y - 15 * z, 20], [x + r, y - 7 * z, 18]];
     tube(g, q, front ? c.wool : C.ink, { w: [2.6, 6.4], shade: 1.6, ink: C.ink, round: 1 }); if (!front) return;
-    gather(g, C.ink, () => { const n = Math.round(6 * z); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * 2 - 1, X = x + u * (r - 1), Y = y + (10 - u * u * 16) * z; line(g, [[X - u * 3, Y - 10, 1.2], [X + u * 2.2, Y, 4.2], [X + u * 0.5, Y + 9, 1.2]], C.ink); } });
+    // ribs: a wider collar has more of them. They come round its two ends and grow, the ones in the middle stay where they are
+    gather(g, C.ink, () => { for (let i = -9.5; i < 10; i++) { const X = i * 13.67, k = smooth(0, 7, r + 4 - Math.abs(X)), u = X / (r - 1), Y = y + (10 - u * u * 16) * z; if (k > 0.05) line(g, [[x + X - u * 3, Y - 10 * k, 1.2 * k], [x + X + u * 2.2, Y, 4.2 * k], [x + X + u * 0.5, Y + 9 * k, 1.2 * k]], C.ink, Math.max(1.01, 4.2 * k)); } });
   }
   /* nobody knows how long it is */
   function neckOf(g, x, y, bend, c) {
@@ -364,7 +365,7 @@
   /* a sleeve and its cuff. The elbows are behind the desk, so what you see is a forearm */
   function sleeveOf(g, S, E, x, y, c) {
     const a = Math.atan2(y - E[1], x - E[0]), dx = Math.cos(a), dy = Math.sin(a);
-    tube(g, [[S[0], S[1], 74], [E[0], E[1], 68], [x - dx * 12, y - dy * 12, 46]], c.stripe, { w: [2.8, 7.4], shade: 1.9, ink: C.ink, blunt: 0.3, inside: (k, u, N) => F.stripes(k, u, N, { gap: 14, start: 0, bow: 8, color: C.ink }) });
+    tube(g, [[S[0], S[1], 74], [E[0], E[1], 68], [x - dx * 12, y - dy * 12, 46]], c.stripe, { w: [2.8, 7.4], shade: 1.9, ink: C.ink, blunt: 0.3, inside: (k, u, N) => F.stripes(k, u, N, { gap: 14, start: 0, bow: 8, color: C.ink, end: true }) });
     return () => { tube(g, [[x - dx * 26, y - dy * 26, 52], [x - dx * 1, y - dy * 1, 45]], c.wool, { w: [2.6, 6.4], shade: 1.9, ink: C.ink, round: 1, blunt: 0.35 }); for (let i = -1; i < 2; i++) line(g, [[x - dx * 29 - dy * i * 14.6, y - dy * 29 + dx * i * 14.6, 1.2], [x - dx * 13 - dy * i * 15.4, y - dy * 13 + dx * i * 15.4, 4.4], [x + dx * 2 - dy * i * 13, y + dy * 2 + dx * i * 13, 1.2]], C.ink); };
   }
   const KH = 0.88;
@@ -398,7 +399,7 @@
   function yarn(g, q, w, c, edge = 4.4) { yarns(g, [q], w, c, edge); }
   function yarns(g, list, w, c, edge) {                               // several at once, as long as none lies over another
     if (!list.length) return; const S = list.map((q) => BT.Ink.sample(q.map(([x, y]) => ({ x, y, w: 0 })), false, 5)), path = () => { g.beginPath(); S.forEach((s) => s.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])))); }; g.lineCap = g.lineJoin = 'round';
-    path(); g.lineWidth = w + edge; g.strokeStyle = C.ink; g.stroke(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); g.beginPath(); for (const s of S) { const N = BT.Ink.normals(s, false); for (let i = 1; i < s.length - 1; i += 2) { const p = s[i], n = N[i], z = w * 0.5; g.moveTo(p[0] + n[0] * z - n[1] * z * 0.9, p[1] + n[1] * z + n[0] * z * 0.9); g.lineTo(p[0] - n[0] * z + n[1] * z * 0.9, p[1] - n[1] * z - n[0] * z * 0.9); } } g.lineWidth = Math.max(1.3, w * 0.24); g.strokeStyle = C.ink; g.stroke();
+    path(); g.lineWidth = w + edge; g.strokeStyle = C.ink; g.stroke(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); g.beginPath(); for (const s of S) { const R = F.ruler(s, BT.Ink.normals(s, false)), z = w * 0.5, mid = R.all / 2; for (let d = 0; d < mid - 3; d += 9) for (const e of d ? [-d, d] : [0]) { const [x, y, , a, b] = R.at(mid + e); g.moveTo(x + a * z - b * z * 0.9, y + b * z + a * z * 0.9); g.lineTo(x - a * z + b * z * 0.9, y - b * z - a * z * 0.9); } } g.lineWidth = Math.max(1.3, w * 0.24); g.strokeStyle = C.ink; g.stroke();
   }
   /* from her handle to her sister's */
   function rope(g, t, I, A, c) {

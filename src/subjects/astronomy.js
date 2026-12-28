@@ -260,7 +260,7 @@
     });
     // ---- body
     at(g, 0, breath * -1.6, 0, 1, () => wash(g, CLOTH, DRY, WET, (k) => {
-      tube(g, [[112, -52, 70], [170, -14, 74], [p.elbow[0], p.elbow[1] + 34, 66]], INK, { w: [0, 0], inside: wools(3, k) }); if (p.float > 4) dangle(g, t, k); U.body.fill(g, INK); for (const [x, y, r] of U.pattern) r > 5 ? twinkle(g, x, y, r, k.star, x) : dot(g, x, y, r, r, k.dot);
+      tube(g, [[112, -52, 70], [170, -14, 74], [p.elbow[0], p.elbow[1] + 34, 66]], INK, { w: [0, 0], per: [12, 15], inside: wools(3, k) }); if (p.float > 4) dangle(g, t, k); U.body.fill(g, INK); for (const [x, y, r] of U.pattern) r > 5 ? twinkle(g, x, y, r, k.star, x) : dot(g, x, y, r, r, k.dot);
       U.hood.draw(g, k.hood, k.line);
       U.strings.forEach(([x, y], i) => { const w = Math.sin(t * 1.4 + i) * 3, ex = lerp(x + w, sc[0], pull * 0.34), ey = lerp(y + 28 + i * 5, sc[1], pull * 0.34) - p.float * 0.08; line(g, [[x, y, 3.8], [lerp(x, ex, 0.5) + w * 0.4, lerp(y, ey, 0.55), 3.6], [ex, ey, 3.4]], k.string); dot(g, ex, ey + 4, 5, 7, k.string); });
     }));
@@ -347,7 +347,7 @@
     const c = Math.cos(a), d = Math.sin(a), wx = x - d * 8, wy = y + c * 8, h = sc ? lerp(a, Math.atan2(wx - ex, ey - wy), 0.8) : a, m = Math.cos(h), n = Math.sin(h);          // h: which way the end of the sleeve looks
     if (!sc) at(g, x, y, a, 0.86, () => wash(g, SKIN, PALE, LIT, (q) => F.hand(g, p.fingers, q, { slim: 0.8, long: 1.16, shade: c > 0.5 })));
     wash(g, CLOTH, DRY, WET, (k) => {
-    tube(g, [[ex, ey, 70], [lerp(ex, wx, 0.5), lerp(ey, wy, 0.5), 58], [wx, wy, 50]], INK, { w: [1.8, 2.8], ink: k.edge, round: 1, blunt: 0.5, inside: wools(8, k) }); line(g, [[wx - m * 25 + n * 10, wy - n * 25 - m * 10, 1], [wx + n * 22 * 0.1, wy, 3.4], [wx + m * 25 + n * 10, wy + n * 25 - m * 10, 1]], k.edge);
+    tube(g, [[ex, ey, 70], [lerp(ex, wx, 0.5), lerp(ey, wy, 0.5), 58], [wx, wy, 50]], INK, { w: [1.8, 2.8], ink: k.edge, round: 1, blunt: 0.5, per: 10, inside: wools(8, k) }); line(g, [[wx - m * 25 + n * 10, wy - n * 25 - m * 10, 1], [wx + n * 22 * 0.1, wy, 3.4], [wx + m * 25 + n * 10, wy + n * 25 - m * 10, 1]], k.edge);
     }); if (up) tube(g, [[176, -8, 66], [ex, ey + 34, 62]], INK, { w: [0, 0] });
   }
   /* four fingers over the edge, and the rest is sleeve */
@@ -509,10 +509,10 @@
   const GLOW = { fill: C.pale, ink: C.ink, nail: C.ink, hi: C.pale, nails: true }, NIGHT = (c, z, n) => { for (let i = 2; i < z.length - 1; i += 3) { const u = hash(i * 13 + 4) * 0.32, x = z[i][0] + n[i][0] * z[i][2] * u, y = z[i][1] + n[i][1] * z[i][2] * u; if (i % 2) dot(c, x, y, 3, 3, C.pale); else twinkle(c, x, y, 10 + 2 * hash(i * 5), C.accent, i); } };
   /* where the empty hand is just now: x, y, turn, how far it has gone away, how far it sways */
   function wrist(t, p) { const away = 1 - Math.min(1, p.big / 0.95), sway = Math.sin(t * 0.9) * 5 * (p.grip ? 0.3 : 1); return [p.hand[0] + Math.sin(t * 0.7) * 4, p.hand[1] + sway + 300 * away, p.turn + Math.sin(t * 0.8) * 0.04, away, sway]; }
-  /* her sleeve, up to a wrist at x, y */
+  /* her sleeve, up to a wrist at x, y. per: the night on it is counted by points, and they must not get more when the arm gets longer, or all the stars change places */
   function sleeve(g, t, p, rim, x, y, a) {
     const [, , , away, sway] = wrist(t, p), ex = p.elbow[0], ey = p.elbow[1] + sway * 0.5 + 300 * away, wx = x - Math.sin(a) * 14, wy = y + Math.cos(a) * 14, sx = 132, sy = 34 + 300 * away;
-    cuffed(g, [[sx, sy, 118], [lerp(sx, ex, 0.66), lerp(sy, ey, 0.46) + 24, 112], [ex, ey, 96], [lerp(ex, wx, 0.55), lerp(ey, wy, 0.55), 82], [wx, wy, 68]], rim, NIGHT, { shade: Math.PI, round: 1, cloth: C.ink });
+    cuffed(g, [[sx, sy, 118], [lerp(sx, ex, 0.66), lerp(sy, ey, 0.46) + 24, 112], [ex, ey, 96], [lerp(ex, wx, 0.55), lerp(ey, wy, 0.55), 82], [wx, wy, 68]], rim, NIGHT, { shade: Math.PI, round: 1, cloth: C.ink, per: [7, 7, 5, 4] });
   }
   /* her hand with nothing in it. returns the tip of the first finger */
   function reach(g, t, p, rim) {

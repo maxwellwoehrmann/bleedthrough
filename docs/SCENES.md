@@ -133,6 +133,7 @@ and it needs no off-screen painting.
 |---|---|
 | `poser gaze blink beat track mix` | posing: blends, eyes that follow, keyframes |
 | `tube(g, [[x,y,w]...], fill, {inside})` | arm, finger, tail, neck. `inside`: `combed` for shadow, `stripes` for sleeves |
+| `ruler(points, normals)` | in `inside`: a place at a length along the limb. A pattern lies at lengths, never at the nth point: a limb that gets longer has more points, and the pattern would hop. Or give `tube` a fixed number of them, `per` |
 | `line(g, [[x,y,w]...], color)` | quick brush line: wrinkles, folds, whiskers |
 | `hand(g, pose, skin, {prop, back})` | a raised hand. Blend `hand.open fist point claw limp`. `prop` is drawn inside the grip |
 | `hold.shaft back sheet show wrap pinch write cup` | a hand that holds something, the thing between its fingers. `r` half the width of the thing, `wrist` where the arm comes from, `part: 'behind' / 'front'` for two hands on one thing. The comment above it in figure.js says which is for what |

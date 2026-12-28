@@ -503,8 +503,8 @@
   /* one smooth band of ink along the side of a cable that looks down, and three ribs where it bends. rib: that place */
   function sheath(g, s, N, rib) {
     let d = 0; for (const n of N) d += n[1]; d = d < 0 ? -1 : 1; g.fillStyle = C.ink; g.beginPath(); s.forEach((p, i) => g.lineTo(p[0] + N[i][0] * p[2] * 0.2 * d, p[1] + N[i][1] * p[2] * 0.2 * d)); for (let i = s.length - 1; i >= 0; i--) g.lineTo(s[i][0] + N[i][0] * s[i][2] * 0.8 * d, s[i][1] + N[i][1] * s[i][2] * 0.8 * d); g.closePath(); g.fill();
-    let k = 0, best = 1e9; s.forEach((p, i) => { const e = Math.hypot(p[0] - rib[0], p[1] - rib[1]); if (e < best) { best = e; k = i; } });
-    for (const way of [-1, 0, 1]) { let i = k, l = 0; while (way && l < 11 && s[i + way]) { l += Math.hypot(s[i + way][0] - s[i][0], s[i + way][1] - s[i][1]); i += way; } const p = s[i], n = N[i], h = p[2] * 0.6; line(g, [[p[0] - n[0] * h, p[1] - n[1] * h, 4.4], [p[0] + n[0] * h, p[1] + n[1] * h, 4.4]], C.ink); }
+    const R = F.ruler(s, N), off = (d) => { const p = R.at(d); return Math.hypot(p[0] - rib[0], p[1] - rib[1]); }; let k = 0, best = 1e9; for (let d = 0; d <= R.all; d += 6) if (off(d) < best) best = off(k = d); for (let h = 3; h > 0.1; h /= 2) for (const d of [k - h, k + h]) if (d > 0 && d < R.all && off(d) < best) best = off(k = d);
+    for (const way of [-1, 0, 1]) { const p = R.at(clamp(k + way * 13, 0, R.all)), h = p[2] * 0.6; line(g, [[p[0] - p[3] * h, p[1] - p[4] * h, 4.4], [p[0] + p[3] * h, p[1] + p[4] * h, 4.4]], C.ink); }
   }
   /* an arm is one thick cable, with a tie round it */
   function harness(g, q, t, w = 30, rib = q[q.length - 2], tie = 1) {

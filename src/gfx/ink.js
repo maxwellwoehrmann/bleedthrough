@@ -47,8 +47,9 @@ const pts = s => typeof s !== 'string' ? s : s.trim().split(/\s+/).map(q => {
   return { x: a[0], y: a[1], w: a[2] === undefined ? 0 : a[2], c };
 });
 
-/* on-curve points -> evenly sampled polyline [x,y,w]. Its .cut says where the points it was made from lie on it: 2 * index, and 1 more for a corner. flow() needs that */
-function sample(p, closed, step = 4) {
+/* on-curve points -> evenly sampled polyline [x,y,w]. Its .cut says where the points it was made from lie on it: 2 * index, and 1 more for a corner. flow() needs that.
+   per: so many points from one to the next (or a list), however far apart they are, in place of one every `step` */
+function sample(p, closed, step = 4, per = 0) {
   const n = p.length, out = [], segs = closed ? n : n - 1, cut = out.cut = [];
   for (let i = 0; i < segs; i++) {
     cut.push(out.length * 2 + (p[i].c ? 1 : 0));
@@ -61,7 +62,7 @@ function sample(p, closed, step = 4) {
     if (sb) { const l = Math.hypot(nx.x - a.x, nx.y - a.y) || 1; h2x = b.x - (nx.x - a.x) / l * d * .36; h2y = b.y - (nx.y - a.y) / l * d * .36; }
     if (!sa) { h1x = lerp(a.x, sb ? h2x : b.x, .5); h1y = lerp(a.y, sb ? h2y : b.y, .5); }
     if (!sb) { h2x = lerp(b.x, sa ? h1x : a.x, .5); h2y = lerp(b.y, sa ? h1y : a.y, .5); }
-    const N = Math.max(2, Math.ceil(d / step));
+    const N = per ? per[i] || per : Math.max(2, Math.ceil(d / step));
     for (let k = 0; k < N; k++) {
       const t = k / N, u = 1 - t, A = u * u * u, B = 3 * u * u * t, C = 3 * u * t * t, D = t * t * t;
       out.push([A * a.x + B * h1x + C * h2x + D * b.x, A * a.y + B * h1y + C * h2y + D * b.y, lerp(a.w, b.w, t * t * (3 - 2 * t))]);

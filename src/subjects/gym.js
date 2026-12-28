@@ -674,7 +674,7 @@
     M.rags.forEach((f, i) => f.draw(g, C.deep, C.ink, (x, y, o) => { o[0] = x + Math.sin(t * 5 + y * 0.03 + i) * 5; o[1] = y; }));
   }
   /* two pale stripes down a sleeve, at shares a and b of its width. bend: they come out of the elbow, and begin as a point */
-  const piping = (g, u, N, a, b, w, bend) => { for (const off of [a, b]) line(g, u.filter((_, i) => i % 5 === 0).map((v, i) => [v[0] + N[i * 5][0] * v[2] * off, v[1] + N[i * 5][1] * v[2] * off, bend ? w * smooth(-0.1, 3, i) : w]), C.pale); };
+  const piping = (g, u, N, a, b, w, bend) => { const R = F.ruler(u, N); for (const off of [a, b]) line(g, [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const [x, y, v, nx, ny] = R.at(R.all * i / 7); return [x + nx * v * off, y + ny * v * off, bend ? w * smooth(-0.1, 3, R.all * i / 200) : w]; }), C.pale); };
   const MEAT = { fill: C.hot, ink: C.ink, hi: C.pale }, NAILED = { ...MEAT, nail: C.pale, nails: true }, SHOULDER = [334, -128];
   /* without the sleeve an arm is a row of dodgeballs that has been told to look like an arm. q: [x, y, r, color, stitching], the shoulder first */
   function string(g, t, q) { q.forEach(([x, y, r, c, k], i) => at(g, x, y, Math.sin(t * 2.3 + i * 1.9) * 0.16, r / 50 * (1 + 0.045 * Math.sin(t * 8 + i * 1.3)), () => A.balls[c][k].draw(g))); }

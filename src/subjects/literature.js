@@ -1063,7 +1063,7 @@
       tube(g, [[-74, -200, 46], [-56, -160, 38], [-16, -92, 32], [0, -48, 42]], skin, { w: [2.6, 7], ink: C.ink, inside: scute });
       for (const f of toes) {
         claw(f, () => { V.clawRim.fill(g, C.pale); V.claw.fill(g, C.ink); line(g, [[-8, 0, 0.8], [-7.6, 18, 4.4], [-1, 40, 0.6]], C.pale); });            // the claw first, so the toe sits on it
-        tube(g, [[...f.a, 36], [...f.b, 34], [...f.m, 29], [...f.e, 25]], skin, { w: [2.6, 7], ink: C.ink, blunt: 1.15, step: 7, inside: scute });
+        tube(g, [[...f.a, 36], [...f.b, 34], [...f.m, 29], [...f.e, 25]], skin, { w: [2.6, 7], ink: C.ink, blunt: 1.15, per: [6, 5, 5], inside: scute });
       }
       dot(g, -1, -51, 21, 16, skin); line(g, [[-18, -56, 1], [0, -45, 4.6], [17, -56, 1]], C.ink);
       g.restore(); g.translate(home * 84, home * 187); V.cuff.draw(g, C.ink, C.ink); V.cuffLit.fill(g, C.deep);

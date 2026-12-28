@@ -48,10 +48,10 @@
      along the limb, the way a brush does, and what comes before is not there at all: two edges on top of each other would leave a seam. gone: and there it has given out again */
   function rind(g, H, k, from = -1, till = 0, gone = 9) { g.beginPath(); for (const p of H) { if (p[4] < from || p[4] > gone) continue; const d = clamp((p[2] * k.sx + p[3] * k.sy) * 0.5 + 0.5), v = (from < 0 ? 1 : smooth(from, till, p[4])) * (p[4] > gone - 0.14 ? 1 - smooth(gone - 0.14, gone, p[4]) : 1), w = (k.w[0] + (k.w[1] - k.w[0]) * d * Math.sqrt(d)) * v, e = w < 1.2 ? -1.2 : w; g.lineTo(p[0] + p[2] * e, p[1] + p[3] * e); } g.closePath(); g.fillStyle = k.ink; g.fill(); }
   function flesh(g, H, color, e = 0) { g.beginPath(); for (const p of H) g.lineTo(p[0] + p[2] * e, p[1] + p[3] * e); g.closePath(); g.fillStyle = color; g.fill(); }
-  /* everything between two places along a limb, bowed as if it went round it: a cuff, a hem, a bit of skin. wide: how far it sticks out */
+  /* everything between two places along a limb, bowed as if it went round it: a cuff, a hem, a bit of skin. u0, u1: shares of its length, so that they stay where they are when the arm gets longer. wide: how far it sticks out */
   function band(g, H, u0, u1, color, wide = 0, bow = 5) {
-    const { s, N } = H, n = s.length - 1, i0 = Math.round(u0 * n), i1 = Math.max(i0 + 1, Math.round(u1 * n)), put = (i, v, z) => { const h = s[i][2] * 0.5 * v + Math.sign(v) * wide * Math.abs(v); g.lineTo(s[i][0] + N[i][0] * h - N[i][1] * z, s[i][1] + N[i][1] * h + N[i][0] * z); };
-    g.beginPath(); for (let i = i0; i <= i1; i++) put(i, 1, 0); for (let v = 0.6; v > -0.9; v -= 0.4) put(i1, v, bow * (1 - v * v)); for (let i = i1; i >= i0; i--) put(i, -1, 0); for (let v = -0.6; v < 0.9; v += 0.4) put(i0, v, bow * (1 - v * v)); g.closePath(); g.fillStyle = color; g.fill();
+    const R = F.ruler(H.s, H.N), d0 = u0 * R.all, d1 = u1 * R.all, m = Math.max(1, Math.ceil((d1 - d0) / 6)), put = (d, v, z) => { const [x, y, w, a, b] = R.at(d), h = w * 0.5 * v + Math.sign(v) * wide * Math.abs(v); g.lineTo(x + a * h - b * z, y + b * h + a * z); };
+    g.beginPath(); for (let k = 0; k <= m; k++) put(lerp(d0, d1, k / m), 1, 0); for (let v = 0.6; v > -0.9; v -= 0.4) put(d1, v, bow * (1 - v * v)); for (let k = m; k >= 0; k--) put(lerp(d0, d1, k / m), -1, 0); for (let v = -0.6; v < 0.9; v += 0.4) put(d0, v, bow * (1 - v * v)); g.closePath(); g.fillStyle = color; g.fill();
   }
 
   /* An evening glove. The wrist is at 0,0 and the fingers point up, the thumb on the left. From index to little finger:

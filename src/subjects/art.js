@@ -695,7 +695,7 @@
     if (o.bare) { path(6, 1); g.fillStyle = o.teeth; g.fill(); g.lineWidth = 3.4; g.lineJoin = 'round'; g.strokeStyle = ink; g.stroke(); path(0, 0); g.lineWidth = 2.6; g.stroke(); }
     else { path(8.5 * lip, 4); g.fillStyle = ink; g.fill(); path(8.5 * lip, 0); g.fillStyle = o.hot; g.fill(); path(1.4, 1.6); g.fillStyle = ink; g.fill(); }
     g.save(); path(0, 0); g.clip();
-    const n = Math.max(2, Math.round(m.w / 17)), tall = m.open > 30 ? Math.max(15, m.open * 0.3) : 0;
+    const tall = m.open > 30 ? Math.max(15, m.open * 0.3) : 0;
     if (!o.bare) {
       if (!tall) { path(0, 0); g.fillStyle = o.teeth; g.fill(); }
       else {
@@ -703,9 +703,9 @@
         for (const [k, dir] of [[1, 1], [2, -1]]) for (let i = 0; i < N; i++) { const a = U[i], b = U[i + 1], f = tall * (dir > 0 ? 1 : 0.8), ha = f * (0.35 + 0.65 * a[3]), hb = f * (0.35 + 0.65 * b[3]); g.beginPath(); g.moveTo(a[0], a[k]); g.lineTo(b[0] + 0.5, b[k]); g.lineTo(b[0] + 0.5, b[k] + hb * dir); g.lineTo(a[0], a[k] + ha * dir); g.fillStyle = o.teeth; g.fill(); }
       }
     }
-    // gaps between the teeth, and the line where they meet
+    // gaps between the teeth, 17 apart, and the line where they meet. The teeth stay where they are, however wide the lips go: there are more of them to be seen at the corners, that is all
     g.beginPath();
-    for (let i = 1; i < n * 2; i++) { const u = (i / (n * 2)) * 2 - 1; if (u < lo + 0.03 || u > hi - 0.03) continue; const f = (u - lo) / (hi - lo) * N, j = Math.min(N - 1, Math.floor(f)), k = f - j, a = U[j], b = U[j + 1], x = lerp(a[0], b[0], k), y0 = lerp(a[1], b[1], k), y1 = lerp(a[2], b[2], k), body = lerp(a[3], b[3], k), w = lerp(0.6, o.bare ? 1.2 : 1.6, body), z = x * 0.03, tl = tall ? tall * 1.1 : 0, seg = tall ? [[y0, y0 + tl], [y1 - tl * 0.9, y1]] : [[y0, y1]]; for (const [p, q] of seg) { g.moveTo(x - w, p); g.lineTo(x + w, p); g.lineTo(x + w - z, q); g.lineTo(x - w - z, q); } }
+    for (let i = 1 - Math.ceil(m.w / 17); i * 17 < m.w; i++) { const u = i * 17 / m.w; if (u < lo + 0.03 || u > hi - 0.03) continue; const f = (u - lo) / (hi - lo) * N, j = Math.min(N - 1, Math.floor(f)), k = f - j, a = U[j], b = U[j + 1], x = lerp(a[0], b[0], k), y0 = lerp(a[1], b[1], k), y1 = lerp(a[2], b[2], k), body = lerp(a[3], b[3], k), w = lerp(0.6, o.bare ? 1.2 : 1.6, body), z = x * 0.03, tl = tall ? tall * 1.1 : 0, seg = tall ? [[y0, y0 + tl], [y1 - tl * 0.9, y1]] : [[y0, y1]]; for (const [p, q] of seg) { g.moveTo(x - w, p); g.lineTo(x + w, p); g.lineTo(x + w - z, q); g.lineTo(x - w - z, q); } }
     g.fillStyle = ink; g.fill();
     if (!tall && m.open > 9) { g.beginPath(); const h = o.bare ? 1.1 : 1.7; for (const q of U) g.lineTo(q[0], lerp(q[1], q[2], 0.56) - h * q[3]); for (let i = N; i >= 0; i--) g.lineTo(U[i][0], lerp(U[i][1], U[i][2], 0.56) + h * U[i][3]); g.fill(); }
     g.restore();
@@ -853,7 +853,7 @@
     } else if (p.cling > 0.6) round(F.hold.wrap, M.post[0], M.post[1], M.post[2], -z, z, [-46, 54], smooth(0.6, 0.95, p.cling), {});          // round the frame, from outside: her fingers on the gold, the thumb behind it
     // the hand on our right: from behind its thumb is on our right, with the palm to us it is on our left. m: mirrored or not
     else { const m = p.back > 0.5 ? -1 : 1; at(g, x, y, p.wrist, m * z, () => F.hand(g, f, LILY, { long: 1.3, slim: 0.8, back: p.back > 0.5, shade: c0 > 0.35 && p.back < 0.5 }), z); if (p.back > 0.5) at(g, x, y, p.wrist, -z, () => sinews(g, f, 0.8, C.ink), z); }
-    const c = Math.cos(ha), d = Math.sin(ha), n = z / 1.14; tube(g, [[p.elbow[0] + lerp(130, 200, p.low), p.elbow[1] + lerp(210, 26, p.low), 104 * n], [p.elbow[0] + lerp(30, 50, p.low), p.elbow[1] + lerp(70, 4, p.low), 96 * n], [p.elbow[0], p.elbow[1], 92 * n], [lerp(p.elbow[0], hx, 0.5) + 6, lerp(p.elbow[1], hy, 0.5) + 2, 81 * n], [hx - d * 22 * n, hy + c * 22 * n, 64 * n]], C.hot, { w: [2.4, 8], round: 1, blunt: 0.12, ink: C.ink, inside: (q, u, N) => { pleat(q, u, N); lee(q, u, N, 0.24); } });
+    const c = Math.cos(ha), d = Math.sin(ha), n = z / 1.14; tube(g, [[p.elbow[0] + lerp(130, 200, p.low), p.elbow[1] + lerp(210, 26, p.low), 104 * n], [p.elbow[0] + lerp(30, 50, p.low), p.elbow[1] + lerp(70, 4, p.low), 96 * n], [p.elbow[0], p.elbow[1], 92 * n], [lerp(p.elbow[0], hx, 0.5) + 6, lerp(p.elbow[1], hy, 0.5) + 2, 81 * n], [hx - d * 22 * n, hy + c * 22 * n, 64 * n]], C.hot, { w: [2.4, 8], round: 1, blunt: 0.12, ink: C.ink, per: [26, 9, 13, 12], inside: (q, u, N) => { pleat(q, u, N); lee(q, u, N, 0.24); } });
     cuff(g, hx - d * 14 * n, hy + c * 14 * n, ha, 37 * n);
   }
   function plaque(g) {

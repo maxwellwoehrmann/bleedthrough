@@ -623,7 +623,7 @@
       /* he bites it, he nods, it goes under the hat. Then the bags are opened, and not before */
       const bite = deal ? smooth(0.3, 0.38, u) * (1 - smooth(0.54, 0.6, u)) : 0, chomp = deal && u > 0.38 && u < 0.56 ? Math.abs(Math.sin((u - 0.38) * 34)) : 0, yes = deal ? part(u, 0.88, 0.94) : 0, hat = deal ? spring(u, 0.58, 0.12, 2) * (1 - inCubic(part(u, 0.78, 0.84))) : 0, open = (i) => (deal ? u - [0.94, 1.14, 1.04][i] : -9);
       // tails first
-      for (const [x, y, s, i] of [[-158, 232, -1, 0], [150, 232, 1, 2]]) { const w = Math.sin(t * 1.5 + i * 2), Y = y + sink(i); if (sink(i) < 170) tube(g, [[x, Y, 24], [x + s * 30, Y - 48, 34], [x + s * (28 + w * 5), Y - 98, 37], [x + s * (40 + w * 12), Y - 148, 18]], VOLT, { w: [2.6, 6], ink: NIGHT, inside: (g, s2, N) => stripes(g, s2, N, { gap: 18, bow: 6, start: 1, color: NIGHT }) }); }
+      for (const [x, y, s, i] of [[-158, 232, -1, 0], [150, 232, 1, 2]]) { const w = Math.sin(t * 1.5 + i * 2), Y = y + sink(i); if (sink(i) < 170) tube(g, [[x, Y, 24], [x + s * 30, Y - 48, 34], [x + s * (28 + w * 5), Y - 98, 37], [x + s * (40 + w * 12), Y - 148, 18]], VOLT, { w: [2.6, 6], ink: NIGHT, inside: (g, s2, N) => stripes(g, s2, N, { gap: 21, bow: 6, start: 1, color: NIGHT }) }); }
       /* two paws. how: 'open' has nothing in them; 'keep' has hold of the bag from both sides, 'give' of what was in it, further down: the palms and the thumbs are behind it, four fingers each come round to our side.
          behind: only what is behind the thing, else only what is in front of it */
       const paws = (behind, x, y, z, gap, rub, how) => { for (const s of [-1, 1]) { const px = x + s * gap, py = y + rub * s * 3, open = how === 'open';
