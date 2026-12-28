@@ -246,7 +246,7 @@
   const STEPS = [0.05, 0.22, 0.4, 0.58, 0.76, 0.93];
   function wetness(t, s) {
     const w = P.wet, d = t - w.t; w.t = t; let want = 0; while (want < 6 && (s.flood || 0) >= STEPS[want] - 1e-6) want++; if (want && L.tint.dirty) L.tint.paint();
-    if (!(d >= 0 && d < 0.4) || (d === 0 && want !== w.want) || want < w.k || s.calm) { w.want = want; w.k = L.tint.dirty ? 0 : want; w.u = 0; return w; } w.want = want;              // a jump in time, or a new day: there is nothing to watch, unless the other room is still being painted
+    if (!(d >= 0 && d < 0.4) || (d === 0 && want !== w.want) || want < w.k || s.calm) { w.want = want; w.k = L.tint.dirty && want < 6 ? 0 : want; w.u = 0; return w; } w.want = want;              // a jump in time, or a new day: there is nothing to watch, unless the other room is still being painted. All of it at once is the raven gone home, and that does not wait (somebody may have tapped it away)
     if (w.u > 0) { w.u += d / 0.25; if (w.u >= 1) { w.k++; w.u = w.k < want ? 0.001 : 0; } } else if (w.k < want && !L.tint.dirty) w.u = 0.001; return w;
   }
   /* what is wet already, and the edge of what is getting wet. edge: draw that too, once in a frame */
@@ -289,7 +289,7 @@
   }
   function classroom(g, t, s) {
     const p = P.pose(s, t); flooded(g, t, s, (K, k) => {
-      lay(g, L.room); if (k > 4 && (!L.tint.dirty || g.canvas.width < 16)) lay(g, L.tint); else { if (k > 0 && !L.tint.dirty) { g.save(); g.beginPath(); for (const q of k > 1 ? [SKY, SHELF] : [SKY]) q.forEach((c, i) => (i ? g.lineTo(c[0], c[1]) : g.moveTo(c[0], c[1]))); g.clip('nonzero'); lay(g, L.tint); g.restore(); } }
+      lay(g, L.room); if (k > 4 && (!L.tint.dirty || k > 5 || g.canvas.width < 16)) lay(g, L.tint); else { if (k > 0 && !L.tint.dirty) { g.save(); g.beginPath(); for (const q of k > 1 ? [SKY, SHELF] : [SKY]) q.forEach((c, i) => (i ? g.lineTo(c[0], c[1]) : g.moveTo(c[0], c[1]))); g.clip('nonzero'); lay(g, L.tint); g.restore(); } }
       tilted(g, () => {
         atWindow(g, t, s, p, K);
       });
