@@ -182,12 +182,12 @@
       if (L.across) ground(g); const s = state(), y = B.y0 - 34; if (s !== was) { was = s; same = 0; } if (++same < 3) { inked(g); return; } if (same === 3 || !kept) { const w = Math.round(T.W * T.D), h = Math.round((T.H - y) * T.D); if (!kept || kept.width !== w || kept.height !== h) { drop(kept); kept = canvas(w, h); } const c = kept.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(T.D, 0, 0, T.D, 0, -y * T.D); inked(c); }
       g.drawImage(kept, 0, y, T.W, T.H - y);
     };
-    /* across: everything that is black below and beside the table. On a phone it is an L, or two pieces if there is a nook. It is only a shape, so it is not kept with the strip */
+    /* across: everything that is black below and beside the table. On a phone it is an L, or two pieces if there is a nook. It is only a shape, so it is not kept with the strip. airy (o.airy): the column begins above its topmost button, and whatever is behind it goes on to the edge of the glass */
     function ground(g) {
       const W = T.W, H = T.H + 4, y = L.y0, c = L.column, at = (P) => { g.fillStyle = N.ink; g.beginPath(); P.forEach(([x, z]) => g.lineTo(L.flip ? W - x : x, z)); g.fill(); };
       if (!L.short) { at([[-4, y - 3], [W * 0.34, y - 7], [W * 0.352, y - 2], [W * 0.75, y - 6], [W + 4, y - 2], [W + 4, H], [-4, H]]); return; }
       if (o.nook) { const w = windowOf().w; at([[-4, y - 5], [w * 0.5, y - 8], [w * 0.52, y - 4], [w, y - 7], [w, H], [-4, H]]); at([[c + 3, -4], [W + 4, -4], [W + 4, H], [c - 2, H]]); return; }
-      at([[c + 4, -4], [W + 4, -4], [W + 4, H], [-4, H], [-4, y - 4], [c * 0.4, y - 7], [c * 0.42, y - 3], [c - 1, y - 6]]);
+      const t = o.airy ? (B.X && !B.X.hide ? L.also : L.no).y - 9 : -4; at([[c + 4, o.airy ? t + 3 : -4], [W + 4, t], [W + 4, H], [-4, H], [-4, y - 4], [c * 0.4, y - 7], [c * 0.42, y - 3], [c - 1, y - 6]]);
     }
     function inked(g) {
       if (L.across) { own(g); purse(g); B.slots.forEach((q, i) => slot(g, q, i)); return; } const top = once('band', () => blot('0,3! 128,0.4! 134,3.6! 296,0! 400,2.6! 400,14! 0,14!', { seed: 41003 })); g.save(); g.translate(0, B.y0 - 5); g.scale(T.W / 400, 1); top.fill(g, N.ink); g.restore(); g.fillStyle = N.ink; g.fillRect(0, B.y0 + 5, T.W, T.H); own(g); purse(g); B.slots.forEach((q, i) => slot(g, q, i));
@@ -246,7 +246,7 @@
   }
   /* The same on a paper that is higher than wide, for a glass that is wider than high (o.tall): the picture on top, name and sentence in the middle below it. Whatever is too long gets a second line, and the picture gives way (sizes in layOut) */
   function standing(s, w, o) {
-    const ps = o.ps || 104, pad = w < 260 ? 13 : 20, tw = w - 2 * pad, g0 = P.ruler(); let nz = o.nz || 24, names = [s.name]; const one = wide(s.name, nz); if (one > tw) { if (nz * tw / one >= Math.max(19.5, nz * 0.8) || !/ /.test(s.name)) nz *= tw / one; else { const q = s.name.split(' '); let best = 1e9; for (let j = 1; j < q.length; j++) { const l = [q.slice(0, j).join(' '), q.slice(j).join(' ')], m = Math.max(wide(l[0], nz), wide(l[1], nz)); if (m < best) { best = m; names = l; } } nz = Math.min(nz, nz * tw / best); } }
+    const ps = o.ps || 104, pad = w < 260 ? 13 : 20, tw = w - 2 * pad, g0 = P.ruler(); let nz = o.nz || 24, names = [s.name]; const one = wide(s.name, nz); if (one > tw) { if (nz * tw / one >= Math.max(19.5, nz * 0.8) || !/[ -]/.test(s.name)) nz *= tw / one; else { const q = (/ /.test(s.name) ? s.name : s.name.replace(/-/g, '- ')).split(' '), join = (a) => a.join(' ').replace(/- /g, '-'); let best = 1e9; for (let j = 1; j < q.length; j++) { const l = [join(q.slice(0, j)), join(q.slice(j))], m = Math.max(wide(l[0], nz), wide(l[1], nz)); if (m < best) { best = m; names = l; } } nz = Math.min(nz, nz * tw / best); } }
     const f = P.flow(g0, s.text, 0, 0, tw, { size: o.size || 17, dry: true, known: s.known, was: s.was, now: s.now, lines: o.lines || 9, min: 16 }); f.gap = f.size * 1.17; const sign = s.to || s.foot ? 22 : 0, air = rarity(s) ? 9 : 5, tall = names.length * nz * 1.02 + air + f.n * f.gap + sign; return { up: true, ps, x0: w / 2, tw, nz, names, f, sign, air, tall, need: 9 + ps + 5 + tall + 12 };
   }
   function sign(g, s, x, y) {      // written from the right edge
@@ -293,12 +293,13 @@
   const ready = new Map(), take1 = (k) => { const v = ready.get(k); ready.delete(k); return v; };
   function backdrop(w, h, d, y0) {
     const cv = canvas(Math.round(w * d), Math.round(h * d)), g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); const jobs = cv.jobs = [], how = { seed: 4711, knots: [], pane: null, jobs }; g.fillStyle = N.ink; g.fillRect(0, 0, w, h); P.wood(g, w, h, Object.assign({ light: '#221d2c', ink: N.ink }, how));
-    jobs.push(() => { g.save(); g.beginPath(); const p = Ink.sample(Ink.pts(`${w * 0.13},-20! ${w * 0.72},-20! ${w * 1.12},${y0 + 30}! ${-w * 0.16},${y0 + 30}!`), true, 6); p.forEach(([x, y], i) => { const X = x + Ink.noise1(y * 0.09, x > w / 2 ? 3 : 8) * 2.2; i ? g.lineTo(X, y) : g.moveTo(X, y); }); g.closePath(); g.clip(); g.fillStyle = N.wood; g.fill(); }); P.wood(g, w, h, Object.assign({ light: N.ink, ink: N.wood }, how)); jobs.push(() => { g.restore(); }); return cv;      // in small steps: whoever has time does them
+    const far = across() && BT.Stage.view.left > 4 ? [0.965, 0.035] : [1.12, -0.16];      // on a glass that is wider than the desk the light must not end at the edge of the desk
+    jobs.push(() => { g.save(); g.beginPath(); const p = Ink.sample(Ink.pts(`${w * 0.13},-20! ${w * 0.72},-20! ${w * far[0]},${y0 + 30}! ${w * far[1]},${y0 + 30}!`), true, 6); p.forEach(([x, y], i) => { const X = x + Ink.noise1(y * 0.09, x > w / 2 ? 3 : 8) * 2.2; i ? g.lineTo(X, y) : g.moveTo(X, y); }); g.closePath(); g.clip(); g.fillStyle = N.wood; g.fill(); }); P.wood(g, w, h, Object.assign({ light: N.ink, ink: N.wood }, how)); jobs.push(() => { g.restore(); }); return cv;      // in small steps: whoever has time does them
   }
   /* where things lie. area: {x, y, w, h}, all of the table that is free, mid: its middle, low: there is little height. Upright it is as wide as the glass */
   function frame(D, T, B, st, o = {}) {
     if (!B.L.across) { D.low = T.H < 700; D.top = st + (D.low ? 44 : 62); D.floor = B.y0 - (D.low ? 9 : 14); D.area = { x: 0, y: D.top, w: T.W, h: D.floor - D.top }; D.mid = T.W / 2; return; }
-    const f = B.free, low = D.low = B.L.short, pad = low ? 9 : 26, y = low ? f.y + 8 : o.window ? f.y + 22 : f.y + 82, end = f.y + f.h - (low ? 8 : 18); D.area = { x: f.x + pad, y, w: f.w - 2 * pad, h: end - y }; D.top = y; D.floor = end; D.mid = f.x + f.w / 2; if (o.window) D.win = Object.assign(windowOf(), { y: 0, h: B.y0 });
+    const f = B.free, low = D.low = B.L.short, pad = low ? 9 : 26, y = low ? f.y + 12 : o.window ? f.y + 22 : f.y + 82, end = f.y + f.h - (low ? 8 : 18); D.area = { x: f.x + pad, y, w: f.w - 2 * pad, h: end - y }; D.top = y; D.floor = end; D.mid = f.x + f.w / 2; if (o.window) D.win = Object.assign(windowOf(), { y: 0, h: B.y0 });
   }
   /* a heading in as many lines as it needs */
   function heading(s, w, h, most) { for (let z = most; ; z--) { const l = []; let cur = ''; for (const q of s.split(' ')) { const t = cur ? cur + ' ' + q : q; if (cur && wide(t, z) > w) { l.push(cur); cur = q; } else cur = t; } l.push(cur); if (z <= 16 || (l.length * z * 1.06 <= h && Math.max(...l.map((q) => wide(q, z))) <= w)) return { z, l }; } }
@@ -313,7 +314,7 @@
     planned = null; const D = { run, on: on || (() => {}), over: false, title: '', scraps: [], note: null, own: 'mine:', mem: o.mem || {}, turned: !!o.turned }, [st, sb] = safe(); let wd = null; D.st = st; D.sb = sb;
     const T = D.T = P.table(p, { alpha: !!o.alpha, back: (g) => { if (o.alpha) g.clearRect(0, 0, T.W, T.H); else if (wd) g.drawImage(wd, 0, 0, T.W, T.H); if (o.back) o.back(g, D); if (D.title && D.B && D.B.L.across) { if (!headed(D)) titled(g, D, o); } else if (D.title) { const z = Math.min(D.low ? 25 : 30, 30 * (T.W - 40) / wide(D.title, 30)); const y = st + (D.low ? 23 : 33); if (o.alpha) for (let k = 0; k < 8; k++) text(g, D.title, 16 + 2.4 * Math.cos(k * Math.PI / 4), y + 2.4 * Math.sin(k * Math.PI / 4), z, N.ink); text(g, D.title, 16, y, z, N.cream); } },
       size: (t) => { if (D.T && o.again) { o.again(); return; } D.T = t; if (!o.alpha) wd = take1(['wood', t.W, t.H, t.D].join()) || backdrop(t.W, t.H, t.D, stripAt(t.H, sb)); if (wd && wd.jobs.length) { const go = () => { if (!wd || t.dead) return; const j = wd.jobs.shift(); if (j) { j(); t.wake(); t.wait(1).then(go); } }; go(); } }, free: () => { drop(wd); unready(); } });
-    const B = D.B = bar(T, run, sb, { nook: !!o.window }); frame(D, T, B, st, o); if (B.L.across && headed(D)) T.add({ x: 0, y: 0, z: 41, draw(g) { if (D.title) titled(g, D, o); } });
+    const B = D.B = bar(T, run, sb, { nook: !!o.window, airy: !!o.airy }); frame(D, T, B, st, o); if (B.L.across && headed(D)) T.add({ x: 0, y: 0, z: 41, draw(g) { if (D.title) titled(g, D, o); } });
     /* the phone was turned: everything lies there again at once, where it belongs now, and without a sound */
     D.rush = () => { if (!D.turned) return; back1 = D; T.rate = 1e4; (async () => { for (let i = 0; i < 8; i++) await T.wait(1); if (T.rate > 9e3) T.rate = 1; if (back1 === D) back1 = null; })(); }; D.rush();
     D.say = (s) => { D.title = curly(s); T.wake(); UI.live(D.title); };
@@ -353,7 +354,7 @@
   /* Across they lie beside each other and stand upright, the picture on top. There is only one: then it is as wide as a letter, and the picture is on its left */
   const TALL = { desk: [[214, 22, 32], [196, 21, 30], [176, 20, 29], [156, 20, 28], [136, 19, 27], [116, 18, 25], [96, 18, 24], [76, 17, 22]], low: [[128, 18, 23], [116, 17.5, 22], [104, 17, 21.5], [92, 17, 21], [82, 16.5, 21], [72, 16, 20], [62, 16, 20], [52, 16, 20], [44, 16, 19.5], [36, 16, 19.5]] }, WIDE = { desk: [[214, 25, 40], [180, 23, 36], [150, 21, 32], [120, 19, 28]], low: [[156, 20, 30], [136, 19, 28], [116, 18, 26], [96, 17, 24], [80, 16, 22]] };
   function sideBySide(D, list) {
-    const n = list.length, A = D.area, up = n > 1, gap = D.low ? 9 : 24, w = Math.round(up ? Math.min(D.low ? 236 : 318, (A.w - gap * (n - 1)) / n) : Math.min(D.low ? 470 : 640, A.w)); let m, h, o;
+    const n = list.length, A = D.area, up = n > 1, gap = D.low ? 9 : A.w > 1150 ? 34 : 24, w = Math.round(up ? Math.min(D.low ? 236 : clamp(A.h * 0.84, 318, 372), (A.w - gap * (n - 1)) / n) : Math.min(D.low ? 470 : 640, A.w)); let m, h, o;
     for (const [ps, size, nz] of (up ? TALL : WIDE)[D.low ? 'low' : 'desk']) { o = { ps: up ? Math.min(ps, w - 34) : ps, size, nz, tall: up, lines: up ? 9 : 5 }; m = list.map((s) => plan(s, w, o)); h = Math.max(...m.map((q) => q.need)); if (h <= A.h) break; }
     h = Math.round(Math.min(A.h, Math.max(h, up ? w * 1.22 : D.low ? 170 : 250))); const y = A.y + (A.h - h) * 0.44 + h / 2, x = D.mid - (n * w + gap * (n - 1)) / 2 + w / 2; return { w, h, m, o, xs: list.map((_, i) => x + i * (w + gap)), ys: list.map((_, i) => y + (up && !D.low ? [-5, 6, -2][i % 3] : 0)) };
   }
