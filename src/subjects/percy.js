@@ -421,13 +421,13 @@
     if (p.grip < 2.5) { at(g, hx, hy, ha, 1.04, () => { g.scale(-1, 1); till(g, () => F.hand(g, H.open, SKIN, { shade: false })); roots(g, H.open); }); cufflink(g, hx, hy, ha, 1.08); at(g, X, Y, 0, Z, () => apple(g, M, p.ap[2])); }
     else { at(g, hx + d * 52, hy - c * 52, ha - 1.1, -1.16, () => F.hold.back(g, SKIN, { r: 20, thumb: 'none', wrist: [50, 24] }), 1.16); cufflink(g, hx, hy, ha, 1.08); }        // he pulls at his own sleeve: the back of the hand, and the fingers go across the sleeve and round it
   }
-  /* the hand on the edge of your page: the back of it on his side, four straight fingers next to each other over the edge, the thumb along it. 0,0 is on the edge.
-     tap(i) lifts one finger, off 0..1 the whole hand, press 0..1 it holds on. Across it is the edge of their window that it holds: there the thumb is behind it, as with everybody, until the hand comes up */
+  /* the hand on the edge of your page: the back of it on his side, four straight fingers next to each other over the edge, the thumb is behind it, as with everybody, until the hand comes up. 0,0 is on the edge.
+     tap(i) lifts one finger, off 0..1 the whole hand, press 0..1 it holds on. Across it is the edge of their window that it holds */
   function clasp(g, M, tap, off, press) {
     const H = K.paw, Q = H.x.map((x, i) => { const e = clamp(Math.max(tap(i), off)), w = H.w[i]; return { e, w, x: x + (i - 1.5) * press * 2.4, r: H.root[i] - press * 3, y: H.tip[i] - w * 0.9 * e }; }), o = { w: [2, 5.6], ink: C.ink };
     tube(g, [[-330, 6, 66], [-190, -16, 62], [-92, -31, 52]], M.coat, { w: [2.4, 7], ink: C.ink, shade: 1, blunt: 0.1, inside: (c, S, N) => F.combed(c, S, N, 0.18, C.ink, 9) });
     if (off < 0.4) { const z = 1 - off * 2.5; g.save(); g.beginPath(); g.rect(-300, 3, 600, 200); g.clip(); for (const q of Q) { const d = (6.5 + q.e * 7) * z; tube(g, [[q.x + d, -10, q.w], [q.x + d, q.y - q.w * 0.5 + 3 + q.e * 6 * z, q.w * 0.92]], C.ink, { w: [0, 0] }); } g.restore(); }
-    if (!Stage.view.side || off > 0.3) tube(g, [[-4, -37, 27], [42, -25, 25], [70, -5, 18.5]].map((v, i) => [v[0], v[1] - 7 * off * i, v[2]]), C.pale, { ...o, blunt: 1.15, shade: 0.9 });
+    if (off > 0.3) tube(g, [[-4, -37, 27], [42, -25, 25], [70, -5, 18.5]].map((v, i) => [v[0], v[1] - 7 * off * i, v[2]]), C.pale, { ...o, blunt: 1.15, shade: 0.9 });
     K.back.draw(g, C.pale, C.ink); K.back.within(g, () => K.backSh.fill(g, C.ink));
     for (const { x, w, r, y, e } of Q) { const k = -w * 0.1 - e * w * 0.4;
       tube(g, [[x, r, w * 0.95], [x, k, w * 1.04], [x, y - w * 0.46, w * 0.86]], C.pale, { ...o, blunt: 1.08, root: w * 0.95, inside: () => { g.fillStyle = C.ink; g.beginPath(); for (const [a, b] of [[0.5, r - w * 0.1], [0.36, k], [0.33, y - w * 0.5], [0.1, y - w * 0.06], [-0.1, y + w * 0.2], [0.9, y + w * 0.2], [0.9, r - w * 0.1]]) g.lineTo(x + w * a, b); g.fill(); } });

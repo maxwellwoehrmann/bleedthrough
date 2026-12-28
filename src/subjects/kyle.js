@@ -522,13 +522,13 @@
   /* the chair from behind, going round */
   function backside(g, t, p) { at(g, p.hx, p.hy, -p.turn, SIZE * p.size, () => { K.hair.draw(g, C.accent, C.ink); K.mop.fill(g, C.accent); K.mopLn.fill(g, C.ink); }); at(g, X0, -18, 0, 1.06, () => shell(g)); }
 
-  /* after half health: his hand on the edge of your page. The back of it is on his side, four fingers lie over the edge, the thumb along it. 0,0 is on the edge.
-     tap(i) lifts one finger, off 0..1 the whole hand, press 0..1 he leans on it. Across it is the edge of their window that he holds: there the thumb is behind it, as with everybody, until the hand comes up */
+  /* after half health: his hand on the edge of your page. The back of it is on his side, four fingers lie over the edge, the thumb is behind it, as with everybody, until the hand comes up. 0,0 is on the edge.
+     tap(i) lifts one finger, off 0..1 the whole hand, press 0..1 he leans on it. Across it is the edge of their window that he holds */
   function clasp(g, tap, off, press) {
     const H = K.palm, o = { w: [2.2, 6], ink: C.ink }, Q = H.x.map((x, i) => { const e = clamp(Math.max(tap(i), off)), w = H.w[i]; return { e, w, x: x + (i - 1.5) * press * 3, r: H.root[i] - press * 4, y: H.tip[i] - w * 0.9 * e + press * 2 }; });
     tube(g, [[-330, 4, 82], [-190, -16, 74], [-88, -32, 58]], C.deep, { ink: C.ink, w: [3, 8.5], shade: 1.1, inside: (c, u, N) => cord(c, u, N, 0.2) });
     if (off < 0.4) { const z = 1 - off * 2.5; g.save(); g.beginPath(); g.rect(-300, 3, 600, 200); g.clip(); for (const q of Q) { const d = (7 + q.e * 7) * z; tube(g, [[q.x + d, -10, q.w], [q.x + d, q.y - q.w * 0.5 + 3 + q.e * 6 * z, q.w * 0.94]], C.ink, { w: [0, 0] }); } g.restore(); }
-    if (!Stage.view.side || off > 0.3) tube(g, [[-4, -38, 30], [44, -26, 28], [73, -6, 21]].map((v, i) => [v[0], v[1] - 7 * off * i, v[2]]), C.hot, { ...o, blunt: 1.1, shade: 0.9 });
+    if (off > 0.3) tube(g, [[-4, -38, 30], [44, -26, 28], [73, -6, 21]].map((v, i) => [v[0], v[1] - 7 * off * i, v[2]]), C.hot, { ...o, blunt: 1.1, shade: 0.9 });
     K.back.draw(g, C.hot, C.ink); K.back.within(g, () => K.backSh.fill(g, C.ink));
     for (const { x, w, r, y, e } of Q) { const k = -w * 0.1 - e * w * 0.4;
       tube(g, [[x, r, w * 0.96], [x, k, w * 1.06], [x, y - w * 0.46, w * 0.9]], C.hot, { ...o, blunt: 1.05, root: w * 0.95, inside: () => { g.fillStyle = C.ink; g.beginPath(); for (const [a, b] of [[0.5, r - w * 0.1], [0.36, k], [0.34, y - w * 0.5], [0.12, y - w * 0.08], [-0.1, y + w * 0.2], [0.9, y + w * 0.2], [0.9, r - w * 0.1]]) g.lineTo(x + w * a, b); g.fill(); } });
