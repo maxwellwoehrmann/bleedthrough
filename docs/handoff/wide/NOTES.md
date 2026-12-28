@@ -19,6 +19,7 @@ The sketch was drawn before the game could do it. What was built is in `docs/STA
 - **The size that counts most** is about 896x350 and 808x350 without safe areas: the owner plays inside the Claude app, whose bar stays on the glass when the phone lies across
 - **Every screen has a form of its own:** the title (`index.html`), the map (the day from left to right), Eddie's stall, the desk, study hall, events, the bag and the menus, the endings, the report card, GO! and the last blow
 - **Left-handed** all of it is mirrored
+- **What one reads stays the same.** A turn moves words, it never picks others. The scribbles on the map are chosen for the map of that period (always for one and the same upright sheet, `jotted` in `src/cine/map.js`), the note has the joke about whoever sits there in both positions, and whoever is talking goes on with the sentence. A glass that is too small leaves something out. `bun tests/map.js`
 
 ## How to look at it
 `node tools/film.mjs OUT.jpg "words" --view 896x350` (or 1280x800), `view:390x844` as a word turns the phone in the middle of anything · `node tools/between.mjs OUT.png --screen stall --view 896x350 -- w1500 s v:390x844 w500 s` for the screens between fights · `node tools/play.mjs --turn` plays whole days and keeps turning · `bun tests/wide.js` measures the layout on 30 sizes of glass

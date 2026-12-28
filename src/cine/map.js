@@ -9,6 +9,7 @@
         strip at the bottom is the way back. open('who', room) is all it asks for
      Cine.map.ahead(run)      a list of small jobs. Run them while something else is on the screen and the map is there at once. Forgetting them does no harm
      Cine.map.forget()        throws away what was prepared
+     Cine.map.scribbles(run, view)      what somebody has scribbled on this map, and what of it a glass of this size (Stage.layout) has room for (see jotted): {corner, notes: [{r, i, s, art, ..}]}. For tests
      Cine.pageWipe(palette)   the light turns out to be paper: a page whips away
 
    HOW IT IS MADE. plan() says where everything is. The print is the whole sheet with every dark room on it, painted once, in helpings. Live are only the
@@ -16,6 +17,7 @@
    Live does not mean painted anew: walls, doors, stairs, scraps, the pen and the rooms behind you are pictures that are stamped (see Shelf), many strokes of one color are one fill, and he at the top is a cutout that breathes (see Him).
    Faces are cut out of the real drawings (BT.Scenes[id].student), so they are always right. A scene may be somebody else's at the same moment: see borrow().
    In the last hallway the sheet is his suit and the way up is his tie. Only his head is borrowed there (see bust), and it lies on top of the sheet (see front).
+   What one can read on it belongs to the map and not to the glass: turned, closed and opened again, or loaded tomorrow, it is the same school with the same jokes in it (see jotted, and for the note about whoever sits there: quip).
    Nobody in the dark is dimmed. Orange, red or pink under a teal lamp is brown, and a brown angry face is a picture nobody wants to see: see inks().
 
    What it needs from the rules: run.map, run.at, run.trail, R.pageSpec(run, node), R.spots(run). It survives when they are missing.
@@ -71,7 +73,7 @@
     if (L.long) ways.forEach((e) => { e.x0 = e.x1 = W / 2; e.q = [[W / 2, e.a.y], [W / 2, e.b.y]]; });
     L.doors = (rows[0] || []).map((q) => { const a = L.byId[q.id]; return { a, x: L.long ? W / 2 : a.x + (a.k - 0.5) * a.w * 0.3, y: L.base }; });
     /* cells without a room: that is where people write */
-    L.free = []; L.fresh = run.at === null || run.at === undefined; if (!L.long) for (let r = 0; r < n; r++) { const got = new Set(rows[r].map((q) => q.lane)); for (let i = 0; i < lanes; i++) if (!got.has(i)) { const y1 = L.base - 9 - r * L.pitch + 4, high = r === n - 1; L.free.push({ x0: i ? M + lw * i + (high ? 13 : 7) : 9, x1: i < lanes - 1 ? M + lw * (i + 1) - (high ? 13 : 7) : W - 9, y0: y1 - L.rh - (high ? -3 : 8), y1: high ? y1 + 5 : y1, r, i, you: !r && i === lanes - 1 ? 38 : 0 }); } }
+    L.free = []; L.fresh = run.at === null || run.at === undefined; if (!L.long) for (let r = 0; r < n; r++) { const got = new Set(rows[r].map((q) => q.lane)); for (let i = 0; i < lanes; i++) if (!got.has(i)) { const y1 = L.base - 9 - r * L.pitch + 4, high = r === n - 1, x0 = i ? M + lw * i + (high ? 13 : 7) : 9, x1 = i < lanes - 1 ? M + lw * (i + 1) - (high ? 13 : 7) : W - 9, you = !r && i === lanes - 1 ? 38 : 0; L.free.push({ x0, x1, y0: y1 - L.rh - (high ? -3 : 8), y1: high ? y1 + 5 : y1, r, i, you, wide: [[x1 - x0 - 6 - you, L.z], [x1 - x0 - 6 - you, 16.1 / U], [x1 - x0 - 1 - you, 16.1 / U]] }); } }
     /* folds: two up and down, between the lanes, and two across, in the corridors nearest to a third */
     const mid = Array.from({ length: n - 1 }, (_, k) => L.base - 9 - L.pitch * (k + 1) + (L.pitch - L.rh) * 0.5), near = (y) => mid.reduce((b, q) => (Math.abs(q - y) < Math.abs(b - y) ? q : b), mid[0]), H = L.foot - st;
     L.cx = [M + lw, W - M - lw]; if (L.long) L.cy = [L.wall + 40, lerp(L.wall, L.base, 0.62)]; else L.cy = n > 1 ? [near(st + H * 0.36), near(st + H * 0.7)] : [L.wall + 30, L.base - 20]; if (L.cy[0] === L.cy[1]) L.cy[1] = L.cy[0] + 40;
@@ -91,8 +93,8 @@
     const lh = L.lw = Math.min((L.foot - low - st - head) / lanes, short ? 100 : 164), y0 = st + head + Math.max(0, L.foot - low - st - head - lh * lanes) * 0.5; let x1 = WW - b0 - col - 16, pitch = (x1 - 9 - a0 - yard) / n; const most = lh * 1.55;
     if (pitch > most) { const more = (pitch - most) * n * 0.45, up = Math.min(more, col * 0.3); col += up; x1 -= up; yard = x1 - 9 - most * n - a0; pitch = most; }
     const gap = clamp(pitch * 0.27, 22, 40), rw = pitch - gap, x0 = x1 - 9 - pitch * n; L.x0 = X(x0); L.x1 = X(x1); L.pitch = pitch; L.rh = lh - 16; L.ly = Array.from({ length: lanes + 1 }, (_, i) => y0 + lh * i); L.yard = yard; L.out = a0; L.edge = b0;
-    /* the column */
-    const room = (x, w) => (v.flip ? WW - x - w : x); L.sw = col - (short ? 3 : 12); L.sx = room(WW - b0 - col, L.sw); L.slip = short ? 188 : 246; L.sy = h - sb - L.slip - (short ? 2 : 10); L.wall = L.sy - (short ? 28 : 38); L.nz = short ? 22 : 30; L.nx = L.sx + L.sw / 2; L.ny = L.wall + L.nz * 0.56; L.col = [room(x1 + 16, WW - x1 - 16), WW - x1 - 16];
+    /* the column. On a phone the note reaches a little into the safe area at the bottom, so that he keeps his height up there: the bar one swipes lies in the middle of the glass, not here */
+    const room = (x, w) => (v.flip ? WW - x - w : x); L.sw = col - (short ? 3 : 12); L.sx = room(WW - b0 - col, L.sw); L.slip = short ? 198 : 258; L.sy = h - sb - L.slip - (short ? 2 - Math.min(10, sb * 0.5) : 10); L.wall = L.sy - (short ? 28 : 38); L.nz = short ? 22 : 30; L.nx = L.sx + L.sw / 2; L.ny = L.wall + L.nz * 0.56; L.col = [room(x1 + 16, WW - x1 - 16), WW - x1 - 16];
     L.bk = short ? 1 : 1.3; L.bx = room(a0 + (short ? 2 : 14), x1 + 8 - a0 - (short ? 2 : 14)); L.bw = (x1 + 8 - a0 - (short ? 2 : 14)) / L.bk; L.tx = room(a0 + 15, x1 - 24 - a0); L.tw = x1 - 24 - a0; L.k = 1;
     rows.forEach((row, r) => row.forEach((q) => {
       const boss = q.kind === 'boss', w = boss ? 34 : rw + Q.range(-2, 2), hh = boss ? Math.min(200, lh * lanes * 0.62) : lh - Q.range(13, 19), x = X(boss ? x1 + 17 : x0 + 9 + r * pitch + rw / 2 + Q.range(-1, 1)), y = boss ? y0 + lh * lanes / 2 : y0 + lh * (q.lane + 0.5) + Q.range(-2, 2);
@@ -120,7 +122,7 @@
     ways.forEach((e, i) => { e.i = i; e.side = !long; e.x0 = e.a.x + dir * e.a.w / 2; e.x1 = e.b.x - dir * e.b.w / 2; const s = Math.min(5, Math.abs(e.x1 - e.x0) * 0.16) * dir; e.q = [[e.x0 - 5 * dir, e.y0], [e.x0 + s, e.y0], [e.x1 - s, e.y1], [e.x1 + 5 * dir, e.y1]]; e.w = lerp(12, 15.5, L.tall); });
     if (long) ways.forEach((e) => { Object.assign(e, { x0: L.c, x1: L.c, y0: e.a.y, y1: e.b.y, q: [[L.c, e.a.y], [L.c, e.b.y]] }); });
     L.doors = (rows[0] || []).map((q) => { const a = L.byId[q.id]; return long ? { a, x: L.c, y: L.base } : { a, x: L.x0, y: a.y + (a.k - 0.5) * a.h * 0.3 }; });
-    if (!long) for (let r = 0; r < n; r++) { const got = new Set(rows[r].map((q) => q.lane)); for (let i = 0; i < lanes; i++) if (!got.has(i)) { const l = x0 + 9 + r * pitch - 5, w = rw + 10; L.free.push({ x0: room(l, w), x1: room(l, w) + w, y0: L.ly[i] + 5, y1: L.ly[i + 1] - 5, r, i, you: 0 }); } }
+    if (!long) for (let r = 0; r < n; r++) { const got = new Set(rows[r].map((q) => q.lane)); for (let i = 0; i < lanes; i++) if (!got.has(i)) { const l = x0 + 9 + r * pitch - 5, w = rw + 10; L.free.push({ x0: room(l, w), x1: room(l, w) + w, y0: L.ly[i] + 5, y1: L.ly[i + 1] - 5, r, i, you: 0, wide: [[w - 6, L.z], [pitch - 8, L.z], [pitch - 1, Math.min(L.z, 16.1 / U)]] }); } }
     /* folds: two up and down, between the rooms, and two across, between the lanes, each as near to a third as there is one */
     const near = (list, x) => list.reduce((b, q) => (Math.abs(q - x) < Math.abs(b - x) ? q : b), list[0]), mid = Array.from({ length: n }, (_, k) => x0 + 9 + pitch * (k + 1) - gap / 2);
     L.cx = (long ? [WW * 0.3, WW * 0.68] : [near(mid, WW * 0.34), Math.max(near(mid, WW * 0.66), near(mid, WW * 0.34) + pitch)]).map(X).sort((a, b) => a - b); L.cy = long ? [L.wall + 30, lerp(L.wall, L.base, 0.62)] : [L.ly[1], L.ly[lanes - 1]];
@@ -552,11 +554,21 @@
   // ============================================================ the print: the sheet and everything on it that keeps still
   /* everything painted before this mark gets the edge of wet ink on paper. Letters and faces come after it, or nobody could read them */
   const WET = () => {};
+  /* the building: its black parts, how crooked their edges are, and the paint that has run out at the two outer walls. Everything that is thrown for it, in this order */
+  function walls(L, Q) {
+    const n = L.n, occ = L.rows.slice(0, n).map((row) => { const o = Array(L.lanes).fill(null); row.forEach((q) => { o[q.lane] = L.byId[q.id]; }); return o; }), lx = (i) => M + L.lw * i, blocks = [], hairs = [], W = L.W;
+    if (L.side) { const box = (x0, x1, i) => blocks.push([Math.min(x0, x1), L.ly[i] - 1, Math.max(x0, x1), L.ly[i + 1] + 1]), wide = L.pitch - Math.abs(L.ways.length ? L.ways[0].x1 - L.ways[0].x0 : 26) + 18; occ.forEach((row, r) => row.forEach((a, i) => { const x = L.x0 + L.dir * L.pitch * r; if (!a) return; box(x, x + L.dir * wide, i); if (r + 1 >= n || occ[r + 1][i]) box(x + L.dir * (wide - 4), x + L.dir * (L.pitch + 2), i); })); }
+    else occ.forEach((row, r) => row.forEach((a, i) => { const y1 = L.base - r * L.pitch, y0 = y1 - 18 - L.rh; if (a) blocks.push([lx(i) - 1, y0 + 1, lx(i + 1) + 1, y1]); const up = r + 1 < n ? occ[r + 1][i] : 1; if (a && up) blocks.push([lx(i) - 1, y1 - L.pitch - 2, lx(i + 1) + 1, y0 + 4]); }));
+    const bow = blocks.map(() => [Q.range(-1, 1), Q.range(-1, 1)]);
+    blocks.forEach(([a, b, c, d]) => {
+      if (L.side) { for (const [y, s, out] of [[b, -1, b < L.ly[0] + 9], [d, 1, d > L.ly[L.lanes] - 9]]) if (out) for (let x = a + 5; x < c - 3; x += Q.range(9, 15)) hairs.push(`${x},${y - s * 16},8 ${x + Q.range(-1, 1)},${y + s},7 ${x + Q.range(-1, 1)},${y + s * Q.range(4, 9)},2`); return; }
+      for (const [x, s, out] of [[a, -1, a < 20], [c, 1, c > W - 20]]) if (out) for (let y = b + 5; y < d - 3; y += Q.range(9, 15)) hairs.push(`${x - s * 16},${y},8 ${x + s},${y + Q.range(-1, 1)},7 ${x + s * Q.range(4, 9)},${y + Q.range(-1, 1)},2`);
+    });
+    return { blocks, bow, hairs };
+  }
   const parts = (L, run) => {
     if (L.long) return tieParts(L, run);
-    const Q = rnd(L.seed + 5), n = L.n, occ = L.rows.slice(0, n).map((row) => { const o = Array(L.lanes).fill(null); row.forEach((q) => { o[q.lane] = L.byId[q.id]; }); return o; }), { cx, cy } = L, lx = (i) => M + L.lw * i, blocks = [];
-    occ.forEach((row, r) => row.forEach((a, i) => { const y1 = L.base - r * L.pitch, y0 = y1 - 18 - L.rh; if (a) blocks.push([lx(i) - 1, y0 + 1, lx(i + 1) + 1, y1]); const up = r + 1 < n ? occ[r + 1][i] : 1; if (a && up) blocks.push([lx(i) - 1, y1 - L.pitch - 2, lx(i + 1) + 1, y0 + 4]); }));
-    if (L.side) { blocks.length = 0; const box = (x0, x1, i) => blocks.push([Math.min(x0, x1), L.ly[i] - 1, Math.max(x0, x1), L.ly[i + 1] + 1]), wide = L.pitch - Math.abs(L.ways.length ? L.ways[0].x1 - L.ways[0].x0 : 26) + 18; occ.forEach((row, r) => row.forEach((a, i) => { const x = L.x0 + L.dir * L.pitch * r; if (!a) return; box(x, x + L.dir * wide, i); if (r + 1 >= n || occ[r + 1][i]) box(x + L.dir * (wide - 4), x + L.dir * (L.pitch + 2), i); })); }
+    const n = L.n, { cx, cy } = L, { blocks, bow, hairs } = walls(L, rnd(L.seed + 5));
     I.seed(90000); const paper = L.side ? sheetOf(L) : form(`6,${L.st + 4}! 120,${L.st + 2} 262,${L.st + 5} 383,${L.st + 3}! 385,${L.h * 0.3} 382,${L.h * 0.5} 385,${L.foot}! 250,${L.foot - 3} 130,${L.foot + 1} 5,${L.foot - 2}! 8,${L.h * 0.5} 5,${L.h * 0.25}`, { w: [0.6, 2], rough: 0.8, step: 6 }), W = L.W, on = (fn) => (g) => paper.within(g, fn);
     const worn = (g, at, a, b, up) => { const m = 11, q = []; for (let i = 0; i <= m; i++) { const u = i / m, p = lerp(a, b, u), j = noise1(i * 1.3, at | 0) * 1.3, w = 0.6 + Math.abs(noise1(i * 2.1, 7 + (at | 0))) * 2.6; q.push(up ? [at + j, p, w] : [p, at + j, w]); } brush(str(q), { rough: 1.3, step: 3 }).fill(g, BONE); };
     return [
@@ -566,8 +578,8 @@
       /* the shadow of the building, in ballpoint */
       on((g) => { g.save(); g.beginPath(); blocks.forEach(([a, b, c, d]) => g.rect(a + 5, b + 7, c - a + 1, d - b)); g.clip(); const top = L.side ? L.st : L.wall; hatch(`0,${top}! ${W},${top}! ${W},${L.foot + 10}! 0,${L.foot + 10}!`, { a: -0.8, s: 4.2, w: 1.7, bow: 1.5, seed: 90400 }).fill(g, NIGHT); g.restore(); }),
       /* the building. Everything that is not a room is black */
-      on((g) => { I.seed(90100); blocks.forEach(([a, b, c, d]) => blot(`${a},${b}! ${(a + c) / 2},${b + Q.range(-1, 1)} ${c},${b}! ${c},${d}! ${(a + c) / 2},${d + Q.range(-1, 1)} ${a},${d}!`, { rough: 1.3, step: 6 }).fill(g, NIGHT)); L.ways.forEach((e) => brush(e.q.map((p) => `${p[0]},${p[1]},${e.w + 15}`).join(' '), { rough: 1.2 }).fill(g, NIGHT)); }),
-      L.side ? on((g) => { I.seed(90200); blocks.forEach(([a, b, c, d]) => { for (const [y, s, out] of [[b, -1, b < L.ly[0] + 9], [d, 1, d > L.ly[L.lanes] - 9]]) if (out) for (let x = a + 5; x < c - 3; x += Q.range(9, 15)) brush(`${x},${y - s * 16},8 ${x + Q.range(-1, 1)},${y + s},7 ${x + Q.range(-1, 1)},${y + s * Q.range(4, 9)},2`, { dry: 0.35, rough: 0.8, bristle: 2 }).fill(g, NIGHT); }); }) : on((g) => { I.seed(90200); blocks.forEach(([a, b, c, d]) => { for (const [x, s, out] of [[a, -1, a < 20], [c, 1, c > W - 20]]) if (out) for (let y = b + 5; y < d - 3; y += Q.range(9, 15)) brush(`${x - s * 16},${y},8 ${x + s},${y + Q.range(-1, 1)},7 ${x + s * Q.range(4, 9)},${y + Q.range(-1, 1)},2`, { dry: 0.35, rough: 0.8, bristle: 2 }).fill(g, NIGHT); }); }),
+      on((g) => { I.seed(90100); blocks.forEach(([a, b, c, d], i) => blot(`${a},${b}! ${(a + c) / 2},${b + bow[i][0]} ${c},${b}! ${c},${d}! ${(a + c) / 2},${d + bow[i][1]} ${a},${d}!`, { rough: 1.3, step: 6 }).fill(g, NIGHT)); L.ways.forEach((e) => brush(e.q.map((p) => `${p[0]},${p[1]},${e.w + 15}`).join(' '), { rough: 1.2 }).fill(g, NIGHT)); }),
+      on((g) => { I.seed(90200); hairs.forEach((q) => brush(q, { dry: 0.35, rough: 0.8, bristle: 2 }).fill(g, NIGHT)); }),
       /* creases: the ink has come off where it was folded, and where two of them cross there is a hole */
       on((g) => { I.seed(90300); cx.forEach((x) => worn(g, x, L.side ? L.st - 4 : L.wall + 30, L.foot + 5, true)); cy.forEach((y) => worn(g, y, 0, W, false)); for (const x of cx) for (const y of cy) { blot(`${x},${y - 8} ${x + 5},${y} ${x + 1},${y + 7} ${x - 6},${y + 1}`, { rough: 1.4, step: 2 }).fill(g, BONE); blot(`${x},${y - 3.6} ${x + 2.6},${y} ${x},${y + 3.2} ${x - 2.8},${y}`, { rough: 0.8, step: 2 }).fill(g, NIGHT); } }),
       /* the hole he looks through, and the wall he leans on */
@@ -578,7 +590,7 @@
       },
       (g) => corridors(g, L, run),
       WET,
-      (g) => { BT.Type.text(g, info(L.him).boss || 'Mr. Payne', L.nx, L.ny, L.nz, bright(K.palette(L.him)), { align: 'center' }); heading(g, L); corner(g, L, Q); notes(g, L, Q); },
+      (g) => { BT.Type.text(g, info(L.him).boss || 'Mr. Payne', L.nx, L.ny, L.nz, bright(K.palette(L.him)), { align: 'center' }); heading(g, L); const J = jotted(run); corner(g, L, J.corner); notes(g, L, J); },
       ...L.rows.slice(0, n).map((row) => (g) => row.forEach((q) => still(g, L, run, L.byId[q.id]))),
     ];
   };
@@ -631,10 +643,10 @@
   }
   /* you, before you have gone anywhere */
   function youAreHere(g, L, x, y) { const T = words().map || {}; g.save(); g.translate(x, y); BT.Type.small(g, T.you || 'you', -34, -9, L.z, BLUE, 'right', 'Hand'); dline(g, [[-32, -8, 1.2], [-25, -10, 2.4], [-17, -8, 1.8]], BLUE); dline(g, [[-23, -14, 1], [-16.4, -8, 2.4, 1], [-23, -3, 1]], BLUE); g.restore(); }
-  /* the other corner: whatever somebody thought you should know before you go up there */
-  function corner(g, L, Q) {
-    const z = L.z, k = Math.floor(Q() * 4), [x, y] = L.corner; g.save(); g.translate(x, y); g.rotate(0.05); if (L.side && !L.short) g.scale(1.2, 1.2); const say = (s, dy, c = NIGHT) => BT.Type.small(g, s, 0, dy, z, c, 'center', 'Hand');
-    if (k === 0) { skull(g, 0, 15, 27); say('do not', 40, RED); } else if (k === 1) { say('if lost', 6); say('555-0137', 23); say('(mom)', 40); } else if (k === 2) { say('smells', 6); dline(g, [[2, 17, 1.4], [-3, 28, 2.8], [-24, 40, 2]], NIGHT); dline(g, [[-14, 30, 1], [-25, 40.6, 2.8, 1], [-11, 43, 1]], NIGHT); } else { say('it is', 6); say('awake', 23, RED); dline(g, [[-4, 33, 1.2], [-16, 41, 2.6], [-31, 43, 1.8]], NIGHT); dline(g, [[-23, 35, 1], [-32, 43, 2.6, 1], [-22, 49, 1]], NIGHT); } g.restore();
+  /* the other corner: whatever somebody thought you should know before you go up there. The arrow points at him */
+  function corner(g, L, k) {
+    const z = L.z, d = L.side ? L.dir : 1, [x, y] = L.corner, line = (pts) => dline(g, pts.map(([x, ...q]) => [x * d, ...q]), NIGHT); g.save(); g.translate(x, y); g.rotate(0.05); if (L.side && !L.short) g.scale(1.2, 1.2); const say = (s, dy, c = NIGHT) => BT.Type.small(g, s, 0, dy, z, c, 'center', 'Hand');
+    if (k === 0) { skull(g, 0, 15, 27); say('do not', 40, RED); } else if (k === 1) { say('if lost', 6); say('555-0137', 23); say('(mom)', 40); } else if (k === 2) { say('smells', 6); line([[2, 17, 1.4], [-3, 28, 2.8], [-24, 40, 2]]); line([[-14, 30, 1], [-25, 40.6, 2.8, 1], [-11, 43, 1]]); } else { say('it is', 6); say('awake', 23, RED); line([[-4, 33, 1.2], [-16, 41, 2.6], [-31, 43, 1.8]]); line([[-23, 35, 1], [-32, 43, 2.6, 1], [-22, 49, 1]]); } g.restore();
   }
   function skull(g, x, y, z) { const q = skull.q = skull.q || (() => { I.seed(91800); return { head: form('-10,-2 -9,-11 0,-14 9,-11 10,-2 7,4! 6,10 -6,10 -7,4!', { w: [1.4, 3], step: 2, rough: 0.5 }), bone: merge(brush('-13,6,3 0,13,2.4 13,18,3', { step: 2 }), brush('13,5,3 0,12,2.4 -13,18,3', { step: 2 })) }; })(); g.save(); g.translate(x, y); g.scale(z / 30, z / 30); q.bone.fill(g, NIGHT); q.head.draw(g, BONE, NIGHT); oval(g, -4, -3, 3, 3.4, NIGHT); oval(g, 4, -3.4, 2.6, 3, NIGHT); dline(g, [[-0.4, 1.4, 1], [0.6, 3.4, 1.6]], NIGHT); for (const v of [-3, 0, 3]) dline(g, [[v, 6, 1], [v, 9.6, 1.2]], NIGHT); g.restore(); }
   /* How long the day is, for somebody who does not count: its doors. Behind you they are crossed out, the one you are at stands open, and in the last one somebody is waiting, taller than the rest */
@@ -663,11 +675,31 @@
       const x0 = L.dir > 0 ? L.c + 186 * L.k : L.edge + 26, w = (L.dir > 0 ? L.W - 26 - L.edge : L.c - 186 * L.k) - x0, h = Math.min(L.wall + 14 * L.k, L.sy) - L.st - (L.short ? 22 : 44), tall = (z) => wrap(g, T.text, 0, 0, w, z, NIGHT, { font: 'Hand', lead: 0.98, draw: false }); let z = 74; while (z > 24 && (tall(z) > h || T.text.split(' ').some((q) => g.measureText(q).width > w))) z -= 2;
       g.save(); g.translate(x0 + w / 2, L.st + (L.short ? 12 : 24) + (h - tall(z)) / 2); g.rotate(-0.035); wrap(g, T.text, 0, 0, w, z, NIGHT, { font: 'Hand', lead: 0.98, align: 'center' }); g.restore();
     } else if (T.text && L.long) { g.save(); g.translate(343, L.st + 8); g.rotate(0.05); wrap(g, T.text, 0, 0, 82, L.z, NIGHT, { font: 'Hand', lead: 1, align: 'center' }); g.restore(); } else if (T.text) { g.save(); g.translate(14, L.foot - L.yard * 0.36); g.rotate(-0.008); BT.Type.small(g, T.text, 0, 0, L.z, NIGHT, 'left', 'Hand'); g.restore(); } }
-  /* what whoever drew this wanted you to know. In the last cell of the first floor you stand yourself in the morning */
-  function notes(g, L, Q) {
-    const list = (words().margins || ['smells', 'do not']).slice(), pick = () => list.splice((Q() * list.length) | 0, 1)[0] || '', tall = (s, w, z) => wrap(g, s, 0, 0, w, z, NIGHT, { font: 'Hand', lead: 1, draw: false });
-    L.free.forEach((c) => { const w = c.x1 - c.x0 - 6 - c.you, h = c.y1 - c.y0; g.save(); g.translate((c.x0 + c.x1 - (L.fresh ? c.you : 0)) / 2, (c.y0 + c.y1) / 2); g.rotate(Q.range(-0.06, 0.03)); let s = ''; for (let i = 0; i < 14; i++) { s = pick(); if (tall(s, w, L.z) <= h - 1 && s.split(' ').every((q) => g.measureText(q).width <= w)) break; } const hh = tall(s, w, L.z), room = h - hh, i = (Q() * DOODLES.length) | 0, some = room > 32 && Q() < 0.8; wrap(g, s, 0, -hh / 2 - (some ? 14 : 0), w, L.z, NIGHT, { font: 'Hand', lead: 1, align: 'center' }); if (some) { g.translate((Q() - 0.5) * (w - 50), hh / 2 + 4); DOODLES[i](g); } g.restore(); });
+  /* What whoever drew this wanted you to know. It is chosen for the map, and not for the glass one looks at it on: always for the same upright sheet (RULER), whatever is in your hand, so that the same words and the same drawings stand
+     in the same places when the phone is turned, when the map is opened again and when the day is loaded tomorrow. A glass with less room leaves some of it out (see placed), and never puts anything else there.
+     -> {corner: 0..3, which of the four, notes: [{r, i: the cell, s: the words, a: how crooked, art: which of the DOODLES, -1 for none, at: how far to the side of the middle, -0.5..0.5}]} */
+  const RULER = { W: 414, H: 794, safe: { top: 0, bottom: 0 } };
+  /* the lines these words make, each with its width, as wrap breaks them */
+  const lines = (s, w, z) => { const g = NIL(), out = []; g.font = `${z}px Hand`; const wide = (q) => g.measureText(q).width; for (const q of s.split(' ')) { const l = out[out.length - 1]; if (l && wide(l + ' ' + q) <= w) out[out.length - 1] += ' ' + q; else out.push(q); } return out.map((q) => [q, wide(q)]); }, fits = (l, w, h, z) => l.length * z <= h && l.every((q) => q[1] <= w);
+  function jotted(run) {
+    const L = plan(run, RULER), Q = rnd(L.seed + 5), list = (words().margins || ['smells', 'do not']).slice(), pick = () => list.splice((Q() * list.length) | 0, 1)[0] || ''; if (L.long) return { corner: -1, notes: [] }; walls(L, Q);
+    return { corner: Math.floor(Q() * 4), notes: L.free.map((c) => {
+      const w = c.wide[0][0], h = c.y1 - c.y0, a = Q.range(-0.06, 0.03); let s = '', l; for (let i = 0; i < 14; i++) { s = pick(); l = lines(s, w, L.z); if (fits(l, w, h - 1, L.z)) break; }
+      const i = (Q() * DOODLES.length) | 0, art = h - l.length * L.z > 32 && Q() < 0.8 ? i : -1; return { r: c.r, i: c.i, s, a, art, at: art < 0 ? 0 : Q() - 0.5 };
+    }) };
   }
+  /* how far something w wide and h high, with its middle at x, y, runs into the black round the ways: in a narrow building the stairs cut off the corners of an empty cell */
+  const hidden = (L, x, y, w, h) => Math.max(0, ...L.ways.map((e) => { let d = 1e9; for (let i = 0; i <= 10; i++) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(lerp(e.q[1][0], e.q[2][0], i / 10) - x) - w / 2), Math.max(0, Math.abs(lerp(e.q[1][1], e.q[2][1], i / 10) - y) - h / 2))); return (e.w + 15) / 2 - d; }));
+  /* What of it has room on this sheet, and where. The best place is the middle of the cell, with the drawing, as wide as is comfortable (wide: [how wide, how large the letters], the best first), and every other one costs something:
+     a little up or down, wider, without the drawing, and most of all under a staircase. What cannot be read anywhere is left out */
+  const placed = (L, J) => J.notes.map((n) => {
+    const c = L.free.find((q) => q.r === n.r && q.i === n.i), h = c && c.y1 - c.y0, x = c && (c.x0 + c.x1 - (L.fresh ? c.you : 0)) / 2; let best = null; if (!c || !n.s) return null;
+    c.wide.forEach(([w, z], k) => { const l = lines(n.s, w, z), tall = l.length * z; if (!fits(l, w, h, z)) return; for (const art of n.art >= 0 && h - tall > 32 ? [n.art, -1] : [-1]) for (const dy of [0, 3, -3, 6, -6, 9, -9]) {
+      const y = (c.y0 + c.y1) / 2 + dy, up = art < 0 ? 0 : 14, deep = Math.max(...l.map((q, i) => hidden(L, x, y - tall / 2 - up + (i + 0.55) * z, q[1], z * 0.8)), art < 0 ? 0 : hidden(L, x + n.at * Math.max(0, w - 50), y + tall / 2 + 4, 26, 22) - 2);
+      if (deep > 2 || (dy && Math.abs(dy) > (h - tall - up * 2) / 2 + 2)) continue; const cost = Math.max(0, deep - 1) * 20 + (art < n.art ? 5 : 0) + k + Math.abs(dy) / 5; if (!best || cost < best.cost) best = Object.assign({}, n, { x, y, w, z, tall, art, cost });
+    } }); return best;
+  }).filter(Boolean);
+  function notes(g, L, J) { placed(L, J).forEach((n) => { const some = n.art >= 0; g.save(); g.translate(n.x, n.y); g.rotate(n.a); wrap(g, n.s, 0, -n.tall / 2 - (some ? 14 : 0), n.w, n.z, NIGHT, { font: 'Hand', lead: 1, align: 'center' }); if (some) { g.translate(n.at * Math.max(0, n.w - 50), n.tall / 2 + 4); DOODLES[n.art](g); } g.restore(); }); }
   /* what you draw when nobody is coming. 0,0 is the middle, about 26 high */
   const DOODLES = [
     (g) => { dline(g, [[0, -14, 1], [0.6, -3, 1.4]], NIGHT); oval(g, 0, 2, 6, 5.4, NIGHT); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) dline(g, [[s * 4, i * 2.4 - 2, 1.6], [s * 11, i * 4 - 8, 1.8], [s * 14, i * 5 - 3, 0.7]], NIGHT); oval(g, -2, 3.4, 1.4, 1.6, BONE); oval(g, 2.4, 3.2, 1.4, 1.6, BONE); },
@@ -727,7 +759,7 @@
     const room = free - 26, wide = (t) => BT.Type.width(t, z), words2 = name.split(' '), cuts = words2.slice(1).map((_, i) => [words2.slice(0, i + 1).join(' '), words2.slice(i + 1).join(' ')]).sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length)); let z = 23; while (z > 17 && wide(name) > Math.min(210, room)) z--;
     const two = wide(name) > room && cuts[0]; if (two) { z = 20; while (z > 14 && Math.max(...two.map(wide)) > room) z--; } const nw = wide(name), sub = q.foe && !two ? S.title || 'Detention' : '', low = two ? z * 0.72 : 0, ink = boss ? bright(K.palette(q.foe)) : col; (two || [name]).forEach((t, i) => BT.Type.text(g, t, 20, y + 18 - (two ? z * 0.2 : 0) + i * z * 0.98, z, ink));
     g.font = `${L.z}px Pencil`; if (sub && 30 + nw + g.measureText(sub).width < free) BT.Type.small(g, sub, 30 + nw, y + 20, L.z, col, 'left', 'Pencil');
-    const text = q.foe ? (who.trick && who.trick.short) || (S.twist && (S.twist.short || S.twist.gist)) || first(g, (S.twist && S.twist.text) || '', 350, L.z, 2) : stop.text || ''; const used = low + wrap(g, text, 20, y + 33 + low, 350, L.z, col, { lead: 1.06 }), boast = ((S.bossTitle || '').split(', ').slice(1).join(', ')), extra = can && run.excuses > 0 && /class|detention/.test(q.kind) ? (V.map || {}).note : boss ? (/\d/.test(boast) ? boast : boast ? (boast[0] + boast.slice(1).toLowerCase()).replace(/\bpta\b/i, 'PTA') : '') + (boast ? '.' : '') : run.rough && (run.way || []).length < 2 && q.kind === 'class' && q.row === 0 && T0.rough ? T0.rough : q.foe ? who.who : ''; const left = Math.floor((h - 39 - 33 - used) / (L.z * 1.04) + 0.12), short = extra && left > 0 ? first(g, extra, 350, L.z, left, { italic: true }) : ''; if (short) wrap(g, curly(short), 20, y + 34 + used, 350, L.z, boss ? '#c9bb9d' : '#5d4f45', { lead: 1.04, italic: true });
+    const text = q.foe ? (who.trick && who.trick.short) || (S.twist && (S.twist.short || S.twist.gist)) || first(g, (S.twist && S.twist.text) || '', 350, L.z, 2) : stop.text || ''; const used = low + wrap(g, text, 20, y + 33 + low, 350, L.z, col, { lead: 1.06 }), boast = ((S.bossTitle || '').split(', ').slice(1).join(', ')), extra = can && run.excuses > 0 && /class|detention/.test(q.kind) ? (V.map || {}).note : boss ? (/\d/.test(boast) ? boast : boast ? (boast[0] + boast.slice(1).toLowerCase()).replace(/\bpta\b/i, 'PTA') : '') + (boast ? '.' : '') : run.rough && (run.way || []).length < 2 && q.kind === 'class' && q.row === 0 && T0.rough ? T0.rough : q.foe ? who.who : ''; const left = Math.floor((h - 39 - 33 - used) / (L.z * 1.04) + 0.12); quip(g, L, extra, 20, y + 34 + used, 350, L.z, left, boss);
     const by = y + h - 23; if (q.pay) { pay(g, q.pay, 35, by, 30, boss ? DAYS : DAYS); const p = (V.pays || {})[q.pay]; wrap(g, p ? p.name : { mark: 'A new mark' }[q.pay] || q.pay, 56, by - L.z * 0.62, 150, L.z, col, {}); }
     if (!can && hint) { g.save(); g.translate(370, by + 2); g.rotate(-0.02); BT.Type.small(g, hint, 0, 0, 19, boss ? SUN : TEAL, 'right', 'Hand'); g.restore(); }
   }
@@ -736,26 +768,30 @@
     const w = L.sw, h = L.slip, s = L.short, q = a.q, V = words(), T0 = V.map || {}, stop = (V.stops || {})[q.kind] || {}, boss = q.kind === 'boss', col = boss ? BONE : NIGHT, fill = boss ? NIGHT : BONE, m = s ? 13 : 20, x1 = w - m, W0 = x1 - m, Z = s ? L.z : 20, lead = 1.06; I.seed(93000);
     form(`5,6! ${w * 0.33},3 ${w - 5},5! ${w - 6},${h * 0.5} ${w - 4},${h - 6}! ${w * 0.5},${h - 8} 4,${h - 5}!`, { w: [1.4, 4], rough: 0.8, step: 5 }).draw(g, fill, boss ? BONE : NIGHT);
     const who = people(q.foe), S = q.foe ? info(q.foe) : {}, name = boss ? S.boss || 'Mr. Payne' : q.foe ? who.name || S.student || q.foe : stop.name || q.kind, ink = boss ? bright(K.palette(q.foe)) : col, wide = (t, z) => BT.Type.width(t, z), list = name.split(' '), cuts = list.slice(1).map((_, i) => [list.slice(0, i + 1).join(' '), list.slice(i + 1).join(' ')]).sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length));
-    let z = s ? 23 : 30; const small = s ? 17 : 21; while (z > small && wide(name, z) > W0) z--; const two = wide(name, z) > W0 && cuts[0]; let y = 6 + (s ? 15 : 21); (two || [name]).forEach((t, i) => { if (i) y += z * 0.98; BT.Type.text(g, t, m, y, z, ink); });
+    let z = s ? 23 : 30; const small = s ? 17 : 21; while (z > small && wide(name, z) > W0) z--; const two = wide(name, z) > W0 && cuts[0]; let y = 6 + (s ? 14 : 21); (two || [name]).forEach((t, i) => { if (i) y += z * 0.98; BT.Type.text(g, t, m, y, z, ink); });
     const sub = q.foe ? S.title || 'Detention' : ''; g.font = `${Z}px Pencil`; const long = g.measureText(sub).width, x0 = m + wide(name, z) + 10; let said = !sub; if (sub && !two && x0 + long < x1) { BT.Type.small(g, sub, x0, y + 2, Z, col, 'left', 'Pencil'); said = true; }
     if (q.foe) { let f = null; try { f = R.pageSpec(run, q); } catch (e) { /* no numbers yet */ } if (f) {
-      const k = s ? 20 : 25, hp = BT.util.fmt(f.hp), b = String(f.bite); y += s ? 26 : 35; let x = m; pad(g, x + k * 0.58, y + 0.5, k * 1.15, f.rows, col, boss ? NIGHT : '#fffaf0'); x += k * 1.15 + (s ? 11 : 16);
+      const k = s ? 20 : 25, hp = BT.util.fmt(f.hp), b = String(f.bite); y += s ? 25 : 35; let x = m; pad(g, x + k * 0.58, y + 0.5, k * 1.15, f.rows, col, boss ? NIGHT : '#fffaf0'); x += k * 1.15 + (s ? 11 : 16);
       quad(g, [x, y - k * 0.3, x + k * 1.3, y - k * 0.35, x + k * 1.3, y + k * 0.3, x, y + k * 0.35], col); quad(g, [x + 2, y - k * 0.2, x + k * 1.3 - 2, y - k * 0.25, x + k * 1.3 - 2, y + k * 0.2, x + 2, y + k * 0.25], HOT); x += k * 1.3 + 6; BT.Type.text(g, hp, x, y, k, col); x += wide(hp, k) + (s ? 10 : 16) + k * 0.5; heart(g, x, y, k * 1.05, HOT, fill); x += k * 0.5 + 5; BT.Type.text(g, b, x, y, k, col); x += wide(b, k); if (!said && x + 14 + long < x1) BT.Type.small(g, sub, x1, y + 2, Z, col, 'right', 'Pencil');
     } }
-    y += s ? 15 : 21; const b = can ? goes(L, q) : hint ? null : goes(L, null), by = h - (s ? 27 : 36), what = q.pay ? ((V.pays || {})[q.pay] || { name: { mark: 'A new mark' }[q.pay] || q.pay }).name : ''; g.font = `${s ? 20 : 25}px Hand`; const right = b ? b.w + 10 : hint ? g.measureText(hint).width + 14 : 0; g.font = `${Z}px Pencil`; const pays = what ? (s ? 34 : 42) + g.measureText(what).width : 0, one = pays <= W0 - right, py = one ? by : by - (s ? 34 : 45), low = (one ? by : py) - (s ? 17 : 23);
+    y += s ? 14 : 21; const b = can ? goes(L, q) : hint ? null : goes(L, null), by = h - (s ? 26 : 36), gap = s ? [34, 28, 12] : [45, 38, 15], what = q.pay ? ((V.pays || {})[q.pay] || { name: { mark: 'A new mark' }[q.pay] || q.pay }).name : ''; g.font = `${s ? 20 : 25}px Hand`; const right = b ? b.w + 10 : hint ? g.measureText(hint).width + 14 : 0; g.font = `${Z}px Pencil`; const pays = what ? (s ? 34 : 42) + g.measureText(what).width : 0, one = pays <= W0 - right, low = one ? by - (s ? 17 : 23) : by - gap[1] - gap[2];      // gap: from what it pays to the button, at most and at least, and from there up to the words
     const text = q.foe ? (who.trick && who.trick.short) || (S.twist && (S.twist.short || S.twist.gist)) || first(g, (S.twist && S.twist.text) || '', W0, Z, 3) : stop.text || '', used = wrap(g, text, m, y, W0, Z, col, { lead }), boast = ((S.bossTitle || '').split(', ').slice(1).join(', ')), extra = can && run.excuses > 0 && /class|detention/.test(q.kind) ? T0.note : boss ? (/\d/.test(boast) ? boast : boast ? (boast[0] + boast.slice(1).toLowerCase()).replace(/\bpta\b/i, 'PTA') : '') + (boast ? '.' : '') : run.rough && (run.way || []).length < 2 && q.kind === 'class' && q.row === 0 && T0.rough ? T0.rough : q.foe ? who.who : '';
-    const left = Math.floor((low - y - used - 2) / (Z * 1.04) + 0.12), short = extra && left > 0 ? first(g, extra, W0, Z, left, { italic: true }) : ''; if (short) wrap(g, curly(short), m, y + used + 2, W0, Z, boss ? '#c9bb9d' : '#5d4f45', { lead: 1.04, italic: true });
-    if (what) { const k = s ? 28 : 36; pay(g, q.pay, m + k / 2 - 2, py, k, DAYS); wrap(g, what, m + k + 5, py - Z * 0.62, W0 - k - 5, Z, col, {}); }
+    const left = Math.floor((low - y - used - 1) / (Z * 1.04) + 0.12), end = y + used + quip(g, L, extra, m, y + used + 1, W0, Z, left, boss), py = one ? by : Math.max(by - gap[0], Math.min(by - gap[1], end + gap[2]));
+    if (what) { const k = s ? 28 : 36, near = !one && py > by - gap[1] - 1 ? 7 : 0; pay(g, q.pay, m + k / 2 - 2, py + near / 4, k - near, DAYS); wrap(g, what, m + k + 5, py - Z * 0.62, W0 - k - 5, Z, col, {}); }
     if (!can && hint) { g.save(); g.translate(x1 - 1, by + 2); g.rotate(-0.02); BT.Type.small(g, hint, 0, 0, s ? 20 : 25, boss ? SUN : TEAL, 'right', 'Hand'); g.restore(); }
   }
   /* how big the page of this fight is: a small one with as many squares */
   function pad(g, x, y, z, n, col, paper) { const h = z / 2; quad(g, [x - h, y - h, x + h, y - h + 0.6, x + h - 0.4, y + h, x - h + 0.6, y + h], col); quad(g, [x - h + 2, y - h + 2, x + h - 2, y - h + 2, x + h - 2, y + h - 2, x - h + 2, y + h - 2], paper); g.fillStyle = col; const w = n > 5 ? 0.9 : 1.4; for (let i = 1; i < n; i++) { const q = -h + 2 + (z - 4) * i / n; g.fillRect(x + q - w / 2, y - h + 2, w, z - 4); g.fillRect(x - h + 2, y + q - w / 2, z - 4, w); } }
   /* the only thing on the map that starts anything: the yellow button in the corner of the note. It is painted by itself, so that it can hop. by: the middle of it, counted from the top of the note */
   const goes = (L, q) => {
-    const str = q ? ((words().stops || {})[q.kind] || {}).go || 'Go' : (words().map || {}).back || 'Back to it'; let k = 18; if (L.side) { k = L.short ? 19 : 25; while (k > 15 && BT.Type.width(str, k) > L.sw - 66) k--; const w = Math.max(L.short ? 122 : 158, BT.Type.width(str, k) + (L.short ? 40 : 54)); return { str, k, w, x: L.dir > 0 ? L.sw - 9 - w : 9, by: L.slip - (L.short ? 27 : 36), high: L.short ? 56 : 78 }; }
+    const str = q ? ((words().stops || {})[q.kind] || {}).go || 'Go' : (words().map || {}).back || 'Back to it'; let k = 18; if (L.side) { k = L.short ? 19 : 25; while (k > 15 && BT.Type.width(str, k) > L.sw - 66) k--; const w = Math.max(L.short ? 122 : 158, BT.Type.width(str, k) + (L.short ? 40 : 54)); return { str, k, w, x: L.dir > 0 ? L.sw - 9 - w : 9, by: L.slip - (L.short ? 26 : 36), high: L.short ? 56 : 78 }; }
     while (k > 15 && BT.Type.width(str, k) > 176) k--; const w = Math.max(110, BT.Type.width(str, k) + 40); return { str, k, w, x: 376 - w, by: L.slip - 29, high: 56 };
   };
   function yellow(g, L, q) { const { str, k, w, x } = goes(L, q), f = L.side ? (L.short ? 0.98 : 1.38) : lerp(0.84, 1, L.tall); I.seed(93100); brush(`${x},0,${29 * f} ${x + w * 0.26},-1,${37 * f} ${x + w * 0.72},1,${36 * f} ${x + w - 1},-1,${31 * f}`, { rough: 1.6, dry: 0.07, bristle: 3 }).fill(g, SUN); BT.Type.text(g, str, x + w * 0.48, -1, k, NIGHT, { align: 'center' }); }
+  /* The joke about whoever sits there, in n lines at most, and how high it is. The same upright and across: before a sentence of it is left out it is written a little smaller, as long as one can read that */
+  function quip(g, L, s, x, y, w, z, n, boss) {
+    if (!s || n < 1) return 0; const o = { italic: true }, whole = (k) => first(g, s, w, k, n, o); let k = z, t = whole(k); while (t.length < s.length && k - 0.25 >= 16.1 / L.U) t = whole(k -= 0.25); if (t.length < s.length) t = whole(k = z); return t ? wrap(g, curly(t), x, y, w, k, boss ? '#c9bb9d' : '#5d4f45', { lead: 1.04, italic: true }) : 0;
+  }
   /* as many whole sentences as fit into n lines */
   function first(g, s, w, z, n, o) { const list = String(s).match(/[^.!?]+[.!?]+["']?\s*/g) || [String(s)], high = (q) => wrap(g, q.trim(), 0, 0, w, z, NIGHT, Object.assign({ lead: 1, draw: false }, o)); let out = ''; for (const q of list) { if (high(out + q) > z * (n + 0.2)) break; out += q; } return (out || (o ? '' : list[0])).trim(); }
   function heart(g, x, y, z, col, bite) { const q = heart.q = heart.q || (() => { I.seed(93200); return blot('0,-6 -5,-13 -12,-10 -13,-1 -7,6 0,13! 7,6 13,-1 12,-10 5,-13', { rough: 0.6, step: 2 }); })(); g.save(); g.translate(x, y); g.scale(z / 26, z / 26); q.fill(g, col); if (bite) for (const [a, b, r] of [[13, -10, 4.6], [8, -14, 4], [15, -3.4, 4]]) oval(g, a, b, r, r, bite); g.restore(); }
@@ -871,13 +907,13 @@
       at = here(L, run); now = ways(L, run); live = reach([...now, ...(at ? [at] : [])]); passed = (run.trail || []).map((id) => L.byId[id]).filter(Boolean); old = trails(L, passed); done = only ? passed.filter((a) => a !== at) : passed; look.y = L.foot;
       me = at ? { x: spot(at)[0], y: spot(at)[1], left: L.side && L.dir < 0 } : !L.side ? { x: 352, y: L.foot - L.yard * 0.2, left: true } : L.long ? { x: L.hx + 96 * L.k, y: L.foot - 7, left: true } : { x: L.X(L.out + L.yard * 0.5), y: L.ly[L.lanes] - 6, left: L.dir < 0 };
     }; seat();
-    const T = words().map || {}, ask = only ? (now.length ? T.look || 'Tap a room.' : '') : now.length > 1 ? (Stage.view.side && T.pickAcross) || T.pick || 'Pick a way up.' : (Stage.view.side && T.mercyAcross) || T.mercy || 'No other way up.', go = (k) => { mode = k; m = 0; heard = {}; }, once = (k, ids, o) => { if (heard[k]) return; heard[k] = 1; say(ids, o); }, can = (a) => !only && now.includes(a), feel = (k) => { if (mood !== k) { mood = k; moodT = 0; } };
+    const T = words().map || {}, ask = () => (only ? (now.length ? T.look || 'Tap a room.' : '') : now.length > 1 ? (L.side && T.pickAcross) || T.pick || 'Pick a way up.' : (L.side && T.mercyAcross) || T.mercy || 'No other way up.'), go = (k) => { mode = k; m = 0; heard = {}; }, once = (k, ids, o) => { if (heard[k]) return; heard[k] = 1; say(ids, o); }, can = (a) => !only && now.includes(a), feel = (k) => { if (mood !== k) { mood = k; moodT = 0; } };
     /* how he looks when nobody does anything to him: pleased if you are reading about him or about a room where people have to stay. A masterpiece stands still in a fight and is somewhere else after a blink. Up there that looks as if the phone had
        stopped, so on the map she does not jump (see STILL), and smiles to herself now and then, or takes your measure */
     const mien = () => (sel && (sel.boss || (sel.q.kind === 'detention' && can(sel))) ? 'smug' : STILL[L.him] && Him.t % 7 > 4.4 ? STILL[L.him][Math.floor(Him.t / 7) % 2] : 'idle');
     const lampAt = (i) => (mode === 'idle' || mode === 'walk' || mode === 'in' ? 9 : mode === 'unfold' ? m - OPEN - 0.05 - i * 0.12 : mode === 'back' ? m - BACK - i * 0.12 : -1), fight = at && at.q.foe && !at.boss, HOLD = fight ? 0.46 : 0.04, BACK = HOLD + 0.46;
     const lay = (a) => {
-      if (gone) gone.free(); gone = note; if (gone) gone.u = 0; told = !a ? ask : only && a === at ? T.here || 'you are here' : done.includes(a) ? T.done || 'been there' : live.has(a) ? T.next || 'Then you can go here.' : T.gone || 'Too late for that one.';
+      if (gone) gone.free(); gone = note; if (gone) gone.u = 0; told = !a ? ask() : only && a === at ? T.here || 'you are here' : done.includes(a) ? T.done || 'been there' : live.has(a) ? T.next || 'Then you can go here.' : T.gone || 'Too late for that one.';
       /* only looking, and across: the button in the corner is the way back, and what stood there stands on the strip */
       const back = only && L.side; note = card(L, L.slip, (g) => slip(g, L, run, a || L.boss, !!a && can(a), back ? '' : told), L.sw); note.u = 0; if (back) { if (bar) bar.free(); bar = foot(); }
       if (back || (a && can(a))) { const n = note, b = goes(L, back ? null : a.q), go = card(L, b.high, (g) => { g.translate(0, b.high / 2); yellow(g, L, back ? null : a.q); }, L.sw), free = n.free, plain = n.draw; n.free = () => { free(); go.free(); }; n.draw = (g, x, y, hop = 0) => { plain(g, x, y); go.draw(g, x + 3 * hop, y + b.by - b.high / 2 - 15 * hop); }; }
@@ -937,7 +973,8 @@
         leave(q); [note, gone, bar].forEach((c) => { if (c) c.free(); }); drop(...card.old.splice(0)); note = gone = bar = voice = null; Him.light = Him.todo = null; q = prepare(run); q.open = true; L = q.L; Object.assign(look, { x: L.hx, y: L.foot }); S.first = S.wish = was = null; S.stale = true; S.early = false; seat(); sel = L.byId[s] || null; to = L.byId[w] || null; lay(sel); note.u = 9; if (gone) gone.free(); gone = null; if (!bar) bar = foot(); if (S.hand) Stage.canvas.style.cursor = '';
         if (to) { path = track(leg(L, at, to)); S.lost = lost(to); if (k === 'walk') say(['door_' + to.q.kind, 'door_open']); mode = 'in'; m = Math.max(k === 'in' ? m : 0, 0.4); return; }
         /* it had only just come out of the pocket: then it still does */
-        if (k === 'wait' && !S.turned) { m = 0; return; } S.turned = { said, quoted: k === 'idle' && (heard.quote || S.turned && S.turned.quoted) }; mode = 'wait'; m = 0; step(q, 50);
+        if (k === 'wait' && !S.turned) { m = 0; return; } if (k !== 'wait') S.turned = { said, quoted: k === 'idle' && heard.quote };      // turned back before it was printed: he is still in the middle of the same sentence
+        mode = 'wait'; m = 0; step(q, 50);
       },
       /* away with it, and on with whatever you were doing */
       back() { if (!only || mode !== 'idle' || busy) return; go('shut'); say(['paper_slide', 'tap']); },
@@ -1019,7 +1056,7 @@
       },
     };
     /* what somebody wrote on the outside, so that nobody would open it */
-    const outside = (g, x, y, room = 120) => { const k = Math.min(1, room / 116); g.save(); g.translate(x, y - 1); g.rotate(-0.06); g.scale(k, k); skull(g, 0, -34, 34); BT.Type.text(g, 'MATH', 0, 4, 30, NIGHT, { align: 'center' }); wrap(g, room < 96 ? 'boring' : 'homework. boring', 0, 18, 100, L.z / k, RED, { font: 'Hand', align: 'center', lead: 1 }); g.restore(); };
+    const outside = (g, x, y, room = 120) => { const k = Math.min(1, room / 116); g.save(); g.translate(x, y - 1); g.rotate(-0.06); g.scale(k, k); skull(g, 0, -34, 34); BT.Type.text(g, 'MATH', 0, 4, 30, NIGHT, { align: 'center' }); wrap(g, 'homework. boring', 0, 18, room < 96 ? 999 : 100, L.z / k, RED, { font: 'Hand', align: 'center', lead: 1 }); g.restore(); };
     /* you: on the way with the pen, or waiting for a decision */
     function walker(g, t, dt) {
       if (mode === 'walk' || mode === 'in') { const l = path[path.length - 1][3], p = mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)), a = place(path, l * p), b = place(path, Math.max(0, l * p - 13)); me.left = Math.cos(a[2]) < -0.2 ? true : Math.cos(a[2]) > 0.2 ? false : me.left; if (mode === 'walk') { Kid.draw(g, b[0], b[1] + 2, { pose: Math.floor(m * 16) % 2 ? 'a' : 'b', left: me.left }); const inn = clamp(m / 0.08), out = clamp((m - S.secs) / 0.06); pen(g, L, a[0] + (1 - inn) * 90 + out * 90, a[1] + (1 - inn) * 80 + out * 90, 2.42 + Math.sin(m * 38) * 0.045 + (a[0] / L.W - 0.5) * -0.3, 0); } else if (to.boss) Kid.draw(g, a[0], a[1], { pose: 'up', z: 1 }); return; }
@@ -1057,5 +1094,5 @@
     } });
   };
   /* sitting: portraits are still being painted, so the rooms behind the doors have to wait */
-  Object.assign(Cine.map, { plan, him: Him, sitting: () => sitting.size > 0, ahead(run) { const q = prepare(run), go = () => { if (ready !== q || q.open) return null; const end = performance.now() + 1; do { if (!work(q)) return null; } while (performance.now() < end); return [go]; }; return [go]; }, forget() { leave(ready); if (ready) ready.P.free(); ready = null; Him.close(); } });
+  Object.assign(Cine.map, { plan, scribbles(run, v) { const J = jotted(run); return { corner: J.corner, notes: placed(plan(run, v), J) }; }, him: Him, sitting: () => sitting.size > 0, ahead(run) { const q = prepare(run), go = () => { if (ready !== q || q.open) return null; const end = performance.now() + 1; do { if (!work(q)) return null; } while (performance.now() < end); return [go]; }; return [go]; }, forget() { leave(ready); if (ready) ready.P.free(); ready = null; Him.close(); } });
 })(window.BT = window.BT || {});

@@ -52,7 +52,7 @@ Then the owner looked at the hands alone: things lay on top of fists, thumbs lay
 - X's that appear without showing where they come from: Snowball, the pair bonus `extra` and Homemade Volcano most of all (random squares, no picture); Newton's Apple, Boomerang, Carbon Paper, Dominoes (the card says that something moves, nothing does); Twin X, Ivy X and Beanstalk a little. The owner asked for a picture for the Inkblot, these are the same thing.
 - Seen once in about ten bot days with a racing clock, and not again on the same day: a paper plane that was used still stood in the pocket ("picture is wrong: panel: pockets", `Hud.wrong`). The game puts that right by itself at once.
 - The sound `quilt` is not used any more.
-- The map has scribbles ("if lost", "mom says hi"): idea of the last director, to calm it down. Not asked for by the owner.
+- The map has scribbles ("if lost", "mom says hi"): idea of the last director, to calm it down. Not asked for by the owner, but they want them to stay the same when the phone is turned (`tests/map.js`).
 
 The game lies across on a computer and on a phone that is turned on its side, every screen of it: how it is built and what nobody has looked at yet is in `docs/handoff/wide/NOTES.md`, the layout itself in `docs/STAGE.md`. Pictures of the current look: `docs/handoff/images/`. The X and O comparison there is what the owner was shown.
 
