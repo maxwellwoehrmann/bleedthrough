@@ -3,7 +3,7 @@
 const { BT, test, eq, ok, done } = require('./lab.js'), path = require('path');
 const pen = (c) => new Proxy({}, { get: (o, k) => (k === 'canvas' ? c : k in o ? o[k] : k === 'measureText' ? () => ({ width: 50 }) : k === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => pen(c)), set: (o, k, v) => { o[k] = v; return true; } });
 const sheet = () => { const c = { width: 1, height: 1, style: {} }; const g = pen(c); c.getContext = () => g; return c; };
-Object.assign(globalThis, { window: globalThis, devicePixelRatio: 2, document: { createElement: sheet }, Path2D: class { constructor() { return pen(this); } } });
+Object.assign(globalThis, { window: globalThis, devicePixelRatio: 2, document: { createElement: sheet, fonts: { check: () => true } }, Path2D: class { constructor() { return pen(this); } } });
 const canvas = sheet(), g = canvas.getContext('2d'), nothing = () => {}, X = (r, c) => ({ r, c, id: r * 3 + c + 1 });
 BT.Stage = { canvas, calm: false, screen: nothing, view: { W: 390, H: 700, dpr: 2, z: 1, s: 0.62, cx: 195, top: 40, desk: 290, grid: 300, x0: 45, y0: 300, stripY: 610, strip: 90, safe: { top: 0, bottom: 0 } } };
 require(path.join(__dirname, '../src/gfx/ink.js')); BT.Look = { X: nothing, O: nothing, v: () => 0, art: { X: nothing, O: nothing } }; let throws = false;
@@ -43,5 +43,14 @@ test('neither does a picture, a page or a phone that breaks', () => {
   try { for (const o of [{ Board: { at: broken, draw: broken, hide: broken, count: broken, over: broken } }, { Hud: { draw: broken, count: broken, spot: broken } }, { Look: { X: broken, O: broken, v: broken, art: { X: broken, O: broken } } }]) { Object.assign(BT, o); Object.keys(KIND).forEach((a) => show([[a, KIND[a]()], ['down', rounds()]])); Object.assign(BT, { Board, Hud, Look }); } show([['play', blow()], ['out', won()]], { deaf: true }); } finally { Object.assign(BT, { Board, Hud, Look }); console.error = error; }
 });
 test('less motion: the same, only still', () => { BT.Stage.calm = true; try { Object.keys(KIND).forEach((a) => show([[a, KIND[a]()], ['down', rounds()]])); } finally { BT.Stage.calm = false; } });
+/* the two wide glasses, a table's and a phone's: every film, and every film turned on its side and back while it runs. A picture that fails is said to console.error and the film goes on without it, so that is counted too */
+const UP = BT.Stage.view, DESK = { W: 1280, H: 800, dpr: 1, z: 1.4, s: 1, cx: 370, side: true, short: false, flip: false, top: 60, desk: 660, foot: 660, hero: [0, 60, 740, 608], pl: 745, pr: 1270, pt: 66, pb: 650, pcx: 1007, grid: 560, x0: 727, y0: 80, stripY: 660, strip: 140, left: 0, safe: { top: 0, bottom: 0, left: 0, right: 0 } };
+const SHORT = { W: 896, H: 350, dpr: 1, z: 1, s: 0.55, cx: 200, side: true, short: true, flip: false, top: 32, desk: 300, foot: 258, hero: [0, 32, 404, 226], pl: 408, pr: 745, pt: 6, pb: 344, pcx: 576, grid: 330, x0: 411, y0: 10, stripY: 258, strip: 92, left: 0, safe: { top: 0, bottom: 0, left: 0, right: 0 } };
+const across = (f) => { const bad = []; console.error = (...a) => bad.push(a.map(String).join(' ')); try { f(); } finally { BT.Stage.view = UP; console.error = error; } eq(bad.length, 0, 'pictures that failed, the first: ' + bad[0]); };
+test('across, on a table and on a phone', () => across(() => [DESK, SHORT].forEach((v) => { BT.Stage.view = v; Object.keys(KIND).forEach((how) => show([[how, KIND[how]()]])); })));
+test('turned while it runs', () => across(() => [DESK, SHORT].forEach((v) => Object.keys(KIND).forEach((how) => {
+  Go.clear(); BT.Stage.view = UP; const list = KIND[how](), heard = []; Go[how](list, { run: { duel: { foe: { subject: 'math', boss: true, hpMax: 100 }, size: { rows: 3, cols: 3 } } }, play: (e) => { heard.push(e); }, sfx: nothing, buzz: nothing, act: { must: nothing } });
+  let n = 0; while (Go.busy && n++ < 400) { if (n % 9 === 0) BT.Stage.view = BT.Stage.view === UP ? v : UP; frame(); } ok(!Go.busy, how + ' has no end'); eq(heard.length, list.length, how); Go.clear();
+}))));
 test('a thumb that is in a hurry', () => Object.keys(KIND).forEach((a) => { Go.clear(); const heard = [], list = KIND[a](); Go[a](list, { run: {}, play: (e) => { heard.push(e); } }); for (let i = 0; i < 90 && Go.busy; i++) { Go.rush(); frame(0.02); } eq(heard.length, list.length, a); Go.clear(); }));
 Promise.all(answers).then(() => { done(); });
