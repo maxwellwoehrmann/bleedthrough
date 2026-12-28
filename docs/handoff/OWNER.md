@@ -75,3 +75,4 @@ We want the X and O art style on the page to be the same ink art style as the ch
 - "My game started slowing down near the end of my run. This could be because I'm on an iPhone 11 and it's running a little hot"
 - "I really like the infinity sign animation. Feels really good to see the multiple hits snip away at the boss health bar". It stays as it is
 - "I just started a run with shoe in a box, I couldn't tell what knickknack was in it. When I clicked on the icon of the box, nothing happened." Nor could they tell whether it did anything in a fight, and after the boss it was another knickknack without a box. So nothing about the box is a secret any more
+- For computers there will be a wide version. Of three sketches of the fight: "Sketch 3 is the best one." The boss fills the screen, the page lies in front of him on the right, everything else is one strip at the bottom. It comes after the phone version: `docs/handoff/wide/NOTES.md`

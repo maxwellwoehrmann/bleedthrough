@@ -54,7 +54,7 @@ Then the owner looked at the hands alone: things lay on top of fists, thumbs lay
 - The sound `quilt` is not used any more. If the window changes its size while the map is open, the map is not laid out again.
 - The map has scribbles ("if lost", "mom says hi"): idea of the last director, to calm it down. Not asked for by the owner.
 
-Pictures of the current look: `docs/handoff/images/`. The X and O comparison there is what the owner was shown.
+The wide version for computers is decided and not begun: `docs/handoff/wide/NOTES.md`. Pictures of the current look: `docs/handoff/images/`. The X and O comparison there is what the owner was shown.
 
 ## Next, in this order
 1. Fresh players, and a real phone with sound. 2. Make playing well count for more, fewer one-blow Classes in periods 3 and 4. 3. Kits and small signs in the new style. 4. Release.
