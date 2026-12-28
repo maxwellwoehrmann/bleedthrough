@@ -11,7 +11,10 @@
 (function (BT) {
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, lay, corner, hash } = F, Stage = BT.Stage;
+  const F = BT.Figure, { at, dot, line, tube, track, lay, hash } = F, Stage = BT.Stage;
+  /* Across, their window can be as wide as the room. Then the hand that lies on the desk lies further out, where the arm has room, and not in front of the mouth */
+  const aside = () => (Stage.view.side ? clamp(-Stage.view.l - 200, 0, 100) : 0), corner = (dx, dy) => F.corner(dx - aside(), dy);
+  /* and its sleeve begins outside of that window: x, in the space of a hand at q that is drawn k as large */ const begins = (x, q, k) => (Stage.view.side ? Math.min(x, (Stage.view.l - 60 - q.x) / k) : x);
 
   const C = { ink: '#05070f', deep: '#0a3cff', hot: '#ff2f6a', accent: '#35f28a', pale: '#eef4ff' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
@@ -378,7 +381,7 @@
     g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2);
     wash(g, SKIN, PALM, WARM, (c) => F.grip(g, q.x, q.y, c.fill ? c : INKY, {
       s: 0.62, slim: 0.76, claws: 0.8, drum: tap, lift: s.lift, press: p.grip + s.hurt,
-      arm: () => { tube(g, [[-380, 12, 128], [-240, -8, 118], [-128, -20, 92]], INK, { w: [3, 6], ink: tint(HOODIE, PAPER, C.hot) }); },
+      arm: () => { tube(g, [[begins(-380, q, 0.62), 12, 128], [-240, -8, 118], [-128, -20, 92]], INK, { w: [3, 6], ink: tint(HOODIE, PAPER, C.hot) }); },
       over: () => {                                                      // half a glove, all winter
         K.mitt.fill(g, INK); g.beginPath(); [[-132, -24], [-110, -42], [-92, -26], [-72, -49], [-54, -30], [-34, -51], [-16, -30], [4, -45], [19, -23], [33, -35]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.lineWidth = 6; g.lineJoin = 'miter'; g.lineCap = 'butt'; g.strokeStyle = tint(HOODIE, PAPER, C.accent); g.stroke();
       },
@@ -678,7 +681,7 @@
   function hub(g, t, s, p) {
     const lift = s.lift, dig = p.grip * 5 + s.hurt * 5, X = [-88, -44, 1, 45], LEN = [46, 56, 58, 48], tap = (i) => { const k = (t * 1.7) % 4; return p.grip < 0.5 && k > i * 0.32 && k < i * 0.32 + 0.22 ? 1 : 0; };
     if (lift < 0.3) { g.fillStyle = C.ink; g.fillRect(-126, -40, 204, 52); for (let i = 0; i < 4; i++) g.fillRect(X[i], 14, 27, (LEN[i] - 4) * (1 - lift * 3)); }
-    harness(g, [[-340, 0, 0], [-226, -44, 0], [-150, -62, 0], [-108, -62, 0]], t, 36);
+    const far = Stage.view.side ? begins(-340, corner(94, 0), 0.96) - 100 : -340; harness(g, [[far, 0, 0], [far + 114, -44, 0], [-150, -62, 0], [-108, -62, 0]], t, 36);
     for (let i = 0; i < 4; i++) {
       const u = Math.max(tap(i), clamp(lift * 2.4 - (3 - i) * 0.16)), x = X[i], y = LEN[i] + dig - u * 22, wob = Math.sin(t * 2 + i) * 1.5, side = (i - 1.5) * 3;
       tube(g, [[x + 2, -52, 27], [x + side + wob, -26 - u * 12, 36], [x + side + wob, 4 - u * 14, 37], [x + 1, y - 30, 27]], C.hot, { w: [3, 7.5], ink: C.ink, inside: (c) => { c.fillStyle = C.ink; c.fillRect(x + side + wob + 8, -90, 40, 180); c.fillRect(x - 30, y - 46, 60, 5); line(c, [[x - 10 + side, -26, 0.8], [x - 13 + side, -8, 5], [x - 9 + side, 8, 0.8]], C.pale); } });

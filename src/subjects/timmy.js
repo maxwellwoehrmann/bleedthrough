@@ -10,7 +10,9 @@
 (function (BT) {
   'use strict';
   const { TAU, clamp, lerp, smooth, outBack, rnd, noise1, sample, pts, seed, merge, form, blot, brush } = BT.Ink;
-  const F = BT.Figure, { at, dot, line, tube, track, mix, lay, corner, hash } = F, Stage = BT.Stage;
+  const F = BT.Figure, { at, dot, line, tube, track, mix, lay, hash } = F, Stage = BT.Stage;
+  /* Across, their window can be as wide as the room. Then the hand that lies on the desk lies further out, where the arm has room, and not in front of the mouth */
+  const aside = () => (Stage.view.side ? clamp(-Stage.view.l - 200, 0, 100) : 0), corner = (dx, dy) => F.corner(dx - aside(), dy);
 
   const C = { ink: '#1b1512', deep: '#2f7de1', hot: '#ff5a36', accent: '#ffd400', pale: '#fff7e3' };
   const SKIN = '#ffbd8a';                                              // pale, with a little of the hot and the yellow stirred in
@@ -249,7 +251,7 @@
   function arms(M) {
     if (M.arms) return M.arms; const { p, s, t } = M, q = corner(104, 2), li = clamp(M.lift === undefined ? p.lift : M.lift), [lx, ly] = shoulder(M, -1), [rx, ry] = shoulder(M, 1);
     // the left one: on the page, or wherever the pose wants it. When only the game lifts it, it goes home beside him
-    const home = p.page > 0.5 && (s.lift || 0) > 0 ? [-168, 40, -0.4, 1] : p.lh, on = [q.x - 12, q.y - 20 + 3 * Math.max(0, p.y * 0.1), Math.PI + 0.2, 1], u = smooth(0, 1, li), L0 = li > 0.98 ? home : [lerp(on[0], home[0], u), lerp(on[1], home[1], u) - 34 * Math.sin(u * Math.PI), lerp(on[2], home[2], u), lerp(on[3], home[3], u)];
+    const home = p.page > 0.5 && (s.lift || 0) > 0 ? [-168, 40, -0.4, 1] : p.lh, on = [Stage.view.side ? clamp(Stage.view.l + 56, -204, -150) : q.x - 12, q.y - (Stage.view.side ? 28 : 20) + 3 * Math.max(0, p.y * 0.1), Math.PI + 0.2, 1], u = smooth(0, 1, li), L0 = li > 0.98 ? home : [lerp(on[0], home[0], u), lerp(on[1], home[1], u) - 34 * Math.sin(u * Math.PI), lerp(on[2], home[2], u), lerp(on[3], home[3], u)];
     return (M.arms = { L: L0, u, Lp: limb(lx, ly, L0[0], L0[1], lerp(-9, p.lb, u), L0[2]), Rp: limb(rx, ry, p.rh[0], p.rh[1], -p.rb, p.rh[2]) });
   }
   function leftHand(g, M, bare) { const A = arms(M), [x, y, r, f] = A.L, t = M.t, dr = M.s.mood === 'idle' ? F.beat(t, 9.1, 1.6, 0.1, 0.1, 5) : 0, c = [0, 1, 2, 3].map((i) => M.p.lf.curl[i] + dr * 0.5 * Math.max(0, Math.sin(t * 13 - i * 0.9))); if (!bare) arm(g, A.Lp); mitt(g, x, y, r, { ...M.p.lf, curl: A.u < 0.5 ? c : M.p.lf.curl }, { flip: f, back: A.u < 0.5, s: 1.06 }); }

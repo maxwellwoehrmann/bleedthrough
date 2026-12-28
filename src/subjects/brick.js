@@ -10,7 +10,9 @@
 (function (BT) {
   'use strict';
   const { TAU, clamp, lerp, smooth, outCubic, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, lay, corner, mix } = F, Stage = BT.Stage;
+  const F = BT.Figure, { at, dot, line, tube, track, lay, mix } = F, Stage = BT.Stage;
+  /* Across, their window can be as wide as the room. Then the hand that lies on the desk lies further out, where the arm has room, and not in front of the mouth */
+  const aside = () => (Stage.view.side ? clamp(-Stage.view.l - 200, 0, 100) : 0), corner = (dx, dy) => F.corner(dx - aside(), dy);
 
   const C = { ink: '#170d0a', deep: '#7a3b1e', hot: '#e2451f', accent: '#f4b942', pale: '#f3e4c8' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));

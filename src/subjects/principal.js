@@ -12,7 +12,9 @@
 (function (BT) {
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, inCubic, outCubic, rnd, noise1, sample, seed, merge, form, blot, brush } = BT.Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, lay, corner } = F, Stage = BT.Stage;
+  const F = BT.Figure, { at, dot, line, tube, track, lay } = F, Stage = BT.Stage;
+  /* Across, their window can be as wide as the room. Then the hand that lies on the desk lies further out, where the arm has room, and not in front of the mouth */
+  const aside = () => (Stage.view.side ? clamp(-Stage.view.l - 200, 0, 100) : 0), corner = (dx, dy) => F.corner(dx - aside(), dy);
 
   const C = { ink: '#0c0c0c', deep: '#5d6f68', hot: '#d3231b', accent: '#e7c58a', pale: '#f0eee2' };
   const RED = '#d3231b';                                              // the pen. the only color he allows in the building
@@ -439,7 +441,7 @@
   function resting(list) {
     let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
     const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
-      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr, v.cx].concat(key);
       if (!near(on, k)) {
         const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
         if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
@@ -452,12 +454,12 @@
   }
   /* The hand that has hold of the corner of your work: the back of it on his side of the edge, four long fingers over it, the thumb behind the paper (BT.Figure.grip). root: from his shoulder to that elbow, he wears that himself.
      o: k size, dx how far in from the corner, skin, shoulder [x, y, width] where that arm begins, sleeve(points), cuff(g) */
-  const root = (s, o) => { const q = corner(o.dx, 0), up = smooth(0, 1, s.lift); return [[...o.shoulder], [q.x - 176 - up * 190, -66 - up * 250, o.shoulder[2] * 0.92]]; };
+  const higher = () => (Stage.view.side ? corner(0, 0).y + 13 : 0), root = (s, o) => { const q = corner(o.dx, 0), up = smooth(0, 1, s.lift); return [[...o.shoulder], [q.x - 176 - up * 190, -66 + higher() * 0.5 - up * 250, o.shoulder[2] * 0.92]]; };      // higher: across his hand lies higher up, and his elbow goes along
   function hold(g, t, s, p, o) {
     const k = o.k, q = corner(o.dx, -17 * k + p.sag * 14), X = (v) => -36 + (v + 36) * 0.86, to = (x, y, w) => [(x - q.x) / k, (y - q.y) / k, w / k];
     const tap = (i) => { const u = ((t * Math.max(1, p.drum)) % 2.6) * 3.4 - (3 - i) * 0.42; return p.drum > 0.5 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; };
     const lift = s.lift || 0; o.paw.draw(g, lift > 0 || (wet.k[SKIN] > 0 && wet.k[SKIN] < 1) ? null : [q.x, q.y, p.grip + s.hurt, o.skin.fill === PAPER ? 1 : 0, wet.k[BRASS] >= 0.5 ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [q.x - 250, q.y - 110, q.x + 76, q.y + 84], (g) => F.grip(g, q.x, q.y, o.skin, { s: k, slim: 0.72, claws: 1.05, drum: tap, lift: s.lift, press: p.grip + s.hurt,
-      arm: () => o.sleeve(g, [to(q.x - 176, -66, o.shoulder[2] * 0.9), to(q.x - 134, -36, o.shoulder[2] * 0.78), [X(-150), -16, 82]]), over: () => at(g, X(-146), -17, -Math.PI / 2 + 0.05, 1.08, () => o.cuff(g)) }));
+      arm: () => o.sleeve(g, [to(q.x - 176, -66 + higher() * 0.5, o.shoulder[2] * 0.9), to(q.x - 134, -36 + higher() * 0.8, o.shoulder[2] * 0.78), [X(-150), -16, 82]]), over: () => at(g, X(-146), -17, -Math.PI / 2 + 0.05, 1.08, () => o.cuff(g)) }));
   }
   const DESK = { k: 0.63, dx: 102, shoulder: [-146, -170, 114] }, TALL = { k: 0.65, dx: 105, shoulder: [-150, -172, 104] };
   function studentHand(g, t, s) {
@@ -607,12 +609,14 @@
   const knot = (g, p) => at(g, p.knot[0], -118 + p.knot[1], p.knot[2], 1, () => { quad(g, C.ink, -27, -22, 27, -22, 19, 16, -18, 16); quad(g, C.hot, -22, -18, 22, -18, 14, 12, -14, 12); quad(g, C.ink, 8, -19, 24, -19, 16, 13, 4, 13); });
   /* the dark side of a sleeve. the whole arm decides which one it is: asked point by point it would change its mind at the elbow */
   function dusk(g, s, N, off) { const d = N.reduce((a, v) => a + v[0] * 0.6 + v[1] * 0.8, 0) > 0 ? 1 : -1; g.beginPath(); for (const [k, i0, i1, e] of [[off, 0, s.length, 1], [0.75, s.length - 1, -1, -1]]) for (let i = i0; i !== i1; i += e) g.lineTo(s[i][0] + N[i][0] * k * s[i][2] * d, s[i][1] + N[i][1] * k * s[i][2] * d); g.closePath(); g.fillStyle = C.ink; g.fill(); }
+  /* Across, the window ends below the elbow that rests on his armchair: one would see where the cloth is cut off. There the sleeve goes on until it is out of sight; an elbow that is up in the air stays an elbow */
+  const below = (q) => { const [a, b] = q, k = Stage.view.side ? smooth(-16, 16, a[1]) * 70 / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1) : 0; return k ? [[a[0] + (a[0] - b[0]) * k, a[1] + (a[1] - b[1]) * k, a[2]], b, q[2]] : q; };
   const greySleeve = (g, q) => tube(g, q, C.deep, { w: [2.4, 6], blunt: 0.2, ink: C.ink, inside: (c, a, N) => { dusk(c, a, N, 0.16); pins(c, a, N, C.pale, [-0.32, -0.1]); } });
   const bigCuff = (c) => { P.cuff.draw(c, C.pale, C.ink); P.cuff.within(c, () => quad(c, C.ink, 18, -30, 50, -30, 50, 30, 24, 30)); dot(c, 6, 0, 6.5, 6.5, C.ink); dot(c, 6, 0, 4, 4, C.hot); };
 
   function rightArm(g, t, s, p, drawn) {
     const K = { ink: C.ink, pale: C.pale, wood: C.accent }, q = p.tie > 0.01 ? tied(t, s, p) : null; P.cuffAt = bigCuff; loose(T, g, t, s, p, 1.02, K);
-    reach(g, t, { ...p, hand: atTie(q, p), wrist: p.wrist + (p.held && !p.over ? swing(t * 1.4) * 0.03 : 0) }, DUSK, BIG, { drawn, from: p.from, thick: 96, s: 1.02, sleeve: (q) => greySleeve(g, q), prop: p.held > 0.5 ? () => sign(g, K, s, p) : null, hand: p.tie > 0.5 ? (x, y) => straighten(g, p, q, x, y) : null });
+    reach(g, t, { ...p, hand: atTie(q, p), wrist: p.wrist + (p.held && !p.over ? swing(t * 1.4) * 0.03 : 0) }, DUSK, BIG, { drawn, from: p.from, thick: 96, s: 1.02, sleeve: (q) => greySleeve(g, below(q)), prop: p.held > 0.5 ? () => sign(g, K, s, p) : null, hand: p.tie > 0.5 ? (x, y) => straighten(g, p, q, x, y) : null });
   }
   /* straightening it: his fingers go round the tie below the knot, and the thumb is up on the knot and moves it. When the tie is a pendulum there is no knot to be seen, and he has it a little further down */
   const TIED = 0.9;

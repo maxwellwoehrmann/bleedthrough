@@ -14,7 +14,10 @@
 (function (BT) {
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, lay, corner, hash, mix } = F, Stage = BT.Stage;
+  const F = BT.Figure, { at, dot, line, tube, track, lay, hash, mix } = F, Stage = BT.Stage;
+  /* Across, their window can be as wide as the room. Then the hand that lies on the desk lies further out, where the arm has room, and not in front of the mouth */
+  const aside = () => (Stage.view.side ? clamp(-Stage.view.l - 200, 0, 100) : 0), corner = (dx, dy) => F.corner(dx - aside(), dy);
+  /* and its sleeve begins outside of that window: x, in the space of a hand at q that is drawn k as large */ const begins = (x, q, k) => (Stage.view.side ? Math.min(x, (Stage.view.l - 60 - q.x) / k) : x);
 
   const C = { ink: '#0b1418', deep: '#0f7fa8', hot: '#d4652f', accent: '#5fa845', pale: '#f3e2b8' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
@@ -494,7 +497,7 @@
     const p = r.p, skin = wet[6] > 0.5 ? LIT : PALE, sl = clamp(p.slip), down = behind ? smooth(0.5, 1, sl) * 190 : 0; if (behind && down > 170) return;
     const q = corner(112 + 6 * r.l3, -8), tap = (i) => { const k = ((t * Math.max(1, p.drum)) % 2.1) * 3.8 - (3 - i) * 0.4; return sl > 0 ? 0.5 * smooth(i * 0.1, i * 0.1 + 0.14, sl) : p.drum > 0.5 && r.l3 < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     grip(g, q.x - 12 * smooth(0, 0.5, sl), q.y - 50 * smooth(0.12, 0.5, sl) + down, skin, { tap, lift: s.lift, press: Math.max(p.grip, r.l3) * (1 - sl) + s.hurt,
-      arm: () => { tube(g, [[-380, 0, 126], [-240, -14, 108], [-150, -20, 86]], skin.fill, { w: [2.4, 8], shade: 1.2, inside: (c, u, n) => F.combed(c, u, n, 0.2, INK, 9) }); tube(g, [[-400, -10, 160], [-300, -16, 146]], dye(3, INK, C.accent), { w: [3, 5], ink: dye(3, PAPER, INK), blunt: 0.2, inside: wet[3] > 0.5 ? (c, u, n) => F.combed(c, u, n, 0.02, INK, 5) : null }); },
+      arm: () => { tube(g, [[begins(-380, q, 0.63), 0, 126], [-240, -14, 108], [-150, -20, 86]], skin.fill, { w: [2.4, 8], shade: 1.2, inside: (c, u, n) => F.combed(c, u, n, 0.2, INK, 9) }); tube(g, [[begins(-400, q, 0.63), -10, 160], [-300, -16, 146]], dye(3, INK, C.accent), { w: [3, 5], ink: dye(3, PAPER, INK), blunt: 0.2, inside: wet[3] > 0.5 ? (c, u, n) => F.combed(c, u, n, 0.02, INK, 5) : null }); },
       over: () => tube(g, [[-236, -15, 100], [-176, -18, 90], [-148, -20, 86], [-128, -24, 60]], skin.fill, { w: [0, 0], step: 12 }) });
   }
   function studentHand(g, t, s) {

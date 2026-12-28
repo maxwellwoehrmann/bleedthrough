@@ -9,7 +9,9 @@
 (function (BT) {
   'use strict';
   const Ink = BT.Ink, { TAU, clamp, lerp, smooth, outBack, rnd, noise1, seed, merge, form, blot, brush, sample, pts, normals, area } = Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, lay, corner, hash } = F, Stage = BT.Stage;
+  const F = BT.Figure, { at, dot, line, tube, track, lay, hash } = F, Stage = BT.Stage;
+  /* Across, their window can be as wide as the room. Then the hand that lies on the desk lies further out, where the arm has room, and not in front of the mouth */
+  const aside = () => (Stage.view.side ? clamp(-Stage.view.l - 200, 0, 100) : 0), corner = (dx, dy) => F.corner(dx - aside(), dy);
 
   const C = { ink: '#1a0f0a', deep: '#c96a2b', hot: '#ff8fa3', accent: '#ffcf5c', pale: '#fff1dd' };
   const BLUE = '#1729b4';                              // yours: the only color he did not bring himself
