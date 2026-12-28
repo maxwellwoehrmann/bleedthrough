@@ -507,7 +507,7 @@
     const head = (fn) => at(g, hx, hy, turn, size, fn);
     head(() => { P.hair.fill(g, INK, sw); P.shine.fill(g, K.shine, sw); });
     // ---- body
-    const lift = breath * -1.4 + p.shoulders; g.save(); g.translate(0, lift); { const gone = Stage.view.side && s.mood === 'dying', e = gone ? -176 : aside(112, 0, 75).x - 196; tube(g, [[-116, 0, 72], [lerp(-116, e, 0.5), 4, 66], [e, gone ? 90 : 34, 58]], INK, { w: [-3, 4.4], ink: K.rim, shade: -1.4, root: 120 }); dot(g, -112, -6, 44, 36, INK); } P.torso.draw(g, INK, INK); g.restore();      // the last picture of a wide glass goes on past the end of a sleeve: there the arm hangs down
+    const lift = breath * -1.4 + p.shoulders; g.save(); g.translate(0, lift); { const k = slip(s), e = lerp(aside(112, 0, 75).x - 196, -176, k); tube(g, [[-116, 0, 72], [lerp(-116, e, 0.5), 4, 66], [e, lerp(34, 90, k), 58]], INK, { w: [-3, 4.4], ink: K.rim, shade: -1.4, root: 120 }); dot(g, -112, -6, 44, 36, INK); } P.torso.draw(g, INK, INK); g.restore();      // the last picture of a wide glass goes on past the end of a sleeve: there the arm hangs down
     // ---- head
     head(() => {
       const drop = Math.max(0, p.mouth.open + s.talk * 8 - 8) * 0.8, jaw = (x, y, o) => { const k = smooth(34, 100, y); o[0] = x; o[1] = y + drop * k; }, up = clamp(p.hide), gone = smooth(0.62, 0.9, up);
@@ -573,6 +573,7 @@
     const a = k * Math.PI, up = Math.sin(a), x = -Math.cos(a) * 82, y = -74 - up * 82, b = up * 30 * (k < 0.5 ? 1 : -1); g.beginPath(); g.moveTo(0, -62); g.bezierCurveTo(x * 0.2, -76 - up * 40, x * 0.5 - b, y + 4, x, y); g.lineTo(x * 0.96, y + 90); g.quadraticCurveTo(x * 0.4, -10 - up * 20, 0, 6); g.closePath();
     g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); g.fillStyle = K.page; g.fill(); for (let i = 0; i < 4; i++) line(g, [[x * 0.24, -54 + i * 13 - up * 36, 0.6], [x * 0.55, -58 + i * 14 - up * 62, 2.4], [x * 0.84, y + 14 + i * 15, 0.6]], INK);
   }
+  const slip = (s) => (Stage.view.side && s.mood === 'dying' ? smooth(0.14, 0.5, s.moodT) : 0);        // the last picture of a wide glass shows them without the hand on the desk, and further to the side than an arm goes: so hand and arm slip down behind the desk. 0..1
   function studentHand(g, t, s) {
     const p = P.pose(s, t); flooded(g, t, s, (K) => {
       const q = aside(112, -2, 75), off = clamp(Math.max(s.lift, p.two)), S = [-116, -8 + p.shoulders], view = Stage.view;
@@ -581,7 +582,7 @@
       g.save(); if (p.sink) g.translate(-p.sink * 0.5, p.sink * 0.3);
       if (off < 0.985) {
         g.save(); if (off > 0.3) { const y = q.y + 2; g.beginPath(); g.moveTo(-700, -700); g.lineTo(700, -700); g.lineTo(700, y - 16); g.lineTo(-700, y + 12); g.closePath(); g.clip(); }       // she takes it off the page and puts it in her lap: from here on the page is in front of it
-        g.translate(0, off < 0.32 ? -26 * Math.sin(off / 0.32 * Math.PI / 2) : lerp(-26, 128, smooth(0.32, 1, off)));
+        g.translate(0, (off < 0.32 ? -26 * Math.sin(off / 0.32 * Math.PI / 2) : lerp(-26, 128, smooth(0.32, 1, off))) + 200 * slip(s));
         fore(g, [q.x - 250, q.y + 12], [q.x - 98, q.y - 6], K, 0.92); hold(g, q.x, q.y, K.hand, { drum: tap, press: clamp(p.grip + s.hurt), off: off / 0.32, knit: K.knit }); g.restore();
       }
       if (p.over >= 0.5) deskSide(g, t, s, p, K, p.shoulders); g.restore();

@@ -765,7 +765,7 @@
   const stuck = (t, p) => -0.3 + 0.05 * Math.sin(t * 1.9) + (Stage.calm ? 0 : noise1(t * 24, 5) * 0.09 * p.boil);           // how the stopper sits in the neck: whole, and as wide as the glass is inside
   /* two arms of one hose each. they come out of the back of the flask, where the shoulders would be, and one can follow both of them to a glove */
   const wrist = (p, e) => { const lift = 104 * smooth(0.62, 0.78, e) * p.own; return { x: p.glove[0] + lift * 0.04, y: p.glove[1] - lift, a: p.glove[2] + 0.3 * lift / 104, up: lift }; };
-  const slip = (s) => (Stage.view.side && s.mood === 'dying' ? 240 * smooth(0.14, 0.5, s.moodT) : 0);        // the last picture of a wide glass shows her without the glove on the desk: so it slides off, and the hose with it
+  const slip = (s) => (Stage.view.side && s.mood === 'dying' ? 240 * smooth(0.14, 0.5, s.moodT) : 0);        // the last picture of a wide glass shows her without the glove on the desk: so it slips down behind it, and the hose with it
   function hoses(g, t, s, p, f, e) {
     const c = e > 0.65 ? C.hot : C.deep, w = wrist(p, e), q = aside(96, -8, 77), up = smooth(0, 1, s.lift || 0), sway = Math.sin(t * 2.5 - 0.9) * 4 * p.own, k = 0.84;
     const cx = q.x - up * 210 + SEAT[0] * k, cy = q.y + slip(s) - up * 230 + SEAT[1] * k, b = SEAT[2] - 0.6 * up, ox = cx - Math.sin(b) * 56, oy = cy + Math.cos(b) * 56;

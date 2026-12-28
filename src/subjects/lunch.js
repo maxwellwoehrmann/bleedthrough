@@ -244,7 +244,7 @@
     const chew = p.chew * (1 - gulp) * (1 - lit), ch = t * 5.4, side = Math.sin(ch) * chew, bite = Math.max(0, Math.sin(ch * 2)) * chew;
     g.save(); g.beginPath(); g.rect(-560, -620, 1120, 632); g.clip(); g.translate(noise1(t * 40, 6) * 10 * blow * jig, p.sink - 6 * blow);
     // ---- a large black hoodie
-    seep(g, t, s); sleeveOf(g, [[-120, -30, 90], [-200, 6, 96], [-260, 50, 90]], { w: [2, 3] }); wash(g, HOODIE, INK, C.deep, (c) => P.torso.fill(g, c)); if (wet.k[HOODIE] > 0.5) { const x = Stage.view.side && s.mood === 'dying' ? -150 : -420; quad(g, [[x, -72], [96, -72], [128, -30], [134, 60], [x, 60]], INK); }          // under her chin it is always night
+    seep(g, t, s); sleeveOf(g, [[-120, -30, 90], [-200, 6, 96], [-260, 50, 90]], { w: [2, 3] }); wash(g, HOODIE, INK, C.deep, (c) => P.torso.fill(g, c)); if (wet.k[HOODIE] > 0.5) { const x = lerp(-420, -150, slip(s)); quad(g, [[x, -72], [96, -72], [128, -30], [134, 60], [x, 60]], INK); }          // under her chin it is always night
     // ---- head. hair, net and cheeks come after it
     if (s.mood !== P.wore) { if (s.moodT > 0.2) { P.lx.cut(); P.ly.cut(); } P.wore = s.mood; } const dx = clamp(p.x - P.lx(t, p.x), -26, 26) * jig, dy = clamp(p.y - P.ly(t, p.y), -26, 26) * jig, turned = s.moodT > 0.02 && s.moodT < 0.1 && TURNS[s.mood] ? 1 : 0;
     const hx = -22 + p.x + side * 2, hy = -150 + p.y + breath * -1.4 + bite * 1.6 - s.beat * 2 + gulp * -4, size = 1.02 * p.size * (1 + gulp * 0.05 - blow * 0.04), turn = p.turn * (1 - gulp * 0.8) * (1 - lit) + side * 0.012;
@@ -331,9 +331,10 @@
     })));
     sleeveOf(g, [[E[0] + 10, E[1] + 50, 96], [E[0], E[1], 90], [X + wx - (E[0] - X - wx) / m * 6, Y + wy - (E[1] - Y - wy) / m * 6, 60]], { w: [2.4, 3.4], blunt: 0.25 });
   }
+  const slip = (s) => (Stage.view.side && s.mood === 'dying' ? smooth(0.14, 0.5, s.moodT) : 0);        // the last picture of a wide glass shows them without the hand on the desk, and further to the side than an arm goes: so hand and arm slip down behind the desk. 0..1
   function studentHand(g, t, s) {
     seep(g, t, s); const skin = flesh(), MASH2 = tint(FOOD, MASH, GRAVY), p = P.pose(s, t), q = aside(100, -12, 74), slow = (t % 5.1) * 2.4, tap = (i) => { const k = slow - (3 - i) * 0.6; return s.mood === 'idle' && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
-    g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2); const up = smooth(0, 1, s.lift); if (s.lift < 0.985) at(g, q.x - up * 190, q.y - up * 250 - Math.sin(up * Math.PI) * 24, -0.5 * up, 0.74, () => {
+    g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2); const up = smooth(0, 1, s.lift); if (s.lift < 0.985) at(g, q.x - up * 190, q.y + 200 * slip(s) - up * 250 - Math.sin(up * Math.PI) * 24, -0.5 * up, 0.74, () => {
       sleeveOf(g, [[-400, 24, 168], [-260, -4, 156], [-166, -20, 128]], { w: [3, 5], blunt: 0.25 });
       if (up < 0.3) for (let i = 0; i < 4; i++) dot(g, -76 + i * 44, 16, 25, 30 * (1 - up * 3), INK);
       P.back = P.back || form('-160,-78 -104,-88 -34,-80 42,-54 78,-22 72,6 52,16 36,4! 24,20 4,23 -10,7! -22,21 -42,23 -54,7! -64,19 -84,19 -98,5! -124,14 -160,10', { w: [2, 6], shade: 0.9, rough: 0.6, seed: 90990 }); P.back.draw(g, skin.fill, INK);
