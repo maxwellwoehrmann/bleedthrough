@@ -13,11 +13,13 @@
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, inCubic, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
   const F = BT.Figure, { at, dot, line, tube, track, lay, corner } = F, Stage = BT.Stage;
+  /* across the window is narrow, and the hand that lies on the desk came so far in that it lay on the mouth. So it goes out again, as far as upright if there is room: half is how much of it has to stay in view on their other side */
+  const aside = (dx, dy, half) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = Math.max(dx - 300, Math.min(q.x, (v.flip ? (v.pr - v.cx) / v.s : v.l + v.safe.left / v.s * 0.5) + half)); return q; };
 
   const C = { ink: '#1a0f0c', deep: '#3f7f6b', hot: '#cc2a1a', accent: '#e8b21a', pale: '#f4ecd0' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   /* over a small page the picture comes closer: this much of each side is gone then, 0 .. -34. Whatever has to be seen whole moves in by as much, and so does the arm that acts */
-  const tight = () => Math.max(-34, Math.min(0, Stage.view.r - 237));
+  const tight = () => { const v = Stage.view; return Math.max(-34, Math.min(0, (v.side ? (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) : v.r) - 237)); };          // across it is the page that ends the window, or half a notch
   const narrow = (p, hand, elbow, f = 1) => { const n = tight() * f; if (!n) return p; const k = n * smooth(90, 170, p[hand][0]), q = (a) => [a[0] + k, ...a.slice(1)]; return { ...p, [hand]: q(p[hand]), [elbow]: q(p[elbow]) }; };
   const hand = (g, str, x, y, size, turn, color, font = 'Hand', align = 'center') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
   let P = null, W = null, Q = null, L = null, colour = false;       // Patty, world, the queen of it, layers; colour: whose page it is
@@ -330,7 +332,7 @@
     sleeveOf(g, [[E[0] + 10, E[1] + 50, 96], [E[0], E[1], 90], [X + wx - (E[0] - X - wx) / m * 6, Y + wy - (E[1] - Y - wy) / m * 6, 60]], { w: [2.4, 3.4], blunt: 0.25 });
   }
   function studentHand(g, t, s) {
-    seep(g, t, s); const skin = flesh(), MASH2 = tint(FOOD, MASH, GRAVY), p = P.pose(s, t), q = corner(100, -12), slow = (t % 5.1) * 2.4, tap = (i) => { const k = slow - (3 - i) * 0.6; return s.mood === 'idle' && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
+    seep(g, t, s); const skin = flesh(), MASH2 = tint(FOOD, MASH, GRAVY), p = P.pose(s, t), q = aside(100, -12, 74), slow = (t % 5.1) * 2.4, tap = (i) => { const k = slow - (3 - i) * 0.6; return s.mood === 'idle' && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2); const up = smooth(0, 1, s.lift); if (s.lift < 0.985) at(g, q.x - up * 190, q.y - up * 250 - Math.sin(up * Math.PI) * 24, -0.5 * up, 0.74, () => {
       sleeveOf(g, [[-400, 24, 168], [-260, -4, 156], [-166, -20, 128]], { w: [3, 5], blunt: 0.25 });
       if (up < 0.3) for (let i = 0; i < 4; i++) dot(g, -76 + i * 44, 16, 25, 30 * (1 - up * 3), INK);
@@ -709,10 +711,10 @@
     g.restore();
   }
   /* the desk noticed */
-  function slam(g, k) { if (k <= 0 || k >= 1) return; const q = corner(74, 30); for (let i = 0; i < 9; i++) { const a = -0.7 + i * 0.36, r = 76 + 90 * (1 - (1 - k) * (1 - k)), l = (26 + 22 * F.hash(i * 5)) * (1 - k); for (const [w, c] of [[6, C.ink], [0, C.accent]]) line(g, [[q.x + Math.cos(a) * r, q.y + Math.sin(a) * r * 0.7, 2 + w], [q.x + Math.cos(a) * (r + l), q.y + Math.sin(a) * (r + l) * 0.7, 9 * (1 - k) + w], [q.x + Math.cos(a) * (r + l * 1.9), q.y + Math.sin(a) * (r + l * 1.9) * 0.7, 0.6 + w * 0.6]], c); } }
+  function slam(g, k) { if (k <= 0 || k >= 1) return; const q = aside(74, 30, 50); for (let i = 0; i < 9; i++) { const a = -0.7 + i * 0.36, r = 76 + 90 * (1 - (1 - k) * (1 - k)), l = (26 + 22 * F.hash(i * 5)) * (1 - k); for (const [w, c] of [[6, C.ink], [0, C.accent]]) line(g, [[q.x + Math.cos(a) * r, q.y + Math.sin(a) * r * 0.7, 2 + w], [q.x + Math.cos(a) * (r + l), q.y + Math.sin(a) * (r + l) * 0.7, 9 * (1 - k) + w], [q.x + Math.cos(a) * (r + l * 1.9), q.y + Math.sin(a) * (r + l * 1.9) * 0.7, 0.6 + w * 0.6]], c); } }
   /* she holds your page down the way she holds everything down. in phase two it is not her hand */
   function pageHand(g, t, s, p, meat) {
-    if (s.lift > 0.985) return; const up = smooth(0, 1, s.lift), q = corner(104, -14), skin = meat ? MEAT : SKIN, tap = (i) => { const k = (t % 4.4) * 2.2 - i * 0.42; return p.grip < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }, breath = Math.sin(t * 0.95);
+    if (s.lift > 0.985) return; const up = smooth(0, 1, s.lift), q = aside(104, -14, 80), skin = meat ? MEAT : SKIN, tap = (i) => { const k = (t % 4.4) * 2.2 - i * 0.42; return p.grip < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }, breath = Math.sin(t * 0.95);
     at(g, q.x - up * 190, q.y - up * 250 - Math.sin(up * Math.PI) * 24 - breath, -0.5 * up, 1, () => Q.rest.draw(g, up > 0 ? null : [p.grip, s.hurt, meat ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [-560, -150, 130, 112], (g) => {
       tube(g, [[-430, 2, 178], [-280, -30, 170], [-156, -48, 118]], skin.fill, { w: [4, 10], shade: 1.4, ink: C.ink, inside: (c, S, N) => { F.combed(c, S, N, -0.03, C.ink, 7); } });
       if (!meat) { tube(g, [[-430, -6, 196], [-330, -22, 188]], C.deep, { w: [4, 9], ink: C.ink, blunt: 0.2 }); tube(g, [[-344, -20, 200], [-318, -24, 196]], C.pale, { w: [4, 9], ink: C.ink, blunt: 0.2 }); }
