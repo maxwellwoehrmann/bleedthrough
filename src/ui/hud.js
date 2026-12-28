@@ -499,7 +499,7 @@
   }
 
   const Hud = {
-    paintMap, sync, play, count, draw, press, drag, release, spot, zones, under, say, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
+    paintMap, sync, play, count, draw, press, drag, release, spot, zones, under, say, get bubble() { const L = said && said.w ? place() : null; return L && [said.x * L.z, said.y * L.z, said.w * L.z, said.h * L.z]; }, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
     nudge() { go.size.kick(4); slip.size.kick(4); }, thump() { life.beat = 0; life.asked = 0; }, cancel() { hold = null; }, hush() { if (said) said.t = max(said.t, said.dur); }, used: (run, id) => !!(run && run.duel && run.duel.charges[id] === 0),
     /* what is under the lid of the Mystery Meat is not on the shelf before it has been served (src/gfx/feats.js) */
     promise(events) { if (!calm()) events.forEach((e) => { if (e.t === 'feat' && e.served) e.served.forEach((id) => { thing(id).wait = true; }); }); }, serve,

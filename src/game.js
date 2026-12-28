@@ -381,7 +381,9 @@
   /* a sound they make, written on the glass */
   let word = null;
   /* over their heads, where everybody looks who wonders why nothing comes */
-  const overhead = (text) => { const v = Stage.view, b = v.hero, f = face || { x: v.cx, y: v.y0 - 60, h: 60 }, w = BT.Type.width(text, 23) / 2 + 12; word = { text, x: clamp(f.x, b[0] + w + 6, b[0] + b[2] - w - 6), y: Math.max(b[1] + 62, f.y - f.h * 1.6), t: 0, dur: 1.35, size: 23, label: w, fill: '#ffc914', col: INK }; };
+  const overhead = (text) => { const v = Stage.view, b = v.hero, f = face || { x: v.cx, y: v.y0 - 60, h: 60 }, w = BT.Type.width(text, 23) / 2 + 12; word = { text, x: clamp(f.x, b[0] + w + 6, b[0] + b[2] - w - 6), y: Math.max(b[1] + 62, f.y - f.h * 1.6), t: 0, dur: 1.35, size: 23, label: w, over: b, fill: '#ffc914', col: INK }; };
+  /* what hangs over their head goes out of the way of what they say: to the side it is nearer to, and where there is no room there, below it */
+  function dodge(w, dt) { const q = Hud.bubble, a = w.label + 8; if (!q || w.x + a < q[0] || w.x - a > q[0] + q[2] || w.y + 10 < q[1] || w.y - 34 > q[1] + q[3]) return; const b = w.over, to = [q[0] - a, q[0] + q[2] + a].filter((x) => x > b[0] + a && x < b[0] + b[2] - a).sort((x, y) => Math.abs(x - w.x) - Math.abs(y - w.x)), k = w.t < 0.06 ? 1 : 1 - Math.exp(-dt * 24); if (to.length) w.x += (to[0] - w.x) * k + Math.sign(to[0] - w.x) * 0.4; else w.y += (q[1] + q[3] + 36 - w.y) * k; }
   /* Too dizzy to write: stars go round the head from the blow on, through the turn they lose and all of your next one, until they take up the pencil again (the owner's wish). While everything rests the rules know that (reeling), while a turn is being shown its events say it (feel, think). Behind the head there are none */
   const dizzy = { on: false, u: 0, told: null }, reeling = (D) => !!D && !D.over && D.away !== undefined && D.turn - D.away <= 1;
   function drawDizzy(g, dt) {
@@ -396,7 +398,7 @@
     }
     g.restore();
   }
-  function drawWord(g, dt) { const w = word, u = clamp((w.t += dt) / (w.dur || 0.7)); if (u >= 1) { word = null; return; } const z = (w.size || 32) * (u < 0.86 ? ease.outBack(clamp(w.t * 8)) : (1 - u) * 7), s = (x, y, c) => BT.Type.text(g, w.text, x, y, z, c, { align: 'center', dry: false }); if (z < 2) return; Stage.screen(g); g.translate(w.x, w.y - 16 * u); if (w.label) { const k = z / w.size, a = w.label * k, h = w.size * 0.7 * k; g.beginPath(); [[-a, -h + 3], [a - 5, -h - 1], [a, h - 3], [-a + 6, h + 1]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); g.fillStyle = w.fill; g.fill(); s(0, 0, w.col); return; } const [out, col] = w.ink ? ['#fffaf0', INK] : [INK, '#fffaf0']; [[-2.4, 0], [2.8, 0], [0, -2.4], [0, 3], [-1.8, -1.8], [2, 2]].forEach(([x, y]) => s(x, y, out)); s(0, 0, col); }
+  function drawWord(g, dt) { const w = word, u = clamp((w.t += dt) / (w.dur || 0.7)); if (u >= 1) { word = null; return; } if (w.over) dodge(w, dt); const z = (w.size || 32) * (u < 0.86 ? ease.outBack(clamp(w.t * 8)) : (1 - u) * 7), s = (x, y, c) => BT.Type.text(g, w.text, x, y, z, c, { align: 'center', dry: false }); if (z < 2) return; Stage.screen(g); g.translate(w.x, w.y - 16 * u); if (w.label) { const k = z / w.size, a = w.label * k, h = w.size * 0.7 * k; g.beginPath(); [[-a, -h + 3], [a - 5, -h - 1], [a, h - 3], [-a + 6, h + 1]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); g.fillStyle = w.fill; g.fill(); s(0, 0, w.col); return; } const [out, col] = w.ink ? ['#fffaf0', INK] : [INK, '#fffaf0']; [[-2.4, 0], [2.8, 0], [0, -2.4], [0, 3], [-1.8, -1.8], [2, 2]].forEach(([x, y]) => s(x, y, out)); s(0, 0, col); }
 
 
   /* The way in. The map ends in the light that comes out of the room, and the light turns out to be the page: it whips away, and class has begun */
