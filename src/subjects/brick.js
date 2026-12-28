@@ -466,7 +466,7 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); D.sprites.forEach((s) => s.free()); R = D = H = B = L = null; }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.brick = { moods: ['crossed'],
+  BT.Scenes.brick = { moods: ['crossed'], sleeve: true,
     solo: true, palette: C, build, free,
     classroom, student, studentHand,
   };

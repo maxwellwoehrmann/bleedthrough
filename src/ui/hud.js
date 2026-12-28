@@ -294,7 +294,7 @@
     text(g, s, -2, -4, s.length > 2 ? 36 : s.length > 1 ? 45 : 54, white ? C.red : C.card, 'center'); };
     if (white || abs(h.level - to) > 0.002) body(g); else { h.level = to; still1(g, 'heart', [to, dark, low(), s].join(), 66, z0, body, (q) => { q.lineJoin = 'miter'; q.miterLimit = 3; }); } g.restore();
     /* and out of how many. Smaller, at its foot, and it does not beat */
-    const m = '/' + S.heartsMax, k = L.tall ? 17 : 16, x = b.x + b.w * 0.5 + 8 - wide(m, k), y = b.y + b.w * 0.36; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = C.ink; g.font = `${k}px Thick`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.strokeText(m, x, y + k * 0.355); text(g, m, x, y, k, C.card);
+    const m = '/' + S.heartsMax, k = L.tall ? 17 : 16, x = (L.across && L.flip ? min(b.x + b.w * 0.5 + 8, L.W - 5) : b.x + b.w * 0.5 + 8) - wide(m, k), y = b.y + b.w * 0.36; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = C.ink; g.font = `${k}px Thick`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.strokeText(m, x, y + k * 0.355); text(g, m, x, y, k, C.card);
   }
 
   // ---------------------------------------------------------------- what you carry

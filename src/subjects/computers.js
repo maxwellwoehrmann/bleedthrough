@@ -505,9 +505,9 @@
     for (const way of [-1, 0, 1]) { let i = k, l = 0; while (way && l < 11 && s[i + way]) { l += Math.hypot(s[i + way][0] - s[i][0], s[i + way][1] - s[i][1]); i += way; } const p = s[i], n = N[i], h = p[2] * 0.6; line(g, [[p[0] - n[0] * h, p[1] - n[1] * h, 4.4], [p[0] + n[0] * h, p[1] + n[1] * h, 4.4]], C.ink); }
   }
   /* an arm is one thick cable, with a tie round it */
-  function harness(g, q, t, w = 30, rib = q[q.length - 2]) {
+  function harness(g, q, t, w = 30, rib = q[q.length - 2], tie = 1) {
     tube(g, q.map((a) => [a[0], a[1], w]), C.pale, { w: [2.4, 6], ink: C.ink, inside: (c, s, N) => sheath(c, s, N, rib) });
-    const m = q[1]; at(g, m[0], m[1], Math.atan2(q[2][1] - q[0][1], q[2][0] - q[0][0]) + Math.PI / 2, 1, () => { g.fillStyle = C.ink; g.fillRect(-23, -8, 46, 16); });
+    const m = q[tie], a = q[tie - 1], b = q[tie + 1]; at(g, m[0], m[1], Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, 1, () => { g.fillStyle = C.ink; g.fillRect(-23, -8, 46, 16); });
   }
   /* it comes up from the desk through `way`, goes round in one clean bend and down into the collar of the claw that hangs at x, y, turn, size. m 1 from the right, -1 from the left; up: how high the claw sits */
   function reach(g, way, [x, y, r, z], up, m, t) {
@@ -679,7 +679,7 @@
   function hub(g, t, s, p) {
     const lift = s.lift, dig = p.grip * 5 + s.hurt * 5, X = [-88, -44, 1, 45], LEN = [46, 56, 58, 48], tap = (i) => { const k = (t * 1.7) % 4; return p.grip < 0.5 && k > i * 0.32 && k < i * 0.32 + 0.22 ? 1 : 0; };
     if (lift < 0.3) { g.fillStyle = C.ink; g.fillRect(-126, -40, 204, 52); for (let i = 0; i < 4; i++) g.fillRect(X[i], 14, 27, (LEN[i] - 4) * (1 - lift * 3)); }
-    harness(g, [[-340, 0, 0], [-226, -44, 0], [-150, -62, 0], [-108, -62, 0]], t, 36);
+    const far = Stage.view.side ? [[-900, 40, 0], [-600, 26, 0]] : [], way = [...far, [-340, 0, 0], [-226, -44, 0], [-150, -62, 0], [-108, -62, 0]]; harness(g, way, t, 36, way[way.length - 2], far.length + 1);      // across the last blow shows where it comes from
     for (let i = 0; i < 4; i++) {
       const u = Math.max(tap(i), clamp(lift * 2.4 - (3 - i) * 0.16)), x = X[i], y = LEN[i] + dig - u * 22, wob = Math.sin(t * 2 + i) * 1.5, side = (i - 1.5) * 3;
       tube(g, [[x + 2, -52, 27], [x + side + wob, -26 - u * 12, 36], [x + side + wob, 4 - u * 14, 37], [x + 1, y - 30, 27]], C.hot, { w: [3, 7.5], ink: C.ink, inside: (c) => { c.fillStyle = C.ink; c.fillRect(x + side + wob + 8, -90, 40, 180); c.fillRect(x - 30, y - 46, 60, 5); line(c, [[x - 10 + side, -26, 0.8], [x - 13 + side, -8, 5], [x - 9 + side, 8, 0.8]], C.pale); } });

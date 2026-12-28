@@ -288,5 +288,5 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); K.sprites.forEach((s) => s.free()); R = K = L = null; }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.timmy = { moods: ['crossed'], solo: true, palette: C, build, free, classroom, student, studentHand };
+  BT.Scenes.timmy = { moods: ['crossed'], sleeve: true, solo: true, palette: C, build, free, classroom, student, studentHand };
 })(window.BT = window.BT || {});

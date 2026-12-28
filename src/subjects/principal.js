@@ -800,5 +800,5 @@
   }
   function free() { if (!L) return; for (const k in L) L[k].free(); T.sprites.forEach((s) => s.free()); H = P = T = L = null; }
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.principal = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
+  BT.Scenes.principal = { moods: ['crossed'], sleeve: true, palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});
