@@ -15,8 +15,16 @@
   const F = BT.Figure, { KEEP, at, dot, line, tube, track, lay, corner, hash } = F, Stage = BT.Stage;
   /* across the page ends the window earlier than any upright phone does: this much closer everything on their other side has to come, 0 .. -34, so that one sees what they hold */
   const tight = () => { const v = Stage.view; return v.side ? Math.max(-34, Math.min(0, (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) - 237)) : 0; };
-  /* across the window is narrow, and the hand that lies on the desk came so far in that it lay on the mouth. So it goes out again, as far as upright if there is room: half is how much of it has to stay in view on their other side */
-  const aside = (dx, dy, half) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = Math.max(dx - 300, Math.min(q.x, (v.flip ? (v.pr - v.cx) / v.s : v.l + v.safe.left / v.s * 0.5) + half)); return q; };
+  /* Where the hand lies. Upright: dx, dy from the corner of the page. Across it lies on the lower edge of their window, to the right of your heart: out is how far it is from its middle to the left of the finger next to the little one, which has to be seen.
+     most: no further in than that, or it lies on the mouth. On a small glass one sees more of them below the mouth, and it may go further. With the left thumb there is no heart on that side, and half of it is what has to stay in the window. low: so much further over the edge */
+  const beside = (dx, dy, o) => {
+    const v = Stage.view, q = corner(dx, dy); if (!v.side) return q; const room = Math.max(0, q.y - dy + 30) * (o.room || 2.8); q.y += (o.low || 0) - (v.flip ? 0 : room * (o.high || 0.05));
+    q.x = v.flip ? Math.max(dx - 300, Math.min(q.x, (v.pr - v.cx) / v.s + o.half)) : Math.min(o.most + room, (v.rest - (v.short ? 10 : 18) * v.z - v.cx) / v.s + o.out); return q;
+  };
+  /* across only the fingers go over the edge of their window: what is left of x, a sleeve or an arm, ends there. gone 0..1: the whole hand goes down behind it. The edge is taken in whole pixels, or a sleeve leaves a grey hair on it */
+  const edge = () => { const v = Stage.view; return (v.hero[3] - v.desk) / v.s; };
+  const sleeveless = (g, x, gone) => { if (!Stage.view.side) return; const y = edge(), w = y + (1 - gone) * 90; g.beginPath(); [[-3e3, -3e3], [3e3, -3e3], [3e3, w], [x, w], [x, y], [-3e3, y]].forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.clip(); };
+  const PAGE = { half: 75, out: 62, most: -136, room: 2.2 }, FOOT = { half: 78, out: 74, most: -126, low: -7, high: 0.09, room: 2.2 };      // Paige's hand, as a girl and as the reader, and the bird's foot
 
   const C = { ink: '#0d0d12', deep: '#2c2f78', hot: '#b3122c', accent: '#ff9a2b', pale: '#efe6d0' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
@@ -507,7 +515,7 @@
     const head = (fn) => at(g, hx, hy, turn, size, fn);
     head(() => { P.hair.fill(g, INK, sw); P.shine.fill(g, K.shine, sw); });
     // ---- body
-    const lift = breath * -1.4 + p.shoulders; g.save(); g.translate(0, lift); { const k = slip(s), e = lerp(aside(112, 0, 75).x - 196, -176, k); tube(g, [[-116, 0, 72], [lerp(-116, e, 0.5), 4, 66], [e, lerp(34, 90, k), 58]], INK, { w: [-3, 4.4], ink: K.rim, shade: -1.4, root: 120 }); dot(g, -112, -6, 44, 36, INK); } P.torso.draw(g, INK, INK); g.restore();      // the last picture of a wide glass goes on past the end of a sleeve: there the arm hangs down
+    const lift = breath * -1.4 + p.shoulders; g.save(); g.translate(0, lift); { const k = slip(s), e = lerp(beside(112, 0, PAGE).x - 196, -176, k); tube(g, [[-116, 0, 72], [lerp(-116, e, 0.5), 4, 66], [e, lerp(34, 90, k), 58]], INK, { w: [-3, 4.4], ink: K.rim, shade: -1.4, root: 120 }); dot(g, -112, -6, 44, 36, INK); } P.torso.draw(g, INK, INK); g.restore();      // the last picture of a wide glass goes on past the end of a sleeve: there the arm hangs down
     // ---- head
     head(() => {
       const drop = Math.max(0, p.mouth.open + s.talk * 8 - 8) * 0.8, jaw = (x, y, o) => { const k = smooth(34, 100, y); o[0] = x; o[1] = y + drop * k; }, up = clamp(p.hide), gone = smooth(0.62, 0.9, up);
@@ -576,16 +584,17 @@
   const slip = (s) => (Stage.view.side && s.mood === 'dying' ? smooth(0.14, 0.5, s.moodT) : 0);        // the last picture of a wide glass shows them without the hand on the desk, and further to the side than an arm goes: so hand and arm slip down behind the desk. 0..1
   function studentHand(g, t, s) {
     const p = P.pose(s, t); flooded(g, t, s, (K) => {
-      const q = aside(112, -2, 75), off = clamp(Math.max(s.lift, p.two)), S = [-116, -8 + p.shoulders], view = Stage.view;
+      const q = beside(112, -2, PAGE), off = clamp(Math.max(s.lift, p.two)), S = [-116, -8 + p.shoulders], view = Stage.view;
       /* they drum when she is bored, and knock back when something knocks */
       const tap = (i) => { if (p.drum < -0.5) { const k = ((t * 3.7) % 1); return i > 1 ? Math.pow(Math.max(0, Math.sin(k * Math.PI)), 2) : 0; } const k = ((t * Math.max(1, p.drum)) % 2.9) * 3.2 - (3 - i) * 0.5; return p.drum > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
       g.save(); if (p.sink) g.translate(-p.sink * 0.5, p.sink * 0.3);
       if (off < 0.985) {
-        g.save(); if (off > 0.3) { const y = q.y + 2; g.beginPath(); g.moveTo(-700, -700); g.lineTo(700, -700); g.lineTo(700, y - 16); g.lineTo(-700, y + 12); g.closePath(); g.clip(); }       // she takes it off the page and puts it in her lap: from here on the page is in front of it
+        g.save(); if (view.side) sleeveless(g, off > 0.3 ? 3e3 : q.x - 84, smooth(0, 0.08, slip(s))); else if (off > 0.3) { const y = q.y + 2; g.beginPath(); g.moveTo(-700, -700); g.lineTo(700, -700); g.lineTo(700, y - 16); g.lineTo(-700, y + 12); g.closePath(); g.clip(); }       // she takes it off the page and puts it in her lap: from here on the page is in front of it
         g.translate(0, (off < 0.32 ? -26 * Math.sin(off / 0.32 * Math.PI / 2) : lerp(-26, 128, smooth(0.32, 1, off))) + 200 * slip(s));
+        if (view.side && off < 0.3) { g.fillStyle = K.ink; g.fillRect(q.x - 66, q.y - 8, 92, 60 * (1 - off / 0.3)); }      // it is dark under a hand: the hem of her jumper does not look out between two fingers
         fore(g, [q.x - 250, q.y + 12], [q.x - 98, q.y - 6], K, 0.92); hold(g, q.x, q.y, K.hand, { drum: tap, press: clamp(p.grip + s.hurt), off: off / 0.32, knit: K.knit }); g.restore();
       }
-      if (p.over >= 0.5) deskSide(g, t, s, p, K, p.shoulders); g.restore();
+      if (p.over >= 0.5) { sleeveless(g, 3e3, 1); deskSide(g, t, s, view.side && p.front ? { ...p, hand: [p.hand[0], p.hand[1] + (edge() - 36) * smooth(-60, 20, p.hand[1])] } : p, K, p.shoulders); } g.restore();      // across the desk ends where one's view of her does, and that is where the quill goes in
     });
   }
 
@@ -1025,7 +1034,7 @@
   }
   /* and the one on your left, which has come all the way out, over the sill and down on to your page. off 1: it has gone home again */
   function longReach(t, s, w) {
-    const h = w.h, e = clamp((s.enraged - 0.62) / 0.3), off = Math.max(h.off, s.lift, 1 - (e < 1 ? outBack(e) : 1)), k = smooth(0, 1, off), q = aside(112, -3, 75), a = 2.46, rim = w.at(Math.cos(a) * (BIG + 34), Math.sin(a) * (BIG + 34)), x = lerp(q.x, rim[0], k) - Math.sin(k * Math.PI) * 26, y = lerp(q.y, rim[1], k) - Math.sin(k * Math.PI) * 18, turn = (a - Math.PI / 2 + w.turn) * k, z = lerp(1.02, 0.94, k), c = Math.cos(turn), d = Math.sin(turn), S = w.at(w.hx - 84 * w.k, w.hy + 142 * w.k), W = [x + (-6 * c + 88 * d) * z, y + (-6 * d - 88 * c) * z];
+    const h = w.h, e = clamp((s.enraged - 0.62) / 0.3), off = Math.max(h.off, s.lift, 1 - (e < 1 ? outBack(e) : 1)), k = smooth(0, 1, off), q = beside(112, -3, PAGE), a = 2.46, rim = w.at(Math.cos(a) * (BIG + 34), Math.sin(a) * (BIG + 34)), x = lerp(q.x, rim[0], k) - Math.sin(k * Math.PI) * 26, y = lerp(q.y, rim[1], k) - Math.sin(k * Math.PI) * 18, turn = (a - Math.PI / 2 + w.turn) * k, z = lerp(1.02, 0.94, k), c = Math.cos(turn), d = Math.sin(turn), S = w.at(w.hx - 84 * w.k, w.hy + 142 * w.k), W = [x + (-6 * c + 88 * d) * z, y + (-6 * d - 88 * c) * z];
     return { x, y, turn, z, k, S, W, E: [lerp(Math.min(S[0] - 86, W[0] - 78), S[0] - 34, k), lerp(Math.min(S[1], W[1]) - 38, S[1] + 40, k)] };
   }
   function longArm(g, t, s, w, sink) { const r = longReach(t, s, w); V.reach = r; upper(g, r.S, r.E, DUSK, 0.94); dot(g, r.S[0], r.S[1], 37, 37, C.ink); fore(g, r.E, r.W, DUSK, 0.94); if (r.k > 0.5) longHand(g, t, r); }
@@ -1042,7 +1051,7 @@
 
   /* the foot on the corner of the page. it taps. gently. off 0..1: it lets go, closes, and is drawn up into the trouser */
   function talon(g, t, s, p, off) {
-    if (off > 0.985) return; const q = aside(104, -17, 78), press = p.grip + s.hurt, k = t % 3.7, tap = p.grip < 0.5 && !s.calm && off < 0.1 && k < 0.84 ? Math.pow(Math.abs(Math.sin(k / 0.84 * Math.PI * 3)), 0.7) : 0, curl = smooth(0, 0.45, off), home = smooth(0.25, 1, off), skin = C.accent;
+    if (off > 0.985) return; const q = beside(104, -17, FOOT), press = p.grip + s.hurt, k = t % 3.7, tap = p.grip < 0.5 && !s.calm && off < 0.1 && k < 0.84 ? Math.pow(Math.abs(Math.sin(k / 0.84 * Math.PI * 3)), 0.7) : 0, curl = smooth(0, 0.45, off), home = smooth(0.25, 1, off), skin = C.accent;
     const dusk = (c, u, n) => { const m = u.length, side = (i) => (n[i][0] * 0.7 + n[i][1] * 0.7 > 0 ? 1 : -1), to = (i, z) => { const e = z * u[i][2] * side(i); c.lineTo(u[i][0] + n[i][0] * e, u[i][1] + n[i][1] * e); }; c.beginPath(); for (let i = 0; i < m; i++) to(i, 0.2 + 0.36 * smooth(0.62, 1, i / (m - 1))); for (let i = m - 1; i >= 0; i--) to(i, 0.8); c.closePath(); c.fillStyle = C.ink; c.fill(); };
     /* a bird's foot is made of rings. Three or four to a toe */
     const scute = (c, u, n) => { for (let i = 3; i < u.length - 2; i += 4) { const h = u[i][2] * 0.55, b = 5; line(c, [[u[i][0] - n[i][0] * h, u[i][1] - n[i][1] * h, 2], [u[i][0] - n[i][1] * -b, u[i][1] + n[i][0] * -b, 4.6], [u[i][0] + n[i][0] * h, u[i][1] + n[i][1] * h, 2]], C.ink); } dusk(c, u, n); };
@@ -1062,8 +1071,8 @@
   }
   function bossHand(g, t, s) {
     s = leaving(s, t);
-    const p = V.pose(s, t), dark = s.enraged > 0.5, q = poise(t, s, p); g.save(); if (p.sink) g.translate(0, p.sink * 0.3); if (s.enraged < 0.52) talon(g, t, s, p, Math.max(smooth(0, 1, s.lift), smooth(0.12, 0.46, s.enraged))); g.restore();
-    if (p.over >= 0.5) { g.save(); if (p.sink) g.translate(0, p.sink); dark ? hatched(g, t, s, p, q, 0) : raven(g, t, s, p, q); g.restore(); }
+    const p = V.pose(s, t), dark = s.enraged > 0.5, q = poise(t, s, p); g.save(); if (Stage.view.side && p.sink) sleeveless(g, -3e3, smooth(0, 12, p.sink * 0.3)); if (p.sink) g.translate(0, p.sink * 0.3); if (s.enraged < 0.52) talon(g, t, s, p, Math.max(smooth(0, 1, s.lift), smooth(0.12, 0.46, s.enraged))); g.restore();
+    if (p.over >= 0.5) { g.save(); sleeveless(g, 3e3, 1); if (p.sink) g.translate(0, p.sink); dark ? hatched(g, t, s, p, q, 0) : raven(g, t, s, p, q); g.restore(); }
     if (dark && V.reach && V.reach.k <= 0.5) { g.save(); if (p.sink) g.translate(0, p.sink * 0.6); longHand(g, t, V.reach); g.restore(); }
   }
 
