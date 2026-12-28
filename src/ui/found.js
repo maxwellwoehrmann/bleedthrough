@@ -39,7 +39,7 @@
   /* the word itself */
   const keyword = (key, o = {}) => (K.letters(), 0) || h('span.kwd' + (o.cls ? '.' + o.cls : ''), { style: o.size ? `font-size:${o.size}px` : null }, KEYS()[key] ? h('span.kw.key.k-' + key, (S.words || {})[key] || key) : key);
   const sparkle = (z = 24) => { const D = K.dpr(), c = BT.Ink.canvas(z * D, z * D), g = c.getContext('2d'); g.scale(D, D); BT.Paper.spark(g, z / 2, z / 2, z * 0.36); c.style.cssText = `width:${z}px;height:${z}px;flex:none`; c.setAttribute('aria-hidden', 'true'); return c; };
-  const of = (run, ids) => (run && R.synergies ? R.synergies(run).find((q) => q.pair.every((id) => ids.includes(id))) : null), fills = { ink: '#dfe4ff', press: '#e6dfea', hold: '#ffe2c9', go: '#fff0b8', soak: '#d5f0f7', line: '#e8f4cf', extra: '#e9ddff', theirs: '#ffd9d2', candy: '#ffdcee', hearts: '#ffd9dc' };
+  const of = (run, ids) => (run && R.synergies ? R.synergies(run).find((q) => q.pair.every((id) => ids.includes(id))) : null), fills = { ink: '#dfe4ff', press: '#e6dfea', hold: '#ffe2c9', go: '#fff0b8', soak: '#d5f0f7', line: '#e8f4cf', lit: '#fff3d2', extra: '#e9ddff', theirs: '#ffd9d2', candy: '#ffdcee', hearts: '#ffd9dc' };
   UI.keyword = keyword;
   UI.bondOf = (run, ids) => {
     const q = of(run, ids); if (!q) return h('div.bondof.no', h('p.hint', S.none)); const el = h('div.bondof', h('div.nm', sparkle(), h('span', SY[q.id].name), keyword(q.id)), h('p.say', { html: plain(curly(R.synergyText(q.id, q.g))) })); K.paper(el, { fill: fills[q.id] || '#fff0b8', seed: 'bond' + q.id, jitter: 3, w: [1.2, 3.6] }); return el;

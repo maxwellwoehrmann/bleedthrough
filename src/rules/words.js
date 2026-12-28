@@ -53,7 +53,7 @@
     soaked: { name: 'Soaked', key: 'soak', words: ['soaked', 'soaks', 'soak'], say: 'An X on wet paper hits harder. Soaked once is damp, soaked twice is fully soaked. More does not go in.' },
     press: { name: 'PRESS', key: 'press', words: ['PRESS'], say: 'What your INK is multiplied by. Three in a row is 1, four 3, five 6, six 10, seven 15. All your lines are added up.' },
     ink: { name: 'INK', key: 'ink', words: ['INK', 'ink'], say: 'Ten for every X that goes off, and it counts once, however many lines it is in. More on soaked paper.' },
-    lit: { name: 'Lit', words: ['lit', 'light', 'lights'], say: "Three X's in a row light up. What is lit waits until you press GO!" },
+    lit: { name: 'Lit', key: 'lit', words: ['lit', 'light', 'lights'], say: "Three X's in a row light up. What is lit waits until you press GO!" },
     hold: { name: 'HOLD', key: 'hold', words: ['HOLD', 'HOLDs', 'holding'], say: 'What is lit stays lit, but now it is their turn, and they pay attention. After that you write one more X.' },
     go: { name: 'GO!', key: 'go', words: ['GO'], say: 'Everything lit goes off at once: INK × PRESS. They are too dizzy to write in that turn. It never costs you your X.' },
     chain: { name: 'Chain', words: ['chain', 'chains'], say: 'What comes back and is three in a row goes off again by itself. Every time with 1 PRESS more.' },
@@ -105,6 +105,8 @@
       warmup: 'Your first line belongs there. They can see it, too.', dominoes: 'Rows fall down, columns fall to the right. Leave some room.', permanentMarker: 'Soak new squares, not the old ones again.', sponge: "First the row your X's are in. Then GO!",
       boomerang: 'It lands where it left, and it is lit again.', stopwatch: 'Small lines love it. Big ones hardly notice.', sneakers: 'They are still dizzy, and you are writing already.', pomPoms: 'It counts all day. Save your biggest line for that one.',
       jumpRope: 'The first GO! gets nothing. Keep jumping.', hotPotato: 'It never takes your last heart.',
+      /* what is lit */
+      magnifier: 'Hold a line right next to where they like to write.', stringLights: 'Two lines that cross are two lines.', glowStick: "Crack it when the page is full of X's.", discoBall: 'Two small lines will do. Then it is about the crowd.',
       /* thief, sore, sweet, and what goes with everything */
       eraser: "Two O's in a row? One of them is enough.", firecracker: "Build right next to their O's.", chalkDust: 'The three that have just hit you count as well.', trickPencil: "When it says NOW, leave two X's in a row open. They write the third.",
       loveLetter: 'Leave the middle open. They cannot help themselves.', boxingGlove: "Look for two O's next to each other.", bandaid: "A red pencil is an offer: some hearts for X's in a good place.", whoopee: 'The more health they have, the louder it is.',
@@ -193,6 +195,7 @@
     candy: { name: 'Allowance', flavor: 'For chores nobody saw you do.' },
     hearts: { name: 'Get Well Card', flavor: 'Everybody signed it. Even them.' },
     soak: { name: 'Spilled Water', flavor: 'It was like that when you sat down.' },
+    lit: { name: 'Bright Idea', flavor: 'You had one once. This is the other one.' },
     extra: { name: 'Group Project', flavor: 'For once somebody else has done something.' },
     hold: { name: 'The Quiet Game', flavor: 'Whoever writes first, loses.' },
     theirs: { name: 'Finders Keepers', flavor: 'It was lying on the page. Anybody could have.' },
@@ -203,7 +206,7 @@
   };
   /* on a card, in the bag, and when it is found. {word}: what both are about */
   W.synergy = { name: 'Synergy', found: 'New synergy!', again: 'Synergy', none: 'They have nothing in common. Both still work.', yes: 'Got it', book: 'Synergies', locked: 'Tape two knickknacks together that share this word.', unknown: 'Not found yet', about: 'Both are about', count: '{n} of {all} found', kept: 'It is in your Glossary now.',
-    words: { candy: 'candy', hearts: 'hearts', soak: 'soaked', extra: 'extra X', hold: 'HOLD', theirs: "O's", ink: 'INK', press: 'PRESS', line: 'line', go: 'GO!' } };
+    words: { candy: 'candy', hearts: 'hearts', soak: 'soaked', lit: 'light', extra: 'extra X', hold: 'HOLD', theirs: "O's", ink: 'INK', press: 'PRESS', line: 'line', go: 'GO!' } };
   /* everything you have had in your hands, and what came of it */
   W.glossaryBook = { title: 'Glossary', things: 'Things', synergies: 'Synergies', words: 'Words', not: 'Not yet', where: 'It is in somebody\'s desk. Nobody is saying whose.', sort: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', mythical: 'Taken from bosses', forbidden: 'Forbidden' }, drawer: 'It is locked away in this school. You would have to be somewhere you should not be.', pens: 'The marker on a name says how rare it is.', boss: 'From a boss', marks: 'Marks', bags: 'Contraband' };
 

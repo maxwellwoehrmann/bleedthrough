@@ -1,4 +1,4 @@
-"""TIC TAC GO: cuts the letters out of ten faces that the important words are lettered in (BT.Type.KEYS in src/gfx/type.js, R.WORDS.glossary has the words).
+"""TIC TAC GO: cuts the letters out of eleven faces that the important words are lettered in (BT.Type.KEYS in src/gfx/type.js, R.WORDS.glossary has the words).
 
      python tools/keys.py FOLDER assets/fonts        needs fonttools and brotli. FOLDER has the npm packages @fontsource/<name>, one folder each
 
@@ -9,7 +9,7 @@ from fontTools.ttLib import TTFont
 
 FACES = {
     'ink': ('rubik-wet-paint', 'INK ink'), 'press': ('ultra', 'PRESS'), 'hold': ('black-ops-one', "HOLDs' holding Holding"), 'go': ('league-spartan', "GO!s'"), 'soak': ('dynapuff', 'fully soaked dampens squares Soak Damp Fully'),
-    'line': ('shantell-sans', 'line lines Line Lines'), 'extra': ('permanent-marker', "extra X's Extra"), 'theirs': ('rammetto-one', "three O's Three"), 'candy': ('cherry-bomb-one', 'candy Candy'), 'hearts': ('chewy', 'heart hearts Heart Hearts'),
+    'line': ('shantell-sans', 'line lines Line Lines'), 'extra': ('permanent-marker', "extra X's Extra"), 'theirs': ('rammetto-one', "three O's Three"), 'candy': ('cherry-bomb-one', 'candy Candy'), 'hearts': ('chewy', 'heart hearts Heart Hearts'), 'lit': ('tilt-neon', 'lit light lights Lit Light Lights'),
 }
 if __name__ == '__main__':
     src, out = sys.argv[1].rstrip('/'), sys.argv[2].rstrip('/'); said = []

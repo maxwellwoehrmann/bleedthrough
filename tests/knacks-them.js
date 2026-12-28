@@ -2,7 +2,7 @@
 const BT = require(process.env.LOAD || './load.js'), R = BT.Rules, U = BT.util; let good = 0, bad = 0;
 const test = (name, f) => { try { f(); good++; } catch (e) { bad++; console.log('  NO    ' + name + '\n          ' + (e.stack || String(e)).split('\n').slice(0, 3).join('\n          ')); } };
 const eq = (a, b, why) => { const [x, y] = [a, b].map((q) => (typeof q === 'string' ? q : JSON.stringify(q))); if (x !== y) throw new Error(`${why ? why + ': ' : ''}${x} and not ${y}`); }, ok = (x, why) => { if (!x) throw new Error(why || 'no'); };
-const MINE = 'eraser firecracker chalkDust trickPencil loveLetter boxingGlove bandaid whoopee ribbon lastStraw nurseNote looseChange toothFairy piggyBank vendingKey sharpener crayonBox apple'.split(' '), STYLES = 'hold long cross soak stamp thief quick sweet sore'.split(' ');
+const MINE = 'eraser firecracker chalkDust trickPencil loveLetter boxingGlove bandaid whoopee ribbon lastStraw nurseNote looseChange toothFairy piggyBank vendingKey sharpener crayonBox apple'.split(' '), STYLES = 'hold long cross soak stamp lit thief quick sweet sore'.split(' ');
 R.SUBJECTS.nobody = { id: 'nobody', student: 'Nobody', boss: 'Nobody', say: {}, twist: null, special: null };
 /* a fight on a page that looks like the picture: X yours, O theirs, . free, ! free, and pencilled in red. have: { id: grade }, in the order of the shelf. They write one O a turn, and take what is pencilled in */
 let spec = null; R.here = () => ({ foe: 'nobody', id: 1, kind: 'class', row: 1 }); R.phase = () => 'page'; R.pageSpec = () => spec;

@@ -1,6 +1,6 @@
 /* TIC TAC GO: BT.Icons, the picture of every thing, painted once and kept as a sprite that is exactly as fine as the glass needs it.
 
-   WHO DRAWS THEM   BT.Things[id] = (g, C, t) => {...} in src/gfx/things-0.js .. things-7.js: 0,0 the middle, everything between -46 and 46. The knives for it (BT.Cut) and the nine that show how
+   WHO DRAWS THEM   BT.Things[id] = (g, C, t) => {...} in src/gfx/things-0.js .. things-8.js: 0,0 the middle, everything between -46 and 46. The knives for it (BT.Cut) and the nine that show how
                     lie in things-0.js. Look at them all in tools/things.html, or shoot them with tools/things.mjs. Never put another object in the place of BT.Things: write into it.
                     What nobody has drawn there yet comes out of the old drawers (BT.IconArt, icons-a.js .. icons-g.js). BT.IconArt[id] finds the new ones as well, for everybody who asks it.
    WHO WANTS ONE
@@ -16,8 +16,8 @@
        o.grown     1.02: g is stretched so much just now, because the thing breathes. It keeps the picture it has when it stands still
 
    THE SMALL GLYPHS (artist 7, src/gfx/things-7.js). Everything else that the old drawers have and the rules do not know (grade_, pack_, bonus_, move_, node_, star, lock, gear, bell, door ...) nobody asks for any more: do not draw it.
-     style_hold style_long style_cross style_soak style_stamp style_thief style_quick style_sweet style_sore
-                    the nine ways to play (R.STYLES, one sentence each in src/rules/styles.js). 18 to 32 px, on paper, on night, in a yellow and in a cream circle, and in two shades of one color beside their name (o.palette):
+     style_hold style_long style_cross style_soak style_stamp style_lit style_thief style_quick style_sweet style_sore
+                    the ten ways to play (R.STYLES, one sentence each in src/rules/styles.js). 18 to 32 px, on paper, on night, in a yellow and in a cream circle, and in two shades of one color beside their name (o.palette):
                     one shape each, two at the most, so big and so simple that it is still itself at 18 px. Contour [4, 9] instead of [3, 7]
      pay_mark pay_trinket pay_candy pay_contraband pay_trophy
                     what a stop on the map pays. 21 to 30 px, on a small paper tag: an X (the game's own), any knickknack, candy (T.pay_candy = T.candy will do), something for the pocket, a trophy

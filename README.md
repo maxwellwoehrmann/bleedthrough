@@ -17,7 +17,7 @@ Open `index.html`. That is all: nothing to build, nothing to install, no network
 - **Nothing hits you that you could not see.** A red pencil shows where they can finish three in a row next: write there first, or GO!
 - **The page grows.** 3×3 in the morning, and every boss unfolds a bigger one, up to 7×7.
 - **A day** is a note with a floor plan for every period: classes, Detention, things that happen in the hallway, Eddie in stall three, Study Hall, and a boss at the top. Four periods, then the principal. Beat him, and there is summer school.
-- **Five slots** for knickknacks, two pockets for contraband, eight marks in your pencil case. Tape joins two things for good, and two that share a key word (INK, PRESS, HOLD ...) do something extra together: ten synergies, found by trying, kept in the Glossary.
+- **Five slots** for knickknacks, two pockets for contraband, eight marks in your pencil case. Tape joins two things for good, and two that share a key word (INK, PRESS, HOLD ...) do something extra together: eleven synergies, found by trying, kept in the Glossary.
 
 Any tap hurries what is moving. On a computer: arrows and Enter on the page, G for GO!, H to hold, M for the map, Escape for the menu, and whatever you carry says what it does when the mouse rests on it. The day is saved after every move. Settings has the whole save as one word to copy, and from the title it can be brought in on another phone or in a newer version; where a window may not keep anything (the preview of a file), the game says so. Reduced motion and no sound are fine.
 

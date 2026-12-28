@@ -1,5 +1,5 @@
 /* TIC TAC GO: icon art, part four: the signs. Contraband (pocket_), the six kinds of lines (move_), the marks of
-   the eight styles (style_), the stops of the map (node_), what a stop pays (pay_), the heart and the tape.
+   the ways to play (style_), the stops of the map (node_), what a stop pays (pay_), the heart and the tape.
    Registered for BT.Icons (see src/gfx/icons.js): 64 unit box, centred, up to 40 for tips.
 
    How these are cut: like the knickknacks of part two, but smaller in the hand. A pocket thing is a thing with
@@ -309,6 +309,14 @@
   add('style_marks', (k, g) => {
     const { L, H, T, K, M } = k, pen = (a, c, y) => k.at(0, 40, a, () => { k.cut(`-8.4,${y + 26}! 8.4,${y + 26}! 8.4,-6! -8.4,-6!`, c, [1.2, 2.8]); k.cut(`-8.4,${y + 26}! -3.4,${y + 8}! 3.4,${y + 8}! 8.4,${y + 26}!`, L, [1, 2.2]); k.flat(M ? K : c, `-3.6,${y + 9}! 0,${y - 1}! 3.6,${y + 9}!`); });
     pen(-0.52, M ? L : T, -68); pen(0.52, H, -68); pen(0, M ? L : BLUE, -76); k.cut('-20,22! 20,22! 17,40! -17,40!', M ? K : L, [1.2, 2.8]); k.line(K, '-11,31,1 0,32,3 11,31,1');
+  });
+
+  // somebody has had an idea
+  add('style_lit', (k, g) => {
+    const { L, H, Y, K, M } = k; g.rotate(0.09);
+    k.line(M ? L : Y, '-25,-30,1 -33,-38,4.4', '0,-37,1 0,-46,4.4', '25,-30,1 33,-38,4.4', '-32,-8,1 -42,-8,4.4', '32,-8,1 42,-8,4.4');
+    k.cut('-9,14 -12,6 -21,-3 -23,-14 -17,-26 -6,-31 6,-31 17,-26 23,-14 21,-3 12,6 9,14', M ? L : Y, [1.2, 3]); k.line(M ? K : H, '-7,12,1.6 -9,-6,2.6 -3,-12,2.4 0,-5,2.4 3,-12,2.4 9,-6,2.6 7,12,1.6');
+    k.cut('-10,14! 10,14! 9,30! 4,35 -4,35 -9,30!', M ? L : H, [1.2, 2.8]); k.line(K, '-8,20,1 8,18.6,2.2', '-7.6,26.4,1 7.6,25,2.2');
   });
 
   // nobody you know

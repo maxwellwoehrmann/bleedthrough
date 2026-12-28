@@ -33,7 +33,7 @@
  *   contraband    pocket_get and pocket_ juiceBox stinkBomb whiteOut energyDrink waterBalloon paperPlane highlighter popRocks loadedDie doctorsNote (any other: pocket_any)
  *   bosses        transform_rumble transform_burst phase_roar win_page win_boss death hush hit_l hit_xl and atk_ history myth biology physics chemistry math art music gym lunch geography astronomy
  *                 literature drama computers principal, and the nine who have no boss: brick twins gwen grout kyle nibbles percy moe timmy
- *   small change  whoosh slide land bubble pop sparkle flap
+ *   small change  whoosh slide land bubble pop sparkle sizzle flap
  *   loops         hum itch for A.lit, fridge and far_ neon steps door pipe cough for A.air
  */
 (function (BT) {
@@ -451,6 +451,7 @@
     fx('land', { rr: 5, db: -8, jit: 80, gap: 20, poly: 8, pri: 2 }, (k, R) => { const b = buf(0.22), f = R.r(0.98, 1.36); desk(b, R, 0.001, 1, f); tick(b, R, 0.001, R.r(0.35, 0.7), R.r(1600, 2300)); thump(b, { a: 0.6, f1: 190 * f, f0: 95 * f, tau: 0.012, t60: R.r(0.06, 0.1) }); return b; });
     fx('bubble', { rr: 5, db: -12, jit: 160, gap: 30, poly: 8 }, (k, R) => { const b = buf(0.16); drop(b, R.r(300, 760), 0.002, 1, 0.07, R.r(1.6, 2.6)); return b; });
     fx('pop', { rr: 4, db: -9, jit: 160, gap: 20, poly: 8, pri: 2 }, (k, R) => { const b = buf(0.12); drop(b, 420, 0.001, 0.9, 0.035, 2.8); burst(b, { a: 0.7, t60: 0.008, eq: [['bp', 1800, 0.7]], R }); return b; });
+    fx('sizzle', { rr: 2, db: -10, jit: 60, pri: 1, gap: 90, poly: 2, rev: 0.08, len: 0.5 }, (k, R) => { const b = buf(0.5); burst(b, { a: 0.5, t60: 0.16, att: 0.03, eq: [['hp', 3400]], R }); crackle(b, { R, at: 0.01, dur: 0.4, n: 46, a: 0.5, f: [2600, 8200], env: (x) => 1 - 0.75 * x }); return b; }); // the sun through a glass
     fx('sparkle', { rr: 3, db: -14, jit: 90, rev: 0.4 }, (k, R) => [0, 1].map(() => { const b = buf(0.9); for (let i = 0; i < 16; i++) modes(b, [[R.r(3800, 9800), 0.3 * R(), R.r(0.08, 0.25), 0, 0.6 * pow(R(), 1.4)]]); return b; }));
     fx('flap', { rr: 4, db: -11, jit: 90 }, (k, R) => { const b = buf(0.34); flap(b, R, 0.001, 1); flap(b, R, 0.13, 0.8); return b; });
 
@@ -685,7 +686,7 @@
      The rest belongs to places: it is made when the player is on the way there, one take ahead of the others. */
   const TURN = ['blocked', 'red', 'draw_back', 'soak', 'hold', 'go_knack', 'go_reel', 'go_o', 'go_fly', 'go_glass', 'heart_bite', 'heart', 'block', 'bar_break', 'go_tic', 'go_tac', 'go_go', 'knack']; // what every fight will ask for, sooner or later
   const DESK = ['paper_land', 'paper_slide', 'paper_lift', 'paper_turn', 'crumple', 'paper_flick', 'candy_count', 'sell', 'melt', 'grade_up', 'case_in', 'case_zip', 'tape_pull', 'tape_press', 'taped', 'pocket_get'];
-  const PAGE = ['hold', 'knack', 'blocked', 'draw_back', 'red', 'soak', 'heartbeat', 'heart_bite', 'heart_heal', 'go_knack', 'go_reel', 'go_o', 'go_fly', 'go_glass', 'go_tic', 'go_tac', 'go_go', 'bar_break', 'block', 'crowd', 'red_drop', 'page_full', 'erase', 'pop', 'slide', 'candy_gain', 'candy_lose', 'lethal', 'special_warn', 'special_fire', 'shatter', 'bomb', 'bubble', 'pocket_any'];
+  const PAGE = ['hold', 'knack', 'blocked', 'draw_back', 'red', 'soak', 'heartbeat', 'heart_bite', 'heart_heal', 'go_knack', 'go_reel', 'go_o', 'go_fly', 'go_glass', 'go_tic', 'go_tac', 'go_go', 'bar_break', 'block', 'crowd', 'red_drop', 'page_full', 'erase', 'pop', 'slide', 'candy_gain', 'candy_lose', 'lethal', 'special_warn', 'special_fire', 'shatter', 'bomb', 'bubble', 'sparkle', 'pocket_any'];
   const PLACE = {
     title: ['block', 'go_fly', 'card_pick', 'stamp', 'page_turn', 'paper_land', 'paper_slide', 'paper_lift', 'unlock'], bring: ['quilt', 'rustle', 'kit_backpack', 'kit_grandpa', 'kit_frog', 'card_pick', 'paper_slide', 'paper_land', 'stamp', 'unlock', 'kit_cast', 'kit_brother', 'kit_toolbox', 'kit_halloween', 'kit_cold', 'kit_twin', 'kit_shoebox', 'kit_nothing', 'kit_note', 'kit_spurt'],
     map: ['pencil_line', 'walk', 'stamp', 'paper_land', 'pencil_squeak', 'door_class', 'door_detention', 'door_event', 'door_eddie', 'door_study', 'door_boss', 'candy_count', 'heart_heal'],

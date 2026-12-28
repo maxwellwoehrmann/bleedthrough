@@ -881,6 +881,24 @@
     }, true);
   }
 
+  // ============================================================ what is lit. Whole pictures only: these were drawn by BT.Things
+  { // it leans in, sees something, and there is a flash on the glass
+    const GLINT = S('L', '0,-15! 3,-3! 15,0! 3,3! 0,15! -3,3! -15,0! -3,-3!'), HEAT = S('Y', '-22,-26,1 -28,-33,4 -32,-37,1', '-6,-34,1 -7,-42,4 -7,-46,1', '-32,-8,1 -40,-9,4 -45,-9,1');
+    add('magnifier', 0.44, 0.44, () => { const p = hit(0.2, 0.34, 0.68) * k; g.save(); hang(30, 32, -0.3 * p, 1 + 0.14 * p, 1 + 0.14 * p); all(); g.restore(); flash(HEAT, 0.32, 0.86, 0, 0); flash(GLINT, 0.34, 0.8, -12, -13, 1.2 * u); });
+  }
+  { // somebody has pushed them, and they come on one after the other
+    const ON = S('Y', '0,-13! 3,-4! 12,-5! 6,2! 9,11! 0,6! -9,11! -6,2! -12,-5! -3,-4!');
+    add('stringLights', 0.5, 0.5, () => { g.save(); hang(0, -34, 0.24 * ring(0.06, 1, 1.5) * k, 1, 1 + 0.05 * beat(0.1, 0.5)); all(); g.restore(); flash(ON, 0.14, 0.52, -26, 24, 0.2, 0.9); flash(ON, 0.3, 0.68, 0, 38, 0.5, 0.9); flash(ON, 0.46, 0.86, 27, 24, 0.9, 0.9); });
+  }
+  { // bent between two hands until it cracks
+    const CRACK = S('L', '-14,-16! -3,-7! 1,-22! 5,-7! 17,-13! 8,0! 18,9! 5,6! 1,20! -3,7! -15,12! -7,0!'), DROP = S('Y', '-3,-2.6! 2.6,-3! 3,2.4! -2.4,3!');
+    add('glowStick', 0.46, 0.46, () => { const p = hit(0.3, 0.38, 0.64, 1) * k, up = max(0, -p), q = max(0, p); g.save(); pull(0, 0, -0.93, 1 - 0.2 * up + 0.16 * q, 1 + 0.18 * up - 0.05 * q); all(); g.restore(); flash(CRACK, 0.36, 0.66, -2, 2, 0.3); fly(DROP, 0.38, 0.9, -6, 0, -26, -16, 18, 3, 1.3); fly(DROP, 0.38, 0.94, 6, 4, 26, -10, 16, -3, 1.3); fly(DROP, 0.4, 0.86, 0, -4, 8, -28, 14, 2, 1.1); });
+  }
+  { // once round, and spots on every wall
+    const SPOT = S('L', '-4,-3! 4,-3.4! 4.4,3! -3.6,3.4!'), STAR = S('Y', '0,-12! 2.6,-2.6! 12,0! 2.6,2.6! 0,12! -2.6,2.6! -12,0! -2.6,-2.6!');
+    add('discoBall', 0.54, 0.3, () => { const w = TAU * soft(at(0.06, 0.8)), b = beat(0.1, 0.9) * k; g.save(); hang(0, 6, 0.05 * sin(w), 1 - 0.34 * sin(w) * sin(w), 1 + 0.04 * b); all(); g.restore(); [[-30, -8], [-24, 20], [28, 10], [30, -18], [2, -34]].forEach(([dx, dy], i) => fly(SPOT, 0.16 + 0.06 * i, 0.72 + 0.05 * i, dx * 0.4, 4 + dy * 0.4, dx * 0.7, dy * 0.7, 0, 0.6, 1.2)); flash(STAR, 0.5, 0.92, 20, -16, 0.4); });
+  }
+
   // ---- anybody nobody has thought of yet: a hop and a landing
   add('', 0.4, 0.4, () => { const p = hit(0.2, 0.3, 0.6) * k; hang(0, 38, 0, 1 - 0.1 * p, 1 + 0.12 * p, 0, -7 * max(0, p)); all(); });
 

@@ -1702,6 +1702,10 @@
     sold: {
       hallPass: "Says you're allowed to be here. That makes one of us.",
       thermos: "Soup's still in there. I'd leave it in there.",
+      magnifier: "Good glass, that. Don't leave it by a window. I did.",
+      stringLights: "They were up when I moved in. I was afraid to ask.",
+      glowStick: "Found it in the tank. The fish ain't talkin'.",
+      discoBall: "That's from the prom of '86. I wasn't invited. I went.",
       highFive: "It's a hand. Don't ask whose. It ain't real. Relax.",
       bookends: "They ain't speakin'. I put 'em in different pockets.",
       rubberBand: "Don't point it at me. Don't even think it at me.",

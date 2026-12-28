@@ -13,7 +13,7 @@ Before changing: line 75 knows R.EDITION by heart (tests/run.js compares them). 
 ## css
 
 ### css/fonts.css
-Thirteen @font-face rules and nothing else: Pencil (sentences), Thick (names, buttons, numbers), Hand (other people's writing), and ten Key... faces, one for each word a knickknack can be about (ink, press, hold, go, soak, line, extra, theirs, candy, hearts).
+Fourteen @font-face rules and nothing else: Pencil (sentences), Thick (names, buttons, numbers), Hand (other people's writing), and eleven Key... faces, one for each word a knickknack can be about (ink, press, hold, go, soak, line, extra, theirs, candy, hearts, lit).
 Puts nothing on BT. The files are relative URLs into assets/fonts, so a page made of one file has to carry them inside itself. All are font-display: block: text stays invisible for a moment while they load.
 Before changing: canvas code asks for these family names as well (Hud, Type, found.js), so a renamed family breaks drawings, not only the page. The key faces belong to BT.Type.KEYS and tools/keys.py. Schoolbell is Apache 2.0, Mansalva is OFL, and the licence texts lie beside the font files, not in here.
 
@@ -63,7 +63,7 @@ See the one it was written down with, above.
 ### src/rules/trinkets.js
 How a knickknack is written, and the small helpers for it. No knickknack lives here.
 Puts on BT: `BT.Rules.TRINKETS` (empty, filled by the others), `R.values4.up`, `R.many`, `R.often`, `R.knack(rarity)`, `R.EASY`, `R.LOCKER` (what may lie on the desk in the morning).
-Needs nothing; must be loaded before knacks-hold, knacks-cross, knacks-soak, knacks-them, trophies.
+Needs nothing; must be loaded before knacks-hold, knacks-cross, knacks-soak, knacks-lit, knacks-them, trophies.
 Know before changing: the head is the contract for every hook and verb. Memory belongs into S.D.mem (one fight) or S.run.mem (one day), never on the thing itself, because looks into the future work on copies. Ids in R.LOCKER have to exist.
 
 ### src/rules/knacks-hold.js
@@ -83,6 +83,11 @@ Puts nothing new on R: every one goes into R.TRINKETS through R.knack, and ballp
 Needs: R.values4, R.knack, R.often (trinkets.js), R.TUNING.soakMax, and the verbs of the running step S in fight.js.
 Before changing: numbers are given per grade (C, B, A, A+). What has to be remembered lies in S.D.mem (one fight) or S.run.mem (the day) under the id, never in the thing itself, because everything also runs on copies for the preview. The words of these cards stand here, not in words.js.
 
+### src/rules/knacks-lit.js
+Four knickknacks for what is lit: Magnifying Glass, String Lights, Glow Stick, Disco Ball. Registers them with R.knack into R.TRINKETS and tells Extra Credit that it belongs to them.
+Needs trinkets.js and knacks-cross.js at load; page.js and the verbs of the Step in fight.js at play time. The hook `lit` hears of the new lines and of the keys of what was lit before (refresh in fight.js).
+Know before changing: the Glow Stick lights lines of two through `shapes` (o.min) and is out after a HOLD, after the GO! and at your next turn; a chain is always about three. What grows with the lines and with something else at the same time runs away (120 times the bare strength with Extra Credit and Straightedge at A+), so String Lights count lines and not HOLDs, and Bright Idea (synergy.js) gives the same INK however many X's there are. `tests/knacks-lit.js`.
+
 ### src/rules/knacks-them.js
 Knickknacks about their O's, hearts and candy: Pink Eraser, Firecracker, Chalk Dust, Trick Pencil, Love Letter, Boxing Glove, Dinosaur Band-Aid, Whoopee Cushion, Participation Ribbon, Last Straw, Nurse's Note, Loose Change, Tooth Fairy, Piggy Bank, Vending Key, Pencil Sharpener, Crayon Box, Apple.
 Puts on BT: entries in `R.TRINKETS`, names in `R.EASY`, and hangs R.EASY into `R.TUNING.easy.knacks` (tuning.js has to be loaded before this file for that).
@@ -101,7 +106,7 @@ Needs trinkets.js at load; fight.js, page.js, `R.pool` and `R.GRADES` of run.js 
 Know before changing: `signature` must match the `signature` field of the person in subjects.js / subjects-b.js, or the desk after a boss offers nothing of theirs. `order` decides who comes first (Flask before Firecracker, Skeleton Key before the copier). Mystery Meat writes D.ghosts and D.served, which loadout() in run.js reads. better() and best() are free of luck on purpose.
 
 ### src/rules/synergy.js
-Ten things two taped knickknacks do together when their cards share a lettered word. Puts R.SYNERGIES, R.keysOf, R.synergyOf, R.synergies, R.synergyText, R.bondOf.
+Eleven things two taped knickknacks do together when their cards share a lettered word. Puts R.SYNERGIES, R.keysOf, R.synergyOf, R.synergies, R.synergyText, R.bondOf.
 Needs words (known, synergies), trinkets and R.text, R.grade from run.js at call time. run.js (loadout) lays them on the shelf as syn_<id>.
 The words are read from the card's sentence, so rewording a card can give or take away a synergy. One pair has one synergy, the first in the list; its strength is the lower of the two grades.
 
@@ -133,7 +138,7 @@ Know before changing: the file has its own show() for signs, which unlike the on
 See the one it was written down with, above.
 
 ### src/rules/styles.js
-What it is for: the nine ways to play, and how well a thing goes with what somebody carries.
+What it is for: the ten ways to play, and how well a thing goes with what somebody carries.
 Puts on R: worded (gives a table its names and texts out of R.WORDS), STYLES, stylesOf, thing, builds, fits.
 Needs: R.WORDS when it loads; R.TRINKETS, R.CONTRABAND, R.MARKS, R.KITS, R.owned and R.copies only when asked, so it may load before kits.js and run.js. kits.js needs worded.
 Before changing: the first style in a list is the one a thing is for; marks count half and only by their first style.
@@ -441,8 +446,11 @@ Each is shrunk and centred by the FIT table at the bottom, so every FIT key must
 Empty drawer: only destructures the knives, draws nothing. The small glyphs it was meant for come from icons-d.js.
 Needs BT.Things, BT.Cut.
 
+### src/gfx/things-8.js
+The four of knacks-lit.js: Magnifying Glass, String Lights, Glow Stick, Disco Ball. Adds to BT.Things. Needs BT.Cut.
+
 ### src/gfx/feats.js
-What a boss's knickknack does on the page: sixteen shows, one each. Puts BT.Feats (begin, loop, mask, stand, sweep, ids).
+What a boss's knickknack does on the page: sixteen shows, one each, and four small ones for what is lit (knacks-lit.js). Puts BT.Feats (begin, loop, mask, stand, sweep, ids).
 Needs BT.Cut and BT.Things (so it is loaded after them, late), BT.Signs.tools, BT.Look, BT.Hud.spot. The rules say `{ t: 'feat', id, cells, ... }` before anything that comes of it (src/rules/trophies.js); board.js (PLAY.feat) asks `begin` and gets when it is out of the way (hold), when it gets to which square (due), how an O leaves (out), noises and jolts (beats), and what the page itself does (film: globe, swirl, drawn in board.js). Whatever is told with the same src meanwhile lands at that moment, everybody else waits, a film as well (`Board.shown`). The second time in a fight it runs faster. With reduced motion one still picture (`still`), and nobody waits.
 Two of them are not there: the Infinity Sign is part of the GO! film (go.js, L.laps, calls `loop`), and the Inkblot is the older fold in board.js. What is under the lid of the Mystery Meat stays off the shelf until it is served (`Hud.promise`, `Hud.serve`). tests/feats.js paints all of them.
 
