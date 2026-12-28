@@ -114,7 +114,7 @@
   const fresh = () => ({ on: Array(S.rows * S.cols).fill(null), soak: Array(S.rows * S.cols).fill(null), gone: [], lines: new Map(), plan: new Map(), fallen: [], shut: new Map(), signs: NONE, signT: 0, omen: null, frog: null, bolt: null, moments: [], his: null, slits: [], creases: [], press: null, feats: [], feat: null, masks: false, tags: [], sprays: [], finger: null, caret: null, targets: null, grab: null, away: new Set(), batch: null, film: null });
   const D = () => S.run.duel, layout = () => { Object.assign(S, measure(S.rows, S.cols)); if (S.finger) S.finger.box = null; S.px = Marks ? Marks.step(S.z * S.D) : 0; S.rim = rim(S); S.lattice = lines(S); S.names = {}; };
   const lineOf = (l) => ({ key: l.key || l.cells.map(id).sort((a, b) => a - b).join('.'), c: l.cells.map(id), dir: l.dir || way(l.cells), t0: -9, off: 0 });
-  const way = (L) => { if (L.length < 2) return null; const a = L[0], dr = Math.sign(L[1].r - a.r), dc = Math.sign(L[1].c - a.c); return L.every((q, i) => !i || (q.r - L[i - 1].r === dr && q.c - L[i - 1].c === dc)) ? (dr ? (dc ? (dr === dc ? 'd' : 'a') : 'v') : 'h') : null; };
+  const way = (L) => { if (L.length < 2) return null; let n = 1; while (n < L.length - 1 && Math.max(Math.abs(L[n].r - L[n - 1].r), Math.abs(L[n].c - L[n - 1].c)) > 1) n++; const dr = Math.sign(L[n].r - L[n - 1].r), dc = Math.sign(L[n].c - L[n - 1].c), one = (d, k, all) => d === k || (L.length > 2 && d === k - Math.sign(k) * all); return L.every((q, i) => !i || (one(q.r - L[i - 1].r, dr, S.rows) && one(q.c - L[i - 1].c, dc, S.cols))) ? (dr ? (dc ? (dr === dc ? 'd' : 'a') : 'v') : 'h') : null; };
   Board.open = (run) => {
     clock.drop(); if (S) pictures(S).forEach((c) => drop(c)); S = null; Light.lit = false; const d = run && run.duel; if (!d) { if (BT.Feats) BT.Feats.sweep(); return Board; }
     S = { run, seed: BT.util.hash(run.seed + '/' + d.foe.subject + '/' + run.period) % 997, rows: d.size.rows, cols: d.size.cols, kick: { y: 0, r: 0, vy: 0, vr: 0 }, jobs: null, shows: {} }; layout(); Object.assign(S, fresh()); Board.sync(); return Board;
@@ -143,9 +143,13 @@
 
   // ================================================================ events
   const LATE = 0.5, BLOCK = { stamp: 1, mirrorTape: 0.5, butterfly: 0.6, projector: 0.5 };      // whoever puts many X's down at once, and how hard
+  /* A line that runs over the edge and in again on the other side (Pangaea) lies there in pieces: each [its squares, is it cut off at its near end, at its far end] */
+  const STEP = { h: [0, 1], v: [1, 0], d: [1, 1], a: [1, -1] };
+  const runs = (l) => { const w = STEP[l.dir], out = [[l.c.slice(0, 1), false, false]]; for (let i = 1; i < l.c.length; i++) { const p = pos(l.c[i - 1]), q = pos(l.c[i]); if (w && ((q.r - p.r) * w[0] < -1 || (q.c - p.c) * w[1] < -1)) { out[out.length - 1][2] = true; out.push([[], true, false]); } out[out.length - 1][0].push(l.c[i]); } return out; };
+  const pieces = (l) => runs(l).map(([c]) => ({ dir: l.dir, c }));
   /* the whole row, column or slanted line a stroke runs through: from edge to edge */
   function ray(l) {
-    const [dr, dc] = { h: [0, 1], v: [1, 0], d: [1, 1], a: [1, -1] }[l.dir] || [0, 0]; if (!dr && !dc) return null; let r = Math.floor(l.c[0] / S.cols), c = l.c[0] % S.cols; const inside = (y, x) => y >= 0 && x >= 0 && y < S.rows && x < S.cols, on = []; while (inside(r - dr, c - dc)) { r -= dr; c -= dc; } for (; inside(r, c); r += dr, c += dc) on.push(r * S.cols + c);
+    const [dr, dc] = STEP[l.dir] || [0, 0]; if (!dr && !dc) return null; let r = Math.floor(l.c[0] / S.cols), c = l.c[0] % S.cols; const inside = (y, x) => y >= 0 && x >= 0 && y < S.rows && x < S.cols, on = []; while (inside(r - dr, c - dc)) { r -= dr; c -= dc; } for (; inside(r, c); r += dr, c += dc) on.push(r * S.cols + c);
     return { on, dir: Math.atan2(dr, dc), a: mid(on[0]), b: mid(on[on.length - 1]) };
   }
   const block = (src) => {      // all of them hang in the air until the last one is there, and come down in one picture
@@ -187,7 +191,7 @@
     clear(e) {
       S.tags = []; const t = clock.t, gone = (c, f, dur, delay) => { const i = id(c), m = S.on[i]; if (!m) return; if (S.away.has(i)) { S.on[i] = null; m.anims = []; } else leave(m, dur, f, delay); };
       if (e.who === 'O') { if (S.his) S.his.off = t; e.cells.forEach((c, n) => gone(c, shrink, 0.18, 0.02 * n)); S.away.clear(); return 0.1; }
-      const L = (S.going || [...S.lines.values()]).map(ray).filter(Boolean), far = (i, q) => Math.hypot(mid(i).x - q.a.x, mid(i).y - q.a.y) / S.z; S.lines.clear(); S.going = null; Light.lit = false; S.slits = calm() ? [] : L.map((q) => ({ q, t0: t }));
+      const L = (S.going || [...S.lines.values()]).reduce((a, l) => a.concat(pieces(l)), []).map(ray).filter(Boolean), far = (i, q) => Math.hypot(mid(i).x - q.a.x, mid(i).y - q.a.y) / S.z; S.lines.clear(); S.going = null; Light.lit = false; S.slits = calm() ? [] : L.map((q) => ({ q, t0: t }));
       e.cells.forEach((c) => gone(c, (P, u) => { const s = 1 - inCubic(u); P.sx *= s; P.sy *= s; P.lift = S.z * 0.3 * u; }, 0.12)); (e.stay || NONE).forEach((c) => { const m = S.on[id(c)]; if (m) anim(m, 0.3, punch(0.24)); }); S.away.clear();
       e.wiped.forEach((c) => { const i = id(c), q = L.find((k) => k.on.includes(i)), a = q ? q.dir : 0.5; gone(c, (P, u) => { P.dir = a; P.on = 1; P.cut = Math.max(0.001, u); }, 0.3, q ? 0.018 * far(i, q) : 0); }); e.soaks.forEach((c) => { const i = id(c), q = L.find((k) => k.on.includes(i)); bloom(i, c.n, 0.06 + (q ? 0.03 * far(i, q) : 0)); }); return 0.16;
     },
@@ -359,20 +363,21 @@
 
   // ================================================================ what matters now, in full light
   const SHOOT = 0.16, CLOSE = 0.1;
-  const told = (l) => ({ dir: l.dir, cells: l.c.map((i) => ({ r: Math.floor(i / S.cols), c: i % S.cols, soak: damp(i), seed: seedOf(i) })) }), where = (o) => Object.assign({ size: S.z, x0: S.x0 + S.z / 2, y0: S.y0 + S.z / 2, t: 1 }, o);
+  /* where it is cut off, the blade goes a little further, off the page */
+  const told = (l) => runs(l).map(([c, near, far]) => { const w = STEP[l.dir], cells = c.map((i) => Object.assign(pos(i), { soak: damp(i), seed: seedOf(i) })), on = (q, k) => Object.assign({}, q, { r: q.r + w[0] * k, c: q.c + w[1] * k }); if (near) cells.unshift(on(cells[0], -0.16)); if (far) cells.push(on(cells[cells.length - 1], 0.16)); return { dir: l.dir, cells }; }), toldAll = (L) => L.reduce((a, l) => a.concat(told(l)), []), where = (o) => Object.assign({ size: S.z, x0: S.x0 + S.z / 2, y0: S.y0 + S.z / 2, t: 1 }, o);
   /* the part of the page that these lines need: whole pixels */
   const around = (L) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; L.forEach((l) => l.c.forEach((i) => { const p = mid(i); a = Math.min(a, p.x); b = Math.min(b, p.y); c = Math.max(c, p.x); d = Math.max(d, p.y); })); const m = S.z * 0.9, x = Math.max(0, Math.floor(a - m)), y = Math.max(S.cy, Math.floor(b - m)); return [x, y, Math.min(S.W, Math.ceil(c + m)) - x, Math.min(S.bottom + ROOM - 2, Math.ceil(d + m)) - y]; };
   /* The yellow under the lines that are ready. It shoots out, and from then on it is a picture */
   function strips(g, t) {
     S.lines.forEach((l, k) => { if (l.off && (calm() || t - l.off > CLOSE)) S.lines.delete(k); }); if (!S.lines.size) return; const all = [...S.lines.values()], done = all.filter((l) => !l.off && up(l.t0, SHOOT) >= 1);
-    if (done.length) { const name = done.map((l) => l.key + l.c.map(damp).join('')).join(); if (S.names.strips !== name) { S.names.strips = name; S.strips = onto(large(S.strips), (q) => Look.ready(q, done.map(told), where())); S.box = around(done); } part(g, S.strips, S.box); if (!calm()) done.forEach((l, j) => glint(g, l, ((t - j * 0.12) % 1.5) / 0.42)); }
+    if (done.length) { const name = done.map((l) => l.key + l.c.map(damp).join('')).join(); if (S.names.strips !== name) { S.names.strips = name; S.strips = onto(large(S.strips), (q) => Look.ready(q, toldAll(done), where())); S.box = around(done); } part(g, S.strips, S.box); if (!calm()) done.forEach((l, j) => pieces(l).forEach((q) => glint(g, q, ((t - j * 0.12) % 1.5) / 0.42))); }
     all.forEach((l) => {
       if (done.includes(l)) return; const k = l.off ? 1 - (t - l.off) / CLOSE : outCubic(clamp((t - l.t0) / SHOOT)); if (k <= 0) return; g.save();
-      Look.ready(g, [told(l)], where({ k })); g.restore();
+      Look.ready(g, told(l), where({ k })); g.restore();
     });
   }
   /* a light runs down the blade */
-  function glint(g, l, u) { if (u <= 0 || u >= 1 || !l.dir) return; const a = mid(l.c[0]), b = mid(l.c[l.c.length - 1]), z = S.z, L = Math.hypot(b.x - a.x, b.y - a.y), h = z * (z < 60 ? 0.33 : 0.26), x = lerp(-z * 0.2, L - z * 0.1, u), w = z * 0.18; g.save(); g.translate(a.x, a.y); g.rotate(Math.atan2(b.y - a.y, b.x - a.x)); g.fillStyle = C.cream; for (const [o, q] of [[0, w], [-w * 0.9, w * 0.3]]) { g.beginPath(); g.moveTo(x + o - h * 0.45, -h); g.lineTo(x + o - h * 0.45 + q, -h); g.lineTo(x + o + h * 0.45 + q, h); g.lineTo(x + o + h * 0.45, h); g.closePath(); g.fill(); } g.restore(); }
+  function glint(g, l, u) { if (u <= 0 || u >= 1 || !l.dir || l.c.length < 2) return; const a = mid(l.c[0]), b = mid(l.c[l.c.length - 1]), z = S.z, L = Math.hypot(b.x - a.x, b.y - a.y), h = z * (z < 60 ? 0.33 : 0.26), x = lerp(-z * 0.2, L - z * 0.1, u), w = z * 0.18; g.save(); g.translate(a.x, a.y); g.rotate(Math.atan2(b.y - a.y, b.x - a.x)); g.fillStyle = C.cream; for (const [o, q] of [[0, w], [-w * 0.9, w * 0.3]]) { g.beginPath(); g.moveTo(x + o - h * 0.45, -h); g.lineTo(x + o - h * 0.45 + q, -h); g.lineTo(x + o + h * 0.45 + q, h); g.lineTo(x + o + h * 0.45, h); g.closePath(); g.fill(); } g.restore(); }
   /* an X in such a line, the way its artist lets it wait */
   const blaze = (v) => pic('lit' + v, S.z * 1.5, (h) => Look.lit(h, S.z, { v, t: 0 }));
   function shine(g, m, q, t) {
@@ -392,7 +397,7 @@
   const PROMISE = '#ffe58c', pale = (g, i, v, k, a) => at(g, i, (h) => { h.globalAlpha = a; Board.glyph(h, k, 0, 0, S.z, { v }); });
   /* the lines it would light: the same strips, paler, below whatever is lit already */
   function maybe(g, t) {
-    const F = S.finger; if (!F || !F.new.length) return; const u = calm() ? 1 : clamp((t - F.t1) / 0.1); if (!F.box) { S.ghost = onto(large(S.ghost), (q) => { Look.ready(q, F.new.map(told), where()); q.globalCompositeOperation = 'source-in'; q.fillStyle = PROMISE; q.fillRect(0, S.cy, S.W, S.bottom + ROOM - S.cy); q.globalCompositeOperation = 'source-over'; }); F.box = around(F.new); }
+    const F = S.finger; if (!F || !F.new.length) return; const u = calm() ? 1 : clamp((t - F.t1) / 0.1); if (!F.box) { S.ghost = onto(large(S.ghost), (q) => { Look.ready(q, toldAll(F.new), where()); q.globalCompositeOperation = 'source-in'; q.fillStyle = PROMISE; q.fillRect(0, S.cy, S.W, S.bottom + ROOM - S.cy); q.globalCompositeOperation = 'source-over'; }); F.box = around(F.new); }
     g.save(); if (u < 1) g.globalAlpha = u; part(g, S.ghost, F.box); g.restore(); grid(g); F.new.forEach((l) => l.c.forEach((i) => { const m = S.on[i]; if (m && m.who === 'X' && !m.anims.length) at(g, i, (h) => ink(h, m)); }));
   }
   /* It breathes a little, so that nobody takes it for ink. Whatever would come with it (a stamp, a mirror) lies there as well, and what they would do about it */
