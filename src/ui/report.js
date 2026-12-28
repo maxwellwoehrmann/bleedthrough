@@ -14,7 +14,7 @@
   const UI = BT.UI, K = BT.Skin, C = K.C, R = BT.Rules, U = BT.util, { h, ask } = UI, { button, head, slots } = UI.el, { sfx, calm } = UI.fx, { plain } = UI.words, { form, blot, brush, canvas, rnd, clamp, lerp, outBack, drop } = BT.Ink, fmt = U.fmt;
   const W = R.WORDS || {}, INK = '#120e18', NIGHT = '#17121c', CREAM = '#fffaf0', QUIET = '#a398ab', ASLEEP = '#3b3444', YELLOW = '#ffc914', BLUE = '#1729b4', RED = '#d3231b', BITE = '#ff5a48', SLIP = '#e9dfe6', PERIODS = 5;
   const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`, art = (id) => !!(BT.IconArt && BT.IconArt[id]), low = () => BT.Stage.ui.H < 720, curly = (s) => (W.curly ? W.curly(s) : s), whole = (n) => (n < 1e7 ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : fmt(n));      // every figure of it, as long as there is room
-  const SAY = Object.assign({ best: 'Best GO!', ever: 'Best GO! ever', on: ', on {who}', none: 'Not one GO! all day.', you: 'You got out', left: 'You left', early: 'early', hall: 'The hallway', got: 'got you', short: '{n} short', still: '{n} left', spare: '{n} left', turn: 'Your turn.', hold: 'Longest hold', row: 'Longest chain', days: 'Days', bosses: 'Bosses', stars: 'Stars', lately: 'Lately', records: 'Records', blank: 'Nothing yet. That is what today is for.' }, W.report), put = (s, v) => (W.put ? W.put(s, v) : s);
+  const SAY = Object.assign({ best: 'Best GO!', ever: 'Best GO! ever', on: ', on {who}', none: 'Not one GO! all day.', you: 'You got out', left: 'You left', early: 'early', hall: 'The hallway', got: 'got you', short: '{n} short', still: '{n} left', spare: '{n} left', down: 'The basement', yours: 'got you. The day is still yours', under: 'and nothing is left down there', turn: 'Your turn.', hold: 'Longest hold', row: 'Longest chain', days: 'Days', bosses: 'Bosses', stars: 'Stars', lately: 'Lately', records: 'Records', blank: 'Nothing yet. That is what today is for.' }, W.report), put = (s, v) => (W.put ? W.put(s, v) : s);
 
   // ================================================================ the page of a GO, small
   /* a mark as it lies on the page */
@@ -39,7 +39,7 @@
   const nameOf = (id, boss) => { const s = R.SUBJECTS[id]; return !s ? 'Somebody' : id === 'principal' || (boss && !s.solo) ? s.boss : s.student; };
   /* two lines: who it was, and how close. [name, how, is it a good thing] */
   function headline(s, foe) {
-    if (!s.won && !s.death) return [SAY.left, SAY.early, false]; if (s.won && !s.summer) return [SAY.you, put(SAY.spare, { n: many(s.hearts || 1, 'heart') }), true]; if (!foe) return [SAY.hall, SAY.got, false];
+    if (!s.won && !s.death) return [SAY.left, SAY.early, false]; if (s.won && !s.summer) return s.cleaned ? [SAY.you, SAY.under, true] : s.deep && s.death ? [SAY.down, SAY.yours, true] : [SAY.you, put(SAY.spare, { n: many(s.hearts || 1, 'heart') }), true]; if (!foe) return [SAY.hall, SAY.got, false];
     return [foe.name, foe.short > 0 && foe.short < 4 ? put(SAY.short, { n: many(foe.short, 'heart') }) : put(SAY.still, { n: fmt(foe.hp) }), false];
   }
   /* o: H (how high, when it is 360 wide), k (its units on the glass), D (device pixels to one of those), rec, share.   -> { jobs, draw(g, t), end }
@@ -79,6 +79,9 @@
       if (done || (here && ended)) add(x, y1, sq + 16, sq + 16, at, done ? 'pen' : 'slam', (g) => { g.translate(0, 0); mark(g, done ? 'x' : 'O', S(sq), { v: p % 5 }); }, 1).snd = done ? ['draw_x', { pitch: p }] : ['draw_o', {}];
     }
     if (s.summer) { const n = Math.max(1, (s.period || 6) - PERIODS); add((Q ? Q.x : 18) + 4 * step + sq - 3, y1 + sq * 0.4, 52, 40, t, 'pop', (g) => { g.rotate(-0.08); const a = S(17), c = S(12); blot(`${-a},${-c}! ${a},${-c}! ${a},${c}! ${-a},${c}!`, { seed: 8250, rough: S(0.4), step: 4 }).fill(g, INK); T.text(g, '+' + n, 0, S(1), S(18), CREAM, { align: 'center' }); }, 2); }      // so many periods of July
+
+    /* one floor below all of them. Only whoever has been there knows that it can be on a card like this */
+    if (s.deep && !s.summer) { t += V * 0.16; add((Q ? Q.x : 18) + 4 * step + sq - 3, y1 + sq * 0.42, 52, 44, t, 'pop', (g) => { g.rotate(-0.08); const a = S(16), c = S(15); blot(`${-a},${-c}! ${a},${-c}! ${a},${c}! ${-a},${c}!`, { seed: 8251, rough: S(0.4), step: 4 }).fill(g, '#16c3b0'); mark(g, s.cleaned ? 'x' : 'O', S(26), { v: 2 }); }, 2).snd = s.cleaned ? ['draw_x', { pitch: 6 }] : ['draw_o', {}]; }
 
     // ---- the page of the best GO, and what it came to
     t += V * 0.28; const mid = Q ? (Q.top + Q.end) / 2 : (from + to - cap) / 2; let land = t;
@@ -174,7 +177,7 @@
     const same = () => go({ seed: hw ? 'daily-' + s.daily : s.seed, daily: s.daily || null, kit: s.kit, honors: s.honors || 0, practice: hw, capsule: day.capsule || null, first: !!day.first, rough: !!day.rough, dare }), rematch = dare && !s.won && UI.behind(s, day), share = shareButton(s, day), news = UI.meta.unseen(m).length > 0; UI.next = null;
     const main = rematch ? button('Again', same, { first: true, cls: 'huge', sub: 'same day, same dare' }) : button('New day', choose, { first: true, cls: 'huge', id: 'newday', sub: news ? 'something new to bring' : 'what do you bring?' });
     const night = (label, fn, sub) => button(label, fn, { kind: 'night', sub });
-    p.append(...[box, word, h('div.foot', main), h('div.foot.low', share, won ? night('Summer', () => done('summer')) : rematch ? night('New day', choose) : hw ? night('Second try', same) : null, night('Go home', () => done('home')))].filter(Boolean));
+    p.append(...[box, word, h('div.foot', main), h('div.foot.low', share, won && !(live && R.canStay && !R.canStay(live)) ? night('Summer', () => done('summer')) : rematch ? night('New day', choose) : hw ? night('Second try', same) : null, night('Go home', () => done('home')))].filter(Boolean));
 
     /* ---- the picture. As soon as it is known how much room there is */
     let A = null, cv = null, g = null, D = K.dpr(), t = 0, before = 0, fast = false, over = false; const heard = new Set();

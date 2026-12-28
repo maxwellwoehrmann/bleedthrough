@@ -1254,6 +1254,57 @@
     eve: ['The fish has put on his tie.'],
   };
 
+  /* ============================================================ in the basement */
+
+  /* The goo has got into Eddie's coat, and it sells. He still drops his g's. Now and then he gets a word in himself */
+  V.eddie = {
+    bossIntro: ["New stock, kid. It came up through the floor.", "Everythin' must go. You first.", 'No refunds. No returns. No Eddie.', 'Same coat. New management.', "Step right down. Everythin' costs everythin'."],
+    bossScore: ["That's comin' out of my end.", 'You break it, you bought it. You broke ME.', 'Hey! That was a display model.', 'I felt that. One of us felt that.'],
+    bossBigScore: ["Kid! It's me! Hit it aga... STEP RIGHT UP.", 'That was the warehouse. It had a cat.', 'I saw my stall for a second. It was a nice stall.'],
+    bossAgain: ["Volume discount. That's {n}.", "That's {n}. I only charged you for one."],
+    bossHold: ["Holdin' costs extra. Since just now.", "Take your time. It's on the bill.", 'Layaway? I love layaway.'],
+    bossHit: ['Cash or hearts. I take both.', "That's the price. It went up.", 'Thank you, come again. You got no choice.', "Nothin' personal. I ain't a person."],
+    bossPage: ["Left that lyin' around? There's a fee.", "That's storage. Storage ain't free."],
+    bossLast: ["You're runnin' low. I can smell a bargain.", "Last ones! Everythin' must go!"],
+    bossLate: ["Page is full. I sell pages. Guess what they cost.", "That's closin' time. Openin' time. Same thing."],
+    bossTwist: ['Sold.', "That square? Very popular square.", 'You touched it. You bought it.', "Pleasure robbin' you."],
+    telegraph: ["Hear that? That's the chain.", "Mind the drain. Or don't.", "Closin' time. Everybody out. Down, I mean."],
+    special: ['Flush.', 'And down it goes.', 'Have a nice trip. I always do.'],
+    bossStuck: ["It's clogged. YOU clogged it.", "Who sold me this chain? I did?"],
+    enrage: ["Kid, run! Heh. There's no kid. There's a SALE.", "It's a liquidation. I'm the liquid."],
+    bossWait: ["You lookin' or buyin'?", "Lookin' ain't free down here.", 'Tick, tock. The meter. I sell those, too.'],
+    bossWin: ["Pleasure doin' business. Leave the shoes.", 'You were a good customer. I got you in a jar.', "All sales final. That's you. Final."],
+    transform: ["Uh. Kid? Whatever I'm sellin' next, don't buy it."],
+    bossDefeat: ["Did I sell anythin'?", 'Why am I wet? Wait. Why am I wet HERE?', "Tell nobody. Tell 'em the prices are the same."],
+    bossRematch: ['New prices! Higher!', 'I kept your receipt.'],
+    yearbook: ['Nice book. I give you two candy for it. Eddie', 'I was in there the whole time. I saw you. Eddie', "I owe you one. ONE. Don't tell nobody. Eddie", 'Stall two says hi. He never says hi. Eddie'],
+    map: ['Psst. Second location. Same prices.', "Same Eddie. Closer to the pipes."],
+  };
+  /* All that ever ran out of anybody. It says "we", it has picked up its sentences where it found them, and it is never in a hurry */
+  V.corruption = {
+    bossIntro: ['You washed us off everybody. We all went the same way.', 'We were nobody. Then they let us in. They all let us in.', 'Class is in session. Class is us.', 'Sit down. We are the chair.', 'They are all better now. We are what they were.'],
+    bossScore: ['That was only the part that was a horse.', 'We have more of that.', 'Careful. That was somebody once.', 'Blub.'],
+    bossBigScore: ['We felt that in everybody.', 'You have some of us on your shoe.', 'There goes the gym teacher.'],
+    bossAgain: ['{n}. We counted. We have a Count in here.', 'Again. We like again. We are mostly again.'],
+    bossHold: ['We can wait. We are what waits.', 'Put it down the drain. Everybody does.', 'It is nearly three. Somebody in here keeps saying so.'],
+    bossHit: ['A heart. We never got one of those.', 'Ours.', 'We only want what you have. All of it.', 'It goes with the others.'],
+    bossPage: ['You were saving that. We were not.', 'You left it on the floor. We are the floor.'],
+    bossLast: ['There is not much of you left. There is a lot of us.', 'It is warm in here. Come in.'],
+    bossLate: ['The page is full. We are never full.', 'Turn it over. We are on the back as well.'],
+    bossTwist: ['That one is with us now.', 'It used to be yours. It used to be an X.', 'They all come round.', 'Soaked. Right through.'],
+    telegraph: ['Lift your feet.', 'The tide comes in at three.', 'Hold your breath. Or do not.'],
+    special: ['High tide.', 'Everybody in.', 'Down here everything floats. Briefly.'],
+    bossStuck: ['There is something in the pipe. Is it you?', 'For a moment we were down there again.'],
+    enrage: ['That was the top of us.', 'Now the deep end.'],
+    final: ['We never got over the principal. We got under him.', 'There is nobody in here. There is EVERYBODY in here.'],
+    bossWait: ['Drip.', 'Drip. Drip.', 'We were here before the school was.'],
+    bossWin: ['It only tickles as far as the knees.', 'We will wear you on Mondays.', 'Welcome. There is a hook with your name on it.'],
+    bossDefeat: ['Oh. A plug.', 'We were only borrowing them.', 'Blub.'],
+    bossRematch: ['We are in every sink.', 'Do wash your hands.'],
+    yearbook: ['.', 'drip.', 'we do not write. we stain.', 'thank you for having us.'],
+    map: ['You came all this way down.', 'Mind the last step. It is not a step.', 'We know your shoes.'],
+  };
+
   /* ============================================================ always in there: Detention, and one from long ago */
 
   /* Slow, kind, held back for the turtle. twist: he has taken a candy */

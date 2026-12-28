@@ -105,6 +105,7 @@ The plan, in the owner's words: the principal's knickknack becomes a broken Skel
 
 Agreed ("I agree with all the points you mentioned"):
 - three pieces to find and the half from the principal: four parts, three strips. One piece on every floor from the second period on, always there, never for nothing
+- "The key pieces should not appear on the maps until the Principal has been beaten at least one time. So it doesn't distract new players." So before that there are none at all: the first win leaves the broken key, and from the next day on the pieces lie there (`run.pieces`). Homework, which is the same for everybody, has none
 - exactly three strips of tape a day, from the bosses of periods 2, 3 and 4, and from nowhere else (the janitor's closet has good pens now)
 - the principal always leaves the broken key, and it takes no slot
 - whoever loses in the basement has still won the day

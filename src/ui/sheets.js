@@ -271,7 +271,7 @@
     start(o = {}) {
       const was = U.store.get('run', null), left = UI.meta.handIn(was), m = UI.meta.get(), mine = own(o), again = was && was.v === BT.Rules.EDITION && !was.over && own(was) && wayOf(was).length < 2 ? thing(was.capsule) : null, kit = o.daily ? UI.kitOf ? UI.kitOf(o.daily) : 'backpack' : (BT.Rules.KITS || { backpack: 1 })[o.kit] ? o.kit : 'backpack', down = [same(again, m.capsule) ? null : again, m.capsule].concat(m.deeper.map(thing)).filter(Boolean), cap = mine ? down.shift() || null : null;      // what lies in the ground, the top one first
       UI.meta.set(Object.assign({ capsule: down[0] || null, deeper: down.slice(1) }, mine ? { last: { kit, honors: o.honors || 0, early: false } } : null)); if (left && root) UI.toast(`Homework handed in: ${left}.`);
-      return Object.assign({ honors: 0, daily: null, practice: false, dare: null }, o, { kit, first: mine ? !m.coached && !m.runs : !!o.first, rough: mine ? !!m.last.early && m.runs > 0 : !!o.rough, capsule: mine ? cap : thing(o.capsule), lost: mine ? m.lost : null });
+      return Object.assign({ honors: 0, daily: null, practice: false, dare: null }, o, { kit, first: mine ? !m.coached && !m.runs : !!o.first, rough: mine ? !!m.last.early && m.runs > 0 : !!o.rough, capsule: mine ? cap : thing(o.capsule), lost: mine ? m.lost : null, pieces: !o.daily && m.beatenFoes.includes('principal') });
     },
     /* the first "Do it" is the try. Homework that is still open is handed in as it is, and its grade comes back. Anything else: null, and nothing happens */
     handIn(run) {

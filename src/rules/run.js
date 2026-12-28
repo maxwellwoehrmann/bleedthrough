@@ -323,7 +323,7 @@
     if (o.daily) { const all = Object.keys(R.KITS); o = { daily: o.daily, practice: o.practice, kit: all[U.rng(U.hash(seed + '/homework')).int(all.length)] }; }
     const id = has(R.KITS, o.kit) ? o.kit : 'backpack', k = R.KITS[id];
     const run = {
-      v: R.EDITION, seed, rng: U.hash('day' + seed), voice: U.hash('voice' + seed), kit: id, honors: U.clamp(o.honors | 0, 0, R.HONORS.length), daily: o.daily || null, practice: !!o.practice, dare: o.dare || null, first: !!o.first, rough: !!o.rough,
+      v: R.EDITION, seed, rng: U.hash('day' + seed), voice: U.hash('voice' + seed), kit: id, honors: U.clamp(o.honors | 0, 0, R.HONORS.length), daily: o.daily || null, practice: !!o.practice, dare: o.dare || null, first: !!o.first, rough: !!o.rough, pieces: !!o.pieces && !o.daily,
       hearts: 0, heartsMax: 0, candy: 0, tape: k.tape || 0,
       period: 1, map: null, at: null, trail: [], way: [], door: false,
       trinkets: [], grades: {}, taped: [], slots: k.slots || K.slots, gum: 0, tv: 1,

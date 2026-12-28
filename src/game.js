@@ -205,6 +205,7 @@
       if (next) try { this.ahead.push(this.make(next.id, next.boss)); } catch (e) { oops('preparing ' + next.id, e); }
       if (this.ahead.length > 1) this.ahead.sort((a, b) => at(a) - at(b));
     },
+    film(id, which) { const S = BT.Scenes[id]; return (S && S[which] && S[which].draw && S[which]) || null; },
     /* pictures that were painted for a stage of another size, or not at all */
     touch(n, all) { const keep = Ink.queue; Ink.queue = n.jobs; try { (n.jobs.born || []).forEach((q) => { if (q.paint) { if (all || !q.dirty) q.paint(); } else if (all || q.painted) q.bake(); }); } finally { Ink.queue = keep; } },
     /* the world behind the boss is gone, and with it everything that was only painted for it */
@@ -787,7 +788,7 @@
   /* the room, the page and the kid at the desk. If there is a boss in there somewhere he comes out now. Returns the events still to be shown */
   async function enter() {
     const { ev, had } = run.show, D = run.duel, id = D.foe.subject, boss = D.foe.boss, pal = Cine.kit.palette(id), S = R.SUBJECTS[id], kid = { hearts: had.hearts, foe: { name: S.student, boss: false } };
-    if (boss && A.preload && unlocked) A.preload('boss_' + id);
+    if (boss && A.preload && unlocked) A.preload('boss_' + id); if (boss && Scenes.film(id, 'film')) return arrive(ev, had);
     const night = Cine.title.up; Cine.title.leave(); mode = 'dark'; Light.set('flat'); Light.snap(); const open = walkIn(pal, boss, [() => { Scenes.open(id, boss); act.seat(false); }, () => before(openBoard), () => { before(() => Hud.sync(run), kid); boardFor = D; mode = 'page'; }]);      // the page that lies there is this one, or duel() would set the room up a second time, with a second sheet across it
     boardFor = D; jot('room'); music(boss ? null : run.toy ? 'kinder' : solo(D) ? 'detention' : 'class', id);
     await open; if (!boss) { if (!night) await pause(0.25); return ev; }      // out of the poster there is no page to wait for
@@ -795,6 +796,17 @@
     const v = Stage.view, ink = [[-90, -60], [70, 20], [0, 90]].map(([x, y]) => ({ x, y: y * v.pageH / 400 })), change = rehearse(Scenes.sc, { title: S.bossTitle, ink, onBoss: () => music('boss', id, { fade: 0.25, intensity: 0.45 }) });
     act.feel('smug', 0.8); await pause(0.55); act.must('windup', 60);
     pause(0.4).then(change.hers); await hear(R.line(run, 'transform')); sting('transform'); await change.play(); act.seat(true); before(() => Hud.sync(run), { hearts: had.hearts }); return ev;
+  }
+  /* Down in the basement nobody turns into somebody else at a desk. Whoever waits there has a film of his own over the whole glass, and when it is over the page comes down in front of him.
+     A film (BT.Scenes[id].film, .defeat): { dur, draw(g, u), haste, at, cues: [[second, sound, how], ...], songs: [[second, place], ...] }, u: seconds. A tap makes it haste times as fast, a second one ends it. Whatever was still to be
+     heard or begun then is begun at the end, only the sounds are not */
+  function reel(F, id) {
+    let n = 0, k = 0; const Q = Stage.calm ? [] : (F.cues || []).slice().sort((a, b) => a[0] - b[0]), M = (Stage.calm ? [] : F.songs || []).slice(), tune = (m) => music(m[1], id, m[2]);
+    const film = { get dur() { return F.dur; }, tapped() { if (film.rush) return false; film.rush = F.haste || 2; return true; }, draw(g, t, dt, u) { while (n < Q.length && Q[n][0] <= u) { const q = Q[n++]; sfx(q[1], q[2]); } while (k < M.length && M[k][0] <= u) tune(M[k++]); F.draw(g, u); }, end() { if (k < M.length) tune(M[M.length - 1]); if (F.free) F.free(); } }; return Cine.play(film);
+  }
+  async function arrive(ev, had) {
+    const D = run.duel, id = D.foe.subject, F = Scenes.film(id, 'film'); Cine.title.leave(); mode = 'dark'; Light.set('flat'); Light.snap(); jot('room'); boardFor = D; if (Stage.calm || !F.songs) music('boss', id);
+    Scenes.open(id, true); act.seat(true); await reel(F, id); const open = walkIn(Cine.kit.palette(id), true, [() => before(openBoard), () => { before(() => Hud.sync(run), { hearts: had.hearts }); mode = 'page'; }]); await open; return ev;
   }
   /* The metamorphosis needs pictures of its own, and once it runs everybody is looking. It hands them out as small jobs (Cine.morphScene), and those are done while the last words are being said, before anything
      else that waits in this room. What is missing then is painted while the film runs, each thing before its moment.
@@ -833,7 +845,7 @@
     if (!out.won) { await pause(0.6); return; }
     if (UI.desk.ahead) try { errands.push(...UI.desk.ahead(run)); } catch (e) { oops('the desk, ahead', e); }      // the paper that will lie there in a moment
     act.base = 'rattled'; if (act.s.mood !== 'dying' && act.s.mood !== 'crossed') act.feel('dying', 60);      // nobody smiles any more until they have left
-    if (boss) {
+    if (boss && Scenes.film(id, 'defeat')) { Board.play({ t: 'signs', signs: [] }); Board.play({ t: 'turn', plan: [], omen: null }); Go.clear(); music(null); await reel(Scenes.film(id, 'defeat'), id); mode = 'dark'; lastWords = ''; } else if (boss) {
       const left = (run.desk || []).find((q) => q.of === 'trophy');      // what is held up here is what lies on the desk in a moment
       /* what was announced does not come any more, and the page steps back: there is one thing to look at */
       Board.play({ t: 'signs', signs: [] }); Board.play({ t: 'turn', plan: [], omen: null }); Light.set('boss'); Light.snap(); Go.clear(); await Cine.bossDown(Scenes.sc, { subject: id, trinket: left && left.ids[0], s: { enraged: act.s.enraged, moodT: act.s.mood === 'dying' ? act.s.moodT : 0 }, onRoom: () => { music('desk'); Light.set('flat'); } }); Light.set('flat');

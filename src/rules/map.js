@@ -182,9 +182,9 @@
   function cellar(run) {
     const L = T().deep.foes; return { period: run.period, deep: true, boss: L[L.length - 1], rows: L.map((foe, r) => [{ id: r + 1 + 'd', row: r, lane: 1, kind: r ? 'boss' : 'class', foe, pay: null, to: r < L.length - 1 ? [r + 2 + 'd'] : [] }]) };
   }
-  /* Somebody on this floor has found a piece of the key and is not giving it away for nothing. Not in the first room, and rather where everybody can still get to, whichever door he takes first */
+  /* Somebody on this floor has found a piece of the key and is not giving it away for nothing. Nobody finds any before he has beaten the principal once, on an earlier day (run.pieces, UI.meta.start): whoever is new has enough to look at. Not in the first room, and rather where everybody can still get to, whichever door he takes first */
   function hide(run, map) {
-    const key = T().key, all = map.rows.flat().filter((n) => n.row && (n.kind === 'class' || n.kind === 'detention')); if (run.first || run.summer || !key.from.includes(map.period) || !all.length) return map;
+    const key = T().key, all = map.rows.flat().filter((n) => n.row && (n.kind === 'class' || n.kind === 'detention')); if (!run.pieces || run.summer || !key.from.includes(map.period) || !all.length) return map;
     const L = routes(map), from = (n) => map.rows[0].filter((a) => L.some((w) => w[0] === a && w.includes(n))).length, best = Math.max(...all.map(from)); R.luck(run, 'shard', map.period).pick(all.filter((n) => from(n) === best)).shard = true; return map;
   }
   function makeMap(run, period) {

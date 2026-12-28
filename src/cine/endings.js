@@ -232,7 +232,7 @@
           if (u < PART) { const k = outCubic(clamp((u - CUT) / 0.24)), w = 7 * (1 + 0.6 * smooth(SLIP, PART, u)); Stage.screen(g); g.translate(C.x, C.y); g.rotate(C.a); const both = []; for (const s of [-1, 1]) { const q = []; both.push(q); for (let i = 0; i <= 14; i++) { const x = lerp(C.l * 0.7, lerp(C.l * 0.7, C.far, k), i / 14); q.push([s * x, rag(30 + s * x / C.far * 30), (i === 14 && k < 1 ? 0.6 : w)]); } } lines(g, both.map((q) => q.map((a) => [a[0], a[1], a[2] + 7])), NIGHT, 6); lines(g, both, BLUE, 6); if (u > SLIP) { const q = []; for (let i = 0; i <= 30; i++) q.push([lerp(-C.far, C.far, i / 30), rag(i * 2), 5 * smooth(SLIP, PART, u)]); lines(g, [q], BONE, 6); } }
           Stage.screen(g);
         },
-        end() { room1(); if (!him) return; I.drop(him, other, bits.pic, ...gem); gem = []; him = other = null; front.free(); const run = BT.Game && BT.Game.run; if (run && run.over === 'victory') ahead(run); },      // while he says his last words, everybody else is getting ready for the picture
+        end() { room1(); if (!him) return; I.drop(him, other, bits.pic, ...gem); gem = []; him = other = null; front.free(); const run = BT.Game && BT.Game.run; if (run && run.passed && !run.deep) ahead(run); },      // while he says his last words, everybody else is getting ready for the picture
       }, again);
       /* one half stays on the canvas the picture was taken on, the other gets one of its own, and the two edges are written down */
       function halve() {

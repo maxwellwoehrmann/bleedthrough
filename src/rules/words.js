@@ -254,7 +254,7 @@
     },
     /* look, here, back: only looked at, in the middle of something. open: the button that does it */
     look: 'Tap a room.', here: 'you are here', back: 'Back to it', open: 'The map',
-    pick: 'Pick a way up.', pickAcross: 'Pick a way.', mercyAcross: 'No other way.', next: 'Then you can go here.', gone: 'Too late for that one.', done: 'been there', you: 'you', note: 'Mom says you may skip this one.', mercy: 'No other way up.', rough: 'Heard about yesterday. Is going easy on you.',
+    pick: 'Pick a way up.', pickAcross: 'Pick a way.', mercyAcross: 'No other way.', next: 'Then you can go here.', gone: 'Too late for that one.', done: 'been there', you: 'you', note: 'Mom says you may skip this one.', mercy: 'No other way up.', rough: 'Heard about yesterday. Is going easy on you.', shard: 'Found a piece of an old key.',
   };
   /* scribbled in the margin of the note, in pencil, by whoever had it before you. Short enough for one or two rows of the map */
   W.margins = [

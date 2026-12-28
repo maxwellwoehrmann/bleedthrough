@@ -19,4 +19,8 @@ test('the principal: the first time brings the shoebox, the second time brings n
 test('what somebody has from before stays, and what the stars of old days are worth comes along', () => { const S = save({ v: 5, runs: 3, kits: ['halloween', 'cold'], owed: ['toolbox'], came: { cold: 'day' }, shown: ['halloween', 'cold'], feats: ['graduate', 'soaked'], best: { hit: 310503 } }), m = S.M.get(); eq([...m.kits].sort(), ['cold', 'grandpa', 'halloween', 'shoebox']); ok(!('owed' in m) && !('came' in m)); eq(S.M.unseen(), m.kits.filter((id) => ['grandpa', 'shoebox'].includes(id))); });
 test('a record from before the star was there counts', () => { eq(save({ v: 5, runs: 3, best: { hit: 6e5 } }).M.has('cast'), true); eq(save({ v: 5, runs: 3, best: { hit: 4e5 } }).M.has('cast'), false); eq(save({ v: 5, runs: 3, past: { twins: { won: 1, lost: 0 } } }).M.has('twin'), true); });
 test('the page shows yours first, and then the others, the easy ones first', () => { const S = save({ v: 5, runs: 3, kits: ['cold'] }), L = S.M.line(); eq(L.length, Object.keys(R.KITS).length); eq([L[0], L[1], L[L.length - 1]], ['backpack', 'cold', 'cast']); });
+test('nobody finds a piece of a key before the principal has been beaten once, and there are none in homework', () => {
+  const S = save({ v: 5, runs: 3, coached: true, beatenFoes: ['myth', 'gym'] }), way = (o) => { const run = R.newRun(S.M.start(Object.assign({ seed: 5, kit: 'backpack' }, o))); let n = 0; for (const p of [2, 3, 4]) { run.period = p; R.unfold(run); n += run.map.rows.flat().filter((q) => q.shard).length; } return n; };
+  eq(way(), 0); S.M.met('principal', true, 0, true); eq([way(), way({ daily: '2026-12-28', seed: 'daily-2026-12-28' })], [3, 0]);
+});
 done();
