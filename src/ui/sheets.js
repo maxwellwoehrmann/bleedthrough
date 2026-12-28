@@ -161,10 +161,10 @@
   const fighting = () => { const q = BT.Game && BT.Game.run && BT.Game.run.duel; return !!q && !stack.length && !(BT.Cine && BT.Cine.active) && !BT.Game.debug().onMap; };
   function near() {
     const V = BT.Stage && BT.Stage.ui; if (!V || !toasts) return; const card = V.side && document.querySelector('.peek:not(.gone)');
-    [toasts, lows].forEach((q, i) => { const on = V.side && (i || q.at); q.classList.toggle('near', !!on); if (!on) { q.style.cssText = ''; return; } const z = V.scale, a = (V.flip ? V.safe.right : V.safe.left) + 8, w = Math.min(V.short ? 999 : 420, V.hero[2] / z - a - 10); q.style.cssText = `left:${V.flip ? V.W - a - w : a}px;right:auto;top:auto;width:${w}px;bottom:${V.H - V.stripY + (V.short ? 4 : 10) + (card ? card.offsetHeight + 6 : 0)}px`; });
+    [toasts, lows].forEach((q, i) => { const on = V.side && (i || q.at); q.classList.toggle('near', !!on); if (!on) { q.style.cssText = ''; return; } const z = V.scale, a = (V.flip ? V.safe.right : V.safe.left) + 8, w = Math.min(V.short ? 999 : 420, V.hero[2] / z - a - 10); q.style.cssText = `left:${V.flip ? V.W - a - w : a}px;right:auto;top:auto;width:${w}px;bottom:${V.H - V.stripY + (V.short ? 4 : 10) }px`; if (card) q.style.bottom = Math.min(V.H - V.stripY + card.offsetHeight + 12, Math.max(V.H - V.stripY, V.H - V.safe.top - 4 - q.offsetHeight)) + 'px'; });
   }
   UI.toast = (text, o = {}) => {
-    UI.mount(); const el = h('div.toast', o.icon || null, h('span', o.title ? h('b', o.title) : null, text)), box = o.low ? lows : o.under ? unders : toasts; K.paper(el, { seed: text, jitter: o.low ? 3 : 4 }); if (o.low) UI.toast.clear(); if (!o.low && !o.under) toasts.at = fighting(); near(); box.append(el); UI.live((o.title ? o.title + '. ' : '') + text);
+    UI.mount(); const el = h('div.toast', o.icon || null, h('span', o.title ? h('b', o.title) : null, text)), box = o.low ? lows : o.under ? unders : toasts; K.paper(el, { seed: text, jitter: o.low ? 3 : 4 }); if (o.low) UI.toast.clear(); if (!o.low && !o.under) toasts.at = fighting(); box.append(el); near(); UI.live((o.title ? o.title + '. ' : '') + text);
     el.bye = () => { if (el.gone) return; el.gone = true; el.classList.add('leaving'); setTimeout(() => el.remove(), 260); }; setTimeout(el.bye, o.ms || 2600);
   };
   /* the ones along the top: something with a title is about to lie down there */
