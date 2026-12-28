@@ -11,9 +11,7 @@
 (function (BT) {
   'use strict';
   const { TAU, clamp, lerp, smooth, outBack, inCubic, outCubic, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, lay } = F, Stage = BT.Stage;
-  /* Across, their window can be as wide as the room. Then the hand that lies on the desk lies further out, where the arm has room, and not in front of the mouth */
-  const aside = () => (Stage.view.side ? clamp(-Stage.view.l - 200, 0, 100) : 0), corner = (dx, dy) => F.corner(dx - aside(), dy);
+  const F = BT.Figure, { at, dot, line, tube, track, lay, corner } = F, Stage = BT.Stage;
 
   const C = { ink: '#0a0c14', deep: '#3c4a7a', hot: '#e0483e', accent: '#9ad1c0', pale: '#e8e6ef' };
   const YOU = '#1729b4';                                                // your ink. He has nightmares about it
@@ -522,7 +520,8 @@
     sleeve(g, x, y, p.wrist, p.elbow); at(g, x, y, p.wrist, -1.14, () => bones(g, p.fingers, { back: true, shade: false }), 1.14);
   }
   function studentHand(g, t, s) {
-    const o = nods(t); let w = up(t, s); const f = o >= FALL ? o - FALL : fell(w, s), q = corner(112, -4), jig = s.calm ? 0 : 1, going = o >= 0 && o < FALL; if (going) { s = { ...s, mood: 'dying', moodT: o }; w = 99; }
+    const o = nods(t); let w = up(t, s); const f = o >= FALL ? o - FALL : fell(w, s), q = corner(112, -4), jig = s.calm ? 0 : 1, going = o >= 0 && o < FALL; if (Stage.view.side) { q.x = Math.min(q.x, -140); q.y += 8; }      // across there is less room between the desk and his face. His thumb stays out of his mouth
+    if (going) { s = { ...s, mood: 'dying', moodT: o }; w = 99; }
     if (!going && (o >= 0 || lying(w, s))) {
       const wake = f < 0 && w >= 0; if (wake) s = { ...s, mood: 'idle', moodT: w, load: 0 }; const p = Z.pose(f >= 0 ? { ...s, mood: 'slump', moodT: f } : s, t), k = t % 7.9, load = QUIET[s.mood] ? smooth(0.7, 1, s.load || 0) : 0, lift = Math.max(s.lift, wake ? smooth(W.lift - 0.09, W.lift, w) : 0), u = smooth(0, 1, lift);
       const runs = (i) => Math.max(p.twitch * Math.max(0, Math.sin(t * 9.5 - i * 1.1)), !wake && s.mood === 'idle' && k > 5 && k < 5.9 && i > 1 ? Math.max(0, Math.sin((k - 5) * 14 - (3 - i) * 0.7)) : 0, clamp(lift * 2.4 - (3 - i) * 0.16)) * jig;

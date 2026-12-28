@@ -9,9 +9,7 @@
 (function (BT) {
   'use strict';
   const Ink = BT.Ink, { TAU, clamp, lerp, smooth, outBack, rnd, noise1, seed, merge, form, blot, brush, sample, pts, normals, area } = Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, lay, hash } = F, Stage = BT.Stage;
-  /* Across, their window can be as wide as the room. Then the hand that lies on the desk lies further out, where the arm has room, and not in front of the mouth */
-  const aside = () => (Stage.view.side ? clamp(-Stage.view.l - 200, 0, 100) : 0), corner = (dx, dy) => F.corner(dx - aside(), dy);
+  const F = BT.Figure, { at, dot, line, tube, track, lay, corner, hash } = F, Stage = BT.Stage;
 
   const C = { ink: '#1a0f0a', deep: '#c96a2b', hot: '#ff8fa3', accent: '#ffcf5c', pale: '#fff1dd' };
   const BLUE = '#1729b4';                              // yours: the only color he did not bring himself
@@ -442,7 +440,7 @@
   function studentHand(g, t, s) {
     const f = live(t, s), q = f.q; if (s.mood === 'dying' && s.moodT > 0.5) return;
     if (q.over) { g.save(); pose2(g, f); snout(g, t, s, f); if (BT.Doodles) BT.Doodles.draw(g, t, FACE(f, ['moustache', 'tooth'])); g.restore(); }
-    const h = farHand(f, s); if (h.up <= 0.5) farArm(g, t, s, f, h, corner(0, 0));
+    const h = farHand(f, s); if (h.up <= 0.5) farArm(g, t, s, f, h, Stage.view.side ? { x: 0, y: -3 } : corner(0, 0));      // across, no page covers his elbow. It goes on down to the desk
   }
   /* nobody closed it. So he does */
   function shrunk(g, t, mt) {
