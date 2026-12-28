@@ -8,7 +8,9 @@
   const pulled = (p, keys, f = 1) => { const n = tight() * f; if (!n) return p; p = { ...p }; for (const k of keys) { const a = p[k]; p[k] = [a[0] + n * smooth(90, 170, a[0]), ...a.slice(1)]; } return p; };
   /* where a hand rests. Across that is the lower edge of the window, right beside your heart: out is how far its little finger reaches from the middle of the hand, so that all four of them lie in the open, and down how much
      lower than upright it lies. In a very narrow window it goes up a little, because your candy is right below it */
-  const beside = (dx, dy, out, down = 0) => { const v = Stage.view, q = corner(dx, dy); if (v.side) { q.x = (v.rest - v.cx) / v.s + out; q.y += down - (v.hero[2] < 280 * v.z ? 9 : 0); } return q; };
+  const beside = (dx, dy, out, down = 0) => { const v = Stage.view, q = corner(dx, dy); if (v.side) { q.x = (v.rest - v.cx) / v.s + out - (slim() ? 84 : full() ? 36 : 0); q.y += down - (slim() ? 9 : 0); } return q; };
+  /* these two have the widest grins there are. Where their face fills the whole window (a small phone, a computer) the hand goes a little behind the heart, or it would lie on the teeth; on the small phone it is smaller as well */
+  const slim = () => Stage.view.side && Stage.view.hero[2] < 280 * Stage.view.z, full = () => slim() || (Stage.view.side && !Stage.view.short);
   /* across only fingers go over that edge: sill(h, fn) ends there whatever fn paints. g is the canvas before anything moves, h asks where the hand is just now */
   const sills = (g) => { if (!Stage.view.side) return (h, fn) => fn(h); const A = g.getTransform().inverse(); return (h, fn) => { const K = A.multiply(h.getTransform()); F.sill(h, fn, { x: K.e, y: K.f, rot: Math.atan2(K.b, K.a), s: Math.hypot(K.a, K.b) }); }; };
 
@@ -451,7 +453,7 @@
     const tap = (i) => { const k = ((t * Math.max(1, p.drum)) % 2.1) * 3.8 - (3 - i) * 0.5; return p.drum > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2);
     /* across the hand lies flat on the edge: four fingers over it, and the rest is that sleeve, which is too long for her */
-    if (side) wash(g, SKIN, PAPER, C.accent, (skin) => F.grip(g, q.x, q.y, { fill: skin, ink: INK, nail: INK, hi: skin, nails: true }, { s: 0.6, slim: 0.92, claws: 0.6, lift: s.lift, drum: (i) => tap(i) * (1 - M.bead), press: s.hurt, over: () => sill(g, () => wash(g, COAT, PAPER, C.hot, (coat) => {
+    if (side) wash(g, SKIN, PAPER, C.accent, (skin) => F.grip(g, q.x, q.y, { fill: skin, ink: INK, nail: INK, hi: skin, nails: true }, { s: slim() ? 0.5 : 0.6, slim: 0.92, claws: 0.6, lift: s.lift, drum: (i) => tap(i) * (1 - M.bead), press: s.hurt, over: () => sill(g, () => wash(g, COAT, PAPER, C.hot, (coat) => {
       tube(g, [[-640, 60, 150], [-420, -14, 146], [-250, -44, 138], [-146, -34, 128]], coat, { w: [2.8, 8.5], shade: 1.1, blunt: 0.12, inside: cloth(12, 0.06) }); at(g, -128, -28, -1.45, 1.02, () => M.hem.draw(g, coat, INK));
     })) }));
     else at(g, q.x - up * 190, q.y - up * 230, -0.5 * up, 0.7, () => {
@@ -773,7 +775,7 @@
   /* two arms of one hose each. they come out of the back of the flask, where the shoulders would be, and one can follow both of them to a glove */
   const wrist = (p, e) => { const lift = 104 * smooth(0.62, 0.78, e) * p.own; return { x: p.glove[0] + lift * 0.04, y: p.glove[1] - lift, a: p.glove[2] + 0.3 * lift / 104, up: lift }; };
   const slip = (s) => (Stage.view.side && s.mood === 'dying' ? track(s.moodT, [[0.12, 0], [0.24, -46], [0.52, 240]]) : 0);        // the last picture of a wide glass shows her without the glove on the edge: so it lets go, up, and slips down behind it, and the hose with it
-  const HAND = () => (Stage.view.side ? 0.62 : 0.84), off = (x, up) => { const v = Stage.view; return x - up * (v.side ? Math.max(210, x - v.l + 130) : 210); };          // how large the resting glove is (across smaller and a little behind your heart, or it would lie on her grin), and where it goes when it lets go: across it leaves through the edge of the window, which is further away
+  const HAND = () => (Stage.view.side ? (slim() ? 0.5 : 0.62) : 0.84), off = (x, up) => { const v = Stage.view; return x - up * (v.side ? Math.max(210, x - v.l + 130) : 210); };          // how large the resting glove is (across smaller and a little behind your heart, or it would lie on her grin), and where it goes when it lets go: across it leaves through the edge of the window, which is further away
   function hoses(g, t, s, p, f, e) {
     const c = e > 0.65 ? C.hot : C.deep, w = wrist(p, e), q = beside(96, -8, 56), up = smooth(0, 1, s.lift || 0), sway = Math.sin(t * 2.5 - 0.9) * 4 * p.own, k = HAND(), z = k / 0.84;
     const cx = off(q.x, up) + SEAT[0] * k, cy = q.y + slip(s) - up * 230 + SEAT[1] * k, b = SEAT[2] - 0.6 * up, ox = cx - Math.sin(b) * 56, oy = cy + Math.cos(b) * 56;
