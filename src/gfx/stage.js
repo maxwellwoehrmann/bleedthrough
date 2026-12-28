@@ -161,7 +161,7 @@
      it shows the clean one and has its edges roughened over the next frames. A picture of another size will do, stretched, until
      the new one is ready. Empty margins are cut off */
   function layer(draw, edge = 0.9, flat = false) {
-    const key = () => [view.W, view.H, view.dpr, epoch, flat || view.desk, flat || view.s].join();
+    const key = () => [view.W, view.H, view.dpr, epoch, flat || view.desk, flat || view.s, flat || view.cx].join();
     const l = { cv: null, x: 0, y: 0, w: 0, h: 0, key: '', asked: false, life: 0, seen: 0,
       get dirty() { return !l.cv; },
       /* one uncut painting, and the picture it becomes */

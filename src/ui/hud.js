@@ -109,12 +109,12 @@
       const R = W - e - 6, C1 = R - 140, r = 69, gy = end - r - 3, y1 = st + 52, room = gy - r - y1 - 14, h1 = min(74, room * 0.56), hy = y1 + h1 + 8, wi = 75, wp = 47; Object.assign(L, { r, gx: X(R - r), gy, hold: box(C1, hy, 140, min(58, room - h1)), stack: true, z0: 32, z1: 74, bar: box(a + 6, st + 6, them - a - 14, 28), menu: { x: X(R - 20), y: st + 22 }, map: { x: X(R - 66), y: st + 22 } });
       [L.ink, L.press] = two(C1, wi, 140 - wi - wp, wp, y1, h1); const h2 = (end - y1 - 26) / 2; L.INK = box(C1, y1, 140, h2); L.PRESS = box(C1, y1 + h2 + 22, 140, h2); L.heart = box(a + 6, py + 1, 52, 52); const x1 = them - 10; for (let i = 0; i < p; i++) L.pocket.push(box(x1 - (p - i) * 32 + 4, py + 6, 28, 42)); row(a + 6, x1, py + 55, min(50, end - py - 60), 60); L.purse = { x: x1 - p * 32 - (p ? 8 : 0), y: py + 14 };
       L.ground = poly([[C1 - 6, y1 - 7], [R - 40, y1 - 4], [W + 4, y1 - 8], [W + 4, H + 4], [C1 - 9, H + 4]]); L.gy0 = y1 - 10; L.gl = C1 - 10; const low = gy - r - 4;
-      L.zone = { go: box(C1 - 8, low, W - C1 + 8, H - low), sum: box(C1 - 8, y1 - 6, W - C1 + 8, h1 + 9), hold: box(C1 - 8, hy - 3, W - C1 + 8, low - hy + 3), hearts: box(0, py - 4, a + 62, 58), foe: box(0, 0, them, top + 26), chart: box(R - 92, 0, 48, st + 44), menu: box(R - 44, 0, W - R + 44, st + 44) };
+      L.zone = { go: box(C1 - 8, low, W - C1 + 8, H - low), sum: box(C1 - 8, y1 - 6, W - C1 + 8, h1 + 9), hold: box(C1 - 8, hy - 3, W - C1 + 8, low - hy + 3), hearts: box(0, py - 4, a + 62, 53), foe: box(0, 0, them, top + 26), chart: box(R - 92, 0, 48, st + 44), menu: box(R - 44, 0, W - R + 44, st + 44) };
     } else {
       const more = end - py - 108, k = clamp((W - a - e) / 1024, 0.86, 1), r = 72 + more * 0.25, R = W - e, gx = R - r - 1, wh = 128 * k, wp = 94 * k, wi = 126 * k, h1 = 77 + more * 0.5, y1 = py + (end - py - h1) / 2 + 3, xh = gx - r - 5 - wh, xp = xh - 11 - wp, xi = xp - 30 - wi, left = xi - 11, hh = 54 + more * 0.3; Object.assign(L, { r, gx: X(gx), gy: end - r - 3, hold: box(xh, y1 + (h1 - hh) / 2, wh, hh), z0: 54, z1: 72, bar: box(a + 11, st + 10, R - a - 104, 35), menu: { x: X(R - 27), y: st + 26 }, map: { x: X(R - 68), y: st + 26 } });
       const big = R - 14 - xi - 36, w2 = round(big * 0.41); [L.ink, L.press] = two(xi, wi, 30, wp, y1, h1); [L.INK, L.PRESS] = two(xi, big - w2, 36, w2, py + 11, end - py - 20); L.heart = box(a + 6, py + 11 + more * 0.3, 83, 83); const hs = 54 + more * 0.6, ys = end - hs - 13, x1 = left - 14; for (let i = 0; i < p; i++) L.pocket.push(box(x1 - (p - i) * 38 + 4, ys, 34, hs)); row(a + 104, x1 - p * 38 - (p ? 8 : 0), ys, hs, hs + 8); L.purse = { x: x1, y: py + 8 };
       L.ground = poly([[left + 1, py + 1], [lerp(left, W, 0.45), py + 4], [W + 4, py - 2], [W + 4, H + 4], [left - 10, H + 4]]); L.gy0 = py - 8; L.gl = left - 14;
-      L.zone = { go: box(gx - r - 2, py, W, H - py), sum: box(left, py, xh - 3 - left, H - py), hold: box(xh - 3, py, wh + 6, H - py), hearts: box(0, py, a + 98, H - py), foe: box(0, 0, R - 92, top + 26), chart: box(R - 90, 0, 44, top), menu: box(R - 46, 0, W - R + 46, top) };
+      L.zone = { go: box(gx - r - 2, L.gy - r, W, H), disc: py, sum: box(left, py, xh - 3 - left, H - py), hold: box(xh - 3, py, wh + 6, H - py), hearts: box(0, py, a + 98, H - py), foe: box(0, 0, R - 92, top + 26), chart: box(R - 90, 0, 44, top), menu: box(R - 46, 0, W - R + 46, top) };
     }
     if (flip) { L.at.reverse(); L.pocket.reverse(); } L.gr = flip ? W - L.gl : W + 4; L.gl = flip ? -4 : L.gl; L.c = L.at[0].y; L.right = L.side = 0; return L;
   }
@@ -444,9 +444,9 @@
   function zones(L = place()) {
     const Q = R(), T = Q.TRINKETS || {}, K = Q.CONTRABAND || {}, z = L.z, out = [], add = (key, kind, label, b, o) => out.push(Object.assign({ key, kind, label, x: b.x * z, y: b.y * z, w: b.w * z, h: b.h * z }, o)), s = (n, a) => `${n} ${a}${n === 1 ? '' : 's'}`, words = (what) => { const q = tell(what); return q ? `${q.name}. ${q.text}` : ''; }, foeSays = () => `${S.name}, ${fmt(leftOf(S.hp))} of ${fmt(roundOf())} health${S.ends.length ? ` in round ${S.phase} of ${S.ends.length + 1}` : ''}. ${S.trick}`;
     if (S.name && L.across) {
-      const Z = L.zone; add('go', 'go', words('go'), Z.go); add('sum', 'sum', lit() ? `${SAY.ink} ${brief(num.ink.to)}, ${SAY.press} ${brief(num.press.to)}` : `${SAY.ink} \u00d7 ${SAY.press}`, Z.sum);
+      const Z = L.zone; add('go', 'go', words('go'), Z.go, Z.disc ? { disc: [L.gx * z, L.gy * z, L.r * z, Z.disc * z] } : null); add('sum', 'sum', lit() ? `${SAY.ink} ${brief(num.ink.to)}, ${SAY.press} ${brief(num.press.to)}` : `${SAY.ink} \u00d7 ${SAY.press}`, Z.sum);
       if (asks()) add('hold', 'hold', words('hold'), Z.hold); else if (S.tent || !S.special) add('write', 'hold', words('write'), Z.hold); else if (showsMark()) add('mark', 'mark', words('mark'), Z.hold, { id: S.hand.find((k) => k) || 'x' }); add('hearts', 'hearts', `You have ${S.hearts} of ${s(S.heartsMax, 'heart')}`, Z.hearts);
-      add('foe', 'foe', foeSays(), Z.foe); if (S.candy !== null) { const b = purseAt(L); add('candy', 'candy', `You have ${S.candy} candy`, { x: b.x - 4, y: b.y - 6, w: b.w + 8, h: b.h + 10 }); }
+      add('foe', 'foe', foeSays(), Z.foe); if (S.candy !== null) { const b = purseAt(L); add('candy', 'candy', `You have ${S.candy} candy`, { x: b.x - 4, y: b.y - 6, w: b.w + 8, h: b.h + 8 }); }
     } else if (S.name) {
       const x1 = L.flip ? 0 : L.right + 5, half = (L.ink.y + L.ink.h + L.hold.y) / 2; add('go', 'go', words('go'), { x: x1, y: L.py, w: L.W - L.right - 5, h: L.H - L.py });
       add('sum', 'sum', lit() ? `${SAY.ink} ${brief(num.ink.to)}, ${SAY.press} ${brief(num.press.to)}` : `${SAY.ink} \u00d7 ${SAY.press}`, { x: L.side - 10, y: L.py, w: L.right - 5, h: half - L.py }); const b = { x: L.hold.x - 3, y: half, w: L.hold.w + 6, h: L.c - 5 - half };
@@ -454,12 +454,12 @@
       add('foe', 'foe', foeSays(), { x: L.flip ? 46 + (charted() ? 34 : 0) : 0, y: 0, w: L.W - 46 - (charted() ? 34 : 0), h: L.top + 26 }); if (S.candy !== null) { const b = purseAt(L); add('candy', 'candy', `You have ${S.candy} candy`, { x: b.x - 4, y: L.top + 6, w: b.w + 8, h: b.h + 6 }); }
     }
     if (charted()) add('chart', 'chart', R().WORDS.map.open || 'The map', L.across ? L.zone.chart : { x: L.flip ? 46 : L.W - 80, y: 0, w: 34, h: L.top + 6 });
-    add('menu', 'menu', theRun && theRun.toy ? SAY.skip : 'Menu', L.across ? L.zone.menu : { x: L.flip ? 0 : L.W - 46, y: 0, w: 46, h: L.top + 6 }); const low1 = (b) => (L.across ? { x: b.x - 2.5, y: b.y - 5, w: b.w + 5, h: b.y + b.h + 24 > L.end ? L.H - b.y + 5 : b.h + 9 } : { x: b.x - 2.5, y: L.c - 5, w: b.w + 5, h: L.H - L.c + 5 });
+    add('menu', 'menu', theRun && theRun.toy ? SAY.skip : 'Menu', L.across ? L.zone.menu : { x: L.flip ? 0 : L.W - 46, y: 0, w: 46, h: L.top + 6 }); const low1 = (b) => (L.across ? { x: b.x - 2, y: b.y - 5, w: b.w + 4, h: b.y + b.h + 24 > L.end ? L.H - b.y + 5 : b.h + 7 } : { x: b.x - 2.5, y: L.c - 5, w: b.w + 5, h: L.H - L.c + 5 });
     S.slots.forEach((e, i) => { if (!e.ids) return; const id = e.ids.find(usable) || e.ids[0], away = e.ids.every((q) => S.disabled.includes(q)) ? ', taken away' : ''; add(e.ids[0], 'knack', e.ids.map((q) => (T[q] || { name: q }).name).join(' and ') + (e.taped ? ', taped together' : '') + (left(id) === undefined ? '' : `, ${s(left(id), 'use')} left`) + away, low1(L.at[i]), { id, gadget: usable(id) }); });
     S.pockets.forEach((id, i) => { if (id) add('pocket' + i, 'pocket', `In your pocket: ${(K[id] || { name: id }).name}`, low1(L.pocket[i]), { id, gadget: true }); }); return out;
   }
-  /* what a mouse is on */
-  const under = (x, y) => zones().find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h) || null;
+  /* what a finger or a mouse is on. disc: above the strip only GO! itself counts, not the corners around it */
+  const under = (x, y) => zones().find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h && (!q.disc || y >= q.disc[3] || hypot(x - q.disc[0], y - q.disc[1]) <= q.disc[2])) || null;
   function press(x, y) { if (S.flying) return false; const z = under(x, y); hold = z ? { z, x, y, x0: x, y0: y, mode: 'tap' } : null; return !!z; }
   /* a gadget can be pulled out of its slot and carried to where it is meant to work */
   function drag(x, y) { const h = hold; if (!h) return null; const dx = x - h.x0, dy = y - h.y0; h.x = x; h.y = y; if (h.mode === 'tap') { if (h.z.gadget && (Stage.view.side ? hypot(dx, dy) > 18 && dy < 14 : dy < -16 && -dy > abs(dx) * 0.8)) {      // across the page lies beside it, not above it
