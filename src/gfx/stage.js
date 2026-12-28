@@ -107,7 +107,7 @@
   function fine(n) { level = clamp(n, 0, LEVELS.length - 1); if (!view) return; const d = density(view.W, view.H); if (d === view.dpr) return; view = Object.assign({}, view, { dpr: d }); size(); }
 
   function init(el) {
-    cv = el; g = cv.getContext('2d', { alpha: false });
+    cv = el; g = cv.getContext('2d', { alpha: false }); wired();
     resize();
     /* an iPhone announces a turn before it knows its new size, and slides its address bar without announcing anything */
     const glass = () => { const s = insets(); return [window.innerWidth, window.innerHeight, window.devicePixelRatio, s.top, s.bottom, s.left, s.right].join(); }; let q = 0, was = glass();
@@ -187,6 +187,26 @@
   /* A film lasts as long as it was meant to, on a slow phone too: that one shows fewer pictures of it, and not the same ones in slow motion. So the clock goes as far as the frames of this phone usually lie apart (usual).
      One single late frame is something else: whoever waited for it may not miss anything, and it counts for 50 ms at most */
   const far = (gap, slow) => { const most = clamp(usual * 1.5, slow ? 75 : 50, 140); usual += (clamp(gap, 0, 200) - usual) * 0.3; return clamp(gap, 0, most) / 1000; };
+  /* Leaving out pictures saves half of the work, and nobody may see it. What gives it away is not the number of pictures but how far something jumps from one to the next: a chest that rises can do with every second one, a hat that is thrown can not.
+     So before anything is left out somebody measures. While it is on, the brush of the glass writes down where everything lies that it paints (two corners of every shape and every picture), and after the frame that is held against the frame before.
+     drift: how far the fastest thing has gone, in CSS pixels for a sixtieth of a second, or -1 if nobody knows (something has come or gone). What is small counts only if it goes on for two frames: a line that boils has not moved.
+     It costs a twentieth of a frame, and nothing at all while somebody is playing */
+  const MOST = 1600, gauge = { on: false, drift: -1, n: 0, was: -1, A: new Float32Array(MOST * 4), B: new Float32Array(MOST * 4), D: new Float32Array(MOST), l: 0, t: 0, r: 0, b: 0 };
+  function noted(x0, y0, x1, y1) { const q = gauge, i = q.n * 4; if (q.n++ >= MOST) return; const m = g.getTransform(), A = q.A; A[i] = m.a * x0 + m.c * y0 + m.e; A[i + 1] = m.b * x0 + m.d * y0 + m.f; A[i + 2] = m.a * x1 + m.c * y1 + m.e; A[i + 3] = m.b * x1 + m.d * y1 + m.f; }
+  function wired() {      // once and for good: a brush that is taken apart again and again gets slow
+    const P = Object.getPrototypeOf(g), q = gauge, at = (x, y) => { if (x < q.l) q.l = x; if (x > q.r) q.r = x; if (y < q.t) q.t = y; if (y > q.b) q.b = y; }, path = (a) => { if (a.length && typeof a[0] === 'object') noted(-60, -60, 60, 60); else if (q.r >= q.l) noted(q.l, q.t, q.r, q.b); }; if (!P.beginPath) return;      // a path that was made before: only what carries it moves
+    g.beginPath = () => { q.l = q.t = 1e9; q.r = q.b = -1e9; P.beginPath.call(g); }; g.moveTo = (x, y) => { if (q.on) at(x, y); P.moveTo.call(g, x, y); }; g.lineTo = (x, y) => { if (q.on) at(x, y); P.lineTo.call(g, x, y); };
+    g.quadraticCurveTo = (a, b, x, y) => { if (q.on) at(x, y); P.quadraticCurveTo.call(g, a, b, x, y); }; g.bezierCurveTo = (a, b, c, d, x, y) => { if (q.on) at(x, y); P.bezierCurveTo.call(g, a, b, c, d, x, y); }; g.rect = (x, y, w, h) => { if (q.on) { at(x, y); at(x + w, y + h); } P.rect.call(g, x, y, w, h); };
+    g.arc = (x, y, r, ...a) => { if (q.on) { at(x - r, y - r); at(x + r, y + r); } P.arc.call(g, x, y, r, ...a); }; g.ellipse = (x, y, r, k, ...a) => { if (q.on) { at(x - r, y - k); at(x + r, y + k); } P.ellipse.call(g, x, y, r, k, ...a); };
+    g.fill = (...a) => { if (q.on) path(a); P.fill.apply(g, a); }; g.stroke = (...a) => { if (q.on) path(a); P.stroke.apply(g, a); };
+    g.drawImage = (...a) => { if (q.on) { const k = a.length === 9 ? 5 : 1, c = a[0], w = a.length === 3 ? c.width : a[k + 2], h = a.length === 3 ? c.height : a[k + 3]; noted(a[k], a[k + 1], a[k] + w, a[k + 1] + h); } P.drawImage.apply(g, a); };
+  }
+  /* after a frame. secs: since the one before */
+  function weighed(secs) {
+    const q = gauge, { A, B, D } = q, n = Math.min(q.n, MOST), same = q.n === q.was, k = 1 / view.dpr, m = Math.max(0.5, secs * 60); let far = 0;
+    for (let i = 0, o = 0; i < n; i++, o += 4) { const j = same ? Math.max(Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1]), Math.hypot(A[o + 2] - B[o + 2], A[o + 3] - B[o + 3])) * k : 0, d = j / m, e = j > 8 && j < 60 ? d : Math.min(d, D[i]); if (e > far) far = e; D[i] = d; }      // (more than eight pixels at once is no boil: somebody has begun to do something, and a second look would come too late)
+    q.drift = same ? far : -1; q.was = q.n; q.n = 0; q.A = B; q.B = A;
+  }
   /* frame(g, t seconds, dt seconds) returns what kind of frame it was, in the governor's words: 'work' 'film' 'blank' 'own'.
      Stage.spent(ms) from inside a frame: so much of it went into painting something for later, do not hold that against the phone */
   function run(frame) {
@@ -202,12 +222,12 @@
       extra = 0;
       before = did;
       /* nothing to see: skip a frame, or two. Half a refresh of slack, because stamps wobble */
-      const slow = Math.max(rest, LEVELS[level].half ? 2 * Math.max(15, gov ? gov.period : 16) : 0), every = Math.max(slow, FAST);
-      if (!wiped && (blanks > 0 || now - prev < every - 5)) { did = 'blank'; if (blanks > 0) blanks--; return; }
+      const slow = Math.max(rest, LEVELS[level].half ? 2 * Math.max(15, gov ? gov.period : 16) : 0), every = Math.max(slow, gov && gov.period > 12 ? 0 : FAST);      // (a glass that shows 60 gets every one of them. The one after a late one comes early, and whoever took it for one too many left out a second picture right after the first)
+      if (!wiped && ((blanks > 0 && blanks-- % 2) || now - prev < every - 5)) { did = 'blank'; return; }
       const dt = far(now - prev, slow); prev = now; last = Math.max(0, now - t0);   // the first frame's stamp can predate t0
       shakeAmt *= Math.pow(0.0008, dt);
       const t = last / 1000; Ink.boil = Math.floor(t * 7) % 3; did = 'own';
-      wiped = false; did = frame(g, t, dt) || 'own';
+      wiped = false; gauge.n = 0; did = frame(g, t, dt) || 'own'; if (gauge.on) weighed(dt);
     })(prev);
   }
   function stop() { cancelAnimationFrame(raf); }
@@ -231,8 +251,8 @@
       pause() { idle = []; lanes.forEach((l) => { l.list = []; l.sum = 0; }); if (G.want === G.level) page.bad = 0; },
       moved(t) { G.level = G.want; since = t; good = 0; told = false; G.pause(); lanes.forEach((l) => { l.bad = 0; }); G.ask = false; asked = 0; },
       feed(t, gap, kind) {
-        if (kind === 'blank') { idle.push(gap); if (idle.length > 9) { const s = idle.slice(2).sort((a, b) => a - b); G.period = clamp(s[s.length >> 2], 4, 60); known = t; idle = []; if (G.ask) { G.ask = false; asked = 0; } } return; }
-        const L = kind === 'work' ? page : kind === 'film' ? film : null; idle = []; if (!L || t - since < 800) return;
+        if (kind === 'blank') { idle.push([gap, t]); while (t - idle[0][1] > 1500) idle.shift(); if (idle.length > 11) { const s = idle.map((q) => q[0]).sort((a, b) => a - b); G.period = clamp(s[s.length >> 2], 4, 60); known = t; idle = []; if (G.ask) { G.ask = false; asked = 0; } } return; }      // one here and one there will do, they need not lie in a row: what the glass does after a frame without a brush stroke is its own doing
+        const L = kind === 'work' ? page : kind === 'film' ? film : null; if (!L || t - since < 800) return;
         L.list.push(gap); L.sum += gap; if (L.sum < 1500 || L.list.length < 12) return;
         const s = L.list.sort((a, b) => a - b); if (s[s.length >> 2] < G.period * 0.7) G.period = 0;      // the glass was slower when it was measured. WebKit shows a page inside a page 30 frames a second until it is touched
         const lim = G.budget * 1.4, late = G.late = s.filter((x) => x > lim).length / s.length, core = s.slice(0, Math.ceil(s.length * 0.9)), mean = core.reduce((a, b) => a + b, 0) / core.length, span = L.sum; L.list = []; L.sum = 0;
@@ -252,8 +272,10 @@
     /* free every picture on a list that nobody has looked at for so many milliseconds. It comes back when it is drawn or asked for */
     prune(list, age) { list.forEach((q) => { if (q.seen && last - q.seen > age) q.free(); }); }, get now() { return last; },
     get level() { return level; }, get epoch() { return epoch; }, get extras() { return LEVELS[level]; },
-    /* hand the loop a governor and it is fed. blank(n): paint nothing for n frames. rest(ms): at least this long between two frames, 0 for as fast as the glass */
-    watch(G) { gov = G; }, blank(n) { blanks = n; }, spent(ms) { extra += ms; }, rest(ms) { rest = ms; },
+    /* hand the loop a governor and it is fed. blank(n): leave out n frames, every second one (a dozen in a row is a picture that stands still). rest(ms): at least this long between two frames, 0 for as fast as the glass */
+    watch(G) { gov = G; }, blank(n) { blanks = n * 2; }, spent(ms) { extra += ms; }, rest(ms) { rest = ms; },
+    /* measure(true): from the next frame on. drift: see there */
+    measure(on) { if (on !== gauge.on) { gauge.on = on; gauge.was = gauge.drift = -1; } }, get drift() { return gauge.drift; },
     /* every picture counts as old */
     lost,
     /* what comes next is not the phone's fault */

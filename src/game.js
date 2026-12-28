@@ -277,14 +277,18 @@
   let rehearsing = false, idle = 0, wiped = false;      // wiped: the canvas has a new size and nothing on it
   function relieve() {
     const calmNow = covered || (still > 0.3 && mode !== 'dark' && !Cine.active && !Cine.wiping && !rehearsing);
-    if (!calmNow) return; if (pace.ask) { if (free) Stage.blank(12); pace.ask = false; }      // twelve frames without a brush stroke: how fast is this glass when it has nothing to do?
+    if (!calmNow) return; if (pace.ask) { if (free) Stage.blank(14); pace.ask = false; }      // fourteen frames without a brush stroke, every second one: how fast is this glass when it has nothing to do?
     if (!free || pace.want === pace.level || (pace.want < pace.level && !covered)) return;
     Stage.fine(pace.want); wiped = true; pace.moved(Stage.stamp); U.store.set('pace2', pace.memory);
   }
-  /* nobody has touched anything for a while: breathing looks the same at half the frames, and the phone stays cool */
+  /* Nobody has touched anything for a while: then every second picture is left out, and the phone stays cool. But only while nobody can see that. Somebody who breathes looks the same at half the pictures, somebody who throws an apple stops and starts, and so
+     does everything when the pictures halve in the middle of it. So the stage measures how far the fastest thing on the glass goes (Stage.drift), and between two pictures it may be STEP pixels: slower than somebody in the cinema may turn the camera without the picture
+     beginning to stutter (seven seconds from one edge to the other). As soon as something is faster all pictures are there again, and for a moment longer. Under a sheet it is dark, there it may be twice as far */
+  const STEP = 3, LINGER = 0.25; let brisk1 = -9;
   function doze(dt, busy) {
-    idle = seq || thumb || (Cine.active && !(onMap && !Cine.active.busy)) || covered || busy || listening || word || Hud.busy || Board.busy || Cine.wiping || (mode === 'title' && !Cine.title.still) || (mode === 'stall' && !Cine.stall.still) ? 0 : idle + dt; const calm = idle > (pace.level > 0 ? 0.8 : 1.5);      // a phone that is hot already rests sooner
-    Stage.rest(idle > 30 || (calm && UI.open && mode === 'page') ? 50 : calm || (UI.open && mode === 'page') ? 33 : 0);      // under a sheet it is dark, nobody sees them breathe
+    idle = seq || thumb || (Cine.active && !(onMap && !Cine.active.busy)) || covered || busy || listening || word || Hud.busy || Board.busy || Cine.wiping || (mode === 'title' && !Cine.title.still) || (mode === 'stall' && !Cine.stall.still) ? 0 : idle + dt; const hot = pace.level > 0, under = UI.open && mode === 'page', after = under ? 0.4 : onMap ? 12 : hot ? 0.8 : 1.5;      // a phone that is hot already rests sooner, and more. On the map whoever waits there acts inside of pictures of their own, and nobody can measure that: it rests only when somebody has been thinking for long
+    Stage.measure(idle > after - 0.4); const d = Stage.drift, far = STEP * (under ? 2 : hot ? 1.5 : 1); if (d * 2 > far) brisk1 = now; const calm = idle > after && now - brisk1 > LINGER;
+    Stage.rest(calm ? idle > (under ? 1.5 : 30) && d >= 0 && d * 6 < far && pace.period < 25 ? 50 : 33 : 0);      // every third one, if it hardly moves at all. Not on a glass that shows 30 anyway
   }
   const wake = () => { idle = 0; Stage.rest(0); Stage.blank(0); };
 
