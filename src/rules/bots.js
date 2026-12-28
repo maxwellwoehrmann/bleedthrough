@@ -6,7 +6,7 @@
      R.bots.hasty     careful, but GOes whenever something is lit        R.bots.miser   careful, but holds until it kills        R.bots.chaotic   a pencil taped to a cat
    Each looks at a run and returns the next action without changing anything, or null when the day is over:
      { type:'start' } { type:'excuse' } { type:'place', r, c, slot } { type:'go' } { type:'hold' } { type:'gadget', id, target } { type:'pocket', id, target } { type:'finish' }
-     { type:'walk', id } { type:'take', id, out } { type:'pass' } { type:'tape', a, b } { type:'stall', op, ... } { type:'study', op, ... } { type:'event', i, extra } { type:'event', op:'leave' }
+     { type:'walk', id } { type:'take', id, out, tape } { type:'pass' } { type:'tape', a, b } { type:'stall', op, ... } { type:'study', op, ... } { type:'event', i, extra } { type:'event', op:'leave' }
    R.bots.apply(run, action)  does it and returns the events.      R.bots.style   null, or the styles they go for all day: ['hold'], ['cross', 'soak'] (the first one counts most)      R.bots.loyal   true: nobody gives a knickknack away for another one
    R.bots.worth(run, kind, id, grade)  what something is worth to this bag, in candy        R.bots.cost(run, spec) -> { hearts, turns, way }  what a fight will cost him, as far as he knows. spec: R.pageSpec */
 (function (BT) {
@@ -110,17 +110,22 @@
     if (!run.tape) return null; const L = run.trinkets.filter((id) => !R.pairOf(run, id) && !(run.box && run.box.id === id)).map((id) => [id, has(run, id)]), full = run.trinkets.length - run.taped.length + (run.gum ? 1 : 0) >= run.slots; let best = null;
     L.forEach(([a, x], i) => L.slice(i + 1).forEach(([b, y]) => { const syn = who !== 'casual' && who !== 'learner' && R.synergyOf(a, b, run); if ((!syn && !full) || !R.canTape(run, a, b)) return; const v = x + y + (syn ? BOND * (1 + Math.min(R.grade(run, a), R.grade(run, b)) / 2) : 0); if (!best || v > best.v) best = { v, a, b }; })); return best ? { type: 'tape', a: best.a, b: best.b } : null;
   }
+  /* no room, and a new one that is worth more than leave: it is taped to one of his own right away, if two that share a word come of it and none of his own do, or if his own have only one left that is not taped. { gain, id, tape } */
+  function onto(run, ids, leave) {
+    const L = run.tape ? ids.filter((id) => R.room(run, id, 'trinket') === 'full') : []; if (!L.length) return null; const words = who !== 'casual' && who !== 'learner', two = strip(run), mine = run.trinkets.filter((id) => !(run.box && run.box.id === id)); if (two && (!words || R.synergyOf(two.a, two.b, run))) return null;
+    let best = null; L.forEach((id) => { const w = worth(run, 'trinket', id, 0); if (w > leave(id)) mine.forEach((to) => { const syn = words && R.synergyOf(id, to, run); if ((two && !syn) || !R.canTapeNew(run, id, to)) return; const gain = w + (syn ? BOND : 0) + has(run, to) / 100; if (!best || gain > best.gain) best = { gain, id, tape: to }; }); }); return best;
+  }
   const pocket = (run, id) => (id === 'juiceBox' ? Math.max(8, heals(run, R.CONTRABAND.juiceBox.n.hearts)) : 8 + 4 * luck(run, id));
   function desk(run) {
     const q = R.lot(run); if (q.kind !== 'pick') return { type: 'take' }; const kind = table(q.of); if (q.of === 'contraband') return run.pockets.length < run.pocketMax ? { type: 'take', id: top(q.ids, (x) => pocket(run, x)) } : { type: 'pass' };
     if (kind === 'mark') { const full = R.room(run, 'bold', 'mark') === 'full', out = full ? poorest(run) : undefined, id = top(q.ids, (x) => worth(run, 'mark', x, 0, out)), gain = worth(run, 'mark', id, 0, out) - (full ? worth(run, 'mark', out, 0, out) : 0); return gain > q.pass ? { type: 'take', id, out } : { type: 'pass' }; }
-    const tape = strip(run); if (tape) return tape;
+    const new1 = onto(run, q.ids, () => q.pass); if (new1) return { type: 'take', id: new1.id, tape: new1.tape }; const tape = strip(run); if (tape) return tape;
     const L = q.ids.map((id) => { const how = R.room(run, id, kind); if (how === 'best') return { id, gain: 0 }; if (how === 'better') return { id, gain: better(run, id) }; if (how !== 'full') return { id, gain: worth(run, kind, id, 0) }; const s = swap(run, id); return s ? { id, out: s.out, gain: s.gain } : { id, gain: -1 }; }), b = top(L, (x) => x.gain);
     return b.gain > q.pass ? Object.assign({ type: 'take', id: b.id }, b.out ? { out: b.out } : null) : { type: 'pass' };
   }
   /* Eddie: whatever is worth most more than it costs. Money that lies around is worth less, and in the last hallway everything has to go */
   function stall(run) {
-    const v = R.stall.view(run), end = run.period >= R.TUNING.periods, full = R.room(run, 'gum', 'trinket') === 'full', dear = end ? 0.05 : who === 'learner' ? 0.7 : Math.min(1, Math.pow(20 / Math.max(20, run.candy), 1.4)), tape = full && strip(run); if (tape) return tape; let best = null; const offer = (w, cost, act) => { const gain = (w - cost * dear) / Math.sqrt(cost); if (gain > 0 && (!best || gain > best.gain)) best = { gain, act }; };
+    const v = R.stall.view(run), end = run.period >= R.TUNING.periods, full = R.room(run, 'gum', 'trinket') === 'full', dear = end ? 0.05 : who === 'learner' ? 0.7 : Math.min(1, Math.pow(20 / Math.max(20, run.candy), 1.4)), open = v.wares.filter((q) => q && !q.sold && q.kind === 'trinket' && q.price <= run.candy), new1 = full && onto(run, open.map((q) => q.id), (id) => open.find((q) => q.id === id).price * dear); if (new1) return { type: 'stall', op: 'buy', slot: open.find((q) => q.id === new1.id).slot, tape: new1.tape }; const tape = full && strip(run); if (tape) return tape; let best = null; const offer = (w, cost, act) => { const gain = (w - cost * dear) / Math.sqrt(cost); if (gain > 0 && (!best || gain > best.gain)) best = { gain, act }; };
     v.wares.forEach((q) => {
       if (!q || q.sold || !q.can) return; const k = q.kind, buy = { type: 'stall', op: 'buy', slot: q.slot };
       if (k === 'trinket') { if (q.room !== 'full') return offer(q.room === 'better' ? better(run, q.id) : worth(run, k, q.id, 0), q.price, buy); const s = swap(run, q.id, dear); if (s && run.candy + R.priceOf(run, s.out) >= q.price) offer(s.gain, q.price, Object.assign(buy, { out: s.out })); }
@@ -177,8 +182,8 @@
   function apply(run, a) {
     switch (a.type) {
       case 'start': return R.startFight(run); case 'excuse': return R.excuse(run); case 'place': return R.place(run, a.r, a.c, a.slot); case 'go': return R.go(run); case 'hold': return R.hold(run); case 'gadget': return R.gadget(run, a.id, a.target); case 'pocket': return R.usePocket(run, a.id, a.target); case 'finish': { const f = R.finishPage(run); return (f && f.events) || []; }
-      case 'walk': return R.walk(run, a.id); case 'take': return R.take(run, a.id, { out: a.out }); case 'pass': return R.pass(run); case 'tape': return R.tapeUp(run, a.a, a.b); case 'event': return a.op === 'leave' ? R.event.leave(run) : R.event.choose(run, a.i, a.extra);
-      case 'stall': return a.op === 'buy' ? R.stall.buy(run, a.slot, { out: a.out }) : a.op === 'upgrade' ? R.stall.upgrade(run, a.id) : a.op === 'shake' ? R.stall.shake(run) : R.stall.leave(run);
+      case 'walk': return R.walk(run, a.id); case 'take': return R.take(run, a.id, { out: a.out, tape: a.tape }); case 'pass': return R.pass(run); case 'tape': return R.tapeUp(run, a.a, a.b); case 'event': return a.op === 'leave' ? R.event.leave(run) : R.event.choose(run, a.i, a.extra);
+      case 'stall': return a.op === 'buy' ? R.stall.buy(run, a.slot, { out: a.out, tape: a.tape }) : a.op === 'upgrade' ? R.stall.upgrade(run, a.id) : a.op === 'shake' ? R.stall.shake(run) : R.stall.leave(run);
       case 'study': return a.op === 'rest' ? R.study.rest(run) : a.op === 'clean' ? R.study.clean(run) : a.op === 'learn' ? R.study.learn(run, a.trinket ? { trinket: a.trinket } : { mark: a.mark }) : R.study.leave(run); default: return [];
     }
   }
