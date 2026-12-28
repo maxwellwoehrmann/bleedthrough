@@ -191,8 +191,8 @@
   let still = null; const wantsCalm = () => (prefs.calm === null ? !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) : prefs.calm);
   function applyPrefs() {
     if (BT.Audio && BT.Audio.setVolume) BT.Audio.setVolume({ music: prefs.music, sfx: prefs.sfx });
+    if (root) { root.classList.toggle('calm', wantsCalm()); root.classList.toggle('lefty', prefs.lefty); }      // first: changing the thumb lays every open sheet out again, and it measures with this
     if (BT.Stage) { BT.Stage.calm = wantsCalm(); BT.Stage.lefty = prefs.lefty; } if (BT.Hud) { BT.Hud.lefty = prefs.lefty; BT.Hud.speed = prefs.speed; } if (BT.Board) BT.Board.speed = prefs.speed;
-    if (root) { root.classList.toggle('calm', wantsCalm()); root.classList.toggle('lefty', prefs.lefty); }
     watchers.forEach((f) => f(prefs));
   }
   UI.setPref = (key, v) => { prefs[key] = v; U.store.set('settings', prefs); applyPrefs(); };
