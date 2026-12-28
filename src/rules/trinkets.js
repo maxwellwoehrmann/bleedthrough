@@ -35,7 +35,7 @@
      saves(S,t,x)      they have three in a row: do something about it (S.rub) and return true, and nobody is bitten
      hurt(S,t,q)       q.n hearts are about to go, q.src: change q.n          wounded(S,t,q)   they are gone          dying(S,t)   true: not yet
    GADGETS (you tap them)
-     aim(S,t) -> list of targets: [{}] it needs none, {r,c}, {from,to}, {row}, {col}; [] it can not be used now          use(S,t,target)          values.uses: so often a fight
+     aim(S,t) -> list of targets: [{}] it needs none, {r,c}, {from,to}, {row}, {col}; [] it can not be used now          use(S,t,target)          values.uses: so often a fight          patient: the bots keep it until it does this much of their health, 0.3 is a third
    VERBS (fight.js) S.put(c, 'x', id) writes an X · S.scrawl an O · S.rub(cells, id) · S.flip(cells, 'X', id) · S.move([{from,to}], id) · S.soak(cells, n, id) · S.shut(cells, why, turns) · S.more(['x'], id) one more X to write this turn · S.hit(n, 0, id)
      S.hurt · S.candy · S.pop(id, text) the knickknack hops and says something · S.at(i | {r,c}) · S.open('X') free squares · S.G the page (near, side, thru, ray ...) · S.wins(c) would an O here finish their line · S.drenched(c) soaked right through · S.rows('X') what is lit
    tag(run,v): the number on its picture. order: small numbers come first when several want the same moment. */

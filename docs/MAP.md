@@ -86,7 +86,7 @@ Before changing: numbers are given per grade (C, B, A, A+). What has to be remem
 ### src/rules/knacks-lit.js
 Four knickknacks for what is lit: Magnifying Glass, String Lights, Glow Stick, Disco Ball. Registers them with R.knack into R.TRINKETS and tells Extra Credit that it belongs to them.
 Needs trinkets.js and knacks-cross.js at load; page.js and the verbs of the Step in fight.js at play time. The hook `lit` hears of the new lines and of the keys of what was lit before (refresh in fight.js).
-Know before changing: the Glow Stick lights lines of two through `shapes` (o.min) and is out after a HOLD, after the GO! and at your next turn; a chain is always about three. String Lights count lines and not HOLDs: counting both grew without an end (120 times the bare strength with Extra Credit and Straightedge at A+). `tests/knacks-lit.js`.
+Know before changing: the Glow Stick lights lines of two through `shapes` (o.min) and is out after a HOLD, after the GO! and at your next turn; a chain is always about three. What grows with the lines and with something else at the same time runs away (120 times the bare strength with Extra Credit and Straightedge at A+), so String Lights count lines and not HOLDs, and Bright Idea (synergy.js) gives the same INK however many X's there are. `tests/knacks-lit.js`.
 
 ### src/rules/knacks-them.js
 Knickknacks about their O's, hearts and candy: Pink Eraser, Firecracker, Chalk Dust, Trick Pencil, Love Letter, Boxing Glove, Dinosaur Band-Aid, Whoopee Cushion, Participation Ribbon, Last Straw, Nurse's Note, Loose Change, Tooth Fairy, Piggy Bank, Vending Key, Pencil Sharpener, Crayon Box, Apple.

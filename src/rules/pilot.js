@@ -37,7 +37,7 @@
   function tool(run, heart, rnd, known) {
     const D = run.duel, all = run.trinkets.map((id) => ['gadget', id, R.targets(run, id), (S, t) => R.TRINKETS[id].use(S, S.shelf.byId[id], t)]).concat([...new Set(run.pockets)].filter((id) => id !== 'juiceBox' || run.hearts < run.heartsMax * 0.6).map((id) => ['pocket', id, R.pocketTargets(run, id), (S, t) => R.CONTRABAND[id].use(S, t)])).filter((q) => q[2].length); if (!all.length) return null;
     let pick = null, top = best(R.imagine(run), heart, known) + D.foe.hpMax * (D.choosing ? 0.12 : 0.07);
-    for (const [kind, id, list, use] of all) for (const t of list.length > 14 ? rnd.shuffle(list.slice()).slice(0, 14) : list) { const S = R.imagine(run); try { use(S, t); S.refresh(); } catch (e) { continue; } const v = best(S, heart); if (v > top) { top = v; pick = { do: kind, id, target: t }; } } return pick;
+    for (const [kind, id, list, use] of all) for (const t of list.length > 14 ? rnd.shuffle(list.slice()).slice(0, 14) : list) { const S = R.imagine(run); try { use(S, t); S.refresh(); } catch (e) { continue; } const v = best(S, heart) - (kind === 'gadget' ? (R.TRINKETS[id].patient || 0) * D.foe.hpMax : 0); if (v > top) { top = v; pick = { do: kind, id, target: t }; } } return pick;
   }
   const HEART = 0.035;      // of their whole health
   function write(run, rnd, known) {
