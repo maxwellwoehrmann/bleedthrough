@@ -79,3 +79,14 @@ We want the X and O art style on the page to be the same ink art style as the ch
 - "I really like the infinity sign animation. Feels really good to see the multiple hits snip away at the boss health bar". It stays as it is
 - "I just started a run with shoe in a box, I couldn't tell what knickknack was in it. When I clicked on the icon of the box, nothing happened." Nor could they tell whether it did anything in a fight, and after the boss it was another knickknack without a box. So nothing about the box is a secret any more
 - For computers there will be a wide version. Of three sketches of the fight: "Sketch 3 is the best one." The boss fills the screen, the page lies in front of him on the right, everything else is one strip at the bottom. The whole game has it now, on a phone as well: "I also want when I turn my phone sideways that it switches to the wide version." Upright stays as it was: `docs/handoff/wide/NOTES.md`
+
+## Notes from the wide version, 28 December. Word for word
+- "Dash loses a hand on his KO animation" (in the GO! picture the hand on the desk was missing, for nearly everybody). "Ida's stripes flash/move around when her neck raises" (a pattern belongs to a length along the limb, `F.ruler`). "My ghost Mark did not have a visual indicator"
+- "On the tape two together menu, I should be able to tape the straightedge (which I have selected) directly onto an existing knickknack in my inventory": taping what lies on the desk or hangs in Eddie's coat needs no free place (`R.canTapeNew`)
+- "Lit and light are underlined words, but do not create an extra synergy ... Add this as a synergy and create a few more knickknacks based around this playstyle". That is Bright Idea, with Magnifying Glass, String Lights, Glow Stick and Disco Ball
+- Study Hall across: "I have a lot of space to the right and below. Make it display 8-10 items or so in a line before needing to click the arrow"
+- The map: "When swapping between wide and vertical on the map, the flavor text on the map changes. Make sure they stay the same"
+- Extra Credit: "I dont know if my extra credit knickknack is working as intended ... no new X's show up on the board". They were in the hand, and nobody said so. Whoever gets more X's to write is told now: WRITE 3 X'S!
+- "When I damaged him, he did not place another O for a while." That is the rule (they lose the turn after a GO!), and now it is said: TOO DIZZY TO WRITE!
+- "The Maestro's hair stayed on the student event after defeating it and the student transformed back"
+- What comes next: "Make this visual indicator of what's coming next not involve a "then" but instead use small arrows to show what special mark is coming next"
