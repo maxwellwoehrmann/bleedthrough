@@ -32,7 +32,7 @@
 
   /* It counts all day, and whoever had it before you has used half of it. When the next one is an X they miss their own chance: nothing can hit you, and he writes where it would have hurt */
   const due = (run, v) => Math.max(1, v.n - (run.mem.trickPencil === undefined ? v.n >> 1 : run.mem.trickPencil)), trick = (S, t) => due(S.run, t.v) < 2;
-  uncommon({ id: 'trickPencil', name: 'Trick Pencil', styles: ['thief', 'hold'], order: -3, values: { n: up(6, 4, 3, 2) }, text: (v) => `Every ${v.n < 3 ? 'other' : v.n === 3 ? '3rd' : v.n + 'th'} O they write is an X.`, flavor: 'It only knows the one letter.', tag: (run, v) => (due(run, v) < 2 ? 'NOW' : due(run, v)),
+  uncommon({ id: 'trickPencil', name: 'Trick Pencil', styles: ['thief', 'hold'], order: -3, values: { n: up(7, 5, 4, 3) }, text: (v) => `Every ${v.n === 3 ? '3rd' : v.n + 'th'} O they write is an X.`, flavor: 'It only knows the one letter.', tag: (run, v) => (due(run, v) < 2 ? 'NOW' : due(run, v)),
     his(S, t, c) { if (!isO(c)) return; const now = trick(S, t); S.run.mem.trickPencil = now ? 0 : t.v.n - due(S.run, t.v) + 1; if (!now) return; S.pop(t.id, 'oops', at(c)); S.flip([c], 'X', t.id); },
     shuns: (S, t, c) => trick(S, t) && S.wins(c) });
 
