@@ -413,6 +413,8 @@
   }
   const band = (g, x, y, a, w) => wash(g, TRIM, INK, C.deep, (c) => wrap(g, x, y, a, w, PAPER, c, INK));
 
+  /* where a hand rests: the corner of the page. Across it is the edge of the desk, and there the hand goes to the very edge of the window: it is a big one, and must not lie on the mouth */
+  const rest = (dx, dy) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = clamp(v.l + (v.flip ? 0 : v.safe.left / v.s) + 4, -300, q.x - dx) + dx; return q; };
   /* the arm that is on your page: shoulder, an elbow that sticks out, and a hand that was told to lie still. gone 0..1 it is taken away: up, and down
      behind the desk. side 1: the other arm does the same, on the other corner. what 1: the arm, it belongs to the body and his head comes over it. 2: the hand, that one lies on
      your page. 0: both */
@@ -421,10 +423,10 @@
     return [0, 1, 2, 3].map((i) => { const r = (R - i * 0.13 + 1) % 1; return clamp(q * run[i] + w.roll * (r < 0.42 ? Math.sin(r / 0.42 * Math.PI) : 0) * 0.85 + (i === 3 ? w.tap * (T < 0.5 ? Math.sin(T * TAU) : 0) : 0) + w.splay * (0.5 + 0.24 * Math.sin(i * 2)) + off, 0, 1.1); });
   }
   function wing(g, t, f, skin, gone, side, what = 0) {
-    const { p, jog, st, bx, by } = f, d = side ? -1 : 1, V = Stage.view, q = Stage.pageToScene(-200 * d, -V.pageH / 2), w = p.paw, u = smooth(0, 0.5, gone), v = smooth(0.5, 1, gone), S = [-94 + bx * d, -48 + by];
+    const { p, jog, st, bx, by } = f, d = side ? -1 : 1, V = Stage.view, q = V.side ? { x: rest(-24, 0).x, y: rest(0, 0).y + 13 } : Stage.pageToScene(-200 * d, -V.pageH / 2), w = p.paw, u = smooth(0, 0.5, gone), v = smooth(0.5, 1, gone), S = [-94 + bx * d, -48 + by];
     let hx, hy; if (side) { hx = -p.hand[0]; hy = p.hand[1] + q.y; } else { hx = Math.max(q.x + 100, -178); hy = q.y - 6; } hy -= 62 * u; hx -= 12 * u; if (v) { hx = lerp(hx, S[0] - 46, v); hy = lerp(hy, 130, v * v); }
     const E = [lerp(side ? -p.elbow[0] : hx - 84, S[0] - 62, v), lerp(side ? p.elbow[1] : -102 + by * 0.5, -4, v)], W = [hx - 50, hy - 40], a = Math.atan2(-(W[0] - E[0]), W[1] - E[1]);
-    g.save(); if (side) g.scale(-1, 1); if (what < 2) { g.save(); if (gone < 0.5 && !what) { const a0 = Stage.pageToScene(-200, -V.pageH / 2), b0 = Stage.pageToScene(200, -V.pageH / 2), m = -d * 0 + (side ? -1 : 1), l = side ? -b0.x : a0.x, r = side ? -a0.x : b0.x, ly = side ? b0.y : a0.y, ry = side ? a0.y : b0.y; g.beginPath(); for (const [x, y] of [[-900, -900], [900, -900], [900, ry], [r, ry], [l, ly], [l, 300], [-900, 300]]) g.lineTo(x - f.dx * m, y); g.closePath(); g.clip(); }
+    g.save(); if (side) g.scale(-1, 1); if (what < 2) { g.save(); if (gone < 0.5 && !what && !V.side) { const a0 = Stage.pageToScene(-200, -V.pageH / 2), b0 = Stage.pageToScene(200, -V.pageH / 2), m = -d * 0 + (side ? -1 : 1), l = side ? -b0.x : a0.x, r = side ? -a0.x : b0.x, ly = side ? b0.y : a0.y, ry = side ? a0.y : b0.y; g.beginPath(); for (const [x, y] of [[-900, -900], [900, -900], [900, ry], [r, ry], [l, ly], [l, 300], [-900, 300]]) g.lineTo(x - f.dx * m, y); g.closePath(); g.clip(); }
     limb(g, [[S[0], S[1], 39], [lerp(S[0], E[0], 0.5), lerp(S[1], E[1], 0.5) - 1, 36], [E[0], E[1], 32]], [[E[0], E[1], 32], [lerp(E[0], W[0], 0.45) - 4, lerp(E[1], W[1], 0.45) + 1, 36], [W[0] + 5, W[1] - 4, 27]], skin.fill, INK, { sleeve: () => strap(g, f, side ? -1 : 0) }); g.restore(); }
     if (v < 0.98 && what !== 1) { band(g, lerp(E[0], W[0], 0.52), lerp(E[1], W[1], 0.52), a, 20); at(g, hx, hy, -0.2 * u - 0.5 * v, 1.06, () => paw(g, t, f, skin, u)); }
     g.restore();
@@ -720,7 +722,7 @@
 
   /* his left arm is planted on your page, on its fingertips. he is doing push-ups with it */
   function bossHand(g, t, s) {
-    const p = posture(t, s), q = corner(104, 0), dark = s.enraged > 0.5, up = smooth(0, 1, s.lift); if (up > 0.985) return;
+    const p = posture(t, s), q = rest(104, 0), dark = s.enraged > 0.5, up = smooth(0, 1, s.lift); if (up > 0.985) return;
     const rep = Math.max(0, p.pump) * (1 - clamp(p.lunge)), dip = (0.5 - 0.5 * Math.cos(t * 3.1)) * rep + p.grip * 0.25 + s.hurt * 0.5, ky = -92 + dip * 14;
     g.save(); g.translate(q.x - up * 210 - (p.sink ? p.sink * 0.4 : 0), q.y - up * 300 + (p.sink ? -p.sink * 0.1 : 0)); g.rotate(-0.4 * up);
     const K = clamp(up * 3);

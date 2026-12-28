@@ -36,6 +36,7 @@ node tools/scene-shots.mjs myth --out /tmp/shots                             con
 - **Across** (`Stage.view.side`) the page lies beside them and not below: one sees x ±200 on a small phone, ±224 on a computer, up to ±370 in a very wide window, and down to 6 units under
   the desk's edge. `Figure.corner` puts the resting hand on the edge of the desk there, a little higher, so that all fingertips are inside. Whatever flies at the page asks where it is
   (`Stage.pageToScene`, `BT.Board.at`) and never assumes "below". Left-handed the page is on their other side (`view.flip`).
+  `sleeve: true` in the scene: the arm of that hand is painted by `studentHand` / `bossHand`, so the GO! picture of the last blow needs it across, or one sees a stump.
 - **The right hand is the actor**, up beside the face, at x 180..210.
 
 ## A classroom with the punch of the boss world

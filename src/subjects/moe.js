@@ -236,7 +236,7 @@
   function hold(list) {
     let cv = null, was = null, on = null, x = 0, y = 0, e = 0, f = 0; const own = Object.prototype.hasOwnProperty, near = (p, q) => !!p && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) < 0.004);
     const h = { bake() {}, free() { if (cv) BT.Ink.drop(cv); cv = was = on = null; }, draw(g, key, box, paint) {
-      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr].concat(key);
+      if (!key || own.call(g, 'drawImage') || own.call(g, 'save')) { was = null; paint(g); return; } const v = Stage.view, m = g.getTransform(), k = [m.a * 99, m.b * 99, m.c * 99, m.d * 99, v.W, v.H, v.dpr, v.cx].concat(key);
       if (!near(on, k)) {
         const X = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.a * p + m.c * q + m.e)), Y = [box[0], box[2]].flatMap((p) => [box[1], box[3]].map((q) => m.b * p + m.d * q + m.f)), l = Math.floor(Math.max(-30, Math.min(...X))), t = Math.floor(Math.max(-30, Math.min(...Y))), w = Math.ceil(Math.min(v.W * v.dpr + 30, Math.max(...X))) - l, d = Math.ceil(Math.min(v.H * v.dpr + 30, Math.max(...Y))) - t;
         if (w > 0 && d > 0 && (!cv || cv.width < w || cv.height < d) && !(cv && near(was, k))) { if (cv) BT.Ink.drop(cv); cv = BT.Ink.canvas(w + 2, d + 2); on = null; }
@@ -319,7 +319,7 @@
     const b = wake ? { v: 0, air: 0, held: 1, snort: 0 } : breathe(t, s), rest = Z.rest(t, QUIET[s.mood] && !wake && f < 0 ? 1 : 0), load = (s.load || 0) * rest, l3 = smooth(0.12, 0.4, load), l6 = smooth(0.42, 0.7, load), l9 = smooth(0.72, 1, load);
     if (load > 0.01) { const j = Math.sin(t * 33) * 1.4 * l9 * jig; p = F.mix(p, { x: p.x + 14 * l9 + j, turn: p.turn + 0.05 * l9, nose: Math.max(p.nose, l3), sweat: Math.max(p.sweat, l6), snore: p.snore * (1 - 0.6 * l6), bubble: p.bubble * (1 - 0.55 * l6), shake: Math.max(p.shake, 0.4 * l9), dig: Math.max(p.dig, 0.8 * l9), mouth: { ...p.mouth, w: lerp(p.mouth.w, 18, l6), open: lerp(p.mouth.open, 6, l6), l: lerp(p.mouth.l, 9, l6), r: lerp(p.mouth.r, 6, l6), low: Math.max(p.mouth.low, l9) }, puff: p.puff * (1 - 0.8 * l6), hand: [lerp(p.hand[0], 168 + j, l9), lerp(p.hand[1], -18, l9)], wrist: lerp(p.wrist, -0.3, l9), fingers: F.mix(p.fingers, F.hand.fist, l9), elbow: [lerp(p.elbow[0], 286, l9), lerp(p.elbow[1], 50, l9)] }, 1); }
     const stir = clamp((1 - s.hp) * 4) * rest, V = b.v * p.snore + p.hill + b.snort * 1.4 * p.snore, late = Z.lag(t, V), sh = (p.shake + b.snort * 0.8 * rest) * jig, hold = b.held * p.snore;
-    g.save(); g.beginPath(); g.rect(-560, -620, 1120, 626); g.clip(); g.translate(noise1(t * 38, 6) * 9 * blow * jig, p.sink - 4 * blow);
+    g.save(); g.beginPath(); g.rect(-560, -620, 1120, 626); g.clip(); g.translate(noise1(t * 38, 6) * 9 * blow * jig, p.sink - 4 * blow - (Stage.view.side ? clamp(6 - Stage.view.b, 0, 60) * 0.4 : 0));      // on a phone that lies across, their window ends above the desk, and his mouth is right on it: he lies a little higher
 
     // ---- the mountain, and everything that has settled on it
     const lung = (x, y, o) => { o[0] = x + (x - 100) * 0.014 * V - y * p.lean + Math.sin(t * 43 + y * 0.05) * 3 * sh; o[1] = y * (1 + 0.05 * V) + Math.sin(t * 39 + x * 0.03) * 2.6 * sh; }, q = [0, 0], on = (x, y) => { lung(x, y, q); return [q[0], q[1]]; };
@@ -520,7 +520,8 @@
     sleeve(g, x, y, p.wrist, p.elbow); at(g, x, y, p.wrist, -1.14, () => bones(g, p.fingers, { back: true, shade: false }), 1.14);
   }
   function studentHand(g, t, s) {
-    const o = nods(t); let w = up(t, s); const f = o >= FALL ? o - FALL : fell(w, s), q = corner(112, -4), jig = s.calm ? 0 : 1, going = o >= 0 && o < FALL; if (going) { s = { ...s, mood: 'dying', moodT: o }; w = 99; }
+    const o = nods(t); let w = up(t, s); const f = o >= FALL ? o - FALL : fell(w, s), q = corner(112, -4), jig = s.calm ? 0 : 1, going = o >= 0 && o < FALL; if (Stage.view.side) { q.x = Math.min(q.x, -140); q.y += 8; }      // across there is less room between the desk and his face. His thumb stays out of his mouth
+    if (going) { s = { ...s, mood: 'dying', moodT: o }; w = 99; }
     if (!going && (o >= 0 || lying(w, s))) {
       const wake = f < 0 && w >= 0; if (wake) s = { ...s, mood: 'idle', moodT: w, load: 0 }; const p = Z.pose(f >= 0 ? { ...s, mood: 'slump', moodT: f } : s, t), k = t % 7.9, load = QUIET[s.mood] ? smooth(0.7, 1, s.load || 0) : 0, lift = Math.max(s.lift, wake ? smooth(W.lift - 0.09, W.lift, w) : 0), u = smooth(0, 1, lift);
       const runs = (i) => Math.max(p.twitch * Math.max(0, Math.sin(t * 9.5 - i * 1.1)), !wake && s.mood === 'idle' && k > 5 && k < 5.9 && i > 1 ? Math.max(0, Math.sin((k - 5) * 14 - (3 - i) * 0.7)) : 0, clamp(lift * 2.4 - (3 - i) * 0.16)) * jig;
@@ -539,5 +540,5 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); [...Z.sprites, ...M.sprites].forEach((q) => q.free()); R = Z = M = L = null; }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.moe = { moods: ['crossed'], solo: true, palette: C, build, free, classroom, student, studentHand };
+  BT.Scenes.moe = { moods: ['crossed'], sleeve: true, solo: true, palette: C, build, free, classroom, student, studentHand };
 })(window.BT = window.BT || {});

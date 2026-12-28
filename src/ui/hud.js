@@ -294,7 +294,7 @@
     text(g, s, -2, -4, s.length > 2 ? 36 : s.length > 1 ? 45 : 54, white ? C.red : C.card, 'center'); };
     if (white || abs(h.level - to) > 0.002) body(g); else { h.level = to; still1(g, 'heart', [to, dark, low(), s].join(), 66, z0, body, (q) => { q.lineJoin = 'miter'; q.miterLimit = 3; }); } g.restore();
     /* and out of how many. Smaller, at its foot, and it does not beat */
-    const m = '/' + S.heartsMax, k = L.tall ? 17 : 16, x = b.x + b.w * 0.5 + 8 - wide(m, k), y = b.y + b.w * 0.36; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = C.ink; g.font = `${k}px Thick`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.strokeText(m, x, y + k * 0.355); text(g, m, x, y, k, C.card);
+    const m = '/' + S.heartsMax, k = L.tall ? 17 : 16, x = (L.across && L.flip ? min(b.x + b.w * 0.5 + 8, L.W - 5) : b.x + b.w * 0.5 + 8) - wide(m, k), y = b.y + b.w * 0.36; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = C.ink; g.font = `${k}px Thick`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.strokeText(m, x, y + k * 0.355); text(g, m, x, y, k, C.card);
   }
 
   // ---------------------------------------------------------------- what you carry
@@ -328,7 +328,7 @@
   function say(s, o = {}) { if (said) { const q = said; said = null; q.ok(); } if (!s) return Promise.resolve(); const q = (said = { line: curly(s), t: 0, face: o.face || (BT.Game && BT.Game.face) || null, mouth: o.mouth, W: 0 }); q.dur = clamp(1.1 + q.line.length * 0.04, 1.8, 4.6); return new Promise((ok) => { q.ok = ok; }); }
   /* A small bubble beside their head. Every width and every corner is tried, and the one that hides least of the face wins: an eye or the mouth counts most. The last sentence stays in one piece if it can (voices.js glues it) */
   function lay(s, L, z, row) {
-    const [x0, x1] = L.talk || [0, L.W], half = (x0 + x1) / 2, under = L.top + (L.short ? 41 : 30), f = s.face, u = 1 / L.z, M = s.mouth || (f && f.mouth) || { x: half * L.z, y: lerp(L.top, L.desk, 0.62) * L.z }, m = (s.M = { x: M.x * u, y: M.y * u }), H = L.desk - L.top, k = f ? { x: f.x * u, y: f.y * u, w: f.w * u, h: (f.h || f.w * 1.2) * u } : { x: m.x, y: m.y - H * 0.22, w: H * 0.5, h: H * 0.75 }, spots = ((f && f.eyes) || [{ x: (m.x - H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }, { x: (m.x + H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }]).map((e) => [e.x * u, e.y * u, max(14, (e.r || 10) * u * 1.4), 9]).concat([[m.x, m.y, 15, 6]]);
+    const [x0, x1] = L.talk || [0, L.W], half = (x0 + x1) / 2, under = L.top + (L.short ? 41 : 30), f = s.face, u = 1 / L.z, M = s.mouth || (f && f.mouth) || { x: half * L.z, y: lerp(L.top, L.desk, 0.62) * L.z }, m = (s.M = { x: M.x * u, y: M.y * u }), H = L.desk - L.top, k = f ? { x: f.x * u, y: f.y * u, w: f.w * u, h: (f.h || f.w * 1.2) * u } : { x: m.x, y: m.y - H * 0.22, w: H * 0.5, h: H * 0.75 }, spots = ((f && f.eyes) || [{ x: (m.x - H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }, { x: (m.x + H * 0.13) * L.z, y: (m.y - H * 0.28) * L.z }]).map((e) => [e.x * u, e.y * u, max(14, (e.r || 10) * u * 1.4), 9]).concat([[m.x, m.y, L.across ? 24 : 15, L.across ? 10 : 6]]);
     const over = (x, y, w, h, a, b, c, d) => max(0, min(x + w, a + c) - max(x, a)) * max(0, min(y + h, b + d) - max(y, b)); let best = 1e9;
     for (const most of [148, 130, 112, 96, 172, 200]) {
       const out = []; let cur = ''; s.line.split(' ').flatMap((q) => (wide(q, z, 'Pencil') > most - 20 ? q.split('\u00a0') : [q])).forEach((q) => { const n = cur ? cur + ' ' + q : q; if (cur && wide(n, z, 'Pencil') > most - 20) { out.push(cur); cur = q; } else cur = n; }); out.push(cur); const w = max(...out.map((q) => wide(q, z, 'Pencil'))) + 20, h = out.length * row + 13;
@@ -339,7 +339,7 @@
     }
   }
   /* across there is less room beside them: if they have only just looked up, and an eye is behind the words now, those move once more before anybody reads them */
-  const hides = (s, L) => { const f = BT.Game && BT.Game.face; if (s.moved > 1 || !f || !f.eyes || !s.w || !f.eyes.some((e) => { const x = e.x / L.z, y = e.y / L.z; return x > s.x - 4 && x < s.x + s.w + 4 && y > s.y - 4 && y < s.y + s.h + 4; })) return false; s.moved = (s.moved || 0) + 1; return true; };
+  const hides = (s, L) => { const f = BT.Game && BT.Game.face; if (s.moved > 1 || !f || !f.eyes || !s.w || !f.eyes.concat(f.mouth || []).some((e) => { const x = e.x / L.z, y = e.y / L.z; return x > s.x - 4 && x < s.x + s.w + 4 && y > s.y - 4 && y < s.y + s.h + 4; })) return false; s.moved = (s.moved || 0) + 1; return true; };
   function drawSaid(g, L, dt) {
     const s = said; if (!s) return; s.t += dt; if (s.t > s.dur + 0.1) { said = null; s.ok(); return; } const z = L.tall ? 17 : 16, row = z * 1.1, e = calm() ? 1 : outBack(clamp(s.t / 0.12)) * (1 - clamp((s.t - s.dur) / 0.1)); const W1 = L.key || L.W; if (L.across && s.t < 0.6 && s.W === W1 && hides(s, L)) s.W = -1; if (s.W !== W1) { if (s.W) { s.face = (BT.Game && BT.Game.face) || null; s.mouth = null; } s.W = W1; lay(s, L, z, row); } if (e <= 0.02) return;      // the phone has been turned while they were talking: their head is somewhere else now
     /* the tail comes out of the side that is nearest to the mouth, and is one piece with the bubble */

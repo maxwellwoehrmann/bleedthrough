@@ -39,6 +39,7 @@
   // ---------------------------------------------------------------- one layer
   /* o.turn: the phone was turned while this was open (or a window has another size now). true: everything in it is built again, for a screen that remembers nothing but what `run` knows. A function gets (panel, layer) and puts things
      where they belong now. Without it the CSS has to do (.side, .short on <html>, --ui-w and --ui-h)
+     Upright a sheet comes up from below. Across it stands in the middle, and with `drawer` in cls it is pulled out of the side where the thumb is and is as high as the glass
      o: full (covers the stage), cls, label (for screen readers), back (value when dismissed; leave out to forbid), hatch:false, tall
      again: a second tap on the same spot while it is still rising, so a double tap can mean something
    build(panel, done, layer) fills it. Resolves with whatever done() was given */
@@ -74,10 +75,14 @@
   }
   function refresh() { root.classList.toggle('busy', stack.length > 0); stack.forEach((s, i) => { s.layer.inert = i !== stack.length - 1; }); if (keys) keys.inert = stack.length > 0; }
 
-  /* pull a sheet down by its top to put it away */
+  /* pull a sheet down by its top to put it away, and a drawer back to where it came from, by whatever part of it is not something to press or to read. Only what moves is held on to: a word can still be asked what it means */
   function slideAway(panel, back) {
     let y0 = null, y = 0, t0 = 0;
-    panel.addEventListener('pointerdown', (e) => { if (e.target.closest('button,input,.scroll') || e.clientY > panel.getBoundingClientRect().top + 90) return; y0 = e.clientY; y = 0; t0 = performance.now(); panel.setPointerCapture(e.pointerId); panel.style.transition = 'none'; });
+    const drawer = () => BT.Stage.view.side && !!panel.closest('.drawer'), out = () => (BT.Stage.view.flip ? -1 : 1); let x0 = null, x = 0, held = false;
+    panel.addEventListener('pointerdown', (e) => { if (!drawer() || e.target.closest('button,input,textarea,.scroll')) return; x0 = e.clientX; x = 0; held = false; t0 = performance.now(); });
+    panel.addEventListener('pointermove', (e) => { if (x0 === null) return; const d = (e.clientX - x0) * out(); if (!held) { if (d < 9) return; held = true; panel.setPointerCapture(e.pointerId); panel.style.transition = 'none'; } x = Math.max(0, d) / K.large(); panel.style.transform = `translateX(${x * out()}px)`; });
+    const let1 = () => { if (x0 === null) return; const quick = x > 30 && performance.now() - t0 < 260; x0 = null; if (!held) return; panel.style.transition = ''; panel.style.transform = ''; if (x > 110 || quick) back(); }; panel.addEventListener('pointerup', let1); panel.addEventListener('pointercancel', let1);
+    panel.addEventListener('pointerdown', (e) => { if (drawer() || e.target.closest('button,input,.scroll') || e.clientY > panel.getBoundingClientRect().top + 90) return; y0 = e.clientY; y = 0; t0 = performance.now(); panel.setPointerCapture(e.pointerId); panel.style.transition = 'none'; });
     panel.addEventListener('pointermove', (e) => { if (y0 === null) return; y = Math.max(0, e.clientY - y0) / K.large(); panel.style.transform = `translateY(${y}px)`; });
     const end = () => { if (y0 === null) return; const quick = y > 30 && performance.now() - t0 < 260; y0 = null; panel.style.transition = ''; panel.style.transform = ''; if (y > 90 || quick) back(); };
     panel.addEventListener('pointerup', end); panel.addEventListener('pointercancel', end);
@@ -87,9 +92,10 @@
     if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter') root.classList.add('keys');
     const top = stack[stack.length - 1]; if (!top) return;
     if (e.key === 'Escape') { if (top.back) { e.preventDefault(); top.back(); } return; }
-    const all = [...top.layer.querySelectorAll('button:not([disabled]),input,[tabindex="0"]')].filter((b) => b.offsetWidth), i = all.indexOf(document.activeElement);
+    const all = [...top.layer.querySelectorAll('button:not([disabled]),input,textarea,[tabindex="0"]')].filter((b) => b.offsetWidth), i = all.indexOf(document.activeElement);
     if (e.key === 'Tab' && all.length) { e.preventDefault(); all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus(); return; }
-    const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d || document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'range') return;
+    const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d || document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'range' || document.activeElement.tagName === 'TEXTAREA') return;
+    { const a = document.activeElement; if (BT.Stage.view.side && /Up|Down/.test(e.key) && a.classList.contains('scroll') && (d < 0 ? a.scrollTop > 1 : a.scrollTop + a.clientHeight < a.scrollHeight - 1)) return; }      // across there is a keyboard more often than not, and it can read on
     // arrows go to whatever is nearest that way
     e.preventDefault(); if (i < 0) { if (all[0]) all[0].focus(); return; }
     const c = (b) => { const r = K.rect(b); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = c(all[i]), hor = /Left|Right/.test(e.key); let best = null, bd = 1e9;
@@ -114,6 +120,14 @@
   /* any element, on a piece of paper. kind and o are what BT.Paper knows (src/gfx/paper.js): corner squared sticky index pass receipt slip note napkin poster tag, { seed, fill, title, from ... }.
      big: a whole page. It goes without the last touch to its edges, which would take as long as everything else together */
   const leaf = (el, kind, o = {}) => (BT.Paper && o.big ? K.attach(el, (g, w, hh) => BT.Paper.paint(g, kind, w, hh, Object.assign({ shadow: 3 }, o)), { bleed: 14, seed: o.seed }) : BT.Paper && BT.Paper.skin ? BT.Paper.skin(el, kind, o) : K.paper(el, { seed: o.seed, fill: o.fill || { sticky: C.accent, receipt: '#fffaf0', napkin: '#fffaf0' }[kind], w: [1.4, 6], jitter: 4 }));
+
+  /* Across there is not much height, and what goes on below the edge has to say so: a tab over the lower edge of whatever scrolls, for as long as something is hidden there. A click on it goes on by a page. Upright it is not there.
+     It lies beside the box and not in it (before it, so that whatever is the last one stays the last one): in a paper that is drawn larger WebKit puts position: sticky somewhere else */
+  function further(box) {
+    const by = () => box.scrollBy({ top: box.clientHeight * 0.8, behavior: calm() ? 'auto' : 'smooth' }), tab = h('span.further', { 'aria-hidden': 'true' }, h('span', { onclick: by, onwheel: (e) => { box.scrollTop += e.deltaY; } }, h('span', 'more'), K.sign('next', 15, C.paper))); K.slab(tab.firstChild, C.ink, { seed: 'more', bleed: 3 });
+    const see = () => { const V = BT.Stage && BT.Stage.ui; if (!V || !V.side || !box.isConnected || box.scrollHeight - box.scrollTop - box.clientHeight <= 14) { tab.remove(); return; } if (tab.nextSibling !== box) box.before(tab); Object.assign(tab.style, { left: box.offsetLeft + 'px', top: box.offsetTop + box.offsetHeight + 'px', width: box.offsetWidth + 'px' }); };
+    const eye = new ResizeObserver(see); eye.observe(box); [...box.children].forEach((q) => eye.observe(q)); box.addEventListener('scroll', see, { passive: true }); return box;
+  }
 
   // ---------------------------------------------------------------- numbers that changed
   const NUM = /([+\u00d7]?\d[\d,.]*\d(?:e\d+)?[KMBT%]?|[+\u00d7]?\d[KMBT%]?)/;
@@ -150,13 +164,20 @@
   /* What changes nothing is always on the same side, away from the thumb, and is the wider of the two. The other one is red. Hands remember sides, and a finger that taps twice is not heard: nobody loses a day by accident */
   UI.confirm = (text, yes = 'Yes', no = 'No') => ask({ label: text, back: false, cls: 'small' }, (p, done) => { const note = h('div.asks', h('p.big', text)); leaf(note, 'note', { seed: text, folds: [1, 1], lined: true }); const born = performance.now(), say = (v) => () => { if (performance.now() - born > 450) done(v); }; p.append(note, h('div.row', button(no, say(false), { kind: 'plain', first: true, cls: 'stays' }), button(yes, say(true), { kind: 'hot' }))); });
 
-  /* low: in the strip under the page, one at a time, gone as soon as the page is touched */
+  /* low: in the strip under the page, one at a time, gone as soon as the page is touched.
+     Across there is no such strip, and along the top edge lies the page: in a fight all of them lie at the foot of the window through which one sees them, above the small card if that is there, and a gold star above a small note (near). Everywhere else they lie where they do upright */
+  const fighting = () => { const q = BT.Game && BT.Game.run && BT.Game.run.duel; return !!q && !stack.length && !(BT.Cine && BT.Cine.active) && !BT.Game.debug().onMap; };
+  function near() {
+    const V = BT.Stage && BT.Stage.ui; if (!V || !toasts) return; const card = V.side && document.querySelector('.peek:not(.gone)');
+    [toasts, lows].forEach((q, i) => { const on = V.side && (i || q.at); q.classList.toggle('near', !!on); if (!on) { q.style.cssText = ''; return; } const z = V.scale, a = (V.flip ? V.safe.right : V.safe.left) + 8, w = Math.min(V.short ? 999 : 420, V.hero[2] / z - a - 10); q.style.cssText = `left:${V.flip ? V.W - a - w : a}px;right:auto;top:auto;width:${w}px;bottom:${V.H - V.stripY + (V.short ? 4 : 10) }px`; const low1 = !i && [...lows.children].filter((e) => !e.gone).pop(), over = (card ? card.offsetHeight + 12 : 0) + (low1 ? low1.offsetHeight + 6 : 0); if (over) q.style.bottom = Math.min(V.H - V.stripY + over, Math.max(V.H - V.stripY, V.H - V.safe.top - 4 - q.offsetHeight)) + 'px'; });
+  }
   UI.toast = (text, o = {}) => {
-    UI.mount(); const el = h('div.toast', o.icon || null, h('span', o.title ? h('b', o.title) : null, text)), box = o.low ? lows : o.under ? unders : toasts; K.paper(el, { seed: text, jitter: o.low ? 3 : 4 }); if (o.low) UI.toast.clear(); box.append(el); UI.live((o.title ? o.title + '. ' : '') + text);
-    el.bye = () => { if (el.gone) return; el.gone = true; el.classList.add('leaving'); setTimeout(() => el.remove(), 260); }; setTimeout(el.bye, o.ms || 2600);
+    UI.mount(); const el = h('div.toast', o.icon || null, h('span', o.title ? h('b', o.title) : null, text)), box = o.low ? lows : o.under ? unders : toasts; K.paper(el, { seed: text, jitter: o.low ? 3 : 4 }); if (o.low) UI.toast.clear(); if (!o.low && !o.under) toasts.at = fighting(); box.append(el); near(); UI.live((o.title ? o.title + '. ' : '') + text);
+    el.bye = () => { if (el.gone) return; el.gone = true; el.classList.add('leaving'); setTimeout(() => { el.remove(); near(); }, 260); }; setTimeout(el.bye, o.ms || 2600);
   };
   /* the ones along the top: something with a title is about to lie down there */
   UI.toast.sweep = () => { if (toasts) [...toasts.children].forEach((el) => el.bye()); };
+  UI.toast.near = near;
   UI.toast.clear = () => { if (lows) [...lows.children].forEach((el) => el.bye()); };
   /* a star that something to bring hangs on */
   const gift = (ids) => { const n = Object.values(BT.Rules.KITS).filter((k) => k.star && ids.includes(k.star)).length; return n ? ' ' + BT.Rules.WORDS.bring.won : ''; };
@@ -314,12 +335,12 @@
     if (root) return root;
     root = h('div#ui'); live = h('div.vh', { 'aria-live': 'polite' }); toasts = h('div.toasts'); lows = h('div.toasts.low'); unders = h('div.toasts.under'); keys = h('div.hudkeys', { role: 'toolbar', 'aria-label': 'Your desk' });
     root.append(keys, live, toasts, lows, unders); (parent && parent.nodeType ? parent : document.body).append(root);
-    if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn(() => stack.forEach((s) => { if (s.turn) s.turn(); }));
+    if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn(() => { stack.forEach((s) => { if (s.turn) s.turn(); }); near(); });
     document.addEventListener('keydown', onKey); document.addEventListener('pointerdown', () => { root.classList.remove('keys'); if (BT.Hud) BT.Hud.focus = null; }, true); setInterval(syncKeys, 400); applyPrefs();
     try { still = matchMedia('(prefers-reduced-motion: reduce)'); still.addEventListener('change', applyPrefs); } catch (e) { /* an old browser is asked once */ }      // whoever switches it on in the middle of the day means now. Held on to, or WebKit forgets that somebody listens
     return root;
   };
 
-  Object.assign(UI, { prefs, ask, h, el: { button, head, cross, portrait, slot, slots, leaf, star }, fx: { sfx, calm, sleep }, words: { diff, plain, esc } });
+  Object.assign(UI, { prefs, ask, h, el: { button, head, cross, portrait, slot, slots, leaf, star, further }, fx: { sfx, calm, sleep }, words: { diff, plain, esc } });
   Object.defineProperty(UI, 'open', { get: () => stack.length > 0 });
 })(window.BT = window.BT || {});

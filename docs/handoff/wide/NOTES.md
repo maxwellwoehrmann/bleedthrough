@@ -1,27 +1,30 @@
 # The game on a wide screen
 
-**Decided on December 28:** a fight on a computer looks like `sketch-3.jpg`. Of three sketches the owner said: "Sketch 3 is the best one." It is built when the phone version is finished, not before. The phone keeps its own layout.
+**Decided on December 28:** a fight on a computer looks like `sketch-3.jpg`. Of three sketches the owner said: "Sketch 3 is the best one." Built the same day, for the whole game, and for a phone that is turned on its side as well: "I also want when I turn my phone sideways that it switches to the wide version." Held upright nothing has changed.
 
 ![sketch 3](sketch-3.jpg)
 
 - The boss fills the screen behind everything, his face in the left half. The page lies in front of him on the right, larger than on a phone
 - His bar runs across the top, what he does stands under it. Map and menu are at the right end
 - One strip at the bottom: heart, candy, five knickknacks, two pockets, then INK x PRESS, HOLD, GO!. Only the right part of it turns yellow
-- Proposed with it, not yet decided: the name of a knickknack, and what it does, when the mouse is on it
+- When the mouse rests on something you carry, its small card says what it does
 
 The sketch is the real game with other positions: `sketch-3.js` has all of them for 1280x800, and `try.py` builds a copy of the game that uses them.
 
-## What it takes
-Nearly everything comes from two places: `Stage.layout` (`src/gfx/stage.js`) and `place()` (`src/ui/hud.js`). What a wide screen needs and a phone does not:
-- the page has a middle and a top of its own (`pcx`, `ptop`); on a phone they are the middle of the screen and the edge of the desk
-- the room has a window of its own (`hero`), and his left hand lies on the desk, not on the corner of the page (`Figure.corner`)
-- the bubble has to stay in the left half (`lay` in hud.js)
+The sketch was drawn before the game could do it. What was built is in `docs/STAGE.md` (Lying across), and differs from the sketch in one thing: the page does not lie in front of the boss but beside him, so his hands and attacks never cover a square.
 
-## What was looked at
-Standing still, as a boss: Napoleon, Zeus, Newton, the Lunch Lady, the Maestro, Mona Leer, Coach Carnage. They fill the picture as they are. **Mona Leer's** right arm lies across the page.
+## How it is built
+- **One stage, two layouts.** `Stage.layout` decides by the shape of the glass alone. There is no setting. A turn is only another size: nothing is loaded again, and a fight, a film or an open sheet goes on where it was
+- **With room** (a computer, a tablet): everything of yours in one strip along the bottom. **Short** (a phone on its side): the page as high as the glass, the buttons in a column under the thumb, the rest under the boss
+- **The size that counts most** is about 896x350 and 808x350 without safe areas: the owner plays inside the Claude app, whose bar stays on the glass when the phone lies across
+- **Every screen has a form of its own:** the title (`index.html`), the map (the day from left to right), Eddie's stall, the desk, study hall, events, the bag and the menus, the endings, the report card, GO! and the last blow
+- **Left-handed** all of it is mirrored
+
+## How to look at it
+`node tools/film.mjs OUT.jpg "words" --view 896x350` (or 1280x800), `view:390x844` as a word turns the phone in the middle of anything · `node tools/between.mjs OUT.png --screen stall --view 896x350 -- w1500 s v:390x844 w500 s` for the screens between fights · `node tools/play.mjs --turn` plays whole days and keeps turning · `bun tests/wide.js` measures the layout on 30 sizes of glass
+
+Across a frame of a fight paints about three quarters of what it paints upright (`node tools/webkit.mjs 'kind=boss&who=chemistry&secs=9&period=3' --chrome --view 896x350`), because the boss has the smaller part of the glass.
 
 ## What nobody has looked at
-- the students, and the other bosses
-- attacks, transformations, phase two, GO! (`src/gfx/go.js`), the way in and out of a fight. Some of them ask where the edge of the page is (`Stage.pageToScene`: art, chemistry, drama, grout, gym, math, myth, percy, twins)
-- the map, Eddie, the desk, the study hall, the events, the bag, the title, the report card: each still needs a wide layout
-- wider (16:9, 21:9) and smaller windows, the keyboard all the way through, a controller
+- a real phone on its side, a real tablet, a controller
+- windows wider than 2.2 times their height stay black at both sides
