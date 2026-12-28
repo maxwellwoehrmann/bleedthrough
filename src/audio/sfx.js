@@ -665,7 +665,7 @@
   const named = (bank, id) => (bank.D.fxDefs[id] || !/^pocket_/.test(id) ? id : id.slice(0, id.indexOf('_')) + '_any');
   const last = {}, job = (id, rr) => ({ key: `sfx|${id}|${rr}`, kind: 'sfx', id, rr }), takes = (d) => d.keyed || d.rr, take = (d, K, k) => (d.keyed ? (K ? K.pc : 2) * d.keyed + k : k);
   const run = (id) => id === 'tally'; // it climbs
-  const WITH = { crowd: ['crowd1', 'crowd2', 'crowd3', 'crowd4'], lethal: ['heart'], heartbeat: ['heart'], lit: ['hum', 'itch', 'clock_tic', 'clock_tac', 'hold'], candy_count: ['candy_one'], sell: ['candy_count', 'candy_one'], walk: ['footstep'], passer_by: ['step_out'] }; // sounds that call others
+  const WITH = { crowd: ['crowd1', 'crowd2', 'crowd3', 'crowd4'], lethal: ['heart'], heartbeat: ['heart'], lit: ['hum', 'itch', 'clock_tic', 'clock_tac', 'hold'], candy_count: ['candy_one'], sell: ['candy_count', 'candy_one'], walk: ['footstep'], passer_by: ['step_out'], atk_literature: ['pencil_squeak', 'arm_strain', 'door_close'] }; // sounds that call others
   /* the notes real instruments add to a sound, as jobs for the bank */
   const toneJobs = (bank, d, K, step, o) => (d.tone ? d.tone(step, Object.assign({}, K, { count: null }), Object.assign({ step, tier: 5, damage: 1e7 }, o)).flatMap((n) => { const i = bank.D.defs[n.inst]; return bank.zoneJobs(n.inst, n.n, n.vel, i && typeof i.cut === 'number' ? (n.d || 0.5) + (i.rel || 0.1) * 2.4 : 0); }) : []);
   /* takes: how many of the variations. stay: never thrown out */
