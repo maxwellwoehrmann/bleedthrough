@@ -33,6 +33,9 @@ node tools/scene-shots.mjs myth --out /tmp/shots                             con
 - The top bar covers everything above `view.t`; the page covers x ±226 (tall) to ±288 (short) from y 0 down.
 - **The left hand holds the page's top left corner**: use `Figure.corner(dx, dy)` so it follows the page on every
   phone. Fingertips may reach about 45 units over the edge and no further, or they hide the first square.
+- **Across** (`Stage.view.side`) the page lies beside them and not below: one sees x ±200 on a small phone, ±224 on a computer, up to ±370 in a very wide window, and down to 6 units under
+  the desk's edge. `Figure.corner` puts the resting hand on the edge of the desk there, a little higher, so that all fingertips are inside. Whatever flies at the page asks where it is
+  (`Stage.pageToScene`, `BT.Board.at`) and never assumes "below". Left-handed the page is on their other side (`view.flip`).
 - **The right hand is the actor**, up beside the face, at x 180..210.
 
 ## A classroom with the punch of the boss world
