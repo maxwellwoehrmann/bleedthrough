@@ -387,15 +387,19 @@
       cur = q; out = null; M.cur = q.i; M.out = null; sfx('paper_lift'); if (!back1) buzz(5);
       scraps.forEach((v) => { const on = v === q; v.z = on ? 25 : 10; if (v.btn) v.btn.setAttribute('aria-pressed', on); if (!on) v.still(); glide(T, v, { k: on ? 1.025 : 0.97, lift: on ? 1 : 0, rot: on ? 0 : v.home.rot, dark: on ? 0 : 1, [G.xs ? 'x' : 'y']: v.home[G.xs ? 'x' : 'y'] + (v.i < q.i ? -4 : v.i > q.i ? 5 : 0) }, on ? 150 : 140, on ? outBack : outCubic); }); offer(); q.play(); UI.live(`${q.s.name}. ${q.s.plain || q.s.text}`);
     }
-    /* no room, and a roll of tape in the bag: two of yours can share a slot */
-    async function join() { if (busy) return; busy = true; D.hush(); await taping(D); if (D.over) return; busy = false; out = M.out = null; scraps.forEach(anew); offer(); }
+    /* no room, and a roll of tape in the bag: it can be taped to one of yours at once, or two of yours share a slot */
+    async function join() {
+      if (busy) return; busy = true; D.hush(); const q = cur, id = q.s.id, tv = run.tv; let ev = null; await taping(D, { id, take: (to) => { ev = R.take(run, id, { tape: to }); return ev; } }); if (D.over) return;
+      if (R.lot(run) !== lot) { B.slots.forEach((v) => { v.tag = null; }); await settle(q, ev, null, null, run.marks); return; }      // it is in there already, taped to one of yours
+      busy = false; if (run.tv !== tv) out = M.out = null; scraps.forEach(anew); offer();
+    }
     /* somebody has sold in there what this one was going to make better: then it is one more like any other, and its paper says so. It keeps its size, the others lie where they lie */
     function anew(q) {
       const s = about(run, q.s.id, of), other = s.text !== q.s.text || s.to !== q.s.to; Object.assign(q.s, { at: undefined }, s); if (!other) return;
       Object.assign(q.c, card(q.s, plan(q.s, G.w, G.o), G.w, G.h, q.i)); if (q.sheet) q.sheet.free(); q.sheet = paperOf(q.c, G.w, G.h); drop(q.night); q.night = null; if (q.btn) q.btn.setAttribute('aria-label', `${q.s.name}. ${q.s.text}`);
     }
     function offer() {
-      const s = cur.s; B.also(s.how === 'full' && s.of === 'trinket' && canTape(run) ? word('tapeTwo') : null, { id: 'tape', tap: join }); B.no(word('no'), { n: lot.pass || 1, id: 'pass', tap: leave }); const z = aim(D, s, out, (i) => { if (busy) return; out = M.out = i; sfx('card_hover'); buzz(5); offer(); D.mine(B.slots[i]); }, (v) => { if (!busy) D.mine(v); }); if (s.how === 'best') { B.yes(word('trade'), { n: Math.max(1, R.priceOf(run, s.id)), plus: true, tap: take }); return; }
+      const s = cur.s; B.also(s.how === 'full' && s.of === 'trinket' && canTape(run, s.id) ? word('tapeTwo') : null, { id: 'tape', tap: join }); B.no(word('no'), { n: lot.pass || 1, id: 'pass', tap: leave }); const z = aim(D, s, out, (i) => { if (busy) return; out = M.out = i; sfx('card_hover'); buzz(5); offer(); D.mine(B.slots[i]); }, (v) => { if (!busy) D.mine(v); }); if (s.how === 'best') { B.yes(word('trade'), { n: Math.max(1, R.priceOf(run, s.id)), plus: true, tap: take }); return; }
       if (s.how === 'full' && !z) B.yes(word('which'), { on: false, asleep: true, id: 'which', tap: () => D.shake(s) }); else if (z) B.yes(word('swap'), { n: z.tag, plus: true, tap: take }); else B.yes(word(s.how === 'better' ? 'better' : 'yes', { grade: s.to }), { tap: take });
     }
     /* what nobody wants is crumpled up, picture and all, and flicked off the desk: one to this side, the next to the other */
@@ -405,8 +409,12 @@
         .then(() => T.wait(50)).then(() => { sfx('paper_flick', { pan: d * 0.5, pitch: d }); v.fling = [d * (T.W * 0.5 + 90 + 40 * v.i), -150 - 60 * v.i]; return T.play(P.TIME.flick * 1.3, (p) => { v.far = p; }); }).then(end);
     });
     async function take() {
-      if (busy || !cur || performance.now() - born < 450) return; const q = cur, s = q.s, S = B.slots, full = s.how === 'full', z = full && out !== null ? S[out] : null, i0 = out; if (full && !z) return; const had = run.marks.slice(), a = q.spot(), from = z ? B.place(i0, z.ids[0]) : null;
-      const ev = R.take(run, s.id, z ? { out: s.of === 'contraband' ? i0 - B.pocket : z.ids[0] } : undefined); if (R.lot(run) === lot) { sfx('deny'); return; } busy = true; T.rate = 1; D.on(ev); sfx('card_pick'); buzz([10, 40, 10]); D.hush(); B.also(null); B.yes(null); B.no(null); S.forEach((v) => T.unbutton(v));
+      if (busy || !cur || performance.now() - born < 450) return; const q = cur, s = q.s, S = B.slots, full = s.how === 'full', z = full && out !== null ? S[out] : null, i0 = out; if (full && !z) return; const had = run.marks.slice(), from = z ? B.place(i0, z.ids[0]) : null;
+      const ev = R.take(run, s.id, z ? { out: s.of === 'contraband' ? i0 - B.pocket : z.ids[0] } : undefined); if (R.lot(run) === lot) { sfx('deny'); return; } busy = true; D.on(ev); await settle(q, ev, z, from, had);
+    }
+    /* it is yours. The others are crumpled up, and it lies down where it belongs. z: what goes for it, and from where. had: the pencil case before that */
+    async function settle(q, ev, z, from, had) {
+      const s = q.s, S = B.slots, a = q.spot(); T.rate = 1; sfx('card_pick'); buzz([10, 40, 10]); D.hush(); B.also(null); B.yes(null); B.no(null); S.forEach((v) => T.unbutton(v));
       q.empty = true; q.still(); const going = away(scraps.filter((v) => v !== q)); T.unbutton(q); q.z = 30; going.push(glide(T, q, { y: T.H + q.h, rot: 0.12 }, 230, inCubic).then(() => { T.remove(q); q.free(); }));
       if (s.how === 'best') { await B.sweets(Math.max(1, ev.filter((e) => e.t === 'candy').reduce((n, e) => n + e.delta, 0)), a); await Promise.all(going); finish(); return; }
       if (z) { z.away = true; z.tag = null; sfx('sell', { step: 2 }); fly(D, { id: z.ids[0], of: z.of, pair: z.ids[1] }, from, { x: T.W + 50, y: from.y - 190, size: from.size * 1.3 }, 330, { spin: 3, arc: 60 }); const n = ev.filter((e) => e.t === 'candy').reduce((k, e) => k + e.delta, 0); if (n > 0) T.wait(130).then(() => B.sweets(n, { x: T.W - 24, y: B.y0 - 90 })); }
@@ -424,8 +432,10 @@
     buttons(ok, q); await glide(T, q, { y: G ? G.ys[0] : lerp(D.top + h / 2, D.floor - h / 2, 0.36) }, 200, outBack); sfx('paper_land'); const v = await end; D.B.yes(null); D.B.no(null); T.unbutton(q); await glide(T, q, { y: T.H + h, rot: 0.1 }, 190, inCubic); T.remove(q); q.free(); return v;
   }
   /* the bag, with the roll in your hand. One can sell and eat in there as well, and the strip only knows what it is told: so it is told */
-  async function taping(D) { const { B, run, mem } = D, candy = run.candy, hearts = run.hearts; await (mem.bag = UI.case(run, { on: D.on, tape: true })); mem.bag = null; if (D.over) return; B.candy += run.candy - candy; B.hearts += run.hearts - hearts; B.sync('case'); }
-  const canTape = (run) => { const l = R.spots(run).filter((q) => q && q.ids && q.ids.length === 1).map((q) => q.ids[0]); return run.tape > 0 && l.some((a) => l.some((b) => a !== b && R.canTape(run, a, b))); };
+  /* fresh: something new that finds no room, and how it is taken (UI.bag). If it is taped in there the strip stays as it was: it flies down to it first */
+  async function taping(D, fresh) { const { B, run, mem } = D, candy = run.candy, hearts = run.hearts, v = await (mem.bag = UI.case(run, { on: D.on, tape: true, fresh })); mem.bag = null; if (D.over) return; B.candy += run.candy - candy; B.hearts += run.hearts - hearts; if (!(v && v.fresh)) B.sync('case'); }
+  /* two of yours, or id, for which there is no room, and one of yours */
+  const canTape = (run, id) => { const l = R.spots(run).filter((q) => q && q.ids && q.ids.length === 1).map((q) => q.ids[0]); return run.tape > 0 && l.some((a) => (id && R.canTapeNew(run, id, a)) || l.some((b) => a !== b && R.canTape(run, a, b))); };
 
   UI.desk = (run, o = {}) => screen({ label: 'Your desk' }, async (p, done, lay) => {
     const D = lay(run, o.on), { T, B, mem: M } = D; if (M.bag) { B.sync('case'); await M.bag; if (D.over) return; D.rush(); }      // turned while the bag lay on top of all this: it waits below until that one is shut

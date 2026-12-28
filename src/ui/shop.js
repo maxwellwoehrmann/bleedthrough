@@ -1,7 +1,7 @@
 /* TIC TAC GO: Eddie's counter. He stands over it with his coat open (src/cine/stall.js), and what you look at lies on it.
 
      UI.stall(run, {on}) -> resolves when everything is said and you want to go. The door and the flush belong to Cine.stall.enter and leave
-         on({kind, id, events}) after every change: buy swap sell upgrade shake leave
+         on({kind, id, events}) after every change: buy swap sell tape upgrade shake leave (tape: in the bag, and something of his may have been bought with it)
 
    One screen, and the strip below it is the one from the desk and the fight (UI.night in src/ui/desk.js):
      the coat      seven things on seven hooks, and two slips: one shakes the coat, the other one has his red pen on it and makes something of yours better: which one is on the counter then. What you can pay for is lit, the rest of the stall is night
@@ -92,14 +92,19 @@
       }
       const about = (w) => { const s = Q.about(run, w.id, w.kind); return s; }, broke = (n) => { S.act('broke'); V.say('short', { n }); sfx('deny'); };
 
-      anew = () => { if (gone) return; B.candy = run.candy; B.hearts = run.hearts; B.sync(); busy = false; out = null; draw(); };
+      anew = (keep) => { if (gone) return; B.candy = run.candy; B.hearts = run.hearts; B.sync(); busy = false; if (!keep) out = null; v = R.stall.view(run); coat(); draw(); };
+      /* the roll of tape: what he holds out to you is taped to one of yours at once, and paid for, or two of yours are, and it still hangs there */
+      async function tapeUp() {
+        if (busy) return; busy = true; const i = look.ware, w = v.wares[i], tv = run.tv; let ev = null; await UI.case(run, { on: (e) => on('tape', null, e), tape: true, fresh: { id: w.id, price: w.price, take: (to) => { ev = R.stall.buy(run, i, { tape: to }); return ev; } } });
+        if (run.stall.wares[i].sold && !D.over && card) { busy = false; deal(ev); } else anew(run.tv === tv);
+      }
       function draw() {
         if (gone) return; v = R.stall.view(run); D.hush(); tiles.forEach((z) => T.unbutton(z)); const w = look && look.ware !== undefined ? v.wares[look.ware] : null; if (w && w.sold) look = null; S.pick(look ? (look.shake ? 7 : look.raise || look.red ? 8 : look.ware === undefined ? null : look.ware) : null); const kind = w && !w.sold && w.kind === 'mark' ? 'marks' : 'case'; if (B.kind !== kind) B.sync(kind);
-        const leave = () => B.no(word('out'), { id: 'leave', sub: word('outSub'), tap: bye }), tapes = (s) => B.also(s && s.how === 'full' && s.of === 'trinket' && Q.canTape(run) ? Q.word('tapeTwo') : null, { id: 'tape', tap: async () => { if (busy) return; busy = true; await UI.case(run, { on: (e) => on('tape', null, e), tape: true }); anew(); } });
+        const leave = () => B.no(word('out'), { id: 'leave', sub: word('outSub'), tap: bye }), tapes = (s) => B.also(s && s.how === 'full' && s.of === 'trinket' && Q.canTape(run, s.id) ? Q.word('tapeTwo') : null, { id: 'tape', tap: tapeUp });
         if (!(look && look.ware !== undefined)) tapes(null);
         if (look && look.ware !== undefined) {
           const s = about(w), z = Q.aim(D, s, out, (i) => { if (busy) return; out = i; sfx('card_hover'); buzz(5); draw(); }, mine), back = z && w.kind === 'trinket' ? priceOf(z.ids[0]) || 0 : 0, pay = w.price - back, short = pay - run.candy; tapes(w.can || w.room === 'full' ? s : null); leave(); put1(s, 'w' + look.ware + w.id);
-          if (w.room === 'best') B.yes(word('best'), { on: false, asleep: true, tap: () => { S.act('no'); V.say('best'); } }); else if (s.how === 'full' && !z && w.can) B.yes(Q.word('which'), { on: false, asleep: true, id: 'which', tap: () => D.shake(s) }); else if (short > 0) B.yes(word('short', { n: short }), { on: false, asleep: true, tap: () => broke(short) }); else B.yes(word(z ? 'swap' : s.how === 'better' ? 'better' : 'buy', { grade: s.to }), { n: Math.abs(pay), plus: pay < 0, tap: deal }); return;
+          if (w.room === 'best') B.yes(word('best'), { on: false, asleep: true, tap: () => { S.act('no'); V.say('best'); } }); else if (s.how === 'full' && !z && w.can) B.yes(Q.word('which'), { on: false, asleep: true, id: 'which', tap: () => D.shake(s) }); else if (short > 0) B.yes(word('short', { n: short }), { on: false, asleep: true, tap: () => broke(short) }); else B.yes(word(z ? 'swap' : s.how === 'better' ? 'better' : 'buy', { grade: s.to }), { n: Math.abs(pay), plus: pay < 0, tap: () => deal() }); return;
         }
         B.buttons(mine, (q) => q.ids[0]); B.slots.forEach((q) => { Object.assign(q, { open: false, out: false, tag: null, awake: !!look && !!look.mine && q.ids && q.ids.includes(look.mine), hop: 0, lifted: false }); });
         if (look && look.shake) { const q = v.shake, s = W().shop || {}; put1({ id: 'shake', of: 'coat', name: word('shakeName'), text: curly(s.shakeText || 'Other things fall out. These do not come back.'), from: null, to: null }, 'shake' + run.stall.rolls); leave(); B.yes(word(q.can ? 'shake' : 'short', { n: q.price - run.candy }), q.can ? { n: q.price, tap: shake } : { on: false, asleep: true, tap: () => broke(q.price - run.candy) }); return; }
@@ -121,9 +126,10 @@
 
       // ---- yes
       const his = () => here(S.at), after = (kind) => { v = R.stall.view(run); coat(); look = null; out = null; sure = false; void kind; draw(); };
-      async function deal() {
-        const i = look.ware, w = v.wares[i], full = w.room === 'full', z = full && out !== null ? B.slots[out] : null, i0 = out, had = run.marks.slice(), own = w.kind === 'trinket' && R.copies(run, w.id) > 0; if (busy || !card || (full && !z) || performance.now() - born < 450) return; const ev = R.stall.buy(run, i, z ? { out: w.kind === 'contraband' ? i0 - B.pocket : z.ids[0] } : undefined); if (!ev || !ev.length) { sfx('deny'); S.act('no'); return; }
-        busy = true; deals++; look = out = null; sfx('paid'); sfx('receipt', { vol: 0.4 }); buzz([14, 40, 8]); D.hush(); on(z && w.kind === 'trinket' ? 'swap' : 'buy', w.id, ev); const E = R.EDDIE || {}; if (w.kind === 'trinket') V.first('had ' + w.id); if ((w.kind === 'trinket' || w.kind === 'contraband') && !z && !own && E.sold && E.sold[w.id] && V.first('=' + w.id)) V.say([E.sold[w.id]]); else V.say({ trinket: z ? 'swap' : own ? 'melt' : 'buy', mark: 'mark', contraband: 'contraband' }[w.kind]);
+      /* got: it has been bought already, and taped to one of yours */
+      async function deal(got) {
+        const i = look.ware, w = v.wares[i], full = w.room === 'full', z = full && out !== null ? B.slots[out] : null, i0 = out, had = run.marks.slice(), own = !got && w.kind === 'trinket' && R.copies(run, w.id) > 0; if (busy || !card || (full && !z && !got) || performance.now() - born < 450) return; const ev = got || R.stall.buy(run, i, z ? { out: w.kind === 'contraband' ? i0 - B.pocket : z.ids[0] } : undefined); if (!ev || !ev.length) { sfx('deny'); S.act('no'); return; }
+        busy = true; deals++; look = out = null; sfx('paid'); sfx('receipt', { vol: 0.4 }); buzz([14, 40, 8]); D.hush(); if (!got) on(z && w.kind === 'trinket' ? 'swap' : 'buy', w.id, ev); const E = R.EDDIE || {}; if (w.kind === 'trinket') V.first('had ' + w.id); if (got) V.say('tapeup'); else if ((w.kind === 'trinket' || w.kind === 'contraband') && !z && !own && E.sold && E.sold[w.id] && V.first('=' + w.id)) V.say([E.sold[w.id]]); else V.say({ trinket: z ? 'swap' : own ? 'melt' : 'buy', mark: 'mark', contraband: 'contraband' }[w.kind]);
         const n = net(ev), q = card, a = q.spot(), s = q.s; card = null; T.unbutton(q); q.empty = true; q.still(); B.also(null); B.yes(null); B.no(null); B.slots.forEach((k) => T.unbutton(k)); hooks.forEach((k) => T.unbutton(k)); S.pick(null); Q.glide(T, q, { y: T.H + q.h, rot: 0.12 }, 220, inCubic).then(() => { T.remove(q); q.free(); });
         if (z) { const f = B.place(i0, z.ids[0]), h = w.kind === 'trinket' ? here(S.act('take', { kind: z.ids[1] ? 'pair' : 'trinket', id: z.ids.join('+'), ow: ow(z.ids[0]) })) : { x: T.W + 40, y: f.y - 120 }; z.away = true; z.tag = null; Q.fly(D, { id: z.ids[0], of: z.of, pair: z.ids[1] }, f, { x: h.x, y: h.y, size: f.size * 1.3 }, 280, { spin: -2 }); }
         if (n < 0) B.pay(-n, his()); else if (n > 0) B.sweets(n, his()); coat();

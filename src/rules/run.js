@@ -139,13 +139,17 @@
     const S = R.step(run); letGo(S, id, 'sell'); return S.close();
   }
   const canTape = (run, a, b) => calm(run) && run.tape > 0 && a !== b && copies(run, a) > 0 && copies(run, b) > 0 && !pairOf(run, a) && !pairOf(run, b);
+  function bind(S, a, b) {
+    const run = S.run; run.taped = run.taped.concat([[a, b]]); run.tv++; run.stats.tapes++;
+    S.emit({ t: 'trinket', id: a, got: 'taped', with: b, grade: grade(run, a) }); gainTape(S, -1, 'taped');
+  }
   function tapeUp(run, a, b) {
     if (!canTape(run, a, b)) return [];
-    const S = R.step(run);
-    run.taped = run.taped.concat([[a, b]]); run.tv++; run.stats.tapes++;
-    S.emit({ t: 'trinket', id: a, got: 'taped', with: b, grade: grade(run, a) }); gainTape(S, -1, 'taped');
+    const S = R.step(run); bind(S, a, b);
     const ev = S.close(); ev.feats = checkFeats(run); return ev;
   }
+  /* A new one that finds no room may be taped to one of yours at once: it shares that slot, and nothing has to go. Only then: where there is room it comes in like any other */
+  const canTapeNew = (run, id, to) => calm(run) && run.tape > 0 && room(run, id, 'trinket') === 'full' && copies(run, to) > 0 && !pairOf(run, to);
   function gainTape(S, n, src) { S.run.tape += n; S.emit({ t: 'tape', delta: n, left: S.run.tape, src }); }
 
   /* ============================================================ hearts */
@@ -409,17 +413,16 @@
 
   /* ============================================================ the desk */
   const lot = (run) => run.desk[0] || null;
-  /* A knickknack comes to you. False if there is no room and nothing goes for it */
-  function gain(S, id, out) {
-    const run = S.run, how = room(run, id, 'trinket');
+  /* A knickknack comes to you. o: { out } which one goes for it, or { tape } which one of yours it is taped to. False if there is no room and neither of them can be done */
+  function gain(S, id, o) {
+    const run = S.run, how = room(run, id, 'trinket'), { out, tape } = o || {}, put = (at) => { run.trinkets = run.trinkets.slice(0, at).concat(id, run.trinkets.slice(at)); run.grades[id] = 0; run.tv++; S.emit({ t: 'trinket', id, got: 'new', grade: 0 }); };
+    if (tape !== undefined && tape !== null) { if (!canTapeNew(run, id, tape)) return false; put(run.trinkets.indexOf(tape) + 1); bind(S, id, tape); return true; }
     if (how === 'better') { setGrade(run, id, grade(run, id) + 1); run.stats.melts++; S.emit({ t: 'trinket', id, got: 'better', grade: grade(run, id), melt: true }); return true; }
     if (how === 'best') { S.candy(Math.max(1, Math.floor(worthOf(id, 0) * T().sell)), 'best'); return true; }
     /* what comes for something else lies down in its place */
     let at = run.trinkets.length;
     if (how === 'full') { if (!canSell(run, out)) return false; const pair = pairOf(run, out) || [out]; at = run.trinkets.findIndex((q) => pair.includes(q)); letGo(S, out, 'sell'); }
-    run.trinkets = run.trinkets.slice(0, at).concat(id, run.trinkets.slice(at)); run.grades[id] = 0; run.tv++;
-    S.emit({ t: 'trinket', id, got: 'new', grade: 0 });
-    return true;
+    put(at); return true;
   }
   /* out: which pocket is emptied for it, as an id or a number */
   function pocket(S, id, out) {
@@ -432,18 +435,19 @@
     return true;
   }
   /* the one way anything gets into your bag: from the desk and from Eddie */
-  function get(S, kind, id, out) {
-    const run = S.run;
-    if (kind === 'trinket' || kind === 'trophy') return gain(S, id, out);
+  function get(S, kind, id, o) {
+    const out = o ? o.out : undefined;
+    if (kind === 'trinket' || kind === 'trophy') return gain(S, id, o);
     if (kind === 'contraband') return pocket(S, id, out);
     if (kind === 'mark') return addMark(S, id, out);
     return false;
   }
+  /* o: { out } what goes for it, { tape } the one of yours it is taped to (canTapeNew). Both are one step */
   function take(run, id, o) {
     const q = phase(run) === 'desk' ? lot(run) : null; if (!q) return [];
     if (q.kind !== 'pick') { if (id === undefined || id === null) run.desk = run.desk.slice(1); return []; }      // booked long ago, only shown. A second tap on a card that is gone must not clear the next thing
     if (!q.ids.includes(id)) return [];
-    const S = R.step(run); if (!get(S, q.of, id, o && o.out)) return [];
+    const S = R.step(run); if (!get(S, q.of, id, o)) return [];
     if (q.why === 'kit') run.mem.packed = id; run.desk = run.desk.slice(1);
     const ev = S.close(); ev.feats = checkFeats(run); return ev;
   }
@@ -594,7 +598,7 @@
         if (!q) return null;
         const price = ask(run, q.kind, q.id), how = room(run, q.id, q.kind), swap = how === 'full' && q.kind === 'trinket', o = { slot, kind: q.kind, id: q.id, price, sold: q.sold, room: how, can: false, why: null };
         if (q.sold) return o;
-        if (how === 'best') o.why = 'best'; else if (run.candy + (swap ? best : 0) < price) o.why = 'candy'; else o.can = !swap || best > 0;
+        if (how === 'best') o.why = 'best'; else if (run.candy + (swap ? best : 0) < price) o.why = 'candy'; else o.can = !swap || best > 0 || run.trinkets.some((id) => canTapeNew(run, q.id, id));
         return o;
       });
       const up = upgradePrice(run), sh = shakePrice(run), seen = new Set();
@@ -604,14 +608,15 @@
         sells: run.trinkets.filter((id) => canSell(run, id) && !seen.has(id)).map((id) => { const ids = (pairOf(run, id) || [id]).slice(); ids.forEach((q) => seen.add(q)); return { id, ids, price: priceOf(run, id) }; }),
       };
     },
+    /* o: as in R.take. Taped to one of yours it costs what it costs: nothing is sold for it */
     buy(run, slot, o) {
       if (phase(run) !== 'stall') return [];
       const q = run.stall.wares[slot]; if (!q || q.sold) return [];
-      const out = o && o.out, how = room(run, q.id, q.kind), swap = how === 'full' && q.kind === 'trinket', price = ask(run, q.kind, q.id);
+      const out = o && o.out, tape = q.kind === 'trinket' && o && o.tape !== undefined && o.tape !== null, how = room(run, q.id, q.kind), swap = how === 'full' && q.kind === 'trinket' && !tape, price = ask(run, q.kind, q.id);
       if (how === 'best' || (swap && !canSell(run, out)) || run.candy + (swap ? priceOf(run, out) : 0) < price) return [];
       const S = R.step(run);
       if (swap) letGo(S, out, 'sell');
-      const at = S.ev.length; if (!get(S, q.kind, q.id, out)) return [];
+      const at = S.ev.length; if (!get(S, q.kind, q.id, o)) return [];
       const got = S.ev.splice(at); S.candy(-price, 'stall'); S.ev.push(...got);          // first the money, then the thing
       run.stall.wares = run.stall.wares.map((x) => (x === q ? Object.assign({}, x, { sold: true }) : x));
       run.stats.bought++; if (last(run)) last(run).bought = (last(run).bought || 0) + 1;
@@ -691,6 +696,6 @@
   Object.assign(R, {
     copies, count, owned, grade, setGrade, gradesRaised, val, tag, text, current, changes, loadout, mods, pageSpec, checkFeats,
     shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canExcuse, excuse, stopOver: over,
-    pairOf, spots, used, room, canSell, priceOf, sell, canTape, tapeUp, gainTape, remove, swapIn, cure, heal, ache, grow, bruises, health, checkup, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
+    pairOf, spots, used, room, canSell, priceOf, sell, canTape, canTapeNew, tapeUp, gainTape, remove, swapIn, cure, heal, ache, grow, bruises, health, checkup, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
   });
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));
