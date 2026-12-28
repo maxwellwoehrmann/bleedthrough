@@ -597,6 +597,8 @@
        hat [x, y, turn] off its place      open the lids      flush how red      steam      puff the cheeks      toes on tiptoe      still the clockwork has stopped
        horse [x, y, turn, size], ear, doze its lid, chew, grin      over: the arm is drawn in front of the page      walk, white: see dying */
   const SALUTE = { f: [1, 1, 1, 0.98], th: 0.24, fan: 0.05 }, HEART = { f: [1, 1.03, 1, 0.98], th: 0.85, fan: 0.55 };
+  /* where he strikes, there lies the page: before him upright, beside him across, on the right or on the left */
+  const onto = (down, right, left) => { const v = Stage.view; return !v.side ? down : v.flip ? left : right; };
   const EMPEROR = {
     idle: {
       x: 0, y: 0, turn: 0, size: 1, hat: [0, 0, 0], open: [0.62, 0.56], slant: [0.5, 0.5], pupil: 0.24, lead: [0, 0, 0], cross: 0, brow: [[0, 0.5], [0, 0.5]],
@@ -645,7 +647,7 @@
       y: track(mt, [[0, 3], [0.24, -20], [0.32, 12, 1], [1, 0]]), turn: track(mt, [[0, 0.05], [0.24, 0.15], [0.32, -0.12, 1], [1, 0]]), size: track(mt, [[0, 1.05], [0.24, 1], [0.32, 1.13, 1], [1, 1.02]]),
       open: [1, 1], slant: [0.7, 0.7], pupil: 0.1, brow: [[4, 0.9], [4, 0.9]], flush: 1, gloom: track(mt, [[0.18, 1], [0.32, 0]]), steam: 1, hat: [track(mt, [[0, -6], [0.24, 0]]), track(mt, [[0, 13], [0.24, -10], [0.32, 9, 1], [1, 0]]), track(mt, [[0, -0.13], [0.24, 0.13], [0.32, -0.1, 1], [1, 0]])],
       mouth: { w: 36, l: 2, r: 0, top: -8, open: track(mt, [[0, 22], [0.24, 32], [0.32, 56, 1], [1, 20]]), tooth: 9, low: 6, tongue: 1, lip: 5 },
-      tuck: 0, hand: track(mt, [[0, [152, -192]], [0.22, [172, -230]], [0.27, [190, -150]], [0.32, [118, -60], 1], [0.75, [118, -64]], [1.05, [142, -152]]]), elbow: track(mt, [[0.2, [158, -100]], [0.32, [160, -104], 1], [1.05, [150, -92]]]), aim: track(mt, [[0, -1.47], [0.22, -0.72], [0.27, -2.2], [0.32, -3.87, 1], [0.75, -3.82], [1.05, -1.8]]), sabre: 1,
+      tuck: 0, hand: track(mt, [[0, [152, -192]], [0.22, [172, -230]], [0.27, [190, -150]], [0.32, onto([118, -60], [122, -84], [104, -52]), 1], [0.75, onto([118, -64], [122, -88], [104, -56])], [1.05, [142, -152]]]), elbow: track(mt, [[0.2, [158, -100]], [0.32, onto([160, -104], [92, -48], [160, -84]), 1], [1.05, [150, -92]]]), aim: track(mt, [[0, -1.47], [0.22, -0.72], [0.27, onto(-2.2, -1.4, -2.2)], [0.32, onto(-3.87, -0.16, -3.3), 1], [0.75, onto(-3.82, -0.12, -3.26)], [1.05, -1.8]]), sabre: 1,
       over: mt > 0.28 && mt < 0.8 ? 1 : 0, horse: [track(mt, [[0, 206], [0.2, 226], [0.34, 420, 1]]), track(mt, [[0, -140], [0.2, -176], [0.34, -260, 1]]), -0.5, 0.84], ear: -1, doze: 0, chew: 0, grip: 1,
     }),
     roar: (mt, t) => { const w = Stage.calm ? 0 : 1; return {
