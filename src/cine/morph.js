@@ -99,14 +99,16 @@
 
   // ------------------------------------------------------------------ across
   /* The phone lies across, and a film is still told in the room it belongs to: in the window through which one sees them, on the paper beside it, and round both of them on the panel, which is asleep. src/cine/endings.js uses the same.
-     pane(g, fn)       fn paints only in their window. Upright: everywhere       paper(g, fn)   only on the paper: BT.Board paints the dark desk round it as well, and that belongs to the film
+     pane(g, fn)       fn paints only in their window. Upright: everywhere       hand(g, fn)   the same for the hand that rests on its lower edge: its fingers reach a little over it
+     paper(g, fn)   only on the paper: BT.Board paints the dark desk round it as well, and that belongs to the film
      panel(g, t, dt)   the panel as it was before and will be afterwards. Not the bar with their name, that is the film's as well. Upright: nothing
      now(fn)           turned in the middle of a film: rooms and faces that were painted for the other glass are painted again while nothing else is going on, and in a film something always is. In here whoever is shown is painted at once
      turned            it has been turned at some time since the start, or the thumb has changed: then a film can begin while what it shows is still waiting to be painted again */
   const Side = (Cine.side = {
     turned: false,
     now(fn) { const I = BT.Ink, keep = I.queue; I.queue = null; try { return fn(); } finally { I.queue = keep; } },
-    pane(g, fn) { const v = Stage.view; if (!v.side) return fn(g); g.save(); Stage.screen(g); g.beginPath(); g.rect(...v.hero); g.clip(); fn(g); g.restore(); },
+    pane(g, fn, r = 'hero') { const v = Stage.view; if (!v.side) return fn(g); g.save(); Stage.screen(g); g.beginPath(); g.rect(...v[r]); g.clip(); fn(g); g.restore(); },
+    hand(g, fn) { Side.pane(g, fn, 'lip'); },
     paper(g, fn) { const v = Stage.view, k = 1.5 * v.z; if (!v.side) return fn(g); g.save(); Stage.screen(g); g.beginPath(); [[v.pl - k, v.pt], [v.pr, v.pt - k], [v.pr + k, v.pb], [v.pl, v.pb + k]].forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.clip(); fn(g); g.restore(); },
     panel(g, t, dt) { const v = Stage.view, [x, , w] = v.hero, y = v.stripY; if (!v.side || !BT.Hud || !BT.Hud.draw) return; g.save(); Stage.screen(g); g.beginPath(); if (v.short) { g.rect(x, y, w, v.H - y); g.rect(v.flip ? -20 : v.pr + 1, -20, v.flip ? v.pl + 19 : v.W - v.pr + 19, v.H + 40); } else g.rect(-20, y, v.W + 40, v.H - y + 20); g.clip(); try { BT.Hud.draw(g, t, dt); } finally { g.restore(); } },
   });
@@ -257,6 +259,7 @@
         if (u >= BEAT.soak[1]) night(g); else { if (flood <= 0) room(g); else front.paint(g, flood, room, night); }
         Side.pane(g, () => {
           Stage.scene(g); if (u < BEAT.soak[0]) { S.student(g, t, kid); extra(g, t, u); } else if (u < BEAT.soak[1]) soaking(g, t, u);
+        }); Side.hand(g, () => {
           if (u < BEAT.hand[1]) { g.save(); if (u > BEAT.hand[0]) { tide(g, t, lerp(210, -110, span(BEAT.hand, u)), 44); g.rect(v.l - 90, v.t - 400, v.r - v.l + 180, 1600); g.clip('evenodd'); } Stage.scene(g); S.studentHand(g, t, kid); g.restore(); }
         });
         if (u >= BEAT.hush) once('hush', () => sfx('hush', { secs: 0.13, tier: 5 }));
@@ -267,6 +270,7 @@
         if (open > 0) {
           all(g, '#120e18'); Side.pane(g, () => {
             S.world(Stage.scene(g), t, boss); Stage.scene(g); g.save(); if (rise < 1 && calm) { const z = 1 + 0.16 * Math.sin(Math.PI * Math.sqrt(rise)); g.translate(0, 110 * (1 - outBack(rise))); g.scale(z, z); } S.boss(g, t, boss); g.restore();
+          }); Side.hand(g, () => {
             Stage.scene(g); if (landed >= 0 && landed < 0.5) F.at(g, -112, 6, -0.1, outCubic(landed / 0.07) * (1 - smooth(0.2, 0.5, landed)) * 0.9, () => art.splat.fill(g, P.ink));
             g.save(); if (landed >= 0 && landed < 0.2) g.translate(0, Math.sin(landed / 0.2 * Math.PI) * 7); S.bossHand(g, t, boss); g.restore();
           }); Side.panel(g, t, dt);

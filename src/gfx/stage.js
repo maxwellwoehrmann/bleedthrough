@@ -74,10 +74,10 @@
     }
     const foot = desk, wide = px + 10 * z, s = clamp((desk - top) / 372, wide / 780, Math.max(wide / 400, (desk - top) / 436)), p = (pw - 12 * z) / 400, R = Math.round, x = (v, w = 0) => (flip ? W - v - w : v);      // as large as they fit, but never so large that somebody's hands are cut off, nor so small that their room comes to an end
     if (short) { const y = top + 38 * z; desk = clamp(y + (foot - y) * 0.26 + 250 * s, foot, foot + 160 * s); }      // where there is hardly any height one sees them from the chest up: the eyes (250 above the desk) are never behind their name
-    const cx = x((wide + a * 0.7) / 2), hero = [R(x(0, wide)), 0, R(wide), R(stripY + 6 * z)], pl = R(x(px, pw)), pt = R(py), pb = R(py + ph);
+    const cx = x((wide + a * 0.7) / 2), hero = [R(x(0, wide)), 0, R(wide), R(stripY + 6 * z)], reach = (flip ? 8 : 14) * z, rest = x(a + (short ? 72 : 104) * z), pl = R(x(px, pw)), pt = R(py), pb = R(py + ph);
     return {
       W, H, left: out, wide: true, tall: !short, z, top: R(top), strip: R(H - stripY), stripY: R(stripY), desk: R(desk), foot: R(foot), grid: R(grid), x0: R(pl + (pw - grid) / 2), y0: R(y0), s, p, pageH: (pb - pt) / p,
-      cx, pageY: (pt + pb) / 2, safe: { top: st, bottom: sb, left: sl, right: sr }, side: true, short, flip, col: R(col), pl, pr: pl + R(pw), pt, pb, pcx: pl + pw / 2, hero,
+      cx, pageY: (pt + pb) / 2, safe: { top: st, bottom: sb, left: sl, right: sr }, side: true, short, flip, col: R(col), pl, pr: pl + R(pw), pt, pb, pcx: pl + pw / 2, hero, reach: R(reach), lip: [hero[0], 0, hero[2], R(stripY + 6 * z + reach * 2)], rest: flip ? R(hero[0] + 22 * z) : R(rest),
       l: (hero[0] - cx) / s, r: (hero[0] + hero[2] - cx) / s, t: (top - desk) / s, b: (hero[3] - desk) / s,
       dpr: density(W, H),
     };

@@ -179,7 +179,7 @@
         if (u < SLURP) { lump(g, t, u); worn(g, t, u); }
         };
         // ---- and it all goes in between the lines
-        if (v.side) { Side.pane(g, () => { them(); if (u < 0.45 && st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); } if (u > KID + 0.35) { Stage.scene(g); S.studentHand(g, t, kid); } }); Side.panel(g, t, dt); Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); } else { them(); Stage.page(g); page(g, t, dt); } mouth(g, t, u, drain); if (drain > 0 && drain < 1) pour(g, t, drain, 1); if (u >= SLURP) { lump(g, t, u); worn(g, t, u); }
+        if (v.side) { Side.pane(g, them); Side.hand(g, () => { if (u < 0.45 && st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); } if (u > KID + 0.35) { Stage.scene(g); S.studentHand(g, t, kid); } }); Side.panel(g, t, dt); Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); } else { them(); Stage.page(g); page(g, t, dt); } mouth(g, t, u, drain); if (drain > 0 && drain < 1) pour(g, t, drain, 1); if (u >= SLURP) { lump(g, t, u); worn(g, t, u); }
         if (!v.side && u < 0.45 && st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); }
         if (!v.side && u > KID + 0.35) { Stage.scene(g); S.studentHand(g, t, kid); }
         if (gift && u > GIFT) spit(g, t, u - GIFT, P);
@@ -211,13 +211,13 @@
         draw(g, t, dt, u) {
           under(g); const v = Stage.view, D = v.dpr, st = Object.assign({}, base, { moodT: age + Math.min(u, CUT), hurt: Math.max(0, base.hurt - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - HOME), hurt: 0, lift: 1 - smooth(HOME + 0.5, HOME + 0.8, u), look: { x: 0, y: 60 } });
           if (!shot) {
-            const hand = () => { if (st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); } }, them = () => { Stage.scene(g); S.world(g, t, st); Stage.scene(g); S.boss(g, t, st); }; if (v.side) { Side.pane(g, () => { them(); hand(); }); Side.panel(g, t, dt); Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); } else { them(); Stage.page(g); page(g, t, dt); hand(); }
+            const hand = () => { if (st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); } }, them = () => { Stage.scene(g); S.world(g, t, st); Stage.scene(g); S.boss(g, t, st); }; if (v.side) { Side.pane(g, them); Side.hand(g, hand); Side.panel(g, t, dt); Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); } else { them(); Stage.page(g); page(g, t, dt); hand(); }
             if (u >= CUT) { shot = true; clear(him).drawImage(Stage.canvas, 0, 0); other = full(); }
             Stage.screen(g); if (u <= SLIP) return; under(g);
           }
           /* he has time to not believe it, and we have time to cut the picture in two and to paint what he kept: nothing moves until SLIP */
           if (!rims && (u > CUT + 0.25 || u > SLIP)) halve(); else if (u > CUT + 0.25) for (let i = 0; i < 3; i++) if (gift && BT.Icons && !gem[i]) { gem[i] = picture(i); break; }
-          const part = u - PART, home = clamp((u - HOME) / 1), e = home * home * (3 - 2 * home), all = (c) => blaze(c, t, Math.max(0, part)), room = (c) => { if (v.side) { Side.pane(c, () => { Stage.scene(c); S.classroom(c, t, kid); Stage.scene(c); S.student(c, t, kid); Stage.scene(c); S.studentHand(c, t, kid); }); Side.panel(c, t, dt); Side.paper(c, () => { Stage.page(c); page(c, t, dt); }); return; } Stage.scene(c); S.classroom(c, t, kid); Stage.scene(c); S.student(c, t, kid); Stage.page(c); page(c, t, dt); Stage.scene(c); S.studentHand(c, t, kid); };
+          const part = u - PART, home = clamp((u - HOME) / 1), e = home * home * (3 - 2 * home), all = (c) => blaze(c, t, Math.max(0, part)), room = (c) => { if (v.side) { Side.pane(c, () => { Stage.scene(c); S.classroom(c, t, kid); Stage.scene(c); S.student(c, t, kid); }); Side.hand(c, () => { Stage.scene(c); S.studentHand(c, t, kid); }); Side.panel(c, t, dt); Side.paper(c, () => { Stage.page(c); page(c, t, dt); }); return; } Stage.scene(c); S.classroom(c, t, kid); Stage.scene(c); S.student(c, t, kid); Stage.page(c); page(c, t, dt); Stage.scene(c); S.studentHand(c, t, kid); };
           if (part > 0) { if (e <= 0) all(g); else { room(g); if (e < 1) front.paint(g, 1 - e, all); } }
           at('cut', u, CUT, () => { sfx('go_cut', { tier: 5, ends: true }); }); at('slip', u, SLIP, () => sfx('slide', { pitch: -5 })); at('part', u, PART, () => { sfx('win_boss'); sfx('transform_burst'); Stage.shake(1); }); at('home', u, HOME, () => { sfx('transform_rumble'); room1(); });
           if (part > 0) { Stage.screen(g); g.translate(C.x, C.y); litter(g, bits, part, 900 * far()); }

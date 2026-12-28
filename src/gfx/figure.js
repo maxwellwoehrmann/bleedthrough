@@ -20,8 +20,13 @@
 
   /* paint a Stage.layer without losing the space you were in (its own draw() resets the transform) */
   function lay(g, layer) { g.save(); layer.draw(g); g.restore(); }
-  /* scene point at the page's top left corner on this phone, plus dx, dy: where grip() takes hold. A little higher than the paper begins, so that the fingers end in the margin and not on a square. When everything lies across the page is not in front of them: then the hand rests on the edge of the desk */
-  const LIFT = 13; function corner(dx, dy) { const S = BT.Stage; const v = S.view; if (v.side) return { x: Math.max(-300, Math.min(-196, v.l + (v.flip ? 0 : v.safe.left / v.s) + 28)) + dx, y: dy - LIFT - 28 - Math.min(60, (v.desk - v.foot) / v.s) }; const q = S.pageToScene(-200, -v.pageH / 2); return { x: Math.max(q.x, -300) + dx, y: q.y + dy - LIFT }; }
+  /* scene point at the page's top left corner on this phone, plus dx, dy: where grip() takes hold. A little higher than the paper begins, so that the fingers end in the margin and not on a square. When everything lies across the page is not in front of them: then the hand rests on the lower edge of their window (v.b), right above what you carry, and beside your heart. The fingertips reach a little over that edge (view.reach), out of the picture and onto the panel */
+  const LIFT = 13; function corner(dx, dy) { const S = BT.Stage; const v = S.view; if (v.side) return { x: Math.max(-300, Math.min(-196, (v.rest - v.cx) / v.s)) + dx, y: v.b + v.reach / v.s - 44 + dy }; const q = S.pageToScene(-200, -v.pageH / 2); return { x: Math.max(q.x, -300) + dx, y: q.y + dy - LIFT }; }
+  /* Across only fingers leave the window: whatever fn paints (a sleeve, a forearm) ends at its lower edge. Upright there is no such edge. at: { x, y, rot, s }, if the space one paints in has been moved, as it is in grip() */
+  function sill(g, fn, at) {
+    const v = BT.Stage.view; if (!v.side) return fn(g); const c = at ? Math.cos(at.rot) / at.s : 1, n = at ? Math.sin(at.rot) / at.s : 0, X = at ? at.x : 0, Y = at ? at.y : 0;
+    g.save(); g.beginPath(); [[-2e3, -2e3], [2e3, -2e3], [2e3, v.b], [-2e3, v.b]].forEach(([x, y]) => g.lineTo((x - X) * c + (y - Y) * n, (y - Y) * c - (x - X) * n)); g.closePath(); g.clip(); fn(g); g.restore();
+  }
   // ------------------------------------------------------------------ posing
   /* numbers, arrays and plain objects of numbers, mixed freely. a missing entry in b keeps a */
   function mix(a, b, k) {
@@ -258,14 +263,15 @@
     const { fill, ink } = skin, nail = skin.nail || skin.hi, slim = o.slim || 1, lift = o.lift || 0, dr = o.drum || (() => 0), press = o.press || 0, claws = o.claws || 1, k = 0.5 + slim * 0.5, X = (v) => -36 + (v + 36) * k;
     if (lift > 0.985) return;
     const up = smooth(0, 1, lift), c = { w: [2.4, 7], shade: 0.8, ink, step: 8 };
-    at(g, x - up * 190, y - up * 250 - Math.sin(up * Math.PI) * 26, -0.5 * up, o.s || 1, () => {
+    const here = { x: x - up * 190, y: y - up * 250 - Math.sin(up * Math.PI) * 26, rot: -0.5 * up, s: o.s || 1 }, night = BT.Stage.view.side && nail === ink;      // black nails on the dark panel: there the skin goes round them
+    at(g, here.x, here.y, here.rot, here.s, () => {
       const F = GF.map((f, i) => {
         const d = Math.max(dr(i), clamp(lift * 2.4 - (3 - i) * 0.16)), b = Math.sin(clamp(d) * Math.PI / 2), z = (i - 1.5) * b, w = f[8] * slim;
         return { d, w, k: [X(f[0]), f[1]], b: [X(f[2]), f[3] - 8 * b], m: [X(f[4]) + z * 3, f[5] - 24 * b - press * 2], t: [X(f[6]) + z * 8, f[7] - 38 * b + press * 4] };
       });
       const finger = (f, col, q, dx = 0, dy = 0) => tube(g, [[f.k[0] + dx, f.k[1] + dy, f.w * 0.96], [f.b[0] + dx, f.b[1] + dy, f.w * 1.08], [f.m[0] + dx, f.m[1] + dy, f.w * 0.95], [f.t[0] + dx, f.t[1] + dy, f.w * 0.72]], col, q);
       if (lift < 0.3) { g.save(); g.beginPath(); g.rect(-300, EDGE, 600, 200); g.clip(); for (const f of F) finger(f, ink, { w: [0, 0], blunt: 1.2, step: 14 }, (12 + f.d * 12) * (1 - lift * 3), (3 + f.d * 9) * (1 - lift * 3)); g.restore(); }       // what a finger throws on the paper has the shape of the finger
-      if (o.arm) o.arm(g);
+      if (o.arm) sill(g, o.arm, here);
       const ring = (f) => { g.beginPath(); BACK.forEach((p, i) => { const n = BACKN[i], q = f(n); g.lineTo(X(p[0]) + n[0] * q, p[1] * (p[1] < 0 ? 0.4 + slim * 0.6 : 1) + n[1] * q); }); g.closePath(); };
       ring((n) => 2.2 + 4.6 * clamp(n[0] * 0.7 + n[1] * 0.7)); g.fillStyle = ink; g.fill(); ring(() => 0); g.fillStyle = fill; g.fill();
       g.fillStyle = ink; for (let i = 0; i < 3; i++) { const p = F[i], q = F[i + 1]; g.beginPath(); g.moveTo((p.k[0] + q.k[0]) / 2 - 3, (p.k[1] + q.k[1]) / 2 + 14); g.lineTo(q.b[0] - q.w * 0.3, EDGE + 3); g.lineTo(q.b[0] - q.w * 0.3, 30); g.lineTo(p.b[0] + p.w * 0.3, 30); g.lineTo(p.b[0] + p.w * 0.3, EDGE + 3); g.closePath(); g.fill(); }        // between two fingers it is dark
@@ -274,7 +280,7 @@
         if (skin.nails) line(g, [[b[0] - w * 0.36, b[1] + 3, 0.8], [b[0] - w * 0.02, b[1] - 3, 4], [b[0] + w * 0.32, b[1] + 1.5, 0.8]], ink); line(g, [[b[0] - w * 0.27, b[1] + 10, 0.5], [b[0], b[1] + 5.5, 2.4], [b[0] + w * 0.24, b[1] + 8.5, 0.5]], ink);
         if (skin.nails) at(g, t[0], t[1] + w * 0.02, Math.atan2(t[1] - m[1], t[0] - m[0]) - Math.PI / 2, w / 37, () => {
           const e = 8 * claws, q = () => { g.beginPath(); g.moveTo(-9, -7); g.quadraticCurveTo(0, -12, 9, -7); g.quadraticCurveTo(10, 4, 7, e); g.quadraticCurveTo(0, e * 1.7, -7, e); g.quadraticCurveTo(-10, 4, -9, -7); g.closePath(); };
-          q(); g.fillStyle = nail; g.fill(); g.lineWidth = 2.6; g.strokeStyle = ink; g.stroke();
+          q(); if (night) { g.lineWidth = 6; g.strokeStyle = fill; g.stroke(); } g.fillStyle = nail; g.fill(); if (!night) { g.lineWidth = 2.6; g.strokeStyle = ink; g.stroke(); }
           if (nail === ink) dot(g, -3.4, 0, 1.4, 5, skin.hi || fill, 0.12);
         });
       }
@@ -556,5 +562,5 @@
     if (Ink.queue && Ink.queue.born) Ink.queue.born.push(s); return s;
   }
 
-  BT.Figure = { KEEP: 1, hash, dot, at, lay, corner, mix, poser, track, gaze, blink, beat, line, lines, tube, combed, stripes, hand, hold, fist, grip, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
+  BT.Figure = { KEEP: 1, hash, dot, at, lay, corner, sill, mix, poser, track, gaze, blink, beat, line, lines, tube, combed, stripes, hand, hold, fist, grip, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
 })(window.BT = window.BT || {});
