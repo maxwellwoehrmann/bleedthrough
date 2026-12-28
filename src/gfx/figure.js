@@ -263,7 +263,7 @@
     const { fill, ink } = skin, nail = skin.nail || skin.hi, slim = o.slim || 1, lift = o.lift || 0, dr = o.drum || (() => 0), press = o.press || 0, claws = o.claws || 1, k = 0.5 + slim * 0.5, X = (v) => -36 + (v + 36) * k;
     if (lift > 0.985) return;
     const up = smooth(0, 1, lift), c = { w: [2.4, 7], shade: 0.8, ink, step: 8 };
-    const here = { x: x - up * 190, y: y - up * 250 - Math.sin(up * Math.PI) * 26, rot: -0.5 * up, s: o.s || 1 }, night = BT.Stage.view.side && nail === ink;      // black nails on the dark panel: there the skin goes round them
+    const V = BT.Stage.view, here = { x: x - up * (V.side ? Math.max(190, x - V.l + 110) : 190), y: y - up * 250 - Math.sin(up * Math.PI) * 26, rot: -0.5 * up, s: o.s || 1 }, night = V.side && nail === ink;      // across it leaves through the edge of the window, which is further away. Black nails on the dark panel: there the skin goes round them
     at(g, here.x, here.y, here.rot, here.s, () => {
       const F = GF.map((f, i) => {
         const d = Math.max(dr(i), clamp(lift * 2.4 - (3 - i) * 0.16)), b = Math.sin(clamp(d) * Math.PI / 2), z = (i - 1.5) * b, w = f[8] * slim;
