@@ -335,11 +335,16 @@
     // the way out
     bowl: () => [[Q.tank, Q.lid, Q.bowl], (g) => { Q.tank.draw(g, BONE, NIGHT); Q.tank.within(g, (g) => Q.tankSh.fill(g, NIGHT)); Q.lid.draw(g, BONE, NIGHT); dline(g, [[-70, 420, 7], [-46, 420, 6]], SUN); pot(g); oval(g, 0, RIM, 92, 28, NIGHT); }],
     lip: () => [[[-126, RIM, 126, 745]], (g) => { g.beginPath(); g.rect(-160, RIM, 320, 220); g.ellipse(0, RIM, 90, 27, 0, 0, TAU); g.clip('evenodd'); g.beginPath(); g.rect(-160, RIM, 320, 220); g.clip(); pot(g); }],
-    // the door, and who looks over it, in units of the glass
-    peek: () => [[[-86, -90, 58, 40]], (g) => { g.translate(-14, -8); g.fillStyle = NIGHT; g.beginPath(); g.ellipse(0, 0, 66, 46, 0, 0, TAU); g.fill(); quad(g, [-70, -80, 70, -80, 66, 0, -66, 0], NIGHT); quad(g, [-62, -80, 62, -80, 60, -4, -60, -4], HOT); oval(g, 0, 8, 56, 30, BONE); for (const s of [-1, 1]) { oval(g, s * 24, 10, 20, 17, NIGHT); oval(g, s * 24, 11, 15, 13, BONE); } }, L.U / L.S],
-    fingers: () => [[[-162, -46, 162, 40]], (g) => {
-      for (const s of [-1, 1]) { const x = s * 24 - 14, y = -8; quad(g, [x - 18, y - 10, x + 18, y - 10, x + 18, y + 7, x - 18, y + 7], TEAL); dline(g, [[x - 18, y + 7, 2], [x, y + 9, 4], [x + 18, y + 7, 2]], NIGHT); }
-      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s * (118 + (i - 1.5) * 19), y = 26 - Math.abs(i - 1.4) * 5 - (i > 2 ? 2 : 0); tube(g, [[x, -40, 18], [x, 6, 18], [x + s, y, 14]], BONE, { w: [2.4, 4.4], ink: NIGHT, blunt: 1.2 }); oval(g, x + s, y + 1, 5.4, 6.4, NIGHT); oval(g, x + s, y + 0.8, 3.2, 4.2, BONE); if (i === 2) /* the ring finger: the little one is outside */ quad(g, [x - 9, -10, x + 9, -10, x + 9, 0, x - 9, 0], HOT); }
+    // who looks over the door, in units of the glass. 0,0 is the upper edge of the door. peek is behind it, the fingers and the nose hang over it on this side
+    peek: () => [[[-88, -128, 88, 32]], (g) => { I.seed(73500);
+      for (const s of [-1, 1]) { form(`${s * 54},-44 ${s * 72},-50 ${s * 81},-34 ${s * 76},-10 ${s * 56},2`, { w: [2, 4.6] }).draw(g, BONE, NIGHT); oval(g, s * 67, -25, 7, 14, HOT); }
+      form('-58,-50 58,-50 60,0 54,30 -54,30 -60,0', { w: [2, 5] }).draw(g, BONE, NIGHT); for (const s of [-1, 1]) { oval(g, s * 27, -18, 25, 19, NIGHT); oval(g, s * 27, -18, 19, 14.5, BONE); }
+      const dome = form('-62,-62! -60,-90 -38,-114 0,-121 38,-112 60,-88 62,-62!', { w: [2.4, 5.4] }); dome.draw(g, TEAL, NIGHT); dome.within(g, (g) => { for (const x of [-34, -10, 16, 38]) dline(g, [[x * 0.6, -114, 0.6], [x * 1.05, -88, 3], [x * 1.1, -64, 1]], NIGHT); dline(g, [[-34, -107, 0.6], [-49, -90, 4], [-53, -70, 0.8]], BONE); });
+      form('-65,-66! 65,-66! 66,-36! 0,-31 -66,-36!', { w: [2.4, 5] }).draw(g, HOT, NIGHT); for (let i = -4; i < 5; i++) dline(g, [[i * 13.4, -62, 1], [i * 13.4 + 1, -49, 3.6], [i * 13.4, -38 + Math.abs(i) * 0.3, 1]], NIGHT);
+    }, L.U / L.S],
+    fingers: () => [[[-162, -26, 162, 40]], (g) => { I.seed(73600);
+      const nose = form('-9,-20! 9,-20! 13,0 18,16 10,30 -10,30 -18,16 -13,0', { w: [2.2, 4.8] }); nose.draw(g, BONE, NIGHT); nose.within(g, (g) => { quad(g, [8, -24, 30, -24, 30, 40, 11, 40], NIGHT); oval(g, -13, 17, 6, 11, HOT); }); for (const x of [-6, 5]) dline(g, [[x - 3, 25, 0.8], [x, 22.4, 2.6], [x + 3, 25, 0.8]], NIGHT);
+      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s * (118 + (i - 1.5) * 19), y = 26 - Math.abs(i - 1.4) * 5 - (i > 2 ? 2 : 0); tube(g, [[x, -8, 18], [x, 8, 18], [x + s, y, 14]], BONE, { w: [2.4, 4.4], ink: NIGHT, blunt: 1.2, round: 1 }); oval(g, x + s, y + 1, 5.4, 6.4, NIGHT); oval(g, x + s, y + 0.8, 3.2, 4.2, BONE); if (i === 2) /* the ring finger: the little one is outside */ quad(g, [x - 9, -6, x + 9, -6, x + 9, 4, x - 9, 4], HOT); }
     }, L.U / L.S],
   };
   const fist = (key, ...box) => [[box], (g) => { I.seed(74000); HANDS[key](g); }];
@@ -643,10 +648,12 @@
     if (a < 0.01) { D.draw(g, 0, -L.hU / 2); const q = o.latch || 0; g.save(); g.translate(138, -m); g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.clip(); g.fillStyle = HOT; g.fillRect(-18, -18, 36, 36); g.fillStyle = TEAL; g.fillRect(18 - q * 36, -18, 36, 36); g.restore(); g.save(); g.translate(138, -m); g.rotate(-q * Math.PI / 2); quad(g, [-7, -27, 7, -27, 6, 27, -6, 27], NIGHT); quad(g, [-3.6, -24, 3.6, -24, 3, 24, -3, 24], SUN); g.restore(); }
     else K.hinge(g, D, 392, L.hU, -1, a, true);
   }
-  /* before the latch turns: four fingers a side over the top of the door, and two eyes */
-  function fingers(g, t, u) {
-    const p = Math.min(outBack(clamp((u - 0.42) / 0.2)), 1.1) * (1 - smooth(0.88, 1, u)); if (p < 0.02) return; Stage.screen(g); g.scale(L.U, L.U); g.translate(195, L.st / L.U - 74 + p * 74);
-    stamp(g, 'peek'); ovals(g, [-1, 1].map((s) => [s * 24 - 14 + Math.sin(u * 14) * 6, 7, 5, 5]), NIGHT); stamp(g, 'fingers');
+  /* before the latch turns he looks over the door: left, right, and then at you. For that we look a little higher: LOW is how much lower the door stands meanwhile. front: what of him hangs over it on our side. The door has a dark upper edge, about 16 wide (bakeDoor): he comes up right behind the red */
+  const LOW = () => L.st / L.U + 124, risen = (u) => Math.min(outBack(clamp((u - 0.4) / 0.2)), 1.1) * (1 - smooth(1.16, 1.28, u));
+  function peeker(g, u, y, front) {
+    const p = risen(u), e = (a, b) => smooth(a, a + 0.07, u) * (1 - smooth(b, b + 0.07, u)); if (p < 0.02) return; Stage.screen(g); g.scale(L.U, L.U); g.translate(195, y + 12); if (front) { g.scale(1, Math.min(p, 1)); stamp(g, 'fingers'); return; }
+    g.beginPath(); g.moveTo(-195, -400); g.lineTo(-195, 1); g.bezierCurveTo(-150, 5, -120, 8, -90, 8); g.bezierCurveTo(-40, 8, 0, -2, 60, -2); g.lineTo(195, 4); g.lineTo(195, -400); g.clip(); g.translate(0, (1 - p) * 132); stamp(g, 'peek'); const x = -8 * e(0.6, 0.78) + 8 * e(0.8, 0.96), you = smooth(0.98, 1.04, u), lid = lerp(-17, -25, you);
+    ovals(g, [-1, 1].map((s) => [s * 27 + x - s * 2 * you, -15, 6 + you, 6 + you]), NIGHT); for (const s of [-1, 1]) { g.save(); g.beginPath(); g.ellipse(s * 27, -18, 20, 15.5, 0, 0, TAU); g.clip(); g.fillStyle = TEAL; g.fillRect(s * 27 - 21, -40, 42, lid + 40); g.fillStyle = NIGHT; g.fillRect(s * 27 - 21, lid - 1, 42, 3.4); g.restore(); }
   }
   /* what hangs there. A run, or a list of wares, or nothing: then he shows you what he likes himself */
   const LIKES = [['trinket', 'fork'], ['trinket', 'stopwatch'], ['trinket', 'stamp'], ['mark', 'bold'], ['mark', 'clock'], ['contraband', 'juiceBox'], ['tape', 'tape']];
@@ -679,12 +686,13 @@
       S.todo = coming(v);      // nothing is left of these if somebody has asked `ahead`
       if (how.door === false) { S.coat = S.coatTo = 1; S.quiet = false; return Promise.resolve(); }
       let hit = 0; const at = (k, u, t, f) => { if (u > t && !(hit & k)) { hit |= k; f(); } };
-      return Cine.play({ dur: 2.2, draw(g, t, dt, u) {
-        if (S.todo.length) I.toil(S.todo, u < 0.95 ? 5 : Infinity);
-        at(1, u, 0.16, () => { sfx('tap', { pitch: -9 }); Stage.shake(0.12); }); at(2, u, 0.34, () => { sfx('tap', { pitch: -9 }); Stage.shake(0.12); }); at(4, u, 0.72, () => { sfx('eddie_psst'); }); at(8, u, 0.98, () => sfx('door_open')); at(16, u, 1.6, () => { S.coatTo = 1; S.shake = 0.6; sfx('coat_open'); });
-        const kn = (a) => (u > a && u < a + 0.14 ? Math.sin((u - a) / 0.14 * Math.PI) * 5 : 0), a = (u < 1.45 ? smooth(1, 1.45, u) * 1.6 : 1.52 + 0.08 * Math.cos((u - 1.45) * 14) * Math.max(0, 1 - (u - 1.45) * 4));
-        if (u > 1) paint(g, t, dt, { words: false }); if (u < 1.75) drawDoor(g, u < 1 ? 0 : a, { x: kn(0.16) + kn(0.34), latch: outCubic(clamp((u - 0.66) / 0.18)) });
-        if (u < 1) fingers(g, t, u); if (u < 0.12) { Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H * (1 - u / 0.12)); }
+      return Cine.play({ dur: 2.52, draw(g, t, dt, u) {
+        if (S.todo.length) I.toil(S.todo, u < 1.27 ? 5 : Infinity);
+        at(1, u, 0.16, () => { sfx('tap', { pitch: -9 }); Stage.shake(0.12); }); at(2, u, 0.34, () => { sfx('tap', { pitch: -9 }); Stage.shake(0.12); }); at(4, u, 0.72, () => { sfx('eddie_psst'); }); at(8, u, 1.3, () => sfx('door_open')); at(16, u, 1.92, () => { S.coatTo = 1; S.shake = 0.6; sfx('coat_open'); });
+        const kn = (a) => (u > a && u < a + 0.14 ? Math.sin((u - a) / 0.14 * Math.PI) * 5 : 0), a = (u < 1.77 ? smooth(1.32, 1.77, u) * 1.6 : 1.52 + 0.08 * Math.cos((u - 1.77) * 14) * Math.max(0, 1 - (u - 1.77) * 4));
+        ensureDoor(); const low = LOW() * (1 - smooth(1.14, 1.32, u)), shut = u < 1.32; if (shut) { Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H); } else paint(g, t, dt, { words: false });
+        if (u < 2.07) drawDoor(g, shut ? 0 : a, { x: kn(0.16) + kn(0.34), y: low * L.U, latch: outCubic(clamp((u - 1.08) / 0.18)) });
+        if (shut) { g.save(); peeker(g, u, low); g.restore(); peeker(g, u, low, true); } if (u < 0.12) { Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H * (1 - u / 0.12)); }
       }, end() { S.quiet = false; S.coatTo = 1; if (S.coat < 0.6) S.coat = 0.6; } });
     },
     draw(g, t, dt) { paint(g, t, dt); if (S.todo.length && !S.jobs[-1] && !S.jobs[1] && !S.thrown && S.wares.every((w) => !w || w.up < 0.05 || w.up > 0.95)) I.toil(S.todo, 2); },
