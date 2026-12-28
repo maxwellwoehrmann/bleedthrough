@@ -39,13 +39,28 @@
 
   // ============================================================ where everything is
   function plan(v) {
-    const st = v.safe.top, low = clamp(v.H * 0.46 + 26, 320, 452) + v.safe.bottom * 0.7, B = Math.round(v.H - low), S = clamp((B - st) / 462, 0.6, 1.16), half = v.W / 2 / S, X = half - 38 / S, O = half - 8 / S;
+    if (v.side) return across(v); const st = v.safe.top, low = clamp(v.H * 0.46 + 26, 320, 452) + v.safe.bottom * 0.7, B = Math.round(v.H - low), S = clamp((B - st) / 462, 0.6, 1.16), half = v.W / 2 / S, X = half - 38 / S, O = half - 8 / S;
     const z = clamp((v.W / 2 - 44 * S - 8) * 0.385, 48, 66) / S, a = 44 + (O - 44) * 0.265, b = 44 + (O - 44) * 0.75, r = 108, y = 225, e = 8;       // a, b: the two columns of a wing
-    return { W: v.W, H: v.H, U: v.W / 390, hU: v.H / (v.W / 390), st, B, S, half, X, O, z, h: (v.H - st) / S, pins: [[-a, y], [-b, y + e], [-b, y + r + e], [a, y], [b, y + e], [a, y + r], [b, y + r + e], [0, y + r + 1], [-a, y + r]], key: [v.W, v.H, st].join() };
+    return { W: v.W, H: v.H, U: v.W / 390, hU: v.H / (v.W / 390), st, B, S, half, X, O, z, h: (v.H - st) / S, pins: pinned(a, b, y, r, e), key: keyOf(v), cx: v.W / 2, top: 0, l: -400, r: 400, deep: 0 };
   }
-  let L = null, Q = null, room = null, door = null;           // room: the stall without him. door: the one you came through
+  const pinned = (a, b, y, r, e) => [[-a, y], [-b, y + e], [-b, y + r + e], [a, y], [b, y + e], [a, y + r], [b, y + r + e], [0, y + r + 1], [-a, y + r]], keyOf = (v) => [v.W, v.H, v.safe.top].concat(v.side ? [v.flip, v.safe.left, v.safe.right, v.safe.bottom] : []).join();
+  /* It lies across: he stands on one side with his coat open, as wide as it is upright, and the other half of the stall is a bare wall. The paper about what they are looking at hangs there (src/ui/shop.js), and what he says stands above it.
+     The strip along the bottom belongs to somebody else and is as high as they need it: UI.night.free says what it leaves over. All of this in units of v.z, and in stage pixels only at the very end.
+       cx     where he stands           top    how much of the dark above his hat is cut off: a phone on its side has no room for it           paper   where the paper hangs, talk: where his words stand, both [x, y, w, h]
+       deep   how far down one looks after him when he goes: the bowl stands lower than the glass is high             l, r    how far the room has to go on to either side, in his units */
+  function across(v) {
+    const z = v.z, q = v.safe, low = v.short, H = v.H / z, night = BT.UI && BT.UI.night, F = night && night.free ? night.free(Stage.ui) : { x: (q.left + (low && v.flip ? 154 * z : 0)) / z, y: q.top / z, w: (v.W - q.left - q.right) / z - (low ? 154 : 0), h: H - (q.top + q.bottom) / z - (low ? 61 : 108) };
+    const y = 225, r = 108, e = 8, foot = y + r + e + 97, most = low ? 68 : 34, B = F.y + F.h, need = low ? 200 : 460;      // foot: the lowest price ends there. need: so wide has the paper to be
+    const S = Math.min(F.h / (foot - most), (F.w - need - 8) / 2 / (low ? 178 : 205)), O = clamp((F.w - need - 8) / 2 / S, 170, 207), his = low ? 2 * O * S + 8 : Math.max(2 * O * S + 8, F.w - Math.max(need, F.w * 0.44)), side = F.w - his, top = clamp(foot - F.h / S, 0, most), X = O - 32, a = 44 + (O - 44) * 0.265, b = 44 + (O - 44) * 0.75, size = clamp((b - a) * 0.93, Math.min(64, 54 / S), 66);
+    const at = v.flip ? F.x + F.w - his / 2 : F.x + his / 2, px = v.flip ? F.x : F.x + his, words = low ? 58 : 84, edge = 92 * S, box = (x, y1, w, h) => ({ x: x * z, y: y1 * z, w: w * z, h: h * z }), k = S * z, cx = at * z, st = (F.y - top * S) * z, U = v.H / (low ? 560 : 700);
+    return { W: v.W, H: v.H, U, hU: v.H / U, st, B: B * z, S: k, half: O + 8 / S, X, O, z: size, h: (v.H - st) / k, pins: pinned(a, b, y, r, e), key: keyOf(v), cx, top, side: true, short: low, unit: z, dir: v.flip ? -1 : 1, l: -cx / k - 4, r: (v.W - cx) / k + 4, deep: Math.max(0, st + 742 * k - v.H),
+      window: v.flip ? box(px + side, 0, v.W / z - px - side, B) : box(0, 0, px, B), paper: box(px, F.y + words, side, F.h - words), talk: v.flip ? box(F.x, F.y + 6, at - edge - F.x, words - 8) : box(at + edge, F.y + 6, F.x + F.w - at - edge, words - 8) };
+  }
+  let L = null, Q = null, room = null, door = null, front = null;           // room: the stall without him. door: the one you came through
   const S = { on: false, quiet: false, coat: 0, coatTo: 0, coatV: 0, wares: [], slip: null, raise: null, sel: null, line: '', said: 9, sayFor: 0, jobs: {}, face: null, look: { x: 0, y: 0 }, shake: 0, swirl: 0, sag: { [-1]: 0, 1: 0 }, ow: { t: 99, line: '' }, thrown: null, bump: 9, timers: [], stare: 9, glow: [], todo: [], under: 0 };
-  const eddie = (g) => { Stage.screen(g); g.translate(Stage.view.W / 2, L.st); g.scale(L.S, L.S); return g; }, onStage = (x, y) => ({ x: L.W / 2 + x * L.S, y: L.st + y * L.S });
+  /* the camera. It moves only across: with the door open one steps in (he stands in the middle first, k: still a little farther away), and when he goes one looks down after him. Otherwise the glass is the glass */
+  const cam = { on: false, x: 0, y: 0, k: 1 }, still = () => { cam.on = false; cam.x = cam.y = 0; cam.k = 1; }, glass = (g) => { Stage.screen(g); if (cam.on) { g.translate(L.cx + cam.x, L.H * 0.45 + cam.y); g.scale(cam.k, cam.k); g.translate(-L.cx, -L.H * 0.45); } return g; };
+  const now = () => (L && L.key === keyOf(Stage.view) ? L : plan(Stage.view)), eddie = (g) => { glass(g); g.translate(L.cx, L.st); g.scale(L.S, L.S); return g; }, onStage = (x, y) => ({ x: L.cx + x * L.S, y: L.st + y * L.S });
 
   // ============================================================ the stall, painted once
   /* back wall tiles: teal, laid by somebody in a hurry. from, to: which of the eighteen rows */
@@ -54,7 +69,7 @@
     for (let r = 0; r < to; r++) for (let c = -7; c < 8; c++) { const x = c * 41 + (r % 2) * 20, y = 104 + r * 33; if (R() < 0.07) continue; const a = R.range(-1, 1), b = R.range(-1, 1); if (r >= from) { g.moveTo(x - 18, y); g.lineTo(x + 18, y + a); g.lineTo(x + 18, y + 28); g.lineTo(x - 18, y + 28 + b); g.closePath(); } } g.fillStyle = TEAL; g.fill();
   }
   function bake(g) {
-    I.seed(71000); g.fillStyle = NIGHT; g.fillRect(-400, -90, 800, 1500); tiles(g, 0, 18); pipe(g);
+    I.seed(71000); g.fillStyle = NIGHT; g.fillRect(L.l, -90, L.r - L.l, 1500); tiles(g, 0, 18); pipe(g);
     // floor
     blot('-400,700! 400,700! 400,1500! -400,1500!').fill(g, NIGHT); for (let i = 0; i < 9; i++) brush(`${-360 + i * 90},702,3 ${-430 + i * 108},1010,2`).fill(g, TEAL);
   }
@@ -66,7 +81,7 @@
   }
   /* partitions stand in front of the light and behind the coat */
   function bakeWalls(g) {
-    I.seed(71500);
+    I.seed(71500); if (L.side) return wideWalls(g);
     for (const s of [-1, 1]) {
       const p = form(`${s * 152},${96}! ${s * 420},${68}! ${s * 420},1500! ${s * 140},900!`, { w: [2, 6], shade: s < 0 ? 0.2 : 2.6 }); p.draw(g, NIGHT, NIGHT);
       p.within(g, (g) => blot(s < 0 ? '-440,60! -163,60! -158,300 -166,520 -158,900! -158,1500! -440,1500!' : '440,122! 300,114 190,118 184,300 190,520 176,900! 176,1500! 440,1500!').fill(g, TEAL));
@@ -74,18 +89,28 @@
     }
     for (const [s, x, y, z, c, r] of [['X>O', -184, 126, 19, BONE, -0.1], ['no u', -183, 149, 18, SUN, 0.06]]) scrawl(g, s, x, y, z, c, r);
   }
+  /* across there is more of them to be seen, and on the side where the paper is going to hang nearly nothing else */
+  function wideWalls(g) {
+    for (const s of [-1, 1]) {
+      const far = (s < 0 ? -L.l : L.r) + 30, p = form(`${s * 152},96! ${s * 420},68! ${s * Math.max(far, 460)},64! ${s * Math.max(far, 460)},1500! ${s * 140},900!`, { w: [2, 6], shade: s < 0 ? 0.2 : 2.6 }), e = Math.max(far, 460) + 20; p.draw(g, NIGHT, NIGHT);
+      p.within(g, (g) => blot(s < 0 ? `-${e},60! -163,60! -158,300 -166,520 -158,900! -158,1500! -${e},1500!` : `${e},84! 440,90 300,106 190,118 184,300 190,520 176,900! 176,1500! ${e},1500!`).fill(g, TEAL));
+      brush(`${s * 152},95,5 ${s * 260},86,6 ${s * 420},71,6 ${s * e},66,6`, { rough: 0.8 }).fill(g, BONE);
+    }
+    for (const [s, x, y, z, c, r] of [['X>O', -184, 126, 19, BONE, -0.1], ['no u', -183, 149, 18, SUN, 0.06]]) scrawl(g, s, x, y, z, c, r);
+  }
   /* the door you came through, seen from outside. mostly other people's opinions */
+  const noughts = (g) => { for (const q of [-13, 13]) { brush(`${q},-42,3 ${q + 1},0,4.4 ${q},42,2.6`).fill(g, BONE); brush(`-42,${q},3 0,${q + 1},4.4 42,${q},2.6`).fill(g, BONE); } for (const [x, y] of [[-27, -27], [0, 0]]) { brush(`${x - 8},${y - 8},3 ${x + 8},${y + 8},4`).fill(g, BLUE); brush(`${x + 8},${y - 8},3 ${x - 8},${y + 8},4`).fill(g, BLUE); } for (const [x, y] of [[27, -27], [-27, 27]]) brush(`${x},${y - 8},3 ${x - 8},${y},3.4 ${x},${y + 8},3 ${x + 8},${y},3 ${x},${y - 9},2`).fill(g, NIGHT); };
   function bakeDoor(g) {
     const W = 390, H = L.hU; g.translate(0, H / 2); I.seed(72000);
     const d = form(`-196,0! -196,${-H}! 196,${-H}! 196,0!`, { w: [0, 0], rough: 0.6 }); d.draw(g, HOT, NIGHT);
     d.within(g, (g) => {
       blot(`120,${-H - 4}! 210,${-H - 4}! 210,10! 146,10! 136,-200 150,-420 134,-600`, { rough: 2.4 }).fill(g, NIGHT); blot(`-210,${-H - 4}! 210,${-H - 4}! 210,${-H + 22} 60,${-H + 14} -90,${-H + 24} -210,${-H + 16}!`, { rough: 1.6 }).fill(g, NIGHT); brush(`-184,-20,2 -186,${-H / 2},4 -184,${-H + 40},1.4`).fill(g, BONE);
-      const T = (s, x, y, z, r, c, f) => scrawl(g, s, x, y, z, c, r, f), m = -H * 0.5;
-      T('3', 0, m - H * 0.2, 150, -0.03, NIGHT, 'Thick'); T('3', -5, m - H * 0.2 - 6, 150, -0.03, SUN, 'Thick');
+      const T = (s, x, y, z, r, c, f) => scrawl(g, s, x, y, z, c, r, f), m = -H * 0.5, n3 = L.side ? Math.min(m - H * 0.2, m - 122) : m - H * 0.2;
+      T('3', 0, n3, 150, -0.03, NIGHT, 'Thick'); T('3', -5, n3 - 6, 150, -0.03, SUN, 'Thick');
       T('OCCUPIED since 1987', -36, m - 34, 25, -0.05, BONE); T('call Eddie', -92, m + 14, 27, 0.05, SUN); T('do NOT call Eddie', -46, m + 48, 24, -0.03, BONE); T('he answers', 26, m + 78, 21, 0.06, NIGHT);
       T('here I sit', -118, m + 128, 21, -0.08, NIGHT); T('behind on my math', -88, m + 152, 21, -0.05, NIGHT); T('zeus was here', 26, m + 194, 25, 0.08, BONE);
       // an old game, never finished
-      g.save(); g.translate(-108, m + 236); g.rotate(-0.08); for (const q of [-13, 13]) { brush(`${q},-42,3 ${q + 1},0,4.4 ${q},42,2.6`).fill(g, BONE); brush(`-42,${q},3 0,${q + 1},4.4 42,${q},2.6`).fill(g, BONE); } for (const [x, y] of [[-27, -27], [0, 0]]) { brush(`${x - 8},${y - 8},3 ${x + 8},${y + 8},4`).fill(g, BLUE); brush(`${x + 8},${y - 8},3 ${x - 8},${y + 8},4`).fill(g, BLUE); } for (const [x, y] of [[27, -27], [-27, 27]]) brush(`${x},${y - 8},3 ${x - 8},${y},3.4 ${x},${y + 8},3 ${x + 8},${y},3 ${x},${y - 9},2`).fill(g, NIGHT); g.restore();
+      g.save(); g.translate(-108, m + 236); g.rotate(-0.08); noughts(g); g.restore();
     });
     // hinges on the left, a latch on the right
     for (const y of [-H * 0.82, -H * 0.2]) { form(`-196,${y - 26}! -158,${y - 26}! -150,${y - 12}! -150,${y + 12}! -158,${y + 26}! -196,${y + 26}!`, { w: [2, 5] }).draw(g, TEAL, NIGHT); for (const d2 of [-14, 14]) oval(g, -168, y + d2, 4, 4, NIGHT); }
@@ -194,14 +219,16 @@
   /* The room is one picture without holes in it: tiles, light and partitions. Two pieces of it lie apart: `dark`, the same without the light, for the bad seconds of the tube, and `front`, the partition
      his neighbour hangs behind. All three on whole pixels, so that a piece lies on the picture without a seam. In small steps, for whoever has time */
   const patch = (x0, y0, x1, y1) => { const D = Stage.view.dpr, a = onStage(x0, y0), b = onStage(x1, y1), x = Math.floor(a.x * D), y = Math.floor(a.y * D), w = Math.ceil(b.x * D) - x, h = Math.ceil(b.y * D) - y; return { cv: I.canvas(w, h), x: x / D, y: y / D, w: w / D, h: h / D, D }; };
-  const onto = (q, f) => { const g = q.cv.getContext('2d'), k = q.D * L.S; g.setTransform(k, 0, 0, k, (L.W / 2 - q.x) * q.D, (L.st - q.y) * q.D); f(g); };
+  const onto = (q, f) => { const g = q.cv.getContext('2d'), k = q.D * L.S; g.setTransform(k, 0, 0, k, (L.cx - q.x) * q.D, (L.st - q.y) * q.D); f(g); };
   function roomJobs() {
     if (room && room.done) return []; let r = null;
-    return [() => { if (room) return; const D = Stage.view.dpr; r = room = { all: { cv: I.canvas(Math.round(L.W * D), Math.round(L.H * D)), x: 0, y: 0, w: L.W, h: L.H, D }, done: false }; onto(r.all, bake); },
+    return [() => { if (room) return; const D = Stage.view.dpr; r = room = { all: { cv: I.canvas(Math.round(L.W * D), Math.round((L.H + L.deep) * D)), x: 0, y: 0, w: L.W, h: L.H + L.deep, D }, done: false }; onto(r.all, bake); },
       () => { if (!r || room !== r) return; r.dark = patch(-196, 40, 196, 716); r.dark.cv.getContext('2d').drawImage(r.all.cv, -Math.round(r.dark.x * r.all.D), -Math.round(r.dark.y * r.all.D)); onto(r.all, (g) => bakeLight(g, 0, 7)); }, ...[7, 13].map((n) => () => { if (r && room === r) onto(r.all, (g) => bakeLight(g, n, n + 6)); }),
       () => { if (!r || room !== r) return; r.front = patch(-264, 30, -124, 280); for (const q of [r.all, r.dark, r.front]) onto(q, bakeWalls); r.done = true; }];
   }
   /* low: from there down lies the counter, and nobody sees it */
+  /* the camera has moved, and the picture is no wider than the glass: the wall goes on, with the last column of it */
+  function onward(g, q) { const a = -cam.x / cam.k, w = Math.abs(a) + L.W * (1 / cam.k - 1) + 2; g.drawImage(q.cv, 0, 0, 1, q.cv.height, q.x - w, q.y, w + 1, q.h); g.drawImage(q.cv, q.cv.width - 1, 0, 1, q.cv.height, q.x + q.w - 1, q.y, w + 1, q.h); }
   function lay(g, q, low) { if (!low || q.y + q.h <= low) { g.drawImage(q.cv, q.x, q.y, q.w, q.h); return; } const h = Math.min(q.cv.height, Math.ceil((low - q.y) * q.cv.height / q.h)); g.drawImage(q.cv, 0, 0, q.cv.width, h, q.x, q.y, q.w, h * q.h / q.cv.height); }
 
   /* What does not change about him is painted once as well, and after that it is only pushed around (he is cut with the scalpel: he has no line that boils). PART: what it is made of (shapes, or [x0, y0, x1, y1]), how it is painted, how much larger it gets */
@@ -217,12 +244,12 @@
     const a = Math.max(0, Math.round((y0 - p.y) * p.k)), b = Math.min(p.cv.height, Math.round((y1 - p.y) * p.k)); if (b > a) g.drawImage(p.cv, 0, a, p.cv.width, b - a, p.x, p.y + a / p.k, p.w, (b - a) / p.k);
   }
   /* for which glass, and how fine, all of this was painted */
-  const scene = () => [Stage.view.W, Stage.view.H, Stage.view.safe.top, Stage.epoch].join(); let made = '', madeAt = 0;
-  function build() { if (made !== scene()) { strip(); made = scene(); madeAt = Stage.view.dpr; } L = plan(Stage.view); fine = L.S * madeAt; if (!Q) Q = buildEddie(); if (Q.key !== L.key) { Q.key = L.key; Q.wings = buildWings(); } }
+  const scene = () => keyOf(Stage.view) + ',' + Stage.epoch; let made = '', madeAt = 0;
+  function build() { if (made !== scene()) { strip(); made = scene(); madeAt = Stage.view.dpr; } L = plan(Stage.view); fine = L.S * madeAt; if (!Q) Q = buildEddie(); if (Q.key !== L.key) { Q.key = L.key; Q.wings = buildWings(); for (const s of [-1, 1]) { const j = S.jobs[s]; if (j && j.make) { const n = j.make(); j.pos = n.pos; j.rot = n.rot; j.el = n.el; } } } }      // turned while a hand was on its way: it goes on where things are now
   /* the glass has become finer or coarser since: whoever comes in gets new ones. Whoever is here already looks at the old ones, stretched */
   const fresh = () => { if (madeAt !== Stage.view.dpr) made = ''; build(); };
   const ready = () => { build(); if (!room || !room.done) I.toil(roomJobs()); };
-  function strip() { if (room) { for (const k of ['all', 'dark', 'front']) if (room[k]) I.drop(room[k].cv); room = null; } if (door) { door.free(); door = null; } parts.forEach((p) => I.drop(p.cv)); parts.clear(); }
+  function strip() { if (room) { for (const k of ['all', 'dark', 'front']) if (room[k]) I.drop(room[k].cv); room = null; } if (door) { door.free(); door = null; } if (front) { I.drop(front); front = null; } parts.forEach((p) => I.drop(p.cv)); parts.clear(); }
   function free() { strip(); S.on = false; S.todo = []; bub = null; }
 
   /* All that is needed to come in here, as a list of small jobs. What is there already costs nothing, so it can be asked for as often as one likes */
@@ -233,7 +260,7 @@
     for (const q of list) if (q && !q.sold) { const rar = rarity(q); if (later) jobs.push(() => { tag(price(q), 'dear', rar, big); tag(price(q), 'sold', rar, big); }); else jobs.push(() => { ware(q.kind, q.id, SMALL()); }, () => { ware(q.kind, q.id, LARGE()); grab(q.kind, q.id, -1); grab(q.kind, q.id, 1); }, () => { tag(price(q), how(q), rar, big); tag(price(q), 'on', rar, big); if (q.style && BT.Icons.has('style_' + q.style)) badge(q.style, !!q.fits, big); }); }
     if (shake) jobs.push(() => { slip(shake.price, later ? 'dear' : how(shake), big); slip(shake.price, 'on', big); }); if (raise) jobs.push(() => { slip(raise.price, later ? 'dear' : how(raise), big, true); slip(raise.price, 'on', big, true); }); return jobs;
   }
-  const coming = (v) => [...roomJobs(), () => { ensureDoor(); }, ...partJobs(COMING), ...stockJobs(v.wares, v.shake, v.upgrade)];
+  const coming = (v) => [...roomJobs(), () => { ensureDoor(); }, () => { ensureHall(); }, ...partJobs(COMING), ...stockJobs(v.wares, v.shake, v.upgrade)];
 
   // ============================================================ what he sells. 64 unit box, 0,0 in the middle
   const WARE = {
@@ -583,16 +610,18 @@
     if (!S.on || !room || made !== scene()) { ready(); S.on = true; S.under = 0; } S.under = S.night ? S.under + dt : 0; tick(t, dt); const O = acting(t, dt), low = S.under > 1 && !S.swirl ? L.B + 12 : 0;      // under: how long the counter has been up. What lies below its edge is not painted then
     // tube light: a good hum, then a bad second. never faster than the eye likes
     const fl = t % 6.3, dark = !Stage.calm && ((fl > 4.1 && fl < 4.22) || (fl > 4.62 && fl < 4.95));
-    Stage.screen(g); lay(g, room.all, low); if (dark) lay(g, room.dark, low); eddie(g); neighbour(g, t); if (S.thrown && S.thrown.u > 0.7) flying(g); Stage.screen(g); lay(g, room.front); eddie(g);
+    if (cam.on) { Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, L.W, L.H); } glass(g); if (cam.on) onward(g, room.all); lay(g, room.all, low); if (dark) lay(g, room.dark, low); eddie(g); neighbour(g, t); if (S.thrown && S.thrown.u > 0.7) flying(g); glass(g); lay(g, room.front); eddie(g);
     // the tube itself, on two bad wires
-    g.save(); g.translate(0, 6); g.rotate(Math.sin(t * 0.9) * 0.02); stamp(g, dark ? 'tube0' : 'tube'); g.restore(); if (!dark && !Stage.calm && fl > 3.9 && fl < 5.2) for (let i = 0; i < 4; i++) { const q = rnd(Math.floor(t * 14) * 7 + i * 13 + 5), a = 0.5 + i * 0.62 + q.range(-0.2, 0.2), r = q.range(12, 30), x = -84 + Math.cos(a) * r * 0.55, y = 17 + Math.sin(a) * r * 0.55; dline(g, [[-84, 17, 2.6], [x + q.range(-4, 4), y, 2.4, 1], [-84 + Math.cos(a + q.range(-0.3, 0.3)) * r, 17 + Math.sin(a) * r, 0.6]], SUN); }
+    g.save(); g.translate(0, 6 + lampAt()); g.rotate(Math.sin(t * 0.9) * 0.02); stamp(g, dark ? 'tube0' : 'tube'); g.restore(); if (!dark && !Stage.calm && fl > 3.9 && fl < 5.2) for (let i = 0; i < 4; i++) { const q = rnd(Math.floor(t * 14) * 7 + i * 13 + 5), a = 0.5 + i * 0.62 + q.range(-0.2, 0.2), r = q.range(12, 30), x = -84 + Math.cos(a) * r * 0.55, y = 17 + Math.sin(a) * r * 0.55; g.save(); g.translate(0, lampAt()); dline(g, [[-84, 17, 2.6], [x + q.range(-4, 4), y, 2.4, 1], [-84 + Math.cos(a + q.range(-0.3, 0.3)) * r, 17 + Math.sin(a) * r, 0.6]], SUN); g.restore(); }
     if (S.swirl > 0) flushed(g, t, O); else body(g, t, O);
     if (S.thrown && S.thrown.u <= 0.7) flying(g); moth(g, t); drip(g, t);
     if (S.night) dusk(g, t, O); if (o.words !== false) words(g, t); Stage.screen(g);
   }
+  /* across the picture begins a little lower than upright, and the tube hangs as low as that */
+  const lampAt = () => Math.max(0, L.top - 10);
   /* While they choose there is one lamp in here. It stands on what they can pay for, and a slit of it on his eyes. Everything else is multiplied with the night, so that ink stays ink */
   function dusk(g, t, o) {
-    const w = L.W, y = L.st + (HEAD - 5 + o.hy) * L.S, r = 13 * L.S, cx = w / 2 + o.hx * L.S; Stage.screen(g); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#5f5677'; g.beginPath(); g.rect(-20, -20, w + 40, L.B + (S.under > 1 ? 32 : 60)); g.moveTo(cx - 62 * L.S, y - r + 5); g.lineTo(cx - 60 * L.S, y + r + 6); g.lineTo(cx + 62 * L.S, y + r - 6); g.lineTo(cx + 60 * L.S, y - r - 5); g.closePath(); g.fill('evenodd'); g.restore();
+    const w = L.W, y = L.st + (HEAD - 5 + o.hy) * L.S, r = 13 * L.S, cx = L.cx + o.hx * L.S; Stage.screen(g); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#5f5677'; g.beginPath(); g.rect(-20, -20, w + 40, L.B + (S.under > 1 ? 32 : 60)); g.moveTo(cx - 62 * L.S, y - r + 5); g.lineTo(cx - 60 * L.S, y + r + 6); g.lineTo(cx + 62 * L.S, y + r - 6); g.lineTo(cx + 60 * L.S, y - r - 5); g.closePath(); g.fill('evenodd'); g.restore();
     eddie(g); for (const s of [-1, 1]) { g.save(); g.translate(0, -Math.sin(t * 1.5)); wares(g, s, t, cloth(s, t), true); g.restore(); } g.save(); g.translate(0, Math.sin(t * 1.5) * -1.6); wares(g, 0, t, flat, true); g.restore();
   }
   /* his neighbour is having a different kind of day, and lately things fall on him */
@@ -602,8 +631,8 @@
     if (S.ow.t < 1.5 && S.ow.line) { const e = Stage.calm ? 1 : outBack(clamp(S.ow.t / 0.16)), z = Math.max(23, 17 / L.S), x = -100, y = 124; g.save(); g.translate(x, y); g.rotate(-0.1); g.scale(e, e); g.font = `${z}px Hand`; const w = g.measureText(S.ow.line).width / 2 + 9; quad(g, [-w - 3, -17, w + 3, -19, w + 2, 17, -w - 1, 18], NIGHT); quad(g, [-w + 2, -13, -w - 14, 4, -w + 6, 9], NIGHT); quad(g, [-w, -14, w, -15.6, w - 1, 14, -w + 1, 14.6], BONE); quad(g, [-w + 3, -9, -w - 8, 3, -w + 6, 6], BONE); scrawl(g, S.ow.line, 0, 1, z, NIGHT); g.restore(); }
   }
   /* over his own hat to the neighbour. If he is still talking it hits his words from below, and they jump */
-  const speaks = () => (S.line && bub && bub.line === S.line && S.said < Math.max(S.sayFor + 2.4, 3.4) - 0.15 ? bub : null), PEAK = 0.44;
-  function flight(q) { const b = speaks(); if (q.roof === undefined || (b && q.u < PEAK)) q.roof = b ? (9 + b.h + 7) / L.S + L.z * 0.44 : null; const P = q.roof === null ? 46 : q.roof, u = q.u, v = u / PEAK, w = (u - PEAK) / (1 - PEAK); return { x: lerp(q.x, -174, u), y: u < PEAK ? (q.roof === null ? P + (q.y - P) * (1 - v) * (1 - v) : lerp(q.y, P, v)) : lerp(P, 150, w * w) }; }
+  const speaks = () => (S.line && bub && !L.side && bub.line === S.line && S.said < Math.max(S.sayFor + 2.4, 3.4) - 0.15 ? bub : null), PEAK = 0.44;
+  function flight(q) { const b = speaks(); if (q.roof === undefined || (b && q.u < PEAK)) q.roof = b ? (9 + b.h + 7) / L.S + L.z * 0.44 : null; const P = q.roof === null ? Math.max(46, L.top + 6) : q.roof, u = q.u, v = u / PEAK, w = (u - PEAK) / (1 - PEAK); return { x: lerp(q.x, -174, u), y: u < PEAK ? (q.roof === null ? P + (q.y - P) * (1 - v) * (1 - v) : lerp(q.y, P, v)) : lerp(P, 150, w * w) }; }
   function flying(g) { const q = S.thrown, u = q.u, p = flight(q); g.save(); g.translate(p.x, p.y); g.rotate(-u * 9); thing(g, q.kind, q.id, 0, 0, L.z * lerp(1.02, 0.74, u), LARGE()); g.restore(); }
   /* the only thing in your pocket. It comes up out of there, sits down on his nose, thinks about it, and leaves */
   const NOSE = [-2, 236]; function mothAt(u) {
@@ -619,15 +648,21 @@
   /* what he says, in the dark above the partitions, on a scrap of that dark */
   let bub = null;
   function bubble() {
-    const px = Math.max(17, Math.round(17.5 * L.U)), max = L.W - 62, g = Stage.g; g.save(); g.font = `italic ${px}px Pencil`; const rows = []; let line = ''; for (const q of S.line.split(' ')) { const m = line ? line + ' ' + q : q; if (line && g.measureText(m).width > max) { rows.push(line); line = q; } else line = m; } rows.push(line);
+    const box = L.talk, px = box ? Math.round((L.short ? 17.5 : 23) * L.unit) : Math.max(17, Math.round(17.5 * L.U)), max = box ? box.w - 40 * L.unit : L.W - 62, g = Stage.g; g.save(); g.font = `italic ${px}px Pencil`; const rows = []; let line = ''; for (const q of S.line.split(' ')) { const m = line ? line + ' ' + q : q; if (line && g.measureText(m).width > max) { rows.push(line); line = q; } else line = m; } rows.push(line);
     if (rows.length > 1) { let lo = 0, hi = max; const fit = (w) => { let n = 1, l = ''; for (const q of S.line.split(' ')) { const m = l ? l + ' ' + q : q; if (l && g.measureText(m).width > w) { n++; l = q; } else l = m; } return n; }; for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (fit(mid) <= rows.length) hi = mid; else lo = mid; } rows.length = 0; line = ''; for (const q of S.line.split(' ')) { const m = line ? line + ' ' + q : q; if (line && g.measureText(m).width > hi) { rows.push(line); line = q; } else line = m; } rows.push(line); }      // rows of one length, never a word on its own
-    const w = Math.max(...rows.map((r) => g.measureText(r).width)) / 2 + 17, lh = Math.round(px * 1.14), h = rows.length * lh + 13, half = rows.map((r) => g.measureText(r).width / 2); g.restore(); I.seed(77000); const cut = (e, k) => `${-w - e},${-e + k}! 0,${-e - 2} ${w + e + 1},${-e}! ${w + e - 1},${h + e}! ${w * 0.3 + 11 + e * 0.4},${h + e + 1}! ${w * 0.3 - 4},${h + e * 1.9 + 13}! ${w * 0.3 - 9 - e * 0.4},${h + e}! ${-w - e + 2},${h + e - 1}!`;
+    if (box) return beside(g, rows, px, box); const w = Math.max(...rows.map((r) => g.measureText(r).width)) / 2 + 17, lh = Math.round(px * 1.14), h = rows.length * lh + 13, half = rows.map((r) => g.measureText(r).width / 2); g.restore(); I.seed(77000); const cut = (e, k) => `${-w - e},${-e + k}! 0,${-e - 2} ${w + e + 1},${-e}! ${w + e - 1},${h + e}! ${w * 0.3 + 11 + e * 0.4},${h + e + 1}! ${w * 0.3 - 4},${h + e * 1.9 + 13}! ${w * 0.3 - 9 - e * 0.4},${h + e}! ${-w - e + 2},${h + e - 1}!`;
     return { line: S.line, rows, px, lh, w, h, half, back: blot(cut(4.6, 1), { rough: 1.4, step: 5 }), front: blot(cut(0, 0), { rough: 1, step: 5 }), wide: Stage.view.W };
   }
+  /* across it hangs beside his head, over the paper, and the tip points at him */
+  function beside(g, rows, px, box) {
+    const z = L.unit, d = L.dir, half = rows.map((r) => g.measureText(r).width / 2), w = Math.max(...half) + 16 * z, lh = Math.round(px * 1.14), h = rows.length * lh + 12 * z; g.restore(); I.seed(77000);
+    const m = h * 0.62, p = (x, y) => `${(d * x).toFixed(1)},${y.toFixed(1)}!`, cut = (e, k) => [p(-w - e, -e + k), p(0, -e - 2), p(w + e + 1, -e), p(w + e - 1, h + e), p(-w - e + 2, h + e - 1), p(-w - e + 0.6, m + 9 * z + e * 0.5), p(-w - 17 * z - e * 2.2, m + 9 * z + e * 0.7), p(-w - e, m - 5 * z - e * 0.5)].join(' ');
+    return { line: S.line, rows, px, lh, w, h, half, back: blot(cut(4.6 * z, 1), { rough: 1.4, step: 5 }), front: blot(cut(0, 0), { rough: 1, step: 5 }), wide: L.key, x: d > 0 ? box.x + w + 22 * z : box.x + box.w - w - 22 * z, y: box.y + 4 * z, pad: 6 * z };
+  }
   function words(g, t) {
-    if (!S.line) return; const hold = Math.max(S.sayFor + 2.4, 3.4), a = S.said; if (a > hold) return; if (!bub || bub.line !== S.line || bub.wide !== Stage.view.W) bub = bubble(); const b = bub, inn = Stage.calm ? 1 : outBack(clamp(a / 0.13)), out = Stage.calm ? 1 : 1 - inCubic(clamp((a - hold + 0.16) / 0.16)); let left = Math.ceil(S.line.length * clamp(a / Math.max(0.3, S.sayFor * 0.8)));
-    const hop = S.bump < 0.42 ? Math.sin(S.bump / 0.42 * Math.PI * 2) * Math.pow(1 - S.bump / 0.42, 1.4) : 0; Stage.screen(g); g.translate(L.W / 2, L.st + 9 + b.h / 2 - hop * 9); g.rotate(Math.sin(t * 1.7) * 0.006 - 0.006 - hop * 0.035); g.scale(1, Math.max(0.02, inn * out)); g.translate(0, -b.h / 2); b.back.fill(g, BONE); b.front.fill(g, NIGHT);
-    g.font = `italic ${b.px}px Pencil`; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = BONE; b.rows.forEach((l, i) => { const s = l.slice(0, Math.max(0, left)); left -= l.length + 1; g.fillText(s, -b.half[i], 6 + b.px * 0.86 + i * b.lh); });
+    if (!S.line) return; const hold = Math.max(S.sayFor + 2.4, 3.4), a = S.said; if (a > hold) return; if (!bub || bub.line !== S.line || bub.wide !== (L.side ? L.key : Stage.view.W)) bub = bubble(); const b = bub, inn = Stage.calm ? 1 : outBack(clamp(a / 0.13)), out = Stage.calm ? 1 : 1 - inCubic(clamp((a - hold + 0.16) / 0.16)); let left = Math.ceil(S.line.length * clamp(a / Math.max(0.3, S.sayFor * 0.8)));
+    const hop = S.bump < 0.42 ? Math.sin(S.bump / 0.42 * Math.PI * 2) * Math.pow(1 - S.bump / 0.42, 1.4) : 0; Stage.screen(g); if (b.x === undefined) g.translate(L.W / 2, L.st + 9 + b.h / 2 - hop * 9); else g.translate(b.x, b.y + b.h / 2 - hop * 9); g.rotate(Math.sin(t * 1.7) * 0.006 - 0.006 - hop * 0.035); g.scale(1, Math.max(0.02, inn * out)); g.translate(0, -b.h / 2); b.back.fill(g, BONE); b.front.fill(g, NIGHT);
+    g.font = `italic ${b.px}px Pencil`; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = BONE; b.rows.forEach((l, i) => { const s = l.slice(0, Math.max(0, left)); left -= l.length + 1; g.fillText(s, -b.half[i], (b.pad || 6) + b.px * 0.86 + i * b.lh); });
   }
   /* the exit. he has done this before */
   function flushed(g, t, face) {
@@ -644,16 +679,39 @@
   }
 
   // ============================================================ coming and going
+  /* Across a door is not as wide as the glass, and so one stands in front of a whole row of them: his is the one in the middle, and what he hides behind is as high as the glass. The others are asleep. One picture with a hole in it where his door is.
+     To come in one walks through that hole: it gets larger until nothing is left of the row (step 0 .. 1), and the stall behind it comes nearer too, only more slowly, because it is farther away. Going is the same thing backwards */
+  const NEXT = 436;
+  function bakeHall(g) {
+    const H = L.hU, half = L.W / 2 / L.U + 6; I.seed(72500); g.fillStyle = NIGHT; g.fillRect(-half, -H, half - 195, H + 10); g.fillRect(195, -H, half - 195, H + 10);
+    for (let n = 1; n * NEXT - 196 < half; n++) for (const s of [-1, 1]) {
+      g.save(); g.translate(s * n * NEXT, 0); const d = form(`-196,0! -196,${-H}! 196,${-H}! 196,0!`, { w: [0, 0], rough: 0.6 }), T = (str, x, y, z, r, c, f) => scrawl(g, str, x, y, z, c, r, f), m = -H * 0.5; d.draw(g, TEAL, NIGHT);
+      d.within(g, (g) => {
+        blot(`120,${-H - 4}! 210,${-H - 4}! 210,10! 146,10! 136,-200 150,-420 134,-600`, { rough: 2.4 }).fill(g, NIGHT); blot(`-210,${-H - 4}! 210,${-H - 4}! 210,${-H + 22} 60,${-H + 14} -90,${-H + 24} -210,${-H + 16}!`, { rough: 1.6 }).fill(g, NIGHT); brush(`-184,-20,2 -186,${-H / 2},4 -184,${-H + 40},1.4`).fill(g, BONE);
+        const y = Math.min(m - H * 0.2, m - 122), k = String(3 + s * n); T(k, 0, y, 150, 0.03 * s, NIGHT, 'Thick'); T(k, -5, y - 6, 150, 0.03 * s, BONE, 'Thick');
+        if (s > 0) { g.save(); g.translate(-20, m + 60); g.rotate(0.12); g.scale(1.5, 1.5); noughts(g); g.restore(); } else for (let i = 0; i < 12; i++) { const x = -120 + (i % 6) * 17 + (i > 5 ? 12 : 0), y = m + (i > 5 ? 70 : 4); if (i % 6 < 5) brush(`${x},${y},3 ${x + 3},${y + 22},5 ${x + 1},${y + 44},2.4`).fill(g, SUN); else brush(`${x - 96},${y + 34},2.4 ${x - 50},${y + 22},5 ${x - 6},${y + 8},2.4`).fill(g, SUN); }      // somebody has been counting
+      });
+      for (const y of [-H * 0.82, -H * 0.2]) { form(`-196,${y - 26}! -158,${y - 26}! -150,${y - 12}! -150,${y + 12}! -158,${y + 26}! -196,${y + 26}!`, { w: [2, 5] }).draw(g, HOT, NIGHT); for (const d2 of [-14, 14]) oval(g, -168, y + d2, 4, 4, NIGHT); }
+      form(`104,${-H * 0.47 - 30}! 172,${-H * 0.47 - 30}! 172,${-H * 0.47 + 30}! 104,${-H * 0.47 + 30}!`, { w: [2.4, 6] }).draw(g, BONE, NIGHT); oval(g, 138, -H * 0.47, 21, 21, NIGHT); oval(g, 138, -H * 0.47, 17, 17, s < 0 ? HOT : TEAL); g.save(); g.translate(138, -H * 0.47); g.rotate(s < 0 ? 0 : Math.PI / 2); quad(g, [-7, -27, 7, -27, 6, 27, -6, 27], NIGHT); quad(g, [-3.6, -24, 3.6, -24, 3, 24, -3, 24], SUN); g.restore(); g.restore();
+    }
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#7d7296'; g.fillRect(-half, -H, half - 196, H + 10); g.fillRect(196, -H, half - 196, H + 10); g.restore();      // they sleep. His is the only one with somebody behind it
+    for (const s of [-1, 1]) for (let n = 0; n * NEXT + 200 < half; n++) { const x = s * (n * NEXT + NEXT / 2); brush(`${x - 9},${-H + 8},5 ${x - 8},${-H * 0.6},8 ${x - 10},${-H * 0.2},6 ${x - 9},10,7`, { rough: 0.8 }).fill(g, n ? '#3d4459' : BONE); }      // the posts between them
+  }
+  function ensureHall() { if (!front && L.side) { const D = Stage.view.dpr, cv = I.canvas(Math.round(L.W * D), Math.round(L.H * D)), g = cv.getContext('2d'); g.scale(D * L.U, D * L.U); g.translate(L.W / 2 / L.U, L.hU); bakeHall(g); front = cv; } return front; }
+  /* o.step: how far one has walked in already. Whoever paints the stall behind it has to ask for the same with `walk` */
+  const large = (step) => Math.pow(Math.max(L.cx, L.W - L.cx) / (195 * L.U) * 1.12, step), midst = (step) => lerp(L.W / 2, L.cx, smooth(0, 0.8, step));
+  function walk(step, y = 0, mid = 0) { cam.on = true; cam.x = lerp(midst(step), L.W / 2, mid) - L.cx; cam.k = Math.pow(0.8, 1 - smooth(0, 0.8, step)); cam.y = y + (y ? L.H * 0.55 * (1 - cam.k) : 0); }
+  function hall(g, o) { const k = large(o.step || 0); g.translate(midst(o.step || 0), L.H * 0.45); g.scale(k, k); g.translate(-L.W / 2, -L.H * 0.45); g.drawImage(ensureHall(), 0, o.y || 0, L.W, L.H); }
   function ensureDoor() { if (!door) { L = plan(Stage.view); door = K.cutout(392, L.hU, bakeDoor, Math.min(2, Stage.view.dpr) * L.U, 1); } return door; }
   function drawDoor(g, a, o = {}) {
-    Stage.screen(g); const v = Stage.view; g.translate(v.W / 2 + (o.x || 0), v.H + (o.y || 0)); g.scale(L.U, L.U); const D = ensureDoor(), m = L.hU * 0.47;
+    Stage.screen(g); const v = Stage.view; if (L.side) hall(g, o); g.translate(v.W / 2 + (o.x || 0), v.H + (o.y || 0)); g.scale(L.U, L.U); const D = ensureDoor(), m = L.hU * 0.47;
     if (a < 0.01) { D.draw(g, 0, -L.hU / 2); const q = o.latch || 0; g.save(); g.translate(138, -m); g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.clip(); g.fillStyle = HOT; g.fillRect(-18, -18, 36, 36); g.fillStyle = TEAL; g.fillRect(18 - q * 36, -18, 36, 36); g.restore(); g.save(); g.translate(138, -m); g.rotate(-q * Math.PI / 2); quad(g, [-7, -27, 7, -27, 6, 27, -6, 27], NIGHT); quad(g, [-3.6, -24, 3.6, -24, 3, 24, -3, 24], SUN); g.restore(); }
     else K.hinge(g, D, 392, L.hU, -1, a, true);
   }
   /* before the latch turns he looks over the door: left, right, and then at you. For that we look a little higher: LOW is how much lower the door stands meanwhile. front: what of him hangs over it on our side. The door has a dark upper edge, about 16 wide (bakeDoor): he comes up right behind the red */
-  const LOW = () => L.st / L.U + 124, risen = (u) => Math.min(outBack(clamp((u - 0.4) / 0.2)), 1.1) * (1 - smooth(1.16, 1.28, u));
+  const LOW = () => (L.side ? Stage.view.safe.top / L.U + 128 : L.st / L.U + 124), risen = (u) => Math.min(outBack(clamp((u - 0.4) / 0.2)), 1.1) * (1 - smooth(1.16, 1.28, u));
   function peeker(g, u, y, front) {
-    const p = risen(u), e = (a, b) => smooth(a, a + 0.07, u) * (1 - smooth(b, b + 0.07, u)); if (p < 0.02) return; Stage.screen(g); g.scale(L.U, L.U); g.translate(195, y + 12); if (front) { g.scale(1, Math.min(p, 1)); stamp(g, 'fingers'); return; }
+    const p = risen(u), e = (a, b) => smooth(a, a + 0.07, u) * (1 - smooth(b, b + 0.07, u)); if (p < 0.02) return; Stage.screen(g); g.scale(L.U, L.U); g.translate(L.side ? L.W / 2 / L.U : 195, y + 12); if (front) { g.scale(1, Math.min(p, 1)); stamp(g, 'fingers'); return; }
     g.beginPath(); g.moveTo(-195, -400); g.lineTo(-195, 1); g.bezierCurveTo(-150, 5, -120, 8, -90, 8); g.bezierCurveTo(-40, 8, 0, -2, 60, -2); g.lineTo(195, 4); g.lineTo(195, -400); g.clip(); g.translate(0, (1 - p) * 132); stamp(g, 'peek'); const x = -8 * e(0.6, 0.78) + 8 * e(0.8, 0.96), you = smooth(0.98, 1.04, u), lid = lerp(-17, -25, you);
     ovals(g, [-1, 1].map((s) => [s * 27 + x - s * 2 * you, -15, 6 + you, 6 + you]), NIGHT); for (const s of [-1, 1]) { g.save(); g.beginPath(); g.ellipse(s * 27, -18, 20, 15.5, 0, 0, TAU); g.clip(); g.fillStyle = TEAL; g.fillRect(s * 27 - 21, -40, 42, lid + 40); g.fillStyle = NIGHT; g.fillRect(s * 27 - 21, lid - 1, 42, 3.4); g.restore(); }
   }
@@ -668,12 +726,12 @@
 
   const point = (x, y) => Object.assign(onStage(x, y), { arrive: 0.28 }), promise = (j) => { let ok; const p = new Promise((r) => { ok = r; }); j.letGo = ok; setTimeout(() => ok(null), 2600); return p; };
   /* whoever is in a hurry gets it at once: a new job ends the old one on that side, and what was still in the hand is on its way */
-  function start(s, job) { const old = S.jobs[s]; if (old) { release(old, s); } job.u = 0; S.jobs[s] = job; return job; }
+  function start(s, make) { const old = S.jobs[s], job = make(); if (old) { release(old, s); } job.u = 0; job.make = make; S.jobs[s] = job; return job; }
   const ACT = {
-    give(o) { const w = S.wares[o.slot], a = L.pins[o.slot], s = a[0] < 0 ? -1 : 1; if (!w) return {}; const it = { slot: o.slot, kind: w.kind, id: w.id, love: true }; S.face = { kind: 'give', u: 0, dur: 1.9, side: s }; if (Stage.calm) { w.gone = w.sold = true; return { out: Promise.resolve(onStage(a[0], a[1] + L.z / 2)) }; } const j = start(s, JOB.give(s, it)); j.at = [[0.17, 'off']]; after(0.17, () => { w.gone = true; w.sold = true; w.v += s * 5; sfx('unpin'); S.wares.forEach((q, i) => { if (q && q !== w && (i > 2) === (o.slot > 2)) q.v += (i % 2 ? 1 : -1) * 2.4; }); }); return { out: promise(j) }; },
-    take(o) { const s = o.side || 1; S.owes = o.ow; S.face = { kind: 'take', u: 0, dur: 1.5 }; if (Stage.calm) { S.ow = { t: 0, line: o.ow || 'ow.' }; return Object.assign(point(s * 110, 270), { arrive: 0 }); } start(s, JOB.take(s, { kind: o.kind || 'trinket', id: o.id, bite: true, big: 1.05 })); return point(s * 106, 230 + L.z * 0.55); },
+    give(o) { const w = S.wares[o.slot], a = L.pins[o.slot], s = a[0] < 0 ? -1 : 1; if (!w) return {}; const it = { slot: o.slot, kind: w.kind, id: w.id, love: true }; S.face = { kind: 'give', u: 0, dur: 1.9, side: s }; if (Stage.calm) { w.gone = w.sold = true; return { out: Promise.resolve(onStage(a[0], a[1] + L.z / 2)) }; } const j = start(s, () => JOB.give(s, it)); j.at = [[0.17, 'off']]; after(0.17, () => { w.gone = true; w.sold = true; w.v += s * 5; sfx('unpin'); S.wares.forEach((q, i) => { if (q && q !== w && (i > 2) === (o.slot > 2)) q.v += (i % 2 ? 1 : -1) * 2.4; }); }); return { out: promise(j) }; },
+    take(o) { const s = o.side || 1; S.owes = o.ow; S.face = { kind: 'take', u: 0, dur: 1.5 }; if (Stage.calm) { S.ow = { t: 0, line: o.ow || 'ow.' }; return Object.assign(point(s * 110, 270), { arrive: 0 }); } start(s, () => JOB.take(s, { kind: o.kind || 'trinket', id: o.id, bite: true, big: 1.05 })); return point(s * 106, 230 + L.z * 0.55); },
     swap(o) { const s = L.pins[o.slot][0] < 0 ? 1 : -1, b = ACT.take({ side: s, kind: o.kind, id: o.id, ow: o.ow }), a = ACT.give({ slot: o.slot }); return Object.assign(b, { out: a.out }); },
-    raise(o) { S.face = { kind: 'raise', u: 0, dur: 1.5 }; if (Stage.calm) return Object.assign(point(60, 300), { arrive: 0, out: Promise.resolve(onStage(60, 300)) }); const j = start(-1, JOB.hold(-1, { kind: 'trinket', id: o.id, from: o.from, to: o.to })); start(1, JOB.write(1, {})); return Object.assign(point(-104, 232 + L.z * 0.55), { out: promise(j) }); },
+    raise(o) { S.face = { kind: 'raise', u: 0, dur: 1.5 }; if (Stage.calm) return Object.assign(point(60, 300), { arrive: 0, out: Promise.resolve(onStage(60, 300)) }); const j = start(-1, () => JOB.hold(-1, { kind: 'trinket', id: o.id, from: o.from, to: o.to })); start(1, () => JOB.write(1, {})); return Object.assign(point(-104, 232 + L.z * 0.55), { out: promise(j) }); },
     shake(o) { if (o.wares) S.todo.unshift(...stockJobs(o.wares, o.shake, o.raise)); S.face = { kind: 'shake', u: 0, dur: 1.1 }; S.sel = null; S.glow = []; S.shake = 1; if (Stage.calm) { setStock(o.wares, o.shake, o.raise, true); S.shake = 0; return {}; } sfx('coat_open'); after(0.2, () => { S.coatTo = 0.02; }); after(0.52, () => { setStock(o.wares, o.shake, o.raise, true); S.coatTo = 1; S.shake = 0.5; sfx('reroll'); }); return {}; },
     broke() { S.face = { kind: 'broke', u: 0, dur: 2.4 }; return {}; },
     tug() { S.face = { kind: 'tug', u: 0, dur: 0.7 }; S.shake = Math.max(S.shake, Stage.calm ? 0 : 0.42); return {}; },
@@ -685,17 +743,18 @@
   Cine.stall = {
     enter(o = {}, how = {}) {                                  // a run has a `door` of its own, that is another one
       S.on = false; S.todo = []; bub = null; fresh(); S.on = true; S.quiet = true; clearDesk(); const v = reads(o); setStock(v.wares, v.shake, v.upgrade); Object.assign(S, { coat: 0, coatTo: 0, cv: 0, line: '', said: 9, sayFor: 0, sel: null, swirl: 0, shake: 0, stare: 9 });
-      S.todo = coming(v);      // nothing is left of these if somebody has asked `ahead`
+      S.todo = coming(v); still();      // nothing is left of these if somebody has asked `ahead`
       if (how.door === false) { S.coat = S.coatTo = 1; S.quiet = false; return Promise.resolve(); }
       let hit = 0; const at = (k, u, t, f) => { if (u > t && !(hit & k)) { hit |= k; f(); } };
       return Cine.play({ dur: 2.52, draw(g, t, dt, u) {
-        if (S.todo.length) I.toil(S.todo, u < 1.27 ? 5 : Infinity);
+        if (made !== scene()) { build(); S.todo = coming(v); }      // turned in the middle of it: everything is painted for the new glass, in the same small steps, and the film goes on where it was
+        if (S.todo.length) I.toil(S.todo, u < 1.27 ? 5 : Infinity); const step = clamp((u - 1.42) / 0.62); if (L.side) walk(step); else still();
         at(1, u, 0.16, () => { sfx('tap', { pitch: -9 }); Stage.shake(0.12); }); at(2, u, 0.34, () => { sfx('tap', { pitch: -9 }); Stage.shake(0.12); }); at(4, u, 0.72, () => { sfx('eddie_psst'); }); at(8, u, 1.3, () => sfx('door_open')); at(16, u, 1.92, () => { S.coatTo = 1; S.shake = 0.6; sfx('coat_open'); });
         const kn = (a) => (u > a && u < a + 0.14 ? Math.sin((u - a) / 0.14 * Math.PI) * 5 : 0), a = (u < 1.77 ? smooth(1.32, 1.77, u) * 1.6 : 1.52 + 0.08 * Math.cos((u - 1.77) * 14) * Math.max(0, 1 - (u - 1.77) * 4));
         ensureDoor(); const low = LOW() * (1 - smooth(1.14, 1.32, u)), shut = u < 1.32; if (shut) { Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H); } else paint(g, t, dt, { words: false });
-        if (u < 2.07) drawDoor(g, shut ? 0 : a, { x: kn(0.16) + kn(0.34), y: low * L.U, latch: outCubic(clamp((u - 1.08) / 0.18)) });
+        if (u < 2.07) drawDoor(g, shut ? 0 : a, { x: kn(0.16) + kn(0.34), y: low * L.U, latch: outCubic(clamp((u - 1.08) / 0.18)), step });
         if (shut) { g.save(); peeker(g, u, low); g.restore(); peeker(g, u, low, true); } if (u < 0.12) { Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H * (1 - u / 0.12)); }
-      }, end() { S.quiet = false; S.coatTo = 1; if (S.coat < 0.6) S.coat = 0.6; } });
+      }, end() { still(); S.quiet = false; S.coatTo = 1; if (S.coat < 0.6) S.coat = 0.6; } });
     },
     draw(g, t, dt) { paint(g, t, dt); if (S.todo.length && !S.jobs[-1] && !S.jobs[1] && !S.thrown && S.wares.every((w) => !w || w.up < 0.05 || w.up > 0.95)) I.toil(S.todo, 2); },
     /* somebody stands on the map and could walk in here: his run, and the id of the room. A list of small jobs, and then the door opens at once. Whoever goes somewhere else needs nothing of it: it goes away by itself */
@@ -703,7 +762,7 @@
       const R = BT.Rules, key = [run.seed, run.period, run.at, node, scene(), Stage.view.dpr].join(); if (S.on || asked === key || !R || !R.stall) return []; asked = key; let v = null;
       try { const c = JSON.parse(JSON.stringify(run)); R.walk(c, node); v = R.stall.view(c); } catch (e) { /* not a door one can go through */ } if (!v || !v.wares) return [];
       fresh(); const at = run.at; clearInterval(watch); watch = setInterval(() => { const G = BT.Game, day = G && G.run; if (!S.on && day === run && !(Cine.title && Cine.title.up) && (run.at === at || R.phase(run) === 'stall')) return; clearInterval(watch); asked = ''; if (!S.on) { free(); empty(); } }, 1500);
-      const night = BT.UI && BT.UI.night; return coming(v).concat(night && night.ahead ? night.ahead(run, v) : []).map((job) => () => (asked === key ? job() : null));
+      const night = BT.UI && BT.UI.night; return coming(v).concat(night && night.ahead ? night.ahead(run, v, BT.UI.stall.large()) : []).map((job) => () => (asked === key ? job() : null));
     },
     stock(list, shake, raise) { if (!L) build(); setStock(list, shake, raise); S.todo.push(...stockJobs(list, shake, raise), ...partJobs(GOING), () => { candy(24); }, ...stockJobs(list, shake, raise, true)); }, pick(i) { if (i !== S.sel) { S.sel = i === undefined ? null : i; S.stare = 0; const w = i === null || i === undefined ? null : hangs(i); if (w) w.v += (i % 2 ? 1 : -1) * 3.4; } },
     /* a ring round what goes with something of theirs */
@@ -715,18 +774,21 @@
     /* a price tag on somebody else's canvas, in pixels: ticket(g, '+4', x, y, {on, dear, k, rot}) */
     ticket(g, str, x, y, o = {}) { const q = tag(str, o.on ? 'on' : o.dear ? 'dear' : '', o.rar, o.big || 1), k = o.k === undefined ? 1 : o.k; g.save(); g.translate(x, y); g.rotate(o.rot || 0); g.scale(k, k); g.drawImage(q.c, -q.w / 2, -q.h / 2, q.w, q.h); g.restore(); },
     picture(kind, id, size) { const D = Math.min(3, window.devicePixelRatio || 1), c = I.canvas(size * 1.5 * D, size * 1.5 * D), g = c.getContext('2d'); g.drawImage(ware(kind, id, size * D), 0, 0, c.width, c.height); Object.assign(c.style, { width: size * 1.5 + 'px', height: size * 1.5 + 'px', margin: -size * 0.25 + 'px' }); c.className = 'thing'; c.setAttribute('aria-hidden', 'true'); return c; },
-    spots() { const l = L && L.key === [Stage.view.W, Stage.view.H, Stage.view.safe.top].join() ? L : plan(Stage.view), w = Math.min(74, (Math.abs(l.pins[1][0]) - Math.abs(l.pins[0][0])) * l.S), h = 110 * l.S; return l.pins.map(([x, y], i) => ({ x: Math.round(l.W / 2 + x * l.S - w / 2), y: Math.round(l.st + (y - 3) * l.S), w: Math.round(w), h: Math.round(Math.min(h, l.B - l.st - (y - 3) * l.S + (i > 4 ? 4 : 0))) })); },
+    spots() { const l = now(), w = Math.min(74 * (l.unit || 1), (Math.abs(l.pins[1][0]) - Math.abs(l.pins[0][0])) * l.S), h = 110 * l.S; return l.pins.map(([x, y], i) => ({ x: Math.round(l.cx + x * l.S - w / 2), y: Math.round(l.st + (y - 3) * l.S), w: Math.round(w), h: Math.round(Math.min(h, l.B - l.st - (y - 3) * l.S + (i > 4 ? 4 : 0))) })); },
     /* he only stands there and breathes: no hand on its way, nothing in the air, nothing being said */
     get still() { return !!S.on && !S.quiet && !S.jobs[-1] && !S.jobs[1] && !S.thrown && !S.face && !S.todo.length && S.shake < 0.01 && S.ow.t > 2 && S.said > Math.max(S.sayFor + 2.4, 3.4); },
     get sheetTop() { return plan(Stage.view).B; },
+    /* where he stands, and across: window, the part of the glass that is his, paper: where the one about a thing may hang, talk: where his words are. [x, y, w, h] in stage pixels */
+    get at() { const l = now(); return { x: l.cx, y: l.B * 0.62, window: l.window, paper: l.paper, talk: l.talk }; },
     /* the counter is up: night, but for what they can pay for */
     get night() { return !!S.night; }, set night(v) { S.night = !!v; },
     leave() {
       ready(); S.todo = []; S.coatTo = 0; S.line = ''; clearDesk(); S.sel = null; S.quiet = true; let hit = 0; const at = (k, u, t, f) => { if (u > t && !(hit & k)) { hit |= k; f(); } };
       return Cine.play({ dur: 1.85, draw(g, t, dt, u) {
-        at(1, u, 0.14, () => { sfx('toilet_flush'); Stage.shake(0.3); }); at(2, u, 1.42, () => sfx('door_close')); at(4, u, 1.66, () => Stage.shake(0.6)); S.swirl = clamp((u - 0.2) / 1.2); paint(g, t, dt, { words: false });
-        const c = clamp((u - 1.36) / 0.3); if (c > 0) drawDoor(g, (1 - inCubic(c)) * 1.5, { latch: 1 - clamp((u - 1.68) / 0.1) });
-      }, end() { free(); empty(); if (Cine.pageWipe) Cine.pageWipe({ ink: NIGHT, accent: SUN, pale: BONE }); } });
+        at(1, u, 0.14, () => { sfx('toilet_flush'); Stage.shake(0.3); }); at(2, u, 1.42, () => sfx('door_close')); at(4, u, 1.66, () => Stage.shake(0.6)); S.swirl = clamp((u - 0.2) / 1.2); if (made !== scene()) ready();
+        const c = clamp((u - 1.36) / 0.3), step = 1 - smooth(1.26, 1.62, u); if (L.side) walk(step, -L.deep * smooth(0.1, 0.55, u), smooth(0.1, 0.6, u)); else still(); paint(g, t, dt, { words: false });
+        if (c > 0 || (L.side && step < 1)) drawDoor(g, (1 - inCubic(c)) * 1.5, { latch: 1 - clamp((u - 1.68) / 0.1), step });
+      }, end() { still(); free(); empty(); if (Cine.pageWipe) Cine.pageWipe({ ink: NIGHT, accent: SUN, pale: BONE }); } });
     },
     free() { free(); empty(); }, get state() { return S; },
   };
