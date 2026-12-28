@@ -459,19 +459,20 @@
   }
 
   // ============================================================ you, your pen and your line
-  /* the kid, drawn once in four poses with a rim to stand out from anything. 0,0 between the feet, about 40 high */
-  const Kid = { set: null, k: 0,
+  /* the kid, drawn once in four poses with a rim to stand out from anything. 0,0 between the feet, about 40 high, and the rim goes from 54 above the ground, where a spike ends when a foot is up, to 6 below it. So the picture is a
+     square of 56 units with air round it, counted in whole pixels: 6 more above, 2 below, 4 on either side. Without it the middle spike was cut off, and on some phones the soles */
+  const Kid = { set: null, k: 0, air: (k) => 2 * Math.ceil(4 * k), low: (k) => Math.ceil(1.6 * k),
     draw(g, x, y, o = {}) {
-      const p = o.pose || 'stand', set = Kid.fresh(), c = set[p] || (set[p] = Kid.cut(p, Kid.k)); g.save(); g.translate(x, y); g.scale((o.left ? -1 : 1) * (o.z || 1), (o.z || 1) * (o.sq || 1)); g.drawImage(c[I.boil % c.length], -28, -50, 56, 56); g.restore();
+      const p = o.pose || 'stand', set = Kid.fresh(), c = set[p] || (set[p] = Kid.cut(p, Kid.k)), n = Math.ceil(56 * Kid.k), a = Kid.air(Kid.k), z = 56 * (n + a) / n; g.save(); g.translate(x, y); g.scale((o.left ? -1 : 1) * (o.z || 1), (o.z || 1) * (o.sq || 1)); g.drawImage(c[I.boil % c.length], -z / 2, 6 + 56 * Kid.low(Kid.k) / n - z, z, z); g.restore();
     },
     cut(pose, k) { return [0, 1, 2].map((b) => Kid.one(pose, k, b)); },
     one(pose, k, b) {
-      const n = Math.ceil(56 * k), c = canvas(n, n), g = c.getContext('2d'), keep = I.boil; I.boil = b; g.scale(k, k); g.translate(28, 50); Kid.ink(g, pose); I.boil = keep;
+      const a = Kid.air(k), n = Math.ceil(56 * k) + a, c = canvas(n, n), g = c.getContext('2d'), keep = I.boil; I.boil = b; g.translate(a / 2, a - Kid.low(k)); g.scale(k, k); g.translate(28, 50); Kid.ink(g, pose); I.boil = keep;
       const S = I.pixels(c), A = I.alphaOf(S), ring = (r) => I.spread(A, n, Array.from({ length: 16 }, (_, i) => [Math.cos(i / 16 * TAU) * r * k, Math.sin(i / 16 * TAU) * r * k])), im = new ImageData(n, n); new Uint32Array(im.data.buffer).set(I.under(S, [[ring(2.1), BONE], [ring(3.2), NIGHT]])); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(im, 0, 0); return c;
     },
     /* the same ahead of time, a picture at a time */
     jobs() { const set = Kid.fresh(), k = Kid.k; return ['stand', 'a', 'b', 'up'].filter((p) => !set[p]).flatMap((p) => { const l = []; return [0, 1, 2].map((b) => () => { if (Kid.set !== set) return; l[b] = Kid.one(p, k, b); if (b === 2) { if (set[p]) drop(...l); else set[p] = l; } }); }); },
-    /* the pictures as they have to be for this glass, as far as there are any. Less than a megabyte: they stay */
+    /* the pictures as they have to be for this glass, as far as there are any. About a megabyte: they stay */
     fresh() { const k = Kid.size(); if (!Kid.set || Math.abs(Kid.k - k) > 0.01 || Kid.era !== Stage.epoch) { Kid.free(); Kid.set = {}; Kid.k = k; Kid.era = Stage.epoch; } return Kid.set; },
     size: () => Stage.view.dpr * unit() * 1.15,
     ink(g, pose) {
