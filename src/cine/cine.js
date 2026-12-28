@@ -254,9 +254,9 @@
   /* blank notebook paper over the whole stage */
   function paper(g, v, o = {}) {
     g.fillStyle = '#f3ecdc'; g.fillRect(0, 0, v.W, v.H);
-    const R = rnd(o.seed || 12), gap = 27 * v.W / 390;
+    const R = rnd(o.seed || 12), one = v.z, gap = v.side ? 27 * one : 27 * v.W / 390, red = 60 * one;
     for (let y = gap * 2.4, i = 0; y < v.H; y += gap, i++) dline(g, [[-4, y + R.range(-1, 1), 1.1], [v.W * 0.5, y + R.range(-1, 1), 1.5], [v.W + 4, y + R.range(-1, 1), 1]], '#a9b7cf');
-    dline(g, [[v.W * 0.115, -4, 1.6], [v.W * 0.117, v.H * 0.5, 2.2], [v.W * 0.113, v.H + 4, 1.6]], '#d3231b');
+    dline(g, v.side ? [[red, -4, 1.6], [red + one, v.H * 0.5, 2.2], [red - one, v.H + 4, 1.6]] : [[v.W * 0.115, -4, 1.6], [v.W * 0.117, v.H * 0.5, 2.2], [v.W * 0.113, v.H + 4, 1.6]], '#d3231b');
   }
 
   /* the subject's five colors, from its scene file when that is loaded */

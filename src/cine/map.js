@@ -708,8 +708,8 @@
     } }
     y += s ? 15 : 21; const b = can ? goes(L, q) : hint ? null : goes(L, null), by = h - (s ? 27 : 36), what = q.pay ? ((V.pays || {})[q.pay] || { name: { mark: 'A new mark' }[q.pay] || q.pay }).name : ''; g.font = `${s ? 20 : 25}px Hand`; const right = b ? b.w + 10 : hint ? g.measureText(hint).width + 14 : 0; g.font = `${Z}px Pencil`; const pays = what ? (s ? 34 : 42) + g.measureText(what).width : 0, one = pays <= W0 - right, py = one ? by : by - (s ? 34 : 45), low = (one ? by : py) - (s ? 17 : 23);
     const text = q.foe ? (who.trick && who.trick.short) || (S.twist && (S.twist.short || S.twist.gist)) || first(g, (S.twist && S.twist.text) || '', W0, Z, 3) : stop.text || '', used = wrap(g, text, m, y, W0, Z, col, { lead }), boast = ((S.bossTitle || '').split(', ').slice(1).join(', ')), extra = can && run.excuses > 0 && /class|detention/.test(q.kind) ? T0.note : boss ? (/\d/.test(boast) ? boast : boast ? (boast[0] + boast.slice(1).toLowerCase()).replace(/\bpta\b/i, 'PTA') : '') + (boast ? '.' : '') : run.rough && (run.way || []).length < 2 && q.kind === 'class' && q.row === 0 && T0.rough ? T0.rough : q.foe ? who.who : '';
-    tall.over = Math.round(y + used - low); const left = Math.floor((low - y - used - 2) / (Z * 1.04) + 0.12), short = extra && left > 0 ? first(g, extra, W0, Z, left, { italic: true }) : ''; if (short) wrap(g, curly(short), m, y + used + 2, W0, Z, boss ? '#c9bb9d' : '#5d4f45', { lead: 1.04, italic: true });
-    if (what) { const k = s ? 28 : 36, x = !b || one ? m : m; pay(g, q.pay, x + k / 2 - 2, py, k, DAYS); wrap(g, what, x + k + 5, py - Z * 0.62, W0 - k - 5, Z, col, {}); }
+    const left = Math.floor((low - y - used - 2) / (Z * 1.04) + 0.12), short = extra && left > 0 ? first(g, extra, W0, Z, left, { italic: true }) : ''; if (short) wrap(g, curly(short), m, y + used + 2, W0, Z, boss ? '#c9bb9d' : '#5d4f45', { lead: 1.04, italic: true });
+    if (what) { const k = s ? 28 : 36; pay(g, q.pay, m + k / 2 - 2, py, k, DAYS); wrap(g, what, m + k + 5, py - Z * 0.62, W0 - k - 5, Z, col, {}); }
     if (!can && hint) { g.save(); g.translate(x1 - 1, by + 2); g.rotate(-0.02); BT.Type.small(g, hint, 0, 0, s ? 20 : 25, boss ? SUN : TEAL, 'right', 'Hand'); g.restore(); }
   }
   /* how big the page of this fight is: a small one with as many squares */
@@ -835,7 +835,7 @@
     /* who is where on this sheet. Again when the phone is turned, because then it is another sheet */
     const seat = () => {
       at = here(L, run); now = ways(L, run); live = reach([...now, ...(at ? [at] : [])]); passed = (run.trail || []).map((id) => L.byId[id]).filter(Boolean); old = trails(L, passed); done = only ? passed.filter((a) => a !== at) : passed; look.y = L.foot;
-      me = at ? { x: spot(at)[0], y: spot(at)[1], left: L.side && L.dir < 0 } : !L.side ? { x: 352, y: L.foot - L.yard * 0.2, left: true } : L.long ? { x: L.hx + L.dir * 96 * L.k, y: L.foot - 7, left: L.dir > 0 } : { x: L.X(L.out + L.yard * 0.46), y: L.ly[L.lanes] - 6, left: L.dir < 0 };
+      me = at ? { x: spot(at)[0], y: spot(at)[1], left: L.side && L.dir < 0 } : !L.side ? { x: 352, y: L.foot - L.yard * 0.2, left: true } : L.long ? { x: L.hx + 96 * L.k, y: L.foot - 7, left: true } : { x: L.X(L.out + L.yard * 0.5), y: L.ly[L.lanes] - 6, left: L.dir < 0 };
     }; seat();
     const T = words().map || {}, ask = only ? (now.length ? T.look || 'Tap a room.' : '') : now.length > 1 ? T.pick || 'Pick a way up.' : T.mercy || 'No other way up.', go = (k) => { mode = k; m = 0; heard = {}; }, once = (k, ids, o) => { if (heard[k]) return; heard[k] = 1; say(ids, o); }, can = (a) => !only && now.includes(a), feel = (k) => { if (mood !== k) { mood = k; moodT = 0; } };
     const lampAt = (i) => (mode === 'idle' || mode === 'walk' || mode === 'in' ? 9 : mode === 'unfold' ? m - OPEN - 0.05 - i * 0.12 : mode === 'back' ? m - BACK - i * 0.12 : -1), fight = at && at.q.foe && !at.boss, HOLD = fight ? 0.46 : 0.04, BACK = HOLD + 0.46;
@@ -1016,5 +1016,5 @@
     } });
   };
   /* sitting: portraits are still being painted, so the rooms behind the doors have to wait */
-  Object.assign(Cine.map, { plan, TALL: tall, him: Him, sitting: () => sitting.size > 0, ahead(run) { const q = prepare(run), go = () => { if (ready !== q || q.open) return null; const end = performance.now() + 1; do { if (!work(q)) return null; } while (performance.now() < end); return [go]; }; return [go]; }, forget() { leave(ready); if (ready) ready.P.free(); ready = null; Him.close(); } });
+  Object.assign(Cine.map, { plan, him: Him, sitting: () => sitting.size > 0, ahead(run) { const q = prepare(run), go = () => { if (ready !== q || q.open) return null; const end = performance.now() + 1; do { if (!work(q)) return null; } while (performance.now() < end); return [go]; }; return [go]; }, forget() { leave(ready); if (ready) ready.P.free(); ready = null; Him.close(); } });
 })(window.BT = window.BT || {});
