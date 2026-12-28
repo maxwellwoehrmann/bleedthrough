@@ -196,7 +196,7 @@ is painted when health drops under 70 %).
 - [ ] A third solid ink, one quiet area, no gradients, no transparency, only the five colors of the ART.md row
 - [ ] Watched live for a minute: blinks, breathes, big idle, eyes follow a finger
 - [ ] `calm=1`: no flash, no shake, still alive
-- [ ] `lift=1`: the hand is gone and nothing behind it looks unfinished
+- [ ] `lift=1` (somebody holds on to them, upright or across): the hand is gone and nothing behind it looks unfinished
 - [ ] Attack hits the exact squares on 3x3 and 6x6 (`rows=6&cols=6`)
 - [ ] `free()` then `build()` works
 - [ ] The joke is funny

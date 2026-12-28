@@ -109,7 +109,7 @@ Kindergarten is a fight like any other against a run of its own (`UI.kinder()`, 
 1. `turn`: the mark is dealt, the red pencils appear. `Light.set('write')`.
 2. A tap on a square puts your next X there in pencil, and nothing has happened yet. GO! and HOLD write it (`R.place`) and do what they do, in one scene. If nothing would be lit, WRITE is in HOLD's place and only writes it. Tapping while things move leaves the X there in pencil; a GO!, HOLD or WRITE that came too early is done as soon as it can be. If something is still lit from before, GO! without an X in pencil costs no mark.
 3. Nothing lit: they write, 0.35 s, back to 1. Something lit: `choose`, `Light.set('choose')`: GO! or HOLD.
-4. GO!: `Go.play`; they are reeling and lose their turn (`reel`): dizzy, no O, back to 1. HOLD: they write, and they look at your line while they do.
+4. GO!: `Go.play`; they are reeling and lose their turn (`reel`): dizzy, no O, back to 1. The stars go round their head (`drawDizzy`, one ring for every head that Doodles sees) until their next turn begins. HOLD: they write, and they look at your line while they do.
 5. Three O's: `Go.theirs`. Their health is gone: `Go.out`.
 A turn without a decision is over in 0.6 s after the tap. As soon as everything has come to rest the director asks `Board.wrong()` and `Hud.wrong()`; what comes back is trouble (`BT.Game.trouble`, read by the test players) and is put right with `Board.sync()`.
 Taps: a tap puts the X there in pencil, another square moves it, a tap on it takes it away, a finger that slides takes it along. On a computer: arrows and Enter, G, H or W, Escape for the menu. Nobody ever drags anything through marks.

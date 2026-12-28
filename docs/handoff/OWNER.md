@@ -87,6 +87,9 @@ We want the X and O art style on the page to be the same ink art style as the ch
 - Study Hall across: "I have a lot of space to the right and below. Make it display 8-10 items or so in a line before needing to click the arrow"
 - The map: "When swapping between wide and vertical on the map, the flavor text on the map changes. Make sure they stay the same"
 - Extra Credit: "I dont know if my extra credit knickknack is working as intended ... no new X's show up on the board". They were in the hand, and nobody said so. Whoever gets more X's to write is told now: WRITE 3 X'S!
-- "When I damaged him, he did not place another O for a while." That is the rule (they lose the turn after a GO!), and now it is said: TOO DIZZY TO WRITE!
+- "When I damaged him, he did not place another O for a while." That is the rule (they lose the turn after a GO!), and now it is said: TOO DIZZY TO WRITE! And it stays to be seen: "When a student is dizzy after an attack, keep the floating stars around their head until they can take their turn again"
+- "When I click and hold on a student in vertical orientation, they drop their hand and I can see them more". The same across, with a mouse as with a finger
+- Zoe's idle: "the pencil goes behind her hand. Should be in front"
+- The Raven's foot on the page: "Looks like it coming from the neck". Whatever rests on the page needs an arm or a leg one can follow back to the body
 - "The Maestro's hair stayed on the student event after defeating it and the student transformed back"
 - What comes next: "Make this visual indicator of what's coming next not involve a "then" but instead use small arrows to show what special mark is coming next"
