@@ -328,7 +328,7 @@
       this.glance = 0.7 + 1.5 * Math.random(); if (q) this.watch(q.x, q.y); else if (L.length && x < 0.8) { const c = L[Math.floor(Math.random() * L.length)]; this.lookAt(c.r, c.c); } else this.s.look = { x: 40 * (Math.random() - 0.5), y: 40 };
     },
     step(dt) {
-      const s = this.s, D = run && run.duel, k = Math.min(Board.speed || 1, 1.5) * dt; if (D) s.hp = clamp(D.foe.hp / D.foe.hpMax); s.calm = !!Stage.calm; s.beat = s.calm ? 0 : Cine.kit.beat(now).hit * (unlocked ? 0.8 : 0.35);
+      const s = this.s, D = run && run.duel, k = Math.min(Board.speed || 1, 1.5) * dt; if (D) s.hp = clamp(D.foe.hp / D.foe.hpMax); s.calm = !!Stage.calm; s.beat = s.calm ? 0 : Math.min(Cine.kit.beat(now).hit * (unlocked ? 0.8 : 0.35), s.beat + dt * 14);      // up in three or four frames: a nod that is there from one frame to the next is a hitch, twice a second
       /* every blow lets some of the color in, as much as it took off them, and not before it has been seen to land */
       if (!this.boss && D && mode === 'page') { const to = D.over === 'win' ? 1 : clamp(1 - shownHp / D.foe.hpMax); s.flood += clamp(to - s.flood, -dt * 6, dt * (s.calm ? 9 : 1.4)); }
       if (Go.covers) return; s.moodT += k; if (this.until > 0) { this.until -= k; const q = this.next; if (this.until <= 0 && q && now - q.t < 1.1) { this.next = null; this.feel(q.mood, q.secs); } } if (this.until <= 0 && s.mood !== this.rest) { s.mood = this.rest; s.moodT = 0; }
