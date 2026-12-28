@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tic Tac GO</title>
-<meta name="claude:search" content="Tic Tac GO is a tic-tac-toe roguelike set over one school day, made for a phone held upright. You write an X, they write an O. Three in a row light up: press GO! and INK × PRESS is what it does to them, or HOLD and make it bigger, but then it is their turn. The page grows from 3×3 to 7×7. Pick your way up a map, fill a pencil case with special marks, carry five knickknacks, beat four bosses and the principal.">
+<meta name="claude:search" content="Tic Tac GO is a tic-tac-toe roguelike set over one school day, for a phone (upright or on its side) and for a computer. You write an X, they write an O. Three in a row light up: press GO! and INK × PRESS is what it does to them, or HOLD and make it bigger, but then it is their turn. The page grows from 3×3 to 7×7. Pick your way up a map, fill a pencil case with special marks, carry five knickknacks, beat four bosses and the principal.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffc914">
 <meta name="color-scheme" content="dark">
@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="css/game.css" media="print" onload="this.media='all'" onerror="this.media='all'">
 <style>
   /* the title is a poster, and it is here before anything else is (src/cine/title.js). Yellow to the edge of the window, the picture in the middle, where the game stands. sun: it is up. over: it is going or coming back, and nothing may lie on top of it. night: there is nothing left of it */
-  :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+  :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); }
   html, body { background: #120e18; } html.sun, html.sun body { background: #ffc914; } html.sun .hatch { position: fixed; }
   #poster { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #ffc914; color: #120e18; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   #poster[hidden] { display: none; } #poster.over { z-index: 60; } #poster.night { background: #120e18; } .blank #poster svg, #poster.night svg { visibility: hidden; }
@@ -28,7 +28,6 @@
   /* the words are drawn, and these are what is pressed. Under a thumb, and for whoever comes with the keyboard, one more bar shoots out */
   #poster nav i { position: absolute; background: #120e18; transform: scaleX(0); transform-origin: 0 0; transition: transform .07s linear; pointer-events: none; } #poster nav button:active i { transform: none; } #poster.keys nav button:focus-visible i { transform: none; } #poster.keys .go:focus-visible { outline: 3px solid #ffc914; outline-offset: -24px; }
   #poster p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 20px calc(18px + var(--safe-bottom)); background: #ffc914; text-align: center; font: 18px/1.35 Pencil, Georgia, serif; } #poster p button { position: static; display: block; margin: 8px auto 0; padding: 0 22px; min-height: 48px; font: inherit; color: #ffc914; background: #120e18; }
-  /* a phone on its side has no room for a notebook */
 </style>
 <script>
   /* With less motion it stands there from the first moment. For everybody else there is only the ground, and then the first stroke */
@@ -65,16 +64,39 @@
 
     // ---------------------------------------------------------------- where things go on this phone
     /* In units of the picture: 390 is as wide as the phone, whatever it is. The stage is that of BT.Stage.layout. TIC and TAC run from edge to edge. When there is less height the margins and the disc give way, and the disc keeps its distance from the C;
-       what a long phone has too much of goes above the T and under the disc. Only a phone that is shorter than any gets smaller letters */
+       what a long phone has too much of goes above the T and under the disc. Only a phone that is shorter than any gets smaller letters
+       When the glass lies across (the same question as in BT.Stage) the disc stands beside the name, under the right thumb, or under the left one if that is what somebody has said: see beside() */
     const NAMES = [['new day', 70.99], ['homework', 88.09], ['records', 60.73], ['settings', 63.86]], HOME = [22.13, 113.83, 222.63, 304.06]; { const r = read('run'); P.first = r && r.v === 5 && (!r.over || r.over === 'victory') ? 0 : 1; }      // 'new day' only when there is one that has been put down
     function lay() {
-      const iw = innerWidth, ih = innerHeight, H = max(440, ih), w = round(iw > H * 0.62 && iw > 480 ? min(iw, H * 0.5625) : iw), U = w / 390, h = H / U, left = round((iw - w) / 2), css = getComputedStyle(root), safe = (k, more) => { const v = parseFloat(css.getPropertyValue(k)) || 0; return v ? v / U + more : 0; }, sT = safe('--safe-top', 8), sB = safe('--safe-bottom', 14);
+      const iw = innerWidth, ih = innerHeight; if (iw >= 540 && iw > ih * 1.25) return beside(iw, ih); const H = max(440, ih), w = round(iw > H * 0.62 && iw > 480 ? min(iw, H * 0.5625) : iw), U = w / 390, h = H / U, left = round((iw - w) / 2), css = getComputedStyle(root), safe = (k, more) => { const v = parseFloat(css.getPropertyValue(k)) || 0; return v ? v / U + more : 0; }, sT = safe('--safe-top', 8), sB = safe('--safe-bottom', 14);
       const plan = (d) => { const q = part(d, 0.66, 1), top = max(lerp(11, 26.42, q), sT), foot = max(lerp(23, 30, q), sB), air = lerp(22.5, 42, q), y = 295.27 + sqrt(pow(186 * d + 85.492, 2) - pow(105.19 + 9 * d, 2)) + 9 * d; return { d, top, foot, air, y, need: top + y + 195 * d + air + foot }; };
       let p = plan(1), z = 1; if (p.need > h + 0.1) { let a = 0.6, b = 1; for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (plan(m).need > h) b = m; else a = m; } p = plan(a); if (p.need > h) z = (h - p.top - p.air - p.foot) / (p.y + 195 * a); } else p.top += max(0, h - p.need) * 0.4;
       const s = p.d * z, cy = p.top + p.y * z, row = h - p.foot, dy = p.top - 26.42 * z, wide = iw / 2 / U, deep = max(cy, ih / U - cy); L = { U, left, s, cy, h, row, away: wide / s + 200, far: hypot(wide, deep) / s * 1.02, fly: hypot(wide + 40.8 * s, deep) / s / 27.66 * 1.04, gx: left + 195 * U, gy: cy * U, gr: 195 * s * U }; P.L = L;
-      L.box = [-left / U, 0, iw / U, ih / U]; L.name = (z < 1 ? `matrix(${N(z, 4)} 0 0 ${N(z, 4)} ${N(195 - 195 * z)} ${N(dy)})` : abs(dy) < 0.01 ? '' : `translate(0 ${N(dy)})`); L.disc = abs(s - 1) + abs(cy - 577) < 0.01 ? null : `translate(195 ${N(cy)}) scale(${N(s, 4)}) translate(-195 -577)`; set(disc, 'transform', L.disc); set(burst, 'transform', L.disc);
-      const at = (n, x, y, ww, hh) => { Object.assign(n.style, { left: N(x) + 'px', top: N(y) + 'px', width: N(ww) + 'px', height: N(hh) + 'px' }); }, on = NAMES.slice(P.first), room = (345.8 - on.reduce((n, q) => n + q[1], 0)) / (on.length - 1); at(go, L.gx - L.gr, L.gy - L.gr, L.gr * 2, L.gr * 2);
-      let x = HOME[0]; NAMES.forEach(([, ww], i) => { const there = i >= P.first; keys[i].hidden = !there; if (!there) return; const a = i === P.first ? 0 : x - room / 2, b = i === 3 ? 390 : x + ww + room / 2, mx = x - HOME[i], my = row - 814; set(words[i], 'transform', abs(mx) + abs(my) < 0.03 ? null : `translate(${N(mx)} ${N(my)})`); const tall = max(46, min(62, (26 + p.foot) * U)), up = min((row - 26) * U, ih - tall); at(keys[i], left + a * U, up, (b - a) * U, tall); at(keys[i].firstChild, (x - a) * U, (row + 13) * U - up, ww * U, 3 * U); x += ww + room; }); if (P.laid) P.laid(L);
+      L.box = [-left / U, 0, iw / U, ih / U]; L.name = (z < 1 ? `matrix(${N(z, 4)} 0 0 ${N(z, 4)} ${N(195 - 195 * z)} ${N(dy)})` : abs(dy) < 0.01 ? '' : `translate(0 ${N(dy)})`); L.disc = abs(s - 1) + abs(cy - 577) < 0.01 ? null : `translate(195 ${N(cy)}) scale(${N(s, 4)}) translate(-195 -577)`;
+      foot1(HOME[0], 345.8, 0, 390, p.foot);
+    }
+    /* Across. The disc is as large as the glass lets it be, the name stands next to it, and the disc comes as near to its letters as it does upright: it lies in the gap between the two C's or, on the other side, in the one between the two T's.
+       On a computer the four words run along the foot, from one edge of the picture to the other. A phone has no height to spare for that: there the disc takes all of it, and the words go under the name, as far as the disc lets them.
+       All of this in pixels, and at the end in units of the picture: here one of them is as large as the small letters want it (U) */
+    const CORNERS = [[17.74, 282.6], [46.36, 311.22], [30.68, 152.34], [59.29, 180.95], [76.46, 55.04]], ROUNDS = [[300.19, 100.31], [300.19, 321.69]];
+    function beside(iw, ih) {
+      const css = getComputedStyle(root), safe = (k) => parseFloat(css.getPropertyValue('--safe-' + k)) || 0, set1 = read('settings'), flip = BT.UI && BT.UI.prefs ? !!BT.UI.prefs.lefty : !!(set1 && set1.lefty), short = ih < 600, z = short ? max(0.9, min(ih / 372, iw / 640, 1.6)) : max(0.9, min(iw / 1024, ih / 640, 3)), u = z * (short ? 1.1 : 1.3), sl = safe('left'), sr = safe('right');
+      const top = safe('top') + (short ? 9 * z : 30 * u), foot = safe('bottom') + (short ? 7 * z : 0), row = ih - foot - (short ? 14 : 30) * u, low = short ? ih - foot : row - 42 * u, edge = short ? 12 * z : 36 * u, wide = iw - sl - sr - 2 * edge, cy = (top + low) / 2;
+      /* for a disc of this size s: how large the name is, where its upper edge is, and how far to the right of the name's own left edge the middle of the disc has to be, so that there is air between them (to the left, if it stands there) */
+      const size = (s) => (short ? min(s, (row - 26 * u - top) / 361) : s), high = (k) => (short ? top + 2 * z : cy - 179.8 * k), clear = (y, r) => sqrt(max(0, r * r - pow(y - cy, 2)));
+      const near = (s) => { const k = size(s), y = (v) => high(k) + (v - 26.42) * k; return flip ? min(...CORNERS.map(([a, b]) => a * k - clear(y(b), 216 * s))) : max(...ROUNDS.map(([a, b]) => a * k + clear(y(b), 207 * s + 71.87 * k))); }, span = (s) => { const k = size(s), x = near(s); return 195 * s + (flip ? 365 * k - x : x - 17.74 * k); };
+      let s = (low - top) / 390; if (span(s) > wide) { let a = 0.1, b = s; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (span(m) > wide) b = m; else a = m; } s = a; }
+      const k = size(s), all = span(s), more = max(0, wide - all), gap = min(more * (short ? 0.4 : 0.2), 50 * s), left = sl + edge + (more - gap) / 2, right = left + all + gap, cx = flip ? left + 195 * s : right - 195 * s, nx = cx - near(s) + (flip ? gap : -gap);
+      const side = short ? clear(row - 16 * u, 204 * s) + 20 * u : 0, a = short && flip ? cx + side : left, b = short && !flip ? cx - side : right, U = min(u, (b - a) / 342), X = max(cx, iw - cx) / U, Y = max(cy, ih - cy) / U, d = s / U, n = k / U;
+      L = { U, left: 0, s: d, cy: cy / U, h: ih / U, row: row / U, away: X / d + 200, far: hypot(X, Y) / d * 1.02, fly: hypot(X + 40.8 * d, Y) / d / 27.66 * 1.04, gx: cx, gy: cy, gr: 195 * s, box: [0, 0, iw / U, ih / U] }; P.L = L;
+      L.name = `matrix(${N(n, 4)} 0 0 ${N(n, 4)} ${N(nx / U)} ${N((high(k) - 26.42 * k) / U)})`; L.disc = `translate(${N(cx / U)} ${N(cy / U)}) scale(${N(d, 4)}) translate(-195 -577)`;
+      foot1(a / U, (b - a) / U, max(0, a / U - 24), b / U + 24, 30);
+    }
+    /* what a finger can touch, and the words at the foot: x0 where they begin and over how much they are spread, a0 and b1 how far to the left and to the right one can still touch them, under: how much there is below their middle */
+    const put = (n, x, y, ww, hh) => { Object.assign(n.style, { left: N(x) + 'px', top: N(y) + 'px', width: N(ww) + 'px', height: N(hh) + 'px' }); };
+    function foot1(x0, spread, a0, b1, under) {
+      const { U, left, row } = L, on = NAMES.slice(P.first), room = (spread - on.reduce((n, q) => n + q[1], 0)) / (on.length - 1); set(disc, 'transform', L.disc); set(burst, 'transform', L.disc); put(go, L.gx - L.gr, L.gy - L.gr, L.gr * 2, L.gr * 2);
+      let x = x0; NAMES.forEach(([, ww], i) => { const there = i >= P.first; keys[i].hidden = !there; if (!there) return; const a = i === P.first ? a0 : x - room / 2, b = i === 3 ? b1 : x + ww + room / 2, mx = x - HOME[i], my = row - 814; set(words[i], 'transform', abs(mx) + abs(my) < 0.03 ? null : `translate(${N(mx)} ${N(my)})`); const tall = max(46, min(62, (26 + under) * U)), up = min((row - 26) * U, innerHeight - tall); put(keys[i], left + a * U, up, (b - a) * U, tall); put(keys[i].firstChild, (x - a) * U, (row + 13) * U - up, ww * U, 3 * U); x += ww + room; }); if (P.laid) P.laid(L);
     }
 
     // ---------------------------------------------------------------- the strokes
