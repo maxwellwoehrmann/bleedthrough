@@ -393,8 +393,8 @@ See the one it was written down with, above.
 
 ### src/cine/stall.js
 Eddie's shop: door, Eddie with his coat of wares, price tags, his hands' jobs, speech bubble, flush exit.
-Puts BT.Cine.stall: enter, draw, leave, sheetTop, spots, stock, pick, glow, say, act, react, ticket, picture, night, free, state. Needs BT.Ink.knife, BT.Stage, Cine.kit, BT.Icons, BT.Board.glyph, BT.Paper, BT.Skin.candy, BT.Rules (TRINKETS, stall.view), BT.Figure.
-Before changing: seven ware slots in fixed pin order, slot 7 (the shake slip, on his shirt) and slot 8 (the Upgrade slip, inside the coat); BT.UI.stall lays DOM buttons over spots(), so pin positions and those buttons must agree. Calm mode skips the animations and resolves at once.
+Puts BT.Cine.stall: enter, draw, leave, sheetTop, at, spots, stock, pick, glow, say, act, react, ticket, picture, night, free, state. Needs BT.Ink.knife, BT.Stage, Cine.kit, BT.Icons, BT.Board.glyph, BT.Paper, BT.Skin.candy, BT.Rules (TRINKETS, stall.view), BT.Figure.
+Before changing: seven ware slots in fixed pin order, slot 7 (the shake slip, on his shirt) and slot 8 (the Upgrade slip, inside the coat); BT.UI.stall lays DOM buttons over spots(), so pin positions and those buttons must agree. Calm mode skips the animations and resolves at once. When it lies across (across, hall, walk) he stands at one side, the scrap hangs on the wall beside him (at.paper), and a row of doors stands in front of it all; UI.night.free says how much of the glass the strip leaves him.
 
 ### src/cine/stall.js
 See the one it was written down with, above.
@@ -659,9 +659,9 @@ Before changing: nothing is remembered here, the desk can be opened again from r
 ### src/ui/shop.js
 Eddie's counter: the coat with seven things, one scrap about whatever was touched, the strip below, and what he says about it. All rules are in R.stall and R.sell, this file only shows them.
 Puts on BT: UI.stall.
-Needs UI.night from desk.js, UI.case, UI.tiny, BT.Cine.stall (spots, stock, pick, act, say, sheetTop, night), and R.stall, R.sell, R.spots, R.copies, R.grade, R.fits, R.synergyOf, R.pairOf, R.EDDIE.
+Needs UI.night from desk.js, UI.case, UI.tiny, BT.Cine.stall (spots, stock, pick, act, say, sheetTop, at, night), and R.stall, R.sell, R.spots, R.copies, R.grade, R.fits, R.synergyOf, R.pairOf, R.EDDIE.
 The Upgrade slip in his coat opens a page of its own (look = { raise: 1 }): everything of yours that can still get better, with its two grades. One of them (red: 1) shows the sentence with the old numbers crossed out and the new ones beside them, the button names the grade and the price, and afterwards (done: 1) you see what it says now. Tapping your own thing in the strip still offers the same.
-Before changing it: the inside of the screen is built again whenever the window changes its size; look, seen, deals and told live outside of that and survive. busy has to be put back after every deal, or the counter is dead. The first words he says depend on the period (R.TUNING.periods is 5, and the fifth is the long hallway).
+Before changing it: the inside of the screen is built again whenever the window changes its size; look, out, sure, seen, deals and told live outside of that and survive. The rules have been applied before anything flies, so look is set to what comes afterwards at once: turned in the middle of a deal, nothing is bought twice. busy has to be put back after every deal, or the counter is dead. The first words he says depend on the period (R.TUNING.periods is 5, and the fifth is the long hallway).
 
 ### src/ui/rooms.js
 The quiet rooms: something happens in the hallway (UI.event), Study Hall (UI.study), and the page where one chooses what to bring (UI.bring). Also the moving pictures for them, crumpling and pocketing of paper, and the eyelids. UI.bring() first shows what is new, one moment each (outOfTheDark), then the page; it gives {kit, honors} or null. Its argument meta is only for tools and skips the moment.

@@ -8,6 +8,7 @@
      Cine.stall.ahead(run, node)     the map is open and one could go in there: [small jobs] that paint everything the door is going to show, so that nothing has to be painted
                                      while it swings. Asking twice costs nothing, and if the day goes somewhere else it all goes away by itself
      Cine.stall.sheetTop             stage pixels: he needs everything above this line, the counter has the rest
+     Cine.stall.at                   {x, y, window, paper, talk} stage pixels: his middle, and when it lies across what is his, where the paper about a thing hangs and where his words stand, each {x, y, w, h}
      Cine.stall.spots()              [{x, y, w, h}] stage pixels: where the seven wares hang, then the two slips: the one that shakes the coat (on his belly) and the one with his red pen on it, that makes something of theirs better
 
      Cine.stall.stock(wares, shake, raise)  what hangs there: [{kind, id, price, sold, can, style, fits}], and {price, can} for each of the slips. New things swing in
@@ -24,7 +25,8 @@
      Cine.stall.picture(kind, id, size) -> canvas    the same thing for a sheet of paper
 
    What does not change is painted once (`part`, `roomJobs`) and stamped where it belongs, and what does change is as few shapes as possible: a phone counts them all, every frame.
-   Units: S stage pixels each, 0,0 at the top in the middle. A short phone is wide for its height: he is smaller there and the coat reaches further. */
+   Units: S stage pixels each, 0,0 at the top in the middle. A short phone is wide for its height: he is smaller there and the coat reaches further.
+   When it lies across (view.side) he stands at one side of the stall and the other half of it is a wall (`across`). One comes in past a row of doors (`hall`, `walk`), and looks down after him when he goes: only then the camera moves. Turned in the middle of it, `build` makes everything for the new glass and all goes on where it was. */
 (function (BT) {
   'use strict';
   const I = BT.Ink.knife, Stage = BT.Stage, Cine = BT.Cine, K = Cine.kit;
