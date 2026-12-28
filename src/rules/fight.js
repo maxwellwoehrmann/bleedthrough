@@ -229,13 +229,15 @@
     send() { const D = this.D; if (!this.blow('go') || D.over) return; this.daze(); D.choosing = false; if (D.left > 0 && this.open('X').length) { this.refresh(); this.after(); return; } this.theirs(); }
     keep() { const D = this.D; D.held++; D.choosing = false; this.emit({ t: 'hold', n: D.held }); if (D.held > 1) this.say('hold', 0.5); this.marks('held', D.held); this.fire('held', D.held); if (!this.sim) this.run.stats.holds = (this.run.stats.holds || 0) + 1; if (D.over) return; this.refresh(); if (D.over) return; if (D.left > 0 && this.open('X').length) return; this.theirs(); }
     theirs() {
-      const D = this.D; D.choosing = false; if (this.foe('his') !== true) {
+      const D = this.D; let nobody = null; D.choosing = false; if (this.foe('his') !== true) {
+        if (D.away === D.turn) nobody = 'dizzy'; else if (D.takes > 0 && this.open('O').length && !D.plan.some((i) => !D.cells[i].m && !D.cells[i].shut) && this.open('O').every((c) => this.wins(c))) nobody = 'missed';
         for (let n = D.away === D.turn ? 0 : D.takes + (D.held && D.lit.length ? T().extra || 0 : 0); n > 0; n--) {
           const plan = D.plan.map((i) => D.cells[i]).filter((c) => !c.m && !c.shut && this.wins(c)), c = plan.length ? plan.reduce((a, b) => (this.G.thru[b.i].length > this.G.thru[a.i].length ? b : a)) : this.wish(); if (!c) break; D.plan = D.plan.filter((i) => i !== c.i);
           const got = this.foe('pen', c) || [this.scrawl(c, this.foe('oKind'), 'foe')]; got.forEach((q) => { if (q) { this.marks('his', q); this.fire('his', q); } }); this.refresh(); if (D.over) return;
         }
       }
-      D.plan = []; this.bite(); if (D.over) return; this.foe('tick'); this.special('fire'); if (D.over) return; this.bite(); if (D.over) return; this.refresh(true);
+      /* somebody who writes nothing says why. missed: every free square would finish a line, and they have not seen it coming */
+      if (nobody && !this.sim) this.emit({ t: 'skip', why: nobody }); D.plan = []; this.bite(); if (D.over) return; this.foe('tick'); this.special('fire'); if (D.over) return; this.bite(); if (D.over) return; this.refresh(true);
       if (!this.open('X').length && !this.open('O').length && !D.lit.length) this.page((D.fulls = (D.fulls || 0) + 1)); else this.turn();
     }
     /* three O's in a row: it bites, and they are used up */

@@ -374,11 +374,22 @@
       drawFar(g, t); findFace(); const side = Stage.view.side; if (side && !Go.hand) drawHand(g, t);      // across the page lies beside them: their hand is on the desk in front of them and never on the paper
       Board.draw(g, t, dt); if (!side && !Go.hand) drawHand(g, t); Board.over(g, t);
     }
-    Hud.draw(g, t, dt); Go.draw(g, t, dt); if (UI.tutor) UI.tutor.draw(g, dt, run, ready() && !thumb && now > words && !(tent && !tent.q), tent && tent.pen); if (word) drawWord(g, dt);
+    drawDizzy(g, dt); Hud.draw(g, t, dt); Go.draw(g, t, dt); if (UI.tutor) UI.tutor.draw(g, dt, run, ready() && !thumb && now > words && !(tent && !tent.q), tent && tent.pen); if (word) drawWord(g, dt);
   }
   /* a sound they make, written on the glass */
   let word = null;
-  function drawWord(g, dt) { const w = word, u = (w.t += dt) / (w.dur || 0.7); if (u >= 1) { word = null; return; } const z = (w.size || 32) * (u < 0.86 ? ease.outBack(clamp(w.t * 8)) : (1 - u) * 7), s = (x, y, c) => BT.Type.text(g, w.text, x, y, z, c, { align: 'center', dry: false }); if (z < 2) return; Stage.screen(g); g.translate(w.x, w.y - 16 * u); const [out, col] = w.ink ? ['#fffaf0', INK] : [INK, '#fffaf0']; [[-2.4, 0], [2.8, 0], [0, -2.4], [0, 3], [-1.8, -1.8], [2, 2]].forEach(([x, y]) => s(x, y, out)); s(0, 0, col); }
+  /* over their heads, where everybody looks who wonders why nothing comes */
+  const overhead = (text) => { const v = Stage.view, b = v.hero, f = face || { x: v.cx, y: v.y0 - 60, h: 60 }, w = BT.Type.width(text, 23) / 2 + 12; word = { text, x: clamp(f.x, b[0] + w + 6, b[0] + b[2] - w - 6), y: Math.max(b[1] + 62, f.y - f.h * 1.6), t: 0, dur: 1.35, size: 23, label: w, fill: '#ffc914', col: INK }; };
+  /* Too dizzy to write: stars go round the head, for as long as that lasts (D.away), and long enough to be seen. Behind the head there are none */
+  const dizzy = { until: -9, u: 0, told: null };
+  function drawDizzy(g, dt) {
+    const D = run && run.duel, on = !!D && !D.over && (now < dizzy.until || (!seq && D.away === D.turn)); dizzy.u = clamp(dizzy.u + (on ? dt * 6 : -dt * 4)); if (dizzy.u <= 0 || !face || Go.covers || act.s.mood === 'dying') return;
+    const v = Stage.view, rx = face.w * 0.78, ry = rx * 0.26, y = face.y - face.h * 0.92, z = clamp(face.w * 0.18, 9, 17), spin = act.s.calm ? 0.6 : now * 3.4, L = [0, 1, 2, 3, 4].map((i) => { const a = spin + i * Math.PI * 0.4; return { x: face.x + Math.cos(a) * rx, y: y + Math.sin(a) * ry + Math.cos(a) * ry * 0.35, d: Math.sin(a), a: a * 0.7 + i }; }).filter((q) => q.d > -0.35).sort((a, b) => a.d - b.d);
+    Stage.screen(g); g.save(); g.beginPath(); g.rect(...v.hero); g.clip(); g.lineJoin = 'round';
+    for (const q of L) { const s = z * dizzy.u * (0.72 + 0.28 * q.d) * clamp((q.d + 0.35) * 4); if (s < 1) continue; g.beginPath(); for (let i = 0; i < 10; i++) { const a = q.a + i * Math.PI / 5, r = i % 2 ? s * 0.46 : s; g[i ? 'lineTo' : 'moveTo'](q.x + Math.cos(a) * r, q.y + Math.sin(a) * r); } g.closePath(); g.lineWidth = Math.max(2.4, s * 0.34); g.strokeStyle = INK; g.stroke(); g.fillStyle = '#ffc914'; g.fill(); }
+    g.restore();
+  }
+  function drawWord(g, dt) { const w = word, u = clamp((w.t += dt) / (w.dur || 0.7)); if (u >= 1) { word = null; return; } const z = (w.size || 32) * (u < 0.86 ? ease.outBack(clamp(w.t * 8)) : (1 - u) * 7), s = (x, y, c) => BT.Type.text(g, w.text, x, y, z, c, { align: 'center', dry: false }); if (z < 2) return; Stage.screen(g); g.translate(w.x, w.y - 16 * u); if (w.label) { const k = z / w.size, a = w.label * k, h = w.size * 0.7 * k; g.beginPath(); [[-a, -h + 3], [a - 5, -h - 1], [a, h - 3], [-a + 6, h + 1]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); g.fillStyle = w.fill; g.fill(); s(0, 0, w.col); return; } const [out, col] = w.ink ? ['#fffaf0', INK] : [INK, '#fffaf0']; [[-2.4, 0], [2.8, 0], [0, -2.4], [0, 3], [-1.8, -1.8], [2, 2]].forEach(([x, y]) => s(x, y, out)); s(0, 0, col); }
 
 
   /* The way in. The map ends in the light that comes out of the room, and the light turns out to be the page: it whips away, and class has begun */
@@ -460,7 +471,7 @@
   function lamp() { const D = run && run.duel; Light.set(mode !== 'page' || !D || D.over ? 'flat' : D.choosing ? 'choose' : 'write'); }
 
   const FILM = { go: 'play', hit: 'play', his: 'theirs', phase: 'down', win: 'out' };                                      // these are told by BT.Go, each as a scene of its own. A hit without a GO! (a cushion, a metronome) is one as well
-  const FLOW = new Set(['lit', 'plan', 'reel', 'pop', 'spark', 'candy', 'heart', 'more', 'kind', 'signs', 'trinket', 'pocket', 'pen', 'tape', 'foeheal', 'twist']);      // nothing has to wait for these. Your turn begins when the page says so: whatever a boss has thrown at it has to be out of the way, and so does the last thing a gadget has done
+  const FLOW = new Set(['lit', 'plan', 'reel', 'pop', 'spark', 'candy', 'heart', 'more', 'kind', 'signs', 'trinket', 'pocket', 'pen', 'tape', 'foeheal', 'twist', 'skip']);      // nothing has to wait for these. Your turn begins when the page says so: whatever a boss has thrown at it has to be out of the way, and so does the last thing a gadget has done
   const ENDS = new Set(['turn', 'choose', 'page', 'his', 'phase', 'win', 'loss', 'omen', 'special']), his = (e) => (e.t === 'mark' && e.who === 'O' && e.src !== 'lead') || e.t === 'special', shaken = (e) => e.t === 'reel' || (e.t === 'plan' && e.src === 'hit');
   /* how far a scene goes: a GO! with all that comes back and goes off again, up to them reeling; three O's up to where they leave the page; the end of a round up to whatever comes next */
   function reach(list, i) {
@@ -483,8 +494,10 @@
       const e = events[me.i], how = FILM[e.t], j = how ? reach(events, me.i) : me.i + 1; me.now = e.t; if (how) await Board.shown(); if (me.dead) return false; if (how) await big(how, events.slice(me.i, j), me, events[j]); else await small(e, me); if (me.dead) return false; me.i = j;
     }
     const k = events.some((e) => e.t === 'win' || e.t === 'loss') ? 'last' : me.hurry ? 'hurried' : events.some((e) => e.t === 'his') ? "three O's" : events.some((e) => e.t === 'go') ? 'go' : me.held ? 'hold' : 'quiet'; if (!me.opening) (stats.turns[k] = stats.turns[k] || []).push(+me.time.toFixed(2));
-    told = events.map((e) => e.t + (e.src ? ':' + e.src : '')).join(' '); seq = null; still = 0; weigh(); if (me.hurry > 1) truth(true); else { doubt = true; shownHp = run.duel.foe.hp; Hud.ask = !!run.duel.choosing; if (!/^(turn|choose)$/.test(events[events.length - 1].t)) Hud.weigh(); } act.settle(); lamp(); return true;
+    told = events.map((e) => e.t + (e.src ? ':' + e.src : '')).join(' '); seq = null; still = 0; weigh(); if (me.hurry > 1) truth(true); else { doubt = true; shownHp = run.duel.foe.hp; Hud.ask = !!run.duel.choosing; if (!/^(turn|choose)$/.test(events[events.length - 1].t)) Hud.weigh(); } act.settle(); lamp(); if (events.some((e) => e.t === 'more' || e.t === 'go') && !events.some((e) => e.t === 'turn')) still1(); return true;
   }
+  /* something has given you more to write, and nobody else will do it: said when everything has come to rest */
+  function still1() { const D = run.duel, v = Stage.view, n = D.left; if (D.over || D.choosing || n < 1) return; word = { text: n < 2 ? R.WORDS.fight.one : R.WORDS.put(R.WORDS.fight.more, { n }), x: v.pcx, y: (v.pt + v.pb) / 2, t: -0.25, dur: 1.5, size: 32, ink: true, label: 0, fill: '#1729b4', col: '#fffaf0' }; word.label = BT.Type.width(word.text, 32) / 2 + 15; }
   async function small(e, me) {
     if (e.t === 'say') return speak(e, me); if (his(e) && !me.them) { me.them = true; await think(e, me); if (me.dead) return; }
     if (e.t === 'omen' && !e.again) { talk(null); hushed = true; } feel(e, me); const on = Board.play(e), shown = Promise.all([on, Hud.play(e)]); const next = me.list[me.i + 1]; if (/^(turn|choose)$/.test(e.t) || (FLOW.has(e.t) && (!next || (e.t === 'lit' && next.t === 'go')))) await guard(on, 5, 'event ' + e.t); else if (e.src === 'lead' || FLOW.has(e.t)) shown.catch((err) => oops('event ' + e.t, err)); else await guard(shown, 5, 'event ' + e.t); hushed = false; if (e.src === 'lead') await beat(0.09);
@@ -514,7 +527,8 @@
       case 'hold': sfx('hold'); act.feel(odds.red.length ? 'smug' : 'think', 0.8); break;
       case 'go': heat = Math.min(0.55, heat + 0.08); break;
       case 'hit': shownHp = e.hp; act.flinch(e.tier, e.k > 0 || (me && me.hits > 0)); if (me) { me.hits = (me.hits || 0) + 1; me.clean = me.time + 0.6; } if (!(me && me.big)) buzz(12 + e.tier * 9); if (e.tier > 1 && !(me && me.last)) scrawl(); heat = Math.min(0.6, heat + 0.04 * e.tier); if (me && me.last) { if (A.duck) A.duck(0.95, 1.1); } else if (e.k > 0 || e.tier > 1) sting(e.k > 0 ? 'combo' : 'score'); break;      // after the last one nobody plays a note
-      case 'reel': if (act.s.mood === 'hurt') act.until = Math.max(act.until, 0.7); break;      // too dizzy to write
+      case 'reel': if (act.s.mood === 'hurt') act.until = Math.max(act.until, 0.7); dizzy.until = now + 1.2; break;      // too dizzy to write
+      case 'skip': if (e.why === 'dizzy') dizzy.until = now + 1.7; overhead(R.WORDS.fight[e.why === 'dizzy' && dizzy.told !== run.duel.foe ? 'dizzy1' : e.why]); if (e.why === 'dizzy') dizzy.told = run.duel.foe; break;
       case 'his': act.must('smug', 1.9); break;
       case 'hurt': buzz(40); act.feel('smug', 1); break;
       case 'heart': {

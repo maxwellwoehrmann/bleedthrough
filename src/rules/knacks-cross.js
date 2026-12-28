@@ -82,7 +82,7 @@
     wrote(S, t, c) { for (const q of [c, ...S.G.side[c.i].map((i) => S.D.cells[i])]) { const by = S.G.side[q.i], rest = by.filter((i) => !S.mine(S.D.cells[i])), last = S.D.cells[rest[0]]; if (by.length > 3 && rest.length === 1 && free(last) && S.mine(q)) { S.pop(t.id, undefined, at(q)); S.put(last, 'x', t.id); } } },
     ink: (S, t, c) => { const by = S.G.side[c.i]; return by.length > 3 && by.every((i) => S.mine(S.D.cells[i])) ? t.v.ink : 0; } });
   /* S.tapped: the X you have just written, and how many lines were lit until then. It is the second one that counts, not the third. And once a turn: five X's are two lines again, and with GO! in between that would never end */
-  uncommon({ id: 'extraCredit', name: 'Extra Credit', styles: ['cross', 'hold'], first: 4, values: { n: up(2, 3, 4, 5) }, text: (v) => `Once a turn, when you light a second line: write ${v.n} more X's at once.`, flavor: 'Interest starts in June.',
+  uncommon({ id: 'extraCredit', name: 'Extra Credit', styles: ['cross', 'hold'], first: 4, values: { n: up(2, 3, 4, 5) }, text: (v) => `Once a turn, when you light a second line: you get ${v.n} more X's to write, right now.`, flavor: 'Interest starts in June.',
     wrote(S, t, c, src) { if (src === 'hand') S.tapped = { c, lit: S.D.lit.length }; },
     lit(S, t) { const D = S.D, q = S.tapped; if (!q || !isX(q.c) || D.choosing || q.lit > 1 || D.lit.length < 2 || D.mem[t.id] === D.turn || D.cells.some((c) => c.m === 'O' && c.at > q.c.at)) return; D.mem[t.id] = D.turn; S.pop(t.id, '+' + t.v.n, at(q.c)); S.more(Array.from({ length: t.v.n }, () => next(S)), t.id); } });
   /* the star is there before anything is counted: it helps the GO! that has earned it */

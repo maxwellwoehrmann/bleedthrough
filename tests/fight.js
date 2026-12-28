@@ -46,6 +46,10 @@ test('they lose the turn, and what they had pencilled in does not come', () => {
 test('not twice in a row: the next GO! only knocks the pencil out of their hand. They write, but it is not their three', () => {
   for (let seed = 0; seed < 30; seed++) { const run = page('XX.. XX.. OO.. ....', { seed }); write(run, 0, 2); go(run); eq(at(run.duel.plan.map((i) => run.duel.cells[i])), '2,2', 'still pencilled in'); write(run, 1, 2); const ev = go(run); eq([os(ev).length, hearts(ev), of(ev, 'reel').length, one(ev, 'plan').plan.length], [1, 0, 0, 0]); ok(run.duel.cells[10].m !== 'O', 'he has finished it all the same'); }
 });
+test('somebody who writes nothing says why: too dizzy, or he has missed his only chance', () => {
+  const run = page('XX.. .... OO.. ....'); write(run, 0, 2); const ev = go(run); eq([os(ev).length, one(ev, 'skip').why], [0, 'dizzy']); eq(of(write(run, 3, 3), 'skip').length, 0, 'the turn after he writes again');
+  const blind = page('O.O ... O.X', { sees: 0 }), e2 = write(blind, 0, 1); const left = write(page('O.O .X. O.X', { sees: 0 }), 2, 1); ok(os(e2).length === 1 || one(e2, 'skip').why === 'missed'); eq([os(left).length, one(left, 'skip')], [1, undefined], 'there was still a square for him');
+  const shut = write(page('OXO O.O .OX', { sees: 0 }), 1, 1); eq([os(shut).length, one(shut, 'skip').why], [0, 'missed'], 'the last free square would be a line'); });
 test('and the one after that makes them reel again', () => { let n = 0; for (let seed = 0; seed < 20; seed++) { const run = page('XX... ..... XX... ..... XX...', { wit: 0, sees: 0, seed }), dizzy = []; for (const r of [0, 2, 4]) if (R.canPlace(run, r, 2)) { write(run, r, 2); dizzy.push(of(go(run), 'reel').length); } if (dizzy.length > 2) { n++; eq(dizzy, [1, 0, 1]); } } ok(n > 9, 'only ' + n); });
 
 /* ================================================================ chains */

@@ -160,7 +160,7 @@
 
   /* ============================================================ a fight. In the panel and the head (src/ui/hud.js) */
   W.hud = {
-    ink: 'INK', press: 'PRESS', hold: 'HOLD', write: 'WRITE', go: 'GO!', last: 'KO!', then: 'then', next: 'NEXT TURN', later: 'IN {n} TURNS', worse: 'NOW IT GETS WORSE', strong: 'STRONG AGAIN', skip: 'skip', enough: 'enough for {n}', broke: "no candy: {n} O's",
+    ink: 'INK', press: 'PRESS', hold: 'HOLD', write: 'WRITE', go: 'GO!', last: 'KO!', next: 'NEXT TURN', later: 'IN {n} TURNS', worse: 'NOW IT GETS WORSE', strong: 'STRONG AGAIN', skip: 'skip', enough: 'enough for {n}', broke: "no candy: {n} O's",
     /* a finger rests on HOLD, on GO! or on INK x PRESS, and for whoever only listens: the same in whole sentences. still: it is not their turn (a hall pass, a bribe). toll, last, price: what a HOLD costs that has nothing to do with a red pencil. pen, more, first: WRITE, awake and asleep */
     tell: {
       hold: 'Nothing goes off yet. They write, then you write.', still: 'Nothing goes off yet, and they do not write. You do.', block: 'They pay attention now, and block what they can.',
@@ -177,7 +177,8 @@
     write: 'You are X. Tap a square.', pen: 'Only pencil. Look around, then press WRITE.', both: 'Only pencil. GO! or HOLD writes it.', go: 'Three in a row. Press GO!', press: 'INK × PRESS is how hard it hits.', red: 'A red pencil: write there first.', hold: 'Or HOLD, and light a second line.', soak: 'Soaked squares hit harder. Write there.',
   };
   /* right on the page: WRITE is asleep and somebody has pressed it. And beside a finger that has poked them, again and again */
-  W.fight = { finger: { look: 'TAP A SQUARE', poke: ['BOOP', 'HEY', 'RUDE', 'QUIT IT', 'MOM', 'FINE.'] } };
+  W.fight = { more: "WRITE {n} X'S!", one: 'WRITE ONE MORE!', dizzy: 'TOO DIZZY!', dizzy1: 'TOO DIZZY TO WRITE!', missed: 'MISSED IT!', finger: { look: 'TAP A SQUARE', poke: ['BOOP', 'HEY', 'RUDE', 'QUIT IT', 'MOM', 'FINE.'] } };
+  /* more, one: you have got X's that have to be written this turn. dizzy, missed: they write nothing, and that is why (rules: skip). dizzy1 is what the first one of a fight says */
   /* and in the big moments (src/gfx/go.js). lines: by how many go off at once, more: from thirteen on. long: by the length of the longest one. chain: by the link, when it goes off again by itself. tic tac go: the two strokes of the final blow and what
      stands behind them. round: a boss gets up again. last: what is stamped on it when somebody has had enough */
   W.calls = {
