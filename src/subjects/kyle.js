@@ -61,7 +61,9 @@
      When it gets worse he pulls the screen down in front of the rest of it. Nothing else hangs there, nothing lies on the ledge */
   let B = null; const now = { text: 'WHATEVER', was: null, t0: -99 };
   /* the strip between the bar with his health in it and his hair. h: how high it is, k: how big a letter may be in it, w: how wide a line, from the thumb on one side to the thumb on the other, but never off the board */
-  const FOOT0 = -313, CAP = 37, room = () => { const v = Stage.view, h = FOOT0 - v.t - 3, k = Math.min(1, h / CAP); return { h, k, w: 2 * Math.min(v.r - 17 / v.s, 284) / k }; };
+  const FOOT0 = -313, CAP = 37, room = () => { const v = Stage.view; if (v.side) return beside(v); const h = FOOT0 - v.t - 3, k = Math.min(1, h / CAP); return { foot: FOOT0, h, k, w: 2 * Math.min(v.r - 17 / v.s, 284) / k }; };
+  /* across what the rules say of him hangs right under his name, on a phone in two lines, and the page or a notch ends the board: so the strip begins below the one and ends before the other. On a phone his hair may stand in it */
+  const beside = (v) => { const foot = v.short ? -306 : FOOT0, two = v.short && v.hero[2] < 380 * v.z, h = foot - v.t - (v.short ? (two ? 38 : 24) : 22) * v.z / v.s - 3, k = Math.min(1, h / CAP), far = Math.min(v.r, -v.l, Math.abs((v.flip ? v.pr : v.pl) - v.cx) / v.s) - 8; return { foot, h, k, w: 2 * Math.min(far, 284) / k }; };
   /* he runs out of board at the end of a long line. Never in a sum: what it is worth has to be as big as the rest */
   const said = (text) => { const w = Math.round(room().w), id = text + w; return B[id] || (B[id] = scrawl(text, 0, 0, CAP, 240400 + text.length * 60, { most: w, end: text.length > 12 && !/\d$/.test(text) ? text.length - 3 : undefined, fat: 0.25 })); };
   /* while the fight with him is on the words are drawn together with him and not with the room: the room is painted once when the lamp leaves it, and he may be in the middle of a word.
@@ -73,7 +75,7 @@
      seconds from the moment the rule changed */
   const WRITE = { reach: 0.15, wiped: 0.46, start: 0.55, done: 1.12, back: 1.36 };
   /* where the foot of the words is (a small line hangs in the middle of the strip, clear of his hair), and how big they are. edge: as far out as he has to wipe */
-  const strip = (N) => { const { h, k } = room(); return { y: FOOT0 - (h - N.high * k) / 2, k }; }, edge = () => Math.max(236, said(now.was || now.text).x1 * room().k + 14);
+  const strip = (N) => { const { foot, h, k } = room(); return { y: foot - (h - N.high * k) / 2, k }; }, edge = () => Math.max(236, said(now.was || now.text).x1 * room().k + 14);
   const hung = (g, N, fn) => { const q = strip(N); at(g, 0, q.y, 0, q.k, fn); };
   /* where his hand is on the board: {x, y, k 0..1 how much of him is at it, wipe} or null */
   function hand(t) {
