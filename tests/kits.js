@@ -51,6 +51,24 @@ const all = ({ test, eq, ok }) => {
   });
   test("Fake Doctor's Note: at zero it is simply there", () => { const run = lab('...  ...  ...', { pockets: ['doctorsNote'] }), S = R.step(run); eq(R.pocketTargets(run, 'doctorsNote').length, 0); S.hurt(99, 'line'); S.close(); eq([run.hearts, run.duel.over, run.pockets.length], [5, null, 0]); });
 
+  /* the bag says where the thing you brought stands right now (R.KITS[id].now), and it says the truth */
+  test('where it stands now: every one of them, before and after', () => {
+    const fine = (L, id, least) => { ok(Array.isArray(L) && L.length >= least && L.length <= 3, id + ': ' + JSON.stringify(L)); L.forEach((s) => ok(typeof s === 'string' && s && s.length <= 58 && !/undefined|NaN|null|[{}]|[\u2013\u2014]/.test(s), `${id}, ${(s || '').length}: ${s}`)); };
+    for (const id in R.KITS) { const k = R.KITS[id], run = R.newRun({ seed: 7, kit: id }), was = JSON.stringify(run); fine(k.now(run), id, id === 'backpack' ? 0 : 1); eq(JSON.stringify(run), was, id + ' only looks'); [1, 2, 140].forEach((n) => { Object.assign(run.mem, { did: n, ate: n, gave: n * 9e6, hits: n, cast: n, excused: n, packed: 'ruler' }); run.excuses = 0; run.candy = n; run.hearts = n; fine(k.now(run), id, 1); }); }
+  });
+  test('where it stands now: what is counted is what has happened', () => {
+    const now = (run) => R.KITS[run.kit].now(run), row = 'XXX.  ....  ....  ....'; let run = lab(row, { kit: 'cast', mem: { cast: 7 } }); eq(now(run), ['7 signatures: +42 INK for every line.']);
+    R.worth(run); R.risk(run); R.whatif(run, 3, 3); eq(run.mem.gave, undefined, 'a look is not a hit'); let g = go(run).go; eq([g.ink, g.press, g.damage, run.mem.gave], [72, 1, 72, 42]); eq(now(run)[1], 'So far it has added 42 damage.'); R.KITS.cast.afterWin(R.step(run)); eq(now(run)[0], '8 signatures: +48 INK for every line.');
+    run = lab(row, { kit: 'cast' }); go(run); eq([now(run), run.mem.gave], [['Nobody has signed it yet.'], undefined]);
+    run = lab(row, { kit: 'frog' }); run.duel.mem.frog = 1; g = go(run).go; eq([run.mem.hits, run.mem.gave * 2], [1, g.damage]);
+    run = lab(row, { kit: 'spurt' }); g = go(run).go; eq([g.press, run.mem.gave * 2], [2, g.damage]); eq(now(run)[0], '+1 PRESS now, +2 at 20 hearts.');
+    run = lab(row, { kit: 'halloween' }); g = go(run).go; eq(run.mem.gave, 28); eq(now(run)[0], '28 candy: +28 INK for every line.');
+    run = lab(row, { kit: 'grandpa' }); R.worth(run); eq(run.mem.did, undefined); go(run); eq(run.mem.did, 3);
+    run = lab('X...  ....  ....  ....', { kit: 'brother' }); for (let k = 0; k < 4; k++) wait(run); eq(run.mem.did, 1); R.KITS.brother.afterWin(R.step(run)); eq(run.mem.ate, 1);
+    run = lab('OO..  ....  ....  ....', { kit: 'cold' }); wait(run); wait(run); eq(now(run), ['1 O sneezed off the page so far.']); eq(start(5, { kit: 'twin' }).mem.did, 4);
+    run = R.newRun({ kit: 'backpack', seed: 5 }); eq(now(run), []); while (R.lot(run) && R.lot(run).why !== 'kit') R.take(run); const id = R.lot(run).ids[0]; R.take(run, id); eq(run.mem.packed, id); ok(now(run)[0].includes(R.TRINKETS[id].name));
+  });
+
   test('thirteen and ten, and every word of them', () => {
     eq([Object.keys(R.KITS).length, Object.keys(R.CONTRABAND).length], [13, 10]); const fine = (s, max, id) => ok(typeof s === 'string' && s && s.length <= max && !/undefined|\{|!\.|\btimes\b(?! more)|[\u2013\u2014]/.test(s), `${id}, ${(s || '').length}: ${s}`);
     for (const id in R.KITS) { const k = R.KITS[id]; fine(k.text, 110, id); fine(k.name, 40, id); fine(k.flavor, 90, id); fine(k.with, 32, id); ok(k.short.length <= 18, k.short); if (id !== 'backpack') { fine(k.how, 90, id); ok(R.FEATS[k.star], id + ' hangs on nothing'); } eq(R.WORDS.kits[id].name, k.name); ok(k.styles.every((q) => R.STYLES[q]), id); }

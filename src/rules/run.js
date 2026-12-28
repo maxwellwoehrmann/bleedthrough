@@ -82,7 +82,7 @@
     return shelf;
   }
   /* functions on a thing that are not hooks: they are asked for by name */
-  const PLAIN = { price: 1, tag: 1, text: 1, aim: 1, use: 1, ready: 1, armed: 1, start: 1, does: 1, but: 1, afterWin: 1, bossDown: 1, also: 1 };
+  const PLAIN = { now: 1, price: 1, tag: 1, text: 1, aim: 1, use: 1, ready: 1, armed: 1, start: 1, does: 1, but: 1, afterWin: 1, bossDown: 1, also: 1 };
   /* ============================================================ slots, tape, selling */
   const pairOf = (run, id) => run.taped.find((p) => p.includes(id)) || null;
   const used = (run) => run.trinkets.length - run.taped.length + (run.gum ? 1 : 0);
@@ -443,7 +443,7 @@
     if (q.kind !== 'pick') { if (id === undefined || id === null) run.desk = run.desk.slice(1); return []; }      // booked long ago, only shown. A second tap on a card that is gone must not clear the next thing
     if (!q.ids.includes(id)) return [];
     const S = R.step(run); if (!get(S, q.of, id, o && o.out)) return [];
-    run.desk = run.desk.slice(1);
+    if (q.why === 'kit') run.mem.packed = id; run.desk = run.desk.slice(1);
     const ev = S.close(); ev.feats = checkFeats(run); return ev;
   }
   /* leave it all there, for a little candy */
@@ -541,7 +541,7 @@
   function excuse(run) {
     if (!canExcuse(run)) return [];
     const S = R.step(run), node = R.here(run);
-    run.excuses--; run.door = false; S.emit({ t: 'excused', id: node.id, foe: node.foe, left: run.excuses });
+    run.excuses--; run.mem.excused = (run.mem.excused || 0) + 1; run.door = false; S.emit({ t: 'excused', id: node.id, foe: node.foe, left: run.excuses });
     const had = run.candy; wages(run, S, node, 0); bag(run, had, node.kind); over(run, 'out');
     const ev = S.close(); ev.feats = checkFeats(run); return ev;
   }
@@ -690,6 +690,6 @@
   Object.assign(R, {
     copies, count, owned, grade, setGrade, gradesRaised, val, tag, text, current, changes, loadout, mods, pageSpec, checkFeats,
     shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canExcuse, excuse, stopOver: over,
-    pairOf, spots, room, canSell, priceOf, sell, canTape, tapeUp, gainTape, remove, swapIn, cure, heal, ache, grow, bruises, health, checkup, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
+    pairOf, spots, used, room, canSell, priceOf, sell, canTape, tapeUp, gainTape, remove, swapIn, cure, heal, ache, grow, bruises, health, checkup, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
   });
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

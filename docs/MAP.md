@@ -139,10 +139,10 @@ Needs: R.WORDS when it loads; R.TRINKETS, R.CONTRABAND, R.MARKS, R.KITS, R.owned
 Before changing: the first style in a list is the one a thing is for; marks count half and only by their first style.
 
 ### src/rules/kits.js
-What it is for: the 12 things you can bring to school (KITS) and the 10 things that work once out of your pocket (CONTRABAND), with their words.
+What it is for: the 13 things you can bring to school (KITS) and the 10 things that work once out of your pocket (CONTRABAND), with their words.
 Puts on R: KITS, CONTRABAND, and R.WORDS.kits and R.WORDS.contraband.
 Needs: R.worded and R.TUNING when it loads; R.heal, R.unpocket, R.pool, R.shoebox and R.swapIn from run.js when used. run.js lays a kit on the shelf as kit_<id> and everything that has an armed function as pocket_<id>, always, so its hooks have to ask for themselves whether it is at work.
-Before changing: a function that is not a hook has to be in the list PLAIN in run.js. Numbers on a card come from n and stand next to the constants the code uses; change both. What a kit is unlocked by is a gold star: R.LADDER at the end of the file (easy ones first, the strongest kits last), the star itself is in R.FEATS (run.js), and `how` says the same in words. The ids are in people's saved games.
+Before changing: a function that is not a hook has to be in the list PLAIN in run.js. Numbers on a card come from n and stand next to the constants the code uses; change both. What a kit is unlocked by is a gold star: R.LADDER at the end of the file (easy ones first, the strongest kits last), the star itself is in R.FEATS (run.js), and `how` says the same in words. `now(run)` says where a kit stands at the moment, for the bag: up to three short sentences, the most important one first, and it only looks. What it has to count for that lies in run.mem and only counts what has really happened (tick; run.mem.gave and hits come from owed in fight.js, which works a GO! out again without the kit). The ids are in people's saved games.
 
 ### src/rules/map.js
 Floor plan of a period: shape (rows, lanes, doors), furnish (what is in the rooms, with all promises about ways), pays, seat (who sits there), and walking. Puts R.STUDENTS, R.DETENTION, R.person, R.makeMap, R.unfold, R.node, R.here, R.ways, R.walk, R.routes, R.bossOrder.
@@ -322,10 +322,10 @@ Needs BT.Light.C, BT.Ink, BT.Stage, BT.Hud.spot, BT.Board.at, R.geo, R.newRun, R
 Before changing it: what has been learnt is kept in the save as notes. In Kindergarten a set of its own is used and joined to the real one when it is over. The order of NOTES decides who speaks first.
 
 ### src/ui/card.js
-One card for everything (knickknack, taped pair, mark, contraband, person), the bag with its shelves, selling, taping and moving, and the small note above the page in a fight.
+One card for everything (knickknack, taped pair, mark, contraband, what you brought from home, person), the bag with its shelves, selling, taping and moving, and the small note above the page in a fight.
 Puts on BT.UI: card (with card.gain and card.whyNot), bag, case and thing (both are the bag), foe, who, peek (with peek.hush and peek.on). It writes UI.shutAt and calls UI.onPeek.use and UI.onPeek.more, which src/game.js sets.
 Needs BT.Rules (text, grade, spots, canSell, priceOf, sell, canTape, tapeUp, shift, usePocket, pocketTargets, targets, pageSpec, synergyOf, keysOf), BT.Skin, BT.Icons, BT.Board.glyph, BT.Paper (pair, tape), BT.Acts for the moving pictures, UI.tiny (desk.js), UI.bondOf, UI.keyword and UI.found (found.js), UI.photo and UI.face, BT.Hud.used.
-Before changing: selling, taping and moving exist only if on is given and the phase is map, page, desk, stall or study. The bag changes run directly, so whoever opened it has to bring its own numbers up to date afterwards. One listener on the document puts the small note away at the next touch, wherever it lands. Two things count as the same if their first id is the same. Pictures on a card go through stand(), which paints them together with their shadow; there is never a ground under them. While somebody tapes, sel holds what is chosen (none, one or two); null means nobody is taping.
+Before changing: selling, taping and moving exist only if on is given and the phase is map, page, desk, stall or study. The bag changes run directly, so whoever opened it has to bring its own numbers up to date afterwards. One listener on the document puts the small note away at the next touch, wherever it lands. Two things count as the same if their first id is the same. Pictures on a card go through stand(), which paints them together with their shadow; there is never a ground under them. The strip at the top of the bag is what you brought, with the first sentence of R.KITS[id].now; it is not there on somebody's first day and while somebody tapes. While somebody tapes, sel holds what is chosen (none, one or two); null means nobody is taping.
 
 ## src
 

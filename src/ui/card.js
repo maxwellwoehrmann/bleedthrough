@@ -1,7 +1,7 @@
 /* TIC TAC GO: what you look at when you want to know something. One card for everything there is, the bag it all lies in, and the small card above the page.
 
-     UI.card(run, what, o)     -> an element. what: {trinket: id} {ids: [two that are taped]} {mark: kind} {pocket: id} {foe: id, boss}
-                                  A big picture, a name, one sentence. Under it, quiet: what the next grade would change. Two that are taped also say what they do together (UI.bondOf).
+     UI.card(run, what, o)     -> an element. what: {trinket: id} {ids: [two that are taped]} {mark: kind} {pocket: id} {kit: id} {foe: id, boss}
+                                  A big picture, a name, one sentence. Under it, quiet: what the next grade would change. Two that are taped also say what they do together (UI.bondOf). What you brought from home says where it stands now (R.KITS[id].now).
                                   o: pic (how high the picture is), room (pixels it may take, or somebody to ask once it hangs: jokes go first), on(what) somebody has touched one of the small pictures, spec (R.pageSpec, for a person)
      UI.bag(run, {on, at, tape, look})   -> {kind: 'use' | 'pocket', id} | null      everything you have, and the card of one of them. at: which one. on(events): somebody who writes down what is sold, taped or eaten
                                   tape: it opens with the roll in your hand, and whoever puts it away is back where he came from. look: nothing can be used from here. UI.case and UI.thing are the same place
@@ -9,12 +9,13 @@
      UI.peek(run, what)        a tap in the middle of a fight: the same words, small, above the page. The panel stays free. Nothing stops for it, the next touch puts it away, and what
                                   can be used from it stays until then. what: as above, or {marks: [kinds]} what comes next, or {name, text} (what HOLD and GO are about to do, Hud.tell).
                                   {foe: id, o: kind} an O of theirs that is somebody. UI.onPeek = {use(action), more(what)}: what comes of it is the director's. UI.peek.hush() it goes
+   The strip at the top of the bag is what you brought from home, with its number: nobody has to tap anything to see it.
    Its words are in R.WORDS (glossary, contraband ...), the few of its own are in SAY and can be replaced by R.WORDS.bag. */
 (function (BT) {
   'use strict';
   const UI = BT.UI, K = BT.Skin, R = BT.Rules, { h, ask } = UI, { button, head, slot, slots, leaf } = UI.el, { sfx, calm, sleep } = UI.fx, { plain } = UI.words, { canvas } = BT.Ink;
   const W = R.WORDS || {}, curly = (s) => (W.curly ? W.curly(s || '') : s || ''), art = (id) => !!(BT.IconArt && BT.IconArt[id]), pic = (id, size, o) => K.pic(id, size, o), low = () => BT.Stage.view.H < 720;
-  const SAY = Object.assign({ title: 'Your bag', things: 'Knickknacks', marks: 'Pencil case', pockets: 'Pockets', best: 'It does not get better than this.', of: '{n} of your {all} marks', once: 'Works once, then it is gone.', alone: 'It works by itself.',
+  const SAY = Object.assign({ title: 'Your bag', kit: 'What you brought', things: 'Knickknacks', marks: 'Pencil case', pockets: 'Pockets', best: 'It does not get better than this.', of: '{n} of your {all} marks', once: 'Works once, then it is gone.', alone: 'It works by itself.',
     sell: 'Sell', keep: 'Keep it', tape: 'Tape', move: 'Move', right: 'to the right', use: 'Use it', close: 'Close', what: 'Tape it to what?', which: 'Tape which two?', good: 'Two things, one slot. For good.', read: 'Tap one to read it. Tap it again to put it back.', back: 'Tap it again to put it back.', back2: 'Tap one again to put it back.', stuck: 'Those two are taped already.', no: 'Not now', noSub: 'keep the tape', yes: 'Tape them', yesSub: 'for good', under: 'more', none: 'Nothing in here yet.', more: 'There is room for one more.', later: 'Save it for class.', fine: 'Nothing hurts right now.', all: 'All of your marks, so far.', nowhere: 'Nothing to use it on yet.', gone: 'The principal has it.',
     used: 'used up for this {per}', left: '{n} left this {per}', page: "Three O's cost you {n}.", size: '{n} by {n} squares.', health: '{n} health', then: 'And now and then', lord: 'As a boss', half: 'From half health on', now: 'And now' }, W.bag), put = (s, v) => (W.put ? W.put(s, v) : s);
   const SHADE = '#dacdb4', QUIET = '#a398ab', ASLEEP = '#3b3444', CREAM = '#fffaf0';
@@ -37,6 +38,7 @@
     .crd .rest { display: grid; gap: 7px; margin-top: 11px; padding-top: 10px; position: relative; font-size: 17px; line-height: 1.12; color: #55483f; }
     .crd .rest > .skin { height: 6px; } .crd .rest p { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 14px; min-height: 28px; } .crd .rest b { font-family: Thick; color: var(--ink); }
     .crd .next { gap: 3px 9px !important; flex-wrap: nowrap !important; align-items: baseline !important; } .crd .next i { font: 19px/1 Thick; color: #c8201a; }
+    .crd .now1 { font-size: 19px; color: var(--ink); min-height: 0 !important; }
     .crd .joke { font-style: italic; font-size: 16px; line-height: 1.16; color: #6d5f55; margin-top: 12px; } .crd .warn { font: 19px/1.12 Hand; color: #c4300f; }
     .crd.bump { animation: bump .2s var(--slap); }
 
@@ -49,7 +51,9 @@
     .bag .it[aria-selected=true] { transform: scale(1.05) rotate(-2deg); z-index: 2; } .bag .it:active { transform: scale(.93); }
     .bag .it .gr { position: absolute !important; right: 1px; bottom: 0; background: ${CREAM}; color: #c8201a; font: 16px/1 Thick; padding: 2px 4px 3px; transform: rotate(-4deg); z-index: 2 !important; }
     .bag .it .tp { position: absolute !important; left: -9px; top: -7px; width: 38px; height: 38px; z-index: 3 !important; pointer-events: none; }
-    .bag .lead { display: none; color: ${CREAM}; text-align: center; padding: 9px 2px 1px; } .bag.pairing .lead { display: block; } .bag .lead b { display: block; font: 22px/1.1 Thick; } .bag .lead span { font: 17px/1.15 Pencil; color: #c9bfcd; } .bag.pairing .eight, .bag.pairing .lb.mk { display: none; }
+    .bag .lead { display: none; color: ${CREAM}; text-align: center; padding: 9px 2px 1px; } .bag.pairing .lead { display: block; } .bag .lead b { display: block; font: 22px/1.1 Thick; } .bag .lead span { font: 17px/1.15 Pencil; color: #c9bfcd; } .bag.pairing .eight, .bag.pairing .lb.mk, .bag.pairing .home1 { display: none; }
+    .bag .it.kit1 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; width: 100%; height: auto; min-height: 48px; padding: 3px 10px 4px 6px; text-align: left; justify-items: start; color: ${CREAM}; } .bag .it.kit1[aria-selected=true] { transform: none; color: var(--ink); }
+    .bag .kw1 { display: grid; gap: 2px; min-width: 0; } .bag .kw1 b { font: 19px/1.05 Thick; } .bag .kw1 > span { font: 17px/1.12 Pencil; color: #d6cbd9; text-wrap: pretty; } .bag .kit1[aria-selected=true] .kw1 > span { color: #55483f; }
     .bag.pairing .it.no { opacity: .28; } .bag.pairing .it.may { animation: may .5s ease-in-out infinite alternate; } @keyframes may { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
     .bag .hold1 { position: relative; flex: 1; min-height: 0; margin: 10px -14px 0; display: flex; flex-direction: column; } .bag .lay { flex: 1; min-height: 0; padding: 4px 14px 8px; display: flex; flex-direction: column; gap: 12px; }
     /* there is more of it further down: the paper is cut off by the edge, and a tab says so until one is there */
@@ -74,11 +78,13 @@
 
   // ================================================================ what there is to say
   const gain = (a, b) => (W.gain ? W.gain(a, b) : b);      // what one more grade changes
-  const thingOf = (what) => (what.mark ? R.MARKS[what.mark] : what.pocket ? (R.CONTRABAND || {})[what.pocket] : what.trinket ? R.TRINKETS[what.trinket] : null) || { name: '', text: '' };
+  const thingOf = (what) => (what.mark ? R.MARKS[what.mark] : what.pocket ? (R.CONTRABAND || {})[what.pocket] : what.kit ? (R.KITS || {})[what.kit] : what.trinket ? R.TRINKETS[what.trinket] : null) || { name: '', text: '' };
   const textOf = (run, what, grade) => curly(what.trinket ? R.text(run, what.trinket, grade === undefined ? undefined : { grade }) : (R.MARKS && what.mark ? thingOf(what).text : thingOf(what).text) || '');
-  const hintOf = (what) => (W.plainOf ? curly(W.plainOf(what.trinket || what.mark || what.pocket, what.trinket ? 'trinket' : what.mark ? 'mark' : 'contraband')) : '');
+  const hintOf = (what) => (W.plainOf && !what.kit ? curly(W.plainOf(what.trinket || what.mark || what.pocket, what.trinket ? 'trinket' : what.mark ? 'mark' : 'contraband')) : '');
   /* the picture of it */
-  const picture = (what, z, o = {}) => (what.mark ? K.mark(what.mark, z) : what.pocket ? (art('pocket_' + what.pocket) ? pic('pocket_' + what.pocket, z, o) : UI.el.kit(what.pocket, z)) : what.ids ? slot(what.ids, z, Object.assign({ splash: false }, o)) : pic(what.trinket, z, o));
+  const picture = (what, z, o = {}) => (what.mark ? K.mark(what.mark, z) : what.pocket ? (art('pocket_' + what.pocket) ? pic('pocket_' + what.pocket, z, o) : UI.el.kit(what.pocket, z)) : what.kit ? UI.el.kit(what.kit, z) : what.ids ? slot(what.ids, z, Object.assign({ splash: false }, o)) : pic(what.trinket, z, o));
+  /* where the thing you brought stands right now: its numbers, the most important one first */
+  const stands = (run) => { const k = (R.KITS || {})[run.kit]; return k && k.now ? k.now(run).map(curly) : []; };
   const live = (run) => !!(run && run.duel && !run.duel.over), fighting = (run) => !!run && /duel|finish|page/.test(R.phase(run)) && live(run);
   const uses = (run, id) => { const t = R.TRINKETS[id]; if (!live(run) || t.kind !== 'gadget') return ''; const n = run.duel.charges[id]; return n === undefined ? '' : put(n ? SAY.left : SAY.used, { n, per: t.per }); };
 
@@ -97,7 +103,7 @@
   }
   /* the same for what does not move: a knickknack, two under one strip of tape, a mark, something for the pocket */
   function still(what, z, o = {}) {
-    const id = what.pocket ? 'pocket_' + what.pocket : what.trinket; if (id && !(art(id) && BT.Icons)) return picture(what, z, o); const q = stand(z), c = q.s / 2;
+    const id = what.pocket ? 'pocket_' + what.pocket : what.kit ? 'kit_' + what.kit : what.trinket; if (id && !(art(id) && BT.Icons)) return picture(what, z, o); const q = stand(z), c = q.s / 2;
     q.put((g) => { if (what.mark) BT.Board.glyph(g, what.mark, c, c, z * 0.94, {}); else if (what.ids) BT.Paper.pair(g, what.ids[0], what.ids[1], c, c, z * 0.86, { palette: 'color', spent: o.spent }); else BT.Icons.draw(g, id, c, c, z, { palette: 'color', spent: o.spent }); }); return q.cv;
   }
 
@@ -121,10 +127,11 @@
       el.append(big, h('div.hd', rare(title(one.name, low() ? 27 : 31, stamp ? max - 46 : max), what.trinket), stamp), h('p.say', { html: plain(textOf(run, what)) })); const hint = o.hint === false ? '' : hintOf(what); if (hint) el.append(h('p.hint', hint));
       if (what.trinket && run) { const t = R.TRINKETS[what.trinket], up = g < 3 ? gain(textOf(run, what), textOf(run, what, g + 1)) : ''; if (uses(run, what.trinket)) rest.append(h('p.warn', uses(run, what.trinket))); if (up) rest.append(h('p.next', h('i', R.GRADES[g + 1]), h('span', { html: plain(up) }))); else if (g > 2) rest.append(h('p.next', SAY.best)); void t; }
       if (what.mark && run) { const n = run.marks.filter((k) => k === what.mark).length; if (n) rest.append(h('p', n === run.marks.length ? SAY.all : put(SAY.of, { n, all: run.marks.length }))); }
+      if (what.kit && run) stands(run).forEach((s) => rest.append(h('p.now1', h('span', { html: plain(s) }))));
       if (what.pocket) rest.append(h('p', (R.CONTRABAND[what.pocket] || {}).when === 'auto' ? SAY.alone : SAY.once));
     }
     if (two && UI.bondOf) el.append(UI.bondOf(run, two)); if (rest.childNodes.length) el.append(line(rest, 'l' + (what.trinket || what.mark || '')));
-    const joke = !two && one.flavor ? h('p.joke', curly(one.flavor)) : null; if (joke) el.append(joke); leaf(el, 'index', { seed: 'card' + (what.trinket || what.mark || what.pocket || two.join()), line: 999, side: ['torn', 'torn', 'torn', 'torn'], fill: '#f7f1e3' }); el.querySelectorAll('.say').forEach((q) => K.gloss(q)); el.querySelectorAll('.next span').forEach((q) => K.gloss(q, true));
+    const joke = !two && one.flavor ? h('p.joke', curly(one.flavor)) : null; if (joke) el.append(joke); leaf(el, 'index', { seed: 'card' + (what.trinket || what.mark || what.pocket || what.kit || two.join()), line: 999, side: ['torn', 'torn', 'torn', 'torn'], fill: '#f7f1e3' }); el.querySelectorAll('.say').forEach((q) => K.gloss(q)); el.querySelectorAll('.next span, .now1 span').forEach((q) => K.gloss(q, true));
     /* too much for the room there is: the joke goes, then the hint. A smaller picture is the last thing */
     if (o.room) requestAnimationFrame(() => { const room = typeof o.room === 'function' ? o.room() : o.room; for (const q of [joke, el.querySelector('.hint')]) if (q && el.offsetHeight > room) q.remove(); if (el.offsetHeight > room) { const z = Math.max(72, ph - (el.offsetHeight - room)); big.style.setProperty('--pic', z + 'px'); big.style.setProperty('--k', z / ph); } }); return el;
   };
@@ -153,9 +160,9 @@
     const D = run.duel, id = what.trinket; if (!live(run)) return SAY.later; if (D.disabled.includes(id)) return SAY.gone; if (!D.charges[id]) return put(SAY.used, { per: R.TRINKETS[id].per }); return R.targets(run, id).length ? '' : SAY.nowhere;
   }
   const usable = (what) => !!(what.pocket ? (R.CONTRABAND[what.pocket] || {}).when !== 'auto' : what.trinket && R.TRINKETS[what.trinket].kind === 'gadget');
-  const sameThing = (a, b) => !!a && !!b && (a.trinket || (a.ids || [])[0] || '') === (b.trinket || (b.ids || [])[0] || '') && (a.mark || '') === (b.mark || '') && (a.pocket || '') === (b.pocket || '');
+  const sameThing = (a, b) => !!a && !!b && (a.trinket || (a.ids || [])[0] || '') === (b.trinket || (b.ids || [])[0] || '') && (a.mark || '') === (b.mark || '') && (a.pocket || '') === (b.pocket || '') && (a.kit || '') === (b.kit || '');
   UI.bag = (run, o = {}) => ask({ full: true, label: SAY.title, back: null, cls: 'bag' }, (p, done) => {
-    const V = BT.Stage.view, small = low(), fight = fighting(run), calmNow = !fight && !!o.on && /^(map|page|desk|stall|study)$/.test(R.phase(run)), purse = h('div.purse'), five = h('div.five', { role: 'listbox', 'aria-label': SAY.things }), eight = h('div.eight', { role: 'listbox', 'aria-label': SAY.marks }), two = h('div.two', { role: 'listbox', 'aria-label': SAY.pockets }), box = h('div.lay.scroll'), lead = h('div.lead', { role: 'status' }), more = h('div.more1', { 'aria-hidden': 'true' }, h('span', SAY.under), K.sign('next', 15, CREAM)), hold = h('div.hold1', box, more), foot = h('div.foot');
+    const V = BT.Stage.view, small = low(), fight = fighting(run), calmNow = !fight && !!o.on && /^(map|page|desk|stall|study)$/.test(R.phase(run)), purse = h('div.purse'), five = h('div.five', { role: 'listbox', 'aria-label': SAY.things }), eight = h('div.eight', { role: 'listbox', 'aria-label': SAY.marks }), home = h('div.home1'), two = h('div.two', { role: 'listbox', 'aria-label': SAY.pockets }), box = h('div.lay.scroll'), lead = h('div.lead', { role: 'status' }), more = h('div.more1', { 'aria-hidden': 'true' }, h('span', SAY.under), K.sign('next', 15, CREAM)), hold = h('div.hold1', box, more), foot = h('div.foot');
     let now = null, list = [], sel = null, straight = !!o.tape && run.tape > 0, busy = false, due = [], busy1 = false;
     /* the small pictures come one after the other, so that the bag is open at once */
     const soon = (make) => { const el = h('span', { style: 'display:grid;place-items:center' }); due.push(() => { if (el.isConnected || !el.done) el.append(make()); el.done = 1; }); if (!busy1) { busy1 = true; const go = () => { const end = performance.now() + 6; while (due.length && performance.now() < end) due.shift()(); if (due.length && p.isConnected) requestAnimationFrame(go); else busy1 = false; }; requestAnimationFrame(go); } return el; };
@@ -166,12 +173,14 @@
     K.slab(more, K.C.ink, { seed: 'more', bleed: 3 }); box.addEventListener('scroll', under, { passive: true });
     const tile = (b, on, col) => { const old = b.querySelector(':scope > .skin'); if (old) old.remove(); if (col) K.paper(b, { fill: col, seed: b.dataset.k, jitter: 2, w: [1, 3] }); else if (on) K.paper(b, { fill: '#f7f1e3', seed: b.dataset.k, jitter: 2.4, w: [1, 3] }); };
     const thread = (b) => K.attach(b, (g, w, hh, s) => { g.strokeStyle = ASLEEP; g.lineWidth = 2; g.lineCap = 'round'; g.setLineDash([6, 7]); g.lineDashOffset = s % 9; g.strokeRect(6, 7, w - 12, hh - 14); }, { bleed: 0, seed: 'thread' + b.dataset.k });
-    function item(what, k, inside, label) { const b = h('button.it', { role: 'option', 'data-k': k, 'data-id': what.trinket || (what.ids || [])[0] || what.mark || what.pocket, 'aria-selected': 'false', 'aria-label': label, onclick: () => pick(what) }, inside); list.push({ what, b }); return b; }
+    function item(what, k, inside, label) { const b = h('button.it', { role: 'option', 'data-k': k, 'data-id': what.trinket || (what.ids || [])[0] || what.mark || what.pocket || what.kit, 'aria-selected': 'false', 'aria-label': label, onclick: () => pick(what) }, inside); list.push({ what, b }); return b; }
     function shelves() {
       list = []; due = []; const S = slots(run), room = R.spots ? R.spots(run) : S, n = Math.max(room.length, S.length, 1), many = Math.max(run.pocketMax || 2, run.pockets.length), z = Math.min(small ? 42 : 48, (V.W - 42) / (n + many) - 5); p.style.setProperty('--n', n); p.style.setProperty('--q', many); p.style.setProperty('--h', Math.round(z + 10) + 'px');
       five.replaceChildren(...room.map((s, i) => { if (!s || !s.ids) { const e = h('span.it', { 'data-k': 'e' + i, 'aria-hidden': 'true' }); if (s && s.gum) e.append(h('span', { style: 'font:16px/1 Pencil;color:#ff8fa3' }, 'gum')); thread(e); return e; } if (s.shut) return h('span.it', { 'data-k': 'e' + i }, UI.el.kit('shoebox', z)); const w = s.ids.length > 1 ? { ids: s.ids } : { trinket: s.ids[0] }; return item(w, 't' + s.ids.join(), [soon(() => picture(w, z)), s.ids.length < 2 ? h('i.gr', R.GRADES[R.grade(run, s.ids[0])]) : null], s.ids.map((id) => `${R.TRINKETS[id].name}, grade ${R.GRADES[R.grade(run, id)]}`).join(' and ')); }));
       const m = Math.min(small ? 38 : 46, (V.W - 28 - 35) / run.marks.length), order = run.marks.slice().sort((a, b) => (a === 'x') - (b === 'x')); eight.style.setProperty('--n', order.length); p.style.setProperty('--m', Math.round(m) + 'px'); eight.replaceChildren(...order.map((k, i) => item({ mark: k }, 'm' + i, soon(() => K.mark(k, Math.round(m * 0.84))), R.MARKS[k].name)));
-      const ps = Array.from({ length: many }, (_, i) => run.pockets[i]); two.replaceChildren(...ps.map((id, i) => { if (!id) { const e = h('span.it', { 'data-k': 'p' + i, 'aria-hidden': 'true' }); thread(e); return e; } return item({ pocket: id }, 'p' + i + id, soon(() => picture({ pocket: id }, z - 2)), (R.CONTRABAND[id] || {}).name); })); paint();
+      const ps = Array.from({ length: many }, (_, i) => run.pockets[i]); two.replaceChildren(...ps.map((id, i) => { if (!id) { const e = h('span.it', { 'data-k': 'p' + i, 'aria-hidden': 'true' }); thread(e); return e; } return item({ pocket: id }, 'p' + i + id, soon(() => picture({ pocket: id }, z - 2)), (R.CONTRABAND[id] || {}).name); }));
+      /* what you brought, on somebody's very first day there was nothing to choose */
+      const k = !run.first && (R.KITS || {})[run.kit]; if (k) { const now1 = stands(run)[0], b = item({ kit: run.kit }, 'kit', [UI.el.kit(run.kit, small ? 36 : 44), h('span.kw1', h('b', curly(k.name.length > 26 ? k.short : k.name)), h('span', { html: plain(now1 || textOf(run, { kit: run.kit })) }))], `${SAY.kit}: ${k.name}. ${now1 || ''}`); b.classList.add('kit1'); K.gloss(b.querySelector('.kw1 > span'), true); home.replaceChildren(b); } paint();
     }
     /* what is up stands on paper, everything else on the dark. A mark is on paper anyway */
     function paint() { let done1 = false; list.forEach((q) => { const on = sel ? sel.includes(q.what.trinket) : !done1 && sameThing(q.what, now); if (on && q.what.mark) done1 = true; q.b.setAttribute('aria-selected', on); const special = q.what.mark && q.what.mark !== 'x', want = q.what.mark ? (on ? '#fffaf0' : special ? '#e2d8e2' : '#8d8194') : on ? 'on' : ''; if (q.look !== want) { q.look = want; tile(q.b, on, q.what.mark ? want : null); } const ok = !!sel && goes(q.what.trinket); q.b.classList.toggle('may', ok && !on && sel.length < 2); q.b.classList.toggle('no', !!sel && !ok && !on); const strip = q.b.querySelector('.tp'); if (!on || !sel) { if (strip) strip.remove(); } else if (!strip) q.b.append(taped(q.what.trinket)); }); p.closest('.layer').classList.toggle('pairing', !!sel); }
@@ -230,8 +239,8 @@
       busy = straight = false; sel = null; foot.replaceChildren(way()); now = null; refresh({ ids: [a, b] });
     }
     const way = () => button(SAY.close, () => done(null), { kind: 'night', first: true, seed: 'close', id: 'leave', sound: 'case_zip' }); sfx('case_zip', { pitch: 3 });
-    p.append(purse, h('div.own', h('div', h('p.lb', SAY.things), five), h('div', h('p.lb', SAY.pockets), two)), h('p.lb.mk', SAY.marks), eight, lead, hold, foot); foot.append(way()); money(); shelves();
-    const at = o.at && (o.at.trinket || o.at.mark || o.at.pocket || o.at.ids) ? list.find((q) => sameThing(q.what, o.at) || (o.at.trinket && (q.what.ids || []).includes(o.at.trinket))) : null; if (o.tape && run.tape > 0) begin(null); else show(at ? at.what : list.length ? list[0].what : null, true);
+    p.append(purse, home, h('div.own', h('div', h('p.lb', SAY.things), five), h('div', h('p.lb', SAY.pockets), two)), h('p.lb.mk', SAY.marks), eight, lead, hold, foot); foot.append(way()); money(); shelves();
+    const at = o.at && (o.at.trinket || o.at.mark || o.at.pocket || o.at.kit || o.at.ids) ? list.find((q) => sameThing(q.what, o.at) || (o.at.trinket && (q.what.ids || []).includes(o.at.trinket))) : null; if (o.tape && run.tape > 0) begin(null); else show(at ? at.what : list.length ? list[0].what : null, true);
     requestAnimationFrame(() => { if (box.isConnected && now && !sel) show(now, true); });      // now it is known how much room there is
   });
   UI.case = (run, o = {}) => UI.bag(run, o);

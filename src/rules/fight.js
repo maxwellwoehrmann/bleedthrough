@@ -153,6 +153,8 @@
       for (const t of this.shelf.hooks.xpress || []) by({ id: t.id }, t.def.xpress(this, t, x)); by({ foe: true }, this.foe('xpress', x));
       x.ink = Math.max(0, Math.round(ink)); x.press = Math.max(0, Math.round(press * 100) / 100); x.damage = Math.min(K.cap, Math.round(x.ink * x.press)); x.parts = parts; return x;
     }
+    /* What the thing you brought has added to this one: the same count again without it. The bag says so (kits.js, now) */
+    owed(x) { const id = 'kit_' + this.run.kit, m = this.run.mem; if (!x.parts.some((p) => p.id === id)) return; let ink = 0, press = 0; for (const p of x.parts) if (p.id !== id) { ink += p.ink || 0; press = (press + (p.press || 0)) * (p.xpress || 1); } m.gave = (m.gave || 0) + Math.max(0, x.damage - Math.round(Math.max(0, Math.round(ink)) * Math.max(0, Math.round(press * 100) / 100))); m.hits = (m.hits || 0) + 1; }
     /* The page as it goes off, for the report card: run.best is the attack that hit hardest today */
     photo(x) { const D = this.D; if (!x.k) D.mem.top = null; if (!D.mem.top || x.damage > D.mem.top.damage) D.mem.top = { rows: D.size.rows, cols: D.size.cols, marks: D.cells.map((c) => (c.m === 'X' ? c.k || 'x' : c.m)), soaks: D.cells.map((c) => c.soak), lines: x.lines.map((l) => l.i.slice()), ink: x.ink, press: x.press, damage: x.damage, held: x.held }; }
     /* GO. One link after the other, until nothing is lit any more */
@@ -161,7 +163,7 @@
       const D = this.D, held = D.held, st = this.run.stats, gone = {}, face = (l) => l.key + '/' + l.i.map((i) => D.cells[i].id).join('.'); let k = 0, last = null; D.sum = 0;
       for (;;) {
         const x = { k, held, how, lines: this.rows('X').filter((l) => (gone[face(l)] || 0) < 2) }; if (!x.lines.length || D.over || k > T().links) break; if (!k) { D.goes++; this.fire('going', x); this.marks('going', x); x.lines = this.rows('X'); if (!x.lines.length) break; }
-        x.lines.forEach((l) => { gone[face(l)] = (gone[face(l)] || 0) + 1; }); this.count(x); last = x; if (!this.sim) { this.emit({ t: 'go', how, k, held, lines: x.lines.map((l) => Object.assign(this.told(l), { ink: l.ink, press: l.press })), parts: x.parts, ink: x.ink, press: x.press, damage: x.damage }); this.photo(x); st.linesMax = Math.max(st.linesMax || 0, x.lines.length); }
+        x.lines.forEach((l) => { gone[face(l)] = (gone[face(l)] || 0) + 1; }); this.count(x); last = x; if (!this.sim) { this.emit({ t: 'go', how, k, held, lines: x.lines.map((l) => Object.assign(this.told(l), { ink: l.ink, press: l.press })), parts: x.parts, ink: x.ink, press: x.press, damage: x.damage }); this.photo(x); this.owed(x); st.linesMax = Math.max(st.linesMax || 0, x.lines.length); }
         for (const c of x.cells) if (c.m === 'X' && c.k && R.MARKS[c.k].off) R.MARKS[c.k].off(this, c, x);
         D.sum += x.damage; this.clear(x); this.hit(x.damage, k++); if (D.over) break; this.marks('went', x); this.fire('cleared', x); this.foe('cleared', x); if (D.over) break; D.lit = []; this.refresh(true); if (this.rose) break;
       }
