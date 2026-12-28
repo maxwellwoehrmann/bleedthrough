@@ -22,6 +22,8 @@
   const PALE = { fill: PAPER, ink: INK, nail: INK, hi: PAPER, nails: true };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   const mirror = (s) => s.replace(/(^|\s)(-?[\d.]+),/g, (m, a, x) => a + -parseFloat(x) + ',');
+  /* where a hand rests: the corner of the page. Across it is the edge of the desk, and there the hand keeps as far from the mouth as the window allows */
+  const rest = () => { const v = Stage.view, q = corner(0, 0); if (v.side) q.x = clamp(v.l + (v.flip ? 0 : v.safe.left / v.s) - 22, -300, q.x); return q; };
   /* a picture of parts that never bend. The knife does not tremble, so one is enough. zoom: baked bigger for a head that comes closer */
   const print = (list, draw, box, zoom = 1) => { const s = F.sprite(draw, box, { still: true, zoom }); list.push(s); return s; };
   /* A hand on the page rests most of the time. key: the numbers it depends on (null: it is not at rest). As long as they stay what they were it is one stamp, on the very pixels it was painted on, and while they move it is drawn. box: [left, top, right, bottom] of it.
@@ -421,7 +423,7 @@
   /* her hand on the page: where it is, and how far it has let go. lift 0 it holds the paper, 0.5 it hangs over it, 1 it is gone: down behind the desk, and
      from the middle on student() draws it, because then the page is in front of it. When she sinks it lets go as well */
   function resting(t, p, lift) {
-    const c = corner(0, 0), L = Math.max(lift, smooth(20, 90, p.sink)), go = clamp(1 - p.page), off = clamp(Math.max(smooth(0, 0.5, L), go * 1.5)), down = smooth(0.5, 1, lift), slap = p.slap * (1 - off), breath = Math.sin(t * 1.55), x = Math.max(c.x + 104, -164) - (24 * off - 16 * down) * (1 - go);
+    const c = rest(), L = Math.max(lift, smooth(20, 90, p.sink)), go = clamp(1 - p.page), off = clamp(Math.max(smooth(0, 0.5, L), go * 1.5)), down = smooth(0.5, 1, lift), slap = p.slap * (1 - off), breath = Math.sin(t * 1.55), x = Math.max(c.x + 104, -164) - (24 * off - 16 * down) * (1 - go);
     return { x: lerp(x, p.grab[0][0] + 6, go), y: lerp(c.y - 2, p.grab[0][1] + 26, go) - 50 * off * (1 - go * 0.6) + 132 * down + Math.max(0, p.sink - 90) - Math.sin(off * Math.PI) * 14 * (1 - down) - slap * 15 - breath * off * 2, off: Math.max(off, slap * 0.5), turn: -0.16 * off - slap * 0.05, behind: lift > 0.5 || p.sink > 90 };
   }
   /* the arm belongs to the hand, and the hand is drawn later: how far had it let go a frame ago? */
@@ -1023,7 +1025,8 @@
   }
   /* ---- round two: a bolt through the corner of the page, and his other hand on it. He has let go of the paper. He has not let go of the page */
   const PIN = { aim: 1.29, long: 330, grip: 84, barb: 236 };
-  function pinPoint() { const q = Stage.pageToScene(-94, -Stage.view.pageH / 2 + 20); return { x: q.x, y: q.y, c: Math.cos(PIN.aim), d: Math.sin(PIN.aim) }; }
+  /* across, the page lies beside him, and the bolt goes through the edge of the desk, where his hand was */
+  function pinPoint() { const v = Stage.view, q = v.side ? { x: rest().x + 116, y: rest().y + 26 } : Stage.pageToScene(-94, -v.pageH / 2 + 20); return { x: q.x, y: q.y, c: Math.cos(PIN.aim), d: Math.sin(PIN.aim) }; }
   const shiver2 = (t) => { const u = raging(t) - STAB.lands; return u > 0 && u < 0.8 ? 0.055 * Math.exp(-u * 7) * shake(u, 62) : 0; };
   /* where the mug hangs on it */
   function hook2(t, p) { const q = pinPoint(), a = PIN.aim + shiver2(t); return [q.x - Math.cos(a) * PIN.barb - 18, q.y - Math.sin(a) * PIN.barb + 32, -0.14 + p.lag.cup * 0.7 + Math.sin(t * 1.9) * 0.05 + shiver2(t) * 6]; }
@@ -1051,7 +1054,7 @@
   const vows = (g) => (i, f, z) => { if (i !== 2) return; const dx = f.m[0] - f.x, dy = f.m[1] - f.y; const x = f.x + dx * 0.3, y = f.y + dy * 0.12 + 3, w = f.w * 0.58, hoop = (y, h, e, c) => { g.beginPath(); g.moveTo(x - w - e, y); g.quadraticCurveTo(x, y + 6, x + w + e, y); g.lineTo(x + w + e, y + h); g.quadraticCurveTo(x, y + h + 6, x - w - e, y + h); g.closePath(); g.fillStyle = c; g.fill(); }; hoop(y - 2, 37, 3.4, C.ink); for (let k = 0; k < 3; k++) hoop(y + 2 + k * 10.7, 7, 0, C.accent); };
   const FIST = 0.84;
   function pageHand(g, t, s, p, go) {
-    const c = corner(0, 0), lift = Math.max(s.lift, smooth(30, 120, p.sink)), off = clamp(Math.max(smooth(0, 0.35, lift), go)), out = smooth(0.12, 1, lift), busy = p.drum; if (lift > 0.985) return;
+    const c = rest(), lift = Math.max(s.lift, smooth(30, 120, p.sink)), off = clamp(Math.max(smooth(0, 0.35, lift), go)), out = smooth(0.12, 1, lift), busy = p.drum; if (lift > 0.985) return;
     const tap = (i) => { const k = ((t * Math.max(1, busy)) % 3.1) * 3.4 - (3 - i) * 0.5; return busy > 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     const X = c.x + 105 - out * 320 - go * 50, Y = c.y - 4 - off * 34 - out * 90 - go * 150, dig = clamp(p.dig + s.hurt), fan = clamp(p.fan);
     G.paw.draw(g, off > 0 ? null : [X, Y, dig, fan, tap(0), tap(1), tap(2), tap(3)], [X - 352, Y - 236, X + 165, Y + 130], (g) => at(g, X, Y, -0.2 * off - 0.2 * out, FIST, () => {
@@ -1072,8 +1075,8 @@
     if (u < STAB.off) pageHand(g, t, s, p, u < 0 ? 0 : u / STAB.off); else pinned(g, t, s, p, u);
     if (p.over >= 0.5) {                                              // the throw comes down over the page, and the hand that threw it slams on the paper
       if (p.mood === 'attack' && p.mt > 0.33 && p.mt < 0.4) smear(g, p.mt);
-      const h = reach(t, p, 0);
-      if (p.slam > 0.5) { const k = clamp((p.mt - 0.352) / 0.05), S = 1.02 + 0.16 * Math.sin(k * Math.PI); at(g, h.x, h.y + 38, 0.05, -S, () => { const ex = -(h.ex - h.x) / S, ey = (h.ey - h.y - 38) / S; tube(g, [[ex, ey, 150], [lerp(ex, -122, 0.55), lerp(ey, -42, 0.55) - 8, 146], [-122, -42, 102]], C.hot, { w: [4, 11], shade: 2.0, round: 1, ink: C.ink, inside: dusk(0.14, -1) }); over(g, HIS, SKIN, { fan: 1, dig: 0.6 }); band(g, [[lerp(ex, -122, 0.66), lerp(ey, -42, 0.66) - 7, 156], [lerp(ex, -122, 0.82), lerp(ey, -42, 0.82) - 5, 144], [lerp(ex, -122, 0.97), lerp(ey, -42, 0.97) - 3, 130]], -1); }, S); }
+      const h = reach(t, p, 0), v = Stage.view, up = v.side ? rest().y + 13 : 0;      // across there is no page below the window: the hand slams on the edge of the desk, and all of it is seen
+      if (p.slam > 0.5) { const k = clamp((p.mt - 0.352) / 0.05), S = 1.02 + 0.16 * Math.sin(k * Math.PI); at(g, h.x, h.y + 38 + up, 0.05, -S, () => { const ex = -(h.ex - h.x) / S, ey = (h.ey - h.y - 38 - up) / S; tube(g, [[ex, ey, 150], [lerp(ex, -122, 0.55), lerp(ey, -42, 0.55) - 8, 146], [-122, -42, 102]], C.hot, { w: [4, 11], shade: 2.0, round: 1, ink: C.ink, inside: dusk(0.14, -1) }); over(g, HIS, SKIN, { fan: 1, dig: 0.6 }); band(g, [[lerp(ex, -122, 0.66), lerp(ey, -42, 0.66) - 7, 156], [lerp(ex, -122, 0.82), lerp(ey, -42, 0.82) - 5, 144], [lerp(ex, -122, 0.97), lerp(ey, -42, 0.97) - 3, 130]], -1); }, S); }
       else { forearm(g, h); thunder(g, t, { ...p, cup: 0, stow: 0 }, h, spun(t), s.enraged > 0.5, null); }
     }
     g.restore();
