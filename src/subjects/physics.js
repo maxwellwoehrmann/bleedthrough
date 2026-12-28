@@ -12,7 +12,7 @@
 (function (BT) {
   'use strict';
   const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
-  const F = BT.Figure, { at, dot, line, tube, track, lay, corner } = F, Stage = BT.Stage;
+  const F = BT.Figure, { at, dot, line, tube, track, lay, corner, sill } = F, Stage = BT.Stage;
 
   const C = { ink: '#0f0d1c', deep: '#3a2c9e', hot: '#e5261f', accent: '#7fe0b5', pale: '#f1efe6' };
   const NEG = { skin: C.hot, apple: C.accent, wig: C.ink, curl: C.deep };          // phase two is the negative: what was mint is red, what was red is mint, what was white is black
@@ -192,11 +192,11 @@
         hand: [180 + Math.sin(t * 44) * 1.8 * j, -226 + Math.sin(t * 40) * 1.8 * j], wrist: 3.12, hold: 1, hair: 0.3, swing: 0.25, steps: 0, press: 1, still: 0,
       };
     },
-    attack: (mt) => ({
+    attack: (mt) => { const v = Stage.view, u = v.side ? v.b + 11 : 0, far = v.side ? 1 : 0; return {      // across there is no page below him: he slams the apple on the edge of the window
       x: track(mt, [[0, 6], [0.24, 14], [0.33, -10, 1], [1, 0]]), y: track(mt, [[0, 8], [0.24, -24], [0.33, 26, 1], [1, 0]]), size: track(mt, [[0, 1.08], [0.24, 0.98], [0.33, 1.2, 1], [1, 1.02]]), turn: track(mt, [[0, -0.07], [0.24, -0.18], [0.33, 0.12, 1], [1, 0.07]]),
       lid: [0, 0], low: [0, 0], slant: 0.6, pupil: 0.16, brow: [[2, 0.8], [2, 0.8]], gloom: track(mt, [[0.2, 1], [0.34, 0]]), hair: 0.7, press: 1, steps: 0, still: 0, mouth: { w: 44, l: -4, r: -8, top: -4, open: track(mt, [[0, 23], [0.24, 34], [0.33, 50, 1], [1, 26]]), tooth: 12, low: 7, tongue: 1, lip: 7 },
-      hand: track(mt, [[0, [180, -226]], [0.24, [176, -266]], [0.33, [108, -88], 1], [0.72, [108, -84]], [1.05, [176, -190]]]), wrist: track(mt, [[0, 3.12], [0.24, 2.8], [0.33, 3.3, 1], [1.05, 3.12]]), hold: mt < 0.3 ? 1 : 0, free: [track(mt, [[0.58, 104], [0.86, 188]]), track(mt, [[0.3, -40], [0.36, 30, 1], [0.58, 60], [0.74, -96], [0.94, -37, 1]])], over: mt > 0.3 && mt < 0.85 ? 1 : 0, elbow: track(mt, [[0, [250, -424]], [0.24, [258, -410]], [0.33, [262, -286], 1], [0.72, [262, -290]], [1.05, [250, -424]]]),
-    }),
+      hand: track(mt, [[0, [180, -226]], [0.24, [176, -266]], [0.33, [108, -88 - 32 * far + u], 1], [0.72, [108, -84 - 32 * far + u]], [1.05, [176, -190]]]), wrist: track(mt, [[0, 3.12], [0.24, 2.8], [0.33, 3.3, 1], [1.05, 3.12]]), hold: mt < 0.3 ? 1 : 0, free: [track(mt, [[0.58, 104], [0.86, 188]]), track(mt, far ? [[0.3, -90 + u], [0.36, -30 + u, 1], [0.58, -24 + u], [0.74, -96], [0.94, -37, 1]] : [[0.3, -40], [0.36, 30, 1], [0.58, 60], [0.74, -96], [0.94, -37, 1]])], over: mt > 0.3 && mt < 0.85 ? 1 : 0, elbow: track(mt, [[0, [250, -424]], [0.24, [258, -410]], [0.33, [262, -286], 1], [0.72, [262, -290]], [1.05, [250, -424]]]),
+    }; },
     /* laughing upside down. the tears go into his hair */
     roar: (mt, t) => ({
       y: -4 + Math.sin(t * 24) * 3, turn: 0.18 + Math.sin(t * 5) * 0.05, size: 1.05, lid: [1, 1], low: [0.6, 0.6], brow: [[8, -0.3], [10, -0.35]], mouth: { w: 48, l: -16, r: -18, top: 0, open: 50 + Math.sin(t * 24) * 6, tooth: 12, low: 0, tongue: 1, lip: 7 },
@@ -389,11 +389,13 @@
       for (let i = 0; i < 3; i++) { const a = P[i], b = P[i + 1], m = (u, w) => [(lerp(a.kx, a.jx, u) + a.w / 2 + lerp(b.kx, b.jx, u) - b.w / 2) / 2, (lerp(a.ky, a.jy, u) + lerp(b.ky, b.jy, u)) / 2, w]; line(g, [m(0.02, 0.8), m(0.38, 5.5), m(0.9, 0.8)], ink); }       // between two fingers there is one clean cut
     });
   }
+  /* where the hand is: upright on the corner of the page. Across it is the lower edge of their window, and the last finger lies right beside your heart (with a left thumb the hand is between your pockets and the candy). half: from its middle to that finger, most: further right it would be in front of a face */
+  const seat = (dx, dy, half, most) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = Math.min(most, v.flip ? (v.rest - v.cx + 46 * v.z) / v.s : (v.rest - v.cx - 9 * v.z) / v.s + half); return q; };
   function studentHand(g, t, s) {
-    const p = kid(s, t), up = smooth(0, 1, s.lift), k = 0.9, q = corner(52, -2), gone = up > 0.985; if (gone && p.over < 0.5) return;
+    const p = kid(s, t), up = smooth(0, 1, s.lift), k = 0.9, v = Stage.view, q = seat(52, v.side ? 7 : -2, 52, -105), gone = up > 0.985; if (gone && p.over < 0.5) return;
     if (!gone) {
-      const x = q.x - up * 20, y = q.y - up * 300 - (p.drop > 40 ? p.drop - 40 : 0) + (s.hurt || 0) * 4, free = up > 0.04 || p.drop > 30, lean = 0.1 + Math.sin(t * 1.1) * 0.02 * (free ? 3 : 1), [wx, wy] = wristOf(x, y, k, lean), beat = (i) => (p.steps > 0 && !s.morph && !s.calm ? Math.max(0, Math.sin(t * 2.6 * Math.min(2, p.steps) + i * 0.8) - 0.55) * 1.5 : 0);
-      sleeve(g, [[wx - 74, wy - 390, 108], [wx - 42, wy - 190, 90], [wx + 1, wy + 4, 60]]);
+      const x = q.x - up * 20, y = q.y - up * (v.side ? Math.max(300, q.y - v.t + 50) : 300) - (p.drop > 40 ? p.drop - 40 : 0) + (s.hurt || 0) * 4, free = up > 0.04 || p.drop > 30, lean = 0.1 + Math.sin(t * 1.1) * 0.02 * (free ? 3 : 1), [wx, wy] = wristOf(x, y, k, lean), beat = (i) => (p.steps > 0 && !s.morph && !s.calm ? Math.max(0, Math.sin(t * 2.6 * Math.min(2, p.steps) + i * 0.8) - 0.55) * 1.5 : 0);
+      const e = v.side ? Math.max(0, q.x + 148) : 0; sleeve(g, [[wx - 74 - e * 1.6, wy - 390, 108], [wx - 42 - e, wy - 190, 90], [wx + 1, wy + 4, 60]]);      // e: over a narrow window the hand lies further in, and the arm goes past his glasses, not over them
       wash(g, SKIN, PAPER, LOUD.skin, (c) => holds(g, x, y, k, lean, paw(c), { left: true, grab: p.press, free, drum: beat }));
       const c = Math.cos(lean), d = Math.sin(lean); tube(g, [[wx - 30 * c, wy + 2 - 30 * d, 25], [wx + 30 * c, wy + 2 + 30 * d, 25]], tint(CLOTH, PAPER, LOUD.cloth), { ink: INK, w: [1.8, 4], round: 1, blunt: 0.4 }); for (const u of [-24, -12, 0, 12, 24]) line(g, [[wx + u * c, wy - 8 + u * d, 1], [wx + u * c + 1, wy + 12 + u * d, 2.6]], INK);
     }
@@ -615,7 +617,7 @@
   function body(g, t, T, s, p) {
     const mark = C.ink, skin = C.accent, still = stare(t, s) * p.still, blow = s.hurt * s.hurt, breath = Math.sin(T * 1.3);
     g.save(); g.translate(0, -900); g.rotate(Math.sin(T * 1.9) * 0.021); g.translate(0, 900);       // he hangs from somewhere very high up and has never been plumb
-    N.coat.fill(g, C.ink);
+    hump(g); N.coat.fill(g, C.ink);
     const hx = -30 + p.x, hy = -204 + p.y - breath * 2.4 - s.beat * 3, z = 0.9 * p.size * (1 - blow * 0.05) * (1 + still * 0.09);
     g.save(); g.translate(hx, hy); g.rotate(p.turn - 0.04 + Math.sin(T * 1.9 - 0.9) * 0.02); g.scale(z, z);
     // ---- the lens hangs on a chain behind his ear. As long as it is where it belongs nobody needs to see that
@@ -642,6 +644,8 @@
     g.restore();
     g.restore();
   }
+  /* across one sees further to the left than his wig is wide: there is his back, bent over all those books */
+  function hump(g) { if (!Stage.view.side) return; g.beginPath(); g.moveTo(-140, -440); g.lineTo(-226, -412); g.quadraticCurveTo(-290, -330, -372, -290); g.lineTo(-520, -236); g.lineTo(-700, -200); g.lineTo(-700, 160); g.lineTo(-100, 160); g.closePath(); g.fillStyle = C.ink; g.fill(); }
   /* the same numbers as the profile, read from the front */
   function front(g, t, T, s, p) {
     const f = N.front, still = stare(t, s) * p.still, blow = s.hurt * s.hurt, breath = Math.sin(T * 1.3), skin = NEG.skin, mark = C.ink;
@@ -781,16 +785,17 @@
   /* the hand on the page: long fingers, lace, and a sleeve that comes down out of the wig */
   function bossHand(g, t, s) {
     s = leaving(s, t);
-    const T = tick(t, s), p = law(s, t), dark = over(s, p), skin = { fill: dark ? NEG.skin : C.accent, ink: C.ink, nail: C.pale, nails: true }, lift = s.lift, q = corner(56, -2), grip = Math.max(p.press, s.hurt), up = smooth(0, 1, lift), k = 0.96, lean = -0.5 + up * 0.3;
+    const T = tick(t, s), p = law(s, t), dark = over(s, p), skin = { fill: dark ? NEG.skin : C.accent, ink: C.ink, nail: C.pale, nails: true }, lift = s.lift, v = Stage.view, q = seat(56, v.side ? 6 : -2, 59, -90), grip = Math.max(p.press, s.hurt), up = smooth(0, 1, lift), k = 0.96, lean = -0.5 + up * 0.3, flat = v.side ? 0.8 : 1;      // flat: across one looks down on the hand, or it would hang there
     if (lift < 0.985) {
-      const x = q.x - up * 150, y = q.y - up * 250 + p.sink * 0.4 + s.hurt * 4, [wx, wy] = wristOf(x, y, k, lean), c = Math.cos(lean), d = Math.sin(lean), back = (n) => [wx + d * n, wy - c * n], [ax, ay] = back(92), [bx, by] = back(40);
-      tube(g, [[ax - 90, ay - 150, 150], [ax - 20, ay - 20, 128], [bx, by, 88]], C.ink, { w: [0, 0], blunt: 0.3 });
+      const x = q.x - up * (v.side ? Math.max(150, q.x - v.l + 100) : 150), y = q.y - up * 250 + p.sink * 0.4 + s.hurt * 4, [wx, wy] = wristOf(x, y, k, lean), c = Math.cos(lean), d = Math.sin(lean), back = (n) => [wx + d * n, wy - c * n], [ax, ay] = back(92), [bx, by] = back(40);
+      if (v.side) sill(g, () => { const f = (b) => y + (b - y) * flat; tube(g, [[ax - 250, f(ay) - 120, 170], [ax - 90, f(ay) - 50, 140], [bx, f(by), 92]], C.ink, { ink: C.deep, w: [2, 6], shade: LEFT, blunt: 0.3 }); });
+      else tube(g, [[ax - 90, ay - 150, 150], [ax - 20, ay - 20, 128], [bx, by, 88]], C.ink, { w: [0, 0], blunt: 0.3 });
       const drum = (i) => Math.max(0, Math.sin(T * TAU / 1.35 - (3 - i) * 0.7) - 0.7) * 2.4 * (1 - grip);
       N.paw.draw(g, up > 0 ? null : [x, y, grip, dark ? 1 : 0, drum(0), drum(1), drum(2), drum(3)], [x - 130, y - 200, x + 100, y + 76], (h) => {
-        holds(h, x, y, k, lean, skin, { left: dark, long: 1.16, grab: grip, free: lift > 0.1, drum }); at(h, wx, wy, Math.PI + lean, 0.94, () => at(h, 0, 16, 0, 1, () => N.lace.draw(h)));
+        if (v.side) { h.translate(0, y * (1 - flat)); h.scale(1, flat); } holds(h, x, y, k, lean, skin, { left: dark, long: 1.16, grab: grip, free: lift > 0.1, drum }); at(h, wx, wy, Math.PI + lean, 0.94, () => at(h, 0, 16, 0, 1, () => N.lace.draw(h)));
       });
     }
-    if (p.over >= 0.5) { g.save(); g.translate(0, p.sink); flip(g, tipped(s, p), () => arm(g, t, T, s, p)); g.restore(); }
+    if (p.over >= 0.5) { g.save(); g.translate(0, p.sink); sill(g, (h) => flip(h, tipped(s, p), () => arm(h, t, T, s, p))); g.restore(); }
   }
 
   /* ================================================================ APPLE  (page space)
