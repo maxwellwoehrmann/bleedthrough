@@ -197,12 +197,14 @@
   /* everything the player reads about one thing. how: 'free' 'better' 'best' 'full', what R.room says about it */
   function about(run, id, of, grade) {
     const t = thingOf(id, of), how = of === 'tape' ? 'free' : R.room(run, id, of), kind = of === 'trophy' ? 'trinket' : of, g = kind === 'trinket' ? (grade === undefined ? R.grade(run, id) : grade) : 0, s = { id, of: kind, how, name: curly(t.name), from: null, to: null };
-    if (kind === 'trinket' && how === 'better' && grade === undefined) { s.from = GRADES()[g]; s.to = GRADES()[g + 1]; s.text = textOf(run, id, kind, g + 1); } else { s.text = kind === 'trinket' ? textOf(run, id, kind, g) : textOf(run, id, kind); if (kind === 'trinket' && g) s.at = GRADES()[g]; } s.known = W().known ? W().known(s.text) : []; return s;
+    if (kind === 'trinket' && how === 'better' && grade === undefined) raised(run, s, g); else { s.text = kind === 'trinket' ? textOf(run, id, kind, g) : textOf(run, id, kind); if (kind === 'trinket' && g) s.at = GRADES()[g]; } s.known = W().known ? W().known(s.text) : []; return s;
   }
+  /* it gets a grade better than g: the sentence as it is now, corrected with a red pen. What goes is crossed out, and what is new stands beside it. s.plain: what it says when it is done */
+  function raised(run, s, g) { s.from = GRADES()[g]; s.to = GRADES()[g + 1]; s.plain = textOf(run, s.id, 'trinket', g + 1); const d = W().diff ? W().diff(textOf(run, s.id, 'trinket', g), s.plain) : { text: s.plain }; Object.assign(s, { text: d.text, was: d.was, now: d.now, known: W().known ? W().known(d.text) : [] }); return s; }
   /* picture on the left, name and sentence on the right, and nothing else. The words that matter are lettered in their own way (BT.Type.KEYS): what goes with what, everybody finds out for himself. In the corner only what grade it is going to be */
   function plan(s, w, o = {}) {
     const ps = o.ps || 104, x0 = 13 + ps + 13, tw = w - x0 - 15, g0 = P.ruler(); let nz = o.nz || 24, names = [s.name]; const one = wide(s.name, nz); if (one > tw) { if (nz * tw / one >= 19.5 || !/ /.test(s.name)) nz *= tw / one; else { const q = s.name.split(' '); let best = 1e9; for (let j = 1; j < q.length; j++) { const l = [q.slice(0, j).join(' '), q.slice(j).join(' ')], m = Math.max(wide(l[0], nz), wide(l[1], nz)); if (m < best) { best = m; names = l; } } nz = Math.min(nz, nz * tw / best) * 0.96; } }
-    const f = P.flow(g0, s.text, 0, 0, tw, { size: o.size || 17, dry: true, known: s.known, lines: o.lines || 5, min: 15 }); f.gap = f.size * 1.17; const sign = s.to || s.foot ? 21 : 0, air = rarity(s) ? 9 : 5, tall = names.length * nz * 1.02 + air + f.n * f.gap + sign; return { ps, x0, tw, nz, names, f, sign, air, tall, need: Math.max(tall + 20, ps * 0.86 + 14) };
+    const f = P.flow(g0, s.text, 0, 0, tw, { size: o.size || 17, dry: true, known: s.known, was: s.was, now: s.now, lines: o.lines || 5, min: 15 }); f.gap = f.size * 1.17; const sign = s.to || s.foot ? 21 : 0, air = rarity(s) ? 9 : 5, tall = names.length * nz * 1.02 + air + f.n * f.gap + sign; return { ps, x0, tw, nz, names, f, sign, air, tall, need: Math.max(tall + 20, ps * 0.86 + 14) };
   }
   function sign(g, s, x, y) {      // written from the right edge
     if (s.foot) { text(g, s.foot, x, y - 5, 16, '#7b7083', 'right'); return; }
@@ -213,8 +215,8 @@
   const SIDES = [['torn', 'torn', 'torn', 'torn'], ['torn', 'torn', 'torn', 'ring'], ['torn', 'torn', 'torn', 'torn']];
   /* s: about(...), m: plan(...), h: how high. -> how to make the sheet, and where the picture belongs, from the middle of it */
   function card(s, m, w, h, i = 0) {
-    const y0 = (h - m.tall) / 2 + m.nz * 0.78, ty = y0 + (m.names.length - 1) * m.nz * 1.02 + m.air + m.f.size * 1.02, fl = { size: m.f.size, gap: m.f.gap, lines: m.f.n, known: s.known, blue: N.blue }, spots = P.flow(P.ruler(), s.text, m.x0, ty, m.tw + 1, Object.assign({ dry: true }, fl)).known.map((q) => ({ word: q.id, x: q.x, y: q.y, w: q.w, h: q.h }));
-    return { key: [s.id, s.of, s.name, s.text, s.from, s.to, s.foot, i].join('|'), kind: 'corner', o: { seed: s.id + s.of, from: 1, side: SIDES[i % 3], holes: false, curl: false, margin: 24, wild: 3, line: Math.round(ty + 4.5), gap: m.f.gap, paint: (g) => { const rar = rarity(s); m.names.forEach((q, j) => swipe(g, q, m.x0, y0 + j * m.nz * 1.02, m.nz, rar)); m.names.forEach((q, j) => P.print(g, q, m.x0, y0 + j * m.nz * 1.02, m.nz, N.ink)); P.flow(g, s.text, m.x0, ty, m.tw + 1, Object.assign({}, fl, { color: N.ink, num: s.to ? N.blue : undefined })); if (m.sign) sign(g, s, w - 14, h - 11); } },
+    const y0 = (h - m.tall) / 2 + m.nz * 0.78, ty = y0 + (m.names.length - 1) * m.nz * 1.02 + m.air + m.f.size * 1.02, fl = { size: m.f.size, gap: m.f.gap, lines: m.f.n, known: s.known, was: s.was, now: s.now, blue: N.blue }, spots = P.flow(P.ruler(), s.text, m.x0, ty, m.tw + 1, Object.assign({ dry: true }, fl)).known.map((q) => ({ word: q.id, x: q.x, y: q.y, w: q.w, h: q.h }));
+    return { key: [s.id, s.of, s.name, s.text, s.from, s.to, s.foot, i].join('|'), kind: 'corner', o: { seed: s.id + s.of, from: 1, side: SIDES[i % 3], holes: false, curl: false, margin: 24, wild: 3, line: Math.round(ty + 4.5), gap: m.f.gap, paint: (g) => { const rar = rarity(s); m.names.forEach((q, j) => swipe(g, q, m.x0, y0 + j * m.nz * 1.02, m.nz, rar)); m.names.forEach((q, j) => P.print(g, q, m.x0, y0 + j * m.nz * 1.02, m.nz, N.ink)); P.flow(g, s.text, m.x0, ty, m.tw + 1, Object.assign({}, fl, { color: N.ink, num: s.to && !s.was ? N.blue : undefined })); if (m.sign) sign(g, s, w - 14, h - 11); } },
       px: 13 + m.ps / 2 - w / 2, py: 0, ps: m.ps, spots };
   }
   /* it lies on the table. dark 0..1: night. q.show: seconds into what it does, or null */
@@ -304,14 +306,14 @@
     const scraps = D.scraps = L.map((s, i) => { const c = card(s, G.m[i], G.w, G.h, i); return scrap(D, s, c, null, T.W / 2 + [-2, 3, -1][i % 3], T.H + G.h, { w: G.w, h: G.h, rot: [-0.007, 0.008, -0.005][i % 3], home: { y: G.ys[i], rot: [-0.007, 0.008, -0.005][i % 3] }, i }); });
     /* nothing chosen yet: whoever presses the dark button is shown what to touch */
     B.yes(word('yes'), { on: false, tap: () => { if (cur || busy) return; sfx('tap'); scraps.forEach((q, i) => T.wait(i * 40).then(() => { if (cur) return; T.play(220, (p) => { if (!cur) q.k = 1 + 0.025 * hump(p); }); })); } }); B.no(word('no'), { n: lot.pass || 1, id: 'pass', tap: leave }); B.also(null); plainTap();
-    scraps.forEach((q, i) => T.wait(1 + i * 45).then(() => { q.sheet = paperOf(q.c, G.w, G.h); return glide(T, q, { y: q.home.y }, 190, outBack); }).then(() => { sfx('paper_land', { pitch: 2 - i }); if (!busy) T.button(q, { id: q.s.id, label: `${q.s.name}. ${q.s.text}`, first: i === 0, pressed: false, w: q.w, h: q.h + 6, tap: (e) => lift(q, e), press: () => { if (cur !== q) { q.k = (cur ? 0.97 : 1) * 0.985; T.wake(); } }, release: () => { if (cur !== q) { q.k = cur ? 0.97 : 1; T.wake(); } } }); }));
+    scraps.forEach((q, i) => T.wait(1 + i * 45).then(() => { q.sheet = paperOf(q.c, G.w, G.h); return glide(T, q, { y: q.home.y }, 190, outBack); }).then(() => { sfx('paper_land', { pitch: 2 - i }); if (!busy) T.button(q, { id: q.s.id, label: `${q.s.name}. ${q.s.plain || q.s.text}`, first: i === 0, pressed: false, w: q.w, h: q.h + 6, tap: (e) => lift(q, e), press: () => { if (cur !== q) { q.k = (cur ? 0.97 : 1) * 0.985; T.wake(); } }, release: () => { if (cur !== q) { q.k = cur ? 0.97 : 1; T.wake(); } } }); }));
     D.soon(L.flatMap((s) => (marks ? [() => { UI.tiny(s.id); }] : [])).concat(scraps.map((q) => () => { if (q.sheet && q.sheet.front && !q.night && q !== cur && !busy) q.dusk(); })));
     if (scraps.length < 2) T.wait(lot.why === 'timmy' ? 500 : 330).then(() => { if (cur || busy) return; born = performance.now(); lift(scraps[0]); });      // there is only the one: it is chosen already. But a thumb that is still tapping has to see it first
 
     function lift(q, e) {
       if (busy) return; const z = cur === q ? q.under(e) : null; if (z) { D.explain(z); return; } D.hush(); if (cur === q) { q.play(); if (B.Y.on) B.nudge(); return; }
       cur = q; out = null; sfx('paper_lift'); buzz(5);
-      scraps.forEach((v) => { const on = v === q; v.z = on ? 25 : 10; if (v.btn) v.btn.setAttribute('aria-pressed', on); if (!on) v.still(); glide(T, v, { k: on ? 1.025 : 0.97, lift: on ? 1 : 0, rot: on ? 0 : v.home.rot, dark: on ? 0 : 1, y: v.home.y + (v.i < q.i ? -4 : v.i > q.i ? 5 : 0) }, on ? 150 : 140, on ? outBack : outCubic); }); offer(); q.play(); UI.live(`${q.s.name}. ${q.s.text}`);
+      scraps.forEach((v) => { const on = v === q; v.z = on ? 25 : 10; if (v.btn) v.btn.setAttribute('aria-pressed', on); if (!on) v.still(); glide(T, v, { k: on ? 1.025 : 0.97, lift: on ? 1 : 0, rot: on ? 0 : v.home.rot, dark: on ? 0 : 1, y: v.home.y + (v.i < q.i ? -4 : v.i > q.i ? 5 : 0) }, on ? 150 : 140, on ? outBack : outCubic); }); offer(); q.play(); UI.live(`${q.s.name}. ${q.s.plain || q.s.text}`);
     }
     /* no room, and a roll of tape in the bag: two of yours can share a slot */
     async function join() { if (busy) return; busy = true; D.hush(); await taping(D); busy = false; if (D.over) return; out = null; scraps.forEach(anew); offer(); }
@@ -346,7 +348,7 @@
   }
   /* one thing that is no choice: a strip of tape, or candy where there is nothing else */
   async function only(D, s, buttons) {
-    const { T } = D, w = Math.min(T.W - 22, 440), m = plan(s, w, D.low ? { ps: 118, size: 18, nz: 26 } : { ps: 144, size: 20, nz: 31 }), h = Math.max(m.need, D.low ? 140 : 176), c = card(s, m, w, h, 1), q = scrap(D, s, c, paperOf(c, w, h), T.W / 2, T.H + h, { rot: -0.008 }); let ok; const end = new Promise((r) => { ok = r; }); T.button(q, { id: s.id, label: `${s.name}. ${s.text}`, w, h, tap: () => D.B.nudge() });
+    const { T } = D, w = Math.min(T.W - 22, 440), m = plan(s, w, D.low ? { ps: 118, size: 18, nz: 26 } : { ps: 144, size: 20, nz: 31 }), h = Math.max(m.need, D.low ? 140 : 176), c = card(s, m, w, h, 1), q = scrap(D, s, c, paperOf(c, w, h), T.W / 2, T.H + h, { rot: -0.008 }); let ok; const end = new Promise((r) => { ok = r; }); T.button(q, { id: s.id, label: `${s.name}. ${s.plain || s.text}`, w, h, tap: () => D.B.nudge() });
     buttons(ok, q); await glide(T, q, { y: lerp(D.top + h / 2, D.floor - h / 2, 0.36) }, 200, outBack); sfx('paper_land'); const v = await end; D.B.yes(null); D.B.no(null); T.unbutton(q); await glide(T, q, { y: T.H + h, rot: 0.1 }, 190, inCubic); T.remove(q); q.free(); return v;
   }
   /* the bag, with the roll in your hand. One can sell and eat in there as well, and the strip only knows what it is told: so it is told */
@@ -385,5 +387,5 @@
     const { B, on, knob, end } = dummy(run), C = W().counter || {}, open = v.wares.filter((w) => w && !w.sold), size = BT.Stage.view.H < 700 ? 111 : 145, big = (id, of) => () => { const q = pid(id, of), E = extent(q); return BT.Icons.order(q, Math.min(size / E.w, size / E.h) * P.dpr(), { palette: 'color' }); }; B.sync('case');
     return [...B.jobs().map(on), knob('Z', { text: String(C.out || 'FLUSH'), sub: String(C.outSub || 'and out') }), ...[...new Set(open.filter((w) => w.can).map((w) => w.price))].map((n) => knob('Y', { text: String(C.buy || 'BUY'), n })), ...open.filter((w) => w.kind !== 'mark' && w.kind !== 'tape').map((w) => big(w.id, w.kind)), end];
   };
-  UI.night = { ahead: nightAhead, N, sign, marker, SLEEP, FAINT, SAY, word, screen, open, bar, slab, about, plan, card, paperOf, scrap, fly, glide, pic, fit, sweet, heart, roll, halo, text, wide, cardOf, aim, layOut, only, canTape, GRADES, textOf, thingOf, curly, put, once };
+  UI.night = { ahead: nightAhead, N, sign, marker, SLEEP, FAINT, SAY, word, screen, open, bar, slab, about, plan, card, paperOf, scrap, fly, glide, pic, fit, sweet, heart, roll, halo, text, wide, cardOf, raised, aim, layOut, only, canTape, GRADES, textOf, thingOf, curly, put, once };
 })(window.BT = window.BT || {});

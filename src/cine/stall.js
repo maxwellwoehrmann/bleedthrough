@@ -8,10 +8,10 @@
      Cine.stall.ahead(run, node)     the map is open and one could go in there: [small jobs] that paint everything the door is going to show, so that nothing has to be painted
                                      while it swings. Asking twice costs nothing, and if the day goes somewhere else it all goes away by itself
      Cine.stall.sheetTop             stage pixels: he needs everything above this line, the counter has the rest
-     Cine.stall.spots()              [{x, y, w, h}] stage pixels: where the seven wares hang, and last the slip that shakes the coat
+     Cine.stall.spots()              [{x, y, w, h}] stage pixels: where the seven wares hang, then the two slips: the one that shakes the coat (on his belly) and the one with his red pen on it, that makes something of theirs better
 
-     Cine.stall.stock(wares, shake)  what hangs there: [{kind, id, price, sold, can, style, fits}], and {price, can} for the slip. New things swing in
-     Cine.stall.pick(slot | null)    the one they are looking at. 7 is the slip
+     Cine.stall.stock(wares, shake, raise)  what hangs there: [{kind, id, price, sold, can, style, fits}], and {price, can} for each of the slips. New things swing in
+     Cine.stall.pick(slot | null)    the one they are looking at. 7 shakes the coat, 8 is the red pen
      Cine.stall.glow([slots])        a ring round these: they go with something
      Cine.stall.say(line)            he whispers it, and his mouth moves for as long as it takes
      Cine.stall.act(kind, o) -> {x, y, arrive, out}
@@ -19,7 +19,7 @@
          take {kind, id}             catches what you sell him, bites it, throws it next door
          raise {kind, id, from, to}  catches it, red pen, throws it back
          swap {slot, kind, id}       both at once. That is what the second hand is for
-         shake {wares, shake}  broke  tug  no  nod
+         shake {wares, shake, raise}  broke  tug  no  nod
          x, y: where his hand will be, in stage pixels, arrive seconds from now, to throw something at. out: a promise of {x, y} when something leaves it
      Cine.stall.picture(kind, id, size) -> canvas    the same thing for a sheet of paper
 
@@ -41,10 +41,10 @@
   function plan(v) {
     const st = v.safe.top, low = clamp(v.H * 0.46 + 26, 320, 452) + v.safe.bottom * 0.7, B = Math.round(v.H - low), S = clamp((B - st) / 462, 0.6, 1.16), half = v.W / 2 / S, X = half - 38 / S, O = half - 8 / S;
     const z = clamp((v.W / 2 - 44 * S - 8) * 0.385, 48, 66) / S, a = 44 + (O - 44) * 0.265, b = 44 + (O - 44) * 0.75, r = 108, y = 225, e = 8;       // a, b: the two columns of a wing
-    return { W: v.W, H: v.H, U: v.W / 390, hU: v.H / (v.W / 390), st, B, S, half, X, O, z, h: (v.H - st) / S, pins: [[-a, y], [-b, y + e], [-b, y + r + e], [a, y], [b, y + e], [a, y + r], [b, y + r + e], [-a, y + r]], key: [v.W, v.H, st].join() };
+    return { W: v.W, H: v.H, U: v.W / 390, hU: v.H / (v.W / 390), st, B, S, half, X, O, z, h: (v.H - st) / S, pins: [[-a, y], [-b, y + e], [-b, y + r + e], [a, y], [b, y + e], [a, y + r], [b, y + r + e], [0, y + r + 1], [-a, y + r]], key: [v.W, v.H, st].join() };
   }
   let L = null, Q = null, room = null, door = null;           // room: the stall without him. door: the one you came through
-  const S = { on: false, quiet: false, coat: 0, coatTo: 0, coatV: 0, wares: [], slip: null, sel: null, line: '', said: 9, sayFor: 0, jobs: {}, face: null, look: { x: 0, y: 0 }, shake: 0, swirl: 0, sag: { [-1]: 0, 1: 0 }, ow: { t: 99, line: '' }, thrown: null, bump: 9, timers: [], stare: 9, glow: [], todo: [], under: 0 };
+  const S = { on: false, quiet: false, coat: 0, coatTo: 0, coatV: 0, wares: [], slip: null, raise: null, sel: null, line: '', said: 9, sayFor: 0, jobs: {}, face: null, look: { x: 0, y: 0 }, shake: 0, swirl: 0, sag: { [-1]: 0, 1: 0 }, ow: { t: 99, line: '' }, thrown: null, bump: 9, timers: [], stare: 9, glow: [], todo: [], under: 0 };
   const eddie = (g) => { Stage.screen(g); g.translate(Stage.view.W / 2, L.st); g.scale(L.S, L.S); return g; }, onStage = (x, y) => ({ x: L.W / 2 + x * L.S, y: L.st + y * L.S });
 
   // ============================================================ the stall, painted once
@@ -228,12 +228,12 @@
   /* All that is needed to come in here, as a list of small jobs. What is there already costs nothing, so it can be asked for as often as one likes */
   const COMING = 'peek fingers skull eye-1 eye1 nose hat pom pen stick grip collar shut leg tube tube0 shoe shirt neck cord pass wing-1 wing1 thread pin open pinch tips clasp write nib', GOING = 'bowl lip hat0';
   const partJobs = (list) => list.split(' ').map((key) => () => { part(key); }), rarity = (q) => { const T = q.kind === 'trinket' && BT.Rules && BT.Rules.TRINKETS[q.id]; return T ? T.rarity : null; };
-  function stockJobs(list, shake, later) {
+  function stockJobs(list, shake, raise, later) {
     const big = L.z * L.S / 54, jobs = [], price = (q) => (q.price === undefined ? '' : q.price), how = (q) => (q.can === false ? 'dear' : '');
     for (const q of list) if (q && !q.sold) { const rar = rarity(q); if (later) jobs.push(() => { tag(price(q), 'dear', rar, big); tag(price(q), 'sold', rar, big); }); else jobs.push(() => { ware(q.kind, q.id, SMALL()); }, () => { ware(q.kind, q.id, LARGE()); grab(q.kind, q.id, -1); grab(q.kind, q.id, 1); }, () => { tag(price(q), how(q), rar, big); tag(price(q), 'on', rar, big); if (q.style && BT.Icons.has('style_' + q.style)) badge(q.style, !!q.fits, big); }); }
-    if (shake) jobs.push(() => { slip(shake.price, later ? 'dear' : how(shake), big); slip(shake.price, 'on', big); }); return jobs;
+    if (shake) jobs.push(() => { slip(shake.price, later ? 'dear' : how(shake), big); slip(shake.price, 'on', big); }); if (raise) jobs.push(() => { slip(raise.price, later ? 'dear' : how(raise), big, true); slip(raise.price, 'on', big, true); }); return jobs;
   }
-  const coming = (v) => [...roomJobs(), () => { ensureDoor(); }, ...partJobs(COMING), ...stockJobs(v.wares, v.shake)];
+  const coming = (v) => [...roomJobs(), () => { ensureDoor(); }, ...partJobs(COMING), ...stockJobs(v.wares, v.shake, v.upgrade)];
 
   // ============================================================ what he sells. 64 unit box, 0,0 in the middle
   const WARE = {
@@ -280,11 +280,12 @@
     return { c, w: w + 12, h: h + 12 };
   }
   const sweets = {}, candy = (z) => sweets[z] || (sweets[z] = BT.Skin.candy(z));
-  function slip(price, how, big) {
-    const D = Stage.view.dpr, w = Math.round(62 * big), h = Math.round(50 * big);
-    return { c: sprite(['slip', price, how, big, D].join(), w + 14, h + 14, D, (g) => {
+  /* red: the one that makes something better. An exam somebody has marked with red ink, and the letter on it is an A+ now */
+  function slip(price, how, big, red) {
+    const D = Stage.view.dpr, w = Math.round((red ? 69 : 62) * big), h = Math.round((red ? 58 : 50) * big);
+    return { c: sprite(['slip', price, how, big, D, !!red].join(), w + 14, h + 14, D, (g) => {
       const dark = how === 'dear', f = form(`${-w / 2},${-h / 2 + 2}! ${w / 2 - 3},${-h / 2}! ${w / 2},${h / 2 - 3}! ${w * 0.2},${h / 2}! ${w * 0.1},${h / 2 - 3}! 0,${h / 2 + 1}! ${-w / 2 + 2},${h / 2 - 1}!`, { w: [1.4, 4], rough: 0.6, step: 3 }); f.draw(g, dark ? NIGHT : how === 'on' ? SUN : BONE, dark ? BONE : NIGHT);
-      const z = 20 * big, cz = 17 * big, c = dark ? BONE : NIGHT; scrawl(g, 'Shake it', 0, -h * 0.21, 17 * big, c, -0.04); g.font = `${z}px Thick`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c; const s = String(price), tw = g.measureText(s).width, l = -(tw + cz * 1.18) / 2; g.fillText(s, l, h * 0.23); g.drawImage(candy(Math.round(cz)), l + tw, h * 0.23 - cz / 2 - 1, cz * 1.25, cz);
+      const z = 20 * big, cz = 17 * big, c = dark ? BONE : NIGHT; scrawl(g, red ? 'Upgrade' : 'Shake it', red ? -big : 0, -h * (red ? 0.23 : 0.21), (red ? 16.5 : 17) * big, c, -0.04); if (red) { const y = -h * 0.02; dline(g, [[-w * 0.36, y - 1.5, 1.2], [0, y, 3 * big], [w * 0.36, y - 2.5, 1.2]], HOT); } g.font = `${z}px Thick`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = c; const s = String(price), tw = g.measureText(s).width, l = -(tw + cz * 1.18) / 2; g.fillText(s, l, h * 0.23); g.drawImage(candy(Math.round(cz)), l + tw, h * 0.23 - cz / 2 - 1, cz * 1.25, cz);
     }), w: w + 14, h: h + 14 };
   }
 
@@ -463,12 +464,12 @@
   /* what is still on his coat on one side. The one they are looking at comes last, on a burst of its own */
   /* lit: only what they can pay for, once more, on top of the night */
   function wares(g, s, t, warp, lit) {
-    const c = clamp(S.coat * 1.6 - 0.6), p = [0, 0], big = L.z * L.S / 54, list = s < 0 ? [0, 1, 2, 7] : [3, 4, 5, 6]; if (c < 0.03) return; list.sort((a, b) => (a === S.sel) - (b === S.sel));
+    const c = clamp(S.coat * 1.6 - 0.6), p = [0, 0], big = L.z * L.S / 54, list = !s ? [7] : s < 0 ? [0, 1, 2, 8] : [3, 4, 5, 6]; if (c < 0.03) return; list.sort((a, b) => (a === S.sel) - (b === S.sel));
     for (const i of list) {
-      const w = i === 7 ? S.slip : S.wares[i]; if (!w || !!(S.night && ((w.can && !w.sold) || i === S.sel)) !== !!lit) continue; pinAt(i, warp, p); const on = w.up, z = L.z, how = w.sold ? 'sold' : i === S.sel ? 'on' : w.can ? '' : 'dear';
+      const w = hangs(i); if (!w || !!(S.night && ((w.can && !w.sold) || i === S.sel)) !== !!lit) continue; pinAt(i, warp, p); const on = w.up, z = L.z, how = w.sold ? 'sold' : i === S.sel ? 'on' : w.can ? '' : 'dear';
       g.save(); g.translate(p[0], p[1]); g.rotate(w.a); const k = w.k * c; g.scale(k, k);
-      if (i === 7) {
-        const q = slip(w.price, how, big), f = 1 / L.S * (1 + on * 0.1); g.translate(0, 8 + z * 0.36); g.rotate(-0.05); g.drawImage(q.c, -q.w / 2 * f, -q.h / 2 * f, q.w * f, q.h * f); g.translate(0, -q.h / 2 * f + 9); stamp(g, 'pin');
+      if (i > 6) {
+        const q = slip(w.price, how, big, i === 8), f = 1 / L.S * (1 + on * 0.1), deep = clamp((L.B - L.st) / L.S - L.pins[i][1] - 8 - z * 0.36 - q.h / 2 / L.S - 4, 0, Math.max(0, 78 - L.S * 100)); g.translate(0, 8 + z * 0.36 + deep); g.rotate(-0.05); g.drawImage(q.c, -q.w / 2 * f, -q.h / 2 * f, q.w * f, q.h * f); if (i === 8) redPen(g, q.w * 0.5 * f - 12, 20 * L.z / 66, 0.62, 0.84 * L.z / 66); g.translate(0, -q.h / 2 * f + 9); stamp(g, 'pin');
       } else {
         if (on > 0.02 && !w.gone) { g.save(); g.translate(0, 8 + z / 2); g.rotate(t * 0.16 + i); const f = z / 27 * outBack(on); g.scale(f, f); Q.burst.fill(g, NIGHT); g.scale(0.9, 0.9); Q.burst.fill(g, S.night ? BONE : SUN); g.restore(); }
         if (!w.gone) { stamp(g, 'thread'); thing(g, w.kind, w.id, 0, 8 + z / 2, z * (1 + on * 0.16), on > 0.3 ? LARGE() : SMALL()); }
@@ -479,11 +480,12 @@
       g.restore();
     }
   }
+  const hangs = (i) => (i === 7 ? S.slip : i === 8 ? S.raise : S.wares[i]), flat = (x, y, p) => { p[0] = x; p[1] = y; };      // what hangs on his shirt does not move with the coat
   const pin = (g, x, y) => { oval(g, x, y, 4.4, 4.4, NIGHT); oval(g, x - 0.3, y - 0.3, 2.6, 2.6, BONE); };
   /* every ware is a pendulum of its own */
   function swing(t, dt) {
-    const go = (w, i) => { if (!w) return; const n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n; for (let k = 0; k < n; k++) { w.v += (-(i === 7 ? 90 : 40) * Math.sin(w.a - 0.035 * Math.sin(t * 1.5 + i * 1.7)) - 3.3 * w.v + S.coatV * (i % 2 ? 6 : 5) * (i > 2 && i < 7 ? -1 : 1) + S.shake * 90 * Math.sin(t * 34 + i * 2)) * h; w.a = clamp(w.a + w.v * h, -0.9, 0.9); } w.up += ((i === S.sel ? 1 : 0) - w.up) * (1 - Math.pow(0.000001, dt)); w.ring = (w.ring || 0) + ((S.glow.includes(i) ? 1 : 0) - (w.ring || 0)) * (1 - Math.pow(0.000004, dt)); w.k += (1 - w.k) * (1 - Math.pow(0.00004, dt)); };
-    S.wares.forEach(go); go(S.slip, 7);
+    const go = (w, i) => { if (!w) return; const n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n; for (let k = 0; k < n; k++) { w.v += (-(i > 6 ? 90 : 40) * Math.sin(w.a - 0.035 * Math.sin(t * 1.5 + i * 1.7)) - 3.3 * w.v + S.coatV * (i % 2 ? 6 : 5) * (i > 2 && i < 7 ? -1 : 1) + S.shake * 90 * Math.sin(t * 34 + i * 2)) * h; w.a = clamp(w.a + w.v * h, -0.9, 0.9); } w.up += ((i === S.sel ? 1 : 0) - w.up) * (1 - Math.pow(0.000001, dt)); w.ring = (w.ring || 0) + ((S.glow.includes(i) ? 1 : 0) - (w.ring || 0)) * (1 - Math.pow(0.000004, dt)); w.k += (1 - w.k) * (1 - Math.pow(0.00004, dt)); };
+    S.wares.forEach(go); go(S.slip, 7); go(S.raise, 8);
   }
 
   function body(g, t, o) {
@@ -499,7 +501,7 @@
     // neck and forged credentials
     g.save(); g.translate(0, SUNK + br * -1.6); stamp(g, 'neck'); g.save(); g.translate(0, -o.gulp * 9); Q.apple.fill(g, NIGHT); g.restore();
     if (c > 0.3) { stamp(g, 'cord'); g.save(); g.translate(0, 222); g.rotate(Math.sin(t * 1.4) * 0.07 + o.jerk * 0.3 + o.bob * 0.4); stamp(g, 'pass'); g.restore(); }
-    if (c > 0.8) lodger(g, t, o); if (c <= 0.06) stamp(g, 'shut');
+    if (c > 0.8) lodger(g, t, o); if (c > 0.3) { g.save(); g.translate(0, -SUNK); wares(g, 0, t, flat); g.restore(); } if (c <= 0.06) stamp(g, 'shut');
     g.restore();
     const near = (s) => H[s].busy > 0.1 && H[s].pose !== 'grip'; for (const s of [-1, 1]) if (!near(s)) arm(g, s, H[s], t);       // a hand that is busy comes to the front
     g.save(); g.translate(0, SUNK + br * -1.6); stamp(g, 'collar'); g.restore();
@@ -591,7 +593,7 @@
   /* While they choose there is one lamp in here. It stands on what they can pay for, and a slit of it on his eyes. Everything else is multiplied with the night, so that ink stays ink */
   function dusk(g, t, o) {
     const w = L.W, y = L.st + (HEAD - 5 + o.hy) * L.S, r = 13 * L.S, cx = w / 2 + o.hx * L.S; Stage.screen(g); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#5f5677'; g.beginPath(); g.rect(-20, -20, w + 40, L.B + (S.under > 1 ? 32 : 60)); g.moveTo(cx - 62 * L.S, y - r + 5); g.lineTo(cx - 60 * L.S, y + r + 6); g.lineTo(cx + 62 * L.S, y + r - 6); g.lineTo(cx + 60 * L.S, y - r - 5); g.closePath(); g.fill('evenodd'); g.restore();
-    eddie(g); for (const s of [-1, 1]) { g.save(); g.translate(0, -Math.sin(t * 1.5)); wares(g, s, t, cloth(s, t), true); g.restore(); }
+    eddie(g); for (const s of [-1, 1]) { g.save(); g.translate(0, -Math.sin(t * 1.5)); wares(g, s, t, cloth(s, t), true); g.restore(); } g.save(); g.translate(0, Math.sin(t * 1.5) * -1.6); wares(g, 0, t, flat, true); g.restore();
   }
   /* his neighbour is having a different kind of day, and lately things fall on him */
   function neighbour(g, t) {
@@ -657,11 +659,11 @@
   }
   /* what hangs there. A run, or a list of wares, or nothing: then he shows you what he likes himself */
   const LIKES = [['trinket', 'fork'], ['trinket', 'stopwatch'], ['trinket', 'stamp'], ['mark', 'bold'], ['mark', 'clock'], ['contraband', 'juiceBox'], ['tape', 'tape']];
-  function setStock(list, shake, fresh) {
+  function setStock(list, shake, raise, fresh) {
     const R = BT.Rules, old = S.wares; S.wares = Array.from({ length: 7 }, (_, i) => { const q = list[i]; if (!q) return null; const w = old[i], same = !fresh && w && w.id === q.id && w.kind === q.kind, T = q.kind === 'trinket' && R && R.TRINKETS[q.id]; return Object.assign(same ? w : { a: 0, v: 0, k: 0, up: 0, gone: false }, { kind: q.kind, id: q.id, price: q.price === undefined ? '' : q.price, sold: !!q.sold, can: q.can !== false, rar: T ? T.rarity : null, style: q.style || null, fits: !!q.fits }, same || !fresh || Stage.calm ? { k: same ? w.k : 1 } : { k: 0.01, v: (i % 2 ? 1 : -1) * (3 + i * 0.6) }); });
-    S.wares.forEach((w) => { if (w && w.sold) w.gone = true; }); if (shake) S.slip = Object.assign(S.slip || { a: 0, v: 0, k: 1, up: 0 }, { price: shake.price, can: shake.can !== false });
+    S.wares.forEach((w) => { if (w && w.sold) w.gone = true; }); if (shake) S.slip = Object.assign(S.slip || { a: 0, v: 0, k: 1, up: 0 }, { price: shake.price, can: shake.can !== false }); if (raise) S.raise = Object.assign(S.raise || { a: 0, v: 0, k: 1, up: 0 }, { price: raise.price, can: raise.can !== false });
   }
-  const reads = (o) => { const R = BT.Rules; if (o && o.stall && R && R.stall && R.stall.view) { try { const v = R.stall.view(o); if (v && v.wares) return v; } catch (e) { /* an older day */ } } if (o && o.wares) return o; return { wares: (o && o.stock ? o.stock.map((id) => ['trinket', id]) : LIKES).map(([kind, id]) => ({ kind, id })), shake: { price: 1 } }; };
+  const reads = (o) => { const R = BT.Rules; if (o && o.stall && R && R.stall && R.stall.view) { try { const v = R.stall.view(o); if (v && v.wares) return v; } catch (e) { /* an older day */ } } if (o && o.wares) return o; return { wares: (o && o.stock ? o.stock.map((id) => ['trinket', id]) : LIKES).map(([kind, id]) => ({ kind, id })), shake: { price: 1 }, upgrade: { price: 11 } }; };
   const clearDesk = () => { S.timers = []; S.jobs = {}; S.face = null; S.thrown = null; S.ow = { t: 99, line: '' }; };
 
   const point = (x, y) => Object.assign(onStage(x, y), { arrive: 0.28 }), promise = (j) => { let ok; const p = new Promise((r) => { ok = r; }); j.letGo = ok; setTimeout(() => ok(null), 2600); return p; };
@@ -672,7 +674,7 @@
     take(o) { const s = o.side || 1; S.owes = o.ow; S.face = { kind: 'take', u: 0, dur: 1.5 }; if (Stage.calm) { S.ow = { t: 0, line: o.ow || 'ow.' }; return Object.assign(point(s * 110, 270), { arrive: 0 }); } start(s, JOB.take(s, { kind: o.kind || 'trinket', id: o.id, bite: true, big: 1.05 })); return point(s * 106, 230 + L.z * 0.55); },
     swap(o) { const s = L.pins[o.slot][0] < 0 ? 1 : -1, b = ACT.take({ side: s, kind: o.kind, id: o.id, ow: o.ow }), a = ACT.give({ slot: o.slot }); return Object.assign(b, { out: a.out }); },
     raise(o) { S.face = { kind: 'raise', u: 0, dur: 1.5 }; if (Stage.calm) return Object.assign(point(60, 300), { arrive: 0, out: Promise.resolve(onStage(60, 300)) }); const j = start(-1, JOB.hold(-1, { kind: 'trinket', id: o.id, from: o.from, to: o.to })); start(1, JOB.write(1, {})); return Object.assign(point(-104, 232 + L.z * 0.55), { out: promise(j) }); },
-    shake(o) { if (o.wares) S.todo.unshift(...stockJobs(o.wares, o.shake)); S.face = { kind: 'shake', u: 0, dur: 1.1 }; S.sel = null; S.glow = []; S.shake = 1; if (Stage.calm) { setStock(o.wares, o.shake, true); S.shake = 0; return {}; } sfx('coat_open'); after(0.2, () => { S.coatTo = 0.02; }); after(0.52, () => { setStock(o.wares, o.shake, true); S.coatTo = 1; S.shake = 0.5; sfx('reroll'); }); return {}; },
+    shake(o) { if (o.wares) S.todo.unshift(...stockJobs(o.wares, o.shake, o.raise)); S.face = { kind: 'shake', u: 0, dur: 1.1 }; S.sel = null; S.glow = []; S.shake = 1; if (Stage.calm) { setStock(o.wares, o.shake, o.raise, true); S.shake = 0; return {}; } sfx('coat_open'); after(0.2, () => { S.coatTo = 0.02; }); after(0.52, () => { setStock(o.wares, o.shake, o.raise, true); S.coatTo = 1; S.shake = 0.5; sfx('reroll'); }); return {}; },
     broke() { S.face = { kind: 'broke', u: 0, dur: 2.4 }; return {}; },
     tug() { S.face = { kind: 'tug', u: 0, dur: 0.7 }; S.shake = Math.max(S.shake, Stage.calm ? 0 : 0.42); return {}; },
     no() { S.face = { kind: 'no', u: 0, dur: 0.9 }; return {}; },
@@ -682,7 +684,7 @@
   let asked = '', watch = 0;                                  // for whom everything is painted already
   Cine.stall = {
     enter(o = {}, how = {}) {                                  // a run has a `door` of its own, that is another one
-      S.on = false; S.todo = []; bub = null; fresh(); S.on = true; S.quiet = true; clearDesk(); const v = reads(o); setStock(v.wares, v.shake); Object.assign(S, { coat: 0, coatTo: 0, cv: 0, line: '', said: 9, sayFor: 0, sel: null, swirl: 0, shake: 0, stare: 9 });
+      S.on = false; S.todo = []; bub = null; fresh(); S.on = true; S.quiet = true; clearDesk(); const v = reads(o); setStock(v.wares, v.shake, v.upgrade); Object.assign(S, { coat: 0, coatTo: 0, cv: 0, line: '', said: 9, sayFor: 0, sel: null, swirl: 0, shake: 0, stare: 9 });
       S.todo = coming(v);      // nothing is left of these if somebody has asked `ahead`
       if (how.door === false) { S.coat = S.coatTo = 1; S.quiet = false; return Promise.resolve(); }
       let hit = 0; const at = (k, u, t, f) => { if (u > t && !(hit & k)) { hit |= k; f(); } };
@@ -703,7 +705,7 @@
       fresh(); const at = run.at; clearInterval(watch); watch = setInterval(() => { const G = BT.Game, day = G && G.run; if (!S.on && day === run && !(Cine.title && Cine.title.up) && (run.at === at || R.phase(run) === 'stall')) return; clearInterval(watch); asked = ''; if (!S.on) { free(); empty(); } }, 1500);
       const night = BT.UI && BT.UI.night; return coming(v).concat(night && night.ahead ? night.ahead(run, v) : []).map((job) => () => (asked === key ? job() : null));
     },
-    stock(list, shake) { if (!L) build(); setStock(list, shake); S.todo.push(...stockJobs(list, shake), ...partJobs(GOING), () => { candy(24); }, ...stockJobs(list, shake, true)); }, pick(i) { if (i !== S.sel) { S.sel = i === undefined ? null : i; S.stare = 0; const w = i === 7 ? S.slip : S.wares[i]; if (w) w.v += (i % 2 ? 1 : -1) * 3.4; } },
+    stock(list, shake, raise) { if (!L) build(); setStock(list, shake, raise); S.todo.push(...stockJobs(list, shake, raise), ...partJobs(GOING), () => { candy(24); }, ...stockJobs(list, shake, raise, true)); }, pick(i) { if (i !== S.sel) { S.sel = i === undefined ? null : i; S.stare = 0; const w = i === null || i === undefined ? null : hangs(i); if (w) w.v += (i % 2 ? 1 : -1) * 3.4; } },
     /* a ring round what goes with something of theirs */
     glow(list) { S.glow = list || []; },
     say(line) { S.line = String(line || ''); S.said = 0; S.sayFor = clamp(S.line.length * 0.042, 0.7, 3); if (S.line) sfx('eddie_psst', { vol: 0.5 }); return S.sayFor; },

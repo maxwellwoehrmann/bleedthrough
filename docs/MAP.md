@@ -35,7 +35,7 @@ Before changing: nothing may be written there that has not been compared with wh
 ## src/rules
 
 ### src/rules/words.js
-Everything a player reads that nobody says out loud: glossary, help, HUD, tips, calls, map notes, the fifteen hallway events, desk, Study Hall, report card, honors, gold stars. Puts R.WORDS (tables plus put, fill, curly, known, plainOf, gain).
+Everything a player reads that nobody says out loud: glossary, help, HUD, tips, calls, map notes, the fifteen hallway events, desk, Study Hall, report card, honors, gold stars. Puts R.WORDS (tables plus put, fill, curly, known, plainOf, gain, diff: which words of a sentence go and which are new when a thing gets a better grade; paper.js flow draws them crossed out and underlined, o.was and o.now).
 Needs nothing, but nearly every other file needs it, and it is first in line: if it does not parse, nothing after it works.
 Numbers stand in braces and are filled in by whoever owns the rule (R.EVENTS n, R.HONORS n, R.FEATS with 30). The keys are the contract: glossary keys decide how words are lettered and which knickknacks have a synergy, event and choice keys must be the same as in events.js. House rules for wording are in the head and are checked by tests/words.js.
 Line 127 splits with a lookbehind, the only one in src; Safari before 16.4 can not parse it.
@@ -377,7 +377,7 @@ Needs the 'toy' instrument (also its count instrument).
 ### src/cine/morph.js
 The boss metamorphosis (about 3.8 s): she shuts her eyes, ink rises, it is dark for half a second, he bursts out. No eye opens in between (the owner's wish). The player's doodles go under with her and come back on the boss.
 Puts BT.Cine.morph, morphScene (for tools), inkFront. Needs BT.Ink, BT.Stage, BT.Figure, BT.Cine.kit.wear, BT.Type, BT.Board; a BT.Scenes entry (classroom, world, student, studentHand, boss, bossHand, palette, optional morphBeat).
-Before changing: beats are in BEAT, and transform_rumble is cut to fit them. From BEAT.shut on F.blink is overridden while the student is drawn. morphBeat runs 0.33 s earlier than its own numbers say. onBoss is also fired from end(), so a skip still changes the music.
+Before changing: beats are in BEAT, and transform_rumble is cut to fit them. From BEAT.shut on F.blink is overridden while the student is drawn. The boss's left arm is up from the burst on and comes down in one piece (armAt: body and hand are given the same lift), so it is never without its hand. The student's hand stays on the page until the ink has it. morphBeat runs 0.33 s earlier than its own numbers say. onBoss is also fired from end(), so a skip still changes the music.
 Its pictures: a list in begin(), each with the moment it has to be there. jobs() hands them out, rehearse() in src/game.js has them done while the last words are said; what is missing then is made in the first 0.3 s or in the dark, never while something moves. The rows under the page are not painted (inkFront's hide), so the page has to stay opaque there.
 
 ### src/cine/map.js
@@ -394,7 +394,7 @@ See the one it was written down with, above.
 ### src/cine/stall.js
 Eddie's shop: door, Eddie with his coat of wares, price tags, his hands' jobs, speech bubble, flush exit.
 Puts BT.Cine.stall: enter, draw, leave, sheetTop, spots, stock, pick, glow, say, act, react, ticket, picture, night, free, state. Needs BT.Ink.knife, BT.Stage, Cine.kit, BT.Icons, BT.Board.glyph, BT.Paper, BT.Skin.candy, BT.Rules (TRINKETS, stall.view), BT.Figure.
-Before changing: seven ware slots in fixed pin order plus slot 7 (shake slip); BT.UI.stall lays DOM buttons over spots(), so pin positions and those buttons must agree. Calm mode skips the animations and resolves at once.
+Before changing: seven ware slots in fixed pin order, slot 7 (the shake slip, on his shirt) and slot 8 (the Upgrade slip, inside the coat); BT.UI.stall lays DOM buttons over spots(), so pin positions and those buttons must agree. Calm mode skips the animations and resolves at once.
 
 ### src/cine/stall.js
 See the one it was written down with, above.
@@ -647,7 +647,7 @@ Before changing: whether he is up comes from the game rules during a duel and fr
 
 ### src/ui/desk.js
 The table after a fight: candy and hearts fall in, then the picks one after the other, then the tape. It is one canvas (BT.Paper.table) with invisible real buttons on top. It also makes the little films of what a mark does, played by the real rules on a page of three by three.
-Puts on BT.UI: desk, desk.ahead, tiny, and night, the tool box shop.js and rooms.js are built from (screen, open, bar, about, plan, card, scrap, fly, glide, pic, sweet, heart, aim, layOut, only, more and marker, the swipe behind a knickknack's name).
+Puts on BT.UI: desk, desk.ahead, tiny, and night, the tool box shop.js and rooms.js are built from (screen, open, bar, about, raised: a thing one grade up, with what changes in its sentence, plan, card, scrap, fly, glide, pic, sweet, heart, aim, layOut, only, more and marker, the swipe behind a knickknack's name).
 Needs BT.Paper, BT.Ink, BT.Type, BT.Icons, BT.Acts, BT.Board.glyph, BT.Look, BT.Hud.paintCandy and BT.Hud.lefty, UI.ask, UI.case, UI.live, UI.meta, and BT.Rules (lot, take, pass, room, spots, priceOf, canTape, step, newRun).
 Before changing: nothing is remembered here, the desk can be opened again from run alone, and that is what happens when the window changes its size. The strip counts hearts and candy itself (B.hearts, B.candy): they change through sweets, pay and heal, not because run has changed. Rehearsing a mark puts a person called nobody into R.SUBJECTS for a moment and builds a duel by hand, so a new field in the real duel has to be added there too.
 
@@ -655,6 +655,7 @@ Before changing: nothing is remembered here, the desk can be opened again from r
 Eddie's counter: the coat with seven things, one scrap about whatever was touched, the strip below, and what he says about it. All rules are in R.stall and R.sell, this file only shows them.
 Puts on BT: UI.stall.
 Needs UI.night from desk.js, UI.case, UI.tiny, BT.Cine.stall (spots, stock, pick, act, say, sheetTop, night), and R.stall, R.sell, R.spots, R.copies, R.grade, R.fits, R.synergyOf, R.pairOf, R.EDDIE.
+The Upgrade slip in his coat opens a page of its own (look = { raise: 1 }): everything of yours that can still get better, with its two grades. One of them (red: 1) shows the sentence with the old numbers crossed out and the new ones beside them, the button names the grade and the price, and afterwards (done: 1) you see what it says now. Tapping your own thing in the strip still offers the same.
 Before changing it: the inside of the screen is built again whenever the window changes its size; look, seen, deals and told live outside of that and survive. busy has to be put back after every deal, or the counter is dead. The first words he says depend on the period (R.TUNING.periods is 5, and the fifth is the long hallway).
 
 ### src/ui/rooms.js

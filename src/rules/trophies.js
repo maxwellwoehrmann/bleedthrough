@@ -44,12 +44,11 @@
   /* It waits for the next X your own hand writes, and strikes from there */
   const SLANT = [[[1, 1], [-1, -1]], [[1, -1], [-1, 1]]];
   function bolts(S, t, c) {
-    const both = SLANT.map((pair) => pair.flatMap((w) => { const L = []; for (let n = 1, q; n <= t.v.far && (q = on(S, c, w, n)) && !q.shut; n++) if (room(q, t.v.over)) L.push(q); return L; })), v = (L) => L.length * 1000 + L.reduce((a, q) => a + better(S, q), 0);
-    const [a, b] = v(both[1]) > v(both[0]) ? [both[1], both[0]] : both; return a.concat(t.v.n > 3 ? b : b.sort((p, q) => better(S, q) - better(S, p)).slice(0, Math.max(0, t.v.n - a.length)));
+    return SLANT.flatMap((pair) => pair.flatMap((w) => { const L = []; for (let n = 1, q; n <= t.v.far && (q = on(S, c, w, n)) && !q.shut; n++) if (room(q, t.v.over)) L.push(q); return L; }));
   }
   trophy('myth', {
-    id: 'stolenThunder', name: 'Stolen Thunder', styles: ['cross', 'stamp'], values: { uses: up(1, 1, 1, 1), n: up(3, 4, 4, 4), over: up(0, 0, 0, 1), far: up(1, 1, 9, 9), ink: up(0, 0, 0, 10) }, order: 60, flavor: 'Zeus is still looking for it.',
-    text: (v) => `${R.often(v.uses)}: your next X strikes ${v.far > 1 ? `extra X's${v.ink ? ` with ${10 + v.ink} INK` : ''} on both slanted lines` : `${v.n} extra X's, slanted next to it`}${v.over ? ", O's or not" : ''}.`,
+    id: 'stolenThunder', name: 'Stolen Thunder', styles: ['cross', 'stamp'], values: { uses: up(1, 1, 1, 1), over: up(0, 0, 0, 1), far: up(1, 1, 9, 9), ink: up(0, 5, 5, 10) }, order: 60, flavor: 'Zeus is still looking for it.',
+    text: (v) => `${R.often(v.uses)}: your next X strikes ${v.far > 1 ? '' : '4 '}extra X's${v.ink ? ` with ${10 + v.ink} INK` : ''} ${v.far > 1 ? 'on both slanted lines' : 'slanted next to it'}${v.over ? ", O's or not" : ''}.`,
     aim: (S) => (S.D.mem.stolenThunder || S.D.choosing || !S.open('X').length ? [] : [{}]), use(S) { S.D.mem.stolenThunder = 1; }, tag: (run) => (run.duel && run.duel.mem.stolenThunder ? '!' : null),
     wrote(S, t, c, src) { if (src !== 'hand' || !S.D.mem.stolenThunder) return; S.D.mem.stolenThunder = 0; const L = bolts(S, t, c); S.pop(t.id, undefined, at(c)); L.forEach((q) => { if (write(S, q, t.id) && q.m === 'X') q.up += t.v.ink; }); },
   });

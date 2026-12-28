@@ -1602,7 +1602,7 @@
   /* Sticky-Fingers Eddie, stall three. He whispers, drops his g's and has standards. {n} candy, {thing} a knickknack.
      You come in, the first that fits: kit[what you brought] once a day · last the stall in the long hallway · about[id] somebody you met in this period · full your case is · rich 30 candy or more
        poor nothing here costs that little · again not the first visit today · greet
-     You look: browse for a while already · lookMark lookContraband lookTape lookYours lookShake the first thing of its kind you touch · fits it goes with what you carry
+     You look: browse for a while already · lookMark lookContraband lookTape lookYours lookShake lookRaise the first thing of its kind you touch · fits it goes with what you carry
      You buy: sold[id] what he says about that one, once · buy · mark contraband tape · melt a second one of something · swap something had to leave for it
      You sell: sell · soldBack he sold it to you today · You do: raise a better letter · tapeup two things into one · shake shakeAgain the coat
      It does not work like that: once a second grade in one visit · short {n} candy too few · best yours is A+ · box · gum somebody stuck gum in that slot · broke
@@ -1688,6 +1688,7 @@
     lookContraband: ['Works once. Like my cousin.', "You never got that from me. You never got nothin' from me."],
     lookTape: ["That's the good tape. Two things, one slot, till death.", "I bite it off myself. That's how you know it's mine."],
     lookYours: ["You sellin', or just showin' off?", 'I pay half. I always paid half. My own ma got half.'],
+    lookRaise: ['I got the red pen. I got the handwritin\'. Which one?', "Grades go up in here. Nobody asks. Nobody's askin', right?"],
     lookShake: ["It's a big coat. Things move around in there.", "Go on. Give it a tug. Everybody's been wantin' to."],
     fits: ['Those two would get along. Maybe too good.', 'Ooh. That goes with your stuff.', "Yeah. YEAH. I see what you're doin'."],
     buy: [
@@ -1798,7 +1799,7 @@
       "Turn around. Count to three. Don't look in the coat.",
     ],
     shakeAgain: ["Again? There's only so much coat, kid.", "Okay. But the coat is startin' to talk.", "That's the bottom. That's my lunch."],
-    once: ["Two a visit. This wrist's an antique.", 'I only got two signatures in me. You watched them leave.'],
+    once: ["Three a visit. This wrist's an antique.", 'I only got three signatures in me. You watched them leave.'],
     short: ["{n} short. Try standin' on somethin'.", "{n} more and we're friends.", "Missin' {n}. Check your shoes. I always check shoes."],
     best: ["Yours is perfect. I'd only be sellin' you a sad twin."],
     box: ["I ain't touchin' the box. The box blinked.", 'My cousin had a box like that. HAD a cousin.'],

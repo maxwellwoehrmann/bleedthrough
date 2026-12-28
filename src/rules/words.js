@@ -9,6 +9,7 @@
      glossary               every word that means something of its own in here. R.WORDS.known(text): the words of a sentence that can be touched
      plain                  the second sentence on a card: how you use it. R.WORDS.plainOf(id, kind). For HOLD and long lines it stands in knacks-hold.js
      gain                   R.WORDS.gain(old sentence, new sentence): what one more grade changes, for the card
+     diff                   R.WORDS.diff(old sentence, new sentence): both in one, as somebody corrects it with a red pen: {text, was: [the words that go], now: [the words that are new]}
      help                   "how you play", five lines
      hud calls fight tips   the few words of a fight: in the panel under the page, in the big moments, beside a finger, on the strip that explains something
      bring                  what do you bring? (the things themselves are in kits.js, and so is what fits in a pocket)
@@ -133,6 +134,16 @@
     if (a === b) return ''; const P = parts(b), old = new Set(parts(a).map((s) => bare1(s).toLowerCase())), fresh = P.map((s) => !old.has(bare1(s).toLowerCase())), few = (i) => i > 0 && fresh[i] && bare1(P[i]).length < 17 && !/\d/.test(P[i]) && /,$/.test(P[i - 1]);
     const L = P.map((s, i) => ({ s, i })).filter(({ i }) => fresh[i] || few(i + 1)), gap = (k) => L[k + 1] && L[k + 1].i - L[k].i > 1;
     return bare1(L.map((q, k) => (gap(k) ? bare1(q.s) + ', ' : q.s + ' ')).join('').trim()).replace(/^and /, '') || 'Every time';
+  };
+
+  /* Two sentences in one, word by word: "Every X: +6 +12 INK." was and now say which words of it go and which ones are new. Capitals and what stands behind a word do not make it another word. A little word that is all that has stayed between two new ones is written anew as well */
+  W.diff = (a, b) => {
+    const A = String(a).split(/\s+/).filter(Boolean), B = String(b).split(/\s+/).filter(Boolean), key = (s) => (/^[ABC]\+?\.$/.test(s) ? s : bare1(s).toLowerCase()), n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0)), runs = [];
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = key(A[i]) === key(B[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const put = (kind, w) => { const r = runs[runs.length - 1]; if (r && !!r.same === (kind === 'same')) r[kind].push(w); else runs.push(kind === 'same' ? { same: [w] } : Object.assign({ was: [], now: [] }, { [kind]: [w] })); };
+    for (let i = 0, j = 0; i < n || j < m;) { if (i < n && j < m && key(A[i]) === key(B[j])) { put('same', B[j]); i++; j++; } else if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) put('was', A[i++]); else put('now', B[j++]); }
+    for (let k = 1; k < runs.length - 1; k++) { const r = runs[k], p = runs[k - 1], q = runs[k + 1]; if (!r.same || r.same.length > 1 || r.same[0].length > 3 || /[\dX:]/.test(r.same[0]) || !p.was.length || !p.now.length || !q.was.length || !q.now.length) continue; p.was.push(r.same[0], ...q.was); p.now.push(r.same[0], ...q.now); runs.splice(k, 2); k--; }
+    const text = [], was = [], now = []; runs.forEach((r) => { if (r.same) { text.push(...r.same); return; } r.was.forEach((w) => { was.push(text.length); text.push(w); }); r.now.forEach((w) => { now.push(text.length); text.push(w); }); }); return { text: text.join(' '), was, now };
   };
 
   /* ============================================================ how you play. [which little picture (src/ui/menus.js), what it is about, the rule] */
@@ -419,7 +430,7 @@
 
   /* ============================================================ tape: on its card, and what the hallway asks when something has to go. And the coat, when it is shaken */
   W.tape = { name: 'Tape', text: 'Tape two knickknacks together. Both work, and they share one slot. For good.', flavor: 'It fixes everything. That is the problem with it.', first: 'Which one?' };
-  W.shop = { shakeText: 'Other things fall out. These do not come back.' };
+  W.shop = { shakeText: 'Other things fall out. These do not come back.', raiseText: 'Which one of yours gets better?', raiseUsed: '{n} a visit, and those were {n}. His wrist hurts.', raiseBest: 'Everything you carry is an A+ already.', raiseNone: 'You carry nothing he could make better.' };
 
   /* ============================================================ Study Hall. asleep / learned: one of these when it is over */
   W.study = {

@@ -101,13 +101,13 @@
     climb: [0.25, 0.9],     // her eyes are lit; blue ink runs up off the page
     flood: [0.35, 1.22],    // it takes the room behind her: blue, then black, and black it stays
     soak: [0.45, 1.24],     // and then it takes her: blue to the chin, a held breath, black, eyes last
-    hand: [0.72, 1],        // and her hand on the page
+    hand: [0.72, 1],        // and her hand on the page. It stays where it is and goes under: an arm that ends in nothing is nobody's arm
     shut: 0.6,              // they are shut long before that, and stay shut. The light in them goes out with it
     hush: 1.12,             // the last of her goes under, and it is dark. For half a second, no longer
     burst: [1.77, 1.99],    // one flat blast of the accent color, and through the hole it leaves
     open: [1.8, 2.14],      // comes the other world, in full color, with him in the middle
     rise: [1.77, 2.2],      // he jumps out at you, and settles
-    land: 2.42,             // the hand comes down on the page
+    land: 2.42,             // the hand comes down on the page. From the burst on he has that arm up, both of them know it (lift), and it comes down in one piece
     title: [2.64, 3.78],
   };
   /* The scenes count their own beat (morphBeat) and the light in her eyes in parts of OLD, and they were written for a slower start. EARLY: so much sooner whatever hits her does it now, or she would shut her eyes at nothing */
@@ -122,7 +122,8 @@
     let front, her, art, state, hit, todo, type = null, worn = [], rolling = false; const wear = Cine.kit.wear;
     const above = () => canvas(Stage.view.W * Stage.view.dpr, (Stage.view.desk + 4) * Stage.view.dpr);      // she sits behind the desk: what is below its edge lies under the page
     const kidAt = (u) => ({ ...state, mood: 'windup', moodT: u, morph: beat(u), glow: P.accent, look: { x: 0, y: -40 } });
-    const bossAt = (u) => { const q = Math.max(0, u - BEAT.burst[0]); return { ...state, mood: q < 1.6 ? 'roar' : 'idle', moodT: q < 1.6 ? q : q - 1.6 }; };
+    const armAt = (u) => { const k = clamp((u - (BEAT.land - 0.24)) / 0.24); return 1 - k * k * (2 - k); };                 // it hangs up there for a moment, and then nothing holds it
+    const bossAt = (u) => { const q = Math.max(0, u - BEAT.burst[0]); return { ...state, lift: armAt(u), mood: q < 1.6 ? 'roar' : 'idle', moodT: q < 1.6 ? q : q - 1.6 }; };
     /* She herself. From BEAT.shut on her eyes are closed, the way she closes them herself: whoever is drawn here asks F.blink and winces when he is hit, so she gets both. That is not in her
        state for the room or for the hand, or they would wince with her */
     function kidAs(g, t, u) {
@@ -206,19 +207,18 @@
       const tremble = landed < 0 ? Math.min(1, u / 1.2) * 2.4 * calm : 0;
       Stage.page(g); g.save(); if (tremble) g.translate(noise1(t * 31, 1) * tremble, noise1(t * 31, 2) * tremble); page(g, t, dt); g.restore();
       runs(g, t, u);
-      if (u < BEAT.hand[1]) {                                           // her hand lets go of it, and the dark comes over the edge and gets that too
+      if (u < BEAT.hand[1]) {                                           // her hand is still on it when the dark comes over the edge and gets that too
         g.save(); if (u > BEAT.hand[0]) { tide(g, t, lerp(210, -110, span(BEAT.hand, u)), 44); g.rect(v.l - 90, v.t - 400, v.r - v.l + 180, 1600); g.clip('evenodd'); }
-        Stage.scene(g); S.studentHand(g, t, { ...kid, lift: smooth(BEAT.soak[0], BEAT.hand[1], u) }); g.restore();
+        Stage.scene(g); S.studentHand(g, t, kid); g.restore();
       }
 
       // ---- his hand
-      const down = clamp((u - (BEAT.land - 0.16)) / 0.16);
-      if (down > 0) {
-        const q = Stage.pageToScene(-108, -v.pageH / 2), k = down >= 1 ? 1 : down * down;
+      if (out) {
+        const q = Stage.pageToScene(-108, -v.pageH / 2);
         Stage.scene(g);
         if (landed >= 0 && landed < 0.5) F.at(g, q.x, q.y + 6, -0.1, outCubic(landed / 0.07) * (1 - smooth(0.2, 0.5, landed)) * 0.9, () => art.splat.fill(g, P.ink));
-        g.save(); if (k < 1) { g.translate(-300 * (1 - k), -230 * (1 - k)); } else if (landed < 0.2) { const b = Math.sin(landed / 0.2 * Math.PI) * 7; g.translate(0, b); }
-        S.bossHand(g, t, { ...boss, lift: 0 }); g.restore();
+        g.save(); if (landed >= 0 && landed < 0.2) { const b = Math.sin(landed / 0.2 * Math.PI) * 7; g.translate(0, b); }
+        S.bossHand(g, t, boss); g.restore();
         if (landed >= 0) once('land', () => { Stage.shake(1); sfx('phase_roar'); });
       }
       card(g, u);
