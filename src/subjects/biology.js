@@ -9,8 +9,12 @@
   const mirror = (s) => s.replace(/(^|\s)(-?[\d.]+),/g, (m, a, x) => a + -parseFloat(x) + ',');
   const both = (s) => [s, mirror(s)];
 
-  /* where a hand rests: the corner of the page. Across it is the edge of the desk, and there the hand goes to the very edge of the window: it is a big one, and must not lie on the mouth */
-  const rest = (dx, dy) => { const v = Stage.view, q = corner(dx, dy); if (v.side) q.x = clamp(v.l + (v.flip ? 0 : v.safe.left / v.s) + 4, -300, q.x - dx) + dx; return q; };
+  /* where a hand rests: the corner of the page. Across that is the lower edge of the window, right beside your heart: out is how far its little finger reaches from the middle of the hand, so that all four of them lie in the open,
+     and down how much lower than upright it lies. In a very narrow window it goes up a little, because your candy is right below it */
+  const rest = (dx, dy, out, down = 0) => { const v = Stage.view, q = corner(dx, dy); if (v.side) { q.x = (v.rest - v.cx) / v.s + out; q.y += down - (v.hero[2] < 280 * v.z ? 9 : 0); } return q; };
+  /* across only fingers go over that edge: sill(h, fn) ends there whatever fn paints. g is the canvas before anything moves, h asks where the hand is just now */
+  const sills = (g) => { if (!Stage.view.side) return (h, fn) => fn(h); const A = g.getTransform().inverse(); return (h, fn) => { const K = A.multiply(h.getTransform()); F.sill(h, fn, { x: K.e, y: K.f, rot: Math.atan2(K.b, K.a), s: Math.hypot(K.a, K.b) }); }; };
+  const long = (...q) => (Stage.view.side ? [q] : []);          // and an arm goes on until it is out of the window
 
   let Z = null, W = null, M = null, L = null, klass = false;           // Bea, garden world, Mother, layers; which of the two is on
 
@@ -326,17 +330,17 @@
     if (k > 0.9) { for (let i = 0; i < 11; i++) { const q = i / 11 * TAU + hash(b + i) * 0.4, m = 24 + 12 * hash(b * 3 + i); line(g, [[fx, fy, 8], [fx + Math.cos(q) * m, fy + Math.sin(q) * m * 0.8, 0.6]], INK); } dot(g, fx, fy, 9, 8, PAPER); }
   }
   function studentHand(g, t, s) {
-    const p = Z.pose(s, t), q = rest(112, -10), tap = (i) => { const k = (t % 2.7) * 3.2 - (3 - i) * 0.55; return k > 0 && k < 1 ? Math.sin(k * Math.PI) * clamp(p.drum) : 0; };
+    const p = Z.pose(s, t), q = rest(112, -10, 76, -3), sill = sills(g), tap = (i) => { const k = (t % 2.7) * 3.2 - (3 - i) * 0.55; return k > 0 && k < 1 ? Math.sin(k * Math.PI) * clamp(p.drum) : 0; };
     g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2);
     F.grip(g, q.x, q.y, palm(), {
       s: 0.62, slim: 0.94, claws: 0.7, drum: tap, lift: s.lift, press: p.grip + s.hurt,
-      arm: () => tube(g, [[-380, 34, 96], [-236, 4, 74], [-140, -19, 62]], PAPER, { w: [2.6, 8], shade: 1.2, inside: (c, u, N) => combed(c, u, N, 0.12, INK, 9) }),
-      over: () => {                                                      // two bands round the wrist
+      arm: () => sill(g, () => tube(g, [...long(-640, 100, 112), [-380, 34, 96], [-236, 4, 74], [-140, -19, 62]], PAPER, { w: [2.6, 8], shade: 1.2, inside: (c, u, N) => combed(c, u, N, 0.12, INK, 9) })),
+      over: () => sill(g, () => {                                                      // two bands round the wrist
         g.fillStyle = PAPER; g.beginPath(); g.moveTo(-190, -34); g.lineTo(-150, -45); g.lineTo(-138, -20); g.lineTo(-146, 7); g.lineTo(-190, 3); g.fill();
         g.save(); g.translate(-172, -11); g.rotate(-0.2); g.fillStyle = INK; g.fillRect(-9, -35, 9, 71); g.fillRect(5, -36, 5, 72); g.restore();
-      },
+      }),
     });
-    if (Z.held && onPage(p, Z.held[2])) { const [l, inside, lit] = Z.held; loupe(g, t, s, p, l, inside, lit); }
+    if (Z.held && onPage(p, Z.held[2])) { const [l, inside, lit] = Z.held; sill(g, () => loupe(g, t, s, p, l, inside, lit)); }
     g.restore();
   }
 
@@ -660,10 +664,10 @@
     for (let i = 0; i < 6; i++) { const u = (t * 1.7 + i / 6) % 1, sp = (i % 3 - 1) * 12, q = [rx - 14 * u + sp * (0.5 + u), ry + 150 * u * u + 26 * u]; if (i > 6 * k) continue; F.drop(g, ...q, 7.6, Math.PI / 2, C.ink, C.ink); F.drop(g, ...q, 6, Math.PI / 2, C.pale, C.ink); }
   }
   function bossHand(g, t, s) {
-    const p = M.pose(s, t), q = rest(94, -14), lift = s.lift, up = smooth(0, 1, lift), high = p.slap;
+    const p = M.pose(s, t), v = Stage.view, q = rest(94, -14, 87, -4), sill = sills(g), lift = s.lift, up = smooth(0, 1, lift), high = p.slap;
     g.save(); if (p.sink) g.translate(-p.sink * 0.3, p.sink * 0.3);
-    if (lift < 0.985) at(g, q.x - up * 190 - high * 8, q.y - up * 250 - Math.sin(up * Math.PI) * 26 - high * 66, -0.5 * up - 0.2 * high, 0.95, () => glove(g, t, s, p, Math.max(lift, high > 0.04 ? 0.31 + high * 0.08 : 0)));
-    if (p.over >= 0.5) canArm(g, t, p, 0);
+    if (lift < 0.985) at(g, q.x - up * (v.side ? Math.max(190, q.x - v.l + 120) : 190) - high * 8, q.y - up * 250 - Math.sin(up * Math.PI) * 26 - high * 66, -0.5 * up - 0.2 * high, v.side ? 0.78 : 0.95, () => glove(g, t, s, p, Math.max(lift, high > 0.04 ? 0.31 + high * 0.08 : 0), sill));          // across it leaves through the edge of the window, which is further away
+    if (p.over >= 0.5) sill(g, () => canArm(g, t, p, 0));
     g.restore();
   }
   /* a toe of moss that points down: yellow at the end, and one claw. x where, y how long, u 0..1 how far it is lifted */
@@ -675,12 +679,12 @@
     line(g, [[x - 14, 24 - u * 14, 0.6], [x - 2, 19 - u * 14, 3.6], [x + 12, 23 - u * 14, 0.6]], C.ink);
     const a = x - 1, b = y - 18; g.beginPath(); g.moveTo(a - 9.5, b); g.bezierCurveTo(a - 12, b + 13, a - 5, b + 25, a + 4, b + 33); g.bezierCurveTo(a + 10, b + 23, a + 12, b + 11, a + 9.5, b); g.quadraticCurveTo(a, b - 7, a - 9.5, b); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.pale; g.fill();
   }
-  /* the left one lies on the page: moss, four toes over the edge, the thumb flat along it. When it slaps, they jump */
-  function glove(g, t, s, p, lift) {
+  /* the left one lies on the page: moss, four toes over the edge, the thumb flat along it (across the thumb stays under the paw). When it slaps, they jump */
+  function glove(g, t, s, p, lift, sill) {
     const dig = p.grip * 6 + s.hurt * 5, wave = (i) => { const k = (t % 4.3) * 2.6 - (3 - i) * 0.55; return k > 0 && k < 1 ? Math.sin(k * Math.PI) * clamp(1 - p.grip * 1.4) : 0; }, X = [-88, -44, 2, 44], LEN = [52, 66, 66, 52];
-    if (lift < 0.3) { for (let i = 0; i < 4; i++) dot(g, X[i] + 12, LEN[i] - 10, 23, 22 * (1 - lift * 3), C.ink, 0.1); dot(g, 84, 13, 34, 13 * (1 - lift * 3), C.ink); g.fillStyle = C.ink; g.fillRect(-110, 20, 180, 34 * (1 - lift * 3)); }
-    braid(g, [[-330, 6, 66], [-230, -26, 62], [-140, -26, 54]], VINE());
-    at(g, 46, -14, -1.36, -1, () => toe(g, 0, 58, 0), 1);
+    if (lift < 0.3) sill(g, () => { for (let i = 0; i < 4; i++) dot(g, X[i] + 12, LEN[i] - 10, 23, 22 * (1 - lift * 3), C.ink, 0.1); if (!Stage.view.side) dot(g, 84, 13, 34, 13 * (1 - lift * 3), C.ink); g.fillStyle = C.ink; g.fillRect(-110, 20, 180, 34 * (1 - lift * 3)); });
+    sill(g, () => braid(g, [...long(-560, 84, 70), [-330, 6, 66], [-230, -26, 62], [-140, -26, 54]], VINE()));
+    if (!Stage.view.side) at(g, 46, -14, -1.36, -1, () => toe(g, 0, 58, 0), 1);
     for (let i = 0; i < 4; i++) { const u = Math.max(wave(i), clamp(lift * 2.4 - (3 - i) * 0.16)); toe(g, X[i], LEN[i] + dig - u * 24, u); }
     M.glove.draw(g, C.deep, C.ink); M.glove.within(g, () => { M.gloveSh.fill(g, C.ink); });
     M.daisy(g, 22, -44, 9);
