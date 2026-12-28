@@ -386,11 +386,11 @@
   const dizzy = { on: false, u: 0, told: null }, reeling = (D) => !!D && !D.over && D.away !== undefined && D.turn - D.away <= 1;
   function drawDizzy(g, dt) {
     const D = run && run.duel; if (!seq) dizzy.on = reeling(D); const on = dizzy.on && !!D && !D.over; dizzy.u = clamp(dizzy.u + (on ? dt * 6 : -dt * 4)); if (dizzy.u <= 0 || !face || Go.covers || act.s.mood === 'dying') return;
-    const spin = act.s.calm ? 0.6 : now * 3; Stage.screen(g); g.save(); g.beginPath(); g.rect(...Stage.view.hero); g.clip(); g.lineJoin = 'round'; g.strokeStyle = INK; g.fillStyle = '#ffc914';
+    const spin = act.s.calm ? 0.6 : now * 3, brim = Stage.view.top + 23 * Stage.view.z; Stage.screen(g); g.save(); g.beginPath(); g.rect(...Stage.view.hero); g.clip(); g.lineJoin = 'round'; g.strokeStyle = INK; g.fillStyle = '#ffc914';
     for (const h of heads) {
       const rx = h.r * (on ? 1 : 1.35 - dizzy.u * 0.35), ry = h.r * 0.24, z = Math.max(8, h.r * 0.19) * dizzy.u;      // the front of the ring runs along the forehead, over the eyes and not across them. When it is over they fly off
       for (let n = 0; n < 5; n++) {
-        const w = spin + n * Math.PI * 0.4, d = Math.sin(w), s = z * (0.74 + 0.26 * d) * clamp((d + 0.35) * 4); if (s < 1) continue; const u = Math.cos(w) * rx, e = (d - 1) * ry, x = h.c.x + h.ax * u + h.dx * e, y = h.c.y + h.ay * u + h.dy * e;
+        const w = spin + n * Math.PI * 0.4, d = Math.sin(w), s = z * (0.74 + 0.26 * d) * clamp((d + 0.35) * 4); if (s < 1) continue; const u = Math.cos(w) * rx, e = (d - 1) * ry, x = h.c.x + h.ax * u + h.dx * e, y = Math.max(brim + s, h.c.y + h.ay * u + h.dy * e);      // on a small phone a high forehead is behind the sentence under their name, and the stars stay below it
         g.beginPath(); for (let i = 0; i < 10; i++) { const a = w * 0.7 + n + i * Math.PI / 5, l = i % 2 ? s * 0.46 : s; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * l, y + Math.sin(a) * l); } g.closePath(); g.lineWidth = Math.max(2.4, s * 0.34); g.stroke(); g.fill();
       }
     }
