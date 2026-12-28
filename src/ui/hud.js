@@ -14,7 +14,7 @@
      Hud.press(x, y) -> bool      true: something is under this finger, and it is ours until Hud.release(x, y) -> action | null          Hud.drag(x, y) -> {kind: 'aim', id, x, y} | null     a gadget is pulled out of its slot
      Hud.resting                  what the finger is on          Hud.tell(what) -> {name, text}     what that is about to do, in whole sentences.
      Hud.say(line, {mouth}) -> Promise       a small bubble beside their head. null: they stop            Hud.band(small, big) -> Promise       an announcement across the picture
-     Hud.spot(what) -> {x, y, w, h}          x, y is the middle, in stage pixels. go hold mark ink press sum hearts hp bite foe menu chart, or the name of a thing            Hud.zones()   everything one can touch, with a name for whoever listens
+     Hud.spot(what) -> {x, y, w, h}          x, y is the middle, in stage pixels. go hold mark ink press sum hearts hp bite foe menu chart, or the name of a thing            Hud.under(x, y) -> the zone a mouse is on, or null      Hud.zones()   everything one can touch, with a name for whoever listens
      Hud.draw(g, t, dt)           with dt 0 nothing moves
    Everything is drawn in units of the stage (Stage.view.z): 1 on every phone. The noises of its own it makes itself: every heart that goes, the bar that breaks. All others are the director's and BT.Go's. */
 (function (BT) {
@@ -456,7 +456,9 @@
     S.slots.forEach((e, i) => { if (!e.ids) return; const id = e.ids.find(usable) || e.ids[0], away = e.ids.every((q) => S.disabled.includes(q)) ? ', taken away' : ''; add(e.ids[0], 'knack', e.ids.map((q) => (T[q] || { name: q }).name).join(' and ') + (e.taped ? ', taped together' : '') + (left(id) === undefined ? '' : `, ${s(left(id), 'use')} left`) + away, low1(L.at[i]), { id, gadget: usable(id) }); });
     S.pockets.forEach((id, i) => { if (id) add('pocket' + i, 'pocket', `In your pocket: ${(K[id] || { name: id }).name}`, low1(L.pocket[i]), { id, gadget: true }); }); return out;
   }
-  function press(x, y) { if (S.flying) return false; const z = zones().find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); hold = z ? { z, x, y, x0: x, y0: y, mode: 'tap' } : null; return !!z; }
+  /* what a mouse is on */
+  const under = (x, y) => zones().find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h) || null;
+  function press(x, y) { if (S.flying) return false; const z = under(x, y); hold = z ? { z, x, y, x0: x, y0: y, mode: 'tap' } : null; return !!z; }
   /* a gadget can be pulled out of its slot and carried to where it is meant to work */
   function drag(x, y) { const h = hold; if (!h) return null; const dx = x - h.x0, dy = y - h.y0; h.x = x; h.y = y; if (h.mode === 'tap') { if (h.z.gadget && (Stage.view.side ? hypot(dx, dy) > 18 && dy < 14 : dy < -16 && -dy > abs(dx) * 0.8)) {      // across the page lies beside it, not above it
       h.mode = 'aim'; sfx('card_pick'); } else if (hypot(dx, dy) > 28) h.mode = 'none'; } return h.mode === 'aim' ? { kind: 'aim', id: h.z.id, x, y } : null; }
@@ -489,7 +491,7 @@
   }
 
   const Hud = {
-    paintMap, sync, play, count, draw, press, drag, release, spot, zones, say, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
+    paintMap, sync, play, count, draw, press, drag, release, spot, zones, under, say, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
     nudge() { go.size.kick(4); slip.size.kick(4); }, thump() { life.beat = 0; life.asked = 0; }, cancel() { hold = null; }, hush() { if (said) said.t = max(said.t, said.dur); }, used: (run, id) => !!(run && run.duel && run.duel.charges[id] === 0),
     /* what is under the lid of the Mystery Meat is not on the shelf before it has been served (src/gfx/feats.js) */
     promise(events) { if (!calm()) events.forEach((e) => { if (e.t === 'feat' && e.served) e.served.forEach((id) => { thing(id).wait = true; }); }); }, serve,
