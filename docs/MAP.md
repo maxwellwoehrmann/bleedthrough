@@ -377,7 +377,7 @@ Know first: stingers' RANK and graph.cue decide who answers a GO; bad song data 
 - Before changing: ids are referenced by name in PLACE, TURN/DESK/PAGE, WITH and STAGE, so rename in all. `len` caps sound and notes. The header comment still lists draw_x1/draw_x2/draw_o names; the ids in code are draw_x and draw_o.
 
 ### src/audio/voice.js
-The announcer: TIC, TAC, GO! as text, one letter a sample (9000 a second, 4 bits), unpacked with an echo by `Parts.voice(D)`, which runs in the workers next to `Parts.effects`.
+The announcer: TIC, TAC, GO! three blows of 0.2 s each, as text, one letter a sample (7000 a second, 3 bits), unpacked by `Parts.voice(D)`, which runs in the workers next to `Parts.effects`.
 Puts Parts.voice; the sounds are voice_tic, voice_tac, voice_go. Asked for by src/cine/title.js (`speaks`, `go`) and src/gfx/go.js (`out`), played by `speak` in sfx.js's STAGE.
 Before changing: do not edit the letters, tools/audio/voice.py writes them (it needs flite and pyworld) and says where the voice comes from and under which licence. tests/voice.js holds that he is there, stays under the strokes and is asked for once.
 
@@ -849,8 +849,13 @@ Chip voices plus the trap kit; keys move between sections, with a matching hook/
 ### src/audio/songs/boss_principal.js
 See the one it was written down with, above.
 
-### src/audio/songs/boss_eddie.js, src/audio/songs/boss_corruption.js
-The two songs under the school. Eddie's is his own cha-cha from the stall with something in the pipes ("Everything Must Go"). The Corruption's quotes the bosses it has eaten ("Lost and Found"), so whoever changes one of their tunes should look here as well.
+### src/audio/songs/boss_eddie.js
+Corrupted Eddie's song "Everything Must Go" (E flat minor 138, round two D minor 150). Puts BT.Songs.boss_eddie with theme and score/combo/loss stings; `rounds` open:A, drain:goo.
+It is the tune of songs/stall.js in minor: change the notes there and `tune`, `tune2`, `goo`, `goo2` and `old` here no longer quote it.
+
+### src/audio/songs/boss_corruption.js
+The last boss's song "Lost and Found" (E minor 132, E flat minor 148, D minor 160). Puts BT.Songs.boss_corruption with theme and score/combo/loss stings; three `rounds`, rise:T1, split:M1, core:X1.
+`found`, `hands`, `under` and `drown` quote the other bosses, `both` and `whist` the title. Every key has its own copy of the patterns written in notes, so a key change means rewriting notes and chords together.
 
 ## src/rules
 

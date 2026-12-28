@@ -52,9 +52,9 @@
   function since(t) { const b = BT.Audio && BT.Audio.beat && BT.Audio.beat(); return b && b.bpm ? ((b.bar * 4 + b.beat) % 2 + b.phase) * 60 / b.bpm : t % 0.9; }
   /* He says it, too (src/audio/voice.js): TIC, TAC, GO!, once for every time the poster comes up, a word a beat, from the next beat of its song on, and with his GO! the disc jumps once more. No browser plays anything before the first tap, so on a first visit it writes itself in
      silence, and he comes in with the song that this tap starts, or after a second if there is no music. If the tap was GO! itself he says it on the way into the black; and whoever presses GO! while he is speaking has the GO! at once. Nothing is said into a sheet */
-  let said = false, ears = 0, lands = 0; const LINE = ['voice_tic', 'voice_tac', 'voice_go'], clock = () => performance.now() / 1000, call = (a, gap, beat) => { said = true; lands = clock() + a + 2 * gap; LINE.forEach((id, i) => sfx(id, { after: a + i * gap, beat })); };
+  let said = false, ears = 0, lands = 0; const LINE = ['voice_tic', 'voice_tac', 'voice_go'], clock = () => performance.now() / 1000, call = (a, gap) => { said = true; lands = clock() + a + 2 * gap; LINE.forEach((id, i) => sfx(id, { after: a + i * gap })); };
   function speaks(dt) {
-    const A = BT.Audio; if (lands && clock() >= lands) { if (!calm() && clock() < lands + 0.2) P.kick(0, 0, -0.03); lands = 0; } if (said || !A || !A.heard || !A.heard(LINE)) return; ears += dt; const w = A.now() && A.now() === A.songFor('title') ? A.toBeat(0.12, 3, 1) : null; if (w !== null) call(w, 60 / A.beat().bpm, true); else if (ears > (A.volume().music ? 4 : 1)) call(0.05, 0.45);
+    const A = BT.Audio; if (lands && clock() >= lands) { if (!calm() && clock() < lands + 0.2) P.kick(0, 0, -0.03); lands = 0; } if (said || !A || !A.heard || !A.heard(LINE)) return; ears += dt; const w = A.now() && A.now() === A.songFor('title') ? A.toBeat(0.12, 3, 1) : null; if (w !== null) call(w, 60 / A.beat().bpm); else if (ears > (A.volume().music ? 4 : 1)) call(0.05, 0.45);
   }
   let k0 = S ? S.k : 1, asleep = null, boom = false; const frame = () => new Promise((ok) => requestAnimationFrame(ok));
   function step(dt, t) {

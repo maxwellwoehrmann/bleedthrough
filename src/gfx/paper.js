@@ -558,7 +558,7 @@
       const run = jobs; jobs = []; const ended = []; for (const j of run) { j.t += dt * 1000; const p = Math.min(1, j.t / j.ms); if (j.fn) j.fn(j.ease ? j.ease(p) : p); if (p >= 1) ended.push(j); else jobs.push(j); }
       /* something that only breathes gets every second frame */
       const moving = T.moving = run.some((j) => j.fn); if (moving || T.dirty || (T.live && tick > 0.03) || (o.breathe && tick > 0.09)) { tick = 0; T.dirty = false; T.paint(); } if (ended.length) { T.place(); ended.forEach((j) => j.ok()); }
-      if (jobs.length || T.live || o.breathe || T.dirty) raf = clock.ask(frame); else last = 0;
+      if (raf) return; if (jobs.length || T.live || o.breathe || T.dirty) raf = clock.ask(frame); else last = 0;      // raf: somebody has called wake() while painting. Never two pictures at once, every one of them would order two more
     }
     T.wake = () => { T.dirty = true; if (!raf && !T.dead) raf = clock.ask(frame); };
     T.play = (ms, fn, ease) => new Promise((ok) => { if (T.dead) return; if (calm() && fn) ms = 1; jobs.push({ t: 0, ms: Math.max(1, ms), fn, ease, ok }); if (fn && !calm()) fn(ease ? ease(0) : 0); T.wake(); });

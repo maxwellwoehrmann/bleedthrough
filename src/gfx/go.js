@@ -402,7 +402,7 @@
   // ================================================================ the final blow
   /* Everything stops. Close by, in the dark: they see it coming. TIC. TAC. The X of the game, right across their face. Then nothing at all for half a second. And the X was a cut: the picture falls into four pieces, GO! stands behind it, and they leave the way only they do.
      Two taps give the two strokes, a third one breaks the silence. Without them all of it comes by itself */
-  const SAID = { after: 0.09, vol: 1.2 }, HALF = 0.5, HAND = 0;      // where the first stroke of an X is finished, and which of the five X's it is, by who has drawn it
+  const SAID = { after: 0.1, vol: 1.2 }, HALF = 0.5, HAND = 0;      // where the first stroke of an X is finished, and which of the five X's it is, by who has drawn it
   const out = film('out', (F, events, stage) => {
     const was = films[0]; let v, z, cx, cy, close, S, D1, D2, f = was && was.rest ? was.rest : faceOf(seen), struck = (was && was.links.length && last(was.links).f) || f; F.own = true; F.covers = () => true; F.rest = f;
     const T = (F.T = { one: 0.6, two: 1.05, cut: 1.74 }), hold = 0.12, HUSH = 0.1, SWING = 0.075;

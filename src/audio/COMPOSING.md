@@ -413,7 +413,7 @@ Loud: 1 just there, 2 what a pen does, 3 a bit over it, 4 a good deal, 5 the lou
 
 | the announcer (voice.js) | gets | what it is | s | loud |
 |---|---|---|---|---|
-| `voice_tic` `voice_tac` `voice_go` | `after beat` | a man's voice out of an old console. `after` seconds from now, with `beat` on the beat of the song that is nearest to that. One word ends the one before. The last blow asks for them with `go_tic`, `go_tac` and `go_go`, .09 s behind the stroke and at least 5 dB under it, and the title once every time it comes up. Nobody else: he is worth something as long as he is rare | .5 .6 .9 | 1 to 2 |
+| `voice_tic` `voice_tac` `voice_go` | `after beat` | a man's voice out of an old console, more a blow than a word, all three equally long. `after` seconds from now, with `beat` just ahead of the beat of the song that is nearest to that. One word ends the one before. The last blow asks for them with `go_tic`, `go_tac` and `go_go`, .1 s behind the stroke and at least 5 dB under it, and the title once every time it comes up. Nobody else: he is worth something as long as he is rare | .2 | 1 to 2 |
 
 | other things that happen | takes | what it does with it |
 |---|---|---|

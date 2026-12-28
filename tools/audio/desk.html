@@ -46,7 +46,7 @@
 <script src="../../src/audio/sfx.js"></script>
 <script src="../../src/audio/voice.js"></script>
 <script>
-  const SUBJECTS = 'history myth biology physics chemistry math art music gym lunch geography astronomy literature drama computers principal'.split(' '), IDS = 'title bring kinder map hall class class2 class3 class4 detention study event stall reward death victory'.split(' ').concat(SUBJECTS.map((s) => 'boss_' + s));
+  const SUBJECTS = 'history myth biology physics chemistry math art music gym lunch geography astronomy literature drama computers principal eddie corruption'.split(' '), IDS = 'title bring kinder map hall class class2 class3 class4 detention study event stall reward death victory'.split(' ').concat(SUBJECTS.map((s) => 'boss_' + s));
   const A = BT.Audio, $ = (q) => document.querySelector(q), wait = (s) => new Promise((r) => setTimeout(r, s * 1000)), el = (parent, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; (typeof parent === 'string' ? $(parent) : parent).append(b); return b; };
   for (const s of SUBJECTS) for (const q of ['#boss', '#flavour']) $(q).append(new Option(s, s)); for (const s of 'brick twins gwen grout kyle nibbles percy moe'.split(' ')) $('#flavour').append(new Option(s, s));
   let left = IDS.length, step = 0; for (const id of IDS) { const s = document.createElement('script'); s.src = '../../src/audio/songs/' + id + '.js'; s.async = false; s.onload = s.onerror = () => { if (!--left) build(); }; document.head.append(s); }
