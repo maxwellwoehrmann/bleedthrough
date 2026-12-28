@@ -452,12 +452,15 @@
   }
   /* The hand that has hold of the corner of your work: the back of it on his side of the edge, four long fingers over it, the thumb behind the paper (BT.Figure.grip). root: from his shoulder to that elbow, he wears that himself.
      o: k size, dx how far in from the corner, skin, shoulder [x, y, width] where that arm begins, sleeve(points), cuff(g) */
-  const higher = () => (Stage.view.side ? corner(0, 0).y + 13 : 0), root = (s, o) => { const q = corner(o.dx, 0), up = smooth(0, 1, s.lift); return [[...o.shoulder], [q.x - 176 - up * 190, -66 + higher() * 0.5 - up * 250, o.shoulder[2] * 0.92]]; };      // higher: across his hand lies higher up, and his elbow goes along
+  /* across one sees that elbow, and his hand lies higher up. higher: the elbow goes along. lies: when he sinks, the arm stays on the desk and stretches, or a sleeve would lie there with an open end */
+  const higher = () => (Stage.view.side ? corner(0, 0).y + 13 : 0), lies = (s) => (Stage.view.side && s.mood === 'dying' ? 90 * smooth(0, 0.5, s.moodT) : 0);
+  const root = (s, o) => { const q = corner(o.dx, 0), up = smooth(0, 1, s.lift); return [[...o.shoulder], [q.x - 176 - up * 190 - lies(s), -66 + higher() * 0.5 - up * 250, o.shoulder[2] * 0.92]]; };
   function hold(g, t, s, p, o) {
     const k = o.k, q = corner(o.dx, -17 * k + p.sag * 14), X = (v) => -36 + (v + 36) * 0.86, to = (x, y, w) => [(x - q.x) / k, (y - q.y) / k, w / k];
     const tap = (i) => { const u = ((t * Math.max(1, p.drum)) % 2.6) * 3.4 - (3 - i) * 0.42; return p.drum > 0.5 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; };
-    const lift = s.lift || 0; o.paw.draw(g, lift > 0 || (wet.k[SKIN] > 0 && wet.k[SKIN] < 1) ? null : [q.x, q.y, p.grip + s.hurt, o.skin.fill === PAPER ? 1 : 0, wet.k[BRASS] >= 0.5 ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [q.x - 250, q.y - 110, q.x + 76, q.y + 84], (g) => F.grip(g, q.x, q.y, o.skin, { s: k, slim: 0.72, claws: 1.05, drum: tap, lift: s.lift, press: p.grip + s.hurt,
-      arm: () => o.sleeve(g, [to(q.x - 176, -66 + higher() * 0.5, o.shoulder[2] * 0.9), to(q.x - 134, -36 + higher() * 0.8, o.shoulder[2] * 0.78), [X(-150), -16, 82]]), over: () => at(g, X(-146), -17, -Math.PI / 2 + 0.05, 1.08, () => o.cuff(g)) }));
+    const lift = s.lift || 0, l = lies(s);
+    o.paw.draw(g, lift > 0 || (wet.k[SKIN] > 0 && wet.k[SKIN] < 1) ? null : [q.x, q.y, p.grip + s.hurt, o.skin.fill === PAPER ? 1 : 0, wet.k[BRASS] >= 0.5 ? 1 : 0, tap(0), tap(1), tap(2), tap(3), l], [q.x - 250, q.y - 110, q.x + 76, q.y + 84], (g) => F.grip(g, q.x, q.y, o.skin, { s: k, slim: 0.72, claws: 1.05, drum: tap, lift: s.lift, press: p.grip + s.hurt,
+      arm: () => o.sleeve(g, [to(q.x - 176 - l, -66 + higher() * 0.5 + l * 0.3, o.shoulder[2] * 0.9), to(q.x - 134, -36 + higher() * 0.8, o.shoulder[2] * 0.78), [X(-150), -16, 82]]), over: () => at(g, X(-146), -17, -Math.PI / 2 + 0.05, 1.08, () => o.cuff(g)) }));
   }
   const DESK = { k: 0.63, dx: 102, shoulder: [-146, -170, 114] }, TALL = { k: 0.65, dx: 105, shoulder: [-150, -172, 104] };
   function studentHand(g, t, s) {
@@ -608,7 +611,7 @@
   /* the dark side of a sleeve. the whole arm decides which one it is: asked point by point it would change its mind at the elbow */
   function dusk(g, s, N, off) { const d = N.reduce((a, v) => a + v[0] * 0.6 + v[1] * 0.8, 0) > 0 ? 1 : -1; g.beginPath(); for (const [k, i0, i1, e] of [[off, 0, s.length, 1], [0.75, s.length - 1, -1, -1]]) for (let i = i0; i !== i1; i += e) g.lineTo(s[i][0] + N[i][0] * k * s[i][2] * d, s[i][1] + N[i][1] * k * s[i][2] * d); g.closePath(); g.fillStyle = C.ink; g.fill(); }
   /* Across, the window ends below the elbow that rests on his armchair: one would see where the cloth is cut off. There the sleeve goes on until it is out of sight; an elbow that is up in the air stays an elbow */
-  const below = (q) => { const [a, b] = q, k = Stage.view.side ? smooth(-16, 16, a[1]) * 70 / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1) : 0; return k ? [[a[0] + (a[0] - b[0]) * k, a[1] + (a[1] - b[1]) * k, a[2]], b, q[2]] : q; };
+  const below = (q) => { const [a, b] = q, v = Stage.view, k = v.side && a[1] > b[1] ? smooth(-32, -8, a[1]) * Math.max(0, v.b + 60 - a[1]) / Math.max(24, a[1] - b[1]) : 0; return k ? [[a[0] + (a[0] - b[0]) * k, a[1] + (a[1] - b[1]) * k, a[2]], b, q[2]] : q; };
   const greySleeve = (g, q) => tube(g, q, C.deep, { w: [2.4, 6], blunt: 0.2, ink: C.ink, inside: (c, a, N) => { dusk(c, a, N, 0.16); pins(c, a, N, C.pale, [-0.32, -0.1]); } });
   const bigCuff = (c) => { P.cuff.draw(c, C.pale, C.ink); P.cuff.within(c, () => quad(c, C.ink, 18, -30, 50, -30, 50, 30, 24, 30)); dot(c, 6, 0, 6.5, 6.5, C.ink); dot(c, 6, 0, 4, 4, C.hot); };
 

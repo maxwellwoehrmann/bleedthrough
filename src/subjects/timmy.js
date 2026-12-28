@@ -194,6 +194,8 @@
     if (m.lick > 0.05) { const x = -W * 0.7, y = m.l + op * 0.5; tube(g, [[x + 6, y, 13], [x - 3, y + 5, 15 * m.lick + 1], [x - 7, y + 14 * m.lick, 13 * m.lick + 1]], C.hot, { ink: C.ink, w: [2.4, 4] }); }
   }
 
+  /* A phone that lies across shows them only down to a point above the edge of the desk. low: how much of them is out of sight there. Upright and on a computer 0 */
+  const low = () => (Stage.view.side ? Math.max(0, 6 - Stage.view.b) : 0);
   /* everything about this instant, worked out once and used by both halves of him */
   function moment(t, s) {
     const e = clamp(s.enraged || 0), calm = s.calm || Stage.calm, load = clamp(s.load || 0), restful = /^(idle|smug|think)$/.test(s.mood), idle = s.mood === 'idle', jig = calm ? 0 : 1;
@@ -215,7 +217,7 @@
     // the blow itself, on top of whatever he was doing
     const h = clamp(s.hurt || 0), j = h * h; q.x += Math.sin(t * 71) * 7 * j * jig; q.y += Math.sin(t * 53) * 5 * j * jig; q.turn += 0.06 * j; q.sq = (q.sq || 0) + 0.05 * j;
     if (s.talk) { const o = clamp(s.talk); q.mouth = { ...q.mouth, open: Math.max(q.mouth.open, 8 + 26 * o), w: q.mouth.w - 6 * o }; }
-    q.lift = Math.max(s.lift || 0, 1 - q.page);
+    q.lift = Math.max(s.lift || 0, 1 - q.page); const up = low() * clamp((q.y - 20) / 38); if (up > 0) { q.y -= up; if (q.over) q.rh = [q.rh[0], q.rh[1] - up, q.rh[2], q.rh[3]]; }      // when he hides or sleeps, one still sees his eyes
     const hx = HEAD[0] + q.x, hy = HEAD[1] + q.y, lk = K.look(s, t, hx, hy), w = clamp(q.lead[2]); lk.x = lerp(lk.x, q.lead[0], w); lk.y = lerp(lk.y, q.lead[1], w);
     if (K.was === 'attack' && s.mood !== 'attack') K.color ^= 1; K.was = s.mood;
     return (K.now = { p: q, t, s, hx, hy, lk: { x: clamp(lk.x, -1, 1), y: clamp(lk.y, -1, 1) }, tilt: K.tilt(t, q.turn), hop: K.hop(t, q.y), jig: K.jig(t, q.y), key: keyOf(t, s) });

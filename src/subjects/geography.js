@@ -743,7 +743,7 @@
   }
   function boss(g, t, s) {
     s = leaving(s, t); const r = bear(s, t), { p, calm, blow, dark, down, lean, orb, hands, me, breath } = r;
-    g.save(); g.beginPath(); g.rect(-560, -720, 1120, 760); g.clip(); if (p.sink) g.translate(0, p.sink); if (blow) g.translate(noise1(t * 40, 6) * 11 * blow * calm, 8 * blow);       // from here down it is your desk
+    g.save(); g.beginPath(); g.rect(-560, -720, 1120, 760); g.clip(); if (p.sink) g.translate(0, p.sink); if (Stage.view.side) g.translate(0, -0.45 * clamp(6 - Stage.view.b, 0, 60)); if (blow) g.translate(noise1(t * 40, 6) * 11 * blow * calm, 8 * blow);       // from here down it is your desk. On a phone that lies across, their window ends above it, and he stands a little taller: his mouth is part of it
     // ---- the back that holds everything
     at(g, 0, 40, r.a * 0.4, 1, () => { g.translate(0, -40 + breath * 2 - down * 60 + p.lift * 0.12 * (1 - down)); const night = dark && p.doze < 0.5; if (Stage.view.r + 50 > A.wide || Math.abs(r.a) > 0.35) A.humps.live(g, night ? 1 : 0); else A.humps[night ? 1 : 0].draw(g); });
     const arms = () => { arm(g, hands[0], -1, down); if (!dark) arm(g, hands[1], 1, down); }; if (dark) arms();
