@@ -927,7 +927,7 @@
   if (BT.keep) BT.keep.onApart = () => { if (mode === 'title') { if (UI.anew) UI.anew(); } else UI.toast('Go home and you can pick it up.', { title: 'Your account has another game', ms: 7000 }); };
 
   async function title() {
-    await fetched(); let old = saved(); if (old && old.over && old.over !== 'victory' && old.filed === old.over) { U.store.set('run', null); old = null; }      // closed over the report card of a day that was lost: it is in the records, and GO! is a new day. One that was won is kept for the summer
+    await fetched(); let old = saved(); if (old && old.over && !R.canStay(old) && old.filed === old.over) { U.store.set('run', null); old = null; }      // closed over the report card of a day that was lost: it is in the records, and GO! is a new day. One that was won is kept for the summer
     if (old && old.over && old.filed !== old.over) { run = old; booted = true; while (!Cine.title.still) await pause(0.02); await Cine.title.go(); return false; }      // a day that ended while nobody was looking still gets its report card
     Cine.title.enter({ first: !booted }); mode = 'title'; if (!booted && !U.store.keeps) UI.toast('Before you close it, copy your save in Settings.', { title: 'This window forgets', ms: 7000 }); booted = true; music('title');
     /* The poster needs nobody. Behind it whatever GO! leads to gets ready: the room that was left, the map, or for somebody new the one in Kindergarten */

@@ -22,7 +22,7 @@
   UI.kindOf = (run) => (run.daily ? (run.practice ? 'Second try' : 'Homework') : run.dare ? 'A dare' : '');
   UI.whereabouts = (run) => (run.kinder ? 'Kindergarten, Timmy' : run.unpacked ? 'a new day' : `${run.summer ? 'July' : 'period ' + run.period}, ${run.hearts} ${run.hearts === 1 ? 'heart' : 'hearts'}`);
   const beaten = (run) => !!run && !!(run.summer || run.over === 'victory'), earnedOn = (run) => (UI.meta.get().history.find((q) => q.seed === run.seed && q.won) || {}).grade || 'S';       // he is crossed out, and that grade is theirs for good
-  UI.fate = (run, it = 'The day') => (!run || run.unpacked || (run.over && !beaten(run)) ? '' : beaten(run) ? `Your ${earnedOn(run)} stays. Only July goes in the bin.` : run.daily ? (run.practice ? 'Your second try goes in the bin.' : 'Your homework is handed in as it is.') : `${it} you are in the middle of goes in the bin.`);
+  UI.fate = (run, it = 'The day') => (!run || run.unpacked || (run.over && !beaten(run)) ? '' : beaten(run) ? `Your ${earnedOn(run)} stays. Only July goes in the bin.` : run.daily && !run.practice ? 'Your homework is handed in as it is.' : run.passed ? `The principal stays beaten. Only ${run.deep ? 'the basement' : 'what he dropped'} goes in the bin.` : run.daily ? 'Your second try goes in the bin.' : `${it} you are in the middle of goes in the bin.`);      // passed: he is beaten, and the day is not over yet (UI.meta.keepWin)
   UI.leave = async (run, what = 'Start a new day?', yes = 'New day', it) => { const f = UI.fate(run, it); return !f || UI.confirm(`${what} ${f}`, yes, 'Keep it'); };
 
   UI.css(`

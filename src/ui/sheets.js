@@ -219,7 +219,7 @@
   const union = (a, b) => [...new Set((a || []).concat(b || []))], FIGHT = /^(class|detention|boss)$/;
   /* every stop of the day. Before there was a map there were only the bosses you had beaten */
   const wayOf = (run) => run.way || (run.beaten || []).map((id) => ({ kind: 'boss', foe: id, end: 'won' })), wins = (run) => wayOf(run).filter((q) => q.foe && q.end === 'won');
-  const thing = (q) => (q && BT.Rules.TRINKETS[q.id] ? { id: q.id, grade: U.clamp(q.grade | 0, 0, 3) } : null);
+  const thing = (q) => (q && BT.Rules.TRINKETS[q.id] && !BT.Rules.TRINKETS[q.id].free ? { id: q.id, grade: U.clamp(q.grade | 0, 0, 3) } : null);
 
   /* What you can bring is earned: every thing hangs on a gold star (R.KITS[id].star), and nothing comes for a day that is only over. Whoever has the star has the thing, however long ago that was.
      allKits: all of them but the backpack, the easy stars first (kits.js, R.LADDER). hung: what somebody with these stars can bring */
@@ -269,7 +269,7 @@
        knows nothing about you; a dare brings along whatever it was for them. A day that was thrown away before its first stop gives the capsule back. Whatever begins comes
        through here while the day before it is still written down: homework somebody walks away from is handed in now */
     start(o = {}) {
-      const was = U.store.get('run', null), left = UI.meta.handIn(was), m = UI.meta.get(), mine = own(o), again = was && was.v === BT.Rules.EDITION && !was.over && own(was) && wayOf(was).length < 2 ? thing(was.capsule) : null, kit = o.daily ? UI.kitOf ? UI.kitOf(o.daily) : 'backpack' : (BT.Rules.KITS || { backpack: 1 })[o.kit] ? o.kit : 'backpack', down = [same(again, m.capsule) ? null : again, m.capsule].concat(m.deeper.map(thing)).filter(Boolean), cap = mine ? down.shift() || null : null;      // what lies in the ground, the top one first
+      const was = U.store.get('run', null), left = UI.meta.handIn(was); UI.meta.keepWin(was); const m = UI.meta.get(), mine = own(o), again = was && was.v === BT.Rules.EDITION && !was.over && own(was) && wayOf(was).length < 2 ? thing(was.capsule) : null, kit = o.daily ? UI.kitOf ? UI.kitOf(o.daily) : 'backpack' : (BT.Rules.KITS || { backpack: 1 })[o.kit] ? o.kit : 'backpack', down = [same(again, m.capsule) ? null : again, m.capsule].concat(m.deeper.map(thing)).filter(Boolean), cap = mine ? down.shift() || null : null;      // what lies in the ground, the top one first
       UI.meta.set(Object.assign({ capsule: down[0] || null, deeper: down.slice(1) }, mine ? { last: { kit, honors: o.honors || 0, early: false } } : null)); if (left && root) UI.toast(`Homework handed in: ${left}.`);
       return Object.assign({ honors: 0, daily: null, practice: false, dare: null }, o, { kit, first: mine ? !m.coached && !m.runs : !!o.first, rough: mine ? !!m.last.early && m.runs > 0 : !!o.rough, capsule: mine ? cap : thing(o.capsule), lost: mine ? m.lost : null, pieces: !o.daily && m.beatenFoes.includes('principal') });
     },
@@ -277,6 +277,11 @@
     handIn(run) {
       const m = UI.meta.get(), q = run && m.daily[run.daily]; if (!run || run.v !== BT.Rules.EDITION || !counts(run) || run.over || run.filed || (q && !q.old)) return null;
       try { const R = BT.Rules, r = (R.mend && R.mend(run)) || run, sum = R.summary(r); UI.meta.finish(r, sum, UI.today ? UI.today() : r.daily, null); return sum.grade; } catch (e) { console.error('homework nobody can read: ' + e.message); return null; }
+    },
+    /* The principal is beaten and the day is not over yet (his desk, the basement): whoever begins another one then has won this one all the same */
+    keepWin(run) {
+      if (!run || run.v !== BT.Rules.EDITION || !run.passed || run.over || run.filed || counts(run)) return;
+      try { const R = BT.Rules, r = R.mend(run); if (r) UI.meta.finish(r, R.summary(r), UI.today ? UI.today() : r.daily, null); } catch (e) { console.error('a day nobody can read: ' + e.message); }
     },
     /* one more between you and them. True if that makes them write in your yearbook */
     met(id, won, left, boss) {
@@ -311,7 +316,7 @@
       const daily = Object.assign({}, m.daily), hers = daily[run.daily]; if (run.daily && !run.practice && (!hers || hers.old || (same && hers.seed === run.seed))) daily[run.daily] = line;
       const row = Object.assign({}, line, { left: !run.over && !sum.won, at: date, kit: run.kit, honors: run.honors, fights }, run.daily ? { daily: run.daily, practice: !!run.practice } : null), old = m.history[0], over = same && old && old.seed === run.seed;
       const kits = same ? [] : UI.meta.unseen(m), had = m.patches[run.kit], patch = sum.won && run.kit && !(had >= run.honors) ? { kit: run.kit, level: run.honors } : null;
-      const honors = sum.won ? Math.max(m.honors, Math.min(8, run.honors + 1)) : m.honors, rank = { common: 0, uncommon: 1, rare: 2, mythical: 3 }, best = lost && own(run) ? run.trinkets.filter((id) => BT.Rules.TRINKETS[id] && !BT.Rules.isForbidden(id)).map((id, i) => ({ id, grade: (run.grades || {})[id] || 0, w: ((run.grades || {})[id] || 0) * 100 + (rank[BT.Rules.TRINKETS[id].rarity] || 0) * 10 - i / 10 })).sort((a, c) => c.w - a.w)[0] : null;
+      const honors = sum.won ? Math.max(m.honors, Math.min(8, run.honors + 1)) : m.honors, rank = { common: 0, uncommon: 1, rare: 2, mythical: 3 }, best = lost && own(run) ? run.trinkets.filter((id) => BT.Rules.TRINKETS[id] && !BT.Rules.TRINKETS[id].free && !BT.Rules.isForbidden(id)).map((id, i) => ({ id, grade: (run.grades || {})[id] || 0, w: ((run.grades || {})[id] || 0) * 100 + (rank[BT.Rules.TRINKETS[id].rarity] || 0) * 10 - i / 10 })).sort((a, c) => c.w - a.w)[0] : null;
       UI.meta.set({ best: b, runs: m.runs + (same ? 0 : 1), wins: m.wins + (sum.won && !same ? 1 : 0), honors, daily, history: [row].concat(over ? m.history.slice(1) : m.history).slice(0, 12), patches: patch ? Object.assign({}, m.patches, { [patch.kit]: patch.level }) : m.patches,
         lost: best ? { id: best.id, grade: best.grade } : m.lost, last: Object.assign({}, m.last, kits.length ? { kit: kits[kits.length - 1] } : null, own(run) && !same ? { early: run.over === 'over' && (d.period || run.period) === 1 } : null) });
       return { fresh, records, kits, honors: honors > m.honors ? honors : 0, patch, wrote: (m.book || { wrote: [] }).wrote, day: { foe, where: d.kind || (foe ? (foe.boss ? 'boss' : 'class') : null), practice: !!run.practice, dare: run.dare || null, capsule: thing(run.capsule), first: !!run.first, rough: !!run.rough } };

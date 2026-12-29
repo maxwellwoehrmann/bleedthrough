@@ -103,7 +103,7 @@
   /* is there room for it? kind only matters for a name that two kinds of things share */
   function room(run, id, kind) {
     const k = kind || (has(R.TRINKETS, id) ? 'trinket' : has(R.CONTRABAND, id) ? 'contraband' : has(R.MARKS, id) ? 'mark' : id === 'tape' ? 'tape' : null);
-    if (k === 'trinket' || k === 'trophy') return !has(R.TRINKETS, id) ? null : copies(run, id) ? (grade(run, id) < 3 ? 'better' : 'best') : used(run) < run.slots ? 'free' : 'full';
+    if (k === 'trinket' || k === 'trophy') return !has(R.TRINKETS, id) ? null : copies(run, id) ? (grade(run, id) < 3 ? 'better' : 'best') : neck(id) || used(run) < run.slots ? 'free' : 'full';
     if (k === 'contraband') return run.pockets.length < run.pocketMax ? 'free' : 'full';
     if (k === 'mark') return run.marks.includes('x') ? 'free' : 'full';
     return k ? 'free' : null;
@@ -261,7 +261,7 @@
      Names and sentences are R.WORDS.feats. An id keeps its meaning for ever: whoever has it keeps it */
   const won = (run) => run.over === 'victory' || run.summer || !!run.passed, S = (run) => run.stats, way = (run) => run.way || [], most = (o) => Math.max(0, ...Object.values(o || {}));
   const jail = (run, p) => way(run).filter((q) => q.kind === 'detention' && q.end === 'won' && (!p || q.period === p)).length;
-  const HEAVY = 5e5, GROWN = 40, top = (run) => Math.max(run.hearts, S(run).heartsTop || 0);
+  const HEAVY = 5e5, GROWN = 40, slotted = (run) => run.trinkets.filter((id) => !neck(id)).length, top = (run) => Math.max(run.hearts, S(run).heartsTop || 0);
   R.FEATS = {
     kindergarten: { life: (m) => !!((m.past || {}).timmy || {}).won },
     firstPage: { test: (run) => S(run).pages >= 1 },
@@ -281,7 +281,7 @@
     spotless: { test: (run) => S(run).flawless >= 1 },
     hoarder: { test: (run) => S(run).candyMax >= 30, at: (run) => [S(run).candyMax, 30] },
     taped: { test: (run) => S(run).tapes >= 1 || (run.taped || []).length > 0 },
-    collector: { test: (run) => run.trinkets.length >= 7, at: (run) => [run.trinkets.length, 7] },
+    collector: { test: (run) => slotted(run) >= 7, at: (run) => [slotted(run), 7] },
     soldAll: { test: (run) => S(run).bossBare >= 1 },
     aplus: { test: (run) => run.trinkets.some((id) => grade(run, id) >= 3), at: (run) => [Math.max(0, ...run.trinkets.map((id) => grade(run, id))), 3] },
     level9: { test: (run) => !run.marks.includes('x'), at: (run) => [run.marks.filter((k) => k !== 'x').length, run.marks.length] },
@@ -355,7 +355,7 @@
       if (!Array.isArray(run.dealt)) run.dealt = [];
       /* the grade of something that is not there any more */
       Object.keys(run.grades).forEach((id) => { if (!run.trinkets.includes(id)) delete run.grades[id]; });
-      run.taped = run.taped.filter((p) => p.length === 2 && p.every((id) => run.trinkets.includes(id))); if (run.box && !run.trinkets.includes(run.box.id)) run.box = null;
+      run.taped = run.taped.filter((p) => p.length === 2 && p.every((id) => run.trinkets.includes(id) && !neck(id))); if (run.box && !run.trinkets.includes(run.box.id)) run.box = null;
       for (const key in plain.stats) if (typeof run.stats[key] !== 'number') run.stats[key] = 0;
       for (const key in plain.stall) if (run.stall[key] === undefined) run.stall[key] = plain.stall[key];
       if (run.stall.wares) run.stall.wares = run.stall.wares.map((q) => (q && q.kind === 'tape' ? null : q));      // he used to sell it
@@ -524,7 +524,7 @@
   function graded(S, fn) { const run = S.run, was = run.trinkets.map((id) => [id, grade(run, id)]); fn(); was.forEach(([id, g]) => { const now = grade(run, id); if (copies(run, id) && now !== g) S.emit({ t: 'trinket', id, got: now > g ? 'better' : 'worse', grade: now }); }); }
   function bossDown(run, S, node, had) {
     const K = T(), st = run.stats, p = run.period;
-    st.bosses++; if (!run.trinkets.length) st.bossBare++;
+    st.bosses++; if (run.trinkets.every(neck)) st.bossBare++;
     if (last(run) && !last(run).lost) st.flawless++;
     run.beaten = run.beaten.concat(node.foe);
     graded(S, () => S.fire('bossWon'));
