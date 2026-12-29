@@ -345,6 +345,7 @@ Before you call it done: lint clean, .1 and .5 and 1 all rendered, loudness and 
 | `coat_open` `unpin` `bite` `paid` `receipt` `pull_chain` | `walk` | `step` how many steps, on the beat of the song; `secs` if the way takes exactly so long |
 | `reroll` `eddie_psst` `toilet_flush` `drip` as ever | `door_` + the kind of node | `class` (they stop talking and somebody drops a pencil) `detention event eddie study boss`. About a second each |
 | | `passer_by` | `dir` 1 from right to left, -1 the other way. Somebody walks past outside, stands still from 1.44 to 2.3 s and goes on. 4 s, call it once |
+| the basement door, in the order of its film | `key_in` `key_no` `key_turn` `lock_clunk` `steel_open` `deep_breath` | in with two jerks (the second one at 0.26 s) · it sticks · 0.6 s of effort, and the tape creaks at 0.1 and 0.32 · two bolts, 0.1 s apart · 1.6 s, slowly, by itself · what was behind it. src/cine/door.js asks for them itself, before it begins |
 
 | contraband | |
 |---|---|

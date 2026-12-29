@@ -15,7 +15,7 @@
     run.trinkets = []; run.grades = {}; run.taped = []; pick.knacks.forEach((id) => wear(id, Math.random() < 0.5 ? 1 : 2)); wear('brokenKey', 0); run.pockets = pick.bags.slice(); { const pens = mixed(Object.keys(R.MARKS).filter((id) => id !== 'x')).slice(0, PENS); run.marks = run.marks.map((k, i) => pens[i] || 'x'); }
     run.hearts = run.heartsMax = HEARTS; run.candy = CANDY; run.tape = T.key.tape; run.shards = T.key.from.slice(); run.passed = true; run.event = run.study = null; run.desk = [{ kind: 'key' }]; run.tv++;
     if (pick.from === 'key') return run;
-    R.take(run, 'mend'); run.desk = []; const deep = run.map.rows.map((q) => q[0].id), n = pick.from === 'eddie' ? 1 : 2; run.trail = deep.slice(0, n); run.at = deep[n - 1]; if (n === 2) run.trinkets.forEach((id) => { run.grades[id] = Math.min(3, R.grade(run, id) + 1); }); run.tv++; return run;      // whoever is past Eddie has had his hat
+    R.take(run, 'mend'); run.desk = []; const deep = run.map.rows.map((q) => q[0].id), n = pick.from === 'eddie' ? 1 : 2; run.trail = deep.slice(0, n); run.at = deep[n - 1]; run.opened = true; if (n === 2) run.trinkets.forEach((id) => { run.grades[id] = Math.min(3, R.grade(run, id) + 1); }); run.tv++; return run;      // whoever is past Eddie has had his hat
   }
   const start = UI.meta.start, make = R.newRun; UI.meta.start = function (o) { const v = start.call(UI.meta, o); return ready ? Object.assign(v, { capsule: null, lost: null }) : v; };
   R.newRun = (o) => { const run = make(o); if (!ready) return run; const q = ready; ready = null; return dress(run, q); };

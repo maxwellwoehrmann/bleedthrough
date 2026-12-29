@@ -36,6 +36,7 @@
   rows, cols                        board size, default 4
   calm    1 = reduced motion
   bare    1 = no page, no bars
+  deep    1 = down in the basement (Mr. Grout stands in front of a door there)
 -->
 <script src="../src/core/util.js"></script>
 <script src="../src/gfx/ink.js"></script>
@@ -60,6 +61,8 @@
 <script src="../src/rules/voices.js"></script>
 <script src="../src/gfx/icons.js"></script>
 <script src="../src/gfx/paper.js"></script>
+<script src="../src/gfx/goo.js"></script>
+<script src="../src/cine/door.js"></script>
 <script src="../src/gfx/look-1.js"></script>
 <script src="../src/gfx/looks.js"></script>
 <script src="../src/gfx/marks.js"></script>
@@ -89,6 +92,7 @@
   'use strict';
   const Q = new URLSearchParams(location.search), get = (k, d) => (Q.has(k) ? Q.get(k) : d), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
   const FORMS = ['class', 'boss', 'telegraph', 'attack', 'morph'], MOODS = 'idle smug think rattled dread hurt windup attack roar dying crossed'.split(' ');
+  if (num('deep', 0)) BT.Game = { run: { deep: true } };
   if (Q.has('w')) lab(); else stage();
 
   /* the phone in a frame, with buttons */

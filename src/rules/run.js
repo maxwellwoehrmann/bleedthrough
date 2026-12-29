@@ -333,7 +333,7 @@
       desk: [], stall: { open: false, at: null, rolls: 0, up: false, wares: null }, study: null, event: null, upgrades: 0, excuses: k.excuses || 0, box: null,
       mark: 0, buried: null, capsule: null, lost: o.lost && has(R.TRINKETS, o.lost.id) ? { id: o.lost.id, grade: 0 } : null,
       taps: 0, mem: {}, said: {}, usedPeriod: {}, flawless: true,
-      talk: 1, heard: [], dry: 0, over: null, summer: false, shards: [], passed: false, deep: false, cleaned: false, death: null, feats: [], duel: null, last: null, best: null, stats: Object.assign({}, STATS),
+      talk: 1, heard: [], dry: 0, over: null, summer: false, shards: [], passed: false, deep: false, opened: false, cleaned: false, death: null, feats: [], duel: null, last: null, best: null, stats: Object.assign({}, STATS),
     };
     const m = mods(run);
     run.hearts = run.heartsMax = Math.max(1, (k.hearts || (run.first ? K.hearts.first : K.hearts.start)) + m.hearts);
@@ -365,6 +365,7 @@
         const at = run.at, trail = run.trail; R.unfold(run);
         if (at && R.node(run, at)) { run.at = at; run.trail = trail; run.way.filter((q) => q.period === run.period && q.foe).forEach((q) => { const n = R.node(run, q.id); if (n && n.foe) n.foe = q.foe; }); } else { run.door = false; run.study = run.event = null; run.stall.open = false; }
       }
+      if (save.opened === undefined) run.opened = !!run.deep && !guarded(run);      // a day from before there was a door: whoever is past him is past it
       phase(run); return run;
     } catch (e) { return null; }
   }
@@ -547,10 +548,15 @@
   function descend(run) {
     if (!canMend(run)) return [];
     const S = R.step(run), K = T(); gainTape(S, -K.key.tape, 'key'); swapIn(run, 'brokenKey', 'skeletonKey', grade(run, 'brokenKey')); run.shards = []; S.emit({ t: 'trinket', id: 'skeletonKey', got: 'new', grade: grade(run, 'skeletonKey') });
-    run.deep = true; run.desk = []; const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * K.hearts.boss), 'boss'); if (got) run.desk.push({ kind: 'hearts', n: got, why: 'boss' });
+    run.deep = true; run.opened = false; run.desk = []; const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * K.hearts.boss), 'boss'); if (got) run.desk.push({ kind: 'hearts', n: got, why: 'boss' });
     run.usedPeriod = {}; run.flawless = true; run.excuses = 0; R.unfold(run); S.fire('periodStart');
     const ev = S.close(); ev.feats = checkFeats(run); return ev;
   }
+  /* The door to all that is still on the ground floor, and somebody stands in front of it. As long as he does (guarded) nobody knows what is below, and the map says so. When he is beaten and his desk is cleared you stand there with the key (atDoor),
+     and the door opens in a film of its own (src/cine/door.js). It is open when the film is over and not before, so whoever is called away in the middle sees it again, and nobody sees it twice */
+  const first = (run) => run.map.rows[0][0].id, guarded = (run) => !!run.deep && !run.opened && (run.at === null || (run.at === first(run) && (run.door || !!(run.duel && !run.duel.finished))));
+  const atDoor = (run) => !!run.deep && !run.opened && run.at === first(run) && phase(run) === 'map';
+  function openDoor(run) { if (!atDoor(run)) return false; run.opened = true; return true; }
   /* one of them down there is beaten. Eddie leaves his hat: everything you carry gets a grade better. The hat is all he leaves: nobody down there gives you hearts back. After the last one there is nothing left to clean */
   function below(run, S, node, had) {
     over(run, 'won');
@@ -583,7 +589,7 @@
   const canStay = (run) => run.over === 'victory' && !run.death;
   function enterSummer(run) {
     if (!canStay(run)) return false;
-    keyed(run); run.deep = false; run.over = null; run.summer = true; run.duel = null; run.period = T().periods + 1; run.usedPeriod = {}; run.excuses = kit(run).excuses || 0;
+    keyed(run); run.deep = run.opened = false; run.over = null; run.summer = true; run.duel = null; run.period = T().periods + 1; run.usedPeriod = {}; run.excuses = kit(run).excuses || 0;
     run.desk = [{ kind: 'pick', of: 'trophy', ids: drawTrophies(run, R.luck(run, 'july'), null), pass: T().pay.pass, why: 'summer' }];
     R.unfold(run);
     return true;
@@ -725,7 +731,7 @@
 
   Object.assign(R, {
     copies, count, owned, grade, setGrade, gradesRaised, val, tag, text, current, changes, loadout, mods, pageSpec, checkFeats,
-    shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canStay, canMend, canExcuse, excuse, stopOver: over,
+    shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canStay, canMend, guarded, atDoor, openDoor, canExcuse, excuse, stopOver: over,
     pairOf, spots, used, room, canSell, priceOf, sell, canTape, canTapeNew, tapeUp, gainTape, remove, swapIn, cure, heal, ache, grow, bruises, health, checkup, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
   });
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

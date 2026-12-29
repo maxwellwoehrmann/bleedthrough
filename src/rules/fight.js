@@ -293,9 +293,9 @@
 
   /* ============================================================ what they say */
   const cap = (s) => s[0].toUpperCase() + s.slice(1), COUNT = 'none one two three four five six seven eight nine ten eleven twelve'.split(' ');
-  /* on a boss page the boss' own words come first; a count (o.n) is written out, {N} in capitals. o.not: a word that would be wrong just now */
+  /* on a boss page the boss' own words come first, and in the basement those that are meant for there; a count (o.n) is written out, {N} in capitals. o.not: a word that would be wrong just now */
   function lineFor(run, subject, key, boss, o, roll) {
-    const say = subject.say || {}, from = boss && say['boss' + cap(key)] ? 'boss' + cap(key) : key, all = !say[from] && R.VOICES && R.VOICES.shared && R.VOICES.shared[key], n = o && o.n, s = fresh(run.said, all ? 'shared' + key : subject.id + from, all || say[from], roll || voice, o && o.not), word = COUNT[n] || String(n);
+    const say = subject.say || {}, from = [boss ? 'boss' : '', run.deep ? 'deep' : ''].filter(Boolean).map((q) => q + cap(key)).find((q) => say[q]) || key, all = !say[from] && R.VOICES && R.VOICES.shared && R.VOICES.shared[key], n = o && o.n, s = fresh(run.said, all ? 'shared' + key : subject.id + from, all || say[from], roll || voice, o && o.not), word = COUNT[n] || String(n);
     return s && s.replace(/\{n\}/g, word).replace(/\{N\}/g, word.toUpperCase()).replace(/\{hit\}/g, U.fmt(run.stats.bestHit)).replace(/\{boss\}/g, (R.SUBJECTS[run.beaten[run.beaten.length - 1]] || subject).boss);
   }
   /* Nobody repeats himself: every line in a slot is used once before any comes back. `said` belongs to the player, not to the day, and whoever starts a run hands it over */

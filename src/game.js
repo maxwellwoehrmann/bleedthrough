@@ -760,7 +760,12 @@
     const open = async (what, id) => {
       if (what === 'menu') { const v = await UI.pause(run, { on: booked }); if (v === 'home' || v === 'quit') { gone = v; Cine.skip(); } } else if (what === 'case') await UI.case(run, { on: booked, at: id }); else if (what === 'who') await UI.who(run, id); save(); return gone;
     };
-    jot('map'); gild(1.1); music('map'); Scenes.mapJobs = []; Scenes.mapOf = ''; const way = staged(() => Cine.map({ run, open })); onMap = true; Cine.title.leave(); leaveRoom();
+    /* He has let us pass, and we have the key. The film of the door (src/cine/door.js) counts as seen when it is over, and the map takes over where it ends. Without one the door is simply open */
+    const dawn = R.atDoor(run); if (dawn) {
+      jot('door'); if (Cine.door) try { const film = staged(() => Cine.door({ run })); Cine.title.leave(); leaveRoom(); errands.push(...Scenes.mapJobs.splice(0)); await film; } catch (e) { oops('the basement door', e); }
+      R.openDoor(run); save();
+    }
+    jot('map'); gild(1.1); music('map'); Scenes.mapJobs = []; Scenes.mapOf = ''; const way = staged(() => Cine.map({ run, open, dawn })); onMap = true; Cine.title.leave(); leaveRoom();
     const to = await way, id = to && to.id ? to.id : to; onMap = false; if (gone) return gone; jot('go'); walked = performance.now(); R.walk(run, id); if (to && to.excuse) booked(R.excuse(run)); else save(); return null;
   }
   /* The same map, in the middle of a fight or of a story: only to look at (the button is in BT.Hud, and in the corner of UI.event). Whatever lies on the screen steps aside for it and is there again afterwards, as it was.
@@ -844,13 +849,14 @@
     if (UI.photo) try { UI.photo(id, boss); } catch (e) { oops('a photo', e); }      // for the yearbook, while they still sit there
     if (!out.won) { await pause(0.6); return; }
     if (UI.desk.ahead) try { errands.push(...UI.desk.ahead(run)); } catch (e) { oops('the desk, ahead', e); }      // the paper that will lie there in a moment
+    if (run.deep && !run.opened && Cine.door && Cine.door.ahead) try { errands.push(...Cine.door.ahead()); } catch (e) { oops('the basement door, ahead', e); }      // and the film that comes after it
     act.base = 'rattled'; if (act.s.mood !== 'dying' && act.s.mood !== 'crossed') act.feel('dying', 60);      // nobody smiles any more until they have left
     if (boss && Scenes.film(id, 'defeat')) { Board.play({ t: 'signs', signs: [] }); Board.play({ t: 'turn', plan: [], omen: null }); Go.clear(); music(null); await reel(Scenes.film(id, 'defeat'), id); mode = 'dark'; lastWords = ''; } else if (boss) {
       const left = (run.desk || []).find((q) => q.of === 'trophy');      // what is held up here is what lies on the desk in a moment
       /* what was announced does not come any more, and the page steps back: there is one thing to look at */
       Board.play({ t: 'signs', signs: [] }); Board.play({ t: 'turn', plan: [], omen: null }); Light.set('boss'); Light.snap(); Go.clear(); await Cine.bossDown(Scenes.sc, { subject: id, trinket: left && left.ids[0], s: { enraged: act.s.enraged, moodT: act.s.mood === 'dying' ? act.s.moodT : 0 }, onRoom: () => { music('desk'); Light.set('flat'); } }); Light.set('flat');
       act.seat(false); act.feel('rattled', 60); act.base = 'rattled'; act.s.flood = Scenes.sc.home || 1; before(() => Hud.sync(run), { foe: { name: R.SUBJECTS[id].student, boss: false, hp: 0 } }); await hear(lastWords); lastWords = '';      // that one goes in the yearbook
-    }
+    } else if (lastWords) { await hear(lastWords); lastWords = ''; }      // the caretaker, down at his door
     brisk = false; earned = earned.concat(run.over ? [] : UI.meta.see(run)); if (run.over !== 'victory') await pause(boss ? 0.15 : 0.45); UI.toast.sweep(); run.doodles = []; save();
   }
 

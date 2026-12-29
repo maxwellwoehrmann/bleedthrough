@@ -37,4 +37,18 @@ test('whoever falls down there has won the day all the same, and goes home', () 
 }));
 test('put down and picked up again anywhere down there', () => inDeep(() => { const run = down({ ruler: 0 }), same = (r) => eq(json(R.mend(JSON.parse(json(r)))), json(r)); same(run); next(run); same(run); R.startFight(run); same(run); const lost = JSON.parse(json(run)); lost.map = null; eq(R.mend(lost).map, run.map, 'the floor plan can be drawn again'); same(passed()); }));
 test('a day from before there were any pieces goes on as if nothing had happened', () => { const run = R.newRun({ seed: 9 }); for (const k of ['shards', 'passed', 'deep', 'cleaned']) delete run[k]; const m = R.mend(run); eq([m.shards, m.passed, m.deep, m.cleaned], [[], false, false, false]); const v = passed(); v.over = 'victory'; v.desk = []; v.trinkets = []; v.grades = {}; v.passed = false; ok(R.enterSummer(v)); eq(v.trinkets, ['brokenKey'], 'and a summer always has its key'); });
+/* ------------------------------------------------------------ the basement door: R.guarded, R.atDoor, R.openDoor and run.opened */
+const states = (run) => [R.guarded(run), R.atDoor(run), !!run.opened], again = (run) => R.mend(JSON.parse(json(run)));
+test('Mr. Grout guards the door until he is beaten and his desk is empty. Then it can be opened, once, and it stays open', () => inDeep(() => {
+  const run = down({ ruler: 1 }); eq(states(run), [true, false, false], 'he stands in front of it'); eq(R.openDoor(run), false); next(run); eq(states(run), [true, false, false], 'before the fight'); R.startFight(run); eq([states(run), R.openDoor(run)], [[true, false, false], false], 'in the middle of it');
+  beat(run); eq([R.phase(run), states(run), R.openDoor(run)], ['desk', [false, false, false], false], 'his things are still on the desk'); while (run.desk.length) R.take(run); eq(states(run), [false, true, false], 'the door'); eq(states(again(run)), [false, true, false], 'closed in the middle of the film: it is shown again');
+  eq([R.openDoor(run), states(run), R.openDoor(run)], [true, [false, false, true], false]); eq(states(again(run)), [false, false, true], 'and whoever has seen it does not see it again'); next(run); beat(run); while (run.desk.length) R.take(run); eq(states(run), [false, false, true]); next(run); eq(states(run), [false, false, true]);
+}));
+test('a day from before there was a door: whoever is past him is past it, whoever is not has him before him', () => inDeep(() => {
+  const old = (run) => { const r = JSON.parse(json(run)); delete r.opened; return R.mend(r); }, run = down({ ruler: 1 }); eq(states(old(run)), [true, false, false], 'on the way to him'); next(run); eq(states(old(run)), [true, false, false], 'before him'); R.startFight(run); eq(states(old(run)), [true, false, false], 'in the middle of it');
+  beat(run); while (run.desk.length) R.take(run); eq(states(old(run)), [false, false, true], 'just beaten: the map was lit already'); R.openDoor(run); next(run); eq(states(old(run)), [false, false, true], 'at the second one'); const up = day({}); eq([states(old(up)), old(up).opened], [[false, false, false], false], 'nobody is down there');
+}));
+test('there is no door for whoever is not down there, and none in the summer after it', () => inDeep(() => {
+  const up = passed(); eq([states(up), R.openDoor(up)], [[false, false, false], false]); const run = down({ ruler: 1 }); for (let i = 0; i < 3; i++) { if (R.atDoor(run)) R.openDoor(run); next(run); beat(run); while (run.desk.length) R.take(run); } eq(run.over, 'victory'); ok(R.enterSummer(run)); eq([run.deep, states(run)], [false, [false, false, false]]);
+}));
 done();

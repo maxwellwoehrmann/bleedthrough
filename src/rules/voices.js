@@ -13,6 +13,7 @@
      wait  you have not moved for twenty seconds · concede  the last words of a student, unless there is paper over the mouth · transform  the last words of a kid who is about to be a boss
      map  a boss, up there when you unfold the map, and again half way · eve  somebody else about him, when nobody else is left · rematch  shouted after you when you are out, at most 30 letters
      yearbook  written by the kid: before you ever beat them, after the first win, the third, the fifth
+     deep..  the same slot in the basement, with a capital (deepIntro, deepDefeat: that is Mr. Grout in front of his door). Whoever has none down there says what he always says
    On a boss page the boss's own words come first (bossIntro, bossScore ...): a boss never talks like the kid it was. The nine who are nobody's subject have none. What people say stands here and nowhere else.
 
    Who gets to speak and how often is decided in fight.js (say): one line a step, the one that matters most, then three turns of silence, and nothing at all while you have to choose between GO and HOLD.
@@ -1474,6 +1475,16 @@
     ],
     win: ['Out you go. Mind the floor.', "I'll be finding you behind the radiator until spring."],
     rematch: ['Missed a spot.', 'Back in. Wipe your feet.'],
+    /* Down in the basement he stands in front of a door (fight.js, lineFor: deep). It is the last one, and he has never been through it. That nobody wants to go down there he has said already, on the map (words.js, down.says): this goes on from there */
+    deepIntro: ["I said don't.", "Thirty-one\nyears I've\nkept this shut.", 'That was me asking. This is the mop.'],
+    deepScore: ['I just did that door.', "I've never been down there. I listen.", "That's steel behind me. I'm not."],
+    deepHit: ['Go home. That was the polite end of the mop.', "There's stairs up, too. Nobody ever takes those."],
+    deepLast: ['Up. The stairs go up as well.'],
+    deepEnrage: ["I've changed that lock nine times. It likes them."],
+    deepWait: ["It knocks at ten past three. I don't knock back.", "Take your time. It's not in a hurry either."],
+    deepDefeat: ["I told you. I'm writing down that I told you.", "Don't say I didn't say it. Mind the third step.", "You heard me say it. I'm not mopping that up."],
+    deepWin: ["Good. Now you're going up. That's the right way.", "You were going to lose to one of us. Be glad it was me."],
+    deepRematch: ['Up, I said. Not down.'],
     yearbook: [
       "Please don't write so hard. Mr. Grout",
       "It came out of the floor. I'm still working on me. Mr. Grout",

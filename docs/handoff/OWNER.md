@@ -117,3 +117,14 @@ Agreed ("I agree with all the points you mentioned"):
 - a voice says "Tic Tac GO!" on the title screen and in the KO animations: male, "bit-crushed and low in the mix. Like in an old retro video game". After the first takes: "Each word needs to be shorter and punchier. The go! Is way too long, they each need to be the same length and almost sound like sound effects rather than words. Needs slightly more bitcrushing"
 - arm wrestling: the player uses the right arm, both hands hold each other as two right hands do ("look at POV reference images"), and whoever loses may try again
 - when it is done: a private test version (its own artifact) where one chooses five knickknacks and two contraband, all at B or A at random, with three random special marks
+
+After the first time playing it, 28 December. Word for word:
+- "Player's mini model should wear eddie's hat after beating corrupted eddie"
+- "Why are we fighting mr. Grout? I'm not against it, but if this will be included, he should be guarding the door to the basement and the rest of the map is hidden in darkness until you beat grout and go down to the basement. He should have text here saying 'Kid, you don't wanna go down there.' After we beat him, there should be an animation of us opening the basement door with the taped skeleton key. After that animation, the map down there lights up."
+- "Should not heal after fight with corrupted eddie"
+- "Go over all the animations and make sure things aren't getting cut off"
+- "Corrupted Eddie's 'did I sell anything' textbox is not aligned with itself"
+- "the lick it does with its tie goes behind its eyes and some other things, but it should go in front of all its facial features but behind the things its holding"
+- "The tic tac go voice line sounds great"
+- Grout on the map: "put that in a frame similar to the other bosses in the upstairs paths. Right now the goo looks like its dripping from his cut off torso." So he has a portrait like everybody upstairs, the door is a thing of its own beside him, and the goo comes from under the door
+- The film of the door: no hand. "the hand looks way too realistic, it needs to be in the same artstyle as the rest. In fact, dont both with the hand. Just do an animation with the skeleton key going in the door and turning on its own."

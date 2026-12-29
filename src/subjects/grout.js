@@ -2,7 +2,7 @@
 
      YARN     one string of a mop. The mop is made of it, what he wears on his head is the other half of that mop, and his eyebrows are what was left over
      HANGING  weights on strings: everything on him arrives late
-     ROOM     tiles
+     ROOM     tiles. In the basement (run.deep) the door he guards as well
      MAN      poses, then parts, then draw. He stoops, and his arms come out of his shoulders like everybody else's
      SIGN     the only one of the two who talks. One word
      MOP      the only one who understands him
@@ -78,7 +78,13 @@
     }
     g.restore(); g.fillStyle = C.ink; g.fillRect(-520, 0, 1040, v.b + 20);
   }
-  function classroom(g, t, s) { const e = s.enraged; if (L.night.dirty && (e > 0 || s.hp < 0.7)) L.night.paint(); lay(g, e <= 0.12 ? L.room : L.night); }       // painted in a quiet moment before anybody needs it
+  /* Down in the basement he stands in front of a door, and it is the one of the film that comes after him (src/cine/door.js): in the same place as there, seen from his desk. The tiles are darker than upstairs, or nobody would see it */
+  const below = () => { const run = BT.Game && BT.Game.run, D = BT.Cine && BT.Cine.door; return !!(run && run.deep && D && D.leaf); }, LOCK = [132, -276, 0.56];
+  function doorway(g, v, dark) {
+    const D = BT.Cine.door, steel = C.deep; C.deep = '#1e3a45'; try { tiles(g, v, dark); } finally { C.deep = steel; }
+    g.save(); g.beginPath(); g.rect(-520, -520, 1040, 520); g.clip(); g.translate(LOCK[0], LOCK[1]); g.scale(LOCK[2], LOCK[2]); D.standing(g, { brass: C.hot, bands: [-172, 240], sign: false, floor: -LOCK[1] / LOCK[2] }); g.restore();
+  }
+  function classroom(g, t, s) { const e = s.enraged, [day, night] = below() ? [L.door, L.shut] : [L.room, L.night]; if (night.dirty && (e > 0 || s.hp < 0.7)) night.paint(); lay(g, e <= 0.12 ? day : night); }       // painted in a quiet moment before anybody needs it
   /* ================================================================ MAN
      Head space: 0,0 is between his eyes. The head hangs at scene 0,-190 and everything that is loose on it hangs straight down, however he holds it.
        head   x y turn size, yaw -1..1 the features slide that way, nod
@@ -550,7 +556,7 @@
   }
 
   /* ================================================================ */
-  function build() { L = {}; L.room = Stage.crisp((g, v) => tiles(g, v, 0)); L.night = Stage.crisp((g, v) => tiles(g, v, 1)); buildMan(); G.sg = { key: null, t: -9 }; L.room.paint(); G.sprites.forEach((s) => s.bake()); }
+  function build() { L = {}; L.room = Stage.crisp((g, v) => tiles(g, v, 0)); L.night = Stage.crisp((g, v) => tiles(g, v, 1)); L.door = Stage.crisp((g, v) => doorway(g, v, 0)); L.shut = Stage.crisp((g, v) => doorway(g, v, 1)); buildMan(); G.sg = { key: null, t: -9 }; (below() ? L.door : L.room).paint(); G.sprites.forEach((s) => s.bake()); }
   function free() { if (!L) return; for (const k in L) L[k].free(); G.sprites.forEach((s) => s.free()); R = G = L = null; W.lane = null; W.live = false; W.key = ''; W.seen = -9; }
 
   BT.Scenes = BT.Scenes || {};

@@ -267,6 +267,13 @@
     'these stairs go on. and on', 'the drain said my name', 'half a key is not a key', 'save your tape. trust me', 'grout will not go down there',
   ];
 
+  /* ============================================================ the map of what is under the school (src/cine/down.js). head: when there is light down there, ground: before that. says: he stands in front of the door, and this is all he has to say about it. on: your answer, on the button */
+  W.down = {
+    head: 'Under the school', ground: 'The ground floor', end: 'the end', nobody: ['Nobody drew', 'this part.'], hums: ['locker 113', 'hums'],
+    one: 'The Basement Door', sign: 'KEEP OUT', says: "Kid, you don't wanna go down there.", more: 'He will not say why.', on: 'Yes I do', wage: 'The way down', still: 'Somebody is still down here.',
+    pipe: 'The Pipe', noshop: 'There is no stall three.', three: 'The Drain', drain: 'It is not locked.', go: 'Go in',
+  };
+
   /* ============================================================ who they are, in one line: under their trick on the map, in the yearbook */
   W.people = {
     history: { who: 'Nine books. One of them is about you.' },

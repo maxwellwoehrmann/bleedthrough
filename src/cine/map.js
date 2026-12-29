@@ -166,10 +166,10 @@
   const face = (mood, o) => Object.assign({ mood, moodT: 1, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 200 }, lift: 1, beat: 0, load: 0, flood: 0, cross: 0, stay: true, calm: true }, o);
   /* nothing that happens in here ends up on anybody's list of things to paint */
   const quiet = (fn, lists) => { const D = BT.Doodles, keep = [I.queue, I.haste, I.later, I.boil, D && D.list]; I.queue = Object.assign([], { born: (lists && lists.born) || [] }); I.haste = []; I.later = (lists && lists.later) || null; if (D) D.list = []; try { return fn(); } finally { [I.queue, I.haste, I.later, I.boil] = keep; if (D) D.list = keep[4]; } };
-  /* every character tells the doodles where its eyes, its chin and its forehead are. We listen: {eyes: [[x, y, r], ..], chin, top} in pixels of the canvas */
+  /* every character tells the doodles where its eyes, its mouth, its chin and its forehead are. We listen: {eyes: [[x, y, r], ..], mouth, chin, top} in pixels of the canvas */
   function measure(paint) {
     const D = BT.Doodles; if (!D) { paint(); return null; } const keep = [D.list, D.draw]; let F = null; D.list = [{ k: 'cross', seed: 1 }];
-    D.draw = (q, t, f) => { if (F || !f || !f.eyes || !f.eyes.length || f.echo) return; const m = q.getTransform(), at = (p) => [m.a * p[0] + m.c * p[1] + m.e, m.b * p[0] + m.d * p[1] + m.f, (p[2] || 0) * Math.hypot(m.a, m.b)]; F = { eyes: f.eyes.map(at), chin: at(f.chin || f.mouth), top: at(f.top || f.brow) }; };
+    D.draw = (q, t, f) => { if (F || !f || !f.eyes || !f.eyes.length || f.echo) return; const m = q.getTransform(), at = (p) => [m.a * p[0] + m.c * p[1] + m.e, m.b * p[0] + m.d * p[1] + m.f, (p[2] || 0) * Math.hypot(m.a, m.b)]; F = { eyes: f.eyes.map(at), chin: at(f.chin || f.mouth), mouth: at(f.mouth || f.chin), top: at(f.top || f.brow) }; };
     try { paint(); } finally { [D.list, D.draw] = keep; } return F;
   }
   /* A scene that stands already is only looked at. One that we have to build ourselves gets a trap: if somebody else builds it over ours in the
@@ -242,17 +242,18 @@
   const SHOTS = ['day', 'dusk', 'smug', 'crossed'], OVER = 0.44, DARK = { ink: NIGHT, deep: '#2f8a80', hot: DUSK, accent: DUSK, pale: DUSK }, album = new Map(), sitting = new Map();
   /* x, y: the middle of the lower edge of the frame, z: its size. A picture is a square of p.cut and what is OVER it (a share of that): the doors on a computer are higher than wide, and whoever hangs from the ceiling must not end below it */
   function shot(g, id, k, x, y, z) { const p = album.get(id), im = p && (p.cv || (p.ready && p.im)); if (!im) return false; const h = z * (1 + OVER), c = p.cut; g.drawImage(im, SHOTS.indexOf(k) * c, 0, c, Math.round(c * (1 + OVER)), x - z / 2, y - h, z, h); return true; }
-  function sit(id) {
-    if (album.has(id) || sitting.has(id) || !BT.Scenes || !BT.Scenes[id]) return []; let h = null, F = null, z = 1, ox = 0, oy = 0, tries = 0; const at = canvas(1, 1), g = at.getContext('2d'), v = Stage.view, CUT = v.side ? Math.round(clamp(v.H * v.dpr * 0.215, 184, 380)) : 184, TALL = Math.round(CUT * (1 + OVER));      // a door on a computer is twice as large as one on a phone
+  /* want: how large the picture has to be, in pixels, for whoever gets more room than a room (src/cine/down.js). air: how much there is round the face, right, down: how far from its usual place it is, in widths of the picture */
+  function sit(id, want, air = 1.42, right = 0, down = 0) {
+    if (album.has(id) || sitting.has(id) || !BT.Scenes || !BT.Scenes[id]) return []; let h = null, F = null, z = 1, ox = 0, oy = 0, tries = 0; const at = canvas(1, 1), g = at.getContext('2d'), v = Stage.view, CUT = want ? Math.round(clamp(want, 184, 560)) : v.side ? Math.round(clamp(v.H * v.dpr * 0.215, 184, 380)) : 184, TALL = Math.round(CUT * (1 + OVER));      // a door on a computer is twice as large as one on a phone
     const up = () => { if (sitting.get(id) !== up) return; if (h) h.free(); h = null; drop(at); sitting.delete(id); }; sitting.set(id, up);      // gets up again before the portrait is done: next time from the start
     const fail = () => { if (h) h.free(); h = null; drop(at); sitting.delete(id); album.set(id, { ready: false, never: true }); };
     const safe = (fn) => () => { if (!sitting.has(id)) return null; try { return fn(); } catch (e) { if (h) h.free(); h = null; if (tries++ < 2) return [safe(begin)]; console.warn('Cine.map: no picture of ' + id, e); fail(); return null; } };
     const pose = (k, t = 1, N = null) => () => { const S = h.S, i = SHOTS.indexOf(k), kid = () => S.student(g, 5, face(k === 'day' || k === 'dusk' ? 'idle' : k, { moodT: t })); quiet(() => { I.boil = 0; g.save(); g.beginPath(); g.rect(i * CUT, 0, CUT, TALL); g.clip(); g.setTransform(z, 0, 0, z, i * CUT + ox, oy + TALL - CUT); if (N) N.dip(g, kid); else kid(); g.restore(); }); if (N) N.wash(); };
     const begin = () => { h = borrow(id, 'student'); if (!h) { fail(); return null; } return warm(h, 'student', ['idle', 'smug', 'crossed']).map(safe).concat(
-      safe(() => { F = quiet(() => measure(() => h.S.student(NIL(), 5, face('idle')))) || { eyes: [[-40, -200], [40, -200]], chin: [0, -110], top: [0, -280] }; NIL().setTransform(1, 0, 0, 1, 0, 0); const ex = F.eyes.reduce((n, e) => n + e[0], 0) / F.eyes.length; z = CUT / (Math.max(110, Math.hypot(F.chin[0] - F.top[0], F.chin[1] - F.top[1])) * 1.42); ox = CUT / 2 - ((F.chin[0] + F.top[0]) * 0.3 + ex * 0.4) * z; oy = CUT * 0.545 - (F.chin[1] + F.top[1]) / 2 * z; at.width = CUT * 4; at.height = TALL; }),
+      safe(() => { F = quiet(() => measure(() => h.S.student(NIL(), 5, face('idle')))) || { eyes: [[-40, -200], [40, -200]], chin: [0, -110], top: [0, -280] }; NIL().setTransform(1, 0, 0, 1, 0, 0); const ex = F.eyes.reduce((n, e) => n + e[0], 0) / F.eyes.length; z = CUT / (Math.max(110, Math.hypot(F.chin[0] - F.top[0], F.chin[1] - F.top[1])) * air); ox = CUT * (0.5 + right) - ((F.chin[0] + F.top[0]) * 0.3 + ex * 0.4) * z; oy = CUT * (0.545 + down) - (F.chin[1] + F.top[1]) / 2 * z; at.width = CUT * 4; at.height = TALL; }),
       safe(pose('day')), safe(pose('dusk', 1, inks(K.palette(id), DARK))), safe(pose('smug', 0.9)), safe(pose('crossed', 0.5)),
       safe(() => { h.free(); h = null; }),
-      safe(() => { album.set(id, { cv: at, im: null, ready: false, cut: CUT }); sitting.delete(id); }), () => { const p = album.get(id); if (!p || !p.cv) return; p.im = new Image(); p.im.onload = () => { p.ready = true; if (p.away) { drop(p.cv); p.cv = null; } }; p.im.src = p.cv.toDataURL('image/png'); }); };
+      safe(() => { album.set(id, { cv: at, im: null, ready: false, cut: CUT, mouth: F.mouth ? [(F.mouth[0] * z + ox) / CUT, (F.mouth[1] * z + oy) / CUT] : null }); sitting.delete(id); }), () => { const p = album.get(id); if (!p || !p.cv) return; p.im = new Image(); p.im.onload = () => { p.ready = true; if (p.away) { drop(p.cv); p.cv = null; } }; p.im.src = p.cv.toDataURL('image/png'); }); };
     return [safe(begin)];
   }
 
@@ -410,7 +411,7 @@
     trinket(g, P) { oval(g, 0, 0, 13.4, 13.4, P.ink); oval(g, 0, 0, 11.6, 11.6, P.pale); g.save(); g.beginPath(); g.rect(-14, 0, 28, 14); g.clip(); oval(g, 0, 0, 11.6, 11.6, P.hot); g.restore(); dline(g, [[-12, 0, 2], [0, 1, 2.6], [12, 0, 2]], P.ink); star(g, 0.6, -1.4, 6.4, P.ink); star(g, 0.6, -1.4, 4.4, P.accent); dline(g, [[-8, -4, 0.8], [-6, -7.6, 1.8], [-3, -9.4, 0.6]], P.ink); },
     trophy(g, P) { for (const s of [-1, 1]) dline(g, [[s * 7, -8, 2.4], [s * 14, -7, 3], [s * 11, 0, 2.6], [s * 5, 2, 2]], P.ink); g.fillStyle = P.ink; g.beginPath(); g.moveTo(-10, -13); g.lineTo(10, -13); g.quadraticCurveTo(9, 4, 2.6, 5); g.lineTo(3, 9); g.lineTo(8, 10); g.lineTo(8, 14); g.lineTo(-8, 14); g.lineTo(-8, 10); g.lineTo(-3, 9); g.lineTo(-2.6, 5); g.quadraticCurveTo(-9, 4, -10, -13); g.fill(); g.fillStyle = P.accent; g.beginPath(); g.moveTo(-8, -11.4); g.lineTo(8, -11.4); g.quadraticCurveTo(7, 2.4, 0, 3.4); g.quadraticCurveTo(-7, 2.4, -8, -11.4); g.fill(); dline(g, [[-5, -9, 0.8], [-4.6, -4, 2], [-2, 0, 0.6]], P.pale); quad(g, [-6, 11, 6, 11, 6, 12.6, -6, 12.6], P.accent); },
   };
-  PAY.ladder = (g, P) => { for (const [w, c] of [[4.6, P.ink], [2.2, P.accent]]) { for (const y of [-8, -1, 6]) dline(g, [[-6, y, w], [6, y - 0.6, w]], c); for (const x of [-6, 6]) dline(g, [[x, -14, w], [x - 0.6, 13, w]], c); } };      // only in the basement: there nobody pays anything, one gets further down
+  PAY.door = (g, P) => { quad(g, [-11, -15, 10, -15, 10.6, 14, -11, 14], P.ink); quad(g, [-1, -11.4, 7, -11.4, 7.4, 11, -1, 11], P.accent); quad(g, [-9, -12.6, -2.4, -9, -2.4, 15.4, -9, 11.6], P.pale || P.accent); quad(g, [-5, 0.6, -3.4, 1.2, -3.4, 5.2, -5, 4.6], P.ink); };      // only in the basement: there nobody pays anything, one gets further down
   function star(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - TAU / 4, q = i % 2 ? r * 0.44 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); }
   /* most: the camera flies into the room, and nobody inks a bigger one on the way */
   function pay(g, kind, x, y, z, P) { if (icons('pay_' + kind)) { BT.Icons.draw(g, 'pay_' + kind, x, y, z, { palette: P === DAYS ? 'color' : P, most: 40 * Stage.view.dpr * unit() }); return; } if (!PAY[kind]) return; g.save(); g.translate(x, y); g.scale(z / 30, z / 30); PAY[kind](g, P); g.restore(); }
@@ -784,7 +785,7 @@
     y += s ? 14 : 21; const b = can ? goes(L, q) : hint ? null : goes(L, null), by = h - (s ? 26 : 36), gap = s ? [34, 28, 12] : [45, 38, 15], what = q.pay ? q.wage || ((V.pays || {})[q.pay] || { name: { mark: 'A new mark' }[q.pay] || q.pay }).name : ''; g.font = `${s ? 20 : 25}px Hand`; const right = b ? b.w + 10 : hint ? g.measureText(hint).width + 14 : 0; g.font = `${Z}px Pencil`; const pays = what ? (s ? 34 : 42) + g.measureText(what).width : 0, one = pays <= W0 - right, low = one ? by - (s ? 17 : 23) : by - gap[1] - gap[2];      // gap: from what it pays to the button, at most and at least, and from there up to the words
     const text = q.foe ? (who.trick && who.trick.short) || (S.twist && (S.twist.short || S.twist.gist)) || first(g, (S.twist && S.twist.text) || '', W0, Z, 3) : q.text || stop.text || '', used = wrap(g, text, m, y, W0, Z, col, { lead }), boast = ((S.bossTitle || '').split(', ').slice(1).join(', ')), extra = can && run.excuses > 0 && /class|detention/.test(q.kind) ? T0.note : boss ? (/\d/.test(boast) ? boast : boast ? (boast[0] + boast.slice(1).toLowerCase()).replace(/\bpta\b/i, 'PTA') : '') + (boast ? '.' : '') : q.shard && T0.shard ? T0.shard : run.rough && (run.way || []).length < 2 && q.kind === 'class' && q.row === 0 && T0.rough ? T0.rough : q.more || (q.foe ? who.who : '');
     const left = Math.floor((low - y - used - 1) / (Z * 1.04) + 0.12), end = y + used + quip(g, L, extra, m, y + used + 1, W0, Z, left, boss), py = one ? by : Math.max(by - gap[0], Math.min(by - gap[1] + (s ? 4 : 0), end + gap[2] + (s ? 4 : 0)));
-    if (what) { const k = s ? 28 : 36, near = !one && py > by - gap[1] - 1 ? 7 : 0; pay(g, q.pay, m + k / 2 - 2, py + near / 4, k - near, DAYS); wrap(g, what, m + k + 5, py - Z * 0.62, W0 - k - 5, Z, col, {}); }
+    if (what) { const k = s ? 28 : 36, near = !one && py > by - gap[1] - 1 ? 7 : 0, m1 = one && b && L.dir < 0 ? m + b.w + 2 : m; pay(g, q.pay, m1 + k / 2 - 2, py + near / 4, k - near, DAYS); wrap(g, what, m1 + k + 5, py - Z * 0.62, W0 - k - 5, Z, col, {}); }
     if (!can && hint) { g.save(); g.translate(x1 - 1, by + 2); g.rotate(-0.02); BT.Type.small(g, hint, 0, 0, s ? 20 : 25, boss ? SUN : TEAL, 'right', 'Hand'); g.restore(); }
   }
   /* how big the page of this fight is: a small one with as many squares */
@@ -906,8 +907,8 @@
     g.restore();
   }
 
-  Cine.map = function ({ run, open, look: only } = {}) {
-    if (run.deep) return Cine.down({ run, open, look: only });      // under the school there is another one (src/cine/down.js)
+  Cine.map = function ({ run, open, look: only, dawn } = {}) {
+    if (run.deep) return Cine.down({ run, open, look: only, dawn });      // under the school there is another one (src/cine/down.js)
     let q = prepare(run), L = q.L, mode = 'wait', m = 0, haste = 1, sel = null, was = null, note = null, gone = null, bar = null, look = { x: L.hx, y: 0 }, me = null, told = '', wave = 0, to = null, path = null, moodT = 0, mood = 'idle', busy = false, voice = null, poke = 0, idle = 0, heard = {};
     let at, now, live, passed, old, done;
     /* who is where on this sheet. Again when the phone is turned, because then it is another sheet */
@@ -1103,6 +1104,6 @@
   };
   /* sitting: portraits are still being painted, so the rooms behind the doors have to wait */
   /* what the map of the basement borrows (src/cine/down.js): its Eddie is this Eddie, its note this note */
-  const kit = { room, shut, glow, shell, ray, stranger, crossed, tickOff, slip, goes, yellow, strip, home, card, tight, more, POCKET, pen, track, line, lined, place, lamp: flicker, burst, say, heart, shot, sit, sitting, album, pictured, putAway, takeOut, leave, missing, quiet, Shelf, unit, keyOf };
+  const kit = { room, shut, glow, shell, ray, stranger, crossed, tickOff, slip, goes, yellow, strip, home, card, tight, more, POCKET, pen, track, line, lined, place, lamp: flicker, burst, say, heart, shot, sit, sitting, album, pictured, putAway, takeOut, leave, missing, quiet, Shelf, unit, keyOf, NIL };
   Object.assign(Cine.map, { kit, kid: Kid, plan, scribbles(run, v) { const J = jotted(run); return { corner: J.corner, notes: placed(plan(run, v), J) }; }, him: Him, sitting: () => sitting.size > 0, ahead(run) { if (run.deep) return Cine.down.ahead(run); const q = prepare(run), go = () => { if (ready !== q || q.open) return null; const end = performance.now() + 1; do { if (!work(q)) return null; } while (performance.now() < end); return [go]; }; return [go]; }, forget() { if (Cine.down) Cine.down.forget(); leave(ready); if (ready) ready.P.free(); ready = null; Him.close(); } });
 })(window.BT = window.BT || {});
