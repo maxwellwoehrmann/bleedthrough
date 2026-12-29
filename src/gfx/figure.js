@@ -563,5 +563,14 @@
     if (Ink.queue && Ink.queue.born) Ink.queue.born.push(s); return s;
   }
 
-  BT.Figure = { KEEP: 1, hash, dot, at, lay, corner, sill, mix, poser, track, gaze, blink, beat, line, lines, tube, ruler, combed, stripes, hand, hold, fist, grip, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
+  /* Whatever is held up is meant to be seen, whatever shape the glass has: how far something that sticks up `up` above y has to come down to stay under the bar at the top, and how far to the left if it sticks out `out` to the right of x. 0 when there is room */
+  const below = (y, up) => Math.max(0, BT.Stage.view.t + 5 + up - y);
+  const within = (x, out) => { const v = BT.Stage.view; return Math.max(0, x + out + 2 - (v.side ? (v.flip ? v.r - v.safe.right / v.s * 0.5 : (v.pl - v.cx) / v.s) : v.r)); };          // across it is the page that ends the window, or half a notch
+  /* the same for a hand of a pose, and its elbow comes along */
+  const shown = (p, hand, elbow, out) => { const k = p[hand][0] > 120 ? within(p[hand][0], out) : 0, q = (a) => [a[0] - k, ...a.slice(1)]; return k ? { ...p, [hand]: q(p[hand]), [elbow]: q(p[elbow]) } : p; };
+
+  /* upright, what they do is written on a line right below their name (src/ui/hud.js), and it would lie over a hat. So whoever has one stands a little further back there. The edge of the desk is where it was, and the hands stay on it */
+  const back = (draw, k = 0.93) => (g, t, s) => { if (BT.Stage.view.side) return draw(g, t, s); g.save(); g.scale(k, k); const r = draw(g, t, s); g.restore(); return r; };
+
+  BT.Figure = { KEEP: 1, hash, dot, at, below, within, shown, back, lay, corner, sill, mix, poser, track, gaze, blink, beat, line, lines, tube, ruler, combed, stripes, hand, hold, fist, grip, ball, eye, brow, mouth, arc, bolt, star, drop, sprite };
 })(window.BT = window.BT || {});

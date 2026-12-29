@@ -253,7 +253,7 @@
     const chew = p.chew * (1 - gulp) * (1 - lit), ch = t * 5.4, side = Math.sin(ch) * chew, bite = Math.max(0, Math.sin(ch * 2)) * chew;
     g.save(); g.beginPath(); g.rect(-560, -620, 1120, 632); g.clip(); g.translate(noise1(t * 40, 6) * 10 * blow * jig, p.sink - 6 * blow);
     // ---- a large black hoodie
-    seep(g, t, s); sleeveOf(g, [[-120, -30, 90], [-200, 6, 96], [-260, 50, 90]], { w: [2, 3] }); wash(g, HOODIE, INK, C.deep, (c) => P.torso.fill(g, c)); if (wet.k[HOODIE] > 0.5) { const x = lerp(-420, -150, slip(s)); quad(g, [[x, -72], [96, -72], [128, -30], [134, 60], [x, 60]], INK); }          // under her chin it is always night
+    seep(g, t, s); sleeveOf(g, [[-120, -30, 90], [-200, 6, 96], [-260, 50, 90]], { w: [2, 3] }); wash(g, HOODIE, INK, C.deep, (c) => P.torso.fill(g, c)); if (wet.k[HOODIE] > 0.5) { const k = slip(s), x = lerp(-420, -150, k); quad(g, [[x, lerp(-72, 60, clamp(k * 8))], [-150, -72], [96, -72], [128, -30], [134, 60], [x, 60]], INK); }          // under her chin it is always night
     // ---- head. hair, net and cheeks come after it
     if (s.mood !== P.wore) { if (s.moodT > 0.2) { P.lx.cut(); P.ly.cut(); } P.wore = s.mood; } const dx = clamp(p.x - P.lx(t, p.x), -26, 26) * jig, dy = clamp(p.y - P.ly(t, p.y), -26, 26) * jig, turned = s.moodT > 0.02 && s.moodT < 0.1 && TURNS[s.mood] ? 1 : 0;
     const hx = -22 + p.x + side * 2, hy = -150 + p.y + breath * -1.4 + bite * 1.6 - s.beat * 2 + gulp * -4, size = 1.02 * p.size * (1 + gulp * 0.05 - blow * 0.04), turn = p.turn * (1 - gulp * 0.8) * (1 - lit) + side * 0.012;
@@ -572,7 +572,13 @@
   const notice = (t, s) => (s.mood === 'idle' && !s.calm ? F.beat(t, 9.4, 3.6, 0.3, 0.12, 1.4) : 0);
   /* where the ladle is this frame, for the drawing and for whatever falls out of it */
   function ladle(t, p) {
-    const s = p.pour > 0.02 ? serving(t) : null, x = p.fist[0] + tight() * smooth(90, 170, p.fist[0]), y = p.fist[1] + Math.sin(t * 0.9) * -2, a = p.tip + (s ? Math.sin(t * 0.7) * 0.03 : 0), len = 214 * p.reach; return { s, x, y, a, len, bx: x + Math.sin(a) * len, by: y - Math.cos(a) * len, tilt: p.bowl + (s ? s.tip * p.pour : 0), load: p.load * (s ? lerp(1, s.load, clamp(p.pour)) : 1) };
+    const s = p.pour > 0.02 ? serving(t) : null; return seen({ s, x: p.fist[0] + tight() * smooth(90, 170, p.fist[0]), y: p.fist[1] + Math.sin(t * 0.9) * -2, a: p.tip + (s ? Math.sin(t * 0.7) * 0.03 : 0), len: 214 * p.reach, bx: 0, by: 0, tilt: p.bowl + (s ? s.tip * p.pour : 0), load: p.load * (s ? lerp(1, s.load, clamp(p.pour)) : 1) });
+  }
+  /* What is waved about is lunch, and lunch is to be seen: a full bowl stays in the window, whatever shape that has. First the hand gives way, then the ladle stands up straighter */
+  function seen(l) {
+    const w = smooth(1.1, 0.8, Math.abs(l.a)) * smooth(60, 120, l.len);
+    if (w) { const over = F.within(l.x + Math.sin(l.a) * l.len, 58); if (over) { l.x -= Math.min(24, over * 0.5) * w; l.a = lerp(l.a, Math.min(l.a, Math.asin(clamp((Stage.view.r - 63 - l.x) / l.len, -0.3, 1))), w); } l.y += F.below(l.y - Math.cos(l.a) * l.len, 58 * Math.sqrt(l.load)) * w; }
+    l.bx = l.x + Math.sin(l.a) * l.len; l.by = l.y - Math.cos(l.a) * l.len; return l;
   }
   /* what is for lunch: the same lump in the scoop and out of it. y: what it lies on, r how big, wide: it is on its way */
   const mash = (g, y, r, t, squash, wide) => glob(g, 0, y - r * 0.42, r, t, 3, wide ? LOOSE : GRAVY, squash, 0);
@@ -600,7 +606,7 @@
   }
   /* 'open' until somebody is full. y0 is where it hangs, k 0..1 how far down it is */
   function shutterDown(g, k, t) {
-    const v = Stage.view, y0 = -430, y1 = lerp(y0 + 60, 6, k), x = Math.max(380, v.r + 10, 10 - v.l); g.fillStyle = C.ink; g.fillRect(-x, y0, x * 2, y1 - y0 + 8);
+    const v = Stage.view, y0 = -430, y1 = lerp(y0 + 60, 6, k), x = v.side ? 1300 : Math.max(380, v.r + 10, 10 - v.l); g.fillStyle = C.ink; g.fillRect(-x, y0, x * 2, y1 - y0 + 8);
     for (let y = y1 - 22, i = 0; y > y0; y -= 23, i++) { g.fillStyle = i ? C.deep : C.pale; g.fillRect(-x, y - 1, x * 2, i ? 17 : 21); g.fillStyle = C.pale; if (i) g.fillRect(-x, y, x * 2, 2.6); }
     g.fillStyle = C.ink; for (let i = 0; i < 5; i++) g.fillRect(-150 + i * 78 - 4, y1 - 14, 8, 6); at(g, 14, y1 - lerp(58, 108, clamp(k * 4 - 1.8)), 0.05 + 0.12 * Math.sin(t * 7) * (1 - k * 0.7), 1, () => { line(g, [[-60, -32, 3], [0, -62, 3.4], [60, -32, 3]], C.ink); shapeOf(g, [[-98, -36], [96, -40], [100, 36], [-95, 40]], C.ink); shapeOf(g, [[-92, -30], [90, -34], [93, 30], [-89, 34]], C.accent); hand(g, 'CLOSED', 1, 2, 40, 0, C.ink, 'Thick'); });
   }
@@ -671,9 +677,9 @@
   /* its right arm, and the ladle. k 0..1 how far it has come up */
   function spoon(g, t, s, b, k) {
     if (s.mood !== Q.wore) { if (s.moodT > 0.2) for (const f of [Q.px, Q.py, Q.pr]) f.cut(); Q.wore = s.mood; }          // a still picture has no time to settle
-    const near = tight(), limp = s.mood === 'idle' ? stare(t, s) : 0, x = Q.px(t, b.fist[0] + near * 1.2 + Math.sin(t * 0.9) * 3), y = Q.py(t, b.fist[1] + Math.sin(t * 1.3 + 0.8) * 3 + 12 * limp) + (1 - outBack(clamp(k))) * 420, a = Q.pr(t, b.tip + Math.sin(t * 0.7) * 0.02 + 0.3 * limp) + clamp(Q.px.v / 900, -0.4, 0.4), len = 186, l = { x, y, a, len, bx: x + Math.sin(a) * len, by: y - Math.cos(a) * len, tilt: b.bowl, load: b.load };
+    const near = tight(), limp = s.mood === 'idle' ? stare(t, s) : 0, x = Q.px(t, b.fist[0] + near * 1.2 + Math.sin(t * 0.9) * 3), y = Q.py(t, b.fist[1] + Math.sin(t * 1.3 + 0.8) * 3 + 12 * limp) + (1 - outBack(clamp(k))) * 420, a = Q.pr(t, b.tip + Math.sin(t * 0.7) * 0.02 + 0.3 * limp) + clamp(Q.px.v / 900, -0.4, 0.4), l = seen({ x, y, a, len: 186, bx: 0, by: 0, tilt: b.bowl, load: b.load });
     mittThumb(g, l, MEAT); drawLadle(g, t, l, { lid: 0, reach: 1 });
-    tube(g, [[500, 60, 200], [360 + near, y * 0.4 + 26, 176], [lerp(330 + near, x, 0.6), lerp(y * 0.4 + 22, y, 0.62) + 8, 136], [x + 50, y + 8, 100]], C.hot, { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: under });
+    tube(g, [...(Stage.view.side && s.mood === 'dying' ? [[1200, 90, 200]] : []), [500, 60, 200], [360 + near, y * 0.4 + 26, 176], [lerp(330 + near, x, 0.6), lerp(y * 0.4 + 22, y, 0.62) + 8, 136], [x + 50, y + 8, 100]], C.hot, { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: under });
     mitt(g, t, l, MEAT); if (b.spit > 0.05 && s.mood === 'hurt') spit(g, t, l.bx, l.by, b.spit, 0.8, s.moodT, 50, 60);
   }
   /* the dark side of an arm that turns a corner: always the same edge */
@@ -789,7 +795,7 @@
   }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.lunch = { moods: ['crossed'],
+  BT.Scenes.lunch = { moods: ['crossed'], sleeve: true,
     palette: C, build, free,
     classroom, student, studentHand,
     world, boss, bossHand,

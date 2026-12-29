@@ -649,7 +649,7 @@
     const folded = (p) => { if (!Stage.view.side || p.tap < 0.01) return p; const q = beside(84, -2, 70, 3), x = (q.x + 216) * p.tap, y = Math.max(-40, q.y + 15) * p.tap; return { ...p, hand: [p.hand[0] + x, p.hand[1] + y], elbow: [p.elbow[0] + x * 0.4, p.elbow[1] + y * 0.6] }; };
     const fine = { rough: 0.6 };
     M.hair = blot('0,-128 -56,-120 -104,-82 -130,-20 -140,40 -156,84 -150,124 -176,160 -168,214! 168,214! 176,160 150,124 156,84 140,40 130,-20 104,-82 56,-120', { rough: 1.2, step: 6 });
-    M.hairLine = form('0,-128 -56,-120 -104,-82 -130,-20 -140,40 -156,84 -150,124 -176,160 -168,214! 168,214! 176,160 150,124 156,84 140,40 130,-20 104,-82 56,-120', { w: [3.2, 3.2], step: 6 });
+    M.hairLine = form('0,-128 -56,-120 -104,-82 -130,-20 -140,40 -156,84 -150,124 -176,160 -166,246! 166,246! 176,160 150,124 156,84 140,40 130,-20 104,-82 56,-120', { w: [3.2, 3.2], step: 6 });
     M.waves = all(['-28,-121,.8 -86,-86,6.5 -119,-14,.8', '-114,30,.8 -131,88,7.5 -156,158,.8', '28,-121,.8 86,-86,6.5 119,-14,.8', '114,30,.8 131,88,7.5 156,158,.8'], brush);       // hair, combed once, in 1503
     M.scrawl = all(['20,-122,3 74,-92,3.4 100,-24,3.4 106,60,3.4 114,176,.8', '52,-112,3 102,-62,3.4 120,20,3.4 132,110,3.4 142,184,.8'], brush);
     M.face = form('0,-118 -38,-108 -72,-76 -90,-24 -88,28 -72,74 -46,108 -16,124 0,126 16,124 46,108 72,74 88,28 90,-24 72,-76 38,-108', { w: [1.6, 4], rough: 0.6 });
@@ -679,7 +679,7 @@
     M.sprites = []; const pic = (draw, box) => cel(M.sprites, [0], draw, box)[0];
     M.bust = pic((g) => { M.hair.fill(g, C.ink); visage(g); }, [-184, -136, 184, 222]); M.curtain = pic((g) => { M.part.fill(g, C.ink); M.waves.fill(g, C.deep); M.veil.fill(g, C.hot); }, [-170, -140, 170, 170]);
     /* the seam stays where it is while a half slips along it, 8 to 14 one way and 5.6 to 9.8 the other: it is cut for the middle of that */
-    M.halves = [-1, 1].map((d) => pic((g) => { g.save(); g.translate(0, d > 0 ? -11 : 7.7); half(g, d, 420); g.translate(0, d > 0 ? 11 : -7.7); (d > 0 ? bare : cubed)(g); g.restore(); }, d > 0 ? [-10, -140, 190, 226] : [-190, -136, 12, 222])); M.late = M.halves.slice();
+    M.halves = [-1, 1].map((d) => pic((g) => { g.save(); g.translate(0, d > 0 ? -11 : 7.7); half(g, d, 420); g.translate(0, d > 0 ? 11 : -7.7); (d > 0 ? bare : cubed)(g); g.restore(); }, d > 0 ? [-10, -140, 190, 258] : [-190, -136, 12, 222])); M.late = M.halves.slice();
   }
 
   /* the mouth: a crescent of any width. teeth all the way, because there was room.

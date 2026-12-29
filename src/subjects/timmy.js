@@ -122,7 +122,7 @@
     K.crown = form('-92,8! -108,-66! -62,-36! -44,-92! 0,-42! 42,-94! 62,-38! 108,-70! 92,6! 46,16 0,19 -46,16', { w: [3.4, 8], rough: 0.8 });
     K.crownart = F.sprite((g) => { K.crown.draw(g, C.accent, C.ink); K.crown.within(g, () => { blot('92,-46! 116,-78! 100,24! 66,26! 82,4', { rough: 0.8 }).fill(g, C.ink); blot('24,-50! 42,-94! 52,-60! 40,-64', { rough: 0.6 }).fill(g, C.ink); }); scrawl(g, 'KI~NG', -52, -7, 1.9, 7.6, C.deep, 240 + BT.Ink.boil);  }, [-124, -110, 124, 32]);
     K.shirt = form('-92,30! -112,-40 -76,-74! 0,-60 76,-74! 112,-40 92,30!', { w: [3, 7], rough: 0.6 });
-    const SHADE = '-122,24! -134,-40 -126,-112 -92,-150! -108,-192! -62,-154! -44,-206! 0,-158! 42,-208! 62,-154! 108,-186! 96,-142 122,-116 134,-42 130,40 96,98 40,116 -60,112 -112,80!'; K.shade = F.sprite((g) => { fill(g, SHADE, C.ink, 280, { a: -1.05, w: 25, gap: 0.66, dry: 0.4, over: 6, thread: 3.6 }); }, [-150, -224, 150, 134], { still: 1 });      // on the wall he is a real king, and he has gone over it with the black one
+    const SHADE = '-122,24! -134,-40 -126,-112 -92,-150! -108,-192! -62,-154! -44,-206! 0,-158! 42,-208! 62,-154! 108,-186! 96,-142 122,-116 134,-42 130,40 96,98 40,116 -60,112 -112,80!'; K.shade = F.sprite((g) => { fill(g, SHADE, C.ink, 280, { a: -1.05, w: 25, gap: 0.66, dry: 0.4, over: 6, thread: 3.6 }); }, [-154, -224, 154, 134], { still: 1 });      // on the wall he is a real king, and he has gone over it with the black one
     K.sprites = [K.crownart, K.shade, ...Object.values(R).filter((q) => q && q.bake)];
   }
 
@@ -289,5 +289,5 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); K.sprites.forEach((s) => s.free()); R = K = L = null; }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.timmy = { moods: ['crossed'], solo: true, palette: C, build, free, classroom, student, studentHand };
+  BT.Scenes.timmy = { moods: ['crossed'], solo: true, palette: C, build, free, classroom, student: F.back(student), studentHand: F.back(studentHand) };
 })(window.BT = window.BT || {});

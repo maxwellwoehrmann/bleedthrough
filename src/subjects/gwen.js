@@ -215,7 +215,7 @@
     seed(222400);
     G.palm = form('-140,-50 -112,-65 -66,-72 -20,-69 24,-60 54,-41 67,-14 56,2! 44,-3 30,1! 18,-4 -4,0! -14,-5 -38,0! -50,-4 -72,3! -92,-4 -140,6', { w: [2, 5.4], rough: 0.5, step: 5 });
     G.wide = Math.min(300, Math.max(280, Stage.view.r + 50)); G.coats = cel(G.sprites, [0, 1], (g, top) => { if (!top) { G.coat.draw(g, C.deep, C.ink); G.coat.within(g, () => G.coatSh.fill(g, C.ink)); } else { G.coat.within(g, () => at(g, 0, -36, 0.2, 1, () => G.sash.draw(g, C.accent, C.ink))); G.collar.forEach((c) => c.draw(g, C.pale, C.ink)); } }, [-G.wide, -112, G.wide, 122], 1);          // only as wide as the glass
-    G.snout = cel(G.sprites, [0], (g) => { G.nose.draw(g, C.pale, C.ink); G.nose.within(g, () => G.noseSh.fill(g, C.ink)); }, [-60, -60, 60, 60], 1.4)[0]; G.eared = cel(G.sprites, [0], (g) => { G.ear.draw(g, C.pale, C.ink); G.earLn.fill(g, C.ink); }, [-50, -60, 50, 60], 1.4)[0];
+    G.snout = cel(G.sprites, [0], (g) => { G.nose.draw(g, C.pale, C.ink); G.nose.within(g, () => G.noseSh.fill(g, C.ink)); }, [-60, -60, 60, 63], 1.4)[0]; G.eared = cel(G.sprites, [0], (g) => { G.ear.draw(g, C.pale, C.ink); G.earLn.fill(g, C.ink); }, [-50, -60, 50, 60], 1.4)[0];
   }
 
   /* ---------------------------------------------------------------- YOU
@@ -315,6 +315,7 @@
     if (q.front <= 0.5) q.ram = 0;          // off the page: then somebody has to hold it again
     q.swing = S.swing(t, q.hx + q.ang * 120) - (q.hx + q.ang * 120); q.bounce = S.bounce(t, q.hy) - q.hy;
     { const n = tight(), k = n * smooth(80, 150, q.hand[0]); if (n) { q.sign[0] += n * smooth(70, 150, q.sign[0]); q.hand[0] += k; q.elbow = [q.elbow[0] + k * 0.6, q.elbow[1]]; } }
+    { const d = clamp(q.hold) * clamp((0.8 - q.sign[3]) * 5) * smooth(40, 90, q.sign[0]) * F.below(q.sign[1], 196 * q.sign[3]); q.sign[1] += d; q.sign[0] += d * 0.65; }          // what she holds up is there to be read: under the bar with it, and past her hair
     // the right hand: where the pose says, or where the sign is
     const [sx, sy, sa, sk] = q.sign, R = q.reach * sk, HK = 1.15, w = q.wrist + sa * q.hold, gx = sx - Math.sin(sa) * R, gy = sy + Math.cos(sa) * R; q.hk = HK; q.wr = w;
     q.on = [gx, gy, sa, sk]; const ox = gx - (Math.cos(w) * -2 + Math.sin(w) * 44) * HK, oy = gy - (Math.sin(w) * -2 - Math.cos(w) * 44) * HK; q.hd = [lerp(q.hand[0], ox, q.hold), lerp(q.hand[1], oy, q.hold)];

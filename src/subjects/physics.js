@@ -213,7 +213,7 @@
   const KID_PART = { lid: 'eyes', low: 'eyes', slant: 'eyes', pupil: 'eyes', lead: 'eyes', cross: 'eyes', specs: 'loose', brow: 'face', mouth: 'face', gloom: 'soft', hand: 'hand', wrist: 'wrist', fingers: 'fingers', elbow: 'elbow', hold: 'far', free: 'far', hair: 'loose', swing: 'soft', steps: 'cut', drop: 'far', sweat: 'soft', bead: 'soft', tear: 'soft', press: 'far', over: 'cut', still: 'soft', lick: 'fingers', dizzy: 'cut', brolly: 'soft' };
   const KID_TEMPO = { hurt: [3.4, 0, 1.6], crossed: [4, 0, 1.5], dread: [1.8, 0.3, 1.2], rattled: [1.7, 0.3, 1], attack: [2.6, 0, 1.4], dying: [1.8, 0.4, 1.3], roar: [1.2, 1, 1.1], windup: [1.1, 1, 1.1], idle: [0.92, 0.5, 1.15] };
   const CALMLY = { idle: 1, smug: 1, think: 1 };                      // s.load only counts in these
-  const kid = (s, t) => K.fret(K.pose(s, t), K.nerve(t, CALMLY[s.mood] && !s.morph ? s.load || 0 : 0), t);
+  const kid = (s, t) => { const p = K.fret(K.pose(s, t), K.nerve(t, CALMLY[s.mood] && !s.morph ? s.load || 0 : 0), t); return F.shown(p, 'hand', 'elbow', 76 + 6 * smooth(1.4, 2.6, p.wrist)); };          // the hand hangs down between him and the edge: all its fingers are to be seen
   /* s.load: there is something lying on the page. He looks at it, then his grin goes stiff, then he holds on to his glasses. Things fall up in here */
   function kidFret(p, n, t) {
     if (n < 0.02) return p; const a = smooth(0.08, 0.3, n), b = smooth(0.34, 0.62, n), c = smooth(0.64, 1, n), u = (t * 0.5) % 1, peek = Math.max(a * smooth(0.28, 0.33, u) * (1 - smooth(0.62 + 0.2 * b, 0.68 + 0.2 * b, u)), c * 0.92), m = p.mouth, j = Stage.calm ? 0 : c * Math.sin(t * 37) * 1.4;
@@ -481,7 +481,7 @@
       const k = smooth(0, 0.7, mt), j = k * (Stage.calm ? 0 : 1);
       return {
         x: -4 + Math.sin(t * 34) * 1.2 * j, y: 14, turn: 0.15, size: 1.06, lid: 0.42, low: 0.34, ang: 0.42, pupil: 0.17, brow: [-10, 0.6], jaw: 0.14, grin: 1.3, grit: 1,
-        hand: [200 + Math.sin(t * 43) * 2 * j, -78 + 26 * k + Math.sin(t * 39) * 2 * j], fat: 1.06 + 0.4 * k, heavy: k, flare: 0.25, press: 1, still: 0,
+        hand: [198 + Math.sin(t * 43) * 2 * j, -78 + 32 * k + Math.sin(t * 39) * 2 * j], fat: 1.06 + 0.36 * k, heavy: k, flare: 0.25, press: 1, still: 0,
       };
     },
     /* one finger, turned over. the apple leaves at DROP.leaves */
@@ -491,11 +491,11 @@
       // on the ceiling his finger already points the right way
       hand: s.enraged > 0.5 ? track(mt, [[0, [200, -72]], [0.24, [212, -40]], [0.34, [172, -262], 1], [0.86, [172, -258]], [1.2, [198, -88]]]) : track(mt, [[0, [200, -72]], [0.24, [214, -128]], [0.34, onto([168, -74], [118, -34], [176, -36]), 1], [0.86, onto([168, -70], [118, -30], [176, -32])], [1.2, [198, -88]]]),
       wrist: s.enraged > 0.5 ? track(mt, [[0, 0], [0.24, 0.22], [0.34, -0.06, 1], [1.2, 0]]) : track(mt, [[0, 0], [0.24, 0.3], [0.34, onto(-3.05, 1.22, -1.44), 1], [0.86, onto(-3.05, 1.22, -1.44)], [1.2, 0]]), elbow: s.enraged > 0.5 ? [290, 30] : track(mt, [[0.24, [290, 30]], [0.34, onto([300, -150], [84, 70], [300, -20]), 1], [0.86, onto([300, -150], [84, 70], [300, -20])], [1.2, [290, 30]]]),
-      over: mt > 0.28 && mt < 1 ? 1 : 0, hold: mt < 0.3 ? 1 : 0, fat: mt < 0.3 ? 1.46 : lerp(0, 1, smooth(1, 1.2, mt)), free: [180, lerp(-420, -276, smooth(0.95, 1.2, mt))], heavy: mt < 0.3 ? 1 : 0,
+      over: mt > 0.28 && mt < 1 ? 1 : 0, hold: mt < 0.3 ? 1 : 0, fat: mt < 0.3 ? 1.42 : lerp(0, 1, smooth(1, 1.2, mt)), free: [180, lerp(-420, -276, smooth(0.95, 1.2, mt))], heavy: mt < 0.3 ? 1 : 0,
     }),
     roar: (mt, t) => ({
       x: Math.sin(t * 47) * 3, y: -52 + Math.sin(t * 41) * 2, turn: -0.26 + Math.sin(t * 3.3) * 0.04, size: 1.02, lid: -0.1, low: -0.1, ang: 0.3, pupil: 0.09, brow: [14, 0.3], jaw: 1.2 + Math.sin(t * 25) * 0.05, grin: 0.5, tongue: 1.2,
-      hand: [180, -114], wrist: 0.1 + Math.sin(t * 13) * 0.06, fingers: F.hand.claw, hold: 0, free: [186 + Math.sin(t * 19) * 5, -294 + Math.sin(t * 23) * 5], fat: 1.2, whirl: 0, wig: [-4, -34 + Math.sin(t * 31) * 3, -0.08], flare: 1, press: 1, still: 0,
+      hand: [178, -92], wrist: 0.1 + Math.sin(t * 13) * 0.06, fingers: F.hand.claw, hold: 0, free: [178 + Math.sin(t * 19) * 5, -268 + Math.sin(t * 23) * 5], fat: 1.2, whirl: 0, wig: [-4, -34 + Math.sin(t * 31) * 3, -0.08], flare: 1, press: 1, still: 0,
     }),
     /* he looks up. "so THAT's what that feels like" */
     dying: (mt, t) => {
@@ -547,7 +547,7 @@
     for (let i = 0; i < 6; i++) rolls.push(roll(-86 + Q.range(-7, 5), -24 + i * 46, 104 + Q.range(-8, 10), 60, Q.range(-0.08, 0.16), false));
     for (const [x, y, w, r] of [[-12, -190, 122, 0.16], [-6, -150, 100, 0.36], [44, -226, 104, 0.34], [-60, -262, 120, -0.1]]) rolls.push(roll(x, y, w, 60, r, false));
     N.rolls = rolls.sort((a, b) => a.y - b.y);
-    N.mass = blot('-224,-290! 60,-290! 40,-190 24,-136! -10,-110 -34,-60 -48,-10 -46,60 -40,130 -34,280! -230,300! -238,0', { rough: 1.4, step: 8 });
+    N.mass = blot('-228,-230 -204,-284 -146,-318 -72,-328 6,-314 62,-268 44,-190 24,-136! -10,-110 -34,-60 -48,-10 -46,60 -40,130 -34,280! -230,300! -238,0', { rough: 1.4, step: 8 });
     // coat, badge. scene space
     N.coat = blot('-262,-20 -204,-60 -120,-74! 40,-50! 104,-30 140,20! 140,80! -280,80!', { rough: 1.4 });
     N.paw = hold(N.sprites);
@@ -650,7 +650,7 @@
   function front(g, t, T, s, p) {
     const f = N.front, still = stare(t, s) * p.still, blow = s.hurt * s.hurt, breath = Math.sin(T * 1.3), skin = NEG.skin, mark = C.ink;
     g.save(); g.translate(0, -900); g.rotate(Math.sin(T * 1.9) * 0.021); g.translate(0, 900);
-    N.coat.fill(g, C.ink);
+    N.coat.fill(g, C.ink); g.fillStyle = C.ink; g.beginPath(); g.moveTo(-277, 60); g.lineTo(-330, 520); g.lineTo(190, 520); g.lineTo(138, 60); g.fill();          // upside down one looks past the end of his coat, once he is seen small enough
     const hx = -16 + p.x, hy = -253 + p.y * 0.55 - breath * 2.4 - s.beat * 3, z = 0.93 * p.size * (1 - blow * 0.05) * (1 + still * 0.1);
     g.translate(hx, hy); g.rotate(p.turn - 0.05 + Math.sin(T * 1.9 - 0.9) * 0.03); g.scale(z, z);
     const jaw = Math.max(-0.1, p.jaw + s.talk * 0.4 * Math.abs(Math.sin(t * 11)) + still * 0.1), drop = Math.max(0, jaw) * 46, J = (x, y, o) => { const k = smooth(70, 170, y); o[0] = x * (1 - drop * 0.0016 * k); o[1] = y + drop * k; };
@@ -761,7 +761,7 @@
   /* where the end of the first finger is */
   const tipOf = (p, x, y) => { const c = Math.cos(p.wrist), d = Math.sin(p.wrist); return [x - 19 * c + 128 * d, y - 19 * d - 128 * c]; };
   function arm(g, t, T, s, p) {
-    const dark = N.neg = over(s, p), skin = { fill: dark ? NEG.skin : C.accent, ink: C.ink, nail: C.pale, nails: true }, free = p.over > 0.5 ? 0 : 1, ax = p.hand[0] + Math.sin(T * 1.9 + 2.6) * 5 * free, ay = p.hand[1] + Math.sin(T * 1.3) * 3 * free, [ex, ey] = p.elbow, tip = tipOf(p, ax, ay), back = Math.atan2(ay - ey, ax - ex) + Math.PI / 2;
+    const dark = N.neg = over(s, p), skin = { fill: dark ? NEG.skin : C.accent, ink: C.ink, nail: C.pale, nails: true }, free = p.over > 0.5 ? 0 : 1, big = 62 * p.fat * smooth(0.7, 1, p.hold), ax = p.hand[0] + Math.sin(T * 1.9 + 2.6) * 5 * free - (big ? F.within(p.hand[0] - 14, big) : 0), ay = p.hand[1] + Math.sin(T * 1.3) * 3 * free + (big && !dark ? Math.min(26, F.below(p.hand[1] - 124, big * 2.3)) : 0), [ex, ey] = p.elbow, tip = tipOf(p, ax, ay), back = Math.atan2(ay - ey, ax - ex) + Math.PI / 2;
     tube(g, [[Math.max(520, ex + 200), ey + 90, 130], [Math.max(410, ex + 100), ey + 30, 122], [ex, ey, 110], [lerp(ex, ax, 0.5) + 10, lerp(ey, ay, 0.5), 96], [ax - Math.sin(p.wrist) * 34, ay + Math.cos(p.wrist) * 34, 74]], C.ink, { ink: C.deep, w: [2, 6], shade: LEFT, blunt: 0.4 });
     const [fx, fy] = p.free, r = 62 * p.fat, on = smooth(0.7, 1, p.hold), hx = lerp(fx, tip[0], on), hy = lerp(fy, tip[1] - r * 0.9 + p.heavy * 5, on);        // on: it waits until the finger is nearly under it
     if (p.hold > 0.9) N.at = { x: hx, y: s.enraged > 0.5 ? -372 - hy : hy, r };
@@ -869,7 +869,7 @@
   BT.Scenes.physics = { moods: ['crossed'], home: 0.86,
     palette: C, build, free,
     classroom, student, studentHand,
-    world, boss, bossHand,
+    world, boss: F.back(boss), bossHand: F.back(bossHand),
     telegraph, attack, morphBeat,
   };
 })(window.BT = window.BT || {});

@@ -464,7 +464,9 @@
   }
   /* what the page is doing to him, on top of whatever he was doing */
   const NERVY = { idle: 1, smug: 1, think: 1 };
-  const calNow = (s, t) => narrow(calFeels(s, t), 'wrist', 'elbow'), DESK = () => 150 + tight();
+  /* a hand that is held up with its little finger open keeps that finger in the picture: wide, how far it stands out, and how much more when the hand leans over */
+  const wrists = (p, wide, more, size) => { const c = Math.cos(p.rot); return c > 0 ? F.shown(p, 'wrist', 'elbow', (wide * clamp(1 - p.curl[3]) + more * Math.sin(p.rot)) * size * smooth(0, 0.5, c)) : p; };
+  const calNow = (s, t) => wrists(narrow(calFeels(s, t), 'wrist', 'elbow'), 60, 86, 1), DESK = () => 150 + tight();
   function calFeels(s, t) {
     const p = shift(follow(K.pose(s, t), s), t, 3.2, 0.007), n = nerves(t, K.swing.load(NERVY[s.mood] ? s.load || 0 : 0, t)); p.nerve = n; if (n.k < 0.02) return p;
     const over = (o, k) => { if (k > 0.001) for (const key in o) p[key] = mix(p[key], o[key], k); }, shake = s.calm ? 0 : Math.sin(t * 36) * n.away;
@@ -831,7 +833,7 @@
     a = D.swing.spin(a, t); return { a: a * Math.PI / 2, k: clamp(a * 1.5), n: Math.round(a * 6) };       // somebody interrupts him: it comes back round like a door
   }
   /* what the page is doing to him, on top of whatever he was doing. His watch has been counting along */
-  const lordNow = (s, t) => narrow(lordFeels(s, t), 'wrist', 'elbow');
+  const lordNow = (s, t) => { const p = narrow(lordFeels(s, t), 'wrist', 'elbow'); return wrists(p, 68, 126, p.size2); };
   function lordFeels(s, t) {
     const p = shift(follow(D.pose(s, t), s), t, 3.6, 0.009), n = nerves(t, D.swing.load(NERVY[s.mood] ? s.load || 0 : 0, t)); p.nerve = n; if (n.k < 0.02) return p;
     const over = (o, k) => { if (k > 0.001) for (const key in o) p[key] = mix(p[key], o[key], k); }, shake = s.calm ? 0 : Math.sin(t * 37) * n.away;

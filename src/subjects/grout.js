@@ -415,12 +415,12 @@
     g.restore();
     const e = smooth(0.2, 0.95, s.enraged) * (s.mood === 'dying' ? 1 - smooth(0.2, 1.7, s.moodT) : 1);
     signpost(g, Z); if (p.over < 0.5) { withHim(g, Z, () => other(g, Z)); mopping(g, Z); }
-    if (e > 0) flood(g, t, e);
+    if (e > 0) flood(g, t, e, Stage.view.side && Z.s.mood === 'dying' ? 3 : 1);
   }
   /* how high it stands at x */
   const tide = (x, t, e) => lerp(30, -30, e) + Math.sin(x * 0.026 + t * 1.7) * 4.6 + Math.sin(x * 0.061 - t * 2.3) * 2.2;
-  function flood(g, t, e) {
-    const x0 = -430, x1 = 430, n = 44, top = (d) => { for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); g.lineTo(x, tide(x, t, e) + d); } }, fill = (d, c, runs) => { g.beginPath(); top(d); g.lineTo(x1, 44); if (runs) for (let i = 35; i >= 0; i--) { const x = lerp(x0, x1, (i + 0.5) / 36), l = 62 + 74 * Math.abs(hash(i * 5 + 2)) + 5 * Math.sin(t * 0.9 + i * 2); g.lineTo(x + 11, 46); g.quadraticCurveTo(x + 6, l * 0.7, x + 5, l); g.quadraticCurveTo(x, l + 8, x - 5, l); g.quadraticCurveTo(x - 6, l * 0.7, x - 11, 46); } g.lineTo(x0, 44); g.closePath(); g.fillStyle = c; g.fill(); };
+  function flood(g, t, e, wide) {        // wide: behind GO! more is seen than any window shows, and water does not stop in the middle of a desk
+    const x0 = -430 * wide, x1 = 430 * wide, n = 44 * wide, m = 36 * wide, top = (d) => { for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); g.lineTo(x, tide(x, t, e) + d); } }, fill = (d, c, runs) => { g.beginPath(); top(d); g.lineTo(x1, 44); if (runs) for (let i = m - 1; i >= 0; i--) { const x = lerp(x0, x1, (i + 0.5) / m), l = 62 + 74 * Math.abs(hash(i * 5 + 2)) + 5 * Math.sin(t * 0.9 + i * 2); g.lineTo(x + 11, 46); g.quadraticCurveTo(x + 6, l * 0.7, x + 5, l); g.quadraticCurveTo(x, l + 8, x - 5, l); g.quadraticCurveTo(x - 6, l * 0.7, x - 11, 46); } g.lineTo(x0, 44); g.closePath(); g.fillStyle = c; g.fill(); };
     fill(-5, C.ink); fill(-1, C.pale); fill(5, C.accent); fill(17, C.deep, 1);      // and it runs down the front of the desk
   }
   /* his left arm, and what it leans on */
@@ -560,5 +560,5 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); G.sprites.forEach((s) => s.free()); R = G = L = null; W.lane = null; W.live = false; W.key = ''; W.seen = -9; }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.grout = { moods: ['crossed'], solo: true, palette: C, build, free, classroom, student, studentHand, twist, sweep: { dur: SWEEP.dur, hit: SWEEP.go / SWEEP.dur, when: (i, n) => { const k = (i + 0.35) / n, e = k < 0.5 ? Math.sqrt(k / 2) : 1 - Math.sqrt((1 - k) / 2); return lerp(SWEEP.go, SWEEP.end, e); } } };
+  BT.Scenes.grout = { moods: ['crossed'], solo: true, sleeve: true, palette: C, build, free, classroom, student, studentHand, twist, sweep: { dur: SWEEP.dur, hit: SWEEP.go / SWEEP.dur, when: (i, n) => { const k = (i + 0.35) / n, e = k < 0.5 ? Math.sqrt(k / 2) : 1 - Math.sqrt((1 - k) / 2); return lerp(SWEEP.go, SWEEP.end, e); } } };
 })(window.BT = window.BT || {});

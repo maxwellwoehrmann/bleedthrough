@@ -571,6 +571,7 @@
     H.earSh = ['10,-42! 4,-60 2,-82! 18,-66 24,-46!', '38,-44! 40,-68 48,-92! 60,-70 50,-40!'].map((s) => blot(s));
     H.mane = blot('4,-52! -10,-40 -30,-22 -38,-2! -22,-12 -16,-14! -20,4 -16,16! -2,-6 14,-22 30,-34! 60,-30 84,0 104,50! 98,18! 122,60 128,120! 124,80! 150,130 150,190! 150,140! 176,190 180,240! 240,240! 236,120 200,20 150,-40 90,-72 40,-74', { rough: 1.6 });
     H.maneLn = all(['60,-60,.8 112,-28,7 150,44,1', '170,40,.8 200,120,8 206,204,1'], brush);
+    H.neck = blot('28,180! 38,280 60,420! 160,420! 146,330 176,270 240,226! 236,110! 120,110!');
     H.nostril = blot('-104,78! -98,70 -88,74 -90,84 -98,88');
     H.cheek = merge(brush('-30,40,.8 -8,45,4 11,30,4 18,8,.8'), brush('-22,-16,.8 -4,-22,4 16,-12,.8'));
     H.strap = [['26,-50,8 20,-20,9 22,20,9 12,72,8', '8,-46,7 -14,-34,8 -30,-14,7'], ['-52,12,8 -40,44,9 -34,88,8']].map((l) => all(l, brush, { rough: 0.4 }));
@@ -584,6 +585,7 @@
   function horse(g, t, h) {
     at(g, h.x, h.y, h.turn, h.size, () => {
       const sway = (x, y, o) => { const d = clamp((x - 20) / 160) + clamp((-y) / 90) * 0.2; o[0] = x + Math.sin(t * 1.9 + y * 0.03) * 7 * d; o[1] = y + Math.cos(t * 1.6 + x * 0.03) * 4 * d; };
+      if (h.neck) H.neck.fill(g, C.ink);       // behind GO! more is seen of him than any window shows: he goes on down to the desk
       for (const i of [1, 0]) at(g, i ? 40 : 14, -44, -0.6 * Math.max(0, -h.ear) * -1 + Math.sin(t * 1.3 + i * 2) * 0.05 + (Math.sin(t * 0.9 + i) > 0.94 ? 0.3 : 0), 1, () => { g.translate(i ? -40 : -14, 44); H.eared[i].draw(g); });
       if (h.jaw > 0.02 || h.grin) H.gum.fill(g, C.ink);
       at(g, 4, 82, -0.42 * Math.max(h.jaw, (h.grin || 0) * 0.16), 1, () => { g.translate(-4, -82); H.jawed.draw(g); if (h.jaw > 0.1 || h.grin > 0.4) teeth(g, -92, 97, -40, 91, 5, -10); });
@@ -786,7 +788,7 @@
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * live, 0);
 
     // ---- behind him
-    if (e < 0.55) { const q = p.horse, chewing = p.chew * Math.max(0, Math.sin(t * 5)) * (Math.sin(t * 0.8) > -0.2 ? 0.3 : 0); horse(g, t, { x: q[0] + e * 560, y: q[1] + Math.sin(t * 1.1) * 3 * go, turn: q[2] + Math.sin(t * 0.7) * 0.02 * go + p.grin * Math.sin(t * 19) * 0.018 * live, size: q[3], ear: p.ear, lid: p.doze, pupil: lerp(0.5, 0.3, Math.max(p.mutter, p.grin)), look: p.mutter > 0.5 || p.grin > 0.5 ? { x: -0.7, y: p.grin > 0.5 ? -0.2 : 0.5 } : look, jaw: p.mutter > 0.6 ? 0.16 + 0.16 * Math.sin(t * 17) * Math.sin(t * 5) : chewing * go, grin: p.grin }); }
+    if (e < 0.55) { const q = p.horse, chewing = p.chew * Math.max(0, Math.sin(t * 5)) * (Math.sin(t * 0.8) > -0.2 ? 0.3 : 0); horse(g, t, { neck: 1, x: q[0] + e * 560, y: q[1] + Math.sin(t * 1.1) * 3 * go, turn: q[2] + Math.sin(t * 0.7) * 0.02 * go + p.grin * Math.sin(t * 19) * 0.018 * live, size: q[3], ear: p.ear, lid: p.doze, pupil: lerp(0.5, 0.3, Math.max(p.mutter, p.grin)), look: p.mutter > 0.5 || p.grin > 0.5 ? { x: -0.7, y: p.grin > 0.5 ? -0.2 : 0.5 } : look, jaw: p.mutter > 0.6 ? 0.16 + 0.16 * Math.sin(t * 17) * Math.sin(t * 5) : chewing * go, grin: p.grin }); }
 
     // ---- body
     if (free) upperArm(g, p, body); outArm(g, holding(p, s), 0);
@@ -842,7 +844,7 @@
     g.restore();
     if (e >= 0.55) {                                                   // it has stopped asking his permission
       const k = outBack(clamp((e - 0.55) / 0.45)), up = B.late.horse(t, s.mood === 'attack' ? track(s.moodT, [[0, -40], [0.24, -72], [0.34, 34, 1], [0.8, 0]]) : s.mood === 'windup' ? -46 : s.mood === 'roar' ? -38 : s.mood === 'smug' || s.mood === 'rattled' ? -26 : 0), q = EMPEROR.idle.horse, lean = p.mutter;
-      horse(g, t, { x: 196 + Math.sin(t * 0.9) * 4 - lean * 22, y: -236 + (1 - k) * 330 + Math.sin(t * 1.3) * 5 + up + p.y * 0.4, turn: -0.62 + Math.sin(t * 0.7) * 0.03 + lean * 0.16 + p.grin * Math.sin(t * 19) * 0.016 * live, size: 1.36, ear: -1, lid: 0.16, blank: lean < 0.3, look, pupil: 0.3, fire: true, grin: p.grin, jaw: Math.max(s.talk * (0.5 + 0.5 * Math.sin(t * 13)), s.mood === 'roar' || s.mood === 'attack' ? 0.9 : s.mood === 'windup' ? 0.35 : 0.08, lean * (0.25 + 0.2 * Math.sin(t * 17) * Math.sin(t * 5))) });
+      horse(g, t, { neck: 1, x: 196 + Math.sin(t * 0.9) * 4 - lean * 22, y: -236 + (1 - k) * 330 + Math.sin(t * 1.3) * 5 + up + p.y * 0.4, turn: -0.62 + Math.sin(t * 0.7) * 0.03 + lean * 0.16 + p.grin * Math.sin(t * 19) * 0.016 * live, size: 1.36, ear: -1, lid: 0.16, blank: lean < 0.3, look, pupil: 0.3, fire: true, grin: p.grin, jaw: Math.max(s.talk * (0.5 + 0.5 * Math.sin(t * 13)), s.mood === 'roar' || s.mood === 'attack' ? 0.9 : s.mood === 'windup' ? 0.35 : 0.08, lean * (0.25 + 0.2 * Math.sin(t * 17) * Math.sin(t * 5))) });
     }
     if (free && p.over < 0.5) {
       const a = p.hat[2] + da * 0.6, u = p.hat[0] + dx * 0.4 + Math.cos(a) * 104 + Math.sin(a) * 26, v = p.hat[1] - 14 + dy * 0.4 + Math.sin(a) * 104 - Math.cos(a) * 26, b = tilt + a + 0.14;      // a place on the edge of the brim, on the side of his free hand
@@ -902,7 +904,7 @@
   function upperArm(g, p, body) { const [ex, ey] = p.elbow, y = ey + body * 0.6; tube(g, [[82, -102 + body, 38], [lerp(84, ex, 0.66), lerp(-102 + body, y, 0.6) + 8, 41], [ex, y, 39]], C.deep, { w: [2.4, 5.5], ink: C.ink, inside: sleeve }); }
   const SWORD = 0.96, turned = (x, y, a, o) => { const c = Math.cos(a), d = Math.sin(a); o[0] = x * c - y * d; o[1] = x * d + y * c; return o; };
   function limb(g, t, p, body, dark, lens, brim, look, eye) {
-    const far = Math.max(p.glass, p.hide), to = p.glass > 0.02 ? [lens[0] + 62, lens[1] - 2] : p.hide > 0.02 ? [brim[0] + 3, brim[1] + 10] : p.hand, k = 0.82, hx = lerp(p.hand[0], to[0], far), hy = lerp(p.hand[1], to[1], far), aim = lerp(p.aim, p.hide > 0.02 ? -1.65 : -2.2, far), ex = p.elbow[0], ey = p.elbow[1] + body * 0.6, sword = p.sabre > 0.12, W = [hx - Math.cos(aim) * 31 * k, hy - Math.sin(aim) * 31 * k], w = [0, 0];
+    const far = Math.max(p.glass, p.hide), to = p.glass > 0.02 ? [lens[0] + 62, lens[1] - 2] : p.hide > 0.02 ? [brim[0] + 3, brim[1] + 10] : p.hand, k = 0.82, sword = p.sabre > 0.12, down = sword ? F.below(p.hand[1], -Math.sin(p.aim) * 228 * p.sabre) : 0, hx = lerp(p.hand[0], to[0], far), hy = lerp(p.hand[1], to[1], far) + down, aim = lerp(p.aim, p.hide > 0.02 ? -1.65 : -2.2, far), ex = p.elbow[0], ey = p.elbow[1] + body * 0.6 + down * 0.7, W = [hx - Math.cos(aim) * 31 * k, hy - Math.sin(aim) * 31 * k], w = [0, 0];
     if (sword) { turned(ex - hx, ey - hy, -p.aim - Math.PI / 2, w); const b = clamp(Math.atan2(w[0], w[1]), 0.05, 1.25); w[0] = Math.sin(b) * 47; w[1] = Math.cos(b) * 47; turned(w[0] * 0.78 * SWORD, w[1] * 0.78 * SWORD, p.aim + Math.PI / 2, W); W[0] += hx; W[1] += hy; }      // his wrist is where the arm comes from, but a wrist only bends so far. The cuff goes over the end of the hand
     const [wx, wy] = W, a = Math.atan2(wy - ey, wx - ex), l = Math.hypot(wx - ex, wy - ey), c = Math.cos(a), d = Math.sin(a), q = Math.max(16, l), arm = () => {
       tube(g, [[ex, ey, 39], [ex + c * q * 0.62, ey + d * q * 0.62, 36]], C.deep, { w: [2.4, 5.5], ink: C.ink, round: 1, blunt: 0.2, inside: sleeve }); const u = Math.max(0.2, 1 - 38 / q); tube(g, [[ex + c * q * u, ey + d * q * u, 45], [ex + c * q, ey + d * q, 41]], C.hot, { w: [2.4, 5], ink: C.ink, blunt: 0.18 }); const z = q - 13; dot(g, ex + c * z - d * 8, ey + d * z + c * 8, 4.6, 4.6, C.ink); dot(g, ex + c * z - d * 8, ey + d * z + c * 8, 3, 3, C.accent);
@@ -1036,5 +1038,5 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); [...N.sprites, ...B.sprites, ...H.sprites].forEach((s) => s.free()); R = N = W = H = B = Q = L = null; }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.history = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
+  BT.Scenes.history = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss: F.back(boss), bossHand: F.back(bossHand), telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});

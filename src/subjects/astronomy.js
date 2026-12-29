@@ -260,7 +260,8 @@
     });
     // ---- body
     at(g, 0, breath * -1.6, 0, 1, () => wash(g, CLOTH, DRY, WET, (k) => {
-      tube(g, [[112, -52, 70], [170, -14, 74], [p.elbow[0], p.elbow[1] + 34, 66]], INK, { w: [0, 0], per: [12, 15], inside: wools(3, k) }); if (p.float > 4) dangle(g, t, k); U.body.fill(g, INK); for (const [x, y, r] of U.pattern) r > 5 ? twinkle(g, x, y, r, k.star, x) : dot(g, x, y, r, r, k.dot);
+      tube(g, [[112, -52, 70], [170, -14, 74], [p.elbow[0], p.elbow[1] + 34, 66]], INK, { w: [0, 0], per: [12, 15], inside: wools(3, k) }); if (p.float > 4) dangle(g, t, k); U.body.fill(g, INK); if (p.float > 4) for (const d of [-1, 1]) line(g, [[d * 184.5, 72, 4.2], [d * 185, 58, 3.6], [d * 182, 36, 2.4], [d * 177, 12, 0.6]], k.line);          // the line round the hem runs out on the body, it does not stop where that begins
+      for (const [x, y, r] of U.pattern) r > 5 ? twinkle(g, x, y, r, k.star, x) : dot(g, x, y, r, r, k.dot);
       U.hood.draw(g, k.hood, k.line);
       U.strings.forEach(([x, y], i) => { const w = Math.sin(t * 1.4 + i) * 3, ex = lerp(x + w, sc[0], pull * 0.34), ey = lerp(y + 28 + i * 5, sc[1], pull * 0.34) - p.float * 0.08; line(g, [[x, y, 3.8], [lerp(x, ex, 0.5) + w * 0.4, lerp(y, ey, 0.55), 3.6], [ex, ey, 3.4]], k.string); dot(g, ex, ey + 4, 5, 7, k.string); });
     }));
@@ -443,7 +444,7 @@
       size: track(mt, [[0, 1.1], [0.24, 0.94], [0.34, 1.22, 1], [0.8, 1.12], [1.2, 1]]), y: track(mt, [[0, 4], [0.24, -18], [0.34, 26, 1], [1.2, 0]]), tilt: track(mt, [[0, -0.08], [0.34, 0.12, 1], [1.2, -0.17]]), flat: track(mt, [[0.24, 0.3], [0.34, 0.5, 1], [1.2, 0.26]]), eye: { ...CROSS, up: 0.55, y: -34 }, eye2: { ...CROSS, up: 0.55, y: -34 }, lamp: 0, pupil: 0.8, bite: track(mt, [[0.22, -0.12], [0.34, 1, 1], [0.5, 0.94], [0.8, 0]]), lead: [0, 1, 0.8], hand: track(mt, [[0, [190, -120]], [0.24, [194, -206]], [0.36, [182, -112], 1], [1.1, [188, -140]]]), elbow: [248, -40], turn: track(mt, [[0, -0.2], [0.24, 0.12], [0.36, -0.44, 1]]), curl: F.mix([0, 0, 0.03, 0.08], [0.95, 1, 1, 1], smooth(0.32, 0.4, mt)), spread: lerp(1.1, 0, smooth(0.32, 0.4, mt)), thumb: lerp(-1.05, 0.62, smooth(0.32, 0.4, mt)), planet: [90, -150, 0], held: 0, grip: 1, wob: 0.5,
     }),
     roar: (mt, t) => ({
-      y: -10 + Math.sin(t * 33) * 2, size: 1.12 + Math.sin(t * 21) * 0.012, wob: 0.9, tilt: Math.sin(t * 4) * 0.12, flat: 0.44, wide: 1.1, eye: { ...CROSS, y: -40, r: 1.16, up: 0.5 }, eye2: { ...CROSS, y: -40, r: 1.16, up: 0.5 }, pupil: 0.8, lamp: 0, jaw: 1.1 + Math.sin(t * 17) * 0.05, jet: 1, hand: [194, -224], turn: 0.14, curl: [0.2, 0.16, 0.2, 0.3], spread: 1.2, thumb: -1, big: 1.1, planet: [200, -380, 0], held: 0, grip: 1,
+      y: -10 + Math.sin(t * 33) * 2, size: 1.12 + Math.sin(t * 21) * 0.012, wob: 0.9, tilt: Math.sin(t * 4) * 0.12, flat: 0.44, wide: 1.1, eye: { ...CROSS, y: -40, r: 1.16, up: 0.5 }, eye2: { ...CROSS, y: -40, r: 1.16, up: 0.5 }, pupil: 0.8, lamp: 0, jaw: 1.1 + Math.sin(t * 17) * 0.05, jet: 1, hand: [184, -224 + F.below(-224, 184)], turn: 0.08, curl: [0.2, 0.16, 0.2, 0.3], spread: 1.2, thumb: -1, big: 1.1, planet: [200, -380, 0], held: 0, grip: 1,
     }),
     /* there is a line across it. time has stopped, and this once it was not the one who stopped it */
     crossed: (mt, t) => { const j = track(mt, [[0, 0], [0.06, 1, 1], [0.16, 0.55], [0.3, 0.45]]); return {
@@ -579,12 +580,13 @@
     const breath = Math.sin(t * 0.8), cx = MID[0] + p.x + Math.sin(t * 0.43) * 5, cy = MID[1] + p.y + breath * 4 + hush * 12, seen = E.look(s, t, cx, cy), look = { x: lerp(lerp(seen.x, p.lead[0], p.lead[2]), 0, hush), y: lerp(lerp(seen.y, p.lead[1], p.lead[2]), 0.1, hush) };
     const size = p.size * (1 + breath * 0.012 + hush * 0.16 + s.beat * 0.015 - blow * 0.08), grown = clamp((e - 0.45) * 2), jaw = lerp(Math.max(p.jaw, grown * (1 + 0.12 * breath)) * (1 + s.talk * 0.4 * Math.abs(Math.sin(t * 9))) * (1 - 0.5 * p.zip), 3, p.bite * grown), vx = look.x * 13, vy = 6 + look.y * 8, lamp = E.lamp(t, p.kick + Math.sin(t * 1.1) * 0.05);
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * calm, 0);
-    const rim = dark ? C.deep : C.hot, away = 1 - Math.min(1, p.big / 0.95); at(g, 0, breath * 2 + 260 * away, 0, 1, () => { if (Stage.view.r + 40 > E.wide) E.gowns.live(g, rim); else E.gowns[rim].draw(g); });
+    const rim = dark ? C.deep : C.hot, away = 1 - Math.min(1, p.big / 0.95); at(g, 0, breath * 2 + 260 * away, 0, 1, () => { if (Stage.view.r + 40 > E.wide || (Stage.view.side && s.mood === 'dying')) E.gowns.live(g, rim); else E.gowns[rim].draw(g); });
     if (size > 0.02) {
       if (p.jet > 0.04) jets(g, t, cx, cy, p.jet, p.tilt);
       const hum = s.talk * Math.sin(t * 34) * 0.035, wob = (p.wob + blow * 1.4 + s.talk * 0.35) * calm;
       at(g, cx, cy, 0, size, () => {
-        const flat = p.flat + e * 0.24 + breath * 0.012, plate = (front) => { g.save(); g.rotate(p.tilt + Math.sin(t * 0.37) * 0.03 + (front ? 1 : -1) * p.bend); g.beginPath(); if (front) g.rect(-460, 0, 920, 420); else { const gap = 2 * Math.tan(Math.abs(p.bend)) * 460; g.moveTo(-460, -420); g.lineTo(460, -420); g.lineTo(460, 1 + (p.bend > 0 ? gap : 0)); g.lineTo(0, 1); g.lineTo(-460, 1 + (p.bend < 0 ? gap : 0)); } g.clip(); g.scale(p.wide + hum, flat * p.wide); g.rotate(w * 0.9); E.disk[dark ? 1 : 0].draw(g); g.restore(); };
+        const flat = p.flat + e * 0.24 + breath * 0.012, plate = (front) => { g.save(); g.rotate(p.tilt + Math.sin(t * 0.37) * 0.03); g.beginPath(); if (front) g.rect(-460, 0, 920, 420); else g.rect(-460, -420, 920, 421); g.clip(); g.rotate((front ? 1 : -1) * p.bend); g.scale(p.wide + hum, flat * p.wide); g.rotate(w * 0.9); E.disk[dark ? 1 : 0].draw(g); g.restore(); };
+        // bent, the halves are each other's mirror image: cut along the line they are folded on, the ends of the bands always meet
         const hoop = (k, i, v) => { g.save(); g.rotate(-w * 0.22 * v); g.scale(k * (1 + 0.02 * wob * Math.sin(t * 19)), k); E.halo[i].draw(g); g.restore(); };
         g.scale(1 + 0.8 * p.press + 0.012 * wob * Math.sin(t * 23), 1 - p.press);
         if (dark) { const k = smooth(0.5, 0.8, e); hoop(1.38 * k, 0, -1.4); dot(g, 0, 0, 202 * k, 202 * k, C.ink); }      // in phase two there is a second ring, and night between the two

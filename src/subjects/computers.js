@@ -426,7 +426,7 @@
       mouth: { w: 150, up: 30, open: 44, wave: 0, skew: 0.4 }, red: 0, cap: [190, -128, 0.08, 0.94], toss: 1, key: 0, ctrlAt: [-150, 130, 0], over: 0, jaw: 0, grip: 0, sink: 0, stare: 1, sure: 0, sad: 0, 
     },
     /* have a letter */
-    smug: (mt, t) => ({ y: -6, turn: 0.03, joy: 1, brow: [[10, -0.12], [16, -0.16]], mouth: { w: 162, up: 40, open: 40 + 8 * (Math.floor(t * 8) % 2), wave: 0, skew: 0 }, cap: [186, -196 + 6 * (Math.floor(t * 4) % 2), -0.16, 1.16], toss: 0, key: 1, stare: 0 }),
+    smug: (mt, t) => ({ y: -6, turn: 0.03, joy: 1, brow: [[10, -0.12], [16, -0.16]], mouth: { w: 162, up: 40, open: 40 + 8 * (Math.floor(t * 8) % 2), wave: 0, skew: 0 }, cap: [186, -196 + F.below(-196, 130) + 6 * (Math.floor(t * 4) % 2), -0.16, 1.16], toss: 0, key: 1, stare: 0 }),
     think: (mt, t) => ({ turn: -0.03, load: 1, brow: [[14, -0.2], [-2, 0.2]], mouth: { w: 74, up: 0, open: 8, wave: 0, skew: 0 }, cap: [120, -52, -0.12 + 0.1 * (Math.floor(t * 3) % 2), 0.94], toss: 0, key: 2, stare: 0 }),
     rattled: (mt, t) => ({ y: -10, jolt: 0.42, open: [1.2, 1.2], slant: -0.25, pupil: [0.12, 0.12], brow: [[22, -0.25], [26, -0.3]], mouth: { w: 128, up: -10, open: 30, wave: 9, skew: 0 }, cap: [196 + 5 * noise1(t * 30, 2), -170 + 5 * noise1(t * 30, 4), 0.35, 1], toss: 0, key: 3, grip: 1, stare: 0 }),
     /* your opponent ran into a problem */
@@ -436,15 +436,15 @@
     /* rolling back */
     windup: (mt, t) => {
       const k = smooth(0, 0.6, mt), j = Stage.calm ? 0 : k * 2;
-      return { y: 8, size: 1.05, red: Math.min(1, mt * 1.5), open: [0.66, 0.66], slant: 0.62, pupil: [0.22, 0.22], brow: [[-8, 0.3], [-8, 0.3]], mouth: { w: 162, up: 26, open: 41, wave: 0, skew: 0 }, cap: [186 + j * noise1(t * 40, 1), -262 + j * noise1(t * 40, 2), 0.14, 1.2], toss: 0, key: 4, away: track(mt, [[0, 0], [0.05, -0.05], [0.17, 1]]), ctrlAt: track(mt, [[0.15, [-190, 130, 0.2]], [0.34, [-180, -164, -0.2]], [0.46, [-180 + j * noise1(t * 40, 3), -146 + j * noise1(t * 40, 5), -0.12]]]), grip: 1, stare: 0 };
+      return { y: 8, size: 1.05, red: Math.min(1, mt * 1.5), open: [0.66, 0.66], slant: 0.62, pupil: [0.22, 0.22], brow: [[-8, 0.3], [-8, 0.3]], mouth: { w: 162, up: 26, open: 41, wave: 0, skew: 0 }, cap: [186 + j * noise1(t * 40, 1), -262 + F.below(-262, 134) + j * noise1(t * 40, 2), 0.14, 1.2], toss: 0, key: 4, away: track(mt, [[0, 0], [0.05, -0.05], [0.17, 1]]), ctrlAt: track(mt, [[0.15, [-190, 130, 0.2]], [0.34, [-180, -164, -0.2]], [0.46, [-180 + j * noise1(t * 40, 3), -146 + j * noise1(t * 40, 5), -0.12]]]), grip: 1, stare: 0 };
     },
     attack: (mt, t) => ({
       y: track(mt, [[0, 8], [0.26, -30], [0.36, 34, 1], [1.15, 0]]), size: track(mt, [[0, 1.05], [0.26, 0.96], [0.36, 1.16, 1], [1.15, 1]]), jolt: track(mt, [[0.26, 0], [0.36, 0.7, 1], [1.15, 0]]), red: mt < 0.95 ? 1 : 0, open: [0.95, 0.95], slant: 0.6, pupil: [0.2, 0.2], brow: [[0, 0.3], [0, 0.3]],
       mouth: { w: 164, up: 20, open: track(mt, [[0, 46], [0.26, 60], [0.36, 92, 1], [1.15, 34]]), wave: 0, skew: 0 }, jaw: track(mt, [[0.26, 0], [0.36, 26, 1], [1.15, 0]]),
-      cap: track(mt, [[0, [186, -262, 0.14, 1.2]], [0.26, [214, -322, 0.3, 1.2]], [0.345, [170, -150, -0.1, 1.4], 1], [0.35, [170, -150, -0.1, 0]], [1.0, [200, 130, 0, 0]], [1.02, [200, 130, 0, 0.94]], [1.15, [194, 20, 0.08, 0.94]]]), toss: 0, key: 4,
+      cap: track(mt, [[0, [186, -262 + F.below(-262, 134), 0.14, 1.2]], [0.26, [214, -322 + F.below(-322, 134), 0.3, 1.2]], [0.345, [170, -150, -0.1, 1.4], 1], [0.35, [170, -150, -0.1, 0]], [1.0, [200, 130, 0, 0]], [1.02, [200, 130, 0, 0.94]], [1.15, [194, 20, 0.08, 0.94]]]), toss: 0, key: 4,
       away: track(mt, [[1.04, 1], [1.15, 0.5]]), ctrlAt: track(mt, [[0, [-180, -146, -0.12]], [0.24, [-186, -262, -0.32]], [0.36, [14, 22 - rise(76), 0.06], 1], [0.86, [14, 20 - rise(76), 0.06]], [0.94, [-70, -70, -0.2]], [1.06, [-170, 130, 0]]]), over: mt > 0.29 && mt < 0.93 ? 1 : 0, grip: 1, stare: 0, 
     }),
-    roar: (mt, t) => ({ y: -14, size: 1.04, jolt: 0.3 + (Stage.calm ? 0 : 0.12 * Math.sin(t * 40)), red: 1, open: [1.2, 1.2], slant: 0.5, pupil: [0.14, 0.14], brow: [[14, 0.2], [14, 0.2]], mouth: { w: 108, up: 24, open: 58 + 6 * (Math.floor(t * 9) % 2), wave: 0, skew: 0 }, jaw: 12, cap: [206, -300, 0.2, 1.1], toss: 0, key: 3, grip: 1, stare: 0 }),
+    roar: (mt, t) => ({ y: -14, size: 1.04, jolt: 0.3 + (Stage.calm ? 0 : 0.12 * Math.sin(t * 40)), red: 1, open: [1.2, 1.2], slant: 0.5, pupil: [0.14, 0.14], brow: [[14, 0.2], [14, 0.2]], mouth: { w: 108, up: 24, open: 58 + 6 * (Math.floor(t * 9) % 2), wave: 0, skew: 0 }, jaw: 12, cap: [206, -300 + F.below(-300, 122), 0.2, 1.1], toss: 0, key: 3, grip: 1, stare: 0 }),
     /* it is now safe to turn off your opponent */
     dying: (mt, t) => {
       const k = smooth(1.7, 3.2, mt);
@@ -478,7 +478,8 @@
     const spr = (draw, box, o) => { const q = F.sprite(draw, box, o); B.sprites.push(q); return q; };
     B.box = WALL.map(([kind, , , w, h, , dark], i) => spr((g) => casing(g, w, h, 145100 + i * 20, { dark, rim: kind === 'eye' || i === 9 || kind === 'nose' ? C.pale : C.deep, led: i % 3 ? C.hot : C.accent, chin: kind === 'nose' ? 6 : 13, deep: kind === 'nose' ? 7 : 13 }), [-w / 2 - 24, -h / 2 - 22, w / 2 + 40, h / 2 + 46], { still: kind === 'side' }));
     // what it is all standing in front of: the back of itself
-    B.vast = cel(B.sprites, [0, 1], eyeball, [-Math.min(360, Math.max(290, Stage.view.r + 60)), -286, Math.min(308, Math.max(290, Stage.view.r + 60)), -30], 1.1); B.bulk = blot('-236,60! -252,-40 -214,-70! -246,-150 -206,-190! -236,-300 -190,-344! -120,-392 90,-400 150,-352! 206,-318 252,-290! 222,-190 262,-150! 224,-80 262,-30! 250,60!', { rough: 3 });
+    const wide = Stage.view.short ? 400 : Math.max(290, Stage.view.r + 60); B.vast = cel(B.sprites, [0, 1], eyeball, [-Math.min(360, wide), -286, Math.min(308, wide), -30], 1.1);          // short: a phone on its side may be stood up, and then sees more of the eye
+    B.bulk = blot('-236,60! -252,-40 -214,-70! -246,-150 -206,-190! -236,-300 -190,-344! -120,-392 90,-400 150,-352! 206,-318 252,-290! 222,-190 262,-150! 224,-80 262,-30! 250,60!', { rough: 3 });
     // the hat: one tower, one keyboard for a brim, one pair of ears
     B.hat = spr((g) => {
       seed(145400); blot('-112,-24! 122,-26! 126,34! -108,36!').fill(g, C.ink); const f = form('-118,-32! 114,-34! 116,26! -118,28!', { w: [3, 7], rough: 0.8 }); f.draw(g, C.ink, C.pale);
@@ -488,7 +489,7 @@
     // phase two is made of these
     const block = (fill, sd) => spr((g) => { seed(sd); g.fillStyle = C.ink; g.fillRect(-15, -15, 30, 30); blot('-13.2,-13.3! 13.3,-13.2! 13.2,13.3! -13.3,13.2!', { rough: 0.7 }).fill(g, fill); }, [-18, -18, 20, 20], { zoom: 1.1 });
     B.brick = [block(C.pale, 145700)];
-    B.skull = [spr((g) => bricks(g, 0, JAW), [-222, -205, 222, 100]), spr((g) => bricks(g, JAW, SKULL.length), [-222, 40, 222, 200])];
+    B.skull = [spr((g) => bricks(g, 0, JAW), [-222, -205, 222, 103]), spr((g) => bricks(g, JAW, SKULL.length), [-222, 40, 222, 200])];
   }
 
   // ---- the key it carries, and the hand it carries it with

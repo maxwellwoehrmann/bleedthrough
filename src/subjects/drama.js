@@ -248,7 +248,7 @@
     const both = (box, draw, zoom = 1) => [0, 1].map((col) => { const s = F.sprite((g) => { seed(131600); draw(g, col); }, box, { still: true, zoom }); (col ? R.tinted : R.sprites).push(s); return s; });
     R.sign = [0, 1].map((on) => both([-76, -34, 76, 34], (g, col) => { const lit = col ? C.accent : PAPER, wood = col ? C.deep : INK; form('-68,-25! 68,-26! 69,24! -67,26!', { w: [2, 4], rough: 0.6 }).draw(g, wood, on ? lit : col ? C.hot : PAPER); if (on) form('-61,-19! 61,-20! 62,18! -60,20!', { w: [0, 0], rough: 0.5 }).draw(g, lit, lit); write(g, 'APPLAUSE', 0, 1, 20, on ? (col ? C.ink : INK) : col ? C.hot : PAPER, 0, 'Thick'); }));
     // her understudy. it knows the part, and it only comes on when things get serious
-    R.mop = both([-48, -72, 48, 172], (g, col) => {
+    R.mop = both([-52, -72, 52, 172], (g, col) => {
       const ink = col ? C.ink : INK, face = col ? C.pale : PAPER, a = col ? C.hot : PAPER, b = col ? C.deep : INK; brush('0,20,12 3,260,12', { rough: 0.6 }).fill(g, ink); brush('0,20,7.6 3,260,7.6', { rough: 0.4 }).fill(g, col ? C.accent : INK); if (!col) brush('2,30,2 5,250,2', { rough: 0.4 }).fill(g, PAPER);
       for (const d of [-1, 1]) for (let i = 2; i >= 0; i--) { const q = (w) => `${d * 1},-46,${7 + w} ${d * (14 + i * 9)},${-36 + i * 3},${11 + w} ${d * (25 + i * 9)},${-4 + i * 5},${11 + w} ${d * (19 + i * 9)},${22 + i},${9 + w} ${d * (27 + i * 8)},${46 + i * 4},${4 + w}`; brush(q(4)).fill(g, ink); brush(q(0)).fill(g, i % 2 ? b : a); }
       form('-24,0 -17,-19 0,-26 17,-19 24,0 17,19 0,26 -17,19', { w: [1.6, 3.6] }).draw(g, face, ink);
@@ -265,7 +265,7 @@
     { const left = Math.exp(-s.moodT * 11); R.hoist = s.mood === 'hurt' || s.mood === 'dying' || s.mood === 'think' ? Math.max(R.hoist, 1 - left) : Math.min(R.hoist, left); }       // the sign is on a rope: it goes up when her hand needs the place, or when she holds up a word of her own
     flooded(g, w, 0, 3, (c) => {
       lay(g, c.room ? L.color : L.hall); if (!out) dot(g, x, y, 204, 204, c.spot);      // a fuse goes, once
-      const rope = c.room ? C.hot : PAPER; at(g, 160 + tight(), -331 - 185 * R.hoist, 0.03, 1, () => { line(g, [[-50, -120, 2], [-48, -24, 2]], rope); line(g, [[50, -120, 2], [48, -24, 2]], rope); R.sign[clap][c.prop].draw(g); });
+      const rope = c.room ? C.hot : PAPER; at(g, 160 + tight(), -331 + F.below(-331, 32) - 185 * R.hoist, 0.03, 1, () => { line(g, [[-50, -120, 2], [-48, -24, 2]], rope); line(g, [[50, -120, 2], [48, -24, 2]], rope); R.sign[clap][c.prop].draw(g); });
       const a = Math.atan2(y + 322, x + 188); at(g, -188, -322, a - Math.PI / 2 + 0.06, 0.84, () => { line(g, [[0, -30, 9], [-34, -160, 9]], c.prop ? C.ink : INK); line(g, [[-2, -30, 2.4], [-36, -160, 2.4]], c.prop ? C.hot : PAPER); R.lamp[c.prop].draw(g); });
     });
   }
@@ -680,8 +680,8 @@
     }),
     /* both arms as wide as the picture. then the left one comes down on the page */
     roar: (mt, t) => {
-      const j = calm() ? 0 : 1, slam = track(mt, [[0, 0], [0.8, 0], [0.85, 0], [0.91, 1.12, true], [1.05, 1]]);
-      return { x: swing(t, 47, 3) * j, y: -4 + swing(t, 41, 2) * j, turn: swing(t, 3.1, 0.06), size: 1.07, l: [-6, -8, -8, 6, -90, 70, 22, 0.3, -36, 60 + swing(t, 23, 5) * j], r: [6, 8, -8, 6, -90, 70, 22, 0.3, -30, 60 + swing(t, 23, 5) * j], pupil: 0.1, hr: [190, -206 + swing(t, 23, 2) * j], wr: 0.14, fr: HAND.palm, er: [220, -60], grip: slam, hl: track(mt, [[0, [-190, -206]], [0.7, [-190, -206]], [0.85, [-206, -290]]]), wl: -0.14, fl: HAND.palm, el: [-220, -60], hat: [0, -22, 0.05], tear: 0, press: 1 };
+      const j = calm() ? 0 : 1, slam = track(mt, [[0, 0], [0.8, 0], [0.85, 0], [0.91, 1.12, true], [1.05, 1]]), up = -206 + F.below(-206, 160);
+      return { x: swing(t, 47, 3) * j, y: -4 + swing(t, 41, 2) * j, turn: swing(t, 3.1, 0.06), size: 1.07, l: [-6, -8, -8, 6, -90, 70, 22, 0.3, -36, 60 + swing(t, 23, 5) * j], r: [6, 8, -8, 6, -90, 70, 22, 0.3, -30, 60 + swing(t, 23, 5) * j], pupil: 0.1, hr: [190, up + swing(t, 23, 2) * j], wr: 0.14, fr: HAND.palm, er: [220, -60], grip: slam, hl: track(mt, [[0, [-190, up]], [0.7, [-190, up]], [0.85, [-206, -290]]]), wl: -0.14, fl: HAND.palm, el: [-220, -60], hat: [0, -22, 0.05], tear: 0, press: 1 };
     },
     /* it falls, both halves of it, and it is only her. she has a test tomorrow */
     dying: (mt, t) => {
@@ -1050,7 +1050,7 @@
   BT.Scenes.drama = { moods: ['crossed'],
     palette: C, build, free,
     classroom, student, studentHand,
-    world, boss, bossHand,
+    world, boss: F.back(boss), bossHand: F.back(bossHand),
     telegraph, attack, morphBeat,
   };
 })(window.BT = window.BT || {});

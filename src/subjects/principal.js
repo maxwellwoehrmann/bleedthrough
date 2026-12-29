@@ -458,12 +458,13 @@
   const higher = () => (Stage.view.side ? corner(0, 0).y + 13 : 0), lies = (s) => (Stage.view.side && s.mood === 'dying' ? 90 * smooth(0, 0.5, s.moodT) : 0);
   /* and on a narrow window it moves away from behind your heart */
   const spot = (dx, dy) => { const v = Stage.view, q = corner(dx, dy); if (v.side && !v.flip) q.x = Math.max(q.x, Math.min(-72, (v.rest - v.cx - 9 * v.z) / v.s + 70)); return q; };
-  const root = (s, o) => { const q = spot(o.dx, 0), up = smooth(0, 1, s.lift); return [Stage.view.side && o.under || [...o.shoulder], [q.x - 176 - up * 190 - lies(s), -66 + higher() * 0.5 - up * 250, o.shoulder[2] * 0.92]]; };
+  const root = (s, o) => { const q = spot(o.dx, 0), up = smooth(0, 1, s.lift), l = lies(s); return [Stage.view.side && o.under || [...o.shoulder], [along(q.x, l) - 176 - up * 190 - l, -66 + higher() * 0.5 - up * 250 + l * 0.3, o.shoulder[2] * 0.92]]; };
+  const along = (x, l) => Math.min(x, Math.max(x - 0.7 * l, -170));      // and it makes room: his smile is the last thing one sees
   function hold(g, t, s, p, o) {
-    const k = o.k, q = spot(o.dx, -17 * k + p.sag * 14 - (Stage.view.side ? 6 : 0)), X = (v) => -36 + (v + 36) * 0.86, to = (x, y, w) => [(x - q.x) / k, (y - q.y) / k, w / k], l = lies(s); q.x = Math.min(q.x, Math.max(q.x - 0.7 * l, -170));      // and it makes room: his smile is the last thing one sees
+    const k = o.k, q = spot(o.dx, -17 * k + p.sag * 14 - (Stage.view.side ? 6 : 0)), X = (v) => -36 + (v + 36) * 0.86, to = (x, y, w) => [(x - q.x) / k, (y - q.y) / k, w / k], l = lies(s); q.x = along(q.x, l);
     const tap = (i) => { const u = ((t * Math.max(1, p.drum)) % 2.6) * 3.4 - (3 - i) * 0.42; return p.drum > 0.5 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; };
     const lift = s.lift || 0;
-    o.paw.draw(g, lift > 0 || (wet.k[SKIN] > 0 && wet.k[SKIN] < 1) ? null : [q.x, q.y, p.grip + s.hurt, o.skin.fill === PAPER ? 1 : 0, wet.k[BRASS] >= 0.5 ? 1 : 0, tap(0), tap(1), tap(2), tap(3), l], [q.x - 250, q.y - 110, q.x + 76, q.y + 84], (g) => F.grip(g, q.x, q.y, o.skin, { s: k, slim: 0.72, claws: 1.05, drum: tap, lift: s.lift, press: p.grip + s.hurt,
+    o.paw.draw(g, lift > 0 || (wet.k[SKIN] > 0 && wet.k[SKIN] < 1) ? null : [q.x, q.y, p.grip + s.hurt, o.skin.fill === PAPER ? 1 : 0, wet.k[BRASS] >= 0.5 ? 1 : 0, tap(0), tap(1), tap(2), tap(3), l], [q.x - 250 - l * 1.2, q.y - 110, q.x + 76, q.y + 84], (g) => F.grip(g, q.x, q.y, o.skin, { s: k, slim: 0.72, claws: 1.05, drum: tap, lift: s.lift, press: p.grip + s.hurt,
       arm: () => o.sleeve(g, [to(q.x - 176 - l, -66 + higher() * 0.5 + l * 0.3, o.shoulder[2] * 0.9), to(q.x - 134, -36 + higher() * 0.8, o.shoulder[2] * 0.78), [X(-150), -16, 82]], l > 0), over: () => at(g, X(-146), -17, -Math.PI / 2 + 0.05, 1.08, () => o.cuff(g)) }));
   }
   const DESK = { k: 0.63, dx: 102, shoulder: [-146, -170, 114] }, TALL = { k: 0.65, dx: 105, shoulder: [-150, -172, 104], under: [-122, -160, 104] };      // under: across, one sees more of that shoulder. It begins further in, under the jacket
@@ -519,7 +520,7 @@
   function buildTower() {
     seed(166000); T = { sprites: [], pose: poise(steady(SUIT, SUIT_SPEED), 1), look: F.gaze(300) };
     const bake = (draw, box) => { const s = F.sprite(draw, box, { still: true }); T.sprites.push(s); return s; }; T.paws = [resting(T.sprites), resting(T.sprites)];
-    const K = { ink: C.ink, pale: C.pale, wood: C.accent }; T.stamp = [bake((g) => woodOf(g, K), [-64, -72, 66, 52]), bake((g) => rubberOf(g, K, 'NO', 1), [-70, -86, 74, 10]), bake((g) => rubberOf(g, K, 'YES', 1), [-70, -86, 74, 10])];
+    const K = { ink: C.ink, pale: C.pale, wood: C.accent }; T.stamp = [bake((g) => woodOf(g, K), [-64, -72, 66, 56]), bake((g) => rubberOf(g, K, 'NO', 1), [-70, -86, 74, 10]), bake((g) => rubberOf(g, K, 'YES', 1), [-70, -86, 74, 10])];
     T.prints = [[DAY, -0.0011], [DUSK, 0.0024]].map(([K, lens]) => {
       const wide = (y) => 1 + lens * y, bend = (x, y, q) => { q[0] = x * (1 + lens * y); q[1] = y; };
       return { K, lens, face: bake((g) => bare(g, K, wide, bend, 0), [-126, -112, 126, 160]), nose: bake((g) => nosed(g, K, bend), [-34, -26, 40, 76]), hair: bake((g) => parted(g, K, bend), [-140, -210, 140, 40]) };
@@ -621,7 +622,7 @@
 
   function rightArm(g, t, s, p, drawn) {
     const K = { ink: C.ink, pale: C.pale, wood: C.accent }, q = p.tie > 0.01 ? tied(t, s, p) : null; P.cuffAt = bigCuff; loose(T, g, t, s, p, 1.02, K);
-    reach(g, t, { ...p, hand: atTie(q, p), wrist: p.wrist + (p.held && !p.over ? swing(t * 1.4) * 0.03 : 0) }, DUSK, BIG, { drawn, from: p.from, thick: 96, s: 1.02, sleeve: (q) => greySleeve(g, below(q)), prop: p.held > 0.5 ? () => sign(g, K, s, p) : null, hand: p.tie > 0.5 ? (x, y) => straighten(g, p, q, x, y) : null });
+    reach(g, t, { ...p, hand: atTie(q, p), wrist: p.wrist + (p.held && !p.over ? swing(t * 1.4) * 0.03 : 0) }, DUSK, BIG, { drawn, from: p.from, thick: 96, s: 1.02, sleeve: (q) => greySleeve(g, below(q), true), prop: p.held > 0.5 ? () => sign(g, K, s, p) : null, hand: p.tie > 0.5 ? (x, y) => straighten(g, p, q, x, y) : null });
   }
   /* straightening it: his fingers go round the tie below the knot, and the thumb is up on the knot and moves it. When the tie is a pendulum there is no knot to be seen, and he has it a little further down */
   const TIED = 0.9;
@@ -710,7 +711,7 @@
       at(g, hx + 27, hy + 13, p.turn, size, () => { H.hair.fill(g, C.ink, bend); H.face.black(g, C.ink, bend); at(g, 80, 6, 0, -1, () => H.ear.black(g, C.ink), 1); }); g.restore();
     }
     if (down > 0 && !late) man();                                     // into his own collar, like a tortoise
-    greySleeve(g, root(s, TALL)); at(g, 0, 84, 0, 1 + lean * 0.05, () => { g.translate(0, -84 + breath * 1.6 + sigh * 4); T.suit[st].draw(g); if (!late) bigTie(g, t, p); else pendulum(g, t, s, p, lean); }, 1 + breath * 0.004 + lean * 0.05);
+    greySleeve(g, root(s, TALL), lies(s) > 0); at(g, 0, 84, 0, 1 + lean * 0.05, () => { g.translate(0, -84 + breath * 1.6 + sigh * 4); T.suit[st].draw(g); if (!late) bigTie(g, t, p); else pendulum(g, t, s, p, lean); }, 1 + breath * 0.004 + lean * 0.05);
     T.busy = Math.max(0, (T.busy || 0) - 1); const arm = p.over < 0.5 && s.mood !== 'dying' && (!T.busy || (s.mood === 'attack' && !p.gone)); if (arm || (p.over >= 0.5 && s.mood !== 'dying')) shoulder(g, p, C.ink, p.from, 96);        // he has two, and one of them is stamping your page (see attack)
     if (!late) { if (down <= 0) man(); } else {
       const pop = outBack((e - 0.74) / 0.22);

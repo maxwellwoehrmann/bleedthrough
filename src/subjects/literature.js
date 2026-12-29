@@ -277,14 +277,14 @@
     });
   }
   function buildRoom() { buildCrow(); L.room = Stage.crisp((g, v) => paintRoom(g, v, false)); L.tint = Stage.crisp((g, v) => paintRoom(g, v, true)); }
-  /* what the crow at the window makes of it. It raps three times, waits, looks at you, and raps again. When a hand goes up in there it would rather be somewhere else */
+  /* what the crow at the window makes of it. It raps three times, waits, looks at you, and raps again. When a hand goes up in there it would rather be somewhere else: half behind the edge of the window, or quite gone, but never only the tip of a beak */
   const SCARED = { hurt: 1, rattled: 1, windup: 1, attack: 1, roar: 1, crossed: 1 };
   function atWindow(g, t, s, p, K) {
     const w = P.crow, d = t - w.t, want = SCARED[s.mood] && !s.morph ? 1 : 0, [what, u] = P.pose.at; w.t = t; w.k = d > 0 && d < 0.4 || (d === 0 && w.want === want) ? clamp(w.k + Math.sign(want - w.k) * d / (want ? 0.34 : 0.62), Math.min(w.k, want), Math.max(w.k, want)) : want; w.want = want;
-    const k = w.k, fly = k > 0.001 && k < 0.999, c = t % 5.2, knock = what === 'knock', c2 = knock ? u : c, rap = !fly && c2 < 1.1 && what !== 'lean' ? Math.pow(Math.abs(Math.sin(c2 / 1.1 * Math.PI * 3)), 3) : 0, stare = what === 'lean' || (knock ? u > 2.05 : c > 2.6 && c < 4.6), nerve = clamp(s.load || 0), dread = s.mood === 'dread', e = smooth(0, 1, k), x = 184 + 160 * e + 26 * nerve, y = -163 - Math.sin(k * Math.PI) * 74, turned = want && fly ? 1 : -1;
+    const k = w.k, fly = k > 0.001 && k < 0.999, c = t % 5.2, knock = what === 'knock', c2 = knock ? u : c, rap = !fly && c2 < 1.1 && what !== 'lean' ? Math.pow(Math.abs(Math.sin(c2 / 1.1 * Math.PI * 3)), 3) : 0, stare = what === 'lean' || (knock ? u > 2.05 : c > 2.6 && c < 4.6), nerve = clamp(s.load || 0), dread = s.mood === 'dread', e = smooth(0, 1, k), x = 184 + (F.within(344, 0) > 20 ? 200 : 160) * e + 26 * nerve, y = -163 - Math.sin(k * Math.PI) * 74, turned = want && fly ? 1 : -1;
     g.save(); g.translate(x, y); g.rotate(fly ? turned * 0.3 * Math.cos(k * Math.PI) : 0); g.scale(1.18 * turned, 1.18);
     crow(g, t, { peck: dread ? 0.5 : rap * 0.55, wings: fly ? 1 : dread ? 0.12 : 0, beat: Math.sin(t * 34) * 0.8, caw: fly || (dread && Math.sin(t * 22) > -0.4) || (s.mood === 'smug' && Math.sin(t * 9) > 0.5), tilt: stare ? -0.36 : s.mood === 'think' ? 0.24 : 0, look: stare ? -0.6 : 0.9, down: nerve > 0.4 ? 0.9 : stare ? 0.6 : 0, shut: dread || (c > 4.7 && c < 4.86) }, K.bird); g.restore();
-    if (rap > 0.8) for (let i = 0; i < 3; i++) { const a = Math.PI + (i - 1) * 0.6, X = x - 68, Y = y - 64; line(g, [[X + Math.cos(a) * 12, Y + Math.sin(a) * 12, 0.8], [X + Math.cos(a) * 20, Y + Math.sin(a) * 20, 3.6], [X + Math.cos(a) * 30, Y + Math.sin(a) * 30, 0.6]], INK); }
+    if (rap > 0.8 && x < 360) for (let i = 0; i < 3; i++) { const a = Math.PI + (i - 1) * 0.6, X = x - 68, Y = y - 64; line(g, [[X + Math.cos(a) * 12, Y + Math.sin(a) * 12, 0.8], [X + Math.cos(a) * 20, Y + Math.sin(a) * 20, 3.6], [X + Math.cos(a) * 30, Y + Math.sin(a) * 30, 0.6]], INK); }
     if (fly) for (let i = 0; i < 2; i++) { const q = clamp(k * 1.2 - i * 0.2), a = 0.6 + q * 3 + i; if (want && q > 0.02 && q < 1) plume(g, 206 + i * 26 + Math.sin(q * 7) * 9, -190 + q * 130 + i * 20, a, 0.5, INK); }
   }
   function classroom(g, t, s) {
@@ -632,6 +632,7 @@
        over 1 the head comes down over the page          near 1 the hand is in front of the bill          page 1 one of his own pages in the bill, .. 2 on its way down
        note 0..1 a correction      bent 0..1 the bill, like a nail      pluck 0..1 he has left without his feathers      sweat 0..1      chatter 0..1
        sit  [x, y] of the reader in the eye, rise 0..1 she stands up, close 0..1 her nose is on the glass, wick 0..1 her candle */
+  const plumes = (y) => y + F.below(y, 196);                            // a wing in the air, and every feather of it under the bar at the top
   const BIRD = {
     rest: {
       x: 0, y: 0, turn: 0, size: 1, open: 0.04, lid: [0.25, 0.06], slant: 0.32, brow: [0, 0.08], crest: 0, ruff: 0, shed: 0, wing: [134, -18], aim: -0.8, spread: 0.72, curl: -0.26, elbow: [150, 62], span: 0,
@@ -671,17 +672,17 @@
     dread: (mt, t) => ({ x: -28, y: -6, turn: -0.13 + Math.sin(t * 34) * 0.008, open: 0.13, lid: [-0.05, -0.05], slant: -0.24, brow: [22, -0.3], crest: 0.8, ruff: 0.7, note: 1, wing: [182, -48], aim: 0.6, spread: 1.1, curl: 0.2, elbow: [178, 40], sit: [0, -2], rise: 1, close: 1, stare: 0 }),
     /* the cloak goes up. the bill comes down. somebody in there has stopped reading */
     windup: (mt, t) => { const k = smooth(0.1, 0.9, mt), q = Stage.calm ? 0 : k; return {
-      x: -30 + Math.sin(t * 39) * 1.6 * q, y: 16 + 8 * k, turn: 0.1 + 0.05 * k, size: 1.05 + 0.03 * k, open: 0.08 + 0.05 * Math.sin(t * 30) * q, lid: [0.4, 0.2], slant: 0.62, brow: [-10, 0.24], crest: 0.6, ruff: 0.5, span: 1, wing: [152 + Math.sin(t * 43) * 2 * q, -206 - 10 * k], aim: 0.1, spread: 1.05, curl: -0.3, elbow: [176, -96], sit: [0, -4], rise: 1, stare: 0, grip: 1,
+      x: -30 + Math.sin(t * 39) * 1.6 * q, y: 16 + 8 * k, turn: 0.1 + 0.05 * k, size: 1.05 + 0.03 * k, open: 0.08 + 0.05 * Math.sin(t * 30) * q, lid: [0.4, 0.2], slant: 0.62, brow: [-10, 0.24], crest: 0.6, ruff: 0.5, span: 1, wing: [152 + Math.sin(t * 43) * 2 * q, plumes(-206 - 10 * k)], aim: 0.1, spread: 1.05, curl: -0.3, elbow: [176, -96], sit: [0, -4], rise: 1, stare: 0, grip: 1,
     }; },
     /* rears, then the whole neck comes over the edge of the desk. MURDER.hit is the same instant */
     attack: (mt) => ({
       x: track(mt, [[0, -30], [0.27, -48], [0.4, 6, 1], [0.74, 2], [1.2, 0]]), y: track(mt, [[0, 24], [0.27, -10], [0.4, 52, 1], [0.46, 46], [0.52, 52], [0.74, 46], [1.2, 0]]), turn: track(mt, [[0, 0.15], [0.27, -0.52], [0.4, 0.34, 1], [0.74, 0.3], [1.2, 0]]), size: track(mt, [[0, 1.08], [0.27, 1], [0.4, 1.17, 1], [0.74, 1.14], [1.2, 1]]),
       open: track(mt, [[0, 0.08], [0.27, 0.9], [0.4, 1.1, 1], [0.74, 0.95], [1.05, 0.05]]), lid: [track(mt, [[0.2, 0], [1.2, 0.3]]), 0], slant: 0.4, brow: [-2, 0.16], crest: 1, ruff: 1, over: mt > 0.3 && mt < 0.95 ? 1 : 0, tongue: 1, rise: 1, stare: 0, grip: 1,
-      span: track(mt, [[0, 1], [0.27, 1.1], [0.42, 0.75, 1], [0.74, 0.7], [1.15, 0]]), wing: track(mt, [[0, [152, -216]], [0.27, [168, -240]], [0.4, [214, -96], 1], [0.74, [210, -84]], [1.2, [134, -18]]]), aim: track(mt, [[0, 0.1], [0.27, -0.2], [0.4, 2.1, 1], [0.74, 1.9], [1.2, -0.8]]), spread: 1.05, curl: 0.1, elbow: track(mt, [[0, [176, -96]], [0.27, [184, -120]], [0.4, [160, -120], 1], [1.2, [150, 62]]]),
+      span: track(mt, [[0, 1], [0.27, 1.1], [0.42, 0.75, 1], [0.74, 0.7], [1.15, 0]]), wing: track(mt, [[0, [152, plumes(-216)]], [0.27, [168, plumes(-240) - 8]], [0.4, [214, -96], 1], [0.74, [210, -84]], [1.2, [134, -18]]]), aim: track(mt, [[0, 0.1], [0.27, -0.2], [0.4, 2.1, 1], [0.74, 1.9], [1.2, -0.8]]), spread: 1.05, curl: 0.1, elbow: track(mt, [[0, [176, -96]], [0.27, [184, -120]], [0.4, [160, -120], 1], [1.2, [150, 62]]]),
     }),
     /* the word. you know the word */
     roar: (mt, t) => ({
-      x: -44, y: 26 + Math.sin(t * 40) * 2, turn: -0.12 + Math.sin(t * 4) * 0.05, size: 0.94, open: 1.5 + Math.sin(t * 27) * 0.07, lid: [0.02, 0.05], slant: 0.44, brow: [2, 0.16], crest: 1, ruff: 1, span: 1.05, wing: [166, -196 + Math.sin(t * 13) * 5], aim: 0.34 + Math.sin(t * 13) * 0.05, spread: 1.25, curl: 0.1, elbow: [170, -80], rise: 1, close: 1, stare: 0, grip: 1, tongue: 1,
+      x: -44, y: 26 + Math.sin(t * 40) * 2, turn: -0.12 + Math.sin(t * 4) * 0.05, size: 0.94, open: 1.5 + Math.sin(t * 27) * 0.07, lid: [0.02, 0.05], slant: 0.44, brow: [2, 0.16], crest: 1, ruff: 1, span: 1.05, wing: [152, plumes(-196) + 5 + Math.sin(t * 13) * 5], aim: 0.2 + Math.sin(t * 13) * 0.05, spread: 1.25, curl: 0.1, elbow: [170, -80], rise: 1, close: 1, stare: 0, grip: 1, tongue: 1,
     }),
     /* one last remark. the head goes down on the page like a dropped book, and somebody blows out the candle */
     dying: (mt, t) => { const k = smooth(0.36, 1.05, mt), thud = Math.sin(clamp((mt - 0.6) * 5) * Math.PI) * (mt < 0.8 ? 1 : 0), late = smooth(1.35, 3, mt); return {
@@ -739,7 +740,7 @@
     /* she draws back, and then she is out over your page with everything she has got, and goes in again before he can shut it */
     attack: (mt) => { const v = Stage.view, side = v.side, hit = side ? [Math.min(128, v.r - 112), -150] : [168, -6], a = side ? 2.35 : 2.8, x = side ? -8 : 26, y = side ? -20 : 22; return {
       x: track(mt, [[0, 2], [0.27, -20], [0.4, x, 1], [0.74, x * 0.9], [1.2, 0]]), y: track(mt, [[0, -6], [0.27, -24], [0.4, y, 1], [0.46, y - 6], [0.52, y], [0.74, y - 4], [1.06, -4], [1.2, 0]]), turn: track(mt, [[0, 0.1], [0.27, 0.3], [0.4, -0.16, 1], [1.2, -0.06]]), out: track(mt, [[0, 1], [0.27, 0.5], [0.4, 1.2, 1], [0.74, 1.1], [1.06, 0.4], [1.2, 0.45]]), over: track(mt, [[0, 0], [0.29, 0], [0.38, 1], [0.76, 1], [1.08, 0]]), gape: track(mt, [[0, 0.35], [0.27, 0.5], [0.4, 1.1, 1], [0.76, 1], [1.12, 0]]), eye: 1.25, other: 1.2, ang: 0.7, iris: 0.4, brow: [2, 0.7], gloom: track(mt, [[0.2, 1], [0.32, 0]]), fly: 1, mouth: { w: 40, l: -6, r: -8, top: -6, open: track(mt, [[0, 16], [0.27, 26], [0.4, 54, 1], [0.8, 40], [1.2, 8]]), tooth: 12, low: 8, tongue: 1, grit: 0 },
-      free: 1, at: track(mt, [[0, [reachOut(184), -200]], [0.27, [reachOut(196), -226]], [0.4, hit, 1], [0.74, [hit[0] - 2, hit[1] - 4]], [1.2, [122, -140]]]), wrist: track(mt, [[0, 0.16], [0.27, -0.06], [0.4, a, 1], [0.74, a], [1.2, 0.8]]), fingers: F.hand.claw, back: track(mt, [[0.27, 0], [0.4, 1, 1]]), bow: track(mt, [[0, [58, 34]], [0.27, [58, 30]], [0.4, [52, -10], 1], [0.74, [52, -10]], [1.2, [20, 14]]]), press: 1, tap: 0,
+      free: 1, at: track(mt, [[0, [reachOut(184), -200]], [0.27, [reachOut(196), -214]], [0.4, hit, 1], [0.74, [hit[0] - 2, hit[1] - 4]], [1.2, [122, -140]]]), wrist: track(mt, [[0, 0.16], [0.27, -0.06], [0.4, a, 1], [0.74, a], [1.2, 0.8]]), fingers: F.hand.claw, back: track(mt, [[0.27, 0], [0.4, 1, 1]]), bow: track(mt, [[0, [58, 34]], [0.27, [58, 30]], [0.4, [52, -10], 1], [0.74, [52, -10]], [1.2, [20, 14]]]), press: 1, tap: 0,
     }; },
     /* and he has to say it with her: she pushes with both hands */
     roar: (mt, t) => ({ x: 6, y: -6 + Math.sin(t * 26) * 2, turn: -0.12 + Math.sin(t * 5) * 0.06, out: 0.95, eye: 1.32, other: 1.3, ang: 0.5, iris: 0.3, brow: [10, 0.4], fly: 1, mouth: { w: 42, l: -6, r: -8, top: -8, open: 62 + Math.sin(t * 27) * 5, tooth: 13, low: 9, tongue: 1, grit: 0 }, gape: 0.8 + Math.sin(t * 26) * 0.06, off: 1, press: 1, tap: 0 }),

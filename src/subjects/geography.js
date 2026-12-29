@@ -318,7 +318,7 @@
       const rim = on ? INK : PAPER; K.crown.draw(g, on ? C.pale : INK, rim); if (on) shade(g, K.crown, () => K.crownSh.fill(g, INK));
       K.band.draw(g, on ? C.hot : PAPER, INK); shade(g, K.band, () => K.bandSh.fill(g, INK)); K.brim.draw(g, on ? C.pale : INK, rim); if (on) shade(g, K.brim, () => K.brimSh.fill(g, INK));
     }, [-200, -200, 206, 40]); K.hats = both;
-    K.noses = cel(K.sprites, [0, 1], (g, on) => { K.nose.draw(g, on ? C.hot : PAPER, INK); shade(g, K.nose, () => K.noseSh.fill(g, INK)); K.zinc.draw(g, PAPER, INK); dot(g, -11, 39, 3.4, 2.6, INK); dot(g, 9, 39, 3.4, 2.6, INK); }, [-40, -20, 40, 58]);
+    K.noses = cel(K.sprites, [0, 1], (g, on) => { K.nose.draw(g, on ? C.hot : PAPER, INK); shade(g, K.nose, () => K.noseSh.fill(g, INK)); K.zinc.draw(g, PAPER, INK); dot(g, -11, 39, 3.4, 2.6, INK); dot(g, 9, 39, 3.4, 2.6, INK); }, [-40, -20, 43, 58]);
     for (const q of [K.hats[1], K.noses[1]]) { K.sprites.splice(K.sprites.indexOf(q), 1); K.late.push(q); }          // these are for after the flood
   }
 
@@ -966,5 +966,5 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); [...R.sprites, ...K.sprites, ...K.late, ...A.sprites].forEach((s) => s.free()); R = K = W = A = L = null; }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.geography = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
+  BT.Scenes.geography = { moods: ['crossed'], sleeve: true, palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});

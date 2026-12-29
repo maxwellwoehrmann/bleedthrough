@@ -597,8 +597,8 @@
       let a = (j + 0.5) / N * TAU; const gone = clamp(p.shed - SHED.indexOf(j), 0, 1), low = Math.atan2(Math.sin(Math.PI - a), Math.cos(Math.PI - a));
       a += low * p.droop * 0.62; const r = lerp(62, dark ? 128 : 112, Math.max(clamp(u * 1.6), dark ? 1 : 0)) + p.flare * 16 - gone * -20, lit = Math.cos(a + 0.9), k = p.droop > 0.6 ? 2 : lit > 0.25 ? 0 : lit > -0.6 ? 1 : 2;
       const b0 = M.bare[j] || [0, 0]; if (gone < b0[0] - 0.3) b0[1] = t; b0[0] = gone; M.bare[j] = b0; if (gone >= 1) continue; const age = t - b0[1], bud = age >= 0 && age < 0.45 ? Math.max(0.05, outBack(clamp(age / 0.45 - 0.02 * n))) : 1;          // what has come off grows back, it does not fly back
-      const wob = Math.sin(t * 0.7 + j * 1.3) * 0.03 + Math.sin(t * 31 + j) * 0.03 * p.flare;
-      at(g, Math.sin(a) * r + Math.sin(gone * 9 + j) * 30 * gone, -Math.cos(a) * r + gone * gone * 330, a + wob + gone * 2.4 * (j % 2 ? 1 : -1), bud * (1 + 0.1 * Math.sin(u * Math.PI)) * (1 - p.flare * 0.12), () => (dark ? M.jaw[lit > 0 ? 0 : 1] : M.petal[k]).draw(g), bud * (Math.abs(c) < 0.12 ? 0.12 * (c < 0 ? -1 : 1) : c) * (1 + p.flare * 0.08));
+      const wob = Math.sin(t * 0.7 + j * 1.3) * 0.03 + Math.sin(t * 31 + j) * 0.03 * p.flare;          // shut, each leaf lies over the lit side of the one above it, on the left: turned over there, or half the bud is a black hole
+      at(g, Math.sin(a) * r + Math.sin(gone * 9 + j) * 30 * gone, -Math.cos(a) * r + gone * gone * 330, a + wob + gone * 2.4 * (j % 2 ? 1 : -1), bud * (1 + 0.1 * Math.sin(u * Math.PI)) * (1 - p.flare * 0.12) * (dark && front && j > 5 ? -1 : 1), () => (dark ? M.jaw[lit > 0 ? 0 : 1] : M.petal[k]).draw(g), bud * (Math.abs(c) < 0.12 ? 0.12 * (c < 0 ? -1 : 1) : c) * (1 + p.flare * 0.08));
     }
   }
 

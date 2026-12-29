@@ -787,5 +787,5 @@
   function build() { L = {}; wet.k.fill(0); wet.t = -1; wet.on = -1; buildHall(); buildDash(); buildArena(); buildCoach(); for (const k in L) if (k !== 'night' && k !== 'loud') L[k].paint(); [...A.sprites, ...M.sprites].forEach((s) => s.bake()); }
   function free() { if (!L) return; for (const k in L) L[k].free(); [...A.sprites, ...M.sprites].forEach((s) => s.free()); H = D = A = M = L = null; }
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.gym = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
+  BT.Scenes.gym = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss: F.back(boss), bossHand: F.back(bossHand), telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});

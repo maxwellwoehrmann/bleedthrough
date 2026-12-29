@@ -430,8 +430,10 @@
   /* a sleeve with a forearm in it, from the elbow to where the hand comes out */
   const sleeved = (g, ex, ey, wx, wy, bend, start = 1) => tint(g, 'sleeve', () => tube(g, [[ex, ey, 62], [lerp(ex, wx, 0.5) + bend, lerp(ey, wy, 0.5), 54], [wx, wy, 40]], tone.sleeve, { w: [1.8, 6], round: 1, blunt: 0.25, inside: sleeve(13, start, 6) }));
 
+  /* an open hand keeps its fingers in the picture */
+  const zoe = (s, t) => { const p = Z.pose(s, t), c = Math.cos(p.wrist); return c > 0 ? F.shown(p, 'hand', 'elbow', (30 + 32 * clamp(1 - p.fingers.curl[3]) * (1 - clamp(p.held)) + 40 * Math.max(0, Math.sin(p.wrist))) * smooth(0, 0.5, c)) : p; };
   function student(g, t, s) {
-    const p = Z.pose(s, t), calm = s.calm ? 0 : 1, lit = clamp((s.morph || 0) * 6), blow = s.hurt * s.hurt, breath = Math.sin(t * 1.55), lag = p.lag; flood(g, t, s);
+    const p = zoe(s, t), calm = s.calm ? 0 : 1, lit = clamp((s.morph || 0) * 6), blow = s.hurt * s.hurt, breath = Math.sin(t * 1.55), lag = p.lag; flood(g, t, s);
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * calm, p.sink - 8 * blow);
 
     // ---- body. The arm on the page comes out from under the sheet
@@ -559,7 +561,7 @@
     line(g, [[-W * 0.3, m.top + m.open + 10, 0.4], [2, m.top + m.open + 12.5, 2.6], [W * 0.34, m.top + m.open + 9, 0.4]], INK);
   }
   function studentHand(g, t, s) {
-    const p = Z.pose(s, t); Z.held = { t, lift: s.lift || 0 }; if (p.clutch <= 0.85) { const q = resting(t, p, s.lift || 0); if (!q.behind) handOnPage(g, t, { ...p, dig: p.dig + s.hurt }, q); }
+    const p = zoe(s, t); Z.held = { t, lift: s.lift || 0 }; if (p.clutch <= 0.85) { const q = resting(t, p, s.lift || 0); if (!q.behind) handOnPage(g, t, { ...p, dig: p.dig + s.hurt }, q); }
     if (p.over >= 0.5) penArm(g, t, s, p, 0);
   }
   /* during the change: the sky settles the argument */
@@ -1023,7 +1025,7 @@
   function pinPoint() { const v = Stage.view, q = v.side ? { x: rest(0, 20, -120).x, y: v.b + 7 } : Stage.pageToScene(-94, -v.pageH / 2 + 20); return { x: q.x, y: q.y, c: Math.cos(PIN.aim), d: Math.sin(PIN.aim) }; }
   const shiver2 = (t) => { const u = raging(t) - STAB.lands; return u > 0 && u < 0.8 ? 0.055 * Math.exp(-u * 7) * shake(u, 62) : 0; };
   /* where the mug hangs on it */
-  function hook2(t, p) { const q = pinPoint(), a = PIN.aim + shiver2(t); return [q.x - Math.cos(a) * PIN.barb - 18, q.y - Math.sin(a) * PIN.barb + 32, -0.14 + p.lag.cup * 0.7 + Math.sin(t * 1.9) * 0.05 + shiver2(t) * 6]; }
+  function hook2(t, p) { const q = pinPoint(), a = PIN.aim + shiver2(t); return [Math.max(q.x - Math.cos(a) * PIN.barb - 18, Math.min(q.x - Math.cos(a) * PIN.barb + 4, Stage.view.l + 52)), q.y - Math.sin(a) * PIN.barb + 32, -0.14 + p.lag.cup * 0.7 + Math.sin(t * 1.9) * 0.05 + shiver2(t) * 6]; }
   function pinned(g, t, s, p, u) {
     const q = pinPoint(), k = u < STAB.up ? smooth(STAB.off, STAB.up, u) : 1, low = u < STAB.down ? 0 : clamp((u - STAB.down) / (STAB.lands - STAB.down)), stuckIn = u >= STAB.lands, drop = stuckIn ? 1 : low * low, a = PIN.aim + (1 - drop) * 0.24 + shiver2(t), c = Math.cos(a), d = Math.sin(a), jig = s.calm ? 0 : 1;
     const pull = Math.sqrt(clamp((s.lift - 0.1) / 0.6)), gone = Math.max(0, p.sink - 60), dx = lerp(-34, 0, drop) - pull * 70, dy = lerp(-216 - 30 * k, 0, drop) - pull * 440, tx = q.x + dx, ty = q.y + dy, fx = tx - c * PIN.grip, fy = ty - d * PIN.grip, tick = spun(t);      // a finger on the page: out it comes, and down again when the finger is gone
@@ -1195,7 +1197,7 @@
   BT.Scenes.myth = { moods: ['crossed'],
     palette: C, build, free,
     classroom, student, studentHand,
-    world, boss, bossHand,
+    world, boss: F.back(boss), bossHand: F.back(bossHand),
     telegraph, attack, morphBeat,
   };
 })(window.BT = window.BT || {});

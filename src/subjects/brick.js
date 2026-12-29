@@ -128,9 +128,11 @@
   /* a raised hand, its inside to you. 0,0 is the wrist, the thumb is on the left. h: curl [4], spread, thumb angle */
   const ROOT = [[-35, -74, 28, 27, 23], [-12, -82, 30, 31, 25], [13, -80, 29, 29, 24], [36, -67, 24, 22, 19]];
   const WIDE = { curl: [0, 0, 0, 0.06], spread: 1.05, thumb: -1.05 }, SHUT = { curl: [1, 1, 1, 1], spread: 0, thumb: 0.6 };
-  function paw(g, h, between) {
+  function paw(g, h, between, to) {
     const tip = ROOT.map(([x, y, w, a, b], i) => { const u = clamp(h.curl[i]), r = h.spread * (i - 1.45) * 0.2, c = Math.cos(u * 1.4), d = Math.cos(u * 3), dx = Math.sin(r), dy = -Math.cos(r), mx = x + dx * a * c, my = y + dy * a * c; return { x, y, w, u, dx, dy, mx, my, ex: mx + dx * b * d, ey: my + dy * b * d }; });
-    H.open.black(g, C.ink); if (between) between(); H.open.inn.fill(g, C.accent); H.open.within(g, () => H.openFe.fill(g, C.ink)); line(g, [[-30, -46, 0.8], [-10, -40, 4], [0, -20, 4], [-6, 6, 0.8]], C.ink);
+    H.open.black(g, C.ink); if (between) between(); H.open.inn.fill(g, C.accent); H.open.within(g, () => H.openFe.fill(g, C.ink));
+    if (to) { const l = Math.hypot(to[0], to[1]) || 1, b = clamp((Math.abs(Math.atan2(to[0], to[1])) - 0.2) / 0.2); if (b > 0) tube(g, [[2, 0, 34 * b], [2 + to[0] / l * 42, 6 + to[1] / l * 42, 52 * b]], C.accent, { w: [0, 0] }); }          // a wrist that is bent far: the arm comes in at the side where the hand has its shade, and is grown on to it all the same
+    line(g, [[-30, -46, 0.8], [-10, -40, 4], [0, -20, 4], [-6, 6, 0.8]], C.ink);
     for (const q of [tip[3], tip[2], tip[1], tip[0]]) { limb(g, [[q.x - q.dx * 10, q.y - q.dy * 10, q.w], [q.mx, q.my, q.w * 1.04], [q.ex, q.ey, q.w * 0.9]], { ...PEN, root: 30 }); if (q.u > 0.6) nail(g, q.ex, q.ey, Math.PI, q.w * 0.9); }
     const a = h.thumb, jx = -34 + Math.sin(a) * 34, jy = -22 - Math.cos(a) * 34; tube(g, [[-22, -8, 34], [jx, jy, 31], [jx + Math.sin(a + 0.2) * 27, jy - Math.cos(a + 0.2) * 27, 24]], C.accent, { ...PEN, root: 34 }); dot(g, -20, -6, 15, 14, C.accent);
   }
@@ -316,7 +318,8 @@
     q.kept = !Y.none; q.candy = !Y.none || s.mood === 'smug' || (lost && Y.had); q.loose = p.loose[3] > 0.5 && (s.mood === 'smug' || Y.had);
     // the right hand, wherever it is
     const place = ([x, y]) => [lerp(x, x * 1.08, up * p.rel[0]) + q.x * 0.6, lerp(y, TALL[1] + (y - HEAD[1]) * 1.1, up * p.rel[0]) - q.rise * p.rel[1] + q.y * 0.5 * (1 - p.rel[1]) + late * -1.6 * p.rel[0]], kinds = p.k; let kind = 0; for (let i = 1; i < 4; i++) if (kinds[i] > kinds[kind]) kind = i;
-    q.kind = kind; { const h = place(p.hand), e = place(p.elbow); q.hand = [B.ax(t, h[0], key, 0, now), B.ay(t, h[1], key, 0, now)]; q.elbow = [B.ex(t, e[0], key, 0, now), B.ey(t, e[1], key, 0, now)]; } q.sag = clamp((B.jowl(t, q.hx, key) - q.hx) * 0.5, -13, 13); if (kind === 0) q.hand[1] += a.dip * q.toss;
+    q.kind = kind; { const h = place(p.hand), e = place(p.elbow); if (kind === 1 || kind === 2) { const [up, out] = kind === 1 ? [72, 54] : [150, 60], k = F.within(h[0], out * p.hs * 1.1); h[0] -= k; e[0] -= k; h[1] += F.below(h[1], up * p.hs * 1.1); }          // a fist or five fingers in the air are to be read and counted, however tall he is
+     q.hand = [B.ax(t, h[0], key, 0, now), B.ay(t, h[1], key, 0, now)]; q.elbow = [B.ex(t, e[0], key, 0, now), B.ey(t, e[1], key, 0, now)]; } q.sag = clamp((B.jowl(t, q.hx, key) - q.hx) * 0.5, -13, 13); if (kind === 0) q.hand[1] += a.dip * q.toss;
     const see = B.look(s, t, q.hx, q.hy), peer = w(a.peer); q.eye = { x: lerp(lerp(lerp(see.x, p.lead[0], p.lead[2]), 0, loom), 0.95, peer), y: lerp(lerp(lerp(see.y, p.lead[1], p.lead[2]), 0.34, loom), -0.32, peer) }; q.peer = peer; q.lick = idle > 0.6 ? a.lick : 0;
     return (B.now = q);
   }
@@ -360,7 +363,7 @@
     forearm(g, q.elbow, wr[0], wr[1], Z, 5, true, tray0); if (q.kind === 1) flesh();
     at(g, x, y, p.wrist, z, () => {
       if (q.kind === 0) { tray(g, between); if (p.give > 0.5) GIFT.forEach(([a, b], i) => { const v = clamp((q.mt - 1.2 - i * 0.05) / 0.2); if (v > 0) at(g, a, b - 14 * bump(v), F.hash(i * 5 + 1) * 0.9, 0.86, () => D.candy.draw(g)); }); else if (p.loose[3] < 0.5 && !p.crack && q.candy) at(g, -16, -22 - q.a.h * q.toss, -0.1 + q.a.spin * q.toss, 1.3, () => D.candy.draw(g)); trayThumb(g); }
-      else if (q.kind === 1) { fist(g, 'MINE', { index: p.index, thumb: p.thumb, kept: q.up < 0.5 && q.kept }); } else if (q.kind === 2) paw(g, p.fingers, between); else hook(g, t, 'MINE', 1 - p.duck, between);
+      else if (q.kind === 1) { fist(g, 'MINE', { index: p.index, thumb: p.thumb, kept: q.up < 0.5 && q.kept }); } else if (q.kind === 2) paw(g, p.fingers, between, [(q.elbow[0] - x) * c + (q.elbow[1] - y) * d, (q.elbow[1] - y) * c - (q.elbow[0] - x) * d]); else hook(g, t, 'MINE', 1 - p.duck, between);
     });
   }
   /* everything he ever had from you */

@@ -303,7 +303,8 @@
   function dream(g, t, s, k) {
     if (DREAMS[s.mood]) { Z.about = s.mood; Z.since = s.moodT; } else Z.since += clamp(t - Z.last, 0, 0.1); Z.last = t; if (k < 0.04) return; const m = Z.about, mt = Z.since, bad = m === 'dread', z = outBack(clamp(k)), jolt = m === 'rattled' ? Math.sin(t * 34) * 2 : 0;
     for (const [x, y, r] of [[-64, -178, 5], [-76, -197, 8]]) { dot(g, x, y, (r + 3) * z, (r + 3) * z, C.ink); dot(g, x, y, r * z, r * z, bad ? C.deep : C.pale); }
-    at(g, -96 + jolt, -275 + Math.sin(t * 1.3) * 3, Math.sin(t * 0.9) * 0.02, z, () => {
+    const v = BT.Stage.view, under = v.side ? 0 : 21 / v.s, small = under ? 0.85 : 1;         // upright there is a line right below his name, and what he dreams of has to be seen under it
+    at(g, -96 + jolt, -275 + Math.min(under ? 38 : 30, F.below(-275, under + 78 * small)) + Math.sin(t * 1.3) * 3, Math.sin(t * 0.9) * 0.02, z * small, () => {
       R.cloud.draw(g, bad ? C.deep : C.pale, C.ink); R.cloud.within(g, () => {
         if (m === 'smug') {                                            // three in a row, again and again
           const u = (mt * 0.8) % 1; for (let i = 0; i < 3; i++) { const h = Math.abs(Math.sin(mt * 5 - i * 0.9)) * 7, x = -62 + i * 60, y = -2 - h; for (const [w, c, r] of [[15, C.ink, 19], [8.4, C.hot, 19]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(x, y, r, r * 0.96, 0.2, 0, TAU); g.stroke(); } }
@@ -316,8 +317,9 @@
   }
 
   const QUIET = { idle: 1, smug: 1, think: 1 };                        // moods in which he listens to what you have loaded
+  const raised = (p) => F.shown(p, 'hand', 'elbow', 95 * smooth(-60, -115, p.hand[1]));       // five long nails in the air: the little one stays in the window too
   function asleep(g, t, s, w, f) {
-    const wake = f < 0 && w >= 0; if (wake) s = { ...s, mood: 'idle', moodT: w, load: 0 }; let p = Z.pose(f >= 0 ? { ...s, mood: 'slump', moodT: f } : s, t); const jig = s.calm ? 0 : 1, blow = f >= 0 ? 0 : s.hurt * s.hurt;
+    const wake = f < 0 && w >= 0; if (wake) s = { ...s, mood: 'idle', moodT: w, load: 0 }; let p = raised(Z.pose(f >= 0 ? { ...s, mood: 'slump', moodT: f } : s, t)); const jig = s.calm ? 0 : 1, blow = f >= 0 ? 0 : s.hurt * s.hurt;
     const b = wake ? { v: 0, air: 0, held: 1, snort: 0 } : breathe(t, s), rest = Z.rest(t, QUIET[s.mood] && !wake && f < 0 ? 1 : 0), load = (s.load || 0) * rest, l3 = smooth(0.12, 0.4, load), l6 = smooth(0.42, 0.7, load), l9 = smooth(0.72, 1, load);
     if (load > 0.01) { const j = Math.sin(t * 33) * 1.4 * l9 * jig; p = F.mix(p, { x: p.x + 14 * l9 + j, turn: p.turn + 0.05 * l9, nose: Math.max(p.nose, l3), sweat: Math.max(p.sweat, l6), snore: p.snore * (1 - 0.6 * l6), bubble: p.bubble * (1 - 0.55 * l6), shake: Math.max(p.shake, 0.4 * l9), dig: Math.max(p.dig, 0.8 * l9), mouth: { ...p.mouth, w: lerp(p.mouth.w, 18, l6), open: lerp(p.mouth.open, 6, l6), l: lerp(p.mouth.l, 9, l6), r: lerp(p.mouth.r, 6, l6), low: Math.max(p.mouth.low, l9) }, puff: p.puff * (1 - 0.8 * l6), hand: [lerp(p.hand[0], 168 + j, l9), lerp(p.hand[1], -18, l9)], wrist: lerp(p.wrist, -0.3, l9), fingers: F.mix(p.fingers, F.hand.fist, l9), elbow: [lerp(p.elbow[0], 286, l9), lerp(p.elbow[1], 50, l9)] }, 1); }
     const stir = clamp((1 - s.hp) * 4) * rest, V = b.v * p.snore + p.hill + b.snort * 1.4 * p.snore, late = Z.lag(t, V), sh = (p.shake + b.snort * 0.8 * rest) * jig, hold = b.held * p.snore;
@@ -468,7 +470,7 @@
 
   function awake(g, t, s, w0) {
     s = acting(w0, s); const w = s.calm ? 99 : w0, jig = s.calm ? 0 : 1, blow = s.hurt * s.hurt, rest = M.rest(t, QUIET[s.mood] && w > W.done ? 1 : 0), idle = s.mood === 'idle' ? rest : 0, load = (s.load || 0) * rest, l3 = smooth(0.1, 0.4, load), l6 = smooth(0.42, 0.7, load), l9 = smooth(0.7, 1, load);
-    let p = M.pose(s, t);
+    let p = raised(M.pose(s, t));
     if (load > 0.01) { const j = Math.sin(t * 34) * 1.3 * l9 * jig, peek = l3 * ((t * 0.9) % 1 < lerp(0.3, 0.75, load) ? 1 : 0); p = F.mix(p, { x: p.x + 14 * l9 + j, y: p.y - 12 * l9, turn: p.turn + 0.09 * l9, size: p.size * (1 - 0.05 * l9), wide: Math.max(p.wide, 0.16 * l6), iris: lerp(p.iris, 0.62, l6), lid: p.lid * (1 - l6), lead: [lerp(p.lead[0], 0.05, peek), lerp(p.lead[1], 1, peek), Math.max(p.lead[2], peek)], brow: [p.brow[0] + 6 * l9, p.brow[1] + 14 * l6], ang: [p.ang[0], lerp(p.ang[1], -0.5, l6)], mouth: { ...p.mouth, w: lerp(p.mouth.w, 30, l6), l: lerp(p.mouth.l, 9, l6), r: lerp(p.mouth.r, 9, l6), open: Math.max(p.mouth.open, 11 * l9), low: Math.max(p.mouth.low, l9), sag: 0 }, sweat: Math.max(p.sweat, l6), wave: p.wave + 0.2 * l9, bubble: p.bubble * (1 - l6), type: Math.min(p.type, 1 - l9), hand: [lerp(p.hand[0], 142 + j, l9), lerp(p.hand[1], -12, l9)], wrist: lerp(p.wrist, -0.5, l9), fingers: F.mix(p.fingers, F.hand.fist, l9), elbow: [lerp(p.elbow[0], 250, l9), lerp(p.elbow[1], 44, l9)], grip: Math.max(p.grip, l9) }, 1); }
     // ---- the other eye. From now on there is no half of him left that you could wait for
     const u2 = both(t), E = peel(s.calm && u2 >= 0 ? 9 : u2), full = smooth(0.5, 0.75, u2); if (E > 0) {
