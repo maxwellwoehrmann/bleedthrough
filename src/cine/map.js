@@ -242,6 +242,8 @@
   const SHOTS = ['day', 'dusk', 'smug', 'crossed'], OVER = 0.44, DARK = { ink: NIGHT, deep: '#2f8a80', hot: DUSK, accent: DUSK, pale: DUSK }, album = new Map(), sitting = new Map();
   /* x, y: the middle of the lower edge of the frame, z: its size. A picture is a square of p.cut and what is OVER it (a share of that): the doors on a computer are higher than wide, and whoever hangs from the ceiling must not end below it */
   function shot(g, id, k, x, y, z) { const p = album.get(id), im = p && (p.cv || (p.ready && p.im)); if (!im) return false; const h = z * (1 + OVER), c = p.cut; g.drawImage(im, SHOTS.indexOf(k) * c, 0, c, Math.round(c * (1 + OVER)), x - z / 2, y - h, z, h); return true; }
+  /* a portrait with nobody on it, whatever the reason: a silhouette is better than an empty room. Looked at once, very small */
+  function bare(cv, w, h) { const c = canvas(8, 8), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0, w, h, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; drop(c); for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; }
   /* want: how large the picture has to be, in pixels, for whoever gets more room than a room (src/cine/down.js). air: how much there is round the face, right, down: how far from its usual place it is, in widths of the picture */
   function sit(id, want, air = 1.42, right = 0, down = 0) {
     if (album.has(id) || sitting.has(id) || !BT.Scenes || !BT.Scenes[id]) return []; let h = null, F = null, z = 1, ox = 0, oy = 0, tries = 0; const at = canvas(1, 1), g = at.getContext('2d'), v = Stage.view, CUT = want ? Math.round(clamp(want, 184, 560)) : v.side ? Math.round(clamp(v.H * v.dpr * 0.215, 184, 380)) : 184, TALL = Math.round(CUT * (1 + OVER));      // a door on a computer is twice as large as one on a phone
@@ -252,7 +254,7 @@
     const begin = () => { h = borrow(id, 'student'); if (!h) { fail(); return null; } return warm(h, 'student', ['idle', 'smug', 'crossed']).map(safe).concat(
       safe(() => { F = quiet(() => measure(() => h.S.student(NIL(), 5, face('idle')))) || { eyes: [[-40, -200], [40, -200]], chin: [0, -110], top: [0, -280] }; NIL().setTransform(1, 0, 0, 1, 0, 0); const ex = F.eyes.reduce((n, e) => n + e[0], 0) / F.eyes.length; z = CUT / (Math.max(110, Math.hypot(F.chin[0] - F.top[0], F.chin[1] - F.top[1])) * air); ox = CUT * (0.5 + right) - ((F.chin[0] + F.top[0]) * 0.3 + ex * 0.4) * z; oy = CUT * (0.545 + down) - (F.chin[1] + F.top[1]) / 2 * z; at.width = CUT * 4; at.height = TALL; }),
       safe(pose('day')), safe(pose('dusk', 1, inks(K.palette(id), DARK))), safe(pose('smug', 0.9)), safe(pose('crossed', 0.5)),
-      safe(() => { h.free(); h = null; }),
+      safe(() => { if (bare(at, CUT, TALL)) throw new Error('nothing on it'); h.free(); h = null; }),
       safe(() => { album.set(id, { cv: at, im: null, ready: false, cut: CUT, mouth: F.mouth ? [(F.mouth[0] * z + ox) / CUT, (F.mouth[1] * z + oy) / CUT] : null }); sitting.delete(id); }), () => { const p = album.get(id); if (!p || !p.cv) return; p.im = new Image(); p.im.onload = () => { p.ready = true; if (p.away) { drop(p.cv); p.cv = null; } }; p.im.src = p.cv.toDataURL('image/png'); }); };
     return [safe(begin)];
   }
@@ -878,7 +880,7 @@
   const leave = (q) => { if (q) q.kin.splice(0).forEach((up) => up()); };
   function prepare(run) {
     const key = keyOf(run); if (ready && ready.key === key) return ready; const rest = ready && Him.id === run.map.boss ? ready.him : []; if (ready) { if (!ready.open) leave(ready); ready.P.free(); } const L = plan(run), P = print(run, L), at = here(L, run), from = at ? at.r : 0, foes = L.all.filter((a) => a.q.foe && !a.boss).sort((a, b) => (a.r < from) - (b.r < from) || a.r - b.r).map((a) => a.q.foe);      // the next ones first, whoever is behind you last
-    const before = new Set(sitting.values()), sitters = foes.flatMap(sit), kin = [...sitting.values()].filter((up) => !before.has(up));
+    const before = new Set(sitting.values()), sitters = foes.flatMap((id) => sit(id)), kin = [...sitting.values()].filter((up) => !before.has(up));
     return (ready = { key, L, P, kin, him: rest.length ? rest : Him.jobs(run.map.boss, L, nearly(L, clamp((at ? at.r + 1 : 0) / L.n))), faces: [...Kid.jobs(R.hatted(run)), ...lamps(run, L), ...sitters, behind(run, L)], sheet: P.jobs().concat(shots(run, L, P)) });
   }
   /* one job. Ahead of time the faces come before the sheet, so that they can be printed on it. When somebody is already looking, the sheet comes first and
