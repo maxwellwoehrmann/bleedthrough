@@ -421,13 +421,17 @@
     T.card = form('-44,-31! 43,-33! 45,30! -43,32!', { w: [1.2, 3.4], rough: 0.5 });
   }
 
+  /* an eye that is closed. u 1 it hangs .. -1 it laughs */
+  function lidded(g, X, Y, u, ink) {
+    line(g, [[X(-25), Y(4 + u), 2], [X(0), Y(6 + u * 12), 8], [X(25), Y(4 + u), 2]], ink); for (const k of [-1, 0, 1]) line(g, [[X(k * 13), Y(5 + u * 11 - Math.abs(k) * 2), 3], [X(k * 18), Y(5 + u * 21 - Math.abs(k) * 3), 0.6]], ink);
+  }
   /* a round child's eye with her mother's mascara on it. line1: what the lids are drawn in */
   function peeper(g, e, line1, ink, pale, glow, smudge, iris) {
     const f = e.flip, s = e.s, open = clamp(e.open, 0, 1.35), sq = clamp(e.sq || 0), X = (v) => e.x + v * s * f, Y = (v) => e.y + v * s, a = e.ang || 0;
     if (e.wince > 0.5) { line(g, [[X(-26), Y(-13), 2], [X(20), Y(2), 9, 1], [X(-24), Y(15), 2]], line1); line(g, [[X(24), Y(-10), 0.6], [X(29), Y(2), 3], [X(24), Y(12), 0.6]], line1); return; }
     if (smudge > 0.05) S0.smudge.fill(g, ink, (x, y, o) => { o[0] = X(x * (0.6 + 0.4 * smudge)); o[1] = Y(y * (0.6 + 0.4 * smudge)); });
     const top = lerp(8, -24, open), bot = lerp(8, 22, clamp(open * 1.8)) - sq * 17 * clamp(open * 2), O = [-26, 4 - a * 3], I = [25, 6 + a * 4], tc = 2 * top - 5, bc = 2 * bot - 5;
-    if (open < 0.06) { const u = sq > 0.5 ? -1 : 1; if (smudge > 0.05) line1 = pale; line(g, [[X(-25), Y(4 + u), 2], [X(0), Y(6 + u * 12), 8], [X(25), Y(4 + u), 2]], line1); for (const k of [-1, 0, 1]) line(g, [[X(k * 13), Y(5 + u * 11 - Math.abs(k) * 2), 3], [X(k * 18), Y(5 + u * 21 - Math.abs(k) * 3), 0.6]], line1); return; }
+    if (open < 0.06) { lidded(g, X, Y, sq > 0.5 ? -1 : 1, smudge > 0.05 ? pale : line1); return; }
     const path = () => { g.beginPath(); g.moveTo(X(O[0]), Y(O[1])); g.quadraticCurveTo(X(-2 + a * 4), Y(tc), X(I[0]), Y(I[1])); g.quadraticCurveTo(X(0), Y(bc), X(O[0]), Y(O[1])); g.closePath(); };
     path(); g.fillStyle = glow || pale; g.fill(); g.save(); path(); g.clip();
     const r = 15 * e.iris * s, ix = X(0) + e.look.x * 12 * s, iy = Y(lerp(top, bot, 0.55)) + e.look.y * 8 * s; dot(g, ix, iy, r, r, ink); if (iris && r > 5 && !glow) { dot(g, ix, iy, r * 0.84, r * 0.84, iris); dot(g, ix, iy, r * 0.5, r * 0.5, ink); } if (r > 5) { dot(g, ix - r * 0.32, iy - r * 0.3, r * 0.3, r * 0.34, pale); dot(g, ix + r * 0.4, iy + r * 0.42, r * 0.14, r * 0.14, pale); }
@@ -496,8 +500,8 @@
       }
       if (p.sweat > 0.15) for (let i = 0; i < 4; i++) { const d = i % 2 ? 1 : -1, u1 = (t * 1.5 + i * 0.37) % 1; F.drop(g, d * (96 + u1 * 70), -60 - i * 10 - u1 * 30 + u1 * u1 * 96, (8 - i * 0.6) * p.sweat * (1 - u1 * 0.5), d > 0 ? 0.7 + u1 * 0.9 : Math.PI - 0.7 - u1 * 0.9, c.lit, INK); }
       if (p.bead > 0.1) { const u1 = (t * 0.42) % 1, y = lerp(-46, 78, u1 * u1); F.drop(g, -84 + 9 * Math.sin(u1 * 3), y, 8.5 * p.bead * Math.min(1, u1 * 5), Math.PI / 2 + 0.1, c.lit, INK); }
-      if (p.tear > 0.1) for (const q1 of [0, 0.5]) { const u1 = (t * 0.9 + q1) % 1; F.drop(g, -44 - u1 * 26, 26 + u1 * 70 - Math.sin(u1 * 3) * 20, 7 * p.tear * Math.min(1, u1 * 4), 1.9, c.lit, INK); }
-      if (p.spout > 0.05) spout(g, t, p.spout, c.lit);
+      if (p.tear > 0.1) for (const q1 of [0, 0.5]) { const u1 = (t * 0.9 + q1) % 1; F.drop(g, -46 - u1 * 24, 37 + u1 * 62 - Math.sin(u1 * 3) * 14, 7 * p.tear * Math.min(1, u1 * 4), 1.9, c.lit, INK); }
+      const well = p.spout * (1 - clamp(Math.max(p.open[0], p.open[1]) * 3)); if (well > 0.05) spout(g, t, well, c.lit);
       if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-42, 12, 28], [43, 12, 28]], mouth: [1, 68 + q.mouth.top, Math.max(26, q.mouth.w * 0.9)], chin: [0, 108 + Math.max(0, q.mouth.open - 14) * 0.9], brow: [0, -44, 52], top: [0, -92, 82, 62] });
     });
     if (p.mop > 0.5) at(g, 50 + (s.calm ? 0 : Math.sin(t * 36) * 1.4), -132, 0.05 + Math.sin(t * 31) * 0.012 * jig, 1.72, () => mop(g, c));
@@ -514,13 +518,15 @@
       T.knot.draw(g, c.bow, INK); dotted([[-4, -4, 4], [6, 4, 4]]);
     });
   }
-  /* municipal, almost. two of them */
+  /* municipal, almost. two of them. It comes out of the closed eye and nowhere else: below the lid there is no water, and the lashes lie on top of it */
   function spout(g, t, k, pale) {
     for (const d of [-1, 1]) {
-      const w = Math.sin(t * 23 + d) * 3, X = (v) => d * (44 + v * k), b = Math.sin(t * 31 + d * 2) * 2.5, q = [[X(-4), 20, 8], [X(22), -14 * k, 19 + b], [X(70), -40 * k + w, 25 - b], [X(118), -12 * k + w, 29 + b], [X(142), 60 + w, 27 - b], [X(148), 150, 22 + b], [X(149), 290, 20 + b]];
+      g.save(); g.beginPath(); g.moveTo(d * 8, -400); g.lineTo(d * 8, 17); g.lineTo(d * 15, 17.6); g.quadraticCurveTo(d * 42.5, 46.4, d * 70, 17.6); g.lineTo(d * 92, 17); g.lineTo(d * 92, 500); g.lineTo(d * 420, 500); g.lineTo(d * 420, -400); g.closePath(); g.clip();
+      const w = Math.sin(t * 23 + d) * 3, X = (v) => d * (44 + v * k), b = Math.sin(t * 31 + d * 2) * 2.5, q = [[X(-8), 48, 30], [X(2), 18, 27], [X(26), -16 * k, 21 + b], [X(70), -40 * k + w, 25 - b], [X(118), -12 * k + w, 29 + b], [X(142), 60 + w, 27 - b], [X(148), 150, 22 + b], [X(149), 290, 20 + b]];
       const f = 0.6 + 0.5 * k; line(g, q.map((v) => [v[0], v[1], v[2] * f + 8]), INK); line(g, q.map((v) => [v[0], v[1], v[2] * f]), pale);      // water is white. black it was two thin arms with claws
       line(g, [[X(50), -28 * k, 0.6], [X(86), -28 * k + w, 4], [X(116), 6 * k + w, 3.4], [X(130), 56 + w, 0.6]], INK); line(g, [[X(134), 34 + w, 0.6], [X(145), 78 - w, 3.6], [X(146), 118, 0.6]], INK);
       for (let i = 0; i < 4; i++) { const u = (t * 1.7 + i * 0.27) % 1, r = (21 - (i % 2) * 6) * k * (u < 0.15 ? u / 0.15 : 1 - u * 0.35); if (r > 1.5) F.drop(g, X(86 + i * 9) + d * u * (40 + i * 12), -46 * k - (46 + (i % 3) * 16) * Math.sin(u * 2.7) * k + u * u * 60, r, d > 0 ? 0.2 + u * 1.3 : Math.PI - 0.2 - u * 1.3, pale, INK); }
+      g.restore(); const E = (v) => d * (42.5 - v * 1.12), L = (v) => 12 + v * 1.12; if (d > 0) lidded(g, E, L, 1, INK); else { line(g, [[E(-25), L(-1), 2], [E(0), L(12), 7], [E(25), L(-1), 2]], INK); lidded(g, E, L, 1, pale); }      // in all that mascara the lid is the light one
     }
   }
   /* on, and off. and on */

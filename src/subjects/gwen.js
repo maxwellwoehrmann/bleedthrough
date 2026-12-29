@@ -380,6 +380,7 @@
     for (const [i, d] of [[0, -1], [1, 1]]) { const [up, sl] = q.brow[i], y = Y(15, 25) - up; for (const [w, col] of [[4.6, C.pale], [0, C.ink]]) line(g, [[d * 80 + X(12), -46 + y * 0.9 - sl * 4, 1.4 + w], [d * 53 + X(13), -55 + y, 10 + w], [d * 16 + X(15), -43 + y + sl * 9, 5 + w]], col); }
     // the glasses. cut in two they swing from the ears, one half on each
     const put = (d, fn) => { const k = q.split; if (k < 0.01) return at(g, X(15) + q.specs[0], Y(20, 24) + q.specs[1], q.specs[2], 1, fn, tf); at(g, d * lerp(98, 95, k), lerp(-14, 14, k), -d * k * (1.35 + 0.16 * Math.sin(s.moodT * 11 + d) * Math.exp(-s.moodT * 2.4)), 1, () => { g.translate(-d * 98, 14); fn(); }); };
+    if (q.cry > 0.5) { const u = (t * 0.55) % 1, k = clamp((u - 0.42) / 0.5); F.drop(g, -49 + 5 * k, -6 + 121 * k * k, 6.4 * Math.min(1, u * 3.4) * (u > 0.88 ? Math.max(0, (0.95 - u) * 14) : 1), Math.PI / 2, C.pale, C.ink); }      // it wells up, goes behind the glasses, they have slid down, and drips off below them
     // one bridge. It hangs on the inner corner of either lens, behind the rims, and what is left of it does too
     const hinge = (i) => { const d = i ? 1 : -1, o = q.open[i]; return [d * (14 + 5 * Math.max(0, d * q.yaw)), (o < 1 ? o : 1 + (o - 1) * 0.6) * -25 + 9 * q.slant[i] + 7]; };
     if (q.split < 0.1) put(0, () => { const [a, b] = [hinge(0), hinge(1)]; for (const [w, c] of [[13.5, C.ink], [8, C.accent]]) line(g, [[...a, w], [0, (a[1] + b[1]) / 2 - 7, w], [...b, w]], c); });
@@ -388,7 +389,6 @@
     if (off < 6) at(g, X(24), Y(28, 32), 0, 1, () => { G.snout.draw(g); if (q.tip > -0.7) G.nostril.fill(g, C.ink); }, q.tip < 0 ? 1 + q.tip * 0.18 : 1);
     // what does not lie flat any more
     for (let i = 0; i < 3; i++) { const k = outBack(clamp((q.stray - 0.15 - i * 0.28) * 6)); if (k < 0.02) continue; const x = [-26, 38, 8][i], y = [-119, -114, -124][i], d = [-1, 1, 1][i], w = Math.sin(t * 5 + i * 2) * 3 + q.swing * 0.12; line(g, [[x, y + 3, 5], [x + d * 6 * k, y - 16 * k, 4.4], [x + d * 22 * k + w, y - 30 * k, 3.4], [x + d * (34 * k) + w * 1.6, y - 20 * k, 0.6]], C.ink); }
-    if (q.cry > 0.5) { const u = (t * 0.55) % 1; F.drop(g, -36 - 8 * u, lerp(18, 104, u * u), 6.4 * Math.min(1, u * 5) * (u > 0.9 ? (1 - u) * 10 : 1), Math.PI / 2, C.pale, C.ink); }
     if (q.bead > 0.1) { const u = (t * 0.42) % 1, v = smooth(0, 1, u); F.drop(g, lerp(-98, -90, v), lerp(-26, 66, v * v), 8.4 * q.bead * (u > 0.94 ? (1 - u) * 16 : 1), Math.PI / 2, C.pale, C.ink); }
     if (q.sweat > 0.15) for (let i = 0; i < 5; i++) { const d = i % 2 ? 1 : -1, u = (t * 1.5 + i * 0.37) % 1, a = -0.9 - i * 0.16; F.drop(g, d * (104 + u * 60), -40 - 10 * i + Math.sin(a) * u * 60 + u * u * 96, (7.6 - i * 0.6) * q.sweat * (1 - u * 0.5), d > 0 ? 0.7 + u * 0.9 : Math.PI - 0.7 - u * 0.9, C.pale, C.ink); }
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-51 + X(15), Y(20, 24), 34], [51 + X(15), Y(20, 24), 34]], mouth: [X(17), 72 + Y(24, 17), Math.max(26, q.mouth.w)], chin: [X(13), 112 + Y(22, 13) + drop], brow: [X(13), -52 + Y(15, 25), 44], top: [X(6), -84 + Y(5, 24), 64, 44], k: 1.12, own: OWN });
