@@ -153,7 +153,7 @@
   // ================================================================ the report card
   UI.css(`
     .rep.full { background: ${NIGHT}; } .rep .panel { padding: calc(4px + var(--safe-top)) 14px calc(10px + var(--safe-bottom)); gap: 9px; } .rep .day1 { flex: 1; min-height: 0; margin: 0 -14px; position: relative; } .rep .day1 canvas { position: absolute; left: 0; top: 0; display: block; }
-    .rep .pen1 { font: 20px/1.12 Hand; color: ${BITE}; text-align: center; text-wrap: balance; padding: 0 4px; min-height: 22px; flex: none; } .rep .pen1.good { color: ${CREAM}; font: 18px/1.15 Pencil; }
+    .rep .pen1 { font: 20px/1.12 Hand; font-variant-ligatures: no-contextual; color: ${BITE}; text-align: center; text-wrap: balance; padding: 0 4px; min-height: 22px; flex: none; } .rep .pen1.good { color: ${CREAM}; font: 18px/1.15 Pencil; }
     .rep .foot { margin-top: 0; } .rep .foot.low > .btn { flex: 1 1 0; min-width: 0; min-height: 50px; font-size: 19px; padding-inline: 4px 10px; } .rep .foot.low { gap: 9px; }
     @media (max-height: 720px) { .rep .panel { gap: 6px; padding-bottom: calc(7px + var(--safe-bottom)); } .rep .pen1 { font-size: 18px; line-height: 1.05; } .rep .foot .btn.huge { min-height: 54px; } .rep .foot.low > .btn { min-height: 45px; } }
     /* across: the picture has the whole glass, and what can be pressed stands in a column under the thumb. How wide it is, and where, says spread() */
