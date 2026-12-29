@@ -513,7 +513,7 @@
   function paintClock(g, mode) {                                      // school issue, 1931. r 168
     const face = [C.accent, C.hot, C.pale][mode], I = C.ink;
     dot(g, 5, 7, 184, 184, I); dot(g, 0, 0, 182, 182, I); dot(g, 0, 0, 176, 176, mode === 2 ? C.accent : C.deep); dot(g, 0, 0, 170, 170, I); dot(g, 0, 0, 164, 164, face);
-    for (let i = 1; i < 13; i++) { if (mode === 2 && (i > 11 || i < 2 || (i > 3 && i < 9))) continue; const a = i / 12 * TAU; line(g, [[Math.sin(a) * 149, -Math.cos(a) * 149, 6.5], [Math.sin(a) * 165, -Math.cos(a) * 165, 7]], I); say(g, String(i), Math.sin(a) * 131, -Math.cos(a) * 131 + 2, 38, I); }
+    for (let i = 1; i < 13; i++) { if (mode === 2 && i > 3 && i < 9) continue; const a = i / 12 * TAU; line(g, [[Math.sin(a) * 149, -Math.cos(a) * 149, 6.5], [Math.sin(a) * 165, -Math.cos(a) * 165, 7]], I); say(g, String(i), Math.sin(a) * 131, -Math.cos(a) * 131 + 2, 38, I); }
   }
 
   /* ================================================================ TOWER */
@@ -526,7 +526,7 @@
       return { K, lens, face: bake((g) => bare(g, K, wide, bend, 0), [-126, -112, 126, 160]), nose: bake((g) => nosed(g, K, bend), [-34, -26, 40, 76]), hair: bake((g) => parted(g, K, bend), [-140, -210, 140, 40]) };
     });
     T.suit = [0, 1, 2].map((m) => bake((g) => paintSuit(g, m), [-356, -240, 356, 98])); T.clock = [0, 1, 2].map((m) => bake((g) => paintClock(g, m), [-186, -186, 194, 194]));
-    T.hairClock = blot('-146,-66! -176,-110 -168,-160 -118,-204 -44,-216! -34,-222! 40,-222 122,-204 170,-160 178,-108 148,-62! 140,-94 116,-120! 68,-138 6,-134 -44,-158! -62,-136 -104,-118 -132,-96!', { rough: 1, step: 6 });
+    T.hairClock = blot('-146,-66! -176,-110 -168,-160 -118,-204 -44,-216! -34,-222! 40,-222 122,-204 170,-160 178,-108 148,-62! 140,-94 118,-122! 72,-143 10,-151 -44,-160! -62,-136 -104,-118 -132,-96!', { rough: 1, step: 6 });
     T.hairShine = all(['-22,-182,1 62,-186,15 142,-136,1', '-62,-190,1 -122,-176,10 -158,-128,1'], brush); T.hairPart = brush('-37,-218,3 -42,-190,6 -44,-158,2.4');
   }
   /* the same words as MR, and: from the shoulder, or where he has put it      spin the hands of the clock run wild, ring its bells
@@ -679,8 +679,8 @@
     at(g, 0, 8, hour, 1, () => { quad(g, C.pale, -9, 14, 9, 14, 13, -50, 0, -80, -13, -50); quad(g, I, -6, 16, 6, 16, 10, -50, 0, -76, -10, -50); }); at(g, 0, 8, late, 1, () => { quad(g, C.pale, -8, 18, 8, 18, 9, -92, 0, -122, -9, -92); quad(g, I, -5, 20, 5, 20, 6, -92, 0, -117, -6, -92); });
     if (dead < 1) at(g, 0, 8, (tick + snap - 1) / 60 * TAU + 3.6, 1, () => { quad(g, C.hot, -2.4, 34, 2.4, 34, 1.2, -128, -1.2, -128); dot(g, 0, 30, 7, 7, C.hot); }); dot(g, 0, 8, 12, 12, I); dot(g, 0, 8, 7, 7, C.hot);
     if (p.bead > 0.1) at(g, -36, -46, 0, 1.25, () => sweat(g, t, p, DUSK), 1.25);
-    // the hair stayed
-    const lift = p.spro * 10 + rg * Math.abs(Math.sin(t * 30)) * 4; g.save(); g.translate(0, -lift); T.hairClock.fill(g, I); T.hairShine.fill(g, C.deep); T.hairPart.fill(g, C.pale); at(g, 34, -146, -p.spro * 1.6 + Math.sin(t * 1.1) * 0.05, 1, () => line(g, [[0, -6, 2], [26, 10, 5], [30, 34, 4], [18, 46, 1]], I)); g.restore();
+    // the hair stayed. Off his forehead, curl and all: the 12 and the 1 are there
+    const lift = p.spro * 10 + rg * Math.abs(Math.sin(t * 30)) * 4; g.save(); g.translate(0, -lift); T.hairClock.fill(g, I); T.hairShine.fill(g, C.deep); T.hairPart.fill(g, C.pale); at(g, -40, -206, -1.5 - p.spro * 1.6 + Math.sin(t * 1.1) * 0.05, 1, () => line(g, [[0, -6, 2], [26, 10, 5], [30, 34, 4], [18, 46, 1]], I)); g.restore();
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-62, -36, 36], [62, -36, 36]], mouth: [0, 40, 74], chin: [0, 142 + op * 0.7], brow: [0, -88, 70], top: [0, -118, 96, 46], k: 1.55 });
   }
   /* tick, tock. it is still a tie */
@@ -714,9 +714,9 @@
     greySleeve(g, root(s, TALL), lies(s) > 0); at(g, 0, 84, 0, 1 + lean * 0.05, () => { g.translate(0, -84 + breath * 1.6 + sigh * 4); T.suit[st].draw(g); if (!late) bigTie(g, t, p); else pendulum(g, t, s, p, lean); }, 1 + breath * 0.004 + lean * 0.05);
     T.busy = Math.max(0, (T.busy || 0) - 1); const arm = p.over < 0.5 && s.mood !== 'dying' && (!T.busy || (s.mood === 'attack' && !p.gone)); if (arm || (p.over >= 0.5 && s.mood !== 'dying')) shoulder(g, p, C.ink, p.from, 96);        // he has two, and one of them is stamping your page (see attack)
     if (!late) { if (down <= 0) man(); } else {
-      const pop = outBack((e - 0.74) / 0.22);
-      at(g, hx, -222 + (p.y * 0.72) + sigh * 6 - breath * 1.4 + lean * 26 - s.beat * 5, p.turn * 0.8 + swing(t) * 0.02 * (1 - lean), 0.8 * lerp(0.86, 1, pop) * (1 + (p.size - 1) * 0.8 + lean * 0.12) * (1 - blow * 0.05), () => clockHead(g, t, s, p, eyes, { shut, wide: lean * 0.7, lean, still: lean > 0.15, talk }));
-      if (p.cuckoo > 0.02) cuckoo(g, t, hx, -222 + p.y * 0.72 + 86, p.cuckoo * outBack(clamp(s.moodT / 0.09)) * (1 - 0.35 * smooth(0.6, 1.2, s.moodT)));
+      const pop = outBack((e - 0.74) / 0.22), CLOCK = -222 + clamp(Stage.view.t + 340, 0, 28);      // on a short phone he sits a little lower, or the bar at the top cuts his 12 in half
+      at(g, hx, CLOCK + (p.y * 0.72) + sigh * 6 - breath * 1.4 + lean * 26 - s.beat * 5, p.turn * 0.8 + swing(t) * 0.02 * (1 - lean), 0.8 * lerp(0.86, 1, pop) * (1 + (p.size - 1) * 0.8 + lean * 0.12) * (1 - blow * 0.05), () => clockHead(g, t, s, p, eyes, { shut, wide: lean * 0.7, lean, still: lean > 0.15, talk }));
+      if (p.cuckoo > 0.02) cuckoo(g, t, hx, CLOCK + p.y * 0.72 + 86, p.cuckoo * outBack(clamp(s.moodT / 0.09)) * (1 - 0.35 * smooth(0.6, 1.2, s.moodT)));
     }
     if (p.blinds > 0.02) blinds(g, t, hx, late ? -238 : hy + 2, p.blinds, late ? 1.2 : 1);
     if (arm) rightArm(g, t, s, p, true);
