@@ -93,7 +93,7 @@
     let cv = null; const all = [];
     const tick = () => {
       if (!cv) return; if (!all.length || !cv.isConnected) { drop(cv); cv.remove(); cv = null; return; } requestAnimationFrame(tick);
-      const D = dpr(), w = host.clientWidth, hh = host.clientHeight, now = performance.now(), g = cv.getContext('2d'); if (cv.width !== Math.round(w * D)) { cv.width = Math.round(w * D); cv.height = Math.round(hh * D); } g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, w, hh);
+      const D = dpr(), w = host.clientWidth, hh = host.clientHeight, now = performance.now(), g = cv.getContext('2d'); if (cv.width !== Math.round(w * D) || cv.height !== Math.round(hh * D)) { cv.width = Math.round(w * D); cv.height = Math.round(hh * D); } g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, w, hh);
       for (const q of all.slice()) { const p = (now - q.from) / q.ms; if (p < 0) continue; if (!q.up) { q.up = true; if (q.begin) q.begin(); } q.draw(g, clamp(p)); if (p >= 1) { all.splice(all.indexOf(q), 1); if (q.end) q.end(); q.ok(); } }
     };
     return (q) => new Promise((ok) => { all.push(Object.assign(q, { ok, from: performance.now() + (q.wait || 0) })); if (!cv) { cv = h('canvas.aloft', { 'aria-hidden': 'true' }); host.append(cv); requestAnimationFrame(tick); } });
@@ -405,17 +405,19 @@
   /* 'A Shoebox. Something Is in It': the first half is its name, the second half somebody has added */
   const name = (k) => { const [a, b] = k.name.split('. '); return h('span.nm', a, b ? h('i.added', b.replace(/ [A-Z](?=[a-z])/g, (c) => c.toLowerCase())) : null); };
 
-  /* Where everything stands on w x hh. n: what you have, in rows that are as full as they can be. shut: what you do not have: in the gaps of the last row if there are twelve places anyway, or else in small rows of
-     their own under a line of writing. -> { at: [{ x, y, w, h, z }], line: its height or null } */
+  /* Where everything stands on w x hh. n: what you have, in rows that are as full as they can be. shut: what you do not have: always apart from yours, in small rows of their own under a line of writing.
+     -> { at: [{ x, y, w, h, z }], line: its height or null }. The names are 16px, and 18 on a computer (f) */
   let ruler = null; const wide = (s) => { ruler = ruler || canvas(1, 1).getContext('2d'); ruler.font = '16px Pencil'; return ruler.measureText(s).width; };
   /* across the shelf is wide: as many in a row as makes them biggest. room1: how much of the glass it gets there, the same sum as in the CSS below, for whoever paints ahead */
   function shelf1(names, shut, w, hh) { const v = view(), n = names.length; if (!v.side) return shelves(names, shut, w, hh); let best = null, top = 0; for (let c = Math.min(n, 2); c <= Math.min(n, 8) && (c < 3 || w / c >= 65); c++) { const a = shelves(names, shut, w, hh, c, v.short ? 1.1 : 1.36); const z = a.at[0].z * (n > c && n % c === 1 ? 0.8 : 1); if (z > top + 1) { best = a; top = z; } } return best; }      // one left alone in the last row looks forgotten
   function room1(v, hard) { const s = v.safe, W1 = v.W - s.left - s.right - (v.short ? 24 : 56), H1 = v.H - s.top - s.bottom; return v.short ? [W1 - 16 - (hard ? clamp(W1 * 0.38, 290, 370) : clamp(W1 * 0.34, 270, 320)), H1 - 18 - 50] : [W1 - 30 - clamp(W1 * 0.36, 380, 460), H1 - 44 - 70]; }
   function shelves(names, shut, w, hh, four, k = 1) {
+    /* the same upright, from five on. From eleven on they stand in three rows, and where the names would leave the pictures too small, or need three lines, they go: the card says the name of whatever you touch */
+    if (names.length > 4 && !four) { const most = (q) => { let best = null, top = 0; for (const c of [4, 3, 5]) { const a = shelves(q, shut, w, hh, c), z = a.at[0].z * (q.length % c === 1 ? 0.8 : 1); if (z > top + 1) { best = a; top = z; } } return best; }, a = most(names); return a.at[0].z < (names.length > 10 ? 56 : 45) || a.at[0].w < 68 ? most(names.map(() => '')) : a; }
     if (names.length === 4 && !four) { const a = shelves(names, shut, w, hh, 4), b = shelves(names, shut, w, hh, 2); return a.at[0].z > b.at[0].z ? a : b; }      // four in a row, or two and two: whichever makes them bigger
-    const n = names.length, cols = four || (n < 4 ? n : n < 7 ? 3 : 4), rows = Math.ceil(n / cols), gaps = n > 8 ? Math.min(shut, cols * rows - n) : 0, rest = shut - gaps, SMALL = n < 5 && hh > 340 ? 54 : 47, lines = Math.ceil(rest / Math.floor(w / 47)), per = lines ? Math.ceil(rest / lines) : 0, foot = rest ? 26 + lines * SMALL : 0;
-    const cw = Math.min(w / cols, (n < 2 ? 210 : n < 4 ? 176 : 124) * k), two = names.some((s) => wide(s) > cw - 14), low = two ? 31 : 18, room = hh - foot, rh = Math.min(room / rows, cw + low + (n < 4 ? 36 : 22)), z = Math.min(cw * (n < 4 ? 0.89 : 0.84), (rh - low - 18) / (n < 4 ? 1.24 : 1.12), 164 * k), top = Math.max(0, (room - rh * rows) / 2), at = [];
-    for (let i = 0; i < n + gaps; i++) { const r = Math.floor(i / cols), c = i % cols, m = Math.min(cols, n + gaps - r * cols); at.push({ x: w / 2 + (c + 0.5 - m / 2) * cw, y: top + (r + 0.5) * rh, w: cw - 4, h: rh - 4, z: i < n ? z : z * 0.82, low: i < n ? low : 0 }); }
+    const n = names.length, cols = four || n, rows = Math.ceil(n / cols), rest = shut, SMALL = n < 5 && hh > 340 ? 54 : 47, lines = Math.ceil(rest / Math.floor(w / 44)), per = lines ? Math.ceil(rest / lines) : 0, foot = rest ? 26 + lines * SMALL : 0;
+    const cw = Math.min(w / cols, (n < 2 ? 210 : n < 4 ? 176 : 124) * k), f = k > 1.2 ? 1.125 : 1, two = names.some((s) => wide(s) * f > cw - 8), low = names[0] ? Math.ceil((two ? 31 : 18) * f) : 0, room = hh - foot, rh = Math.min(room / rows, cw + low + (n < 4 ? 36 : 22)), z = Math.min(cw * (n < 4 ? 0.89 : 0.84), (rh - low - 18 * f) / (n < 4 ? 1.24 : 1.12), 164 * k), top = Math.max(0, (room - rh * rows) / 2), at = [];
+    for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), c = i % cols, m = Math.min(cols, n - r * cols); at.push({ x: w / 2 + (c + 0.5 - m / 2) * cw, y: top + (r + 0.5) * rh, w: cw - 4, h: rh - 4, z, low }); }
     for (let i = 0; i < rest; i++) { const r = Math.floor(i / per), c = i % per, m = Math.min(per, rest - r * per), sw = Math.min(w / per, 66); at.push({ x: w / 2 + (c + 0.5 - m / 2) * sw, y: hh - (lines - r - 0.5) * SMALL, w: Math.min(sw, 52), h: SMALL - 1, z: SMALL * 0.79, low: 0 }); }
     return { at, line: rest ? hh - foot + 1 : null };
   }
@@ -431,10 +433,10 @@
       const rest = h('p.rest', B.rest), box = h('div.things', { role: 'listbox', 'aria-label': B.title }, spot, rest, cells), card = h('div.about1.tell'), go = button(B.go, () => take(), { cls: 'huge', seed: 'bring', first: true, sound: 'none', id: 'ok', sub: B.then });
 
       /* ---- the things. Every one is painted once, as many a frame as fit, the chosen one first. Then only that one again and again */
-      const paint = (i, u) => { const c = L.at[i], cv = cells[i].firstElementChild.tagName === 'CANVAS' ? cells[i].firstElementChild : cells[i].querySelector('canvas'), D = dpr(), air = i < n ? Math.ceil(c.z * (AIR[ids[i]] || 0)) : 0, S = Math.ceil(c.z * 1.7) + 2 * air, g = cv.getContext('2d'); if (cv.width !== Math.round(S * D)) { cv.width = cv.height = Math.round(S * D); cv.style.width = cv.style.height = S + 'px'; if (air) cv.style.margin = -40 - air + 'px'; } g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, S, S); standing(g, ids[i], S / 2, S / 2, c.z * 0.94, u === undefined ? STILL : alive(ids[i], u), i < n ? null : { solid: C.ink, edge: false }); cells[i].classList.add('drawn1'); };
+      const paint = (i, u) => { const c = L.at[i], cv = cells[i].firstElementChild.tagName === 'CANVAS' ? cells[i].firstElementChild : cells[i].querySelector('canvas'), D = dpr(), air = i < n ? Math.ceil(c.z * (AIR[ids[i]] || 0)) : 0, S = Math.ceil(c.z * 1.7) + 2 * air, g = cv.getContext('2d'); if (cv.width !== Math.round(S * D) || cv.height !== cv.width) { cv.width = cv.height = Math.round(S * D); cv.style.width = cv.style.height = S + 'px'; if (air) cv.style.margin = -40 - air + 'px'; } g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, S, S); standing(g, ids[i], S / 2, S / 2, c.z * 0.94, u === undefined ? STILL : alive(ids[i], u), i < n ? null : { solid: C.ink, edge: false }); cells[i].classList.add('drawn1'); };
       function lay() {
         const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh || (L && L.w === w && L.hh === hh)) return; L = Object.assign(shelf1(open.map((id) => KITS[id].short), ids.length - n, w, hh), { w, hh }); rest.hidden = L.line === null; if (!rest.hidden) rest.style.top = L.line + 'px';
-        L.at.forEach((c, i) => { Object.assign(cells[i].style, { left: c.x - c.w / 2 + 'px', top: c.y - c.h / 2 + 'px', width: c.w + 'px', height: c.h + 'px' }); cells[i].style.setProperty('--low', c.low + 'px'); }); jobs.length = 0; [at, ...ids.keys()].filter((i, k, l) => l.indexOf(i) === k).forEach((i) => jobs.push(() => paint(i))); jobs.shift()(); shine();
+        L.at.forEach((c, i) => { Object.assign(cells[i].style, { left: c.x - c.w / 2 + 'px', top: c.y - c.h / 2 + 'px', width: c.w + 'px', height: c.h + 'px' }); cells[i].style.setProperty('--low', c.low + 'px'); cells[i].classList.toggle('mum', !c.low); }); jobs.length = 0; [at, ...ids.keys()].filter((i, k, l) => l.indexOf(i) === k).forEach((i) => jobs.push(() => paint(i))); jobs.shift()(); shine();
       }
       /* the yellow paper goes where you look. Under something that is not yours it is only cream */
       function shine() { const c = L.at[at], mine = at < n; Object.assign(spot.style, { left: c.x - c.w / 2 + 'px', top: c.y - c.h / 2 + 'px', width: c.w + 'px', height: c.h + 'px' }); if (spot.mine !== mine) { spot.mine = mine; K.paper(spot, { fill: mine ? SUN : BONE, seed: 'spot', w: [1.6, 5], jitter: 4 }); } }
@@ -522,6 +524,7 @@
     .side .unlocked .said .tx { font-size: 24px; } .side.short .unlocked .said .tx { font-size: 20px; } .side.short .unlocked .panel:not(.single) { padding-top: 8px; padding-bottom: 8px; }`);
 
   /* while somebody looks at the title: ink what will stand there, one thing at a time and never under a thumb. Each takes a moment, and twelve of them are a yawn */
+  UI.bring.shelf = shelf1; UI.bring.room = room1;      // for tests/bring.js
   UI.bring.ahead = () => {
     const m = UI.meta.get(), D = dpr(), all = UI.meta.line(m).filter((id) => has('kit_' + id)), open = all.filter((id) => UI.meta.has(id, m)), H = view().H, [w1, h1] = view().side ? room1(view(), m.honors) : [view().W - 20, Math.max(200, H - (H < 690 ? 306 : H < 760 ? 320 : 381) - (m.honors ? 50 : 0))], at = shelf1(open.map((id) => R.KITS[id].short), all.length - open.length, w1, h1).at;      // what is left between the title and the card (css/game.css)
     const jobs = all.map((id, i) => () => BT.Icons.warm(['kit_' + id], at[Math.min(i, at.length - 1)].z * D, UI.meta.has(id, m) ? { palette: 'color' } : { solid: C.ink, edge: false }));
