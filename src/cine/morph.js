@@ -104,13 +104,15 @@
      panel(g, t, dt)   the panel as it was before and will be afterwards. Not the bar with their name, that is the film's as well. Upright: nothing
      now(fn)           turned in the middle of a film: rooms and faces that were painted for the other glass are painted again while nothing else is going on, and in a film something always is. In here whoever is shown is painted at once
      turned            it has been turned at some time since the start, or the thumb has changed: then a film can begin while what it shows is still waiting to be painted again */
+  let knob = null, last = null;      // GO! stands half above its strip and in front of the page, on a computer. Where it is, once the panel has been painted: the paper that is painted after it leaves it alone (last: and whatever is painted on that paper, Side.round)
   const Side = (Cine.side = {
     turned: false,
     now(fn) { const I = BT.Ink, keep = I.queue; I.queue = null; try { return fn(); } finally { I.queue = keep; } },
     pane(g, fn, r = 'hero') { const v = Stage.view; if (!v.side) return fn(g); g.save(); Stage.screen(g); g.beginPath(); g.rect(...v[r]); g.clip(); fn(g); g.restore(); },
     hand(g, fn) { Side.pane(g, fn, 'lip'); },
-    paper(g, fn) { const v = Stage.view, k = 1.5 * v.z; if (!v.side) return fn(g); g.save(); Stage.screen(g); g.beginPath(); [[v.pl - k, v.pt], [v.pr, v.pt - k], [v.pr + k, v.pb], [v.pl, v.pb + k]].forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.clip(); fn(g); g.restore(); },
-    panel(g, t, dt) { const v = Stage.view, [x, , w] = v.hero, y = v.stripY; if (!v.side || !BT.Hud || !BT.Hud.draw) return; g.save(); Stage.screen(g); g.beginPath(); if (v.short) { g.rect(x, y, w, v.H - y); g.rect(v.flip ? -20 : v.pr + 1, -20, v.flip ? v.pl + 19 : v.W - v.pr + 19, v.H + 40); } else g.rect(-20, y, v.W + 40, v.H - y + 20); g.clip(); try { BT.Hud.draw(g, t, dt); } finally { g.restore(); } },
+    paper(g, fn) { const v = Stage.view, k = 1.5 * v.z; if (!v.side) return fn(g); g.save(); Stage.screen(g); g.beginPath(); [[v.pl - k, v.pt], [v.pr, v.pt - k], [v.pr + k, v.pb], [v.pl, v.pb + k]].forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.clip(); last = knob; knob = null; Side.round(g); fn(g); g.restore(); },
+    round(g) { if (!last || !Stage.view.side) return; const v = Stage.view, m = g.getTransform(); Stage.screen(g); g.beginPath(); g.rect(-20, -20, v.W + 40, v.H + 40); g.moveTo(last.x + last.r, last.y); g.arc(last.x, last.y, last.r, 0, TAU); g.clip('evenodd'); g.setTransform(m); },
+    panel(g, t, dt) { const v = Stage.view, [x, , w] = v.hero, y = v.stripY; if (!v.side || !BT.Hud || !BT.Hud.draw) return; g.save(); Stage.screen(g); g.beginPath(); if (v.short) { g.rect(x, y, w, v.H - y); g.rect(v.flip ? -20 : v.pr + 1, -20, v.flip ? v.pl + 19 : v.W - v.pr + 19, v.H + 40); } else { const q = BT.Hud.spot('go'); g.rect(-20, y, v.W + 40, v.H - y + 20); if (q && q.y - q.h / 2 < y) { knob = { x: q.x, y: q.y, r: q.w * 0.485 }; g.rect(q.x - q.w / 2 - 4, q.y - q.h / 2 - 4, q.w + 8, y - q.y + q.h / 2 + 4); } } g.clip(); try { BT.Hud.draw(g, t, dt); } finally { g.restore(); } },
   });
 
   if (Stage.onTurn) Stage.onTurn(() => { Side.turned = true; });
@@ -281,6 +283,7 @@
         }
         if (calm) blobs(g, u - BEAT.burst[0], P.ink); if (landed >= 0) once('land', () => { Stage.shake(1); sfx('phase_roar'); });
       }
+      if (u > BEAT.flood[0] && (calm ? span(BEAT.open, u) : clamp((u - BEAT.burst[0]) / 0.5)) < 0.7) knob = null;      // the ink has gone over the button as well: the page is whole again
       Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); runs(g, t, u); card(g, u);
     }
     /* what comes down on her, if her scene has something. The dark takes that too: some of it has eyes */

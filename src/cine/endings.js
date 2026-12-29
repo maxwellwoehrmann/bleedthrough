@@ -130,6 +130,10 @@
   const SINK = [0, -14];                                   // where the hole opens, on the page
   /* the band that is playing by now has a fanfare for it */
   const trumpets = () => { if (BT.Audio && BT.Audio.stinger) BT.Audio.stinger('win'); };
+  /* upright the paper goes on under the panel (ROOM in board.js), and in these films there is no panel: light on the page has to reach the paper's real edge */
+  /* and a room that is painted further down than the paper ends would look out below it */
+  const floor = (g) => { const v = Stage.view; Stage.screen(g); g.fillStyle = '#120e18'; g.fillRect(0, v.stripY, v.W, v.H - v.stripY); };
+  const brim = (v) => (v.side ? 0 : 24 / v.p);
   Cine.bossDown = function (S, o = {}) {
     const P = S.palette, sub = BT.Rules && BT.Rules.SUBJECTS && BT.Rules.SUBJECTS[o.subject], gift = o.trinket || (sub && sub.signature), item = gift && BT.Rules.TRINKETS && BT.Rules.TRINKETS[gift], wear = K.wear;
     const page = o.page || ((g, t, dt) => { if (BT.Board && BT.Board.draw) BT.Board.draw(g, t, dt); }), at = cue(), room1 = () => { const f = o.onRoom; o = Object.assign({}, o, { onRoom: null }); if (f) f(); }, age = (o.s && o.s.moodT) || 0;
@@ -179,10 +183,10 @@
         if (u < SLURP) { lump(g, t, u); worn(g, t, u); }
         };
         // ---- and it all goes in between the lines
-        if (v.side) { Side.pane(g, them); Side.hand(g, () => { if (u < 0.45 && st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); } if (u > KID + 0.35) { Stage.scene(g); S.studentHand(g, t, kid); } }); Side.panel(g, t, dt); Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); } else { them(); Stage.page(g); page(g, t, dt); } mouth(g, t, u, drain); if (drain > 0 && drain < 1) pour(g, t, drain, 1); if (u >= SLURP) { lump(g, t, u); worn(g, t, u); }
+        if (v.side) { Side.pane(g, them); Side.hand(g, () => { if (u < 0.45 && st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); } if (u > KID + 0.35) { Stage.scene(g); S.studentHand(g, t, kid); } }); Side.panel(g, t, dt); Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); } else { them(); floor(g); Stage.page(g); page(g, t, dt); } mouth(g, t, u, drain); if (drain > 0 && drain < 1) pour(g, t, drain, 1); if (u >= SLURP) { lump(g, t, u); worn(g, t, u); }
         if (!v.side && u < 0.45 && st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); }
-        if (!v.side && u > KID + 0.35) { Stage.scene(g); S.studentHand(g, t, kid); }
-        if (gift && u > GIFT) spit(g, t, u - GIFT, P);
+        const hand = () => { if (!v.side && u > KID + 0.35) { Stage.scene(g); S.studentHand(g, t, kid); } };      // it lies on the paper's edge, so on the light as well
+        if (gift && u > GIFT) spit(g, t, u - GIFT, P, hand); else hand();
         Stage.screen(g);
       },
       end() { room1(); if (!him) return; I.drop(him, small, ...gem, ...poses.map((p) => p.cv)); gem = []; poses = []; him = small = null; },      // skipped: the music still has to change
@@ -211,7 +215,7 @@
         draw(g, t, dt, u) {
           under(g); const v = Stage.view, D = v.dpr, st = Object.assign({}, base, { moodT: age + Math.min(u, CUT), hurt: Math.max(0, base.hurt - u * 1.9), lift: Math.max(base.lift, smooth(0.08, 0.42, u)) }), kid = Object.assign({}, base, { flood: S.home || 1, load: 0, mood: 'rattled', moodT: 0.6 + Math.max(0, u - HOME), hurt: 0, lift: 1 - smooth(HOME + 0.5, HOME + 0.8, u), look: { x: 0, y: 60 } });
           if (!shot) {
-            const hand = () => { if (st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); } }, them = () => { Stage.scene(g); S.world(g, t, st); Stage.scene(g); S.boss(g, t, st); }; if (v.side) { Side.pane(g, them); Side.hand(g, hand); Side.panel(g, t, dt); Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); } else { them(); Stage.page(g); page(g, t, dt); hand(); }
+            const hand = () => { if (st.lift < 1) { Stage.scene(g); S.bossHand(g, t, st); } }, them = () => { Stage.scene(g); S.world(g, t, st); Stage.scene(g); S.boss(g, t, st); }; if (v.side) { Side.pane(g, them); Side.hand(g, hand); Side.panel(g, t, dt); Side.paper(g, () => { Stage.page(g); page(g, t, dt); }); } else { them(); floor(g); Stage.page(g); page(g, t, dt); hand(); }
             if (u >= CUT) { shot = true; clear(him).drawImage(Stage.canvas, 0, 0); other = full(); }
             Stage.screen(g); if (u <= SLIP) return; under(g);
           }
@@ -221,7 +225,7 @@
           if (part > 0) { if (e <= 0) all(g); else { room(g); if (e < 1) front.paint(g, 1 - e, all); } }
           at('cut', u, CUT, () => { sfx('go_cut', { tier: 5, ends: true }); }); at('slip', u, SLIP, () => sfx('slide', { pitch: -5 })); at('part', u, PART, () => { sfx('win_boss'); sfx('transform_burst'); Stage.shake(1); }); at('home', u, HOME, () => { sfx('transform_rumble'); room1(); });
           if (part > 0) { Stage.screen(g); g.translate(C.x, C.y); litter(g, bits, part, 900 * far()); }
-          if (gift && part > 0.05) key(g, t, u, part);
+          if (gift && part > 0.05) key(g, t, u, part, () => { if (!v.side) { Stage.scene(g); S.studentHand(g, t, kid); } });
           // ---- the two halves of him
           const slip = smooth(SLIP, SLIP + 0.07, u) * 13, fall = Math.max(0, part), go = fall * fall * far(); if (u <= SLIP || !rims) { Stage.screen(g); g.drawImage(him, 0, 0, v.W, v.H); if (rims) g.drawImage(other, 0, 0, v.W, v.H); } else if (fall < 1.1) for (const s of [-1, 1]) {
             Stage.screen(g); g.save(); g.translate(C.x, C.y); g.rotate(C.a); g.translate(s * slip * -0.5 + s * -60 * go, s * (fall * 70 + go * 900)); g.rotate(Stage.calm ? 0 : s * (-0.16 * fall - 0.34 * go)); 
@@ -248,9 +252,9 @@
         Stage.screen(g);
       }
       /* what he kept behind all that. It hangs there, and then it is yours */
-      function key(g, t, u, k) {
+      function key(g, t, u, k, hand) {
         const v = Stage.view, off = clamp((u - end + 0.26) / 0.24), gone = off * off, q = clamp((u - DROP) / 0.36), land = u - DROP - 0.36, to = Stage.pageToScreen(0, -30), big = outBack(clamp((k - 0.05) / 0.4)), s = lerp(1.75 * (v.side ? v.H / 640 : v.W / 390), v.p, q * q) * big * (1 + 0.04 * Math.sin(t * 5)), sq = land > 0 ? 0.26 * Math.exp(-land * 8) * Math.cos(land * 26) : 0, pic = gem[I.boil % 3] || gem[0]; if (!pic) return;
-        if (land > 0) { const top = -v.pageH / 2; Stage.page(g); const b = outCubic(clamp(land / 0.26)); g.save(); g.beginPath(); g.rect(-200, top, 400, v.pageH); g.clip(); if (off < 1) rays(g, 0, -20, 40 * (1 - gone), 340 * b * (1 - outCubic(off)), 12, 0.1, t * 0.35, SUN); g.restore(); at('gift', u, 0, () => { sfx('unlock'); sfx('stamp'); trumpets(); Stage.shake(0.5); }); }
+        if (land > 0) { const top = -v.pageH / 2; Stage.page(g); const b = outCubic(clamp(land / 0.26)); g.save(); g.beginPath(); g.rect(-200, top, 400, v.pageH + brim(v)); g.clip(); Cine.side.round(g); if (off < 1) rays(g, 0, -20, 40 * (1 - gone), 340 * b * (1 - outCubic(off)), 12, 0.1, t * 0.35, SUN); g.restore(); hand(); at('gift', u, 0, () => { sfx('unlock'); sfx('stamp'); trumpets(); Stage.shake(0.5); }); }
         Stage.screen(g); const x = lerp(v.side ? v.W / 2 : v.cx, to.x, q), y = lerp(v.H * (v.side ? 0.5 : 0.44), to.y, q) - Math.sin(q * Math.PI) * 70; 
         if (q <= 0) { const r = 118 * s, n = 17; g.fillStyle = NIGHT; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + t * 0.3, z = r * (i % 2 ? 0.74 : 1 + 0.3 * Math.abs(noise1(i * 3.1, 6))); g.lineTo(x + Math.cos(a) * z, y + Math.sin(a) * z); } g.closePath(); g.fill(); }
         g.save(); g.translate(x, y + 50 * Math.max(0, sq) - 30 * Math.sin(Math.min(1, off * 2.2) * Math.PI) * (Stage.calm ? 0 : 1) + (v.H - y + 150) * gone); g.rotate((1 - q) * Math.sin(t * 2.2) * 0.22 + Math.sin(q * Math.PI) * 0.8 - (1 - big) * 3); g.scale(s * (1 + sq), s * (1 - sq)); g.drawImage(pic, -gem.side / 2, -gem.side / 2, gem.side, gem.side); g.restore();
@@ -372,9 +376,9 @@
       g.scale(k, k); g.translate(side / 2, side / 2); I.boil = i; BT.Icons.draw(g, gift, 0, 0, 150, { palette: 'color', t: 0 }); I.boil = keep; return c;
     }
     /* the one thing it could not digest */
-    function spit(g, t, u, P) {
+    function spit(g, t, u, P, hand) {
       const v = Stage.view, fly = clamp(u / 0.34), top = -v.pageH / 2, up = Math.sin(fly * Math.PI) * 96 * (Stage.calm ? 0 : 1), land = u - 0.34, off = clamp((u - 1.34) / 0.24), gone = off * off; Stage.page(g);      // off: the light folds up, and it drops into your lap
-      if (land > 0) { const b = outCubic(clamp(land / 0.26)); g.save(); g.beginPath(); g.rect(-200, top, 400, v.pageH); g.clip(); if (off < 1) rays(g, 0, 6, 40 * (1 - gone), 330 * b * (1 - outCubic(off)), 12, 0.1, t * 0.35, P.accent); g.restore(); }
+      if (land > 0) { const b = outCubic(clamp(land / 0.26)); g.save(); g.beginPath(); g.rect(-200, top, 400, v.pageH + brim(v)); g.clip(); Cine.side.round(g); if (off < 1) rays(g, 0, 6, 40 * (1 - gone), 330 * b * (1 - outCubic(off)), 12, 0.1, t * 0.35, P.accent); g.restore(); } hand(); Stage.page(g);
       at('spit', u, 0.01, () => { sfx('bubble', { pitch: 5 }); sfx('pop'); }); at('gift', u, 0.34, () => { sfx('unlock'); trumpets(); Stage.shake(0.3); });
       if (u < 0.6) for (let i = 0; i < 12; i++) { const R = rnd(i * 11 + 2), a = -Math.PI / 2 + R.range(-1.2, 1.2), w = R.range(170, 460), q = u, x = SINK[0] + Math.cos(a) * w * q, y = SINK[1] + Math.sin(a) * w * q + 760 * q * q, r = R.range(4, 11) * (1 - q / 0.6); if (r > 0.5) BT.Figure.drop(g, x, y, r, Math.atan2(Math.sin(a) * w + 1520 * q, Math.cos(a) * w), [P.ink, P.accent, P.hot][i % 3], P.ink); }
       const s = lerp(0.18, 1, outCubic(fly)) * (1 + 0.05 * Math.sin(t * 5)), sq = land > 0 ? 0.24 * Math.exp(-land * 8) * Math.cos(land * 26) : -0.16 * Math.sin(fly * Math.PI), gy = lerp(SINK[1], -30, fly) - up, pic = gem[I.boil % 3] || gem[0]; g.save(); g.translate(0, gy + 60 * Math.max(0, sq) - 34 * Math.sin(Math.min(1, off * 2.2) * Math.PI) * (Stage.calm ? 0 : 1) + (v.H - v.pageY + 160 * v.p) / v.p * gone); g.rotate((1 - fly) * -1.6 + off * 0.5); g.scale(s * (1 + sq), s * (1 - sq));
@@ -427,7 +431,7 @@
     /* the last word. Homework comes back tomorrow; otherwise whoever threw you out would not mind doing it again */
     const last = (() => { try { return (BT.UI && BT.UI.deathLine && BT.UI.deathLine(run)) || (run && !run.daily && R.line && R.line(run, 'rematch')); } catch (e) { return null; } })() || (run && run.daily ? 'Same time tomorrow?' : 'Well? Sit down.'), spoken = !(run && run.daily && !run.practice) && who;
     const plan = () => {
-      const v = Stage.view, U = unit(), h = v.H / U; if (!v.side) return { h, k: U * v.dpr * 0.95, z: clamp(h / 700, 0.95, 1.22), G: h * 0.63, X: 300, sx: 0, fx: 0, fy: h * 0.4, fs: 1, mid: h * 0.43, arc: h * 0.26, slide: Math.min(h * 0.34, h * 0.6 - 222), px: 0, py: h * 0.3, ps: 1 };
+      const v = Stage.view, U = unit(), h = v.H / U; if (!v.side) return { h, k: U * v.dpr * 0.78, z: clamp(h / 700, 0.95, 1.22), G: h * 0.63, X: 300, sx: 0, fx: 0, fy: h * 0.4, fs: 0.82, mid: h * 0.43, arc: h * 0.26, slide: Math.min(h * 0.34, h * 0.6 - 222), px: 0, py: h * 0.3, ps: 1 };
       /* across: school, stamp and last word on the left, and you fly over to the right half of the glass. sx: the door, fx, fy, fs: where you land, and how large. px, py, ps: the stamp */
       const { X, l, r } = span(), m = Math.min(1, X / 400), G = h * 0.74, z = G * 0.93 / 290, fs = h / 610 * m, fy = Math.max(h * 0.49, 292 * fs + 6), ps = Math.min(1.16, (r - l) / 700); return { h, k: U * v.dpr * 0.95 * fs, z, G, X, sx: Math.max(-X * 0.46, l + 196 * z), fx: Math.min(X * 0.45, r - 214 * fs), fy, fs, mid: fy, arc: h * 0.2, slide: Math.max(0, h - fy - 146 * fs) * 0.62, px: Math.max(-X * 0.48, l + 186 * ps), py: h * 0.36, ps };
     };
@@ -491,11 +495,14 @@
     return B;
   }
   /* ---- everybody you beat today, cut out of paper: their own drawing, and whatever you drew on it. Laughing, and then not */
-  const FRAME = { principal: '-152,-318! 214,-322! 220,26! -158,30!', physics: '-216,-352! 226,-358! 228,26! -214,20!' }, CARD = '-246,-392! 250,-398! 254,28! -250,34!', BOX = [-266, -412, 268, 44];
+  /* How far the scissors go: left, top, right, bottom. Hats, hair and hands are all on it, whoever has a lot of them has a larger sheet. What really has no end is cut: a body at the foot, Norm's shelf, the ceiling Newton hangs from */
+  const CARD = [-312, -440, 316, 30], SHEET = { gym: [-300, -570, 262, 30], myth: [-300, -545, 296, 30], history: [-306, -505, 304, 30], geography: [-300, -566, 334, 30], music: [-408, -568, 314, 30], biology: [-284, -482, 318, 30], chemistry: [-304, -470, 304, 30], principal: [-292, -430, 294, 28], physics: [-236, -484, 302, 64], literature: [-428, -458, 274, 30] };
+  const cardOf = (id) => SHEET[id] || CARD, boxOf = (id) => { const [a, b, c, d] = cardOf(id); return [a - 18, b - 18, c - a + 36, d - b + 32]; };      // with room for the border of paper
   let album = null;
   function classOf(run) {
-    const list = ((run && run.beaten) || []).filter((id) => BT.Scenes && BT.Scenes[id]), boss = list.includes('principal') ? ['principal'] : [], kids = [...new Set(list.filter((id) => id !== 'principal'))].slice(-4);
-    const D = BT.Doodles, seed = U32((run && run.seed) || 0); return kids.concat(boss).map((id, i) => ({ id, pics: [], doodles: (run && run.wore && run.wore[id]) || (D && D.ORDER ? D.ORDER.slice(0, 2 + (seed + i * 5) % 3).map((k, j) => ({ k, seed: (seed + i * 77 + j * 31) >>> 0 })) : []) }));
+    const list = ((run && run.beaten) || []).filter((id) => BT.Scenes && BT.Scenes[id]), boss = list.includes('principal') ? ['principal'] : [], last = [...new Set(list.filter((id) => id !== 'principal'))].slice(-4), wide = (id) => cardOf(id)[0] < -400, at = Stage.view.side ? 2 : 3, near = last.filter((id) => !wide(id));
+    const kids = near.slice(0, at).concat(last.filter(wide).sort((a, b) => cardOf(a)[1] - cardOf(b)[1]), near.slice(at));      // whoever needs a lot of room on the left stands where only you are, and neither at the edge of the window nor in front of a face
+    const D = BT.Doodles, seed = U32((run && run.seed) || 0); return kids.concat(boss).map((id, i) => ({ id, pics: [], box: boxOf(id), doodles: (run && run.wore && run.wore[id]) || (D && D.ORDER ? D.ORDER.slice(0, 2 + (seed + i * 5) % 3).map((k, j) => ({ k, seed: (seed + i * 77 + j * 31) >>> 0 })) : []) }));
   }
   /* who wore what, for the picture at the end of the day. It goes into the run, which is saved a moment later */
   function remember(run, id) { (run.wore = run.wore || {})[id] = K.wear.list.map((d) => ({ k: d.k, seed: d.seed })); }
@@ -513,10 +520,10 @@
   }
   const state = (mood, moodT) => ({ mood, moodT, enraged: 0, hp: 1, hurt: 0, talk: 0, look: mood === 'dread' ? { x: 0, y: -900 } : { x: 0, y: 260 }, lift: 0, beat: 0, calm: false });
   function shoot(c, S, n, k) {
-    const w = BOX[2] - BOX[0], h = BOX[3] - BOX[1], a = canvas(w * k, h * k), g = a.getContext('2d'), mood = n % 2 ? 'dread' : 'roar', D = BT.Doodles, keep = D && D.list; I.boil = n >> 1; if (D) D.list = c.doodles;
+    const [x, y, w, h] = c.box, [x0, y0, x1, y1] = cardOf(c.id), a = canvas(w * k, h * k), g = a.getContext('2d'), mood = n % 2 ? 'dread' : 'roar', D = BT.Doodles, keep = D && D.list; I.boil = n >> 1; if (D) D.list = c.doodles;
     try {
-      const set = () => { g.setTransform(k, 0, 0, k, -BOX[0] * k, -BOX[1] * k); }; set(); g.save(); S.student(g, 5, state(mood, 0)); g.restore(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, a.width, a.height); set();      // a pose begins where the last one ended: once to get there, once for the picture
-      blot(FRAME[c.id] || CARD).clip(g); S.student(g, 5, state(mood, n % 2 ? 0.42 : 1.3));
+      const set = () => { g.setTransform(k, 0, 0, k, -x * k, -y * k); }; set(); g.save(); S.student(g, 5, state(mood, 0)); g.restore(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, a.width, a.height); set();      // a pose begins where the last one ended: once to get there, once for the picture
+      blot(`${x0 + 5},${y0 + 5}! ${x1 - 4},${y0}! ${x1},${y1 - 5}! ${x0},${y1}!`).clip(g); S.student(g, 5, state(mood, n % 2 ? 0.42 : 1.3));
     } finally { if (D) D.list = keep; }
     return sticker(a, 9 * k);
   }
@@ -583,7 +590,7 @@
       const { X, l, r } = span(), z = h / 480, x = Math.max(-X * 0.46, l + 150 * z), y = h * 0.44, j = Math.sin(u * 95) * 5, p = u % 0.3 / 0.3; g.fillStyle = TEAL; g.fillRect(-X - 4, 0, X * 2 + 8, h); rays(g, x, y, 130 * z, X * 2.6, 11, 0.1, u * 0.8, NIGHT); g.save(); g.translate(x, y); g.scale(z, z);
       for (let i = 0; i < 3; i++) { const R = 138 + (i + p) * 34; for (const s of [-1, 1]) { const q = []; for (let k = 0; k < 7; k++) { const a = (s < 0 ? Math.PI : 0) + (k / 6 - 0.5) * 1.1; q.push([Math.cos(a) * R, Math.sin(a) * R, 9 * Math.sin((k + 0.4) / 6.8 * Math.PI) * (1 - i * 0.24)]); } dline(g, q, SUN); } }
       gong(g, u, j); g.restore();
-      if (u > 0.18) { const w = clamp((u - 0.18) / 0.12), s = lerp(2, 1, outCubic(w)), a = x + 236 * z, b = r - 16, q = Math.min(130, 100 * (b - a) / BT.Type.width("Time's up", 100)); g.save(); g.translate((a + b) / 2, h * 0.5); g.rotate(-0.05); g.scale(s, s); word(g, "Time's up", 0, 0, q, BONE); g.restore(); }
+      if (u > 0.18) { const w = clamp((u - 0.18) / 0.12), s = lerp(2, 1, outCubic(w)), a = x + 236 * z, b = r - 16, q = Math.min(130, 100 * (b - a) / BT.Type.width("Time's up", 100)); g.save(); g.translate(b - (b - a) / 2 * s, h * 0.5); g.rotate(-0.05); g.scale(s, s); word(g, "Time's up", 0, 0, q, BONE); g.restore(); }
     }
     /* The same evening on a wide glass. The sun goes down on the right, where everybody can see its face; you stand on the left and fill the height; your class is strung out between you and the edge; the good news hangs over you and the other news stands under them */
     function evening(g, t, dt, u, h) {
@@ -603,11 +610,11 @@
         if (shut) { quad(g, [-2.4, top, 2.4, top, 3 + push * 200, foot, -3 - push * 200, foot], SUN); quad(g, [-hw, foot - 3, hw, foot - 3, hw + 40, foot + 22, -hw - 40, foot + 20], SUN); rays(g, 0, foot - 230 * dz, 20, 90 + push * 3000, 8, 0.03, 0.2, SUN); } g.restore();
       }
       // ---- the class of today
-      const order = A.list, n = order.length, A0 = kx + 176 * k, A1 = r - 92 * k, seat = (q, y, z) => [lerp(A0, A1, q), y, z], seats = n >= 5 ? [[l + 84 * k, 0.88, 0.35], seat(1, 0.82, 0.34), seat(0, 0.95, 0.36), seat(0.67, 0.84, 0.35), seat(0.34, 0.815, 0.36)] : [[l + 84 * k, 0.88, 0.37], seat(1, 0.82, 0.36), seat(0.08, 0.93, 0.37), seat(0.56, 0.835, 0.36)], back = (i) => (seats[i] ? seats[i][1] : 0);
+      const order = A.list, n = order.length, A0 = kx + 176 * k, A1 = r - 108 * k, seat = (q, y, z) => [lerp(A0, A1, q), y, z], seats = n >= 5 ? [[l + 111 * k, 0.88, 0.335], seat(1, 0.82, 0.34), seat(0, 0.95, 0.36), seat(0.67, 0.84, 0.35), seat(0.34, 0.815, 0.36)] : [[l + 108 * k, 0.88, 0.345], seat(1, 0.82, 0.36), seat(0.08, 0.93, 0.37), seat(0.56, 0.835, 0.36)], back = (i) => (seats[i] ? seats[i][1] : 0);
       order.map((c, i) => i).filter((i) => seats[i]).sort((i, j) => back(i) - back(j)).forEach((i, turn) => classmate(g, t, u, h, order[i], i, turn, seats[i], k));
       you(g, t, u, { y0: h * (Stage.view.short ? 0.82 : 0.76), y1: h * 0.7, x0: lerp(kx, 0, 0.6), x1: kx, s0: 0.85 * k, s1: 0.6 * k, rise: h, beat });
       // ---- the good news, over you
-      if (u > 1.4) { const w = clamp((u - 1.4) / 0.13), s = lerp(2.4, 1, outCubic(w)), wide = Math.min(390, sx - 128 * k - l), x = l + 10 + wide / 2, z = Math.min(76, 62 * (wide - 16) / BT.Type.width("School's out", 62)); at('word', u, 1.5, () => { sfx('stamp'); Stage.shake(0.4); }); g.save(); g.translate(x, h * 0.02 + z * 0.78); g.rotate(-0.04); g.scale(s, s); for (const [d, c] of [[5, NIGHT], [2.6, NIGHT], [0, BONE]]) word(g, "School's out", d, d * 1.2, z, c); g.restore(); }
+      if (u > 1.4) { const w = clamp((u - 1.4) / 0.13), s = lerp(2.4, 1, outCubic(w)), wide = Math.min(390, sx - 128 * k - l), x = l + 10 + wide / 2, z = Math.min(76, 62 * (wide - 16) / BT.Type.width("School's out", 62)); at('word', u, 1.5, () => { sfx('stamp'); Stage.shake(0.4); }); g.save(); g.translate(x + wide / 2 * (s - 1), h * 0.02 + z * 0.78 * s); g.rotate(-0.04); g.scale(s, s); for (const [d, c] of [[5, NIGHT], [2.6, NIGHT], [0, BONE]]) word(g, "School's out", d, d * 1.2, z, c); g.restore(); }
       // ---- the other news, under them, and the wooden hand on it
       if (u > WAKE + 0.95) news(g, u, r - 180, h, 1); if (u > FULL + 0.5 && BT.UI && BT.UI.tutor && BT.UI.tutor.hand) BT.UI.tutor.hand(g, r - 58, h - 46, u - FULL - 0.5);
     }
@@ -629,7 +636,7 @@
         for (const s of [-1, 1]) { g.save(); g.translate(s * hw / 2, foot); g.scale(hw / W, dz); const cut = B.door[s < 0 ? 0 : 1]; if (shut && push < 0.004) cut.draw(g, 0, -230); else K.hinge(g, cut, 196, 460, s, Math.max(0.001, shut ? push * 5 : a), false); g.restore(); }
         if (shut) { quad(g, [-2.4, top, 2.4, top, 3 + push * 200, foot, -3 - push * 200, foot], SUN); quad(g, [-hw, foot - 3, hw, foot - 3, hw + 40, foot + 22, -hw - 40, foot + 20], SUN); rays(g, 0, foot - 230 * dz, 20, 90 + push * 3000, 8, 0.03, 0.2, SUN); } g.restore(); }
       // ---- the class of today comes past you and lines up. Then somebody looks up
-      const order = A.list, n = order.length, seats = n >= 5 ? [[-118, 0.65, 0.37], [122, 0.645, 0.37], [-142, 0.785, 0.39], [147, 0.768, 0.39], [0, 0.606, 0.37]] : [[-112, 0.66, 0.4], [112, 0.655, 0.4], [-142, 0.79, 0.4], [147, 0.775, 0.4]], back = (i) => (seats[i] ? seats[i][1] : 0);
+      const order = A.list, n = order.length, seats = n >= 5 ? [[-116, 0.65, 0.335], [118, 0.645, 0.335], [-128, 0.785, 0.34], [130, 0.768, 0.34], [0, 0.606, 0.35]] : [[-108, 0.66, 0.35], [108, 0.655, 0.35], [-128, 0.79, 0.345], [130, 0.775, 0.345]], back = (i) => (seats[i] ? seats[i][1] : 0);
       order.map((c, i) => i).filter((i) => seats[i]).sort((i, j) => (i === 4 ? -1 : j === 4 ? 1 : back(i) - back(j))).forEach((i, turn) => {
         classmate(g, t, u, h, order[i], i, turn, seats[i], lerp(1, k, 0.8));
       });
@@ -645,8 +652,9 @@
     function classmate(g, t, u, h, c, i, turn, seat, k) {
       const calm = Stage.calm, q = u - OPEN - 0.42 - turn * 0.115, p = clamp(q / 0.3), [x, y, z] = seat, s = z * k, shock = u - WAKE - 0.42 - turn * 0.05, scared = shock > 0; if (p <= 0) return; const pic = c.pics[(scared ? 1 : 0) + 2 * (Math.floor(t * 3.5 + i * 0.4) % 2)] || c.pics[scared ? 1 : 0] || c.pics[0]; if (!pic) return;
       at('hop' + i, u, OPEN + 0.62 + turn * 0.115, () => sfx('pop', { pitch: turn * 2 - 4 })); if (i === 0) at('gasp', u, WAKE + 0.42, () => sfx('rattled'));
-      const hop = shock > 0 && shock < 0.26 ? Math.sin(shock / 0.26 * Math.PI) * 22 : 0, dance = scared ? 0 : Math.max(0, Math.sin(t * 7 + i * 2.1)) * 7 * (calm ? 0 : 1) * clamp(q * 2 - 0.6), shiver = scared && !calm ? noise1(t * 24, i) * 1.5 : 0, up = calm ? outCubic(p) : outBack(p), sq = q > 0.3 && q < 0.46 ? Math.sin((q - 0.3) / 0.16 * Math.PI) * 0.08 : 0;
-      g.save(); g.translate(x * (1 + 0.5 * (1 - p)) + shiver, h * y + (1 - up) * h * 0.55 - hop - dance); g.rotate((x > 0 ? 0.05 : -0.05) * (i === 4 ? 0 : 1) + (1 - p) * 0.4 * (x > 0 ? 1 : -1) + Math.sin(t * 1.3 + i) * 0.012); g.scale(s * (1 + sq), s * (1 - sq)); g.drawImage(pic, BOX[0], BOX[1], BOX[2] - BOX[0], BOX[3] - BOX[1]); g.restore();
+      const hop = shock > 0 && shock < 0.26 ? Math.sin(shock / 0.26 * Math.PI) * 22 : 0, low = Math.max(0, -c.box[1] - 494) * s, dance = scared ? 0 : Math.max(0, Math.sin(t * 7 + i * 2.1)) * 7 * (calm ? 0 : 1) * clamp(q * 2 - 0.6), shiver = scared && !calm ? noise1(t * 24, i) * 1.5 : 0, up = calm ? outCubic(p) : outBack(p), sq = q > 0.3 && q < 0.46 ? Math.sin((q - 0.3) / 0.16 * Math.PI) * 0.08 : 0;
+      g.save(); g.translate(x * (1 + 0.5 * (1 - p)) + shiver, h * y + low + (1 - up) * h * 0.55 - hop - dance);      // whoever has a great deal of hair stands a little lower: the sun wants to be seen
+      g.rotate((x > 0 ? 0.05 : -0.05) * (i === 4 ? 0 : 1) + (1 - p) * 0.4 * (x > 0 ? 1 : -1) + Math.sin(t * 1.3 + i) * 0.012); g.scale(s * (1 + sq), s * (1 - sq)); g.drawImage(pic, ...c.box); g.restore();
     }
     /* you. In p: where you are and how large when you turn round (0), and before and after that (1) */
     function you(g, t, u, p) {
