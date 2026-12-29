@@ -136,7 +136,7 @@
       sister(g, t, Q, { look: down ? [-0.55, 0.85] : won && hit ? [0, 0.1] : q.see(0, 140, [-0.35, 0.1]), wide: say, lid: say ? 0 : down ? 0.42 : hit ? 1 : 0.4 - pump * 0.1, grin: say, sip: say ? 0 : 1, brow: pump * 0.7 + say, nod: hit ? spring(u, slam, 0.3, 3) * 2 : 0 }, !(won && hit));
       Q.table.draw(g);
       // they do not reach the floor yet
-      for (const s of [-1, 1]) { const a = Math.sin(t * 2.4 + s * 0.9) * 0.24 * (1 - pump); at(g, -4 + s * 22, 284, a, 1, () => { tube(g, [[0, -4, 15], [0, 14, 14], [0, 28, 12]], SUN, { w: [2, 5], ink: NIGHT }); quad(g, [-8, 17, 8, 17, 8, 29, -8, 29], BONE); at(g, 0, 36, 0, s, () => { dot(g, 4, 0, 16, 9, HOT); quad(g, [-11, 4, 21, 4, 19, 9, -9, 9], BONE); }, 1); }); }
+      for (const s of [-1, 1]) { const a = Math.sin(t * 2.4 + s * 0.9) * 0.24 * (1 - pump); at(g, 19 + s * 21, 284, a, 1, () => { tube(g, [[0, -4, 15], [0, 14, 14], [0, 28, 12]], SUN, { w: [2, 5], ink: NIGHT }); quad(g, [-8, 17, 8, 17, 8, 29, -8, 29], BONE); at(g, 0, 36, 0, s, () => { dot(g, 4, 0, 16, 9, HOT); quad(g, [-11, 4, 21, 4, 19, 9, -9, 9], BONE); }, 1); }); }
       // what it is about
       if (on) { const a = outCubic(part(u, 0, 0.14)), id = q.item || q.give; if (q.pick === 0) { if (!hit) for (let i = 0; i < 3; i++) sweet(g, 114 + i * 27, lerp(330, 250 - (i % 2) * 7, a), 11, i); else for (let i = 0; i < 6; i++) { const k = part(u, slam, slam + 0.5 + i * 0.05); if (won) sweet(g, lerp(150, 24 + i * 28, k), 254 - (i % 2) * 8 - Math.sin(k * Math.PI) * (26 + i * 5), 11.4, i + k * 6); else if (k < 1) sweet(g, lerp(150, 172, k), lerp(250, 292, k * k), 11, k * 3); } }
         else if (!hit) thing(g, id, 150, lerp(340, 244, a), 50, t, 0.1); else if (won) { const k = spring(u, slam + 0.12, 0.3, 2.6), sq = 1 + Math.sin(u * 30) * 0.24 * (1 - part(u, slam, slam + 0.5)); at(g, 118, 232, 0, 1, () => { at(g, 0, 0, q.calm ? 0 : t * 0.3, k, () => bang(g, 0, 0, 44, 21, BONE)); g.scale(sq, 2 - sq); thing(g, id, 0, 0, 66 * k, t, Math.sin(t * 1.4) * 0.06); }); } else at(g, 154, 252 + (q.off || 0) * 110, 0.02, 1, () => { const k = spring(u, slam, 0.24, 2); g.scale(1.45, 0.3 + (1 - k) * 0.5); thing(g, id, 0, 0, 58, t); }); }
@@ -359,7 +359,7 @@
   // ============================================================ 4 FORGE A SIGNATURE. She has not seen anything since 1988, and she has seen it very well
   const ORCHID = '#e05cf0', PEN = '#1729b4', LADY = { fill: BONE, ink: NIGHT, nail: HOT, hi: BONE, nails: true };
   scene('forge', {
-    picks: ['sign', 'leave'], dur: [2, 1.7], eye: () => 158,
+    picks: ['sign', 'leave'], dur: [2, 1.7], eye: () => 158, up: 6,
     make(Q) {
       Q.back = bake((g) => {
         g.fillStyle = ORCHID; g.fillRect(S.l - 20, S.t - 20, 700, 500); quad(g, [-260, -60, 260, -60, 260, 10, -260, 22], NIGHT);
@@ -374,7 +374,7 @@
       }, all());
       Q.desk = bake((g) => {
         quad(g, [-250, 262, 250, 262, 250, 360, -250, 360], NIGHT); cut(g, form('-250,232! 250,230! 250,254! -250,257!', { w: [3, 7] }), BONE, (g) => quad(g, [200, 220, 260, 220, 260, 260, 176, 260], NIGHT)); cut(g, form('-250,257! 236,254! 230,352! -250,352!', { w: [2, 6] }), TEAL, (g) => { quad(g, [76, 250, 260, 250, 260, 360, 42, 360], NIGHT); for (const x of [-170, -90, -10]) quad(g, [x - 2, 262, x + 2, 262, x + 2, 352, x - 2, 352], NIGHT); quad(g, [-260, 250, 250, 250, 250, 264, -260, 267], NIGHT); });
-        form('-52,278! 54,277! 55,303! -53,305!', { w: [2, 5] }).draw(g, SUN, NIGHT); pen(g, 'NEXT', 0, 291, 19, 0, NIGHT, 'Thick');
+        form('-52,271! 54,270! 55,295! -53,297!', { w: [2, 5] }).draw(g, SUN, NIGHT); pen(g, 'NEXT', 0, 283.4, 18, 0, NIGHT, 'Thick');
       }, [-250, 222, 250, 344]);
       // ---- her. 0,0 is the middle of the face
       Q.hive = form('-50,18! -60,-20 -58,-58 -40,-92 -6,-106 30,-98 54,-66 59,-24 50,20! 42,-14 10,-30 -24,-22 -42,-4!', { w: [3.4, 10] }); Q.hiveSh = blot('20,-120! 90,-120! 90,40! 34,40!'); Q.hiveLn = merge(brush('-34,-34,3 -30,-62,5 -10,-102,1'), brush('-10,-40,3 -5,-66,5 6,-104,1'), brush('10,-42,3 14,-66,4.6 14,-98,1')); Q.hiveHi = brush('-52,-40,1 -45,-74,6.4 -26,-94,1');

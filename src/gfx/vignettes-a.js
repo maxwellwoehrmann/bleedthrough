@@ -42,7 +42,7 @@
   /* the whole picture and a bit more, for shaking */
   const all = () => [S.l - 14, S.t - 14, S.r + 14, S.b + 4];
 
-  /* one of them. o: picks, dur, eye(q) the height the camera looks at, make(Q) builds the parts, draw(g, t, q, Q) paints them.
+  /* one of them. o: picks, dur, eye(q) the height the camera looks at, up: how far above 0 it may look, for a head with something on top of it, make(Q) builds the parts, draw(g, t, q, Q) paints them.
      q {p, pick (-1: nothing yet), won, u: seconds since the choice, calm, see(x, y, otherwise): where an eye at x, y looks, item, items, give, got,
         clock: the time of what they do while they wait, it stands still during a reaction; still: 1 while they wait, gone within a blink once you have chosen} */
   function scene(id, o) {
@@ -54,7 +54,7 @@
       draw(g, t, a = {}) {
         const w = a.w || 390, h = a.h || 340; if (!me || Math.abs(me.w - w) > 1) A.build(w, h); S = me;       // only the width counts: papers come and go below, and the picture must not hiccup for that
         const n = typeof a.pick === 'string' ? Math.max(0, o.picks.indexOf(a.pick)) : a.pick | 0, p = clamp(a.p || 0), q = Object.assign({ won: true }, a, { p, pick: p > 0 ? n : -1, u: p * o.dur[n], calm: calm() }); if (a.won === undefined || a.won === null) q.won = true; q.still = p > 0 ? 1 - smooth(0, 0.12, q.u) : 1; q.clock = p > 0 ? t - q.u : t;
-        const k = zoom(w, h), H = h / k, spare = HIGH - H, top = clamp(o.eye(q) - (H - 12) / 2, Math.min(0, spare), Math.max(0, spare) + (p > 0 ? 64 : 0));
+        const k = zoom(w, h), H = h / k, spare = HIGH - H, top = clamp(o.eye(q) - (H - 12) / 2, Math.min(-(o.up || 0), spare), Math.max(0, spare) + (p > 0 ? 64 : 0));
         q.see = (x, y, other) => { if (!a.look) return other; const dx = (a.look.x - w / 2) / k - x, dy = a.look.y / k + top - y, m = Math.max(150, Math.hypot(dx, dy)); return [dx / m, dy / m]; };
         g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.fillStyle = NIGHT; g.fillRect(0, 0, w, h); g.translate(w / 2, 0); g.scale(k, k); g.translate(0, -top); o.draw(g, t, q, Q); if (top > spare) { g.fillStyle = NIGHT; g.fillRect(S.l - 20, HIGH, 520, 80); } Q.hem.draw(g, 0, Math.min(0, top - spare)); g.restore();
       },

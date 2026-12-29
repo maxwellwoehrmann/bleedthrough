@@ -156,7 +156,7 @@
   /* the gold star that is a sticker, with its opinion of your work. Without a got: only the outline of one */
   function star(size, got = true) {
     const D = K.dpr(), cv = BT.Ink.canvas(size * D, size * D), g = cv.getContext('2d'); g.scale(D, D); cv.className = 'sign'; cv.style.width = cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true');
-    if (got && BT.Stickers) { BT.Stickers.draw(g, 'goldStar', size / 2, size / 2, size * 0.98, {}); return cv; } g.translate(size / 2, size / 2); g.scale(size / 32, size / 32);
+    if (got && BT.Stickers) { BT.Stickers.draw(g, 'goldStar', size * 0.49, size * 0.49, size * 0.92, {}); return cv; } g.translate(size / 2, size / 2); g.scale(size / 32, size / 32);
     BT.Ink.form('0,-13.4! 4.2,-4.2! 13.6,-4! 6.2,2.4! 9,12! .4,6.7! -8.5,12.4! -5.8,2.2! -13.6,-3.6! -4,-4.4!', { w: [0.9, 2], rough: 0.4, step: 2, seed: 5740 }).draw(g, got ? C.accent : C.ink, got ? C.ink : C.dim); return cv;
   }
   // ---------------------------------------------------------------- small things that interrupt

@@ -38,11 +38,11 @@
     /* mem: at 0 it lies there, 1 it is being taped, 2 something fits. s: seconds of the taping, up: of what comes after it */
     return Q.screen({ label: SAY.label, cls: 'desk' }, (p, done, lay) => {
       const D = lay(run, null, {}), { T, B, mem: M } = D, A = D.area, tall = T.H > T.W, L = tall ? TALL : WIDE; if (M.at === undefined) Object.assign(M, { at: 0, s: 0, up: 0, last: -1 }); B.sync('case'); B.slots.forEach((q) => { if (q.ids && q.ids.includes('brokenKey')) q.away = true; }); D.title = M.at > 1 ? SAY.after : SAY.before;
-      const w = tall ? A.w - 24 : Math.min(A.w, 830), h = A.h - (tall ? 12 : 4), x = tall ? D.mid : A.x + A.w / 2, y = A.y + h / 2 + (tall ? 2 : 0), k = Math.min(w / L.k[0], h / L.k[1]), z = k * L.big * T.D, STRAPS = BT.Key.STRAPS, cs = Math.cos(L.a), sn = Math.sin(L.a);
+      const w = tall ? A.w - 24 : Math.min(A.w, 830), h = A.h - (tall ? 15 : 4), x = tall ? D.mid : A.x + A.w / 2, y = A.y + h / 2 + (tall ? 5 : 0), k = Math.min(w / L.k[0], h / L.k[1]), z = k * L.big * T.D, STRAPS = BT.Key.STRAPS, cs = Math.cos(L.a), sn = Math.sin(L.a);
       const sheet = BT.Paper.make('squared', w, h, { seed: 'key', from: 1, side: ['torn', 'torn', 'torn', 'torn'], holes: false, curl: false, gap: tall ? 19 : 26 }), ghost = cut([-36, -68, 72, 152], z, traced), pieces = PARTS.map((q) => cut(q.box, z, (g) => q.of.forEach((n) => BT.Key.P[n](g)))), names = tall ? 25 : Math.max(21, Math.min(30, h * 0.08)), spot = ([X, Y], far) => (tall ? [X * w, Y * h] : [clamp(X * k, far - w / 2, w / 2 - far), clamp(Y * k, 24 - h / 2, h / 2 - 20)]);
       let slime = null; const wet = () => slime || (slime = goo(D, tall));
-      /* the strips, before: they hang at the edge of the sheet, as long as they are going to be. After: over their break */
-      const rest = (n) => { const l = STRAPS[n][2] * k; return tall ? [-w / 2 + 30 + n * 34, h / 2 - 10 + (n % 2) * 5 - l * 0.12, PI / 2 + [0.07, -0.05, 0.1][n]] : [w / 2 - l * 0.06, -h * 0.2 + n * Math.min(62, h * 0.17), [0.07, -0.05, 0.1][n]]; };
+      /* the strips, before: they hang at the edge of the sheet, as long as they are going to be, upright with their ends above the black strip below. After: over their break */
+      const rest = (n) => { const l = STRAPS[n][2] * k; return tall ? [-w / 2 + 30 + n * 34, Math.min(h / 2 - 10 - l * 0.12, h / 2 + 5 - l / 2) + (n % 2) * 5, PI / 2 + [0.07, -0.05, 0.1][n]] : [w / 2 - l * 0.06, -h * 0.2 + n * Math.min(62, h * 0.17), [0.07, -0.05, 0.1][n]]; };
       T.add({ x, y, z: 10, w, h, rot: tall ? 0.008 : -0.006, sheet, draw(g, q) {
         const s = M.at === 0 ? 0 : M.at === 1 ? M.s : ALL, e = M.at < 2 ? 0 : outCubic(clamp(M.up / 0.42)), cx = w * lerp(L.at[0][0], L.at[1][0], e), cy = h * lerp(L.at[0][1], L.at[1][1], e), big = lerp(1, L.big, e);
         q.sheet.draw(g, q.x, q.y, { rot: q.rot }); g.translate(q.x, q.y); g.rotate(q.rot); g.save(); g.translate(cx, cy); g.scale(big, big); g.save(); g.rotate(L.a); g.scale(k, k); ghost.put(g);

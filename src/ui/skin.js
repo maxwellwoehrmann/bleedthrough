@@ -76,7 +76,7 @@
   /* brush lettering as an element that reads as plain text. max: widest it may get */
   function word(str, o = {}) {
     str = String(str); const size = Math.max(16, Math.floor(Math.min(o.size || 40, (o.max || 340) / measure(str)))), el = document.createElement(o.tag || 'span'), D = dpr();
-    const pad = size * 0.22, w = measure(str) * size, h = size * 1.12, cv = canvas((w + pad * 2) * D, (h + pad * 2) * D), g = cv.getContext('2d');
+    const pad = size * 0.27, w = measure(str) * size, h = size * 1.12, cv = canvas((w + pad * 2) * D, (h + pad * 2) * D), g = cv.getContext('2d');
     g.scale(D, D); g.translate(pad, pad + h / 2);
     if (o.shadow) BT.Type.text(g, str, size * 0.05, size * 0.07, size, o.shadow, { dry: false });
     BT.Type.text(g, str, 0, 0, size, o.color || C.paper, { dry: o.dry });
@@ -107,8 +107,8 @@
   // ---------------------------------------------------------------- small brush signs, 32 unit box
   const SIGNS = {
     close: ['-10,-11,3 0,0,6 11,12,3', '11,-12,3 0,0,6 -10,10,2'], back: ['8,-13,3 -9,0,7! 8,13,3'], next: ['-8,-13,3 9,0,7! -8,13,3'], more: ['-9,0,3 0,1,6 10,0,3', '0,-10,3 1,0,6 0,10,3'], less: ['-10,0,3 0,1,6 10,0,3'],
-    pencil: ['13,-13,7! -5,5,7.4!', '-6,6,5 -14,14,.8'], check: ['-12,1,3 -4,10,7! 13,-13,3'], lock: ['-8,-2,2.4 -8,-12,4 0,-15,4 8,-12,4 8,-2,2.4', '-11,5,13 0,4,16 11,5,13'], gear: ['-10,-8,3 11,-8,3', '-10,3,3 11,3,3', '-3,-12,5 -3,-3,5', '5,-1,5 5,8,5'],
-    star: '0,-15! 4.6,-4.6! 15,-4.4! 6.8,2.6! 10,13.4! .4,7.4! -9.4,13.8! -6.4,2.4! -15,-4! -4.4,-4.8!', roll: ['-13,-3,2 -9,-11,5 1,-13,6 11,-7,4', '13,-15,2 12,-5,5! 1,-6,2', '13,3,2 9,11,5 -1,13,6 -11,7,4', '-13,15,2 -12,5,5! -1,6,2'], book: ['-12,-10,3 -12,11,4', '-12,-10,3 0,-7,4 12,-10,3', '12,-10,3 12,11,4', '-12,11,3 0,13,5 12,11,3', '0,-7,2 0,13,3'],
+    pencil: ['13,-13,7! -5,5,7.4!', '-6,6,5 -14,14,.8'], check: ['-12,1,3 -4,10,7! 13,-13,3'], lock: ['-8,0,2.4 -8,-10,4 0,-13,4 8,-10,4 8,0,2.4', '-11,7,13 0,6,16 11,7,13'], gear: ['-10,-8,3 11,-8,3', '-10,3,3 11,3,3', '-3,-12,5 -3,-3,5', '5,-1,5 5,8,5'],
+    star: '0,-15! 4.6,-4.6! 15,-4.4! 6.8,2.6! 10,13.4! .4,7.4! -9.4,13.8! -6.4,2.4! -15,-4! -4.4,-4.8!', roll: ['-13,-3,2 -9,-10,5 1,-12,6 11,-6,4', '13,-14,2 12,-4,5! 1,-5,2', '13,3,2 9,10,5 -1,12,6 -11,6,4', '-13,14,2 -12,4,5! -1,5,2'], book: ['-12,-10,3 -12,11,4', '-12,-10,3 0,-7,4 12,-10,3', '12,-10,3 12,11,4', '-12,11,3 0,13,5 12,11,3', '0,-7,2 0,13,3'],
   };
   const signs = {};
   function sign(name, size = 26, color = C.paper) {
@@ -120,8 +120,8 @@
   // ---------------------------------------------------------------- the picture of a trinket
   /* a wrapped candy with an ink line round it, so it holds on black, yellow or paper */
   function candy(size) {
-    const D = dpr(), w = size * 1.25 * D, hh = size * D, raw = canvas(w, hh), back = canvas(w, hh), cv = canvas(w, hh), g = cv.getContext('2d'), s = size / 72 * D;
-    [[raw, { pale: '#f9ebd0', hot: C.hot, ink: C.ink }], [back, { pale: C.ink, hot: C.ink, ink: C.ink }]].forEach(([c, p]) => { const q = c.getContext('2d'); q.scale(s, s); q.translate(45, 36); BT.Hud.paintCandy(q, p); });
+    const D = dpr(), w = size * 1.25 * D, hh = size * D, raw = canvas(w, hh), back = canvas(w, hh), cv = canvas(w, hh), g = cv.getContext('2d'), s = Math.min(size / 72, (size * 0.625 - 1.9) / 41.5) * D;      // (a small one has the same line round it, and that has to fit as well)
+    [[raw, { pale: '#f9ebd0', hot: C.hot, ink: C.ink }], [back, { pale: C.ink, hot: C.ink, ink: C.ink }]].forEach(([c, p]) => { const q = c.getContext('2d'); q.translate(w / 2, hh / 2); q.scale(s, s); BT.Hud.paintCandy(q, p); });
     for (let i = 0; i < 12; i++) g.drawImage(back, Math.cos(i / 12 * TAU) * 1.5 * D, Math.sin(i / 12 * TAU) * 1.5 * D); g.drawImage(raw, 0, 0);
     cv.className = 'candy'; cv.style.width = size * 1.25 + 'px'; cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true'); return cv;
   }

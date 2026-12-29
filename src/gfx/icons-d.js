@@ -498,7 +498,7 @@
     pocket_juiceBox: [0.89, -1.6, 2.2], pocket_stinkBomb: [0.88, -0.7, 0.9], pocket_whiteOut: [0.87, -3.5, 0.9], pocket_energyDrink: [0.84, -0.6, -0.4], pocket_waterBalloon: [0.86, -3.4, 1.5], pocket_paperPlane: [0.86, 0.6, -1.3],
     pocket_highlighter: [0.84, 0.8, 3.6], pocket_popRocks: [0.84, 0.8, 0.8], pocket_loadedDie: [0.84, -0.2, 0.2], pocket_doctorsNote: [0.84, -7.6, 0.8], move_straight: [1, -0.8, -1.3], move_slant: [1, -1, 0],
     move_long: [1, 0, -1], move_double: [1, 0.3, -1.3], move_strike: [1, -2, -0.5], move_steal: [1, -1.3, -0.5],
-    style_thief: [0.98, -2.2, -1.7], style_sweet: [0.99, -1, -0.7], style_sore: [0.93, 0.2, 0.5],
+    style_long: [0.9, -3.2, 0], style_thief: [0.98, -2.2, -1.7], style_sweet: [0.99, -1, -0.7], style_sore: [0.93, 0.2, 0.5],
     node_class: [0.91, 0, 3.2], node_detention: [0.92, -0.9, 0], node_event: [0.85, -1.9, 1.9], node_eddie: [0.86, -1.1, 1.5], node_study: [0.84, -0.4, 2.9], node_boss: [0.85, -0.2, 0.6],
     pay_contraband: [0.85, -2.5, 0.4], pay_candy: [0.84, 1.1, -1.5], pay_trinket: [0.86, 0.6, -0.6], pay_trophy: [0.84, -0.6, -0.6],
     heart: [0.97, 0.2, -1.5], tape: [0.84, -4.2, 0.2],

@@ -630,7 +630,7 @@
     g.save(); g.translate(0, 6 + lampAt()); g.rotate(Math.sin(t * 0.9) * 0.02); stamp(g, dark ? 'tube0' : 'tube'); g.restore(); if (!dark && !Stage.calm && fl > 3.9 && fl < 5.2) for (let i = 0; i < 4; i++) { const q = rnd(Math.floor(t * 14) * 7 + i * 13 + 5), a = 0.5 + i * 0.62 + q.range(-0.2, 0.2), r = q.range(12, 30), x = -84 + Math.cos(a) * r * 0.55, y = 17 + Math.sin(a) * r * 0.55; g.save(); g.translate(0, lampAt()); dline(g, [[-84, 17, 2.6], [x + q.range(-4, 4), y, 2.4, 1], [-84 + Math.cos(a + q.range(-0.3, 0.3)) * r, 17 + Math.sin(a) * r, 0.6]], SUN); g.restore(); }
     if (S.swirl > 0) flushed(g, t, O); else body(g, t, O);
     if (S.thrown && S.thrown.u <= 0.7) flying(g); moth(g, t); drip(g, t);
-    if (S.night) dusk(g, t, O); if (o.words !== false) words(g, t); Stage.screen(g);
+    if (S.night) dusk(g, t, O); eddie(g); mutter(g); if (o.words !== false) words(g, t); Stage.screen(g);
   }
   /* across the picture begins a little lower than upright, and the tube hangs as low as that */
   const lampAt = () => Math.max(0, L.top - 10);
@@ -643,7 +643,13 @@
   function neighbour(g, t) {
     const hit = S.ow.t < 0.7 && !Stage.calm ? Math.exp(-S.ow.t * 6) : 0;
     for (const [x, a, i] of [[-190, -0.12, 0], [-150, 0.12, 1]]) { const w = Math.sin(t * 1.3 + i * 2) * 0.05 + (!Stage.calm && Math.sin(t * 0.61) > 0.9 ? Math.sin(t * 14 + i * 2) * 0.12 : 0) + hit * Math.sin(S.ow.t * 40 + i * 2) * 0.5; g.save(); g.translate(x + 16, 112 + hit * 10); g.rotate(a + w); g.scale(i ? 0.9 : -0.9, 0.9); stamp(g, 'leg'); g.restore(); }
-    if (S.ow.t < 1.5 && S.ow.line) { const e = Stage.calm ? 1 : outBack(clamp(S.ow.t / 0.16)), z = Math.max(23, 17 / L.S), x = -100, y = 124; g.save(); g.translate(x, y); g.rotate(-0.1); g.scale(e, e); g.font = `${z}px Hand`; const w = g.measureText(S.ow.line).width / 2 + 9; quad(g, [-w - 3, -17, w + 3, -19, w + 2, 17, -w - 1, 18], NIGHT); quad(g, [-w + 2, -13, -w - 14, 4, -w + 6, 9], NIGHT); quad(g, [-w, -14, w, -15.6, w - 1, 14, -w + 1, 14.6], BONE); quad(g, [-w + 3, -9, -w - 8, 3, -w + 6, 6], BONE); scrawl(g, S.ow.line, 0, 1, z, NIGHT); g.restore(); }
+  }
+  /* what the neighbour says to that, on a scrap that lies on top of everything: between the edge of the glass and Eddie's hat, in as many lines as it takes. Behind the partition and the hat only `ow.` had room */
+  function mutter(g) {
+    if (S.ow.t >= 1.5 || !S.ow.line) return; const l = Math.max(-192, -L.cx / L.S) + 9, most = -66 - l - 20, say = String(S.ow.line).replace(/\u00a0/g, ' ').split(' '), e = Stage.calm ? 1 : outBack(clamp(S.ow.t / 0.16)); let z = Math.max(23, 17 / L.S), rows; g.save(); const wide = (q) => { g.font = `${z}px Hand`; return g.measureText(q).width; };
+    const long = Math.max(...say.map(wide)); if (long > most) z *= most / long; rows = say.reduce((o, q) => { const k = o.length - 1; if (k >= 0 && wide(o[k] + ' ' + q) <= most) o[k] += ' ' + q; else o.push(q); return o; }, []);
+    const w = Math.max(...rows.map(wide)) / 2 + 10, lh = z * 0.96, h = rows.length * lh / 2 + 6, up = -h - 15; g.translate(l + w, 128); g.rotate(-0.05); g.scale(e, e); const cut = (d) => { g.beginPath(); [[-w - d, -h - d], [-w + 9 - d * 1.4, -h - d], [-w + 6 - d * 0.6, up - d * 1.7], [-w + 24 + d * 1.2, -h - d], [w + d, -h - 2 - d], [w - 1 + d, h + d], [-w + 1 - d, h + 1 + d]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+    g.fillStyle = NIGHT; cut(3.6); g.fillStyle = BONE; cut(0); rows.forEach((q, i) => scrawl(g, q, 0, (i - (rows.length - 1) / 2) * lh + 1, z, NIGHT)); g.restore();
   }
   /* over his own hat to the neighbour. If he is still talking it hits his words from below, and they jump */
   const speaks = () => (S.line && bub && !L.side && bub.line === S.line && S.said < Math.max(S.sayFor + 2.4, 3.4) - 0.15 ? bub : null), PEAK = 0.44;
@@ -681,7 +687,7 @@
   }
   /* the exit. he has done this before */
   function flushed(g, t, face) {
-    const p = S.swirl, cx = 0, cy = RIM, q = inCubic(clamp(p / 0.7)), a = q * TAU * 2.6, k = Math.max(0.001, 1 - q);
+    const p = S.swirl, cx = 0, cy = RIM, q = inCubic(clamp(p / 0.7)), a = q * TAU * 2.6, k = Math.max(0.001, (1 - q) * (1 - 0.44 * smooth(0, L.side ? 0.18 : 0.34, p)));      // he is longer than the glass is wide, and across the camera is close to the bowl by now: while he goes round he is smaller, or his head would leave the picture
     stamp(g, 'bowl'); g.save(); g.beginPath(); g.ellipse(cx, cy, 90, 27, 0, 0, TAU); g.clip(); oval(g, cx, cy + 6, 84, 22, TEAL);
     for (let i = 0; i < 4; i++) { const pts = []; for (let j = 0; j < 12; j++) { const b = t * 13 + i * TAU / 4 + j * 0.26, r = (120 - j * 9.6) * (0.5 + 0.7 * Math.sin(Math.min(1, p * 1.2) * Math.PI)); pts.push([cx + Math.cos(b) * r, cy + Math.sin(b) * r * 0.34, 11 * Math.sin((j + 0.6) / 12.6 * Math.PI)]); } dline(g, pts.map((z) => [z[0], z[1], z[2] + 5]), NIGHT); dline(g, pts, i % 2 ? BONE : TEAL); } g.restore();
     // what comes over the rim

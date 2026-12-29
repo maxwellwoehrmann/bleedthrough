@@ -382,10 +382,12 @@
     D.soon(L.flatMap((s) => (marks ? [() => { UI.tiny(s.id); }] : [])).concat(scraps.map((q) => () => { if (q.sheet && q.sheet.front && !q.night && q !== cur && !busy) q.dusk(); })));
     if (scraps.length < 2 && !chosen) T.wait(lot.why === 'timmy' ? 500 : 330).then(() => { if (cur || busy) return; born = performance.now(); lift(scraps[0]); });      // there is only the one: it is chosen already. But a thumb that is still tapping has to see it first
 
+    /* Lifted it is larger. Beside each other they fill the desk, so it goes up a little as well, or grows less: its lower edge stays above the strip, and its upper one on the glass. Below each other the ones under it make room for its shadow, if there is any */
+    const held = (v) => { const low = D.floor + (D.low ? 8 : 18) - 8, high = D.top - (D.low ? 8 : 10), k = Math.min(1.025, (low - high) / (G.h + 8) / 1.035); return { k, y: Math.min(v.home.y, low - (G.h + 8) / 2 * k * 1.035) }; }, spare = G.xs ? 0 : clamp(D.floor - G.ys[G.ys.length - 1] - G.h / 2, 0, 6);
     function lift(q, e) {
       if (busy) return; const z = cur === q ? q.under(e) : null; if (z) { D.explain(z); return; } D.hush(); if (cur === q) { q.play(); if (B.Y.on) B.nudge(); return; }
       cur = q; out = null; M.cur = q.i; M.out = null; sfx('paper_lift'); if (!back1) buzz(5);
-      scraps.forEach((v) => { const on = v === q; v.z = on ? 25 : 10; if (v.btn) v.btn.setAttribute('aria-pressed', on); if (!on) v.still(); glide(T, v, { k: on ? 1.025 : 0.97, lift: on ? 1 : 0, rot: on ? 0 : v.home.rot, dark: on ? 0 : 1, [G.xs ? 'x' : 'y']: v.home[G.xs ? 'x' : 'y'] + (v.i < q.i ? -4 : v.i > q.i ? 5 : 0) }, on ? 150 : 140, on ? outBack : outCubic); }); offer(); q.play(); UI.live(`${q.s.name}. ${q.s.plain || q.s.text}`);
+      scraps.forEach((v) => { const on = v === q; v.z = on ? 25 : 10; if (v.btn) v.btn.setAttribute('aria-pressed', on); if (!on) v.still(); glide(T, v, Object.assign({ k: on ? 1.025 : 0.97, lift: on ? 1 : 0, rot: on ? 0 : v.home.rot, dark: on ? 0 : 1, [G.xs ? 'x' : 'y']: v.home[G.xs ? 'x' : 'y'] + (v.i < q.i ? -4 : v.i > q.i ? 5 + spare : 0) }, on && G.xs ? held(v) : G.xs ? { y: v.home.y } : null), on ? 150 : 140, on ? outBack : outCubic); }); offer(); q.play(); UI.live(`${q.s.name}. ${q.s.plain || q.s.text}`);
     }
     /* no room, and a roll of tape in the bag: it can be taped to one of yours at once, or two of yours share a slot */
     async function join() {
