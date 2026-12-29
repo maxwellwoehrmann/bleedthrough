@@ -220,6 +220,9 @@
 <script type="text/late" src="src/cine/morph.js"></script>
 <script type="text/late" src="src/cine/map.js"></script>
 <script type="text/late" src="src/cine/down.js"></script>
+<!-- the faces on the map, painted in advance (tools/faces.mjs). Only one of the two is sent for -->
+<script type="text/late" src="src/gfx/faces.js"></script>
+<script type="text/late" src="src/gfx/faces-big.js"></script>
 <script type="text/late" src="src/cine/door.js"></script>
 <script type="text/late" src="src/cine/stall.js"></script>
 <script type="text/late" src="src/gfx/hero.js"></script>
@@ -322,7 +325,7 @@
   /* Everything else, in the order of the lines above. It is sent for at once, but none of it may hold up a stroke: while the poster writes itself one file is read a picture, and on a phone for which that is too much none at all until it is done.
      As far as src/game.js it is what Kindergarten takes, and that is where somebody goes who has never been here (BT.late.first). Whoever has been here may go anywhere, so for him GO! is good when the last one is in (BT.late.here); his phone has kept most of them */
   (function (BT, P) {
-    const list = [...document.querySelectorAll('script[type="text/late"]')].map((s) => s.getAttribute('src')), n = list.indexOf('src/game.js') + 1, song = list.indexOf('src/audio/songs/kinder.js') + 1, wait = (f, ms) => { let on = true; const g = () => { if (on) { on = false; f(); } }; requestAnimationFrame(g); setTimeout(g, ms); };      // nobody makes pictures of a page that lies in the background
+    const low = Math.min(innerWidth, innerHeight), big = low > 560 && low * Math.min(devicePixelRatio || 1, 2) > 930, list = [...document.querySelectorAll('script[type="text/late"]')].map((s) => s.getAttribute('src')).filter((f) => !/faces/.test(f) || /-big/.test(f) === big), n = list.indexOf('src/game.js') + 1, song = list.indexOf('src/audio/songs/kinder.js') + 1, wait = (f, ms) => { let on = true; const g = () => { if (on) { on = false; f(); } }; requestAnimationFrame(g); setTimeout(g, ms); };      // nobody makes pictures of a page that lies in the background
     const late = (BT.late = { here: false, first: false, fresh: !P.read('run') && !P.read('meta') && location.hash.length < 2, dressed: Promise.all([...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => new Promise((ok) => { const look = () => (l.media === 'all' ? ok() : setTimeout(look, 12)); look(); }))) }); BT.Audio = {};      // everybody holds on to BT.Audio, so it is there before there is anything in it
     late.dressed.then(() => { if (document.fonts) for (const f of ['Thick', 'Pencil', 'Hand']) document.fonts.load('20px ' + f).catch(() => {}); });      // the letters can come at the same time as the scripts
     /* sent for: so many are on their way at a time. A phone that has kept them all would hand them over in one heap, and that is a stumble as well */

@@ -241,7 +241,7 @@
   // ---- the faces of the kids. Four pictures each: by day, by night, pleased with themselves, crossed out. Kept as pictures, not as canvases
   const SHOTS = ['day', 'dusk', 'smug', 'crossed'], OVER = 0.44, DARK = { ink: NIGHT, deep: '#2f8a80', hot: DUSK, accent: DUSK, pale: DUSK }, album = new Map(), sitting = new Map();
   /* x, y: the middle of the lower edge of the frame, z: its size. A picture is a square of p.cut and what is OVER it (a share of that): the doors on a computer are higher than wide, and whoever hangs from the ceiling must not end below it */
-  function shot(g, id, k, x, y, z) { const p = album.get(id), im = p && (p.cv || (p.ready && p.im)); if (!im) return false; const h = z * (1 + OVER), c = p.cut; g.drawImage(im, SHOTS.indexOf(k) * c, 0, c, Math.round(c * (1 + OVER)), x - z / 2, y - h, z, h); return true; }
+  function shot(g, id, k, x, y, z) { const p = album.get(id), im = p && (p.cv || (p.ready && p.im)); if (!im) return false; const h = z * (1 + OVER), c = p.cut, was = g.imageSmoothingQuality; g.imageSmoothingQuality = 'high'; g.drawImage(im, SHOTS.indexOf(k) * c, 0, c, Math.round(c * (1 + OVER)), x - z / 2, y - h, z, h); g.imageSmoothingQuality = was; return true; }
   /* a portrait with nobody on it, whatever the reason: a silhouette is better than an empty room. Looked at once, very small */
   function bare(cv, w, h) { const c = canvas(8, 8), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0, w, h, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; drop(c); for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; }
   /* want: how large the picture has to be, in pixels, for whoever gets more room than a room (src/cine/down.js). air: how much there is round the face, right, down: how far from its usual place it is, in widths of the picture */
@@ -258,6 +258,11 @@
       safe(() => { album.set(id, { cv: at, im: null, ready: false, cut: CUT, mouth: F.mouth ? [(F.mouth[0] * z + ox) / CUT, (F.mouth[1] * z + oy) / CUT] : null }); sitting.delete(id); }), () => { const p = album.get(id); if (!p || !p.cv) return; p.im = new Image(); p.im.onload = () => { p.ready = true; if (p.away) { drop(p.cv); p.cv = null; } }; p.im.src = p.cv.toDataURL('image/png'); }); };
     return [safe(begin)];
   }
+
+  /* The usual ones are not painted here at all: tools/faces.mjs has done it, and src/gfx/faces.js has the pictures (faces-big.js for doors as large as on a computer). hang() makes pictures of them as soon as the file is there, which is long before anybody
+     can press GO!, and framed() puts one of them into the album. Only whoever is missing there has to sit. They are pictures and not canvases, so nothing can wipe them either */
+  const framed = (id) => { if (album.has(id) || sitting.has(id)) return true; const F = BT.Faces || {}, v = Stage.view, big = v.side && v.H * v.dpr * 0.215 > 200, p = [big ? 380 : 184, big ? 184 : 380].map((c) => F[c] && F[c][id]).find((q) => q && q.im && !q.bad); if (!p) return false; p.away = false; album.set(id, p); if (p.im.decode) p.im.decode().catch(() => {}); return true; };
+  const hang = (cut) => { const all = (BT.Faces || {})[cut] || {}; Object.keys(all).forEach((id) => { const p = all[id], im = new Image(); Object.assign(p, { cv: null, im, cut, ready: false, bad: false }); im.onload = () => { p.ready = true; }; im.onerror = () => { p.bad = true; if (album.get(id) === p) album.delete(id); }; im.src = p.src; p.src = ''; }); };
 
   /* the map is folded up: the canvases can go, the pictures are enough until next time */
   const putAway = () => album.forEach((p) => { p.away = true; if (p.ready && p.cv) { drop(p.cv); p.cv = null; } }), takeOut = () => album.forEach((p) => { p.away = false; });
@@ -880,7 +885,7 @@
   const leave = (q) => { if (q) q.kin.splice(0).forEach((up) => up()); };
   function prepare(run) {
     const key = keyOf(run); if (ready && ready.key === key) return ready; const rest = ready && Him.id === run.map.boss ? ready.him : []; if (ready) { if (!ready.open) leave(ready); ready.P.free(); } const L = plan(run), P = print(run, L), at = here(L, run), from = at ? at.r : 0, foes = L.all.filter((a) => a.q.foe && !a.boss).sort((a, b) => (a.r < from) - (b.r < from) || a.r - b.r).map((a) => a.q.foe);      // the next ones first, whoever is behind you last
-    const before = new Set(sitting.values()), sitters = foes.flatMap((id) => sit(id)), kin = [...sitting.values()].filter((up) => !before.has(up));
+    const before = new Set(sitting.values()), sitters = foes.flatMap((id) => (framed(id) ? [] : sit(id))), kin = [...sitting.values()].filter((up) => !before.has(up));
     return (ready = { key, L, P, kin, him: rest.length ? rest : Him.jobs(run.map.boss, L, nearly(L, clamp((at ? at.r + 1 : 0) / L.n))), faces: [...Kid.jobs(R.hatted(run)), ...lamps(run, L), ...sitters, behind(run, L)], sheet: P.jobs().concat(shots(run, L, P)) });
   }
   /* one job. Ahead of time the faces come before the sheet, so that they can be printed on it. When somebody is already looking, the sheet comes first and
@@ -1122,5 +1127,5 @@
   /* sitting: portraits are still being painted, so the rooms behind the doors have to wait */
   /* what the map of the basement borrows (src/cine/down.js): its Eddie is this Eddie, its note this note */
   const kit = { room, shut, glow, shell, ray, stranger, crossed, tickOff, slip, goes, yellow, strip, home, card, tight, more, POCKET, pen, track, line, lined, place, lamp: flicker, burst, say, heart, shot, sit, sitting, album, pictured, putAway, takeOut, leave, missing, quiet, Shelf, unit, keyOf, NIL };
-  Object.assign(Cine.map, { kit, kid: Kid, plan, scribbles(run, v) { const J = jotted(run); return { corner: J.corner, notes: placed(plan(run, v), J) }; }, him: Him, sitting: () => sitting.size > 0, ahead(run) { if (run.deep) return Cine.down.ahead(run); const q = prepare(run), go = () => { if (ready !== q || q.open) return null; const end = performance.now() + 1; do { if (!work(q)) return null; } while (performance.now() < end); return [go]; }; return [go]; }, forget() { if (Cine.down) Cine.down.forget(); leave(ready); if (ready) ready.P.free(); ready = null; Him.close(); } });
+  Object.assign(Cine.map, { kit, hang, kid: Kid, plan, scribbles(run, v) { const J = jotted(run); return { corner: J.corner, notes: placed(plan(run, v), J) }; }, him: Him, sitting: () => sitting.size > 0, ahead(run) { if (run.deep) return Cine.down.ahead(run); const q = prepare(run), go = () => { if (ready !== q || q.open) return null; const end = performance.now() + 1; do { if (!work(q)) return null; } while (performance.now() < end); return [go]; }; return [go]; }, forget() { if (Cine.down) Cine.down.forget(); leave(ready); if (ready) ready.P.free(); ready = null; Him.close(); } });
 })(window.BT = window.BT || {});

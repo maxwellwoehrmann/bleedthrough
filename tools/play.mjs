@@ -75,8 +75,8 @@ if (QUICK) await context.addInitScript(([fps, blind]) => {
   const P = CanvasRenderingContext2D.prototype, live = new WeakMap(), alive = (c) => { let v = live.get(c); if (v === undefined || !v) { v = c.id === 'stage' || c.classList.contains('scene') || c.classList.contains('ptable'); live.set(c, v); } return v; };
   for (const k of ['fill', 'stroke', 'clip', 'fillRect', 'strokeRect', 'clearRect', 'drawImage', 'fillText', 'strokeText', 'putImageData']) { const real = P[k]; P[k] = blind ? function () {} : function (...a) { if (window.__see || !alive(this.canvas)) return real.apply(this, a); }; }
   let t = 1, id = 0, soon = false; const due = new Map(), bell = new MessageChannel(), later = window.setTimeout.bind(window), each = window.setInterval.bind(window);
-  /* hold: the clock stands still, and every frame shows the same moment */
-  bell.port1.onmessage = () => { soon = false; if (!window.__hold) t += 1000 / fps; const list = [...due.values()]; due.clear(); list.forEach((f) => { try { f(t); } catch (e) { later(() => { throw e; }, 0); } }); };
+  /* hold: the clock stands still, and every frame shows the same moment. Four frames later, that is: a game that paints only every other one (Stage, on a busy machine) would wait for ever, with nothing on its canvas */
+  let held = 0; bell.port1.onmessage = () => { soon = false; held = window.__hold ? held + 1 : 0; if (held < 5) t += 1000 / fps; const list = [...due.values()]; due.clear(); list.forEach((f) => { try { f(t); } catch (e) { later(() => { throw e; }, 0); } }); };
   window.requestAnimationFrame = (f) => { due.set(++id, f); if (!soon) { soon = true; if (window.__hold) later(() => bell.port2.postMessage(0), 30); else bell.port2.postMessage(0); } return id; }; window.cancelAnimationFrame = (i) => due.delete(i); performance.now = () => t;
   window.setTimeout = (f, ms, ...a) => later(f, (ms || 0) / 8, ...a); window.setInterval = (f, ms, ...a) => each(f, (ms || 0) / 8, ...a);
 }, [+opt('fps', 20), flag('blind')]);

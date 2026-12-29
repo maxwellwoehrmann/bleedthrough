@@ -265,6 +265,11 @@ The page: layout, layers, event playback, animations, light, finger preview, tar
 Needs BT.Ink, Stage, Light, Marks, Look, Rules, Scenes, Audio, util, Signs (looked up lazily).
 Cached layers are keyed by a name built from their content (S.names): anything new that shows on them must go into the key, m.by (who wrote it) too. The event fold shuts and opens the page (S.press, S.film 'fold'): marks of the same src land inside it, everybody else's wait until it is flat. Delayed callbacks check S and S.gen; clock.drop() resolves waiters.
 
+### src/gfx/faces.js, src/gfx/faces-big.js
+The faces on the map as finished pictures (WebP in a data: URL, so that a canvas they are painted on can still be read): four of everybody, 184 points for phones, 380 for computers and tablets. index.html sends for one of the two, and GO! waits for it.
+Puts BT.Faces[184 or 380][id] = { of, mouth, src }; src/cine/map.js hangs them up (`hang`, `framed`).
+Before changing: never by hand. Whoever changes a person in src/subjects, one of the brushes (ink, looks, look-1, figure, light) or the way the map cuts a face out has to run `node tools/faces.mjs` afterwards (a quarter of a minute); `tests/faces.js` says so.
+
 ### src/gfx/go.js
 The big moments as films on one clock: GO! counted and landing, chains, their three O's, a boss rising, the final blow.
 Puts BT.Go (play, theirs, down, out, draw, letters, wide, rush, clear, free, covers, hand, busy). Needs Ink, Stage, Board, Hud, Look, Light, Scenes, Doodles, Rules.WORDS, util.
@@ -408,7 +413,7 @@ See the one it was written down with, above.
 ### src/cine/map.js
 The floor-plan map of a period: layout, the pre-painted sheet, lit rooms, face photos of the kids, the boss at the top, info slip, bottom strip, unfold and walk-in. Also the page wipe. With `look: true` the same map is only looked at, out of the middle of a fight or a story: nobody walks, the strip at the bottom is the way back.
 Puts BT.Cine.map (with plan, scribbles, him, ahead, forget), Cine.ROOMS, Cine.pageWipe, kit.star, kit.emblem; ensures BT.Rules exists. Needs run.map/at/trail, R.pageSpec, R.spots, R.WORDS/SUBJECTS/VOICES/CONTRABAND, BT.Ink, Type, Look, Icons, Scenes, Hud, Audio, util.
-Before changing: scenes are borrowed (S.build is trapped, I.queue muted) and may be taken over by someone else; night colors are made by overriding fillStyle/strokeStyle/drawImage on the context. Layout is computed when the map opens, in units of a 390-wide sheet. What is written on it may only depend on the map (`jotted`), never on the size of the glass: `tests/map.js`. Face sheets become data: URL images, with the canvas kept until that loads. In the last hallway the sheet is his suit: crown() finds the part of S.boss that paints the head, bust() lets only that through, front() lays it on top. A scene has to call Doodles.draw inside the same save as the head.
+Before changing: scenes are borrowed (S.build is trapped, I.queue muted) and may be taken over by someone else; night colors are made by overriding fillStyle/strokeStyle/drawImage on the context. Layout is computed when the map opens, in units of a 390-wide sheet. What is written on it may only depend on the map (`jotted`), never on the size of the glass: `tests/map.js`. The faces upstairs are painted in advance, see src/gfx/faces.js; only who is missing there sits (`sit`), and then the sheet becomes a data: URL image, with the canvas kept until that loads. `sit` takes more than an id: never hand it bare to map() or flatMap(). In the last hallway the sheet is his suit: crown() finds the part of S.boss that paints the head, bust() lets only that through, front() lays it on top. A scene has to call Doodles.draw inside the same save as the head.
 
 ### src/cine/map.js
 See the one it was written down with, above.

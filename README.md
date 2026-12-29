@@ -48,6 +48,7 @@ css/ assets/fonts/    how the sheets are laid out, and the pencil, the hand and 
 | `bun tools/lab.js --have eggTimer:1 --marks star` | what one thing is worth, in single fights against an empty bag |
 | `node tools/play.mjs --days 3` | plays the real game in a real browser, by touch, takes pictures, and fails on errors, on a screen that is stuck and on a page that disagrees with the rules |
 | `node tools/film.mjs out.jpg "go! 3/0.1"` | a film strip out of the real game, with a clock that moves only when it is told to. `"eye bot:9"` looks at every single frame and prints what flickers |
+| `node tools/faces.mjs` | paints the faces for the map again, after somebody's drawing has changed |
 | `node tools/people.mjs out.jpg gym --form boss` | one person in every mood, big and side by side (`--crop x,y,w,h --zoom 2` for a hand or a face) |
 | `node tools/first.mjs out.jpg --who slow` | Kindergarten, and a picture of every hint |
 | `node tools/webkit.mjs 'kind=eddie&secs=6'` | how smooth it is in WebKit, the engine of every browser on an iPhone: how far the frames lie apart and what had to be painted. Chrome hides all of that |
