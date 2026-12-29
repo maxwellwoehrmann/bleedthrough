@@ -500,22 +500,24 @@
 
   // ============================================================ you, your pen and your line
   /* the kid, drawn once in four poses with a rim to stand out from anything. 0,0 between the feet, about 40 high, and the rim goes from 54 above the ground, where a spike ends when a foot is up, to 6 below it. So the picture is a
-     square of 56 units with air round it, counted in whole pixels: 6 more above, 2 below, 4 on either side. Without it the middle spike was cut off, and on some phones the soles */
-  const Kid = { set: null, k: 0, air: (k) => 2 * Math.ceil(4 * k), low: (k) => Math.ceil(1.6 * k),
+     square of 56 units with air round it, counted in whole pixels: 6 more above, 2 below, 4 on either side. Without it the middle spike was cut off, and on some phones the soles.
+     hat: whoever has beaten Corrupted Eddie wears what he left behind (R.hatted). The same drawing with the hat pulled over the hair, in pictures of its own: it stands higher and hangs down behind, so they are 72 units (WIDE).
+     They are only made for whoever has it */
+  const Kid = { set: null, k: 0, WIDE: 72, air: (k) => 2 * Math.ceil(4 * k), low: (k) => Math.ceil(1.6 * k),
     draw(g, x, y, o = {}) {
-      const p = o.pose || 'stand', set = Kid.fresh(), c = set[p] || (set[p] = Kid.cut(p, Kid.k)), n = Math.ceil(56 * Kid.k), a = Kid.air(Kid.k), z = 56 * (n + a) / n; g.save(); g.translate(x, y); g.scale((o.left ? -1 : 1) * (o.z || 1), (o.z || 1) * (o.sq || 1)); g.drawImage(c[I.boil % c.length], -z / 2, 6 + 56 * Kid.low(Kid.k) / n - z, z, z); g.restore();
+      const p = o.pose || 'stand', set = Kid.fresh(), key = o.hat ? p + '+' : p, c = set[key] || (set[key] = Kid.cut(p, Kid.k, o.hat)), W = o.hat ? Kid.WIDE : 56, n = Math.ceil(W * Kid.k), a = Kid.air(Kid.k), z = W * (n + a) / n; g.save(); g.translate(x, y); g.scale((o.left ? -1 : 1) * (o.z || 1), (o.z || 1) * (o.sq || 1)); g.drawImage(c[I.boil % c.length], -z / 2, 6 + W * Kid.low(Kid.k) / n - z, z, z); g.restore();
     },
-    cut(pose, k) { return [0, 1, 2].map((b) => Kid.one(pose, k, b)); },
-    one(pose, k, b) {
-      const a = Kid.air(k), n = Math.ceil(56 * k) + a, c = canvas(n, n), g = c.getContext('2d'), keep = I.boil; I.boil = b; g.translate(a / 2, a - Kid.low(k)); g.scale(k, k); g.translate(28, 50); Kid.ink(g, pose); I.boil = keep;
+    cut(pose, k, hat) { return [0, 1, 2].map((b) => Kid.one(pose, k, b, hat)); },
+    one(pose, k, b, hat) {
+      const W = hat ? Kid.WIDE : 56, a = Kid.air(k), n = Math.ceil(W * k) + a, c = canvas(n, n), g = c.getContext('2d'), keep = I.boil; I.boil = b; g.translate(a / 2, a - Kid.low(k)); g.scale(k, k); g.translate(W / 2, W - 6); Kid.ink(g, pose, hat, b); I.boil = keep;
       const S = I.pixels(c), A = I.alphaOf(S), ring = (r) => I.spread(A, n, Array.from({ length: 16 }, (_, i) => [Math.cos(i / 16 * TAU) * r * k, Math.sin(i / 16 * TAU) * r * k])), im = new ImageData(n, n); new Uint32Array(im.data.buffer).set(I.under(S, [[ring(2.1), BONE], [ring(3.2), NIGHT]])); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(im, 0, 0); return c;
     },
     /* the same ahead of time, a picture at a time */
-    jobs() { const set = Kid.fresh(), k = Kid.k; return ['stand', 'a', 'b', 'up'].filter((p) => !set[p]).flatMap((p) => { const l = []; return [0, 1, 2].map((b) => () => { if (Kid.set !== set) return; l[b] = Kid.one(p, k, b); if (b === 2) { if (set[p]) drop(...l); else set[p] = l; } }); }); },
+    jobs(hat) { const set = Kid.fresh(), k = Kid.k, at = (p) => (hat ? p + '+' : p); return ['stand', 'a', 'b', 'up'].filter((p) => !set[at(p)]).flatMap((p) => { const l = []; return [0, 1, 2].map((b) => () => { if (Kid.set !== set) return; l[b] = Kid.one(p, k, b, hat); if (b === 2) { if (set[at(p)]) drop(...l); else set[at(p)] = l; } }); }); },
     /* the pictures as they have to be for this glass, as far as there are any. About a megabyte: they stay */
     fresh() { const k = Kid.size(); if (!Kid.set || Math.abs(Kid.k - k) > 0.01 || Kid.era !== Stage.epoch) { Kid.free(); Kid.set = {}; Kid.k = k; Kid.era = Stage.epoch; } return Kid.set; },
     size: () => Stage.view.dpr * unit() * 1.15,
-    ink(g, pose) {
+    ink(g, pose, hat, b = 0) {
       I.seed(94000); const f = (s, c, w = [1.1, 2]) => form(s, { w, shade: 0.8, rough: 0.35, step: 2 }).draw(g, c, BLUED), run = pose === 'a' ? 1 : pose === 'b' ? -1 : 0, hop = run ? -1.5 : 0;
       const leg = (x, d) => { dline(g, [[x, -11, 4.6], [x + d * 2.4, -6, 4.4], [x + d * 5, -1.6, 4]], BLUED); f(`${x + d * 5 - 3},-3! ${x + d * 5 + 2},-3.4 ${x + d * 5 + 5.4},-1 ${x + d * 5 + 5},1! ${x + d * 5 - 3},1!`, BONE, [0.8, 1.4]); };
       leg(-3, -run); leg(3, run); g.save(); g.translate(0, hop);
@@ -523,7 +525,16 @@
       f('-5,-23! 6,-23! 7.4,-9! -5,-9!', BONE); for (const y of [-19, -14]) dline(g, [[-5, y, 1.4], [1, y + 0.6, 2.4], [6.6, y, 1.4]], BLUE);
       if (pose === 'up') dline(g, [[5, -20, 2.6], [11, -26, 2.8], [10, -34, 3]], BLUED); else dline(g, [[5, -20, 2.6], [8 + run * 2, -15, 2.6], [6 + run * 4, -11, 2.8]], BLUED);
       const up = pose === 'up' ? -1.5 : 0; g.translate(0.6, up); f('-8,-31 -5,-39 3,-41 10,-37 11,-29 7,-23 0,-21.6 -6,-25', BONE); oval(g, 3, -31 + up, 1.3, 2, BLUED); oval(g, 8, -31 + up, 1.2, 1.9, BLUED); dline(g, [[3, -26, 0.8], [5.4, -25.4, 1.5], [8, -26.4, 0.8]], BLUED);
-      blot('-10,-26! -8,-33 -4,-34 0,-37! 4,-34 11,-35! 13,-39! 9,-41! 12,-46! 5,-43! 3,-49! -1,-43! -8,-47! -7,-41! -14,-41! -10,-37! -15,-33! -10,-31!', { rough: 0.4, step: 2 }).fill(g, BLUE); g.restore();
+      blot('-10,-26! -8,-33 -4,-34 0,-37! 4,-34 11,-35! 13,-39! 9,-41! 12,-46! 5,-43! 3,-49! -1,-43! -8,-47! -7,-41! -14,-41! -10,-37! -15,-33! -10,-31!', { rough: 0.4, step: 2 }).fill(g, BLUE); if (hat) { g.translate(0, up - 2.8); Kid.hat(g, run, b); } g.restore();
+    },
+    /* Eddie's: green wool, a red band, the tip hanging down behind in his black, and the star on it. A size too large, so it sits down to his eyes and the hair comes out under it.
+       With every step the tip flies up, and falls: that is in the two pictures of a step and costs nothing */
+    hat(g, run, b) {
+      const up = run > 0 ? 3.4 : run < 0 ? -1 : [0, 0.5, -0.4][b], out = run > 0 ? 1.6 : 0, w = { w: [1.1, 2.1], shade: 0.8, rough: 0.3, step: 2 }, X = -21 - out, Y = -36.2 - up;
+      const cap = form(`14.4,-37! 15.4,-43 11.8,-51.6 3.2,-56 -6,-55.4 -13.8,-52.2 ${-19.6 - out},${-47.6 - up * 0.7} ${-23.4 - out},${-40.4 - up} ${-21 - out},${-35.6 - up} ${-16.8 - out * 0.6},${-38.6 - up * 0.8} -13.8,-43.4! -12.4,-37!`, w);
+      cap.draw(g, TEAL, NIGHT); cap.within(g, (g) => { blot('-1,-60! -8,-51 -11,-45 -11.4,-34! -40,-34! -40,-60!', { rough: 0.3, step: 2 }).fill(g, NIGHT); dline(g, [[9.2, -40, 0.4], [8.6, -47, 1.5], [5, -54, 0.4]], NIGHT); dline(g, [[1.2, -40, 0.4], [0.6, -47, 1.5], [-1.4, -55, 0.4]], NIGHT); dline(g, [[13.2, -42.4, 0.5], [12.4, -47.6, 2], [8.6, -52, 0.4]], BONE); dline(g, [[-12, -50, 0.4], [-16.4 - out * 0.6, -46.6 - up * 0.6, 1.3], [-18.6 - out, -42.4 - up, 0.4]], TEAL); });
+      form('-13.2,-33.6! -13.6,-40 -6,-41.4 1.6,-41.6 9,-41.4 16.2,-40.2 15.8,-34.4! 1.6,-32.8', w).draw(g, HOT, NIGHT); for (const x of [-9, -4, 1.2, 6.4, 11.4]) dline(g, [[x, -40.4, 0.4], [x + 0.2, -37.2, 1.5], [x + 0.1, -34.2, 0.4]], NIGHT);
+      const star = (r) => { g.beginPath(); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + 0.2 + run * 0.2, d = i % 2 ? r * 0.62 : r; g.lineTo(X + Math.cos(a) * d, Y + Math.sin(a) * d); } g.closePath(); g.fill(); }; g.fillStyle = NIGHT; star(6.6); g.fillStyle = SUN; star(5);
     },
     free() { if (Kid.set) Object.values(Kid.set).forEach((s) => drop(...s)); Kid.set = null; } };
 
@@ -865,7 +876,7 @@
   function prepare(run) {
     const key = keyOf(run); if (ready && ready.key === key) return ready; const rest = ready && Him.id === run.map.boss ? ready.him : []; if (ready) { if (!ready.open) leave(ready); ready.P.free(); } const L = plan(run), P = print(run, L), at = here(L, run), from = at ? at.r : 0, foes = L.all.filter((a) => a.q.foe && !a.boss).sort((a, b) => (a.r < from) - (b.r < from) || a.r - b.r).map((a) => a.q.foe);      // the next ones first, whoever is behind you last
     const before = new Set(sitting.values()), sitters = foes.flatMap(sit), kin = [...sitting.values()].filter((up) => !before.has(up));
-    return (ready = { key, L, P, kin, him: rest.length ? rest : Him.jobs(run.map.boss, L, nearly(L, clamp((at ? at.r + 1 : 0) / L.n))), faces: [...Kid.jobs(), ...lamps(run, L), ...sitters, behind(run, L)], sheet: P.jobs().concat(shots(run, L, P)) });
+    return (ready = { key, L, P, kin, him: rest.length ? rest : Him.jobs(run.map.boss, L, nearly(L, clamp((at ? at.r + 1 : 0) / L.n))), faces: [...Kid.jobs(R.hatted(run)), ...lamps(run, L), ...sitters, behind(run, L)], sheet: P.jobs().concat(shots(run, L, P)) });
   }
   /* one job. Ahead of time the faces come before the sheet, so that they can be printed on it. When somebody is already looking, the sheet comes first and
      whoever is late steps into his room when he is ready */
@@ -1068,9 +1079,9 @@
     const outside = (g, x, y, room = 120) => { const k = Math.min(1, room / 116); g.save(); g.translate(x, y - 1); g.rotate(-0.06); g.scale(k, k); skull(g, 0, -34, 34); BT.Type.text(g, 'MATH', 0, 4, 30, NIGHT, { align: 'center' }); wrap(g, 'homework. boring', 0, 18, room < 96 ? 999 : 100, L.z / k, RED, { font: 'Hand', align: 'center', lead: 1 }); g.restore(); };
     /* you: on the way with the pen, or waiting for a decision */
     function walker(g, t, dt) {
-      if (mode === 'walk' || mode === 'in') { const l = path[path.length - 1][3], p = mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)), a = place(path, l * p), b = place(path, Math.max(0, l * p - 13)); me.left = Math.cos(a[2]) < -0.2 ? true : Math.cos(a[2]) > 0.2 ? false : me.left; if (mode === 'walk') { Kid.draw(g, b[0], b[1] + 2, { pose: Math.floor(m * 16) % 2 ? 'a' : 'b', left: me.left }); const inn = clamp(m / 0.08), out = clamp((m - S.secs) / 0.06); pen(g, L, a[0] + (1 - inn) * 90 + out * 90, a[1] + (1 - inn) * 80 + out * 90, 2.42 + Math.sin(m * 38) * 0.045 + (a[0] / L.W - 0.5) * -0.3, 0); } else if (to.boss) Kid.draw(g, a[0], a[1], { pose: 'up', z: 1 }); return; }
+      if (mode === 'walk' || mode === 'in') { const l = path[path.length - 1][3], p = mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)), a = place(path, l * p), b = place(path, Math.max(0, l * p - 13)); me.left = Math.cos(a[2]) < -0.2 ? true : Math.cos(a[2]) > 0.2 ? false : me.left; if (mode === 'walk') { Kid.draw(g, b[0], b[1] + 2, { pose: Math.floor(m * 16) % 2 ? 'a' : 'b', left: me.left, hat: R.hatted(run) }); const inn = clamp(m / 0.08), out = clamp((m - S.secs) / 0.06); pen(g, L, a[0] + (1 - inn) * 90 + out * 90, a[1] + (1 - inn) * 80 + out * 90, 2.42 + Math.sin(m * 38) * 0.045 + (a[0] / L.W - 0.5) * -0.3, 0); } else if (to.boss) Kid.draw(g, a[0], a[1], { pose: 'up', z: 1 }); return; }
       let run2 = false; if (!at && L.side && !L.long) { const d = sel && can(sel) ? L.doors.find((q) => q.a === sel) : null, y = d ? d.y + 9 : me.y, dy = y - me.y; if (Math.abs(dy) > 1.5) { me.left = L.dir < 0; me.y += clamp(dy, -190 * dt, 190 * dt); run2 = true; } } else if (!at) { const d = sel && can(sel) ? L.doors.find((q) => q.a === sel) : null, x = d ? d.x : me.x, dx = x - me.x; if (Math.abs(dx) > 1.5) { me.left = dx < 0; me.x += clamp(dx, -190 * dt, 190 * dt); run2 = true; } } else if (sel) me.left = sel.x < me.x - 12;
-      if (mode === 'back' && m < HOLD) return; Kid.draw(g, me.x, me.y, { pose: run2 ? (Math.floor(t * 13) % 2 ? 'a' : 'b') : sel ? 'up' : 'stand', left: me.left, sq: 1 + Math.sin(t * 2.6) * 0.012 });
+      if (mode === 'back' && m < HOLD) return; Kid.draw(g, me.x, me.y, { pose: run2 ? (Math.floor(t * 13) % 2 ? 'a' : 'b') : sel ? 'up' : 'stand', left: me.left, sq: 1 + Math.sin(t * 2.6) * 0.012, hat: R.hatted(run) });
     }
     return Cine.play(S);
   };

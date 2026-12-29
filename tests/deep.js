@@ -51,4 +51,27 @@ test('a day from before there was a door: whoever is past him is past it, whoeve
 test('there is no door for whoever is not down there, and none in the summer after it', () => inDeep(() => {
   const up = passed(); eq([states(up), R.openDoor(up)], [[false, false, false], false]); const run = down({ ruler: 1 }); for (let i = 0; i < 3; i++) { if (R.atDoor(run)) R.openDoor(run); next(run); beat(run); while (run.desk.length) R.take(run); } eq(run.over, 'victory'); ok(R.enterSummer(run)); eq([run.deep, states(run)], [false, [false, false, false]]);
 }));
+/* the real ones. What gives hearts back between Eddie's last breath and the first turn of the one below him: [who, how many] */
+const under = (have, o = {}) => { const run = day(have, { seed: o.seed || 5, kit: o.kit || 'nothing' }); run.slots = 9; if (o.taped) run.taped = [o.taped]; Object.assign(run, { period: 5, shards: [2, 3, 4], tape: 3 }); R.unfold(run); run.at = '2b'; run.trail = ['1b', '2b']; R.walk(run, '3b'); beat(run); R.take(run, 'mend'); while (run.desk.length) R.take(run); return run; };
+const win = (run) => { R.walk(run, R.ways(run)[0].id); R.startFight(run); run.duel.over = 'win'; run.duel.foe.hp = 0; return R.finishPage(run).events; };
+const after = (have, o) => {
+  const run = under(have, o), got = [], hear = (ev) => ev.forEach((e) => { if (e.t === 'heart') got.push([e.src, e.delta]); }); win(run); while (run.desk.length) R.take(run); eq(R.ways(run).map((n) => n.foe), ['eddie']); run.hearts = 3; const max = run.heartsMax; hear(win(run)); ok(run.desk.some((q) => q.kind === 'hat')); eq(run.desk.filter((q) => q.kind === 'hearts'), [], 'no paper says so either');
+  while (run.desk.length) hear(R.take(run)); hear(R.walk(run, R.ways(run)[0].id)); hear(R.startFight(run)); eq([R.here(run).foe, run.duel.turn], ['corruption', 1]); eq([run.hearts, run.heartsMax >= max], [3 + got.reduce((n, q) => n + q[1], 0), true]); if (!got.some((q) => q[0] === 'kit_spurt')) eq(run.heartsMax, max, 'a better grade does not make anybody larger'); return got;
+};
+const things = Object.keys(R.TRINKETS).filter((id) => id !== 'skeletonKey' && id !== 'brokenKey');      // the key is there anyway
+test('nobody gets hearts back for Corrupted Eddie: not from him, not from his hat, not on the way down', () => {
+  const healers = []; for (const id of things) for (const g of [0, 2]) { const got = after({ [id]: g }); if (got.length) { eq(got.map((q) => q[0]), [id]); ok(/^Win a fight: .* back\.$/.test(R.text(null, id, { grade: g })), id + ' has promised it'); healers.push(id); } } eq([...new Set(healers)], ['apple'], 'only what says on its card that you get some when you win');
+  const kits = []; for (const kit in R.KITS) { const got = after({}, { kit }); if (got.length) kits.push([kit, got[0][0]]); } eq(kits, [['spurt', 'kit_spurt']], 'and whoever grows with every fight');
+});
+test('the same with a full bag: whatever comes back is written on something you carry', () => {
+  const rng = U.rng(12); for (let k = 0; k < 60; k++) { const have = {}; while (Object.keys(have).length < 6) have[things[Math.floor(rng() * things.length)]] = Math.floor(rng() * 4); const got = after(have, { seed: k + 1 }); ok(got.every((q) => q[0] === 'apple'), json(have) + json(got)); }
+  const owed = under({ nurseNote: 0 }); win(owed); while (owed.desk.length) R.take(owed); R.walk(owed, R.ways(owed)[0].id); R.startFight(owed); owed.hearts = 3; owed.duel.mem.nurseNote = { used: 1, owed: 2 }; owed.duel.over = 'win'; owed.duel.foe.hp = 0; eq(R.finishPage(owed).events.filter((e) => e.t === 'heart').map((e) => [e.src, e.delta]), [['nurseNote', 2]], 'the nurse owes you some for the last three O\'s');
+  const a = 'hotPotato', b = 'lastStraw'; eq(R.synergyOf(a, b), 'hearts'); eq(after({ [a]: 1, [b]: 1 }, { taped: [a, b] }), [[a, 2]], 'two under one strip of tape can promise it as well'); eq(after({ [a]: 1, [b]: 1 }), []);
+});
+test('his hat is on your head from the moment you put it on, down there and all summer. Not before, and nobody else has it', () => {
+  const run = under({ ruler: 0 }); eq(R.hatted(run), false); win(run); while (run.desk.length) R.take(run); eq(R.hatted(run), false, 'the janitor has none'); win(run); eq([run.desk.some((q) => q.kind === 'hat'), R.hatted(run)], [true, false], 'it lies on the desk'); while (run.desk.length) R.take(run); eq(R.hatted(run), true);
+  eq(R.hatted(R.mend(JSON.parse(json(run)))), true, 'put down and picked up again'); R.walk(run, R.ways(run)[0].id); R.startFight(run); eq(R.hatted(run), true, 'a look at the map in the middle of it'); run.duel.over = 'win'; run.duel.foe.hp = 0; R.finishPage(run); eq([run.cleaned, R.hatted(run)], [true, true]); ok(R.enterSummer(run)); eq([run.deep, R.hatted(run)], [false, true]);
+  const at = (n) => { const q = under({ ruler: 0 }), L = q.map.rows.map((r) => r[0].id); q.trail = L.slice(0, n); q.at = n ? L[n - 1] : null; return q; }; eq([0, 1, 2, 3].map((n) => R.hatted(at(n))), [false, false, true, true], 'a day that begins below him'); const lost = at(1); R.walk(lost, R.ways(lost)[0].id); eq(R.hatted(lost), false, 'at his door'); R.startFight(lost); eq(R.hatted(lost), false); lost.duel.over = 'loss'; lost.hearts = 0; R.finishPage(lost); eq(R.hatted(lost), false);
+  const v = passed(); while (v.desk.length) R.take(v); ok(R.enterSummer(v)); eq([R.hatted(v), R.hatted(null), R.hatted({})], [false, false, false]);
+});
 done();

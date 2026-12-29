@@ -566,6 +566,12 @@
     }
     run.desk = []; run.cleaned = true; run.over = 'victory';
   }
+  /* Whoever has beaten Corrupted Eddie wears his hat from then on, in the basement and in what comes after it. Not before it is taken off the desk. Nothing new is kept for it: who is beaten is known.
+     A day that has been put together below him (tools/testdrive) knows nobody down there: whoever is past his room has met him */
+  function hatted(run) {
+    if (!run || (run.desk || []).some((q) => q.kind === 'hat')) return false; if ((run.beaten || []).includes('eddie')) return true; if (!run.deep || !run.map || run.over) return false;
+    const L = run.map.rows.map((q) => q[0]), n = L.findIndex((q) => q.foe === 'eddie'), i = L.findIndex((q) => q.id === run.at); return n >= 0 && (i > n || (i === n && !run.door && (!run.duel || !!run.duel.finished)));
+  }
   /* Word gets around. Whoever hits hard on one floor meets tougher people on the next, and whoever had a hard time finds it a little easier: half as much as it would take to make their pages last as long as pages should
      (T.talk.turns a fight). So a strong bag stays strong, and nobody falls over from one blow or has to be scratched to death. It only changes when the bell rings: what the map says is what you get */
   function word(run) {
@@ -731,7 +737,7 @@
 
   Object.assign(R, {
     copies, count, owned, grade, setGrade, gradesRaised, val, tag, text, current, changes, loadout, mods, pageSpec, checkFeats,
-    shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canStay, canMend, guarded, atDoor, openDoor, canExcuse, excuse, stopOver: over,
+    shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canStay, canMend, hatted, guarded, atDoor, openDoor, canExcuse, excuse, stopOver: over,
     pairOf, spots, used, room, canSell, priceOf, sell, canTape, canTapeNew, tapeUp, gainTape, remove, swapIn, cure, heal, ache, grow, bruises, health, checkup, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
   });
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));
