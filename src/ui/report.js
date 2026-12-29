@@ -32,7 +32,7 @@
   }
   function tallOf(b, w) { return (w * 0.91 / b.cols) * b.rows + w * 0.09; }
   /* a picture of something, its middle in the middle. d: device pixels to one unit */
-  const bake = (w, hh, d, draw) => { const cv = canvas(Math.ceil(w * d), Math.ceil(hh * d)), g = cv.getContext('2d'); g.scale(d, d); g.translate(w / 2, hh / 2); draw(g); return { cv, w, h: hh }; };
+  const bake = (w, hh, d, draw) => { const cv = K.stay(canvas(Math.ceil(w * d), Math.ceil(hh * d)), (g) => { g.scale(d, d); g.translate(w / 2, hh / 2); draw(g); }); return { cv, w, h: hh }; };
   UI.el.page = (b, w) => { const hh = tallOf(b, w), p = bake(w * 1.06, hh * 1.08, K.dpr(), (g) => drawPage(g, b, w)); Object.assign(p.cv.style, { width: p.w + 'px', height: p.h + 'px', display: 'block' }); p.cv.setAttribute('aria-hidden', 'true'); return p.cv; };
 
   // ================================================================ the day, drawn
@@ -168,7 +168,7 @@
     .side .prec.full .panel { --edge: max(26px, calc((var(--ui-w) - 1240px) / 2)); display: grid; grid-template: auto minmax(0, 1fr) / 46fr 54fr; column-gap: 34px; padding: calc(16px + var(--safe-top)) calc(var(--edge) + var(--safe-right)) 0 calc(var(--edge) + var(--safe-left)); } .side .prec .head { grid-area: 1 / 1; } .side .prec .best1 { grid-area: 2 / 1; align-self: center; min-width: 0; padding-bottom: calc(22px + var(--safe-bottom)); } .side .prec .best1 .hero { margin: 0; } .side .prec .best1 .hero .num { left: 50%; right: auto; transform: translateX(-50%); } .side .prec .best1 .cap { margin: 34px 0 0; } .side .prec .in { grid-area: 1 / 2 / 3 / 3; margin: 0 -8px; padding: 14px 8px calc(24px + var(--safe-bottom)); } .side .prec p.big.none { grid-column: 1 / 3; align-self: center; font-size: 26px; }
     .side.short .prec.full .panel { --edge: 12px; padding-top: calc(8px + var(--safe-top)); column-gap: 22px; } .side.short .prec .best1 { padding-bottom: max(8px, var(--safe-bottom)); } .side.short .prec .best1 .cap { margin-top: 28px; } .side.short .prec .in { padding-top: 8px; } .side.short .prec .nums { gap: 12px 6px; margin-bottom: 14px; }
   `);
-  UI.report = (s, o = {}) => { let turned = null; return ask({ full: true, label: 'Report card', cls: 'rep', turn: () => { if (turned) turned(); } }, (p, done) => {
+  UI.report = (s, o = {}) => { let turned = null; return ask({ full: true, label: 'Report card', cls: 'rep', turn: () => turned && turned(), lost: () => turned && turned(true) }, (p, done) => {
     const live = BT.Game && BT.Game.run, m = UI.meta.get(), day = Object.assign({}, o.day || UI.dayOf(live)), hw = !!s.daily, won = s.won && !s.summer, gone = !s.won && !s.death, dare = day.dare, rec = (o.records || []).includes('hit');
     /* ---- one sentence: what you can do better, or what has just been opened */
     const sent = dare ? UI.dared(s, day) : !won && !gone && live ? UI.remark(live, s) : o.honors ? `${R.HONORS[o.honors - 1].name} is open. ${R.HONORS[o.honors - 1].text}` : '', word = sent ? h('p.pen1' + (won || dare ? '.good' : ''), curly(sent)) : null, box = h('div.day1');
@@ -193,8 +193,8 @@
     const ended = () => { UI.live(cv.getAttribute('aria-label') + ' ' + (sent || '')); share.ahead(); const f = day.foe; if (f && !won && !gone && !hw) UI.face.later(f.id, f.boss, () => { if (!box.isConnected) return; const old = A; cv.w = 0; A = null; const c0 = cv; cv = null; lay(); c0.replaceWith(cv); drop(c0); old.free(); all(); }); };
     const all = () => { while (A.jobs.length) { const q = A.jobs.shift()(); if (Array.isArray(q)) A.jobs.unshift(...q); } paint(); };
     requestAnimationFrame(frame); p.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) fast = true; }, true); let off = null; off = BT.Stage.onResize(() => { if (!off) return; if (!box.isConnected) { off(); return; } if (!over) return; lay(); all(); });
-    /* turned: it lies there as it was, in its other arrangement, and goes on filling itself in from there */
-    turned = () => { if (!box.isConnected) return; place(); if (!cv) return; lay(); all(); };
+    /* turned: it lies there as it was, in its other arrangement, and goes on filling itself in from there. lost: what it is made of came back empty, so all of it is made again */
+    turned = (lost) => { if (!box.isConnected) return; place(); if (!cv) return; if (lost) cv.w = 0; lay(); all(); };
   }); };
 
   UI.report.day = dayOf;                                     // for the tools
@@ -205,7 +205,7 @@
     p.append(head(SAY.records, { back: () => done(null), size: 36 })); if (!m.runs) { p.append(h('p.big.none', SAY.blank)); return; }
     let hero = null; if (b.hit) { const pg = b.page, str = whole(b.hit), nz = Math.min(side ? (V.short ? 64 : 104) : low() ? 60 : 74, (half - (side ? 30 : 60)) / BT.Go.wide(str, 1)), n = bake(half, nz * 1.3, D, (g) => BT.Go.letters(g, str, 0, 0, nz, CREAM)); Object.assign(n.cv.style, { width: n.w + 'px', height: n.h + 'px' }); hero = h('div.hero', { role: 'img', 'aria-label': `${SAY.best}: ${str}`, style: pg ? null : `min-height:${nz * 1.3}px` }, pg ? UI.el.page(pg, side ? Math.min(half * 0.86, (V.H - (V.short ? 142 : 230)) * pg.cols / pg.rows) : Math.min(V.W * 0.6, (low() ? 180 : 250) * pg.cols / pg.rows)) : null, h('div.num', n.cv)); if (pg) hero.firstChild.style.transform = 'rotate(-2.6deg)'; }
     /* a day as a row: a cross for every period, and an O where it ended */
-    const row = (q) => { const z = 21, cv = canvas(z * 5.2 * D, z * D), g = cv.getContext('2d'), last = q.won ? 6 : clamp(q.period || 1, 1, 5); g.scale(D, D); for (let i = 1; i < 6; i++) { g.save(); g.translate((i - 0.45) * z, z / 2); if (i < last) BT.Board.glyph(g, 'x', 0, 0, z * 0.92, { v: i % 3, col: CREAM }); else if (i === last && !q.left) BT.Look.O(g, z * 0.94, { v: 1 }); else { g.fillStyle = ASLEEP; g.beginPath(); g.arc(0, 0, 2.4, 0, 7); g.fill(); } g.restore(); } Object.assign(cv.style, { width: z * 5.2 + 'px', height: z + 'px' }); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', q.won ? 'got out' : `period ${last}`); return cv; };
+    const row = (q) => { const z = 21, cv = canvas(z * 5.2 * D, z * D), last = q.won ? 6 : clamp(q.period || 1, 1, 5); K.stay(cv, (g) => { g.scale(D, D); for (let i = 1; i < 6; i++) { g.save(); g.translate((i - 0.45) * z, z / 2); if (i < last) BT.Board.glyph(g, 'x', 0, 0, z * 0.92, { v: i % 3, col: CREAM }); else if (i === last && !q.left) BT.Look.O(g, z * 0.94, { v: 1 }); else { g.fillStyle = ASLEEP; g.beginPath(); g.arc(0, 0, 2.4, 0, 7); g.fill(); } g.restore(); } }); Object.assign(cv.style, { width: z * 5.2 + 'px', height: z + 'px' }); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', q.won ? 'got out' : `period ${last}`); return cv; };
     const list = m.history.filter((q) => !q.old), best = [hero, hero ? h('p.cap', SAY.best + (b.page && b.page.foe ? put(SAY.on, { who: nameOf(b.page.foe, b.page.boss) }) : '')) : null], rest = [h('div.nums', num(SAY.hold, b.hold || 0), num(SAY.row, b.chain || 1), num(SAY.days, m.runs), num(SAY.bosses, beaten), num(SAY.stars, `${m.feats.filter((id) => R.FEATS[id]).length}/${F.length}`)), list.length ? [h('h3', SAY.lately), h('ol', list.map((q) => h('li', h('span.g', q.grade), row(q), h('span.r', fmt(q.hit || 0)))))] : null]; p.append(...(side ? [h('div.best1', best), UI.el.further(h('div.in.scroll', { tabindex: 0 }, rest))] : [h('div.in.scroll', { tabindex: 0 }, best, rest)]));
   });
 })(window.BT = window.BT || {});

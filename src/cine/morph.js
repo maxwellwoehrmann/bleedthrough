@@ -142,7 +142,7 @@
     const from = opts.ink && opts.ink.length ? opts.ink : [[-110, -120], [-20, -60], [90, -130], [120, 10], [-90, 60], [30, 110], [100, 130], [-130, 140]].map(([x, y]) => ({ x, y }));
     const ALL = 1.52;                                                  // when the ink has everything, counted in crossings
     let front, her, art, state, hit, todo, type = null, worn = [], rolling = false, cutFor = '', moved = false; const wear = Cine.kit.wear;
-    const above = () => { const v = Stage.view; return canvas(v.W * v.dpr, (v.side ? v.hero[1] + v.hero[3] : v.desk + 4) * v.dpr); }, glass = () => { const v = Stage.view; return [v.W, v.H, v.dpr, v.side, v.flip].join(); };      // she sits behind the desk: what is below its edge lies under the page
+    const above = () => { const v = Stage.view; return canvas(v.W * v.dpr, (v.side ? v.hero[1] + v.hero[3] : v.desk + 4) * v.dpr); }, glass = () => { const v = Stage.view; return [v.W, v.H, v.dpr, v.side, v.flip, Stage.epoch].join(); };      // she sits behind the desk: what is below its edge lies under the page
     const kidAt = (u) => ({ ...state, mood: 'windup', moodT: u, morph: beat(u), glow: P.accent, look: { x: 0, y: -40 } });
     const armAt = (u) => { const k = clamp((u - (BEAT.land - 0.24)) / 0.24); return 1 - k * k * (2 - k); };                 // it hangs up there for a moment, and then nothing holds it
     const bossAt = (u) => { const q = Math.max(0, u - BEAT.burst[0]); return { ...state, lift: armAt(u), mood: q < 1.6 ? 'roar' : 'idle', moodT: q < 1.6 ? q : q - 1.6 }; };

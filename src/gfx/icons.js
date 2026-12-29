@@ -102,6 +102,6 @@
     g.scale(D, D); g.fillStyle = o.bg || INK; g.fillRect(0, 0, W, H); list.forEach((id, i) => { const x = (i % cols + 0.5) * cell, y = Math.floor(i / cols) * (cell + label) + cell / 2; draw(g, id, x, y, z, o); if (label) { g.font = '11px sans-serif'; g.textAlign = 'center'; g.fillStyle = o.fg || '#8f8699'; g.fillText(id, x, y + cell / 2 + 9); } }); cv.style.width = W + 'px'; cv.style.height = H + 'px'; return cv;
   }
   const ready = (id, px, o = {}) => !!find(keyOf(id, o), size(px, o)), order = (id, px, o = {}) => [() => { if (!ready(id, px, o)) { const n = size(px, o); put(keyOf(id, o), n, bake(id, n, o)); } return null; }];
-  const clear = () => { shelf.forEach((s) => s.all.forEach((e) => drop(e.cv))); shelf.clear(); urls.clear(); held = 0; };
+  const clear = () => { shelf.forEach((s) => s.all.forEach((e) => drop(e.cv))); shelf.clear(); urls.clear(); held = 0; drop(raw); raw = null; }; Ink.onWiped(clear);
   BT.Icons = { draw, boxed, img, url, has, ids, sheet, order, ready, clear, PALETTES, SPAN, BOX, warm: (list, px, o = {}) => list.forEach((id) => order(id, px, o)[0]()), get held() { return held; } };
 })(window.BT = window.BT || {});

@@ -36,7 +36,7 @@
   const extents = new Map(); function extent(id) {
     let e = extents.get(id); if (e) return e; const n = 96, c = canvas(n, n), g = c.getContext('2d', { willReadFrequently: true }), k = 60; icon(g, id, n / 2, n / 2, k, { palette: 'color' });
     const d = new Uint32Array(g.getImageData(0, 0, n, n).data.buffer); let l = n, r = 0, t = n, b = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[y * n + x] >>> 24 > 60) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
-    drop(c); e = r < l ? { l: -0.5, r: 0.5, t: -0.5, b: 0.5 } : { l: (l - n / 2) / k, r: (r + 1 - n / 2) / k, t: (t - n / 2) / k, b: (b + 1 - n / 2) / k }; e.w = e.r - e.l; e.h = e.b - e.t; extents.set(id, e); return e;
+    drop(c); e = r < l ? { l: -0.5, r: 0.5, t: -0.5, b: 0.5 } : { l: (l - n / 2) / k, r: (r + 1 - n / 2) / k, t: (t - n / 2) / k, b: (b + 1 - n / 2) / k }; e.w = e.r - e.l; e.h = e.b - e.t; if (r >= l) extents.set(id, e); return e;      // nothing there: a browser that has just lost all its pictures. That is not kept
   }
   /* as big as it can be in a box, whatever its shape */
   function fit(g, id, x, y, w, h, o) { const E = extent(id), z = Math.min(w / E.w, h / E.h); icon(g, id, x - (E.l + E.r) / 2 * z, y - (E.t + E.b) / 2 * z, z, Object.assign({ palette: 'color' }, o)); return z; }
@@ -337,10 +337,11 @@
   }
   /* UI.ask hangs the panel in the page only after it has been filled, and a desk needs to know how big it is. A phone that is turned gives another one: `run` knows how far we were, and D.mem what had been touched.
      It is there in the same frame (D.turned: nothing rises or sounds a second time). A window that is pulled at gets a new one as soon as it holds still. Whoever was waiting for something that flew over the old one waits for ever: so what comes after an await that is not T's asks D.over first */
-  const screen = (o, make) => ask(Object.assign({ full: true, cls: 'desk' }, o), (p, done) => {
+  const screen = (o, make) => ask(Object.assign({ full: true, cls: 'desk', turn: () => {} }, o), (p, done) => {
     const mem = {}, way = () => { const v = lies(); return [v.side, v.short, v.flip].join(); }; let D = null, t = 0, over = false, lay = way(), wide1 = across(), asked = false;
-    const anew = () => { asked = false; clearTimeout(t); if (over || !p.isConnected) return; if (D) D.done(); const w = wide1; lay = way(); wide1 = across(); go(w || wide1); }, again = () => { if (over) return; if (way() !== lay) { if (!asked) { asked = true; Promise.resolve().then(anew); } return; } clearTimeout(t); t = setTimeout(anew, 160); };
-    const off = BT.Stage.onTurn(() => { if (over || !p.isConnected) { if (over) off(); return; } if (way() !== lay) again(); }), go = (turned) => { make(p, (v) => { over = true; off(); const d = D; done(v); setTimeout(() => d.done(), 200); }, (run, on, more) => (D = open(p, run, on, Object.assign({ again, mem, turned }, more)))); }; Promise.resolve().then(() => { lay = way(); wide1 = across(); go(false); });
+    const back = (k) => { const b = !over && document.activeElement === document.body && p.querySelector(`[data-id="${k}"]`); if (b) b.focus({ preventScroll: true }); };      // the buttons are new ones, and whoever plays with the keys was on one of them
+    const anew = () => { asked = false; clearTimeout(t); if (over || !p.isConnected) return; const k = p.contains(document.activeElement) && document.activeElement.dataset.id; if (D) D.done(); const w = wide1; lay = way(); wide1 = across(); go(w || wide1); if (k) { back(k); setTimeout(back, 300, k); } }, again = () => { if (over) return; if (way() !== lay) { if (!asked) { asked = true; Promise.resolve().then(anew); } return; } clearTimeout(t); t = setTimeout(anew, 160); };
+    const off = BT.Stage.onTurn((v, was, lost) => { if (over || !p.isConnected) { if (over) off(); return; } if (lost || way() !== lay) again(); }), go = (turned) => { make(p, (v) => { over = true; off(); const d = D; done(v); setTimeout(() => d.done(), 200); }, (run, on, more) => (D = open(p, run, on, Object.assign({ again, mem, turned }, more)))); }; Promise.resolve().then(() => { lay = way(); wide1 = across(); go(false); });
   });
 
   /* moves a scrap, and forgets the way it was on before */
@@ -492,7 +493,7 @@
   };
   /* and if it is turned when everything has been painted already, nobody is left who could notice */
   let planned = null; const glass = () => { const v = lies(); return [v.W, v.H, v.side, v.flip, P.dpr()].join(); }, unready = () => { ready.forEach((v) => { if (v.free) v.free(); else drop(v); }); ready.clear(); };
-  if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn(() => { if (!planned) return; unready(); const { run, left } = planned; if (left > 0 || R.phase(run) !== 'desk') return; const jobs = UI.desk.ahead(run), me = planned, go = () => { if (planned !== me || !jobs.length) return; Ink.toil(jobs, 6); setTimeout(go, 40); }; setTimeout(go, 400); });
+  if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn((v, was, lost) => { if (lost) unready(); if (!planned) return; unready(); const { run, left } = planned; if (left > 0 || R.phase(run) !== 'desk') return; const jobs = UI.desk.ahead(run), me = planned, go = () => { if (planned !== me || !jobs.length) return; Ink.toil(jobs, 6); setTimeout(go, 40); }; setTimeout(go, 400); });
   function painted(run) {
     const v = BT.Stage.ui, w = Math.round(v.W), h = Math.round(v.H), [st, sb] = safe(), d = P.dpr(), key = ['wood', w, h, d].join(), lot = run.desk.find((q) => q.kind === 'pick'), jobs = [() => { if (!ready.has(key)) ready.set(key, backdrop(w, h, d, stripAt(h, sb))); return ready.get(key).jobs.splice(0); }];
     if (!lot) return jobs; if (!v.side) lot.ids.forEach((id) => jobs.push(lot.of === 'mark' ? () => { UI.tiny(id); } : () => { const q = pid(id, lot.of), E = extent(q), z = (v.H < 700 ? 94 : 124) * Math.min(1 / E.w, 1 / E.h); return BT.Icons.order(q, z * d, { palette: 'color' }); }));

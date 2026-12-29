@@ -139,7 +139,9 @@
   Object.defineProperty(Board, 'state', { get: () => S });
   /* half of it is said: what is to be moved. The next tap says where to */
   Object.defineProperty(Board, 'grab', { get: () => !!(S && S.grab) });
-  Stage.onResize((v, lost) => { if (lost) { empty(); Look.clear(); if (Marks) Marks.sweep(); } if (S) { S.film = null; layout(); } });
+  /* every picture has come back empty: they go, and page and warm see that they are not there. A film of the page goes on if all it needs is the page as it is now. What lay there before cannot be painted any more: then the new page simply lies there */
+  const ALIVE = ['in', 'unfold', 'fold', 'globe', 'swirl']; Ink.onWiped(() => { empty(); if (!S) return; drop(...pictures(S), S.dry); S.paper = S.glass = S.low = S.both = S.strips = S.ghost = S.old = S.big = S.small = S.dry = S.jobs = null; S.names = {}; S.warmOf = ''; });
+  Stage.onResize((v, lost) => { if (!S) return; const F = S.film; if (lost && F && ALIVE.includes(F.kind)) F.name = null; else S.film = null; layout(); if (S.film && F.kind === 'unfold') { S.small = onto(large(S.small), (g) => bare(g, measure(F.from, F.from))); S.big = onto(large(S.big), (g) => bare(g, S)); } });
 
   // ================================================================ events
   const LATE = 0.5, BLOCK = { stamp: 1, mirrorTape: 0.5, butterfly: 0.6, projector: 0.5 };      // whoever puts many X's down at once, and how hard

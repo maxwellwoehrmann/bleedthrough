@@ -32,10 +32,10 @@
      painted on the spot when it is drawn before its turn */
   function bake(draw, box, o = {}) {
     const [l, t, r, b] = box, mine = S; let pic = null, asked = false, life = 0;
-    const now = () => { const z = mine.fine * dpr() * (o.zoom || 1), was = I.boil, c = canvas((r - l) * z, (b - t) * z), g = c.getContext('2d'); I.boil = 0; g.scale(z, z); g.translate(-l, -t); try { draw(g); } finally { I.boil = was; } const q = I.crop(c); pic = { cv: q.cv, x: q.x / z, y: q.y / z, z }; };
+    const now = () => { const z = mine.fine * dpr() * (o.zoom || 1), was = I.boil, c = canvas((r - l) * z, (b - t) * z), g = c.getContext('2d'); I.boil = 0; g.scale(z, z); g.translate(-l, -t); try { draw(g); } finally { I.boil = was; } const q = I.crop(c); pic = { cv: q.cv, x: q.x / z, y: q.y / z, z, era: BT.Stage.epoch }; };
     const p = {
       paint() { if (asked || pic) return; asked = true; if (!I.queue) return now(); const me = life; I.queue.push(() => { if (me === life && !pic) now(); return null; }); },
-      draw(g, dx = 0, dy = 0) { if (!pic) now(); g.drawImage(pic.cv, l + pic.x + dx, t + pic.y + dy, pic.cv.width / pic.z, pic.cv.height / pic.z); },
+      draw(g, dx = 0, dy = 0) { if (pic && pic.era !== BT.Stage.epoch) { I.drop(pic.cv); pic = null; } if (!pic) now(); g.drawImage(pic.cv, l + pic.x + dx, t + pic.y + dy, pic.cv.width / pic.z, pic.cv.height / pic.z); },
       free() { life++; asked = false; if (pic) I.drop(pic.cv); pic = null; } };
     S.bakes.push(p); if (I.queue && I.queue.born) I.queue.born.push(p); return p;
   }

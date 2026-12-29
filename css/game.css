@@ -174,7 +174,7 @@ b { font-weight: 400; }
 }
 
 /* ---- calm */
-.calm *, .calm *::before, .calm *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+.calm *, .calm *::before, .calm *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }      /* (nothing longer: "all" is what a transition is of when nobody has said so, and then a page that measures itself in the moment it is built still sees the sizes from before) */
 @media (prefers-contrast: more) { :root { --dim: #e6dccb; } }
 
 /* ---- between two pages: turn it, or remember that you have a bladder */

@@ -3,12 +3,19 @@
    they sit behind, so nothing is ever stretched. A skin repaints itself when its element changes size. */
 (function (BT) {
   'use strict';
-  const { form, blot, brush, merge, canvas, inkEdge, rnd, noise1, lerp, TAU } = BT.Ink;
+  const { form, blot, brush, merge, canvas, drop, inkEdge, rnd, noise1, lerp, TAU } = BT.Ink;
   const C = { ink: '#120e18', paper: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#14837a', blue: '#1729b4', red: '#d3231b', soot: '#3a3444', dim: '#b4acbd' };
   const dpr = () => (BT.Stage && BT.Stage.grain ? BT.Stage.grain() : Math.min(2, window.devicePixelRatio || 1));
   /* where something is and where a finger is, in the units of #ui: when the phone lies across all of it is drawn larger (BT.Stage.ui), and the browser answers in pixels of the glass */
   const large = () => (BT.Stage && BT.Stage.ui && BT.Stage.ui.scale) || 1, rect = (el) => { const r = el.getBoundingClientRect(), z = large(); return z === 1 ? r : { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z }; }, spot = (e) => ({ x: e.clientX / large(), y: e.clientY / large() });
   const hash = (s) => BT.util.hash(String(s)) % 90000 + 50000;
+
+  // ---------------------------------------------------------------- painted once, and again if it has to be
+  /* A small picture that is painted once and then only stands there. How it is painted stays with it (cv.again), on the element and nowhere else: whatever is thrown away is gone. A laptop that has slept gives every canvas back empty
+     (Stage.lost), and then everything that hangs in the document is painted again where it stands. No page has to be built anew for that, so nothing is lost that somebody has typed, touched or scrolled to */
+  function stay(cv, paint) {
+    const mine = BT.Ink.boil; cv.again = () => { if (!cv.width) return; const keep = BT.Ink.boil; BT.Ink.boil = mine; cv.width = cv.width; try { paint(cv.getContext('2d')); } finally { BT.Ink.boil = keep; } }; paint(cv.getContext('2d')); return cv;
+  }
 
   // ---------------------------------------------------------------- painting behind an element
   const jobs = new WeakMap();
@@ -17,12 +24,12 @@
   function attach(el, paint, o = {}) {
     const b = o.bleed === undefined ? 8 : o.bleed, n = o.frames && !(BT.Stage && BT.Stage.calm) ? o.frames : 1, seed = o.seed === undefined ? hash((el.className || '') + (el.textContent || '')) : hash(o.seed);
     const old = el.querySelector(':scope > .skin'); if (old) old.remove();
-    const box = document.createElement('span'), cv = document.createElement('canvas');
+    const box = document.createElement('span'), cv = canvas(1, 1);
     box.className = 'skin' + (n > 1 ? ' boil' : ''); box.setAttribute('aria-hidden', 'true'); box.style.inset = -b + 'px'; box.append(cv); el.prepend(box); el.classList.add('skinned');
-    let W = 0, H = 0, how = '';
+    let W = 0, H = 0, how = '', era = 0;      // era: painted before or after every picture was lost. What was hidden then is painted when it is seen again
     jobs.set(el, (again) => {
-      const w = el.offsetWidth, h = el.offsetHeight, D = dpr(), v = o.turns && BT.Stage && BT.Stage.view, how1 = D + (v ? v.side + ' ' + v.flip : ''); if (!w || !h || (again !== true && w === W && h === H && (!again || how === how1))) return;
-      W = w; H = h; how = how1; const g = cv.getContext('2d'), keep = BT.Ink.boil;
+      const w = el.offsetWidth, h = el.offsetHeight, D = dpr(), v = o.turns && BT.Stage && BT.Stage.view, how1 = D + (v ? v.side + ' ' + v.flip : ''), era1 = (BT.Stage && BT.Stage.epoch) || 0; if (!w || !h || (era === era1 && w === W && h === H && (!again || how === how1))) return;
+      W = w; H = h; how = how1; era = era1; const g = cv.getContext('2d'), keep = BT.Ink.boil;
       cv.width = Math.ceil((w + 2 * b) * D); cv.height = Math.ceil((h + 2 * b) * D) * n; cv.style.height = n * 100 + '%';
       for (let k = 0; k < n; k++) { BT.Ink.boil = k; g.setTransform(D, 0, 0, D, b * D, b * D + k * cv.height / n); paint(g, w, h, seed); }
       BT.Ink.boil = keep;
@@ -31,10 +38,10 @@
     return el;
   }
 
-  if (BT.Stage && BT.Stage.onResize) BT.Stage.onResize((v, lost) => { if (lost) document.querySelectorAll('.skinned').forEach((el) => { const j = jobs.get(el); if (j) j(true); }); });      // a phone may hand back every canvas empty
-
+  /* Every picture has come back empty. This is asked after everybody has thrown away what he had kept (Stage.onResize) and before any sheet hears of it */
+  const anew = () => { if (ready) line(); Object.keys(pens).forEach((k) => { delete pens[k]; }); document.querySelectorAll('.skinned, canvas').forEach((el) => { const j = el.tagName === 'CANVAS' ? el.again : jobs.get(el); try { if (j) j(); } catch (e) { console.error('a picture that can not be painted again', e); } }); };      // (the line under a word and the marker behind a name are pictures as well: one that was made while nothing took any ink would stay empty)
   /* and across everything is drawn larger: whatever has kept its size is painted again as fine as it has to be now */
-  if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn(() => requestAnimationFrame(() => { document.querySelectorAll('.skinned').forEach((el) => { const j = jobs.get(el); if (j) j('turned'); }); if (note) { if (noteBy && !noteBy.isConnected) hush(); else { if (noteBy && noteBy.closest('.scroll')) noteBy.scrollIntoView({ block: 'nearest' }); hang(); } } }));
+  if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn((v, was, lost) => (lost ? anew() : requestAnimationFrame(() => { document.querySelectorAll('.skinned').forEach((el) => { const j = jobs.get(el); if (j) j('turned'); }); if (note) { if (noteBy && !noteBy.isConnected) hush(); else { if (noteBy && noteBy.closest('.scroll')) noteBy.scrollIntoView({ block: 'nearest' }); hang(); } } })));
 
   /* a rectangle somebody has cut out with a knife: four straight sides, no two of them quite parallel */
   function cut(w, h, seed, j = 3) {
@@ -76,10 +83,8 @@
   /* brush lettering as an element that reads as plain text. max: widest it may get */
   function word(str, o = {}) {
     str = String(str); const size = Math.max(16, Math.floor(Math.min(o.size || 40, (o.max || 340) / measure(str)))), el = document.createElement(o.tag || 'span'), D = dpr();
-    const pad = size * 0.27, w = measure(str) * size, h = size * 1.12, cv = canvas((w + pad * 2) * D, (h + pad * 2) * D), g = cv.getContext('2d');
-    g.scale(D, D); g.translate(pad, pad + h / 2);
-    if (o.shadow) BT.Type.text(g, str, size * 0.05, size * 0.07, size, o.shadow, { dry: false });
-    BT.Type.text(g, str, 0, 0, size, o.color || C.paper, { dry: o.dry });
+    const pad = size * 0.27, w = measure(str) * size, h = size * 1.12, cv = canvas((w + pad * 2) * D, (h + pad * 2) * D);
+    stay(cv, (g) => { g.scale(D, D); g.translate(pad, pad + h / 2); if (o.shadow) BT.Type.text(g, str, size * 0.05, size * 0.07, size, o.shadow, { dry: false }); BT.Type.text(g, str, 0, 0, size, o.color || C.paper, { dry: o.dry }); });
     Object.assign(cv.style, { width: w + pad * 2 + 'px', height: h + pad * 2 + 'px', margin: -pad + 'px' }); cv.setAttribute('aria-hidden', 'true');
     const t = document.createElement('span'); t.className = 'vh'; t.textContent = str; el.className = 'word ' + (o.cls || ''); el.append(t, cv);
     return el;
@@ -94,12 +99,14 @@
   }
   /* rubber stamp: lettering in a hand-cut ring or box, inked unevenly */
   function stamp(str, o = {}) {
-    const size = o.size || 40, D = dpr(), w0 = measure(str) * size, box = o.box, w = box ? w0 + size * 0.8 : size * 1.9, h = box ? size * 1.6 : size * 1.9, col = o.color || C.red, seed = hash('stamp' + str), pad = 6, cv = canvas((w + pad * 2) * D, (h + pad * 2) * D), g = cv.getContext('2d');
-    g.scale(D, D); g.translate(pad + w / 2, pad + h / 2);
-    if (box) { const t = size * 0.11, x = w / 2 - t, y = h / 2 - t; merge(brush(`${-x},${-y},${t} ${x},${-y - 1},${t * 1.2}`, { seed }), brush(`${x},${-y - t / 2},${t} ${x},${y},${t * 1.1}`, { seed: seed + 1 }), brush(`${x + t / 2},${y},${t * 1.2} ${-x},${y},${t}`, { seed: seed + 2 }), brush(`${-x},${y + t / 2},${t * 1.1} ${-x},${-y - t / 2},${t * 1.2}`, { seed: seed + 3 })).fill(g, col); } else if (o.ring !== false) {
-      const r = size * 0.86, p = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU - 1; p.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)},${(size * (0.07 + 0.04 * Math.sin(a * 2 + 1))).toFixed(1)}`); } brush(p.join(' '), { seed, rough: 0.6 }).fill(g, col);
-    }
-    const z = box || o.ring === false ? 1 : str.length > 1 ? 1.12 : 1.3; BT.Type.text(g, str, -w0 * z / 2, size * 0.03, size * z, col);
+    const size = o.size || 40, D = dpr(), w0 = measure(str) * size, box = o.box, w = box ? w0 + size * 0.8 : size * 1.9, h = box ? size * 1.6 : size * 1.9, col = o.color || C.red, seed = hash('stamp' + str), pad = 6, cv = canvas((w + pad * 2) * D, (h + pad * 2) * D);
+    stay(cv, (g) => {
+      g.scale(D, D); g.translate(pad + w / 2, pad + h / 2);
+      if (box) { const t = size * 0.11, x = w / 2 - t, y = h / 2 - t; merge(brush(`${-x},${-y},${t} ${x},${-y - 1},${t * 1.2}`, { seed }), brush(`${x},${-y - t / 2},${t} ${x},${y},${t * 1.1}`, { seed: seed + 1 }), brush(`${x + t / 2},${y},${t * 1.2} ${-x},${y},${t}`, { seed: seed + 2 }), brush(`${-x},${y + t / 2},${t * 1.1} ${-x},${-y - t / 2},${t * 1.2}`, { seed: seed + 3 })).fill(g, col); } else if (o.ring !== false) {
+        const r = size * 0.86, p = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU - 1; p.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)},${(size * (0.07 + 0.04 * Math.sin(a * 2 + 1))).toFixed(1)}`); } brush(p.join(' '), { seed, rough: 0.6 }).fill(g, col);
+      }
+      const z = box || o.ring === false ? 1 : str.length > 1 ? 1.12 : 1.3; BT.Type.text(g, str, -w0 * z / 2, size * 0.03, size * z, col);
+    });
     cv.className = 'stamp'; cv.style.width = w + pad * 2 + 'px'; cv.style.height = h + pad * 2 + 'px'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.label || str);
     return cv;
   }
@@ -112,23 +119,25 @@
   };
   const signs = {};
   function sign(name, size = 26, color = C.paper) {
-    const D = dpr(), cv = canvas(size * D, size * D), g = cv.getContext('2d'), s = signs[name] = signs[name] || (typeof SIGNS[name] === 'string' ? blot(SIGNS[name], { seed: 60300, rough: 0.6, step: 2 }) : merge(...SIGNS[name].map((q, i) => brush(q, { seed: 60100 + i + name.length * 7, rough: 0.7, step: 2 }))));
-    g.scale(size / 32 * D, size / 32 * D); g.translate(16, 16); s.fill(g, color); cv.className = 'sign'; cv.style.width = cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true');
+    const D = dpr(), cv = canvas(size * D, size * D), s = signs[name] = signs[name] || (typeof SIGNS[name] === 'string' ? blot(SIGNS[name], { seed: 60300, rough: 0.6, step: 2 }) : merge(...SIGNS[name].map((q, i) => brush(q, { seed: 60100 + i + name.length * 7, rough: 0.7, step: 2 }))));
+    stay(cv, (g) => { g.scale(size / 32 * D, size / 32 * D); g.translate(16, 16); s.fill(g, color); }); cv.className = 'sign'; cv.style.width = cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true');
     return cv;
   }
 
   // ---------------------------------------------------------------- the picture of a trinket
   /* a wrapped candy with an ink line round it, so it holds on black, yellow or paper */
   function candy(size) {
-    const D = dpr(), w = size * 1.25 * D, hh = size * D, raw = canvas(w, hh), back = canvas(w, hh), cv = canvas(w, hh), g = cv.getContext('2d'), s = Math.min(size / 72, (size * 0.625 - 1.9) / 41.5) * D;      // (a small one has the same line round it, and that has to fit as well)
-    [[raw, { pale: '#f9ebd0', hot: C.hot, ink: C.ink }], [back, { pale: C.ink, hot: C.ink, ink: C.ink }]].forEach(([c, p]) => { const q = c.getContext('2d'); q.translate(w / 2, hh / 2); q.scale(s, s); BT.Hud.paintCandy(q, p); });
-    for (let i = 0; i < 12; i++) g.drawImage(back, Math.cos(i / 12 * TAU) * 1.5 * D, Math.sin(i / 12 * TAU) * 1.5 * D); g.drawImage(raw, 0, 0);
+    const D = dpr(), w = size * 1.25 * D, hh = size * D, cv = canvas(w, hh), s = Math.min(size / 72, (size * 0.625 - 1.9) / 41.5) * D;      // (a small one has the same line round it, and that has to fit as well)
+    stay(cv, (g) => {
+      const raw = canvas(w, hh), back = canvas(w, hh); [[raw, { pale: '#f9ebd0', hot: C.hot, ink: C.ink }], [back, { pale: C.ink, hot: C.ink, ink: C.ink }]].forEach(([c, p]) => { const q = c.getContext('2d'); q.translate(w / 2, hh / 2); q.scale(s, s); BT.Hud.paintCandy(q, p); });
+      for (let i = 0; i < 12; i++) g.drawImage(back, Math.cos(i / 12 * TAU) * 1.5 * D, Math.sin(i / 12 * TAU) * 1.5 * D); g.drawImage(raw, 0, 0); drop(raw, back);
+    });
     cv.className = 'candy'; cv.style.width = size * 1.25 + 'px'; cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true'); return cv;
   }
   function pic(id, size, o = {}) {
     if (BT.Icons && (!BT.IconArt || BT.IconArt[id])) { const im = BT.Icons.img(id, size, Object.assign({ palette: 'color' }, o)); im.alt = ''; im.draggable = false; return im; }
-    const t = BT.Rules && BT.Rules.TRINKETS[id], cv = canvas(size * dpr(), size * dpr()), g = cv.getContext('2d'); g.scale(dpr(), dpr());
-    BT.Type.text(g, (t ? t.name : id)[0].toUpperCase(), size / 2, size / 2, size * 0.8, o.spent ? C.soot : C.paper, { align: 'center' }); cv.style.width = cv.style.height = size + 'px'; cv.className = 'initial'; cv.setAttribute('aria-hidden', 'true');
+    const t = BT.Rules && BT.Rules.TRINKETS[id], D = dpr(), cv = canvas(size * D, size * D);
+    stay(cv, (g) => { g.scale(D, D); BT.Type.text(g, (t ? t.name : id)[0].toUpperCase(), size / 2, size / 2, size * 0.8, o.spent ? C.soot : C.paper, { align: 'center' }); }); cv.style.width = cv.style.height = size + 'px'; cv.className = 'initial'; cv.setAttribute('aria-hidden', 'true');
     return cv;
   }
 
@@ -147,8 +156,9 @@
     });
     return el;
   }
+  const line = () => { const c = canvas(120, 7); brush('1,3,1 40,2.6,3 84,3.4,2.4 119,2.8,1', { rough: 0.6, seed: 6120, step: 3 }).fill(c.getContext('2d'), C.blue); document.documentElement.style.setProperty('--kw', `url(${c.toDataURL()})`); drop(c); };
   function listen() {
-    if (ready) return; ready = true; const c = canvas(120, 7), g = c.getContext('2d'); brush('1,3,1 40,2.6,3 84,3.4,2.4 119,2.8,1', { rough: 0.6, seed: 6120, step: 3 }).fill(g, C.blue); document.documentElement.style.setProperty('--kw', `url(${c.toDataURL()})`);
+    if (ready) return; ready = true; line();
     const T = (BT.Type || {}).KEYS || {}, st = document.createElement('style'); st.textContent = '.key { white-space: nowrap; line-height: 0; }' + Object.keys(T).map((k) => { const q = T[k], on = q.on === 'lamp' ? (c) => `background: radial-gradient(closest-side, ${BT.Type.GLOW}) center / 100% 1.12em no-repeat, linear-gradient(${c}, ${c}) center / 100% 1.12em no-repeat; border-radius: .4em; padding: 0 ${q.w}em; margin: 0;` : q.on ? (c) => `background: linear-gradient(${c}, ${c}) center ${q.on === 'marker' ? '60%' : '52%'} / 100% ${q.on === 'marker' ? '.76em' : q.on === 'puddle' ? '1.3em' : '1.12em'} no-repeat;${q.on === 'puddle' ? ' border-radius: .62em .5em .66em .46em;' : ''} padding-left: ${q.w}em; padding-right: ${q.w}em; margin-left: 0; margin-right: 0;` : () => ''; return `.k-${k} { font-family: ${q.font}; font-size: ${q.z}em; color: ${q.c}; ${on(q.chip)} } .dusk .k-${k} { color: ${q.n}; ${q.on ? on(q.night) : ''} }`; }).join('\n'); document.head.append(st);
     const said = (e) => { const k = e.target.closest && (e.target.closest('.kw') || e.target.closest('[data-plain]')); if (!k || k.closest('button') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.stopPropagation(); e.preventDefault(); if (noteBy === k) { hush(); return; } const G = (W().glossary || {})[k.dataset.w]; if (G) tell({ head: G.name, text: G.say }, k); else if (k.dataset.plain) { const [kind, id] = k.dataset.plain.split(':'), q = BT.Rules.thing(id, kind) || {}; tell({ text: W().plainOf(id, kind), joke: q.flavor }, k); } };
     document.addEventListener('click', said, true); document.addEventListener('keydown', said, true); document.addEventListener('pointerdown', (e) => { if (note && !(e.target.closest && e.target.closest('.kw, [data-plain]') === noteBy)) hush(); }, true);
@@ -201,6 +211,6 @@
   }
 
   /* a mark out of your pencil case, the way it is written on the page */
-  function mark(id, size, o) { const D = dpr(), c = canvas(size * D, size * D), g = c.getContext('2d'); g.scale(D, D); BT.Board.glyph(g, id, size / 2, size / 2, size * 0.94, o || {}); c.className = 'sketch'; c.style.width = c.style.height = size + 'px'; c.setAttribute('aria-hidden', 'true'); return c; }
-  BT.Skin = { mark, gloss, letters: listen, tell, hush, C, RARE, rare, swipe, inked, ear, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr, large, rect, spot };
+  function mark(id, size, o) { const D = dpr(), c = canvas(size * D, size * D); stay(c, (g) => { g.scale(D, D); BT.Board.glyph(g, id, size / 2, size / 2, size * 0.94, o || {}); }); c.className = 'sketch'; c.style.width = c.style.height = size + 'px'; c.setAttribute('aria-hidden', 'true'); return c; }
+  BT.Skin = { stay, mark, gloss, letters: listen, tell, hush, C, RARE, rare, swipe, inked, ear, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr, large, rect, spot };
 })(window.BT = window.BT || {});

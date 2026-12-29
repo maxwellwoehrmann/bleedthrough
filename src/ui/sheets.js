@@ -17,7 +17,7 @@
   // ---------------------------------------------------------------- tiny DOM helper
   /* h('div.card#x', {attrs or on*: fn}, ...children) */
   function h(spec, props, ...kids) {
-    const m = spec.match(/^([a-z0-9]*)(.*)$/i), el = document.createElement(m[1] || 'div');
+    const m = spec.match(/^([a-z0-9]*)(.*)$/i), el = m[1] === 'canvas' ? BT.Ink.canvas(1, 1) : document.createElement(m[1] || 'div');
     (m[2].match(/[.#][^.#]+/g) || []).forEach((q) => { if (q[0] === '.') el.classList.add(q.slice(1)); else el.id = q.slice(1); });
     if (props && (typeof props !== 'object' || props.nodeType || Array.isArray(props))) { kids.unshift(props); props = null; }
     for (const k in props || {}) {
@@ -39,6 +39,7 @@
   // ---------------------------------------------------------------- one layer
   /* o.turn: the phone was turned while this was open (or a window has another size now). true: everything in it is built again, for a screen that remembers nothing but what `run` knows. A function gets (panel, layer) and puts things
      where they belong now. Without it the CSS has to do (.side, .short on <html>, --ui-w and --ui-h)
+     o.lost(panel, layer): every picture has come back empty (src/gfx/stage.js). Whatever hangs in the document has painted itself again by then (K.stay, K.attach), so only a screen that keeps pictures anywhere else wants to hear of it
      Upright a sheet comes up from below. Across it stands in the middle, and with `drawer` in cls it is pulled out of the side where the thumb is and is as high as the glass
      o: full (covers the stage), cls, label (for screen readers), back (value when dismissed; leave out to forbid), hatch:false, tall
      again: a second tap on the same spot while it is still rising, so a double tap can mean something
@@ -63,7 +64,7 @@
       const me = { layer, back: canBack ? () => { sfx('tap'); done(o.back); } : null, turn: !o.turn ? null : typeof o.turn === 'function' ? () => o.turn(panel, layer) : () => {
         if (over) return; const old = panel, at = [...old.querySelectorAll('.scroll')].map((q) => q.scrollTop); panel = blank(); old.replaceWith(panel); fill(); [...panel.querySelectorAll('.scroll')].forEach((q, i) => { q.scrollTop = at[i] || 0; });
         if (layer.getAnimations) layer.getAnimations({ subtree: true }).forEach((a) => { try { a.finish(); } catch (e) { /* it never ends */ } }); (panel.querySelector('[data-first]') || panel).focus({ preventScroll: true });      // it lies there already: nothing rises a second time
-      } };
+      }, lost: () => { if (o.lost) o.lost(panel, layer); } };
       const born = performance.now(); let mine = false;      // the finger that opened this must not also press something in it, however long the opening took: a click counts if its finger came down in here
       layer.addEventListener('pointerdown', () => { mine = true; }, true); layer.addEventListener('click', (e) => { if (!mine && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
       if (o.again) { const at = tapped; layer.addEventListener('pointerdown', (e) => { if (performance.now() - born < 420 && Math.hypot(e.clientX - at.x, e.clientY - at.y) < 40) { e.stopPropagation(); o.again(done); } }, true); }
@@ -124,8 +125,8 @@
   /* Across there is not much height, and what goes on below the edge has to say so: a tab over the lower edge of whatever scrolls, for as long as something is hidden there. A click on it goes on by a page. Upright it is not there.
      It lies beside the box and not in it (before it, so that whatever is the last one stays the last one): in a paper that is drawn larger WebKit puts position: sticky somewhere else */
   function further(box) {
-    const by = () => box.scrollBy({ top: box.clientHeight * 0.8, behavior: calm() ? 'auto' : 'smooth' }), tab = h('span.further', { 'aria-hidden': 'true' }, h('span', { onclick: by, onwheel: (e) => { box.scrollTop += e.deltaY; } }, h('span', 'more'), K.sign('next', 15, C.paper))); K.slab(tab.firstChild, C.ink, { seed: 'more', bleed: 3 });
-    const see = () => { const V = BT.Stage && BT.Stage.ui; if (!V || !V.side || !box.isConnected || box.scrollHeight - box.scrollTop - box.clientHeight <= 14) { tab.remove(); return; } if (tab.nextSibling !== box) box.before(tab); Object.assign(tab.style, { left: box.offsetLeft + 'px', top: box.offsetTop + box.offsetHeight + 'px', width: box.offsetWidth + 'px' }); };
+    const by = () => box.scrollBy({ top: box.clientHeight * 0.8, behavior: calm() ? 'auto' : 'smooth' }), arrow = K.sign('next', 15, C.paper), tab = h('span.further', { 'aria-hidden': 'true' }, h('span', { onclick: by, onwheel: (e) => { box.scrollTop += e.deltaY; } }, h('span', 'more'), arrow)); K.slab(tab.firstChild, C.ink, { seed: 'more', bleed: 3 });
+    const see = () => { const V = BT.Stage && BT.Stage.ui; if (!V || !V.side || !box.isConnected || box.scrollHeight - box.scrollTop - box.clientHeight <= 14) { tab.remove(); return; } if (tab.nextSibling !== box) { box.before(tab); arrow.again(); } Object.assign(tab.style, { left: box.offsetLeft + 'px', top: box.offsetTop + box.offsetHeight + 'px', width: box.offsetWidth + 'px' }); };
     const eye = new ResizeObserver(see); eye.observe(box); [...box.children].forEach((q) => eye.observe(q)); box.addEventListener('scroll', see, { passive: true }); return box;
   }
 
@@ -146,18 +147,18 @@
   function portrait(id, size, o = {}) { const el = h('span.pic', { style: `width:${size}px;height:${size}px` }, K.pic(id, Math.round(size * 0.86), o)); return el; }
   /* whatever sits in one slot: one thing, or two that are taped together for good. Lays out as size x size */
   function slot(ids, size, o = {}) {
-    if (ids.length < 2) return portrait(ids[0], size, o); const D = K.dpr(), pad = size * 0.2, cv = BT.Ink.canvas((size + pad * 2) * D, (size + pad * 2) * D), T = BT.Rules.TRINKETS, g = cv.getContext('2d'), P = BT.Paper, c = pad + size / 2;
-    const el = h('span.pic.pair', { style: `width:${size}px;height:${size}px`, role: 'img', 'aria-label': ids.map((id) => T[id].name).join(' and ') + ', taped together' }); g.scale(D, D);
-    if (P && P.pair) P.pair(g, ids[0], ids[1], c, c, size * 0.86, { palette: 'color', spent: o.spent }); else ids.slice(0, 2).forEach((id, i) => { if (BT.Icons) BT.Icons.draw(g, id, c + (i ? 0.17 : -0.17) * size, c + (i ? 0.1 : -0.1) * size, size * 0.62, { palette: 'color', spent: o.spent }); });
+    if (ids.length < 2) return portrait(ids[0], size, o); const D = K.dpr(), pad = size * 0.2, cv = BT.Ink.canvas((size + pad * 2) * D, (size + pad * 2) * D), T = BT.Rules.TRINKETS, P = BT.Paper, c = pad + size / 2;
+    const el = h('span.pic.pair', { style: `width:${size}px;height:${size}px`, role: 'img', 'aria-label': ids.map((id) => T[id].name).join(' and ') + ', taped together' });
+    K.stay(cv, (g) => { g.scale(D, D); if (P && P.pair) P.pair(g, ids[0], ids[1], c, c, size * 0.86, { palette: 'color', spent: o.spent }); else ids.slice(0, 2).forEach((id, i) => { if (BT.Icons) BT.Icons.draw(g, id, c + (i ? 0.17 : -0.17) * size, c + (i ? 0.1 : -0.1) * size, size * 0.62, { palette: 'color', spent: o.spent }); }); });
     Object.assign(cv.style, { width: size + pad * 2 + 'px', height: size + pad * 2 + 'px', margin: -pad + 'px', maxWidth: 'none' }); cv.setAttribute('aria-hidden', 'true'); el.append(cv); return el;
   }
   /* what is in the case, slot by slot: [{ ids }]. gum and empty ones are left out */
   const slots = (q) => { const two = q.taped || [], done = new Set(), out = []; (q.trinkets || []).map((t) => (typeof t === 'string' ? t : t.id)).filter((id) => BT.Rules.TRINKETS[id]).forEach((id) => { if (done.has(id)) return; const p = two.find((a) => a.includes(id)), ids = p ? p.filter((a) => BT.Rules.TRINKETS[a]) : [id]; ids.forEach((a) => done.add(a)); out.push({ ids }); }); return out; };
   /* the gold star that is a sticker, with its opinion of your work. Without a got: only the outline of one */
   function star(size, got = true) {
-    const D = K.dpr(), cv = BT.Ink.canvas(size * D, size * D), g = cv.getContext('2d'); g.scale(D, D); cv.className = 'sign'; cv.style.width = cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true');
-    if (got && BT.Stickers) { BT.Stickers.draw(g, 'goldStar', size * 0.49, size * 0.49, size * 0.92, {}); return cv; } g.translate(size / 2, size / 2); g.scale(size / 32, size / 32);
-    BT.Ink.form('0,-13.4! 4.2,-4.2! 13.6,-4! 6.2,2.4! 9,12! .4,6.7! -8.5,12.4! -5.8,2.2! -13.6,-3.6! -4,-4.4!', { w: [0.9, 2], rough: 0.4, step: 2, seed: 5740 }).draw(g, got ? C.accent : C.ink, got ? C.ink : C.dim); return cv;
+    const D = K.dpr(), cv = BT.Ink.canvas(size * D, size * D); cv.className = 'sign'; cv.style.width = cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true'); return K.stay(cv, (g) => {
+    g.scale(D, D); if (got && BT.Stickers) { BT.Stickers.draw(g, 'goldStar', size * 0.49, size * 0.49, size * 0.92, {}); return; } g.translate(size / 2, size / 2); g.scale(size / 32, size / 32);
+    BT.Ink.form('0,-13.4! 4.2,-4.2! 13.6,-4! 6.2,2.4! 9,12! .4,6.7! -8.5,12.4! -5.8,2.2! -13.6,-3.6! -4,-4.4!', { w: [0.9, 2], rough: 0.4, step: 2, seed: 5740 }).draw(g, got ? C.accent : C.ink, got ? C.ink : C.dim); });
   }
   // ---------------------------------------------------------------- small things that interrupt
   UI.css(`.asks { padding: 24px 22px 26px 24px; color: var(--ink); transform: rotate(-.7deg); margin: 0 1px; } .asks .big { font-size: 22px; line-height: 1.24; text-wrap: pretty; } .small .row > .btn { font-size: 21px; padding-inline: 10px 16px; } .small .row > .btn.stays { flex: 1.35; }`);
@@ -278,9 +279,9 @@
       const m = UI.meta.get(), q = run && m.daily[run.daily]; if (!run || run.v !== BT.Rules.EDITION || !counts(run) || run.over || run.filed || (q && !q.old)) return null;
       try { const R = BT.Rules, r = (R.mend && R.mend(run)) || run, sum = R.summary(r); UI.meta.finish(r, sum, UI.today ? UI.today() : r.daily, null); return sum.grade; } catch (e) { console.error('homework nobody can read: ' + e.message); return null; }
     },
-    /* The principal is beaten and the day is not over yet (his desk, the basement): whoever begins another one then has won this one all the same */
+    /* The principal is beaten and the day is not over yet (his desk, the basement): whoever begins another one then has won this one all the same. Also if they had dropped out of it before and come back to class (filed: left) */
     keepWin(run) {
-      if (!run || run.v !== BT.Rules.EDITION || !run.passed || run.over || run.filed || counts(run)) return;
+      if (!run || run.v !== BT.Rules.EDITION || !run.passed || run.over || counts(run)) return; const q = UI.meta.get().history[0]; if (run.filed && (run.filed !== 'left' || !q || q.seed !== run.seed || q.won)) return;
       try { const R = BT.Rules, r = R.mend(run); if (r) UI.meta.finish(r, R.summary(r), UI.today ? UI.today() : r.daily, null); } catch (e) { console.error('a day nobody can read: ' + e.message); }
     },
     /* one more between you and them. True if that makes them write in your yearbook */
@@ -317,7 +318,7 @@
       const row = Object.assign({}, line, { left: !run.over && !sum.won, at: date, kit: run.kit, honors: run.honors, fights }, run.daily ? { daily: run.daily, practice: !!run.practice } : null), old = m.history[0], over = same && old && old.seed === run.seed;
       const kits = same ? [] : UI.meta.unseen(m), had = m.patches[run.kit], patch = sum.won && run.kit && !(had >= run.honors) ? { kit: run.kit, level: run.honors } : null;
       const honors = sum.won ? Math.max(m.honors, Math.min(8, run.honors + 1)) : m.honors, rank = { common: 0, uncommon: 1, rare: 2, mythical: 3 }, best = lost && own(run) ? run.trinkets.filter((id) => BT.Rules.TRINKETS[id] && !BT.Rules.TRINKETS[id].free && !BT.Rules.isForbidden(id)).map((id, i) => ({ id, grade: (run.grades || {})[id] || 0, w: ((run.grades || {})[id] || 0) * 100 + (rank[BT.Rules.TRINKETS[id].rarity] || 0) * 10 - i / 10 })).sort((a, c) => c.w - a.w)[0] : null;
-      UI.meta.set({ best: b, runs: m.runs + (same ? 0 : 1), wins: m.wins + (sum.won && !same ? 1 : 0), honors, daily, history: [row].concat(over ? m.history.slice(1) : m.history).slice(0, 12), patches: patch ? Object.assign({}, m.patches, { [patch.kit]: patch.level }) : m.patches,
+      UI.meta.set({ best: b, runs: m.runs + (same ? 0 : 1), wins: m.wins + (sum.won && (!same || (over && !old.won)) ? 1 : 0), honors, daily, history: [row].concat(over ? m.history.slice(1) : m.history).slice(0, 12), patches: patch ? Object.assign({}, m.patches, { [patch.kit]: patch.level }) : m.patches,
         lost: best ? { id: best.id, grade: best.grade } : m.lost, last: Object.assign({}, m.last, kits.length ? { kit: kits[kits.length - 1] } : null, own(run) && !same ? { early: run.over === 'over' && (d.period || run.period) === 1 } : null) });
       return { fresh, records, kits, honors: honors > m.honors ? honors : 0, patch, wrote: (m.book || { wrote: [] }).wrote, day: { foe, where: d.kind || (foe ? (foe.boss ? 'boss' : 'class') : null), practice: !!run.practice, dare: run.dare || null, capsule: thing(run.capsule), first: !!run.first, rough: !!run.rough } };
     },
@@ -340,7 +341,7 @@
     if (root) return root;
     root = h('div#ui'); live = h('div.vh', { 'aria-live': 'polite' }); toasts = h('div.toasts'); lows = h('div.toasts.low'); unders = h('div.toasts.under'); keys = h('div.hudkeys', { role: 'toolbar', 'aria-label': 'Your desk' });
     root.append(keys, live, toasts, lows, unders); (parent && parent.nodeType ? parent : document.body).append(root);
-    if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn(() => { stack.forEach((s) => { if (s.turn) s.turn(); }); near(); });
+    if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn((v, was, lost) => { stack.slice().forEach((s) => { if (lost) s.lost(); else if (s.turn) s.turn(); }); near(); });
     document.addEventListener('keydown', onKey); document.addEventListener('pointerdown', () => { root.classList.remove('keys'); if (BT.Hud) BT.Hud.focus = null; }, true); setInterval(syncKeys, 400); applyPrefs();
     try { still = matchMedia('(prefers-reduced-motion: reduce)'); still.addEventListener('change', applyPrefs); } catch (e) { /* an old browser is asked once */ }      // whoever switches it on in the middle of the day means now. Held on to, or WebKit forgets that somebody listens
     return root;

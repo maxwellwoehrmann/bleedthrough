@@ -66,9 +66,9 @@
   /* somebody draws the kits properly (icon kit_<id>). Until then, and for anything nobody has drawn: a lump under brown paper */
   function kit(id, size, locked) {
     if (art('kit_' + id)) { const el = h('span.pic', { style: `width:${size}px;height:${size}px` }, pic('kit_' + id, Math.round(size * 0.9), { spent: locked })); return el; }
-    const D = K.dpr(), cv = BT.Ink.canvas(size * D, size * D), g = cv.getContext('2d'); g.scale(size / 100 * D, size / 100 * D); g.translate(50, 50); cv.style.width = cv.style.height = size + 'px'; cv.style.display = 'block'; cv.setAttribute('aria-hidden', 'true');
-    form('-34,34! -40,2 -28,-24 -6,-32 18,-30 34,-14 38,10 33,35!', { w: [1.4, 5], seed: 7000 + id.length, step: 3 }).draw(g, locked ? C.soot : '#d98e3f', C.ink); if (locked) { g.translate(-50, -50); g.drawImage(K.sign('lock', 40, C.accent), 30, 34, 40, 40); return cv; }
-    blot('14,-30! 34,-14 38,10 33,35! 12,35! 24,8', { seed: 7010, step: 3 }).fill(g, C.ink); brush('-39,4,2 -8,9,3 36,4,2', { seed: 7011 }).fill(g, C.paper); brush('-4,-32,2 0,2,3 -3,35,2', { seed: 7012 }).fill(g, C.paper); brush('-3,7,2 -15,-3,3 -20,7,3 -3,8,3 12,-4,3 15,7,3 -2,8,2', { seed: 7013 }).fill(g, C.paper); BT.Type.text(g, '?', -21, -9, 24, C.ink, { align: 'center' }); return cv;
+    const D = K.dpr(), cv = BT.Ink.canvas(size * D, size * D); cv.style.width = cv.style.height = size + 'px'; cv.style.display = 'block'; cv.setAttribute('aria-hidden', 'true'); return K.stay(cv, (g) => {
+    g.scale(size / 100 * D, size / 100 * D); g.translate(50, 50); form('-34,34! -40,2 -28,-24 -6,-32 18,-30 34,-14 38,10 33,35!', { w: [1.4, 5], seed: 7000 + id.length, step: 3 }).draw(g, locked ? C.soot : '#d98e3f', C.ink); if (locked) { g.translate(-50, -50); g.drawImage(K.sign('lock', 40, C.accent), 30, 34, 40, 40); return; }
+    blot('14,-30! 34,-14 38,10 33,35! 12,35! 24,8', { seed: 7010, step: 3 }).fill(g, C.ink); brush('-39,4,2 -8,9,3 36,4,2', { seed: 7011 }).fill(g, C.paper); brush('-4,-32,2 0,2,3 -3,35,2', { seed: 7012 }).fill(g, C.paper); brush('-3,7,2 -15,-3,3 -20,7,3 -3,8,3 12,-4,3 15,7,3 -2,8,2', { seed: 7013 }).fill(g, C.paper); BT.Type.text(g, '?', -21, -9, 24, C.ink, { align: 'center' }); });
   }
   UI.el.kit = kit;
   /* a drawing each, 64 unit box, inked like the knickknacks */
@@ -147,7 +147,7 @@
     soak: (g) => { put1(g, 50, 32, () => { L().soak(g, 58, 2, { seed: 3 }); L().X(g, 48, { v: 3, soak: 2 }); }); },
     red: (g) => put1(g, 50, 32, () => L().red(g, 52, { v: 1, t: 0.4 })),
   };
-  const drawn = (f, w) => { const D = K.dpr(), cv = BT.Ink.canvas(w * D, w * 0.72 * D), g = cv.getContext('2d'); g.scale(w / 108 * D, w / 108 * D); g.translate(4, 6); f(g); cv.className = 'les'; cv.style.width = w + 'px'; cv.style.height = w * 0.72 + 'px'; cv.setAttribute('aria-hidden', 'true'); return cv; };
+  const drawn = (f, w) => { const D = K.dpr(), cv = BT.Ink.canvas(w * D, w * 0.72 * D); K.stay(cv, (g) => { g.scale(w / 108 * D, w / 108 * D); g.translate(4, 6); f(g); }); cv.className = 'les'; cv.style.width = w + 'px'; cv.style.height = w * 0.72 + 'px'; cv.setAttribute('aria-hidden', 'true'); return cv; };
   UI.rules = () => ask({ label: 'How you play', back: null, cls: 'rules drawer' }, (p, done) => {
     const w = BT.Stage.ui.W < 375 ? 82 : 92, G = W.glossary || {}, word = (id) => h('button.wd', { 'aria-label': G[id].name, onclick: (e) => { sfx('tap'); K.tell({ head: G[id].name, text: G[id].say }, e.currentTarget); } }, G[id].key && BT.Type.KEYS[G[id].key] ? h('span.kwd', h('span.kw.key.k-' + G[id].key, G[id].name)) : h('span', G[id].name));
     const sheet = h('div.leaf.five5', W.help.rows.map(([k, t, s]) => h('div.r5', drawn(HOW[k], w), h('div', h('div.nm', W.curly(t)), h('p.tx', { html: plain(W.curly(s)) }))))); leaf(sheet, 'index', { seed: 'how', line: 999, side: ['torn', 'torn', 'torn', 'torn'], fill: '#f7f1e3', big: true });
@@ -165,7 +165,7 @@
         if (!run.taps && !(run.trail || []).length) UI.meta.handIn(run); done('quit');      // a day on which nothing has happened yet gets no card, but homework is homework
       }, { kind: 'quiet' })));
   });
-  const heartSign = (size) => { const D = K.dpr(), cv = BT.Ink.canvas(size * D, size * D), g = cv.getContext('2d'); g.scale(size / 32 * D, size / 32 * D); heart(g, 16, 16, 1, '#d3231b', 5); cv.className = 'sign'; cv.style.width = cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true'); return cv; };
+  const heartSign = (size) => { const D = K.dpr(), cv = BT.Ink.canvas(size * D, size * D); K.stay(cv, (g) => { g.scale(size / 32 * D, size / 32 * D); heart(g, 16, 16, 1, '#d3231b', 5); }); cv.className = 'sign'; cv.style.width = cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true'); return cv; };
   UI.el.heart = (size) => (art('heart') ? pic('heart', size) : heartSign(size));
 
   // ================================================================ settings

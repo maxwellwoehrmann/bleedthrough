@@ -35,16 +35,16 @@
   const span = () => { const v = Stage.view, U = unit(), X = v.W / 2 / U; return { X, l: -X + (v.safe.left || 0) / U, r: X - (v.safe.right || 0) / U }; };
   /* Sheets of homework in the air. Both sides of every sheet are painted before it flies (print), side by side on one canvas: up there it is a stamp, and whoever has left the glass costs nothing */
   const leaf = (g, q, front) => { const s = q.s; quad(g, [-s - 2, -s * 1.3 - 2, s + 3, -s * 1.3 - 1, s + 3, s * 1.3 + 4, -s - 1, s * 1.3 + 3], NIGHT); quad(g, [-s, -s * 1.3, s, -s * 1.3, s, s * 1.3, -s, s * 1.3], front ? BONE : '#e2d3b4'); if (q.m === 0) { dline(g, [[-s * 0.5, -s * 0.5, s * 0.22], [s * 0.5, s * 0.6, s * 0.26]], BLUE); dline(g, [[s * 0.5, -s * 0.5, s * 0.22], [-s * 0.5, s * 0.6, s * 0.26]], BLUE); } else for (let i = 0; i < 3; i++) { const y = s * (0.62 * i - 0.8), z = Math.max(1.1, s * 0.09); quad(g, [-s * 0.66, y - z, s * (i === 2 ? 0.1 : 0.66), y - z, s * (i === 2 ? 0.1 : 0.66), y + z, -s * 0.66, y + z], q.m === 1 ? NIGHT : TEAL); } };
-  /* k: pixels to a unit */
+  /* k: pixels to a unit. src: the list that owns the canvas. When the glass has lost its pictures, litter prints it once more */
   function print(list, k) {
     let x = 0, y = 0, tall = 0, wide = 0; for (const q of list) q.at = [1, 0].map((front) => { const w = Math.ceil((q.s + 4) * 2 * k), h = Math.ceil((q.s * 1.3 + 5) * 2 * k); if (x + w > 1000) { x = 0; y += tall + 1; tall = 0; } const c = [x, y, w, h, front]; x += w + 1; wide = Math.max(wide, x); tall = Math.max(tall, h); return c; });
-    const cv = canvas(wide, y + tall), g = cv.getContext('2d'); for (const q of list) for (const [x, y, w, h, front] of q.at) { g.setTransform(k, 0, 0, k, x + w / 2, y + h / 2); leaf(g, q, front); } list.pic = cv; list.k = k; return list;
+    const cv = canvas(wide, y + tall), g = cv.getContext('2d'); for (const q of list) for (const [x, y, w, h, front] of q.at) { g.setTransform(k, 0, 0, k, x + w / 2, y + h / 2); leaf(g, q, front); } return Object.assign(list, { pic: cv, k, era: Stage.epoch, src: list });
   }
   function litter(g, list, u, grav = 420) {
-    const m = g.getTransform(), W = g.canvas.width, H = g.canvas.height, far = Math.hypot(m.a, m.b), k1 = list.k;
+    const all = list.src, m = g.getTransform(), W = g.canvas.width, H = g.canvas.height, far = Math.hypot(m.a, m.b), k1 = all.k; if (all.era !== Stage.epoch) { I.drop(all.pic); print(all, k1); }
     for (const q of list) {
       const k = u - q.t; if (k < 0) continue; const x = q.x + q.vx * k / (1 + k * 0.9) + Math.sin(k * 3 + q.a) * 14, y = q.y + q.vy * k / (1 + k * 0.7) + grav * k * k * 0.16, X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f, r = (q.s * 1.7 + 8) * far; if (X < -r || Y < -r || X > W + r || Y > H + r) continue;
-      const f = Math.cos(k * q.w + q.a), z = Math.abs(f) < 0.12 ? 0.12 : f, a = q.a + k * q.w * 0.4, c = Math.cos(a), s = Math.sin(a), p = q.at[f > 0 ? 0 : 1]; g.setTransform(m.a * c + m.c * s, m.b * c + m.d * s, (m.c * c - m.a * s) * z, (m.d * c - m.b * s) * z, X, Y); g.drawImage(list.pic, p[0], p[1], p[2], p[3], -p[2] / k1 / 2, -p[3] / k1 / 2, p[2] / k1, p[3] / k1);
+      const f = Math.cos(k * q.w + q.a), z = Math.abs(f) < 0.12 ? 0.12 : f, a = q.a + k * q.w * 0.4, c = Math.cos(a), s = Math.sin(a), p = q.at[f > 0 ? 0 : 1]; g.setTransform(m.a * c + m.c * s, m.b * c + m.d * s, (m.c * c - m.a * s) * z, (m.d * c - m.b * s) * z, X, Y); g.drawImage(all.pic, p[0], p[1], p[2], p[3], -p[2] / k1 / 2, -p[3] / k1 / 2, p[2] / k1, p[3] / k1);
     } g.setTransform(m);
   }
   const sheets = (n, seed, x, y, pow, t0 = 0) => { const R = rnd(seed); return Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + R.range(-1.25, 1.25), v = R.range(0.5, 1.2) * pow; return { t: t0 + R() * 0.12, x: x + R.range(-20, 20), y: y + R.range(-20, 20), vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: R() * TAU, w: R.range(-7, 7), s: R.range(8, 19), m: i % 3 }; }); };
@@ -140,14 +140,15 @@
     /* seconds. M: the acting is over and the melting begins, sooner when the page has shown most of it already */
     const M = clamp(1.35 - age, 0.5, 0.95), RUN = 1.3, LUMP = M + 0.86, DRAIN = M + 1.4, SLURP = M + 1.98, KID = M + 2.3, GIFT = M + 2.98, dur = GIFT + 1.6, COLD = 0.36, cols0 = 90;
     let him, hole, puddle, cols, tops, small = null, looked = 0, poses = [], froze = 0, gem = [], hung = null, taken = false; const base = Object.assign({ mood: 'dying', moodT: 0, enraged: 0, hp: 0, hurt: 1, talk: 0, look: { x: 0, y: 20 }, lift: 0, beat: 0, calm: Stage.calm }, o.s || {});
-    const full = () => canvas(Stage.view.W * Stage.view.dpr, Stage.view.H * Stage.view.dpr), Side = Cine.side, glass = () => { const v = Stage.view; return [v.W, v.H, v.dpr, v.side, v.flip].join(); }; let cutFor = glass(), moved = false;
-    /* a film that can be turned: `again` cuts anew what was cut for the other glass, and from then on nobody waits for his picture */
-    const turning = (film, again) => { const draw = film.draw; film.draw = (g, t, dt, u) => { if (cutFor !== glass()) { cutFor = glass(); moved = true; again(); } if (moved || Side.turned) Side.now(() => draw(g, t, dt, u)); else draw(g, t, dt, u); }; return Cine.play(film); };
+    const full = () => canvas(Stage.view.W * Stage.view.dpr, Stage.view.H * Stage.view.dpr), Side = Cine.side, glass = () => { const v = Stage.view; return [v.W, v.H, v.dpr, v.side, v.flip].join(); }; let cutFor = glass(), era = Stage.epoch, moved = false;
+    /* a film that can be turned: `again` cuts anew what was cut for the other glass, and from then on nobody waits for his picture. again(true): the glass is the same, but every canvas has come back empty */
+    const turning = (film, again) => { const draw = film.draw; film.draw = (g, t, dt, u) => { if (cutFor !== glass() || era !== Stage.epoch) { const lost = cutFor === glass(); cutFor = glass(); era = Stage.epoch; moved = true; again(lost); } if (moved || Side.turned) Side.now(() => draw(g, t, dt, u)); else draw(g, t, dt, u); }; return Cine.play(film); };
     /* where their picture ends, in scene units: at the desk, and across at the lower edge of their window, which on a phone lies a little above it */
     const low = () => { const v = Stage.view; return v.side ? Math.min(0, (v.foot - v.desk) / v.s) : 0; }, ends = () => { const v = Stage.view; return v.side ? v.hero[1] + v.hero[3] : v.desk + 8 * v.s; };
     const posed = () => [0, 1, 2].map(() => ({ cv: canvas(him.width, Math.min(him.height, Math.round((ends() + 14) * Stage.view.dpr))), at: null }));
-    /* somebody has turned the phone: every picture that was taken for the other glass is taken again, from the same moment, and it goes on from there */
-    function turned() { if (!him) return; I.drop(him, ...poses.map((p) => p.cv)); him = full(); poses = posed(); tops = hung = null; looked = 0; taken = false; }
+    /* somebody has turned the phone: every picture that was taken for the other glass is taken again, from the same moment, and it goes on from there. Lost: where your drawings sat on him is still true, what was read from a picture may have been read from an empty one */
+    function turned(lost) { if (!him) return; I.drop(him, ...poses.map((p) => p.cv)); him = full(); poses = posed(); taken = false; tops = null; looked = 0; if (!lost) hung = null; wrap(); }
+    const wrap = () => gem.forEach((p, i) => { I.drop(p); gem[i] = picture(i); });      // the gift, once more
     /* below the page nobody paints anything, and the panel is asleep: without this the last picture of the blow, all yellow, stands there until the end */
     const under = (g) => { Stage.screen(g); g.fillStyle = I.INK; g.fillRect(-20, -20, Stage.view.W + 40, Stage.view.H + 40); };
     const clear = (cv) => { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, cv.width, cv.height); return c; };
@@ -203,7 +204,7 @@
         if (front) front.free(); front = K.bleed({ x: v.cx, y: v.desk, hw: 20, hh: 20, seed: 83, ink: P.ink, hot: SUN });
       };
       /* turned in the middle of it: he is cut once more, where he sits now, and what was already falling goes on falling */
-      const again = () => { if (!him) return; I.drop(him, other); him = full(); other = rims = null; shot = false; aim(true); };
+      const again = (lost) => { if (!him) return; I.drop(him, other); him = full(); other = rims = null; shot = false; if (!lost) aim(true); wrap(); };      // lost: the stroke stays where it is
       const CUT = 0.5, SLIP = 1.12, PART = 1.5, HOME = 3.05, DROP = 3.3, end = 5.5, own = Object.keys(K.colors); let front = null, C = null, bits = [], shot = false, other = null, rims = null;
       return turning({
         dur: end,
@@ -398,7 +399,7 @@
     return F;
   }
   /* All of it but the look in the one eye, once for every inking: job(i) paints one. And you in the air, once. It is worn by nobody else, so it goes when the film goes */
-  const FLAT = { x: 248, y: -290, h: 456, pics: [], air: null, free() { I.drop(...FLAT.pics, FLAT.air); FLAT.pics = []; FLAT.air = null; }, job(i, k) { const c = canvas(FLAT.x * 2 * k, FLAT.h * k), g = c.getContext('2d'), keep = I.boil; g.setTransform(k, 0, 0, k, FLAT.x * k, -FLAT.y * k); I.boil = i; flat(g); I.boil = keep; FLAT.pics[i] = c; },
+  const FLAT = { x: 248, y: -290, h: 456, pics: [], air: null, era: 0, free() { I.drop(...FLAT.pics, FLAT.air); FLAT.pics = []; FLAT.air = null; }, job(i, k) { const c = canvas(FLAT.x * 2 * k, FLAT.h * k), g = c.getContext('2d'), keep = I.boil; g.setTransform(k, 0, 0, k, FLAT.x * k, -FLAT.y * k); I.boil = i; flat(g); I.boil = keep; FLAT.pics[i] = c; },
     fly(k) { const [x, y, w, h] = AIR, c = canvas(w * k, h * k), g = c.getContext('2d'); g.setTransform(k, 0, 0, k, -x * k, -y * k); Hero.whole(g, { mouth: 'oh', look: { x: 0, y: 0 } }); FLAT.air = c; } }, AIR = [-134, -436, 300, 446];
   function splat(g, t, u, wide) {
     const sq = 1 + 0.16 * Math.exp(-u * 9) * Math.cos(u * 34), pic = FLAT.pics[I.boil % 3]; g.save(); g.scale(wide * sq, wide / sq); if (pic) g.drawImage(pic, -FLAT.x, FLAT.y, FLAT.x * 2, FLAT.h); else flat(g);
@@ -424,7 +425,7 @@
   function bootArt() { if (boot) return boot; boot = { leg: form('-40,-210! 44,-210! 38,-60! -34,-60!', { w: [3, 7] }), foot: form('-40,-70! 40,-70! 44,-10 60,24 122,34 150,60 152,86! -46,86! -48,20', { w: [3, 9], shade: 0.8 }), sole: blot('-52,80! 158,80! 156,104! 40,104! 36,96! 4,96! 0,106! -50,106!'), sh: blot('10,-80! 60,-80! 60,10 90,40 160,50! 160,90! -20,90! 20,60 26,10'), hi: brush('-30,-54,2 -37,0,9 -30,54,2') }; return boot; }
 
   Cine.expelled = function (run) {
-    const at = cue(), dur = 4.2; let bg, bits, foe = null, L, soon = []; const land = 1.02, stamp = 2.0;
+    const at = cue(), dur = 4.2; let bg, bits, foe = null, L, soon = []; const jobs = () => { const k = unit() * Stage.view.dpr; FLAT.era = Stage.epoch; return [() => FLAT.fly(L.k), bootArt, ...[0, 1, 2].map((i) => () => FLAT.job(i, k * L.fs))]; }; const land = 1.02, stamp = 2.0;
     if (run && run.duel && run.duel.foe) foe = run.duel.foe; const R = BT.Rules, sub = foe && R && R.SUBJECTS && R.SUBJECTS[foe.subject];
     const who = foe && foe.name ? foe.name : sub ? (foe && foe.boss ? sub.boss : sub.student) : '', what = sub ? sub.title : '';
     const line = who && what ? `by ${who}, period ${Math.min(run.period || 1, 99)}, ${what === 'Lunch' || what.startsWith('The ') ? what : what + ' class'}` : 'for tic-tac-toe';
@@ -438,14 +439,14 @@
     return Cine.play({
       dur,
       begin() {
-        L = plan(); const k = unit() * Stage.view.dpr; bits = print(sheets(20, 91, 0, 0, 620), k); soon = [() => FLAT.fly(L.k), bootArt, ...[0, 1, 2].map((i) => () => FLAT.job(i, k * L.fs))];      // one a frame, while there is hardly anything to see yet
+        L = plan(); const k = unit() * Stage.view.dpr; bits = print(sheets(20, 91, 0, 0, 620), k); soon = jobs();      // one a frame, while there is hardly anything to see yet
         bg = plate((c) => { L = plan(); if (Stage.view.side) return yard(c); units(c); c.fillStyle = HOT; c.fillRect(-300, 0, 600, L.h); const G = L.G; oval(c, 96, G - 190, 120, 120, SUN); bar(c, -260, -20, G - 262, 18, NIGHT); bar(c, -110, 40, G - 244, 18, NIGHT); bar(c, 138, 260, G - 142, 16, BONE); bar(c, 170, 300, G - 158, 16, BONE);
           c.fillStyle = NIGHT; c.fillRect(-300, G, 600, L.h); quad(c, [-46, G + 10, 46, G + 10, 200, L.h + 20, -200, L.h + 20], SUN); for (let i = 1; i < 6; i++) { const y = G + 26 + i * i * 9.6, w = 30 + i * 17; dline(c, [[-w, y, 2], [0, y + 2, 4 + i * 1.4], [w, y, 2]], NIGHT); }
           c.save(); c.translate(0, G); c.scale(L.z, L.z); Art.school.bake(c); c.restore(); for (const s of [-1, 1]) for (const [x, y, r] of [[92, 14, 32], [140, 10, 40], [196, 16, 46]]) oval(c, s * x, G + y, r, r, NIGHT); });
         sfx('phase_roar', { vol: 0.4 });
       },
       draw(g, t, dt, u) {
-        const side = Stage.view.side; if (soon.length) soon.shift()(); if (u > land - 0.1) while (soon.length) soon.shift()(); bg.draw(g); units(g); const G = L.G, z = L.z;
+        const side = Stage.view.side; if (FLAT.era !== Stage.epoch) { FLAT.free(); soon = jobs(); } if (soon.length) soon.shift()(); if (u > land - 0.1) while (soon.length) soon.shift()(); bg.draw(g); units(g); const G = L.G, z = L.z;
         g.save(); g.translate(L.sx, G); g.scale(z, z); Art.school.flag(g, t, 2); Art.school.live(g, t, { lit: (i, w) => (u < 0.5 && i % 2 ? (Math.sin(u * 22 + i) > 0 ? 1 : 0) : w.on) }); g.restore();
         const jolt = u > 0.42 && u < 0.62 ? Math.sin((u - 0.42) / 0.2 * Math.PI) : 0;
         // someone inside is counting to three
@@ -507,14 +508,14 @@
   /* who wore what, for the picture at the end of the day. It goes into the run, which is saved a moment later */
   function remember(run, id) { (run.wore = run.wore || {})[id] = K.wear.list.map((d) => ({ k: d.k, seed: d.seed })); }
   const U32 = (s) => (typeof s === 'number' ? s >>> 0 : [...String(s)].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7));
-  /* the pictures still to be taken, one job each. A scene that is open already is only borrowed */
-  function shots(A) {
+  /* the pictures still to be taken, one job each. A scene that is open already is only borrowed. first: 0 they laugh, 1 they have seen it already */
+  function shots(A, first = 0) {
     const jobs = []; for (const c of A.list) {
       const S = BT.Scenes[c.id], look = () => S.student(canvas(2, 2).getContext('2d'), 5, state('idle', 0)); let mine = false, up = false;
       const quiet = (fn) => { const q = I.queue, h = I.haste, l = I.later, b = I.boil; I.queue = Object.assign([], { born: [] }); I.haste = []; I.later = null; try { return fn(); } finally { I.queue = q; I.haste = h; I.later = l; I.boil = b; } };
       const wake = () => { if (up || A !== album) return; up = true; quiet(() => { try { look(); } catch (e) { mine = true; A.shut = () => { A.shut = null; try { S.free(); } catch (e2) { /* it was gone already */ } }; S.build(); } }); };
       const one = (n) => () => { if (A !== album || c.pics[n]) return; wake(); quiet(() => { try { c.pics[n] = shoot(c, S, n, A.k); } catch (e) { c.pics[n] = c.pics[n % 2] || c.pics[0]; if (!c.pics[n]) c.gone = true; } }); };
-      jobs.push(wake, () => { if (mine && A === album) quiet(() => { try { look(); } catch (e) { c.gone = true; } }); }, one(0), one(1), one(2), one(3), () => { if (mine && A.shut) A.shut(); });
+      jobs.push(wake, () => { if (mine && A === album) quiet(() => { try { look(); } catch (e) { c.gone = true; } }); }, ...[0, 1, 2, 3].map((n) => one(n ^ first)), () => { if (mine && A.shut) A.shut(); });
     }
     return jobs;
   }
@@ -531,7 +532,7 @@
   function sticker(a, r) { const b = canvas(a.width, a.height), q = b.getContext('2d'); for (let i = 0; i < 16; i++) q.drawImage(a, Math.cos(i / 16 * TAU) * r, Math.sin(i / 16 * TAU) * r); q.globalCompositeOperation = 'source-in'; q.fillStyle = BONE; q.fillRect(0, 0, b.width, b.height); q.globalCompositeOperation = 'source-over'; q.drawImage(a, 0, 0); I.drop(a); return b; }
   const develop = () => { if (!album) return; if (album.shut) album.shut(); album.list.forEach((c) => I.drop(...c.pics)); I.drop(...Object.values(album.me).flat()); album = null; };
   /* the class of this run. The pictures are worked off one a frame, or whenever there is time */
-  function picture(run) { const key = U32((run && run.seed) || 0) + '/' + ((run && run.beaten) || []).join(); if (album && album.key === key && album.epoch === Stage.epoch) return album; develop(); const v = Stage.view; album = { key, epoch: Stage.epoch, list: classOf(run), k: 0.46 * unit() * v.dpr, me: { arm: [], body: [], head: [], hat: [], back: [], behind: [] } }; const mine = portrait(album, unit() * v.dpr); album.jobs = mine[0].concat(shots(album), mine[1]); return album; }      // one of everything you are made of comes first: no part of you is painted while you turn round
+  function picture(run, first) { const key = U32((run && run.seed) || 0) + '/' + ((run && run.beaten) || []).join(); if (album && album.key === key && album.epoch === Stage.epoch) return album; develop(); const v = Stage.view; album = { key, epoch: Stage.epoch, list: classOf(run), k: 0.46 * unit() * v.dpr, me: { arm: [], body: [], head: [], hat: [], back: [], behind: [] } }; const mine = portrait(album, unit() * v.dpr); album.jobs = mine[0].concat(shots(album, first), mine[1]); return album; }      // one of everything you are made of comes first: no part of you is painted while you turn round
   function ahead(run) { if (!I.haste) return; const A = picture(run), next = () => { if (A !== album || !A.jobs.length) return null; A.jobs.shift()(); return [next]; }; I.haste.push(next); }
 
   // ---- you
@@ -559,14 +560,15 @@
   }
 
   Cine.victory = function (run) {
-    const seen = cue(), OPEN = 0.98, TURN = 2.34, WAKE = 3.2, FULL = 4.7; let bits, more, slow, all, jump = -1; const A = picture(run), at = (k, u, w, fn) => seen(k, u, w, () => { if (jump < 0 || w > FULL - 0.01) fn(); });      // somebody who jumps to the end does not want to hear all of it at once
+    const seen = cue(), OPEN = 0.98, TURN = 2.34, WAKE = 3.2, FULL = 4.7; let bits, more, slow, all, jump = -1, lost = false, A = picture(run); const at = (k, u, w, fn) => seen(k, u, w, () => { if (jump < 0 || w > FULL - 0.01) fn(); });      // somebody who jumps to the end does not want to hear all of it at once
     const scene = {
-      begin() { bellArt(); Art.beast.build(); bits = sheets(34, 17, 0, 0, 760); more = sheets(16, 29, 0, 0, 520, 0.35); slow = [0, 1, 2].map((m) => ({ s: 13, m })); all = print(bits.concat(more, slow), unit() * Stage.view.dpr); for (const q of [bits, more, slow]) Object.assign(q, { pic: all.pic, k: all.k }); },
+      begin() { bellArt(); Art.beast.build(); bits = sheets(34, 17, 0, 0, 760); more = sheets(16, 29, 0, 0, 520, 0.35); slow = [0, 1, 2].map((m) => ({ s: 13, m })); all = print(bits.concat(more, slow), unit() * Stage.view.dpr); for (const q of [bits, more, slow]) q.src = all; },
       /* a tap hurries, a second one shows the finished picture, and that stays until you tap it away */
       tapped() { if (scene.u >= FULL) { scene.done(); return true; } if (!scene.rush) return false; jump = scene.u; scene.u = FULL; return true; },
       get still() { return scene.u >= FULL; },
       draw(g, t, dt, u) {
-        const h = units(g), cy = h * 0.42, side = Stage.view.side, { X } = side ? span() : { X: 296 }; if (u >= FULL) scene.rush = 0; if (A.jobs.length && (u < 1.8 || u > TURN + 0.5)) A.jobs.shift()(); if (u > OPEN + 0.3) while (A.jobs.length && A.list.some((c) => !c.pics[0] && !c.gone)) A.jobs.shift()();
+        const h = units(g), cy = h * 0.42, side = Stage.view.side, { X } = side ? span() : { X: 296 }; if (u >= FULL) scene.rush = 0; if (A.epoch !== Stage.epoch) { A.jobs.length = 0; lost = true; A = picture(run, u > WAKE ? 1 : 0); }      // all pictures of you and of them are taken again. You are painted meanwhile, and they step up one after the other: nobody waits for the last one before an empty glass
+        if (lost ? A.jobs.length : A.jobs.length && (u < 1.8 || u > TURN + 0.5)) A.jobs.shift()(); if (u > OPEN + 0.3 && !lost) while (A.jobs.length && A.list.some((c) => !c.pics[0] && !c.gone)) A.jobs.shift()();
         at('ring', u, 0.04, () => { sfx('bell_ring'); Stage.shake(0.35); });
         if (u < 0.76 && side) ringing(g, u, h);
         else if (u < 0.76) {                                       // ---- the bell
@@ -667,7 +669,7 @@
       const w = clamp((u - WAKE - 0.95) / 0.14), sw = Math.sin((u - WAKE - 1.03) * 11) * 0.1 * Math.exp(-(u - WAKE - 1.03) * 3); g.save(); g.translate(x, lerp(h + 90, h - 12 - 40 * z, outBack(w))); g.rotate(-0.04 + sw); g.scale(z, z); at('sign', u, WAKE + 1.05, () => { sfx('stamp'); Stage.shake(0.5); }); quad(g, [-150, -42, 122, -46, 168, -2, 126, 44, -148, 42], NIGHT); quad(g, [-143, -35, 119, -39, 158, -2, 122, 37, -141, 35], BONE); word(g, 'Summer school', -6, -9, 32, HOT); K.wrap(g, 'starts in five minutes', -6, 9, 280, 20, NIGHT, { align: 'center' }); for (const [x, y] of [[-134, -26], [-133, 26], [134, -1]]) oval(g, x, y, 3.4, 3.4, NIGHT); g.restore();
     }
     /* one sheet at a time, for ever: homework keeps coming down. X: across, half the width there is for it */
-    function flutter(g, t, h, X) { for (let i = 0; i < 2; i++) { const q = (t * 0.11 + i * 0.5) % 1, n = Math.floor(t * 0.11 + i * 0.5), R = rnd(n * 7 + i), x = (n % 2 ? 1 : -1) * R.range(X ? X * 0.2 : 96, X ? X * 0.95 : 176) + Math.sin(q * 11 + n) * 20; litter(g, Object.assign([{ t: 0, x, y: lerp(-h * 0.86, h * 0.26, q), vx: 0, vy: 0, a: q * 9 + n, w: 0, s: 13, at: slow[(n + i) % 3].at }], { pic: all.pic, k: all.k }), 0.0001); } }
+    function flutter(g, t, h, X) { for (let i = 0; i < 2; i++) { const q = (t * 0.11 + i * 0.5) % 1, n = Math.floor(t * 0.11 + i * 0.5), R = rnd(n * 7 + i), x = (n % 2 ? 1 : -1) * R.range(X ? X * 0.2 : 96, X ? X * 0.95 : 176) + Math.sin(q * 11 + n) * 20; litter(g, Object.assign([{ t: 0, x, y: lerp(-h * 0.86, h * 0.26, q), vx: 0, vy: 0, a: q * 9 + n, w: 0, s: 13, at: slow[(n + i) % 3].at }], { src: all }), 0.0001); } }
     /* you know this one. It looks at you, and then at whoever is holding the phone, and now and then it winks */
     function face(g, t, u, x, y, k) {
       const e = outBack(k), cyc = u - WAKE > 1.6 ? (u - WAKE - 1.6) % 6.4 : 0, see = smooth(0.2, 0.34, cyc) * (1 - smooth(3.4, 3.54, cyc)), wink = cyc > 4.3 && cyc < 4.56 ? 1 : 0; g.save(); g.translate(x, y - 8); g.scale(0.96, 0.96); const Q = Art.beast.Q;

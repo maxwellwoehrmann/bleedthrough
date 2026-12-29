@@ -25,6 +25,7 @@
                         Twenty frames a second, like a phone that has seen better days; --fps 60 for a new one
      --fast             the same, but everything that is photographed is painted: all pictures, a tenth of the work. The way to look at things on a busy machine
      --state FILE       goes on where the last run with this file stopped, and writes down where this one does: a long day in short pieces
+     --wipe             at every picture it takes, every canvas there is comes back empty, the way they do when a laptop has slept or its graphics chip was reset, and a second picture (-wiped) shows what the game makes of it
      --leaks            how many megabytes of canvas are still held at every stop (a phone closes the game when there are too many), and what else may pile up: heap, elements, listeners, sound nodes
      --mute             no sound (rendering the instruments is most of the work of a short run)
      --rate 4           the processor of a middling phone: everything takes four times as long
@@ -67,6 +68,10 @@ const context = await browser.newContext({ ...(going ? { storageState: STATE } :
 if (flag('leaks')) await context.addInitScript(() => { const make = document.createElement.bind(document), all = window.__canvases = []; document.createElement = (k, ...a) => { const e = make(k, ...a); if (String(k).toLowerCase() === 'canvas') { all.push(new WeakRef(e)); e.by = (new Error().stack.split('\n').slice(2).find((l) => !/gfx\/ink\.js/.test(l)) || '').replace(/^\s*at /, '').replace(/\(?https?:.*\/src\/(.*):\d+\)?$/, '$1'); } return e; }; });
 let pulse = null; const piles = async () => { if (!pulse) { pulse = await context.newCDPSession(page); await pulse.send('Performance.enable'); } await pulse.send('HeapProfiler.collectGarbage'); const m = Object.fromEntries((await pulse.send('Performance.getMetrics')).metrics.map((q) => [q.name, q.value])); return `heap ${(m.JSHeapUsedSize / 1e6).toFixed(1)} MB, elements ${m.Nodes}, listeners ${m.JSEventListeners}, sound nodes ${m.AudioHandlers}`; };
 const leaks = [], weigh = async (where) => { if (flag('leaks')) leaks.push(where + ' ' + await piles() + ' · ' + await page.evaluate(() => { if (window.gc) gc(); let n = 0, b = 0; const all = window.__canvases, who = {}; for (let i = all.length - 1; i >= 0; i--) { const c = all[i].deref(); if (!c) { all.splice(i, 1); continue; } const s = c.width * c.height * 4; if (s > 4) { n++; b += s; const q = who[c.by] = who[c.by] || [0, 0]; q[0] += s; q[1]++; } } return (b / 1e6).toFixed(1) + ' MB in ' + n + (b > 9e7 ? ': ' + Object.entries(who).sort((x, y) => y[1][0] - x[1][0]).slice(0, 9).map(([k, q]) => `${k} ${(q[0] / 1e6).toFixed(1)} in ${q[1]}`).join(', ') : ''); })); };
+if (flag('wipe')) await context.addInitScript(() => {
+  const make = document.createElement.bind(document), all = []; document.createElement = (k, ...a) => { const e = make(k, ...a); if (String(k).toLowerCase() === 'canvas') all.push(new WeakRef(e)); return e; };
+  window.__wipe = () => new Promise((ok) => { const l = [...new Set([...document.querySelectorAll('canvas'), ...all.map((q) => q.deref())])].filter((c) => c && c.width); const next = (i) => { const c = l[i], g = c && c.getContext('2d'); if (g) { c.dispatchEvent(new Event('contextlost')); g.reset(); c.dispatchEvent(new Event('contextrestored')); } if (i < l.length) queueMicrotask(() => next(i + 1)); else ok(); }; next(0); });
+});
 if (flag('mute') || flag('blind') || flag('fast')) await context.addInitScript(() => { delete window.AudioContext; delete window.webkitAudioContext; });
 /* brushes that do not touch the paper, and a clock that goes one frame further as soon as the last one is through. Whatever waits for a timer waits an eighth as long.
    With --fast only the pictures that are made anew in every frame are left out, and not even those while somebody is looking (__see) */
@@ -105,7 +110,10 @@ let n = 0; const seen = new Set();
 async function shot(name) {
   if (flag('blind') || flag('trace')) return null; const f = path.join(OUT, String(++n).padStart(3, '0') + '-' + name.replace(/[^a-z0-9-]+/gi, '_') + '.png');
   if (QUICK) { await page.evaluate(() => { window.__see = window.__hold = true; }); await new Promise((ok) => setTimeout(ok, 420)); }      // three frames of the same moment, and time for whatever the style sheet moves
-  await page.screenshot({ path: f }); shots.push(f); if (QUICK) await page.evaluate(() => { window.__see = window.__hold = false; }); return f;
+  await page.screenshot({ path: f }); shots.push(f);
+  if (flag('wipe')) { if (QUICK) await page.evaluate(() => { window.__see = true; window.__hold = false; }); await page.evaluate(() => __wipe());      // everything is painted while it recovers (__see): what comes to rest in that time is painted once, and never again for the picture
+    await sleep(1600); if (QUICK) { await page.evaluate(() => { window.__see = window.__hold = true; }); await new Promise((ok) => setTimeout(ok, 420)); } const f2 = f.replace('.png', '-wiped.png'); await page.screenshot({ path: f2 }); shots.push(f2); }
+  if (QUICK) await page.evaluate(() => { window.__see = window.__hold = false; }); return f;
 }
 const tap = (x, y) => page.touchscreen.tap(Math.max(1, Math.min(W - 1, x)), Math.max(1, Math.min(H - 1, y)));
 /* the topmost sheet, and what can be pressed in it */

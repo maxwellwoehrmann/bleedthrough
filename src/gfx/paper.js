@@ -548,7 +548,7 @@
      T.move(thing, {x: .., k: ..}, ms, ease)                     T.rate   1; set it higher and everything hurries           T.wake() something has changed, draw again           T.live = true: something breathes, keep drawing
      T.button(thing, {id, label, w, h, dx, dy, tap(e), grab(x, y), drag(x, y), drop(x, y, over)}) puts a real button over it, for fingers, keys and screen readers       T.free() */
   function table(el, o = {}) {
-    const cv = document.createElement('canvas'), g = cv.getContext('2d', { alpha: !!o.alpha }), T = { el, cv, g, W: 0, H: 0, D: 1, t: 0, rate: 1, things: [], buttons: [], dead: false }; cv.className = 'ptable'; cv.setAttribute('aria-hidden', 'true'); el.prepend(cv);
+    const cv = canvas(1, 1), g = cv.getContext('2d', { alpha: !!o.alpha }), T = { el, cv, g, W: 0, H: 0, D: 1, t: 0, rate: 1, things: [], buttons: [], dead: false }; cv.className = 'ptable'; cv.setAttribute('aria-hidden', 'true'); el.prepend(cv);
     let raf = 0, last = 0, jobs = [], born = false, tick = 0;
     function size() { const W = el.clientWidth, H = el.clientHeight, D = dpr(); if (!W || !H || (W === T.W && H === T.H && D === T.D)) return false; Object.assign(T, { W, H, D }); cv.width = Math.round(W * D); cv.height = Math.round(H * D); cv.style.width = W + 'px'; cv.style.height = H + 'px'; if (o.size) o.size(T); T.place(); return true; }
     const eye = new ResizeObserver(() => { if (!T.dead && size()) T.paint(); }); eye.observe(el);
@@ -581,7 +581,8 @@
     tables.add(T); size(); T.wake(); return T;
   }
 
-  if (BT.Stage && BT.Stage.onResize) BT.Stage.onResize((v, lost) => { if (lost) shelf.sweep(); });      // a phone may hand back every canvas empty
+  if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn((v, was, lost) => { if (lost) stir(); });      // every table has come back empty
+  Ink.onWiped(() => { ruler = null; });
   BT.Paper = { C, dpr, SIDE, KIND, TIME, pose, act, clock,
     paint, skin, make, order, pad, outline, contour, rule, crease, poly, print, scrawl, punch, line, shape, at, oval,
     tape, STRAPS, spark, clip: clipOn, staple, ring: ringOf, doodle, DOODLE, pair, stamp, stamper, slap, bit, TAPE,

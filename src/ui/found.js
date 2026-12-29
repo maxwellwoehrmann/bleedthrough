@@ -38,7 +38,7 @@
 
   /* the word itself */
   const keyword = (key, o = {}) => (K.letters(), 0) || h('span.kwd' + (o.cls ? '.' + o.cls : ''), { style: o.size ? `font-size:${o.size}px` : null }, KEYS()[key] ? h('span.kw.key.k-' + key, (S.words || {})[key] || key) : key);
-  const sparkle = (z = 24) => { const D = K.dpr(), c = BT.Ink.canvas(z * D, z * D), g = c.getContext('2d'); g.scale(D, D); BT.Paper.spark(g, z / 2, z / 2, z * 0.36); c.style.cssText = `width:${z}px;height:${z}px;flex:none`; c.setAttribute('aria-hidden', 'true'); return c; };
+  const sparkle = (z = 24) => { const D = K.dpr(), c = BT.Ink.canvas(z * D, z * D); K.stay(c, (g) => { g.scale(D, D); BT.Paper.spark(g, z / 2, z / 2, z * 0.36); }); c.style.cssText = `width:${z}px;height:${z}px;flex:none`; c.setAttribute('aria-hidden', 'true'); return c; };
   const of = (run, ids) => (run && R.synergies ? R.synergies(run).find((q) => q.pair.every((id) => ids.includes(id))) : null), fills = { ink: '#dfe4ff', press: '#e6dfea', hold: '#ffe2c9', go: '#fff0b8', soak: '#d5f0f7', line: '#e8f4cf', lit: '#fff3d2', extra: '#e9ddff', theirs: '#ffd9d2', candy: '#ffdcee', hearts: '#ffd9dc' };
   UI.keyword = keyword;
   UI.bondOf = (run, ids) => {
@@ -54,7 +54,7 @@
   const HIT = 0.42, TAPE = 0.62, WORD = 1.12, TELL = 1.62;
   function show(run, q) {
     const Y = SY[q.id], key = KEYS()[q.id], [a, b] = q.pair, col = key.tape, word = (S.words || {})[q.id] || q.id;
-    return ask({ full: true, label: S.found, cls: 'found', turn: (p) => p.again() }, (p, done, layer) => {
+    return ask({ full: true, label: S.found, cls: 'found', turn: (p) => p.again(), lost: (p) => p.again() }, (p, done, layer) => {
       /* wd: how wide the half is in which the two of them meet. Upright that is all of it, and the scrap lies below. Across the scrap lies on the side of the thumb, and they have the rest */
       let V, D, low, cx, cy, size, wd, zt; const cv = BT.Ink.canvas(8, 8), g = cv.getContext('2d'), T0 = performance.now(); cv.className = 'show1'; cv.setAttribute('aria-hidden', 'true');
       const lay = () => {

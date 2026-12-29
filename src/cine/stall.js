@@ -318,7 +318,7 @@
     });
     return { c, w: w + 12, h: h + 12 };
   }
-  const sweets = {}, candy = (z) => sweets[z] || (sweets[z] = BT.Skin.candy(z));
+  let sweets = {}; const candy = (z) => sweets[z] || (sweets[z] = BT.Skin.candy(z)); if (Stage.onResize) Stage.onResize((v, lost) => { if (lost) { sweets = {}; empty(); holdAt.clear(); } });      // every picture has come back empty
   /* red: the one that makes something better. An exam somebody has marked with red ink, and the letter on it is an A+ now */
   function slip(price, how, big, red) {
     const D = Stage.view.dpr, w = Math.round((red ? 69 : 62) * big), h = Math.round((red ? 58 : 50) * big);

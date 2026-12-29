@@ -87,7 +87,7 @@
     on('keydown', (e) => { if (!cur || e.repeat) return; if (cur.key) { if (cur.key(e) !== false) stop(e); } else if (/^(Enter| |Escape)$/.test(e.key)) { stop(e); impatient(); } });
   }
   /* The phone was turned in the middle of it. Most films ask Stage.view every frame and need nothing else. Whoever has worked something out for the old size says so with turn(view, was) */
-  if (Stage.onTurn) Stage.onTurn((v, was) => { if (cur && cur.turn) cur.turn(v, was); });
+  if (Stage.onTurn) Stage.onTurn((v, was, lost) => { if (cur && cur.turn) cur.turn(v, was, lost); });
   Object.defineProperties(Cine, { active: { get: () => cur }, wiping: { get: () => overs.length > 0 } });
   Cine.skip = () => { if (cur) cur.done(cur.value); };
   Cine.play = play;
@@ -150,10 +150,10 @@
   const layer = (draw, edge) => Stage.layer((c, v) => { Stage.screen(c); draw(c, v); }, edge, true);
   /* a small cut-out painted once in the three inkings. draw(g) has its origin in the middle */
   function cutout(w, h, draw, scale, inkings = 3) {
-    const k = scale || Stage.view.dpr, keep = BT.Ink.boil;
-    const set = []; for (let v = 0, calm = false; v < inkings && !calm; v++) { const c = canvas(w * k, h * k), g = c.getContext('2d'), was = BT.Ink.stirs; BT.Ink.boil = v; g.scale(k, k); g.translate(w / 2, h / 2); draw(g); calm = BT.Ink.stirs === was; set.push(c); }       // one is enough if nothing in it boils
-    BT.Ink.boil = keep;
-    return { w, h, set, k, draw: (g, x = 0, y = 0) => g.drawImage(set.length > 1 ? set[BT.Ink.boil % set.length] : set[0], x - w / 2, y - h / 2, w, h), free: () => BT.Ink.drop(...set) };
+    const k = scale || Stage.view.dpr, set = []; let era = 0;
+    const cut = () => { const keep = BT.Ink.boil; era = Stage.epoch; for (let v = 0, calm = false; v < inkings && !calm; v++) { const c = canvas(w * k, h * k), g = c.getContext('2d'), was = BT.Ink.stirs; BT.Ink.boil = v; g.scale(k, k); g.translate(w / 2, h / 2); draw(g); calm = BT.Ink.stirs === was; set.push(c); }       // one is enough if nothing in it boils
+      BT.Ink.boil = keep; }; cut();
+    const me = { w, h, k, get set() { if (set.length && era !== Stage.epoch) { BT.Ink.drop(...set.splice(0)); cut(); } return set; }, draw(g, x = 0, y = 0) { const all = me.set; g.drawImage(all.length > 1 ? all[BT.Ink.boil % all.length] : all[0], x - w / 2, y - h / 2, w, h); }, free: () => BT.Ink.drop(...set) }; return me;
   }
 
   /* swing a cut-out door a radians about its left (side -1) or right (side 1) edge. 0,0 is the middle of its threshold;

@@ -64,15 +64,18 @@
   }
   /* the face they make: whoever had the last word is pleased with themselves, everybody else has been crossed out */
   const faceOf = (id, boss) => { const D = BT.Game && BT.Game.run && BT.Game.run.duel, p = (UI.meta.get().past || {})[id], b = (p && p.boss) || { won: 0, lost: 0 }; return D && D.over && D.foe && D.foe.subject === id && !!D.foe.boss === !!boss ? (D.over === 'win' ? 'crossed' : 'smug') : p && p.last === 'lost' && (boss ? b.lost : p.lost - b.lost) > 0 ? 'smug' : 'crossed'; };
+  /* A canvas can come back empty (Stage.lost). Is the picture filed, then it is unpacked once more; if not, it is taken again as soon as everything else stands again (bad: from which epoch on). An empty one must never be filed: WebKit says nothing about it, so everybody hears of it from Ink.onWiped, and one pixel is looked at before it goes into the drawer (there is cloth in every corner) */
+  BT.Ink.onWiped(() => seen.forEach((e, key) => { if (!e.im || !e.im.getContext) return; if (e.q.src) seen.delete(key); else e.bad = BT.Stage.epoch; }));
+  const blank = (cv) => { try { return !cv.getContext('2d').getImageData(0, 0, 1, 1).data[3]; } catch (e) { return false; } };
   function photo(id, boss, mood = faceOf(id, boss)) {
     const key = keyOf(id, boss); let cv = null; try { cv = shoot(id, key !== id, mood); } catch (e) { cv = null; }       // camera shy
-    const q = (shots[key] = { v: VER, src: '' }); if (cv) seen.set(key, { q, im: cv, ready: true }); else seen.delete(key);
-    const file = (n) => { if (shots[key] !== q) return; const k = BT.Cine && BT.Cine.active; if (n && k && !k.spot) { setTimeout(() => file(n - 1), 400); return; } if (cv) q.src = cv.toDataURL('image/jpeg', 0.84); U.store.set('face.' + key, q); }; setTimeout(() => file(50), 400); return cv;      // developing and filing it can wait until nobody is looking, and a film is not running either
+    const q = (shots[key] = { v: VER, src: '' }), e = { q, im: cv, ready: true, bad: 0, anew: () => photo(id, boss, mood) }; if (cv) { seen.set(key, e); cv.addEventListener('contextlost', () => { if (seen.get(key) !== e) return; if (q.src) seen.delete(key); else e.bad = BT.Stage.epoch + 1; }); } else seen.delete(key);
+    const file = (n) => { if (shots[key] !== q) return; if (e.bad) { if (BT.Stage.epoch < e.bad) setTimeout(() => file(n), 400); else e.anew(); return; } const k = BT.Cine && BT.Cine.active; if (n && k && !k.spot) { setTimeout(() => file(n - 1), 400); return; } if (cv && blank(cv)) { e.bad = BT.Stage.epoch + 1; setTimeout(() => file(n), 400); return; } if (cv) q.src = cv.toDataURL('image/jpeg', 0.84); U.store.set('face.' + key, q); }; setTimeout(() => file(50), 400); return cv;      // developing and filing it can wait until nobody is looking, and a film is not running either
   }
   UI.photo = (id, boss, mood) => { if (R.SUBJECTS[id]) photo(id, boss, mood); };
   /* the picture that is there now: { im, ready, src }. A stored one needs a moment to be unpacked */
   function shot(id, boss) {
-    const key = keyOf(id, boss), q = book(key), old = seen.get(key); if (old && old.q === q) return old; if (!q || !q.src) return null;
+    const key = keyOf(id, boss), q = book(key), old = seen.get(key); if (old && old.q === q) { if (!old.bad || BT.Stage.epoch < old.bad) return old; old.anew(); return seen.get(key) || null; } if (!q || !q.src) return null;
     const im = new Image(), e = { q, im, ready: false }; e.wait = new Promise((ok) => { im.onload = () => { e.ready = true; ok(); }; im.onerror = () => ok(); }); im.src = q.src; seen.set(key, e); return e;
   }
   const lacks = (id, boss) => !book(keyOf(id, boss));
@@ -128,10 +131,10 @@
 
   /* sewn on by somebody's grandmother, who has questions */
   UI.patch = (level, size = 56) => {
-    if (level === undefined || level === null) return null; const D = K.dpr(), cv = canvas(size * D, size * D), g = cv.getContext('2d'), z = size / 64 * D, col = [C.accent, C.hot, C.blue, '#1f7a3a', C.deep, '#6a2bb0', '#e0288a', C.ink, C.red][level] || C.accent, on = level ? C.paper : C.ink; g.scale(z, z); g.translate(32, 32); g.rotate(-0.12);
+    if (level === undefined || level === null) return null; const D = K.dpr(), cv = canvas(size * D, size * D), z = size / 64 * D, col = [C.accent, C.hot, C.blue, '#1f7a3a', C.deep, '#6a2bb0', '#e0288a', C.ink, C.red][level] || C.accent, on = level ? C.paper : C.ink; K.stay(cv, (g) => { g.scale(z, z); g.translate(32, 32); g.rotate(-0.12);
     const p = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; p.push(`${(Math.cos(a) * 25).toFixed(1)},${(Math.sin(a) * 24).toFixed(1)}`); } form(p.join(' '), { w: [1.6, 3.6], seed: 5400 + level, step: 3 }).draw(g, col, C.ink);
     for (let i = 0; i < 13; i++) { const a = i / 13 * TAU + 0.1; brush(`${Math.cos(a) * 20},${Math.sin(a) * 19},1 ${Math.cos(a) * 24.5},${Math.sin(a) * 23.5},2.6 ${Math.cos(a) * 29},${Math.sin(a) * 28},1`, { seed: 5410 + i, step: 2 }).fill(g, on); }
-    if (level) { const t = R.HONORS[level - 1].name.replace('Honors ', ''); BT.Type.text(g, t, 0, 1, Math.min(24, 30 / K.measure(t)), on, { align: 'center' }); } else blot('0,-14! 4.3,-4.3! 14,-4.1! 6.3,2.4! 9.3,12.5! .4,6.9! -8.8,12.9! -6,2.2! -14,-3.7! -4.1,-4.5!', { seed: 5430, step: 2 }).fill(g, on);
+    if (level) { const t = R.HONORS[level - 1].name.replace('Honors ', ''); BT.Type.text(g, t, 0, 1, Math.min(24, 30 / K.measure(t)), on, { align: 'center' }); } else blot('0,-14! 4.3,-4.3! 14,-4.1! 6.3,2.4! 9.3,12.5! .4,6.9! -8.8,12.9! -6,2.2! -14,-3.7! -4.1,-4.5!', { seed: 5430, step: 2 }).fill(g, on); });
     cv.style.width = cv.style.height = size + 'px'; cv.className = 'patch'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', level ? 'Patch: ' + R.HONORS[level - 1].name : 'Patch'); return cv;
   };
 

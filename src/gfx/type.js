@@ -60,8 +60,9 @@
   }
   /* letters that will be needed on the stage in a moment. text() makes what is missing, so this is only for something that must not cost anything when it starts */
   function warm(str, size, col) { const S = BT.Stage; if (!S || !S.view) return; stage = true; D = S.view.dpr; clock++; size = Math.round(size); for (const ch of new Set(String(str))) glyph(ch, size, col); }
-  /* a letter looks different before its font has come, and after every picture was lost */
-  function sweep() { sheets.forEach(toss); sheets = []; cache.clear(); }
+  /* a letter looks different before its font has come, and after every picture was lost: a brush that has come back empty has forgotten its font as well */
+  function sweep() { sheets.forEach(toss); sheets = []; cache.clear(); wide.clear(); ruler = null; rule.f = ''; }
+  BT.Ink.onWiped(sweep);
   /* call and await once before the first frame */
   const load = () => Promise.all(['Thick', 'Pencil', 'Hand'].concat(Object.values(KEYS).map((k) => k.font)).map((f) => document.fonts.load('20px ' + f, 'GO').catch(() => { /* one that never came must not keep the others waiting */ }))).then(() => { wide.clear(); rule.f = ''; sheets.forEach((q) => { q.f = ''; }); });
 

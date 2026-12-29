@@ -748,6 +748,12 @@
   let boardFor = null;
   /* A phone counts every canvas until it is emptied, seen or not, and closes the game when there are too many. Between two people the desk is cleared */
   function tidy() { if (Board.free) Board.free(); if (far) { Ink.drop(far); far = null; } }
+  /* Every canvas has come back empty (Stage.lost). Whoever keeps pictures has let go of them (Ink.onWiped), the page lays itself out again (board.js), and a blow that is on its way goes on (go.js): nobody opens the page anew, or it would be over before it has landed.
+     The rooms behind the doors, the map and the stall that were painted ahead are ordered once more, in small jobs */
+  function repaint() {
+    if (far) { Ink.drop(far); far = null; } wiped = true; Scenes.mapOf = ''; peeked = null;
+    [Scenes].concat(Scenes.ahead).forEach((n) => { try { if (n.sc) Scenes.touch(n); } catch (e) { oops('painting ' + n.id + ' again', e); } });
+  }
   /* the same goes for sheets of paper that have left the screen: what was painted on them goes with them */
   const shred = (n) => { if (n.nodeType === 1 && n.matches('.layer, .skin, .toast, .coach')) setTimeout(() => { if (!n.isConnected) Ink.drop(...n.querySelectorAll('canvas')); }, 50); };
   /* A fight is over and there is paper on top of everything: nobody is coming back to this room. What it was made of makes space for the next one */
@@ -960,7 +966,7 @@
   // ================================================================ switching it on
   async function boot() {
     window.addEventListener('error', (e) => { if (e.error) oops('error', e.error); }); window.addEventListener('unhandledrejection', (e) => oops('promise', e.reason));
-    document.title = BT.NAME; const cv = document.getElementById('stage'); Stage.init(cv); Stage.onResize((v, lost) => { if (!lost) return; BT.Type.sweep(); if (BT.Icons.clear) BT.Icons.clear(); tidy(); if (run && run.duel && boardFor === run.duel) openBoard(); });
+    document.title = BT.NAME; const cv = document.getElementById('stage'); Stage.init(cv); Stage.onResize((v, lost) => { if (lost) repaint(); });
     if (BT.late) await BT.late.dressed; let late = false; await Promise.race([BT.Type.load().then(() => { if (late) Stage.lost(); }), new Promise((ok) => setTimeout(() => { late = true; ok(); }, 4000))]);      // no lettering is better than no game. When it comes after all, everything is lettered again
     UI.mount(document.body); UI.onAction = onHud;
     /* the small card above the page: something is used from there, or somebody wants to see all of it */

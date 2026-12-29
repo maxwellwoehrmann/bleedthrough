@@ -546,14 +546,14 @@
     const hang = (list, k) => { const was = set; set = list; res = k; era = BT.Stage.epoch; asked = false; if (was) was.forEach((e) => { if (e) Ink.drop(e.cv); }); };
     const now = () => { const k = want(), list = []; for (let i = 0; i < n && !calm(list); i++) list.push(one(i, k)); hang(list, k); };
     const jobs = () => {
-      const k = want(), list = [], J = [], me = life; if (!asked || (set && !old())) { asked = false; return null; }
-      for (let i = 0; i < n; i++) J.push(() => { if (me === life && !calm(list)) list.push(one(i, k)); }); J.push(() => { if (me === life) hang(list, k); else list.forEach((e) => Ink.drop(e.cv)); }); return J;
+      const k = want(), list = [], J = [], me = life, mine = BT.Stage.epoch, good = () => me === life && mine === BT.Stage.epoch; if (!asked || (set && !old())) { asked = false; return null; }
+      for (let i = 0; i < n; i++) J.push(() => { if (good() && !calm(list)) list.push(one(i, k)); }); J.push(() => { if (good()) return hang(list, k); list.forEach((e) => Ink.drop(e.cv)); if (me === life) asked = false; }); return J;      // (every picture was lost while it was being painted: then it is asked for again)
     };
     const s = { seen: 0,
       get painted() { return !!set; },
       bake() { if (set && !old()) return; if (!Ink.queue) return now(); if (!asked) { asked = true; Ink.queue.push(jobs); } },
       draw(g) {
-        s.seen = BT.Stage.now;
+        s.seen = BT.Stage.now; if (set && era !== BT.Stage.epoch) s.free();      // an old picture will do until the new one is there, an empty one will not
         if (!set) { if (n > 1 && Ink.haste) { const k = want(), i = Ink.boil % n, me = life; const e = one(i, k); set = []; set[e.calm ? 0 : i] = e; res = k; era = BT.Stage.epoch; asked = false; for (let j = 0; j < n && !e.calm; j++) if (j !== i) Ink.haste.push(() => { if (me === life && set && !set[j] && res === k) set[j] = one(j, k); }); } else now(); } else if (old()) s.bake();
         const e = n > 1 && !calm(set) ? set[Ink.boil % n] || set.find((q) => q) : set[0];  // the other two inkings may still be on their way: then the line holds still for a moment
         g.drawImage(e.cv, l + e.x / res, t + e.y / res, e.cv.width / res, e.cv.height / res);

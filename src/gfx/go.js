@@ -46,6 +46,8 @@
     /* straight to the end. Everything that is still to come happens, only nobody hears it */
     end() { this.t = Math.max(this.t, this.open); const l = this.cues; this.cues = []; l.forEach((c) => { if (!c.heard) soft(c.f, this); }); this.settle(); }
     free() { this.end(); const l = this.trash || []; this.trash = null; soft(() => Ink.drop(...l)); }
+    /* every picture has come back empty (Ink.wiped): the film goes on, and what it has taken it takes once more when it next needs it. Its clock and what is still to be told do not know about it */
+    wiped() { const l = this.trash || []; this.trash = null; Ink.drop(...l); this.sheets = this.taken = this.poster = this.shot = this.closeKey = this.big = null; }
     /* a canvas as large as the glass (or w x h of it), given back when the film is over */
     sheet(name, w = V().W, h = V().H) { const d = V().dpr, W = px(w), HH = px(h), all = (this.sheets = this.sheets || {}); let c = all[name]; if (name in OWN) c = all[name] = sheetOf(name, W, HH); else if (!c || c.width !== W || c.height !== HH) { c = all[name] = canvas(W, HH); (this.trash = this.trash || []).push(c); } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, HH); g.setTransform(d, 0, 0, d, 0, 0); return g; }
     /* and one that goes on beyond the edges: for a picture that is about to slip */
@@ -481,10 +483,11 @@
     /* the last picture of a film: they are in it, and the page, and nobody else has painted them */
     if (mine && !painted) { const c = f || F; g.save(); frame(g); part(g, c, 'room', t); part(g, c, 'who', t); g.restore(); page(g, c, t, 0, null, true); top(g, c, t); } if (f && f.told && !(f.covers && f.covers(f.t)) && !f.cues.length && f.t > f.open + 0.3) { f.free(); films = films.filter((q) => q !== f); } if (H().late) soft(() => H().draw(air, t, 0)); fresh = false; glass();
   }
+  const bare = () => { Ink.drop(own.who, own.poster, rough); own.who = own.poster = rough = null; }; Ink.onWiped(() => { films.forEach((f) => f.wiped()); bare(); ruler = null; });
   const Go = (BT.Go = { play, theirs, down, out, draw, letters, wide, speed: 1, get covers() { const f = films[0]; return !!(f && f.covers && f.covers(f.t)); }, get hand() { return Go.covers; }, get busy() { return films.some((f) => !f.told); }, get film() { return films[0] || null; },
     rush() { const f = films[0]; if (!f || (f.told && !f.tap)) return; if (f.tap) return f.tap(); if (f.v < 2.6) f.v = 2.6; else f.end(); },
     /* somebody left: nothing is shown any more, and nobody is left waiting */
-    clear() { const l = films; films = []; l.forEach((f) => f.free()); push = null; glass(); Ink.drop(own.who, own.poster, rough); own.who = own.poster = rough = null; }, free() { Go.clear(); kept.clear(); cards.sweep(); },
+    clear() { const l = films; films = []; l.forEach((f) => f.free()); push = null; glass(); bare(); }, free() { Go.clear(); kept.clear(); cards.sweep(); },
     /* a list of jobs for when nothing happens: what the next GO! would otherwise have to make in the middle of itself */
     ahead: () => Object.keys(OWN).map((k) => () => { sheetOf(k, px(V().W + OWN[k]() * 2), px(V().H + OWN[k]() * 2)).getContext('2d').clearRect(0, 0, 1, 1); }).concat([19, 20, 21, 22].flatMap((n) => [...FIG].map((c) => () => { card(c, Math.pow(1.25, n), NUM); }))) });
 })(window.BT = window.BT || {});

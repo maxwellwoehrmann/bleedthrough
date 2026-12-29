@@ -17,7 +17,7 @@
    Its words are in R.WORDS (glossary, contraband ...), the few of its own are in SAY and can be replaced by R.WORDS.bag. */
 (function (BT) {
   'use strict';
-  const UI = BT.UI, K = BT.Skin, R = BT.Rules, { h, ask } = UI, { button, head, slot, slots, leaf } = UI.el, { sfx, calm, sleep } = UI.fx, { plain } = UI.words, { canvas } = BT.Ink;
+  const UI = BT.UI, K = BT.Skin, R = BT.Rules, { h, ask } = UI, { button, head, slot, slots, leaf } = UI.el, { sfx, calm, sleep } = UI.fx, { plain } = UI.words, { canvas, drop } = BT.Ink;
   const W = R.WORDS || {}, curly = (s) => (W.curly ? W.curly(s || '') : s || ''), art = (id) => !!(BT.IconArt && BT.IconArt[id]), pic = (id, size, o) => K.pic(id, size, o), low = () => (BT.Stage.ui.side ? BT.Stage.ui.short : BT.Stage.ui.H < 720), tallest = () => (BT.Stage.ui.side ? BT.Stage.ui.short ? 112 : 220 : low() ? 104 : 150);      // how high the picture on a card is
   const SAY = Object.assign({ title: 'Your bag', kit: 'What you brought', things: 'Knickknacks', marks: 'Pencil case', pockets: 'Pockets', best: 'It does not get better than this.', of: '{n} of your {all} marks', once: 'Works once, then it is gone.', alone: 'It works by itself.',
     sell: 'Sell', keep: 'Keep it', tape: 'Tape', move: 'Move', right: 'to the right', use: 'Use it', close: 'Close', what: 'Tape it to what?', which: 'Tape which two?', good: 'Two things, one slot. For good.', read: 'Tap one to read it. Tap it again to put it back.', back: 'Tap it again to put it back.', back2: 'Tap one again to put it back.', stuck: 'Those two are taped already.', no: 'Not now', noSub: 'keep the tape', yes: 'Tape them', yesSub: 'for good', under: 'more', none: 'Nothing in here yet.', more: 'There is room for one more.', later: 'Save it for class.', fine: 'Nothing hurts right now.', all: 'All of your marks, so far.', nowhere: 'Nothing to use it on yet.', gone: 'The principal has it.',
@@ -124,16 +124,20 @@
   }
 
   /* A picture on a card stands on the paper itself: nothing under it but its own contour and the shadow it throws, which is one flat color like every shadow here. put(fn): fn paints it round the middle of s x s, somewhere nobody sees,
-     and it is laid down with its shadow in one go, so that a picture that moves takes its shadow along */
+     and it is laid down with its shadow in one go, so that a picture that moves takes its shadow along. rest(): it does not move any more, so the place nobody sees is given back. The last fn stays with it, like in K.stay */
   function stand(z) {
-    const D = K.dpr(), s = Math.round(z * 1.6), pad = (s - z) / 2, cv = canvas(s * D, s * D), g = cv.getContext('2d'), back = canvas(s * D, s * D), b = back.getContext('2d'); cv.className = 'icon'; Object.assign(cv.style, { width: s + 'px', height: s + 'px', margin: -pad + 'px', maxWidth: 'none' }); cv.setAttribute('aria-hidden', 'true');
-    g.shadowColor = SHADE; g.shadowOffsetX = z * 0.045 * D; g.shadowOffsetY = z * 0.065 * D;
-    return { cv, s, put(fn) { b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, back.width, back.height); b.setTransform(D, 0, 0, D, 0, 0); b.save(); fn(b); b.restore(); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(back, 0, 0); } };
+    const D = K.dpr(), s = Math.round(z * 1.6), pad = (s - z) / 2, cv = canvas(s * D, s * D); let back = null, last = null, boil = 0; cv.className = 'icon'; Object.assign(cv.style, { width: s + 'px', height: s + 'px', margin: -pad + 'px', maxWidth: 'none' }); cv.setAttribute('aria-hidden', 'true');
+    const rest = () => { drop(back); back = null; }, put = (fn) => {
+      back = back || canvas(s * D, s * D); last = fn; boil = BT.Ink.boil; const g = cv.getContext('2d'), b = back.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, back.width, back.height); b.setTransform(D, 0, 0, D, 0, 0); b.save(); fn(b); b.restore();
+      g.clearRect(0, 0, cv.width, cv.height); g.shadowColor = SHADE; g.shadowOffsetX = z * 0.045 * D; g.shadowOffsetY = z * 0.065 * D; g.drawImage(back, 0, 0);
+    };
+    cv.again = () => { if (!last || !cv.width) return; const keep = BT.Ink.boil, still = !back; BT.Ink.boil = boil; try { put(last); } finally { BT.Ink.boil = keep; } if (still) rest(); };
+    return { cv, s, put, rest };
   }
   /* the same for what does not move: a knickknack, two under one strip of tape, a mark, something for the pocket */
   function still(what, z, o = {}) {
     const id = what.pocket ? 'pocket_' + what.pocket : what.kit ? 'kit_' + what.kit : what.trinket; if (id && !(art(id) && BT.Icons)) return picture(what, z, o); const q = stand(z), c = q.s / 2;
-    q.put((g) => { if (what.mark) BT.Board.glyph(g, what.mark, c, c, z * 0.94, {}); else if (what.ids) BT.Paper.pair(g, what.ids[0], what.ids[1], c, c, z * 0.86, { palette: 'color', spent: o.spent }); else BT.Icons.draw(g, id, c, c, z, { palette: 'color', spent: o.spent }); }); return q.cv;
+    q.put((g) => { if (what.mark) BT.Board.glyph(g, what.mark, c, c, z * 0.94, {}); else if (what.ids) BT.Paper.pair(g, what.ids[0], what.ids[1], c, c, z * 0.86, { palette: 'color', spent: o.spent }); else BT.Icons.draw(g, id, c, c, z, { palette: 'color', spent: o.spent }); }); q.rest(); return q.cv;
   }
 
   /* a knickknack does its trick once when its card comes up, and again when somebody touches the picture (BT.Acts) */
@@ -233,7 +237,7 @@
     /* can it be one of the two? With two chosen another one takes the place of the second */
     const goes = (id) => !!id && !sel.includes(id) && (sel.length ? may(sel[0], id) : run.trinkets.concat(fresh ? fresh.id : []).some((b) => b !== id && may(id, b)));
     /* whatever is chosen has a strip of the tape on it already */
-    const taped = (id) => { const D = K.dpr(), c = canvas(38 * D, 38 * D), g = c.getContext('2d'); c.className = 'tp'; c.setAttribute('aria-hidden', 'true'); g.scale(D, D); BT.Paper.tape(g, 17, 17, 36, -0.72, { w: 12, seed: id }); return c; };
+    const taped = (id) => { const D = K.dpr(), c = canvas(38 * D, 38 * D); c.className = 'tp'; c.setAttribute('aria-hidden', 'true'); return K.stay(c, (g) => { g.scale(D, D); BT.Paper.tape(g, 17, 17, 36, -0.72, { w: 12, seed: id }); }); };
     function show(what, quiet) {
       now = what; paint(); if (!what) { fill(h('p.none', SAY.none)); acts([]); return; }
       const spent = !!(what.trinket && fight && BT.Hud && BT.Hud.used && BT.Hud.used(run, what.trinket)), c = UI.card(run, what, { spent, wide: V.side ? C1 : 0, pic: V.side && small && C1 < 320 ? 84 : 0, on: (q) => pick(q), room: () => (box.clientHeight || V.H - (small ? 250 : 330)) - 12 - (!V.side && row.isConnected && row.childNodes.length ? row.offsetHeight + (small ? 8 : 12) : 0) }); if (!quiet) c.classList.add('bump'); if (isNew(what.trinket)) c.querySelector('.big').append(tab()); if (sel) { acts([]); fill(c); } else { if (V.side) { fill(c); p.append(row); } else fill(c, row); if (!asking || !quiet) buttons(what); } if (!quiet) UI.live((what.ids ? what.ids.map((id) => ({ trinket: id })) : [what]).map((q) => `${thingOf(q).name}. ${textOf(run, q)}`).join(' '));
@@ -300,7 +304,7 @@
   UI.thing = (run, at = {}, o = {}) => UI.bag(run, Object.assign({}, o, { at, look: o.canUse === false }));
 
   // ================================================================ in the middle of a fight
-  const theirs = (kind, z) => { const D = K.dpr(), c = canvas(z * D, z * D), g = c.getContext('2d'); g.scale(D, D); g.translate(z / 2, z / 2); BT.Marks.o(g, z * 0.94, { kind }); c.style.width = c.style.height = z + 'px'; return c; };      // an O of theirs that is somebody
+  const theirs = (kind, z) => { const D = K.dpr(), c = canvas(z * D, z * D); c.style.width = c.style.height = z + 'px'; return K.stay(c, (g) => { g.scale(D, D); g.translate(z / 2, z / 2); BT.Marks.o(g, z * 0.94, { kind }); }); };      // an O of theirs that is somebody
   let small1 = null, shut = { key: '', t: -9e9 }; const keyOf = (q) => JSON.stringify(q);
   function hush(quick, touched) { const e = small1; small1 = null; if (!e) return; if (!touched && !e.hover) UI.shutAt = performance.now(); clearTimeout(e.timer); shut = { key: e.key, t: performance.now() }; if (quick || calm()) e.remove(); else { e.classList.add('gone'); setTimeout(() => e.remove(), 140); } }
   /* where it lies: upright just above the page. Across that would be off the glass, so it stands at the foot of the window one sees them through: beside the page, above the things it may be about, and far from GO!.

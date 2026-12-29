@@ -363,7 +363,7 @@
   /* the wall is baked once, as large as the camera will ever want it, and lies in the space of the film */
   let wall = null;
   function wallNow() {
-    const v = Stage.view, key = [v.W, v.H, v.dpr].join(); if (wall && wall.key === key) return wall; if (wall) wall.cv.width = 0;
+    const v = Stage.view, key = [v.W, v.H, v.dpr, Stage.epoch].join(); if (wall && wall.key === key) return wall; if (wall) wall.cv.width = 0;
     let k = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9; for (let u = 0; u <= T.end * 2; u += 0.05) { const c = u <= T.end ? cam(u) : cam2(u - T.end); k = Math.max(k, c.k); x0 = Math.min(x0, -c.x / c.k); x1 = Math.max(x1, (v.W - c.x) / c.k); y0 = Math.min(y0, -c.y / c.k); } x0 -= 12; x1 += 12; y0 -= 12; k *= v.dpr;
     const cv = I.canvas(Math.ceil((x1 - x0) * k), Math.ceil((8 - y0) * k)), g = cv.getContext('2d'); g.scale(k, k); g.translate(-x0, -y0); paintWall(g, x0, x1, y0); return (wall = { key, cv, x0, y0, w: cv.width / k, h: cv.height / k });
   }

@@ -246,8 +246,9 @@
   function bare(cv, w, h) { const c = canvas(8, 8), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0, w, h, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; drop(c); for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; }
   /* want: how large the picture has to be, in pixels, for whoever gets more room than a room (src/cine/down.js). air: how much there is round the face, right, down: how far from its usual place it is, in widths of the picture */
   function sit(id, want, air = 1.42, right = 0, down = 0) {
+    if (want) { const p = album.get(id), up = sitting.get(id); if (p && !p.want) { drop(p.cv); album.delete(id); } if (up && !up.want) up(); }      // the one from upstairs is too small there and has another corner of him on it
     if (album.has(id) || sitting.has(id) || !BT.Scenes || !BT.Scenes[id]) return []; let h = null, F = null, z = 1, ox = 0, oy = 0, tries = 0; const at = canvas(1, 1), g = at.getContext('2d'), v = Stage.view, CUT = want ? Math.round(clamp(want, 184, 560)) : v.side ? Math.round(clamp(v.H * v.dpr * 0.215, 184, 380)) : 184, TALL = Math.round(CUT * (1 + OVER));      // a door on a computer is twice as large as one on a phone
-    const up = () => { if (sitting.get(id) !== up) return; if (h) h.free(); h = null; drop(at); sitting.delete(id); }; sitting.set(id, up);      // gets up again before the portrait is done: next time from the start
+    const up = () => { if (sitting.get(id) !== up) return; if (h) h.free(); h = null; drop(at); sitting.delete(id); }; up.want = want; sitting.set(id, up);      // gets up again before the portrait is done: next time from the start
     const fail = () => { if (h) h.free(); h = null; drop(at); sitting.delete(id); album.set(id, { ready: false, never: true }); };
     const safe = (fn) => () => { if (!sitting.has(id)) return null; try { return fn(); } catch (e) { if (h) h.free(); h = null; if (tries++ < 2) return [safe(begin)]; console.warn('Cine.map: no picture of ' + id, e); fail(); return null; } };
     const pose = (k, t = 1, N = null) => () => { const S = h.S, i = SHOTS.indexOf(k), kid = () => S.student(g, 5, face(k === 'day' || k === 'dusk' ? 'idle' : k, { moodT: t })); quiet(() => { I.boil = 0; g.save(); g.beginPath(); g.rect(i * CUT, 0, CUT, TALL); g.clip(); g.setTransform(z, 0, 0, z, i * CUT + ox, oy + TALL - CUT); if (N) N.dip(g, kid); else kid(); g.restore(); }); if (N) N.wash(); };
@@ -255,14 +256,17 @@
       safe(() => { F = quiet(() => measure(() => h.S.student(NIL(), 5, face('idle')))) || { eyes: [[-40, -200], [40, -200]], chin: [0, -110], top: [0, -280] }; NIL().setTransform(1, 0, 0, 1, 0, 0); const ex = F.eyes.reduce((n, e) => n + e[0], 0) / F.eyes.length; z = CUT / (Math.max(110, Math.hypot(F.chin[0] - F.top[0], F.chin[1] - F.top[1])) * air); ox = CUT * (0.5 + right) - ((F.chin[0] + F.top[0]) * 0.3 + ex * 0.4) * z; oy = CUT * (0.545 + down) - (F.chin[1] + F.top[1]) / 2 * z; at.width = CUT * 4; at.height = TALL; }),
       safe(pose('day')), safe(pose('dusk', 1, inks(K.palette(id), DARK))), safe(pose('smug', 0.9)), safe(pose('crossed', 0.5)),
       safe(() => { if (bare(at, CUT, TALL)) throw new Error('nothing on it'); h.free(); h = null; }),
-      safe(() => { album.set(id, { cv: at, im: null, ready: false, cut: CUT, mouth: F.mouth ? [(F.mouth[0] * z + ox) / CUT, (F.mouth[1] * z + oy) / CUT] : null }); sitting.delete(id); }), () => { const p = album.get(id); if (!p || !p.cv) return; p.im = new Image(); p.im.onload = () => { p.ready = true; if (p.away) { drop(p.cv); p.cv = null; } }; p.im.src = p.cv.toDataURL('image/png'); }); };
+      safe(() => { album.set(id, { cv: at, im: null, ready: false, cut: CUT, want, mouth: F.mouth ? [(F.mouth[0] * z + ox) / CUT, (F.mouth[1] * z + oy) / CUT] : null }); sitting.delete(id); }), () => { const p = album.get(id); if (!p || !p.cv) return; p.im = new Image(); p.im.onload = () => { p.ready = true; if (p.away) { drop(p.cv); p.cv = null; } }; p.im.src = p.cv.toDataURL('image/png'); }); };
     return [safe(begin)];
   }
 
   /* The usual ones are not painted here at all: tools/faces.mjs has done it, and src/gfx/faces.js has the pictures (faces-big.js for doors as large as on a computer). hang() makes pictures of them as soon as the file is there, which is long before anybody
-     can press GO!, and framed() puts one of them into the album. Only whoever is missing there has to sit. They are pictures and not canvases, so nothing can wipe them either */
-  const framed = (id) => { if (album.has(id) || sitting.has(id)) return true; const F = BT.Faces || {}, v = Stage.view, big = v.side && v.H * v.dpr * 0.215 > 200, p = [big ? 380 : 184, big ? 184 : 380].map((c) => F[c] && F[c][id]).find((q) => q && q.im && !q.bad); if (!p) return false; p.away = false; album.set(id, p); if (p.im.decode) p.im.decode().catch(() => {}); return true; };
+     can press GO!, and framed() puts one of them into the album. Only whoever is missing there has to sit. They are pictures and not canvases, so nothing can wipe them either: after a graphics reset they hang there again at once */
+  const framed = (id) => { const old = album.get(id), up = sitting.get(id); if (up && up.want) up(); if (old && old.want) { drop(old.cv); album.delete(id); } if (album.has(id) || sitting.has(id)) return true; const F = BT.Faces || {}, v = Stage.view, big = v.side && v.H * v.dpr * 0.215 > 200, p = [big ? 380 : 184, big ? 184 : 380].map((c) => F[c] && F[c][id]).find((q) => q && q.im && !q.bad); if (!p) return false; p.away = false; album.set(id, p); if (p.im.decode) p.im.decode().catch(() => {}); return true; };
   const hang = (cut) => { const all = (BT.Faces || {})[cut] || {}; Object.keys(all).forEach((id) => { const p = all[id], im = new Image(); Object.assign(p, { cv: null, im, cut, ready: false, bad: false }); im.onload = () => { p.ready = true; }; im.onerror = () => { p.bad = true; if (album.get(id) === p) album.delete(id); }; im.src = p.src; p.src = ''; }); };
+
+  /* a browser may hand back every picture empty. An empty face is worse than none: they all have to sit again, and whoever is just sitting starts anew. The big one keeps his place, but what he was painted on is no good any more */
+  if (Stage.onResize) Stage.onResize((v, lost) => { if (!lost) return; [...sitting.values()].forEach((up) => up()); album.forEach((p) => drop(p.cv)); album.clear(); if (Him.night) Him.night.wash(); Him.light = Him.todo = null; });
 
   /* the map is folded up: the canvases can go, the pictures are enough until next time */
   const putAway = () => album.forEach((p) => { p.away = true; if (p.ready && p.cv) { drop(p.cv); p.cv = null; } }), takeOut = () => album.forEach((p) => { p.away = false; });
@@ -771,11 +775,12 @@
   const pane = (L, D) => { const [x, y, w, h] = L.hb, a = (n) => Math.round(n * D) / D, x0 = a(x), y0 = a(y); return [x0, y0, a(x + w) - x0, a(Math.min(L.peep, y + h)) - y0]; };
   function print(run, L) {
     const D = Stage.view.dpr * L.U, p = { L, D, cv: null, done: false, key: '' };
-    p.jobs = () => { const c = canvas(L.W * D, (L.foot + 12) * D), g = c.getContext('2d'); let ok = true; p.stop = () => { ok = false; drop(c); }; return parts(L, run).map((fn) => (fn === WET ? () => (ok ? I.edgeJobs(c, 0.9 * Stage.view.dpr).map((j) => () => { if (ok) j(); }) : null) : () => { if (!ok) return; g.setTransform(D, 0, 0, D, 0, 0); g.save(); fn(g); g.restore(); })).concat(() => {
+    p.jobs = () => { const c = canvas(L.W * D, (L.foot + 12) * D), g = c.getContext('2d'); let ok = true; p.half = c; p.stop = () => { ok = false; p.half = null; drop(c); }; return parts(L, run).map((fn) => (fn === WET ? () => (ok ? I.edgeJobs(c, 0.9 * Stage.view.dpr).map((j) => () => { if (ok) j(); }) : null) : () => { if (!ok) return; g.setTransform(D, 0, 0, D, 0, 0); g.save(); fn(g); g.restore(); })).concat(() => {
       /* the edges are worn, and what one sees through them is night. That is in the picture already, everywhere but in the window he looks through: so nobody has to paint the whole glass black first while the sheet lies still */
       if (!ok) return; const [x, y, w, h] = pane(L, D).map((n) => Math.round(n * D)); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.fillStyle = NIGHT; g.beginPath(); g.rect(0, 0, c.width, c.height); g.rect(x, y, w, h); g.fill('evenodd'); g.globalCompositeOperation = 'source-over'; p.cv = c; p.done = true;
     }); };
-    p.draw = (g) => { if (p.cv) g.drawImage(p.cv, 0, 0, L.W, p.cv.height / D); }; p.free = () => { if (p.stop) p.stop(); p.cv = null; Shelf.free(L); if (p.shots) { drop(p.shots.photo, p.shots.thin); p.shots = null; } }; return p;
+    /* half: as far as it is printed. Only seen when every picture was lost while it lay open */
+    p.draw = (g) => { const c = p.cv || p.half; if (c) g.drawImage(c, 0, 0, L.W, c.height / D); }; p.free = () => { if (p.stop) p.stop(); p.cv = null; Shelf.free(L); if (p.shots) { drop(p.shots.photo, p.shots.thin); p.shots = null; } }; return p;
   }
 
   // ============================================================ the slip, and what you have on you
@@ -865,7 +870,8 @@
 
   // ============================================================ the show
   let ready = null;                                         // {key, L, P: the print, jobs}
-  const keyOf = (run) => [Stage.view.W, Stage.view.H, Stage.view.side ? [Stage.view.flip, Stage.view.z, Stage.view.safe.left, Stage.view.safe.right, Stage.view.safe.bottom].join('/') : '', Stage.view.safe.top, Stage.epoch, run.seed, run.period, run.at, (run.trail || []).length, run.map.rows.flat().map((q) => q.id + q.kind[0]).join('')].join();
+  /* era 0: the same glass, whatever has happened to the pictures on it */
+  const keyOf = (run, era = Stage.epoch) => [Stage.view.W, Stage.view.H, Stage.view.side ? [Stage.view.flip, Stage.view.z, Stage.view.safe.left, Stage.view.safe.right, Stage.view.safe.bottom].join('/') : '', Stage.view.safe.top, era, run.seed, run.period, run.at, (run.trail || []).length, run.map.rows.flat().map((q) => q.id + q.kind[0]).join('')].join();
   /* the last map is one long hallway: he is half there from the beginning */
   const nearly = (L, k) => (L.long ? lerp(0.5, 1, k) : k);
   /* The rooms whose light goes on when the map is open are drawn once on nothing, so that what hangs on their doors is there, and the pictures they are stamped from are painted. The same for the pen, and for
@@ -931,7 +937,7 @@
   Cine.map = function ({ run, open, look: only, dawn } = {}) {
     if (run.deep) return Cine.down({ run, open, look: only, dawn });      // under the school there is another one (src/cine/down.js)
     let q = prepare(run), L = q.L, mode = 'wait', m = 0, haste = 1, sel = null, was = null, note = null, gone = null, bar = null, look = { x: L.hx, y: 0 }, me = null, told = '', wave = 0, to = null, path = null, moodT = 0, mood = 'idle', busy = false, voice = null, poke = 0, idle = 0, heard = {};
-    let at, now, live, passed, old, done;
+    let at, now, live, passed, old, done, glass = keyOf(run, 0);
     /* who is where on this sheet. Again when the phone is turned, because then it is another sheet */
     const seat = () => {
       at = here(L, run); now = ways(L, run); live = reach([...now, ...(at ? [at] : [])]); passed = (run.trail || []).map((id) => L.byId[id]).filter(Boolean); old = trails(L, passed); done = only ? passed.filter((a) => a !== at) : passed; look.y = L.foot;
@@ -997,10 +1003,13 @@
       },
       /* a mouse over something that can be clicked */
       hover(x, y) { if (!L.side && !S.hand) return; const p = whose(x / L.U, y / L.U), on = L.side && mode === 'idle' && !busy && (p.bar || p.go || (p.note ? sel && sel.q.foe : S.room(x, y))) ? 'pointer' : ''; S.hand = true; if (Stage.canvas.style.cursor !== on) Stage.canvas.style.cursor = on; },
-      /* The phone was turned: another sheet, printed anew, and everybody goes on where they were. Whoever was reading about a room still does, whoever had set out arrives */
-      turn() {
+      /* The phone was turned: another sheet, printed anew, and everybody goes on where they were. Whoever was reading about a room still does, whoever had set out arrives.
+         empty: nobody has turned it, but every picture on it is gone (Stage.lost). Then nothing begins anew and nobody waits: it goes on at the same moment, and the sheet is there as far as it is printed */
+      turn(v, before, empty) {
         const id = (a) => (a ? a.q.id : null), s = id(sel), w = id(to), k = mode, said = voice && voice.t; if (k === 'shut') return S.done(null); if (keyOf(run) === q.key) return;
+        const same = empty && glass === keyOf(run, 0), last = L, you = me, eyes = [look.x, look.y], nu = note.u, wish = S.wish; glass = keyOf(run, 0);
         leave(q); [note, gone, bar].forEach((c) => { if (c) c.free(); }); drop(...card.old.splice(0)); note = gone = bar = voice = null; Him.light = Him.todo = null; q = prepare(run); q.open = true; L = q.L; Object.assign(look, { x: L.hx, y: L.foot }); S.first = S.wish = was = null; S.stale = true; S.early = false; seat(); sel = L.byId[s] || null; to = L.byId[w] || null; lay(sel); note.u = 9; if (gone) gone.free(); gone = null; if (!bar) bar = foot(); if (S.hand) Stage.canvas.style.cursor = '';
+        if (same) { me = you; look.x = eyes[0]; look.y = eyes[1]; note.u = nu; S.wish = wish; L.all.forEach((a) => { const b = last.byId[a.q.id]; a.z = b.z; a.v = b.v; }); if (said !== null) { voice = speech(L, quote, !!eve); voice.t = said; } if (to) S.lost = lost(to); step(q, 100); return; }
         if (to) { path = track(leg(L, at, to)); S.lost = lost(to); if (k === 'walk') say(['door_' + to.q.kind, 'door_open']); mode = 'in'; m = Math.max(k === 'in' ? m : 0, 0.4); return; }
         /* it had only just come out of the pocket: then it still does */
         if (k === 'wait' && !S.turned) { m = 0; return; } if (k !== 'wait') S.turned = { said, quoted: k === 'idle' && heard.quote };      // turned back before it was printed: he is still in the middle of the same sentence
@@ -1020,7 +1029,7 @@
 
       draw(g, t, dt, u) {
         const d = dt * haste, calm = Stage.calm; m += d; moodT += d; wave += dt; idle += dt; poke = Math.max(0, poke - dt * 3.4); if (pulled && moodT > 1.3) pulled = false; if (mode === 'idle' && !pulled) feel(mien()); if (note) note.u += dt; if (gone && (gone.u += dt) > 0.3) { gone.free(); gone = null; }
-        step(q, mode === 'wait' ? 16 : mode === 'idle' ? 6 : 3); Stage.screen(g); g.fillStyle = NIGHT;
+        if (mode === 'unfold' && !q.P.done) m -= d; step(q, mode === 'wait' || !q.P.done ? 16 : mode === 'idle' ? 6 : 3); Stage.screen(g); g.fillStyle = NIGHT;
         /* while the sheet lies still it covers the glass itself (see print), but for what is between it and the strip */
         if (mode === 'idle' && q.P.cv && (m > 0.3 || calm)) { const y = q.P.cv.height / q.P.D - 1, e = L.h - L.strip + 1 - y; if (e > 0) g.fillRect(0, y * L.U, Stage.view.W, e * L.U); } else g.fillRect(0, 0, Stage.view.W, Stage.view.H);
         if (mode === 'wait' && S.turned) {
@@ -1067,9 +1076,9 @@
           [...lit.filter((a) => a !== sel), ...(sel && (can(sel) || live.has(sel)) ? [sel] : [])].forEach((a) => { if (a.boss || !sees(a)) return; const big = a === sel; if (lit.includes(a) || !pictured(a)) room(g, L, a, lit.includes(a) ? 'lit' : 'dark', t, { live: true, smug: big && can(a), z: a.z, big }); else shut(g, L, a, 'dark' + (big ? '+' : ''), 'dark', { z: a.z, big }); });
           if (to) { const l = path[path.length - 1][3], p = mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)); line(g, path, l * p); }
         };
-        if (mode === 'unfold' && m < OPEN && !calm) {
-          if (!q.P.shots) shots(run, L, q.P).forEach((f) => f()); const { photo, thin } = q.P.shots;
-          g.save(); g.scale(L.U, L.U); unfold(g, L, photo, thin, m, outside); g.restore();
+        if (mode === 'unfold' && m < OPEN && !calm && (q.P.done || m < 0.5)) {
+          if (!q.P.shots) shots(run, L, q.P).forEach((f) => f()); const { photo, thin } = q.P.shots || {};      // none: it has to be printed once more, and is a folded note until then
+          g.save(); g.scale(L.U, L.U); unfold(g, L, photo, thin, photo ? m : Math.min(0.24, m), outside); g.restore();
         } else {
           if (q.P.shots) { drop(q.P.shots.photo, q.P.shots.thin); q.P.shots = null; }
           g.save(); g.scale(L.U, L.U); if (sight) { const { z, fx, fy } = cam; S.lens = [cam.sx, cam.sy, z, fx, fy]; g.translate(cam.sx, cam.sy); g.scale(z, z); g.translate(-fx, -fy); } if (slide) g.translate(0, slide);
@@ -1090,7 +1099,7 @@
     const outside = (g, x, y, room = 120) => { const k = Math.min(1, room / 116); g.save(); g.translate(x, y - 1); g.rotate(-0.06); g.scale(k, k); skull(g, 0, -34, 34); BT.Type.text(g, 'MATH', 0, 4, 30, NIGHT, { align: 'center' }); wrap(g, 'homework. boring', 0, 18, room < 96 ? 999 : 100, L.z / k, RED, { font: 'Hand', align: 'center', lead: 1 }); g.restore(); };
     /* you: on the way with the pen, or waiting for a decision */
     function walker(g, t, dt) {
-      if (mode === 'walk' || mode === 'in') { const l = path[path.length - 1][3], p = mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)), a = place(path, l * p), b = place(path, Math.max(0, l * p - 13)); me.left = Math.cos(a[2]) < -0.2 ? true : Math.cos(a[2]) > 0.2 ? false : me.left; if (mode === 'walk') { Kid.draw(g, b[0], b[1] + 2, { pose: Math.floor(m * 16) % 2 ? 'a' : 'b', left: me.left, hat: R.hatted(run) }); const inn = clamp(m / 0.08), out = clamp((m - S.secs) / 0.06); pen(g, L, a[0] + (1 - inn) * 90 + out * 90, a[1] + (1 - inn) * 80 + out * 90, 2.42 + Math.sin(m * 38) * 0.045 + (a[0] / L.W - 0.5) * -0.3, 0); } else if (to.boss) Kid.draw(g, a[0], a[1], { pose: 'up', z: 1 }); return; }
+      if (mode === 'walk' || mode === 'in') { const l = path[path.length - 1][3], p = mode === 'in' ? 1 : smooth(0, 1, clamp(m / S.secs)), a = place(path, l * p), b = place(path, Math.max(0, l * p - 13)); me.left = Math.cos(a[2]) < -0.2 ? true : Math.cos(a[2]) > 0.2 ? false : me.left; if (mode === 'walk') { Kid.draw(g, b[0], b[1] + 2, { pose: Math.floor(m * 16) % 2 ? 'a' : 'b', left: me.left, hat: R.hatted(run) }); const inn = clamp(m / 0.08), out = clamp((m - S.secs) / 0.06); pen(g, L, a[0] + (1 - inn) * 90 + out * 90, a[1] + (1 - inn) * 80 + out * 90, 2.42 + Math.sin(m * 38) * 0.045 + (a[0] / L.W - 0.5) * -0.3, 0); } else if (to.boss) Kid.draw(g, a[0], a[1], { pose: 'up', z: 1, hat: R.hatted(run) }); return; }
       let run2 = false; if (!at && L.side && !L.long) { const d = sel && can(sel) ? L.doors.find((q) => q.a === sel) : null, y = d ? d.y + 9 : me.y, dy = y - me.y; if (Math.abs(dy) > 1.5) { me.left = L.dir < 0; me.y += clamp(dy, -190 * dt, 190 * dt); run2 = true; } } else if (!at) { const d = sel && can(sel) ? L.doors.find((q) => q.a === sel) : null, x = d ? d.x : me.x, dx = x - me.x; if (Math.abs(dx) > 1.5) { me.left = dx < 0; me.x += clamp(dx, -190 * dt, 190 * dt); run2 = true; } } else if (sel) me.left = sel.x < me.x - 12;
       if (mode === 'back' && m < HOLD) return; Kid.draw(g, me.x, me.y, { pose: run2 ? (Math.floor(t * 13) % 2 ? 'a' : 'b') : sel ? 'up' : 'stand', left: me.left, sq: 1 + Math.sin(t * 2.6) * 0.012, hat: R.hatted(run) });
     }

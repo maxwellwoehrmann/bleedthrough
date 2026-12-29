@@ -273,7 +273,10 @@ function spatter(cx, cy, dir, spread, dist, n, size, seed) {
   return [polys]; });
 }
 let made = 0;                       // pictures so far, so that a frame can tell whether it had to paint one
-const canvas = (w, h) => { made++; const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+/* every picture says so if it was taken away and has come back empty (Stage.hurt): a browser that has lost its graphics chip hands them back one after the other, and until then nothing that is painted on them stays.
+   One ear for all of them: it knows none of them by name, so it keeps none of them alive */
+const back = () => { if (BT.Stage && BT.Stage.hurt) BT.Stage.hurt(); };
+const canvas = (w, h) => { made++; const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); if (c.addEventListener) c.addEventListener('contextrestored', back); return c; };
 
 /* a cloud lump with three hard tones: lit cap, cool belly, ink underside. one shape, two offsets */
 function puff(str, seed) {
@@ -393,9 +396,10 @@ const alphaOf = S => { const A = new Uint8Array(S.length); for (let i = 0; i < A
 /* give the pixels back now. A phone counts them until the garbage collector comes round, and closes the page if there are too many */
 function drop(...list) { for (const c of list) if (c) c.width = c.height = 0; }
 /* a shelf for small pictures: entries are {cv, ...}. When it holds more than `most` pixels the ones nobody asked for longest are emptied */
+const shelves = [];
 function shelf(most) {
   const m = new Map(); let held = 0;
-  return {
+  const me = {
     get(k) { const e = m.get(k); if (e) { m.delete(k); m.set(k, e); } return e; },       // a Map remembers the order: used last, thrown last
     put(k, e) { const old = m.get(k); if (old) { held -= old.cv.width * old.cv.height; drop(old.cv); m.delete(k); } m.set(k, e); held += e.cv.width * e.cv.height;
       if (held > most) for (const [q, x] of m) { if (held < most * .75 || x === e) break; held -= x.cv.width * x.cv.height; drop(x.cv); m.delete(q); } return e; },
@@ -404,7 +408,12 @@ function shelf(most) {
     sweep(f) { for (const [k, x] of m) if (!f || f(k, x)) { held -= x.cv.width * x.cv.height; drop(x.cv); m.delete(k); } },
     get held() { return held; }, get size() { return m.size; },
   };
+  shelves.push(me); return me;
 }
+/* Every picture has come back empty (Stage.lost): none of them is any good. Whoever keeps some in another way than on a shelf says here how he lets go of them, and all of them do it before anybody
+   paints again: a new picture that is put together from an old one would be as empty as that one. Let go of, and not painted over: Safari has been seen to hand back a canvas that takes no more ink */
+const keepers = [], onWiped = (f) => { keepers.push(f); };
+function wiped() { drop(...LADDER.splice(0)); shelves.forEach((s) => s.sweep()); keepers.forEach((f) => { try { f(); } catch (e) { console.error('BT.Ink: a picture that cannot be let go of', e); } }); }
 /* a picture without its empty margin: {cv, x, y}. The margin is found on a copy an eighth the size, so next to nothing is read back. The copies are made on three sheets that stay for the next one, and the last of
    them lies where the processor can reach it */
 const LADDER = [];
@@ -441,7 +450,7 @@ BT.Ink = {
   TAU, INK, PAPER, clamp, lerp, smooth, outBack, outCubic, inCubic,
   rnd, noise1, noise2, grad2, fbm, pts, sample, normals, area, flow, slack, stripe,
   Shape, merge, form, blot, brush, feather, hatch, spatter, bristles, puff,
-  canvas, drop, crop, shelf, inkEdge, inkCut, edgeJobs, toil, push, pushJobs, spread, under, alphaOf, pixels, code, speckle,
+  canvas, drop, crop, shelf, wiped, onWiped, inkEdge, inkCut, edgeJobs, toil, push, pushJobs, spread, under, alphaOf, pixels, code, speckle,
   /* start a numbered block of shapes so their jitter never changes when other files load first */
   seed(n) { SEED = n; },
   /* which of the 3 hand-inked variants is showing; the stage advances it about 7 times a second */

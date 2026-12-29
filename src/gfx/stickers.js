@@ -322,8 +322,7 @@
   function url(id, size = 64, o = {}) { const px = Math.round(size * Math.min(2, window.devicePixelRatio || 1)), key = id + px + (o.wear || 0); if (!urls[key]) { const c = canvas(px * 1.3, px * 1.3), g = c.getContext('2d'); draw(g, id, px * 0.65, px * 0.65, px, o); urls[key] = c.toDataURL('image/png'); drop(c); } return urls[key]; }
   function img(id, size = 64, o) { const el = new Image(), w = size * 1.3; el.src = url(id, size, o); el.alt = ''; el.draggable = false; el.className = 'icon'; el.style.cssText = `width:${w}px;height:${w}px;max-width:none;margin:${-size * 0.15}px;pointer-events:none`; return el; }
 
-  if (BT.Stage && BT.Stage.onResize) BT.Stage.onResize((v, lost) => { if (lost) BT.Stickers.clear(); });      // a phone may hand back every canvas empty
   /* paint them before anybody looks. Without a list of its own this does it now; with one (Ink.queue) it signs up on it */
   function warm(list, size, wear = 0) { const px = near(size * Math.min(2, window.devicePixelRatio || 1)), jobs = list.map((id) => () => { still(id, px, wearOf(wear), 0); }); if (Ink.queue) Ink.queue.push(...jobs); else jobs.forEach((j) => j()); }
-  BT.Stickers = { draw, slap, warm, hole, url, img, press, ids, ART, WAY, SPAN, BOX, SLAP: 0.35, clear() { sheets.sweep(); flats.sweep(); drop(tmp); tmp = null; }, get held() { return sheets.held + flats.held; } };
+  BT.Stickers = { draw, slap, warm, hole, url, img, press, ids, ART, WAY, SPAN, BOX, SLAP: 0.35, clear() { sheets.sweep(); flats.sweep(); drop(tmp); tmp = null; }, get held() { return sheets.held + flats.held; } }; Ink.onWiped(BT.Stickers.clear);
 })(window.BT = window.BT || {});

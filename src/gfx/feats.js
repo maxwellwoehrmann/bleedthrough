@@ -318,6 +318,6 @@
     const make = FEAT[e.id]; if (!make || (NEEDS.has(e.id) && !(e.cells || []).length)) return null; const f = Object.assign({ hold: 0, lasts: 0.5, still: 0.2, how: 'drop', due: () => 0, out: null, beats: [], film: null, masks: null, draw() { } }, make(e, B)), k = nth > 1 && e.id !== 'metronome' ? 1.35 : 1; if (k === 1) return Object.assign(f, { id: e.id, k });
     const due = f.due; return Object.assign(f, { id: e.id, k, hold: f.hold / k, lasts: f.lasts / k, due: (i) => due(i) / k, out: f.out && { dur: f.out.dur / k, fn: f.out.fn }, beats: f.beats.map(([s, o]) => [s / k, o]), masks: f.masks && f.masks / k, film: f.film && Object.assign(f.film, { dur: f.film.dur / k }) });
   }
-  if (BT.Stage.onResize) BT.Stage.onResize((v, lost) => { if (lost) sweep(); });      // a phone may hand back every canvas empty
+  Ink.onWiped(sweep);
   BT.Feats = { begin, loop, mask, stand, sweep, ids: Object.keys(FEAT).concat('infinitySign') };
 })(window.BT = window.BT || {});

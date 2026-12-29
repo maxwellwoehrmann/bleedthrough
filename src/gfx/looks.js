@@ -21,7 +21,7 @@
     const m = g.getTransform(), k = Math.hypot(m.a, m.b) * size / 100, name = [what, o.v || 0, o.soak || 0].join(); let px = Math.max(8, Math.round(o.px || k * 140)), key = name + ',' + px, p = shelf.get(key);
     /* on the glass a mark that grows or shakes asks for another size in every frame. It gets a picture out of a few steps, a little finer than it needs; whoever asks for the same size three times in a row stands still, and gets one that fits */
     if (!p && !o.px && BT.Stage && g.canvas === BT.Stage.canvas) { const at = BT.Stage.stamp, was = asked.get(key), n = was && at - was.at < 130 ? was.n + (was.at === at ? 0 : 1) : 1; if (asked.size > 400) asked.clear(); if (n < 3) { asked.set(key, { n, at }); px = close(name, px) || Math.ceil(Math.pow(1.13, Math.ceil(Math.log(px * 0.99) / Math.log(1.13)))); key = name + ',' + px; p = shelf.get(key); } else asked.delete(key); }
-    if (!p) { if (used > 2.4e7) { shelf.forEach((c) => { c.width = c.height = 0; }); shelf.clear(); sizes.clear(); used = 0; } p = document.createElement('canvas'); p.width = p.height = px; if (!sizes.has(name)) sizes.set(name, []); sizes.get(name).push(px); used += px * px * 4; const q = p.getContext('2d'); q.translate(px / 2, px / 2); q.scale(px / 140, px / 140); art()[what](q, { v: o.v || 0, k: 1, wet: o.soak || 0, px: px / 1.4 }); shelf.set(key, p); }
+    if (!p) { if (used > 2.4e7) Look.clear(); p = BT.Ink.canvas(px, px); if (!sizes.has(name)) sizes.set(name, []); sizes.get(name).push(px); used += px * px * 4; const q = p.getContext('2d'); q.translate(px / 2, px / 2); q.scale(px / 140, px / 140); art()[what](q, { v: o.v || 0, k: 1, wet: o.soak || 0, px: px / 1.4 }); shelf.set(key, p); }
     g.drawImage(p, -size * 0.7, -size * 0.7, size * 1.4, size * 1.4);
   }
   const live = (g, size, f) => { g.save(); g.scale(size / 100, size / 100); f(); g.restore(); }, WAY = { h: [0, 1, 0], v: [1, 0, 90], d: [1, 1, 45], a: [1, -1, 135] };
@@ -44,5 +44,5 @@
       odd.forEach((l) => l.cells.forEach((c) => { const [x, y] = at(c), h = s * 0.47 * Math.min(1, k * 1.4); g.fillStyle = C.ink; g.fillRect(x - h - s * 0.02, y - h - s * 0.02, h * 2 + s * 0.06, h * 2 + s * 0.07); g.fillStyle = C.yellow; g.fillRect(x - h, y - h, h * 2, h * 2); }));
     },
     clear() { shelf.forEach((c) => { c.width = c.height = 0; }); shelf.clear(); sizes.clear(); used = 0; },
-  });
+  }); BT.Ink.onWiped(Look.clear);
 })(window.BT = window.BT || {});

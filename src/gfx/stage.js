@@ -21,6 +21,7 @@
   const LEVELS = [{ fine: 1 }, { fine: 0.8 }, { fine: 0.65 }, { fine: 0.5 }, { fine: 0.5, spray: 0.5, twos: true }, { fine: 0.5, spray: 0.4, twos: false, half: true }], FILM = 2;
 
   let cv, g, view, raf = 0, last = 0, shakeAmt = 0, onSize = [], onTurn = [], level = 0, epoch = 0, lefty = false, wiped = false;
+  let sore = 0, healed = -1e9, row = 0, dark = 0, watch = null, check = null;      // every canvas has come back empty (hurt, lost). dark: since when there has been no glass to paint on
 
   /* pixels per CSS pixel. A display with single density has little to give away */
   function density(W, H) {
@@ -116,22 +117,31 @@
     window.addEventListener('resize', () => { if (view.side !== sideways(window.innerWidth, window.innerHeight)) check(); soon(); }); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon); if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
     /* the safe areas can come later than the page and nobody says so. Somebody as tall as they are stands in a corner and is watched */
     if (window.ResizeObserver) { const b = document.createElement('i'); b.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;height:calc(var(--safe-top) * 3 + var(--safe-bottom) + var(--safe-left) * 5 + var(--safe-right) * 7)'; document.body.append(b); new ResizeObserver(soon).observe(b); }
-    /* a phone that was away for a while may come back with every canvas wiped. All pictures count as old then */
-    cv.addEventListener('contextrestored', lost); if (!('oncontextrestored' in window)) spy();
+    /* a phone that was away for a while, or a laptop that has slept, may come back with every canvas wiped. All pictures count as old then */
+    cv.addEventListener('contextlost', () => { dark = performance.now(); }); cv.addEventListener('contextrestored', hurt); if (!('oncontextrestored' in window)) spy();
     return Stage;
   }
 
-  function lost() { epoch++; onSize.forEach((f) => f(view, true)); }
-  /* WebKit does it without a word: while the page is away its pictures live with somebody else, and that one may be thrown out. So there is a picture here that nobody looks at. If it comes back
-     empty all of them are. Coming in again is the surest way to get everything back, if the day is in the drawer and this address still leads here. Otherwise everything is painted again */
+  /* The canvases come back one after the other, and whatever is painted on one that is not back yet is gone. So it waits for the last of them (each of them calls here: Ink.canvas). Who comes later than that has everything painted once more.
+     If it goes on and on it may be the painting itself that the chip breaks down under: from the third time in ten seconds on it gets more and more time to recover, up to four seconds */
+  function hurt() { clearTimeout(sore); sore = setTimeout(lost, performance.now() - healed < 10000 ? Math.min(4000, 60 * Math.pow(4, row)) : 60); }
+  /* Every picture counts as old. First everybody lets go of what he has kept (Ink.wiped), and nobody paints before all of them have. Then the glass begins anew, and whatever is open is laid out again, as if the phone had been turned.
+     Whoever stumbles there does not keep the others from it */
+  function lost() {
+    clearTimeout(sore); const now = performance.now(), each = (list, ...a) => list.slice().forEach((f) => { try { f(...a); } catch (e) { console.error('BT.Stage: after every picture was lost', e); } });
+    row = now - healed < 10000 ? row + 1 : 0; healed = now; dark = 0; epoch++; if (Ink.wiped) Ink.wiped(); if (watch) watch(); if (!view) return; cv.width = 0; size(); each(onSize, view, true); each(onTurn, view, view, true);
+  }
+  /* WebKit does it without a word: while the page is away its pictures live with somebody else, and that one may be thrown out. So there is a picture here that nobody looks at. If it comes back empty all of them are, and everything
+     is painted again. It is looked at when somebody comes back to this page, and after a frame that took very long: one pixel, and never while the game runs as it should.
+     If a new picture does not hold its ink either, only coming in again helps: once a minute at most, and only if the day is in the drawer and this address still leads here */
   function spy() {
-    const c = canvas(300, 300), q = c.getContext('2d'), ink = () => { q.fillStyle = '#000'; q.fillRect(0, 0, 300, 300); }, there = () => q.getImageData(150, 150, 1, 1).data[3] > 0, store = BT.util && BT.util.store; ink(); if (!there()) return;
+    let q = null; const store = BT.util && BT.util.store, there = () => { try { return !q || q.getImageData(150, 150, 1, 1).data[3] > 0; } catch (e) { return true; } }, ink = watch = () => { if (q) drop(q.canvas); q = canvas(300, 300).getContext('2d'); if (q) { q.fillStyle = '#000'; q.fillRect(0, 0, 300, 300); } };
+    ink(); if (!there()) { watch = null; return; }      // a browser that shows nobody a pixel. Then there is no way to ask
     const back = async () => {
-      if (document.hidden || there()) return; ink(); const t = Date.now(), before = store ? store.get('wiped', 0) : t;
-      try { if (!window.claude && t - before > 60000 && store.set('wiped', t) && /id="stage"/.test(await (await fetch(location.href, { cache: 'no-store' })).text())) return location.reload(); } catch (e) { /* no way in from here */ }
-      lost();
+      if (document.hidden || there()) return; lost(); if (there()) return; check = null; if (!store || window.claude) return; const t = Date.now();      // (and no slow frame asks again: it would be painted for nothing, for ever)
+      try { if (t - store.get('wiped', 0) > 60000 && store.set('wiped', t) && /id="stage"/.test(await (await fetch(location.href, { cache: 'no-store' })).text())) location.reload(); } catch (e) { /* no way in from here */ }
     };
-    document.addEventListener('visibilitychange', () => setTimeout(back, 30)); window.addEventListener('pageshow', () => setTimeout(back, 30));
+    check = () => setTimeout(back, 30); document.addEventListener('visibilitychange', check); window.addEventListener('pageshow', check);
   }
 
   // ---- spaces: each sets the full transform on the given context
@@ -165,14 +175,14 @@
     const l = { cv: null, x: 0, y: 0, w: 0, h: 0, key: '', asked: false, life: 0, seen: 0,
       get dirty() { return !l.cv; },
       /* one uncut painting, and the picture it becomes */
-      raw() { const c = canvas(Math.round(view.W * view.dpr), Math.round(view.H * view.dpr)), q = c.getContext('2d'), k = shakeAmt; shakeAmt = 0; scene(q); try { draw(q, view); } finally { shakeAmt = k; } return { c, key: key(), amp: edge * view.dpr }; },
-      hang(p) { const old = l.cv, w = p.c.width, h = p.c.height, q = Ink.crop(p.c); Object.assign(l, q, { w, h, key: p.key, asked: false }); drop(old); },
+      raw() { const era = epoch, c = canvas(Math.round(view.W * view.dpr), Math.round(view.H * view.dpr)), q = c.getContext('2d'), k = shakeAmt; shakeAmt = 0; scene(q); try { draw(q, view); } finally { shakeAmt = k; } return { c, era, key: key(), amp: edge * view.dpr }; },
+      hang(p) { const old = l.cv, w = p.c.width, h = p.c.height, q = Ink.crop(p.c); Object.assign(l, q, { w, h, key: p.key, era: p.era, asked: false }); drop(old); },
       now() { const p = l.raw(); if (edge) Ink.inkEdge(p.c, p.amp); l.hang(p); },
-      soon() { const p = l.raw(), me = l.life; Object.assign(l, { cv: p.c, x: 0, y: 0, w: p.c.width, h: p.c.height, key: p.key, asked: true }); Ink.haste.push(() => (me === l.life ? Ink.edgeJobs(p.c, p.amp) : null), () => { if (me !== l.life || l.cv !== p.c) { drop(p.c); return; } l.cv = null; l.hang(p); }); },      // it gets rough and loses its margins while it hangs there
-      jobs() { if (!l.asked || l.key === key()) { l.asked = false; return null; } const p = l.raw(), me = l.life; return (edge ? Ink.edgeJobs(p.c, p.amp) : []).concat(() => { if (me === l.life) l.hang(p); else drop(p.c); }); },      // freed meanwhile?
+      soon() { const p = l.raw(), me = l.life; Object.assign(l, { cv: p.c, x: 0, y: 0, w: p.c.width, h: p.c.height, key: p.key, era: p.era, asked: true }); Ink.haste.push(() => (me === l.life ? Ink.edgeJobs(p.c, p.amp) : null), () => { if (me !== l.life || l.cv !== p.c) { drop(p.c); return; } l.cv = null; l.hang(p); }); },      // it gets rough and loses its margins while it hangs there
+      jobs() { if (!l.asked || l.key === key()) { l.asked = false; return null; } const p = l.raw(), me = l.life; return (edge ? Ink.edgeJobs(p.c, p.amp) : []).concat(() => { if (me === l.life && p.era === epoch) return l.hang(p); drop(p.c); if (me === l.life) l.asked = false; }); },      // freed meanwhile? Or lost, half painted?
       paint() { if (l.key === key()) return; if (!Ink.queue) return l.now(); if (!l.asked) { l.asked = true; Ink.queue.push(l.jobs); } },
       draw(c = g, dx = 0, dy = 0) {
-        l.seen = last;
+        l.seen = last; if (l.cv && l.era !== epoch) l.free();      // it has come back empty: that is no picture to go on with
         if (!l.cv) { if (edge && Ink.haste) l.soon(); else l.now(); } else if (l.key !== key()) l.paint();
         c.setTransform(1, 0, 0, 1, dx * view.dpr, dy * view.dpr); const kx = Math.round(view.W * view.dpr) / l.w, ky = Math.round(view.H * view.dpr) / l.h;
         if (kx === 1 && ky === 1) c.drawImage(l.cv, l.x, l.y); else c.drawImage(l.cv, l.x * kx, l.y * ky, l.cv.width * kx, l.cv.height * ky);
@@ -216,10 +226,11 @@
       raf = requestAnimationFrame(tick);
       const gap = now - stamp; stamp = now;
       if (gov && gap > 0) {
-        if (gap > 400) { awake = now; gov.pause(); } else if (did === 'blank') gov.feed(now, gap, did);
+        if (gap > 400) { awake = now; gov.pause(); if (check) check(); } else if (did === 'blank') gov.feed(now, gap, did);
         else if (now - t0 > 3000 && now - awake > 1000) { const p = gov.period || 16.7; gov.feed(now, extra > 0.5 ? Math.max(p, gap - Math.ceil(extra / p) * p) : gap, (did === 'work' || did === 'film') && before === 'blank' && rest && !LEVELS[level].half ? 'own' : did); }
       }
       extra = 0;
+      if (dark) { if (now - dark < 3000) { prev = now; did = 'own'; return; } dark = 0; }      // the chip is gone, and in half a second it is back: until then the game holds its breath, and nobody misses what was going on. It does not wait for ever
       before = did;
       /* nothing to see: skip a frame, or two. Half a refresh of slack, because stamps wobble */
       const slow = Math.max(rest, LEVELS[level].half ? 2 * Math.max(15, gov ? gov.period : 16) : 0), every = Math.max(slow, gov && gov.period > 12 ? 0 : FAST);      // (a glass that shows 60 gets every one of them. The one after a late one comes early, and whoever took it for one too many left out a second picture right after the first)
@@ -277,7 +288,7 @@
     /* measure(true): from the next frame on. drift: see there */
     measure(on) { if (on !== gauge.on) { gauge.on = on; gauge.was = gauge.drift = -1; } }, get drift() { return gauge.drift; },
     /* every picture counts as old */
-    lost,
+    lost, hurt,
     /* what comes next is not the phone's fault */
     excuse() { awake = stamp; }, get stamp() { return stamp; },
     pageToScreen, screenToPage, pageToScene, sceneToScreen,
@@ -290,7 +301,8 @@
     shake(k) { if (!Stage.calm) shakeAmt = Math.max(shakeAmt, k); },
     calm: false,
     /* f(view, lost): lost when every canvas came back empty */
-    /* f(view, was): it lies across now and did not a moment ago, or the other way round, or it lies across in a window of another size. An address bar that slides away on a phone held upright is not worth a word.
+    /* f(view, was, lost): it lies across now and did not a moment ago, or the other way round, or it lies across in a window of another size. An address bar that slides away on a phone held upright is not worth a word.
+       Or every picture has come back empty (lost): nothing has moved, but everything that is open has to be painted again.
        Comes after everybody in onResize has heard of it. Gives back what takes it off the list again */
     onTurn(f) { onTurn.push(f); return () => { onTurn = onTurn.filter((x) => x !== f); }; },
     onResize(f) { onSize.push(f); if (view) f(view); return () => { onSize = onSize.filter((x) => x !== f); }; },
