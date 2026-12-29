@@ -623,16 +623,16 @@
     const b = p.brow, y = -17 - b[0] * 0.7 + b[1] * 7, a = b[1] * 13; line(g, [[-45, y - a * 0.55 - 2, 3], [-26, y - a * 0.5 - 6, 12], [-6, y + a * 0.6, 11], [6, y + a * 0.6, 11], [26, y - a * 0.5 - 6, 12], [45, y - a * 0.55 - 2, 3]], C.ink);
     bawl(g, m, t, big);
     const down = p.slip, bw = dark || down ? (x, y, o) => { o[0] = x * (dark ? 1.12 : 1); o[1] = y + down * (9 + x * 0.13); } : null; M.band.draw(g, C.pale, C.ink, bw); M.bandLn.fill(g, C.deep, bw); if (dark) for (const d of [-1, 1]) line(g, [[d * 60, -38, 0.6], [d * 68, -31, 4], [d * 80, -32, 0.6]], C.ink);
-    if (p.gulp > 0.05) tweet(g, t, m, p.gulp);
+    if (p.gulp > 0.05) tweet(g, t, m, p.gulp, dark ? 1 : 0);
     else if (p.pipe > 0.5 && !(M.fly < 1)) at(g, 3, m.top + 6, 0.16 + (c.on ? Math.sin(t * 70) * 0.05 : 0), 0.72 + (c.on ? 0.06 * Math.sin(t * 55) : 0), () => whistle(g, t, c.on ? 1 : 0));
     if ((p.bead || 0) > 0.1) { const u = (t * 0.42) % 1, r = 6.4 * p.bead * Math.min(1, u * 5); tear(g, (dark ? -78 : -52) - 6 * Math.sin(u * 2.6), -16 + 92 * inCubic(clamp((u - 0.22) / 0.7)), r * (u > 0.94 ? (1 - u) * 16 : 1), Math.PI / 2, C.pale, C.ink); }
     sweat(g, t, p.sweat, C.pale, C.ink, dark ? 82 : 62, -30);
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-21, 0, 14], [21, 0, 14]], mouth: [0, m.top - 1, Math.max(22, m.w * 0.9)], chin: [0, 102 + jawDrop], brow: [0, -42, 30], top: [0, -62, 46, 42], k: 0.72 });
   }
-  /* very small, for something that size */
-  function tweet(g, t, m, k) {
+  /* very small, for something that size. up: his other head is so much larger that the word would end behind his hand, so there it stands higher */
+  function tweet(g, t, m, k, up) {
     const q = Math.floor(t * 9) % 2, x = 34, y = m.top + 8, z = 0.7 + 0.5 * k; for (let i = 0; i < 3; i++) { const a = -0.5 + i * 0.5; line(g, [[14 + Math.cos(a) * 6, y - 1 + Math.sin(a) * 6, 0.5], [14 + Math.cos(a) * 13, y - 1 + Math.sin(a) * 13, 3.6], [14 + Math.cos(a) * 22, y - 1 + Math.sin(a) * 22, 0.4]], C.ink); }
-    at(g, x + 44, y - 4 - q * 2, -0.1 + q * 0.04, z, () => { g.beginPath(); g.moveTo(-38, 3); g.lineTo(-26, -4); g.lineTo(-24, -17); g.lineTo(38, -19); g.lineTo(40, 14); g.lineTo(-24, 15); g.lineTo(-26, 6); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.pale; g.fill(); say(g, 'tweet', 7, -1, 24, 0, C.ink); });
+    at(g, x + 44 - 5 * up, y - 4 - q * 2 - 13 * up, -0.1 + q * 0.04 - 0.14 * up, z, () => { g.beginPath(); g.moveTo(-38, 3); g.lineTo(-26, -4); g.lineTo(-24, -17); g.lineTo(38, -19); g.lineTo(40, 14); g.lineTo(-24, 15); g.lineTo(-26, 6); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.pale; g.fill(); say(g, 'tweet', 7, -1, 24, 0, C.ink); });
   }
 
   function boss(g, t, s) {

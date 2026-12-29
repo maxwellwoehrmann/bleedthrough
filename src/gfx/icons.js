@@ -5,7 +5,7 @@
                     What nobody has drawn there yet comes out of the old drawers (BT.IconArt, icons-a.js .. icons-g.js). BT.IconArt[id] finds the new ones as well, for everybody who asks it.
    WHO WANTS ONE
      Icons.draw(g, id, x, y, size, o)    x, y its middle, size how big a thing is that goes from edge to edge, in the units of g. Give it the real size: it reads the scale of g by itself
-     Icons.img(id, size, o)              an <img> that takes up exactly size x size.   Icons.url(id, size, o)   the same as a data URL, 1.5 times as big all round, as draw has it
+     Icons.img(id, size, o)              an element that takes up exactly size x size.   Icons.url(id, size, o)   the same as a data URL, 1.5 times as big all round, as draw has it
      Icons.has(id)                       is there a picture?                           Icons.ids()              all there are
      Icons.order(id, px, o)              a list of jobs that paint one ahead of time, px device pixels wide.   Icons.ready(id, px, o)   is it there?   Icons.warm([ids], px, o)   paint them now
      Icons.sheet({ ids, size, bg, cols, label })   a canvas with many of them
@@ -94,9 +94,13 @@
   /* a knickknack that sits in an open shoebox: one sees what it is, and where it came from */
   function boxed(g, id, x, y, z, o) { draw(g, id, x, y - z * 0.1, z * 0.86, o); draw(g, 'kit_tray', x, y, z, o); }
   const urls = new Map();
-  function packed(id, z, o, span) { const D = BT.Stage && BT.Stage.grain ? BT.Stage.grain(3) : Math.min(3, window.devicePixelRatio || 1), px = clamp(Math.round(z * D), 8, 900), key = keyOf(id, o) + '|' + px + '|' + span; let u = urls.get(key); if (!u) { const cv = bake(id, px, o, span, true); u = { url: cv.toDataURL('image/png'), w: cv.width / px * z }; drop(cv); if (urls.size > 240) urls.delete(urls.keys().next().value); urls.set(key, u); } return u; }
+  function packed(id, z, o, span) { const D = BT.Stage && BT.Stage.grain ? BT.Stage.grain(3) : Math.min(3, window.devicePixelRatio || 1), px = clamp(Math.round(z * D), 8, 900), key = keyOf(id, o) + '|' + px + '|' + span; let u = urls.get(key); if (!u) { const cv = bake(id, px, o, span, true); u = { url: cv.toDataURL('image/png'), w: cv.width / px * z, cv, im: new Image() }; u.im.onload = u.im.onerror = () => drop(cv); u.im.src = u.url; if (urls.size > 240) urls.delete(urls.keys().next().value); urls.set(key, u); } return u; }
   const url = (id, z = 64, o = {}) => packed(id, z, o, SPAN / BOX).url;
-  function img(id, z = 64, o = {}) { const el = new Image(), q = packed(id, z, o, NEW[id] ? 1.1 : SPAN / BOX); el.src = q.url; el.alt = ''; el.draggable = false; el.className = 'icon'; el.style.cssText = `width:${q.w}px;height:${q.w}px;max-width:none;margin:${(z - q.w) / 2}px;pointer-events:none`; return el; }
+  /* Safari opens such a file only after the paper it lies on has been painted, although it is right here, and there was a hole in the paper for a moment. So as long as the file is not open (u.im, which also keeps it open for the next one) the painting itself goes there */
+  function img(id, z = 64, o = {}) {
+    const q = packed(id, z, o, NEW[id] ? 1.1 : SPAN / BOX), open = q.im.complete, el = open ? new Image() : canvas(q.cv.width, q.cv.height); if (open) { el.src = q.url; el.alt = ''; el.draggable = false; } else { el.setAttribute('aria-hidden', 'true'); (el.again = () => { const g = el.getContext('2d'); g.clearRect(0, 0, el.width, el.height); g.drawImage(q.im.complete ? q.im : q.cv, 0, 0); })(); }
+    el.className = 'icon'; el.style.cssText = `width:${q.w}px;height:${q.w}px;max-width:none;margin:${(z - q.w) / 2}px;pointer-events:none`; return el;
+  }
   function sheet(o = {}) {
     const list = o.ids || ids(), z = o.size || 64, cols = o.cols || 8, cell = Math.round(z * 1.3), label = o.label === false ? 0 : 14, D = o.dpr || Math.min(2, window.devicePixelRatio || 1), W = cols * cell, H = Math.ceil(list.length / cols) * (cell + label), cv = canvas(W * D, H * D), g = cv.getContext('2d');
     g.scale(D, D); g.fillStyle = o.bg || INK; g.fillRect(0, 0, W, H); list.forEach((id, i) => { const x = (i % cols + 0.5) * cell, y = Math.floor(i / cols) * (cell + label) + cell / 2; draw(g, id, x, y, z, o); if (label) { g.font = '11px sans-serif'; g.textAlign = 'center'; g.fillStyle = o.fg || '#8f8699'; g.fillText(id, x, y + cell / 2 + 9); } }); cv.style.width = W + 'px'; cv.style.height = H + 'px'; return cv;

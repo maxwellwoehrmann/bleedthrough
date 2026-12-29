@@ -49,6 +49,7 @@
 
     .bag.full { background: #17121c; } .bag .panel { gap: 0; padding-left: 14px; padding-right: 14px; } .bag .purse { display: flex; align-items: center; gap: 14px; flex: none; min-height: 42px; margin-bottom: 4px; } .bag .purse h2 { flex: 1; }
     .bag .purse span { display: inline-flex; align-items: center; gap: 4px; font: 21px/1 Thick; color: ${CREAM}; }
+    @media (max-width: 380px) { .bag .purse { gap: 7px; } }      /* five digits of candy and a roll of tape: the last number hung over the edge */
     .bag .purse small { font: 16px/1 Pencil; color: ${QUIET}; margin: 4px 0 0 -3px; }
     .bag .lb { font: 16px/1 Pencil; color: ${QUIET}; margin: 8px 2px 7px; white-space: nowrap; }
     .bag .own { display: flex; gap: 14px; } .bag .own > div:first-child { flex: var(--n, 5); min-width: 0; } .bag .own > div + div { flex: var(--q, 2); min-width: 0; } .bag .five, .bag .eight, .bag .two { display: grid; gap: 3px; } .bag .five { grid-template-columns: repeat(var(--n, 5), 1fr); } .bag .eight { grid-template-columns: repeat(var(--n, 8), 1fr); gap: 5px; } .bag .two { grid-template-columns: repeat(var(--q, 2), 1fr); }
@@ -115,7 +116,8 @@
   /* where the thing you brought stands right now: its numbers, the most important one first */
   const stands = (run) => { const k = (R.KITS || {})[run.kit]; return k && k.now ? k.now(run).map(curly) : []; };
   const live = (run) => !!(run && run.duel && !run.duel.over), fighting = (run) => !!run && /duel|finish|page/.test(R.phase(run)) && live(run);
-  const uses = (run, id) => { const t = R.TRINKETS[id]; if (!live(run) || t.kind !== 'gadget') return ''; const n = run.duel.charges[id]; return n === undefined ? '' : put(n ? SAY.left : SAY.used, { n, per: t.per }); };
+  const per = (run, id) => (R.val(run, id, 'turn') ? 'turn' : R.TRINKETS[id].per);      // the Vending Key, once it is perfect, works again on the next turn
+  const uses = (run, id) => { const t = R.TRINKETS[id]; if (!live(run) || t.kind !== 'gadget') return ''; const n = run.duel.charges[id]; return n === undefined ? '' : put(n ? SAY.left : SAY.used, { n, per: per(run, id) }); };
 
   /* what a mark does, played by the real rules on a small page beside it, again and again (UI.tiny). null: there is nothing to show */
   function shown(kind, z) {
@@ -143,8 +145,8 @@
   /* a knickknack does its trick once when its card comes up, and again when somebody touches the picture (BT.Acts) */
   function alive(id, z) {
     const A = BT.Acts; if (!A || !A.has || !A.has(id)) return null; const { cv, put: paint1, s } = stand(z), paint = (u) => paint1((g) => A.draw(g, id, s / 2, s / 2, z, u, { palette: 'color' }));
-    let t0 = performance.now() + 330, on = !calm(); const go = (now) => { const u = Math.min(1, Math.max(0, (now - t0) / 1000 / A.secs(id))); paint(u); if (u < 1 && (cv.isConnected || now < t0)) requestAnimationFrame(go); else on = false; };
-    paint(0); if (on) requestAnimationFrame(go); cv.addEventListener('click', () => { if (on || calm()) return; on = true; t0 = performance.now(); sfx('card_hover'); requestAnimationFrame(go); }); return cv;
+    let t = -330, clock = K.pace(), on = !calm(); const go = (now) => { t += clock(now); const u = Math.min(1, Math.max(0, t / 1000 / A.secs(id))); paint(u); if (u < 1 && (cv.isConnected || t < 0)) requestAnimationFrame(go); else on = false; };
+    paint(0); if (on) requestAnimationFrame(go); cv.addEventListener('click', () => { if (on || calm()) return; on = true; t = 0; clock = K.pace(); sfx('card_hover'); requestAnimationFrame(go); }); return cv;
   }
 
   // ================================================================ the card
@@ -174,9 +176,9 @@
   function person(run, what, o) {
     const s = R.SUBJECTS[what.foe], solo = s.solo, boss = what.boss && !solo, w = (W.people || {})[what.foe] || {}, D = live(run) && run.duel.foe.subject === what.foe ? run.duel : null, F = D && D.foe, spec = o.spec || (F ? { os: F.os, bite: F.bite, hp: F.hp, rows: run.duel.size.rows } : null), V = BT.Stage.ui, ph = o.pic || (V.side ? tallest() : low() ? 108 : 150), big = h('div.big', { style: `--pic:${ph}px` }, UI.el.snap ? h('span.photo', h('i'), UI.el.snap(what.foe, !!boss, Math.round(ph * 0.98), { rot: -0.03 })) : null);
     const el = h('div.crd.leaf'), sp = boss && s.special, name = boss || what.foe === 'principal' ? s.boss : s.student, red = (when, q) => (q ? h('p.warn', `${when}: ${curly(/^(HOLD|GO|O's|X's)/.test(q) ? q : q[0].toLowerCase() + q.slice(1))}`) : null), worse = (q) => red(F && F.enraged ? SAY.now : SAY.half, q), hearts = (n) => `${n} ${n === 1 ? 'heart' : 'hearts'}`, max = (o.wide || Math.min(V.W, 480)) - 74 - (V.side && V.short ? ph + 14 : 0);
-    el.append(big, h('div.hd', K.words(name, { size: low() ? 27 : 31, max, color: K.C.ink, tag: 'h2' })), h('p.say', { html: plain(curly(s.twist.text)) })); if (solo && s.twist.more) el.append(worse(s.twist.more)); if (boss && s.twist.boss) el.append(red(SAY.lord, s.twist.boss));
+    el.append(big, h('div.hd', K.words(name, { size: low() ? 27 : 31, max, color: K.C.ink, tag: 'h2' })), h('p.say', { html: plain(curly(s.twist.text)) })); if (solo && s.twist.more) el.append(worse((spec && spec.rows < 4 && s.twist.tight) || s.twist.more)); if (boss && s.twist.boss) el.append(red(SAY.lord, s.twist.boss));
     if (sp) el.append(h('p.hint', { style: 'margin-top:9px' }, SAY.then + ':'), h('p.say', { style: 'margin-top:0', html: plain(curly(sp.text)) }), worse(sp.worse) || '');
-    const rest = h('div.rest'); if (spec) rest.append(h('p.facts', spec.rows ? h('span', put(SAY.size, { n: spec.rows })) : null, spec.os > 1.02 ? h('span', curly(R.pencilsText(spec.os)) + '.') : null, h('span', put(SAY.page, { n: hearts(spec.bite) })), spec.hp && !F ? h('span', put(SAY.health, { n: BT.util.fmt(spec.hp) }) + '.') : null)); if (w.who) rest.append(h('p.joke', { style: 'margin:0' }, curly(w.who))); el.append(line(rest, 'l' + what.foe));
+    const rest = h('div.rest'); if (spec) rest.append(h('p.facts', spec.rows ? h('span', put(SAY.size, { n: spec.rows })) : null, spec.os > 1.02 ? h('span', curly(R.pencilsText(spec.os)) + '.') : null, h('span', curly(put(SAY.page, { n: hearts(spec.bite) }))), spec.hp && !F ? h('span', put(SAY.health, { n: BT.util.fmt(spec.hp) }) + '.') : null)); if (w.who) rest.append(h('p.joke', { style: 'margin:0' }, curly(w.who))); el.append(line(rest, 'l' + what.foe));
     leaf(el, 'index', { seed: 'who' + what.foe, line: 999, side: ['torn', 'torn', 'torn', 'torn'], fill: '#f7f1e3' }); el.querySelectorAll('.say').forEach((q) => K.gloss(q)); return el;
   }
   const whoSheet = (run, what, o) => ask({ label: 'Who you are up against', back: null, cls: 'foe drawer', turn: true }, (p, done) => {
@@ -190,7 +192,7 @@
   /* why it cannot be used just now, or '' */
   function whyNot(run, what) {
     if (what.pocket) { const q = (R.CONTRABAND || {})[what.pocket] || {}; if (q.when === 'auto') return SAY.alone; const t = R.pocketTargets(run, what.pocket); return t && t.length ? '' : live(run) ? SAY.nowhere : q.when === 'any' ? SAY.fine : SAY.later; }
-    const D = run.duel, id = what.trinket; if (!live(run)) return SAY.later; if (D.disabled.includes(id)) return SAY.gone; if (!D.charges[id]) return put(SAY.used, { per: R.TRINKETS[id].per }); return R.targets(run, id).length ? '' : SAY.nowhere;
+    const D = run.duel, id = what.trinket; if (!live(run)) return SAY.later; if (D.disabled.includes(id)) return SAY.gone; if (!D.charges[id]) return put(SAY.used, { per: per(run, id) }); return R.targets(run, id).length ? '' : SAY.nowhere;
   }
   const usable = (what) => !!(what.pocket ? (R.CONTRABAND[what.pocket] || {}).when !== 'auto' : what.trinket && R.TRINKETS[what.trinket].kind === 'gadget');
   const sameThing = (a, b) => !!a && !!b && (a.trinket || (a.ids || [])[0] || '') === (b.trinket || (b.ids || [])[0] || '') && (a.mark || '') === (b.mark || '') && (a.pocket || '') === (b.pocket || '') && (a.kit || '') === (b.kit || '');
@@ -226,11 +228,11 @@
     /* the two places. What is chosen lies there with a strip of the tape on it, and a tap puts it back. It comes from wherever it lay a moment ago */
     const seats = [0, 1].map((i) => h('button.pl', { 'data-k': 's' + i, 'data-id': 'place' + i, onclick: () => { if (!busy && sel && sel[i]) choose({ trinket: sel[i] }); } })); bench.append(...seats); let still1 = true;
     function places() {
-      const was = seats.map((b) => b.has), from = (id) => { const i = was.indexOf(id), q = i >= 0 ? { b: seats[i] } : list.find((z) => z.what.trinket === id); return q && q.b.getBoundingClientRect(); }, moves = seats.map((b, i) => { const id = sel[i]; return id && b.has !== id && b.has !== undefined && !still1 && !calm() ? from(id) : null; });
+      const was = seats.map((b) => b.has), from = (id) => { const i = was.indexOf(id), q = i >= 0 ? { b: seats[i] } : list.find((z) => z.what.trinket === id); return q && K.rect(q.b); }, moves = seats.map((b, i) => { const id = sel[i]; return id && b.has !== id && b.has !== undefined && !still1 && !calm() ? from(id) : null; });
       seats.forEach((b, i) => {
         const id = sel[i] || null; if (b.has === id) return; const held = document.activeElement === b; b.has = id; b.disabled = !id; b.classList.toggle('on', !!id); b.replaceChildren(); if (!id) { b.removeAttribute('aria-label'); b.setAttribute('aria-hidden', 'true'); thread(b); if (held) { const q = list.find((z) => z.what.trinket === was[i]); if (q) q.b.focus({ preventScroll: true }); } return; }
         const z = V.side ? (small ? 60 : 108) : small ? 52 : 64; b.removeAttribute('aria-hidden'); b.setAttribute('aria-label', `${R.TRINKETS[id].name}. ${SAY.back}`); tile(b, true); b.append(...[picture({ trinket: id }, z, boxOf(id)), h('i.gr', R.GRADES[R.grade(run, id)]), isNew(id) ? tab() : null, taped(id)].filter(Boolean));
-        const r0 = moves[i]; if (!r0 || !r0.width) return; const r1 = b.getBoundingClientRect(); b.style.transition = 'none'; b.style.transform = `translate(${r0.x + r0.width / 2 - r1.x - r1.width / 2}px,${r0.y + r0.height / 2 - r1.y - r1.height / 2}px) scale(${Math.min(1, r0.height / r1.height)})`; void b.offsetWidth; b.style.transition = b.style.transform = '';
+        const r0 = moves[i]; if (!r0 || !r0.width) return; const r1 = K.rect(b); b.style.transition = 'none'; b.style.transform = `translate(${r0.left + r0.width / 2 - r1.left - r1.width / 2}px,${r0.top + r0.height / 2 - r1.top - r1.height / 2}px) scale(${Math.min(1, r0.height / r1.height)})`; void b.offsetWidth; b.style.transition = b.style.transform = '';
       });
     }
     const isNew = (id) => !!fresh && id === fresh.id, may = (a, b) => (isNew(a) ? R.canTapeNew(run, a, b) : isNew(b) ? R.canTapeNew(run, b, a) : R.canTape(run, a, b));
@@ -255,7 +257,7 @@
     /* between two fights it is used right here. In a fight somebody still has to say where */
     function eat(id) { if (fight) { done({ kind: 'pocket', id }); return; } const ev = R.usePocket(run, id, null); if (!ev.length) { sfx('deny'); return; } sfx('pocket_' + id); tell(ev); refresh(); }
     function refresh(what) { money(); shelves(); const keep = what || (list.some((q) => sameThing(q.what, now)) ? now : list.length ? list[0].what : null); show(keep); }
-    async function sell(what) { if (busy) return; busy = true; const id = what.trinket || what.ids[0], n = R.priceOf(run, id), q = list.find((z) => sameThing(z.what, what)), ev = R.sell(run, id); if (!ev.length) { busy = false; sfx('deny'); return; } sfx('sell', { step: n }); if (q && !calm()) { q.b.style.transition = 'transform .26s cubic-bezier(.5,0,.9,.6)'; q.b.style.transform = `translate(${V.W * 0.6}px,-90px) rotate(60deg) scale(.6)`; await sleep(240); } sfx('candy_spill'); tell(ev); busy = false; now = null; lay(); refresh(); }
+    async function sell(what) { if (busy) return; busy = true; const id = what.trinket || what.ids[0], n = R.priceOf(run, id), q = list.find((z) => sameThing(z.what, what)), ev = R.sell(run, id); if (!ev.length) { busy = false; sfx('deny'); return; } sfx('sell', { step: n }); if (q && !calm()) { q.b.style.transition = 'transform .26s cubic-bezier(.5,0,.9,.6)'; q.b.style.transform = `translate(${V.W * 0.6}px,-90px) rotate(60deg) scale(.6)`; await K.over([q.b], 240); } sfx('candy_spill'); tell(ev); busy = false; now = null; lay(); refresh(); }
 
     /* one place to the right, and from the end to the front. The Photocopier does what lies to its right */
     function over(what) { if (busy) return; const id = what.trinket || what.ids[0], L = R.spots(run).filter((q) => q && q.ids).map((q) => q.ids), i = L.findIndex((q) => q.includes(id)); if (!R.shift(run, id, i + 1 < L.length ? i + 1 : 0)) { sfx('deny'); return; } sfx('paper_slide'); if (o.on) o.on([{ t: 'tidy', id }]); refresh(what); }
@@ -306,7 +308,7 @@
   // ================================================================ in the middle of a fight
   const theirs = (kind, z) => { const D = K.dpr(), c = canvas(z * D, z * D); c.style.width = c.style.height = z + 'px'; return K.stay(c, (g) => { g.scale(D, D); g.translate(z / 2, z / 2); BT.Marks.o(g, z * 0.94, { kind }); }); };      // an O of theirs that is somebody
   let small1 = null, shut = { key: '', t: -9e9 }; const keyOf = (q) => JSON.stringify(q);
-  function hush(quick, touched) { const e = small1; small1 = null; if (!e) return; if (!touched && !e.hover) UI.shutAt = performance.now(); clearTimeout(e.timer); shut = { key: e.key, t: performance.now() }; if (quick || calm()) e.remove(); else { e.classList.add('gone'); setTimeout(() => e.remove(), 140); } }
+  function hush(quick, touched) { const e = small1; small1 = null; if (!e) return; if (!touched && !e.hover) UI.shutAt = performance.now(); clearTimeout(e.timer); shut = { key: e.key, t: performance.now() }; if (quick || calm()) e.remove(); else { e.classList.add('gone'); K.off(e, [e], 140); } }
   /* where it lies: upright just above the page. Across that would be off the glass, so it stands at the foot of the window one sees them through: beside the page, above the things it may be about, and far from GO!.
      On a phone that window is narrow. What does not fit into it gets wider, and only as much wider as it has to be */
   function hang(el) {

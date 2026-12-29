@@ -451,8 +451,10 @@
       // from the shoulder to the elbow. A short phone shows more of the room, and there the sleeve hung in the air
       const sy = 14 + p.shoulders + p.sink; if (!has && Stage.view.r > 205) tube(g, [[118, sy, 78], [lerp(118, ex, 0.55), lerp(sy, ey, 0.42) + 16, 80], [ex + 8, ey + 14, 76]], sleeve, { w: [2, 3.6], ink: dye(3, PAPER, INK), round: 1, inside: wet[3] > 0.5 ? (q, u, n) => F.combed(q, u, n, 0.06, INK, 7) : null });
       const limb = [[lerp(ex, mx, 0.4), lerp(ey, my, 0.4), 62], [mx, my, 56], q]; if (has) limb.push(out(lerp(wr[0], -4, 0.55), lerp(wr[1], 8, 0.6), 42), out(-3, -2, 68)); else if (flag) limb.push(out(lerp(wr[0], 20, 0.55), lerp(wr[1], 8, 0.6), 42), out(20, 1, 63));       // the arm and what of the hand is behind the thing are one piece, without a seam
-      tube(g, limb, skin.fill, { w: [1.8, 5.8], round: 1, inside: has || flag ? fade : (q, u, n) => F.combed(q, u, n, 0.16, INK, 4) });
+      tube(g, limb, skin.fill, { w: [1.8, 5.8], inside: has || flag ? fade : (q, u, n) => F.combed(q, u, n, 0.16, INK, 4) });
+      // (it begins inside the sleeve and flat: with a round end there, a piece of it looked out behind the elbow as soon as the arm was short)
       const cuff = has ? 0.6 : 0.34; tube(g, [[ex + 10, ey + 16, 82], [lerp(ex, wx, cuff) + 8, lerp(ey, wy, cuff), 72]], sleeve, { w: [2, 3.6], ink: dye(3, PAPER, INK), blunt: Stage.view.r > 205 ? 0.8 : 0.2, inside: wet[3] > 0.5 ? (q, u, n) => F.combed(q, u, n, 0.06, INK, 7) : null });
+      if (!has && Stage.view.r > 205 && wet[3] < 0.5) dot(g, ex + 9, ey + 15, 34, 34, sleeve);       // both sleeves are one: no seam at the elbow
     };
     if (has) {
       if (above) return; arm(); sheet();

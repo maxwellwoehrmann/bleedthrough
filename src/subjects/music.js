@@ -64,6 +64,8 @@
     if (c === GLOVE.c) G.band[o.back ? 1 : 0].draw(g); else wristband(g, c, o.back);
   }
   const KNUCKLE = [1.2, 1.55, 0.8];                                    // how far each joint of a folded finger gives way
+  /* how far to the right of its wrist a palm reaches with its little finger, held at the angle a: that far it has to stay away from the end of the window */
+  const reaches = (p, a, z = 1) => { const [u0, b, k, fold] = p.f[3]; let x = 31, y = -78, u = u0, h = 0, most = 0; BONE[3].forEach((l, i) => { h += (fold || 0) * KNUCKLE[i]; const d = Math.max(0, Math.cos(h)) * l * k; x += Math.sin(u) * d; y -= Math.cos(u) * d; u += b * (1 + 0.15 * i); most = Math.max(most, x * Math.cos(a) - y * Math.sin(a)); }); return (most + 13) * z; };
   function wristband(g, c, back) { G.cuff.draw(g, c.fill, c.ink); g.save(); if (back) g.scale(-1, 1); G.cuff.within(g, () => G.cuffSh.fill(g, c.shade)); g.restore(); if (!back) { G.slit.fill(g, c.ink); dot(g, 1.6, 31, 6.8, 6.6, c.ink); dot(g, 1, 30.4, 4, 3.9, c.stud || C.accent); } }       // it is buttoned on the inside
   const GLOVE = { c: { fill: C.pale, shade: C.deep, ink: C.ink } };
   /* the stick goes through here: over the tip of the index finger and under the thumb. Its handle ends in the palm, two fingers close over it, the little one was raised properly */
@@ -332,7 +334,7 @@
   function sleeve(g, q, P, rim) { tube(g, q, INK, { w: [2, 3], blunt: 0.3, round: 1 }); if (rim) line(g, rim, P.trim); }
   /* where the arm is in this bar, and the tip of the stick */
   function kidReach(p, b, still) {
-    const k = p.conduct * still, q = beating(b), dx = q[0] * 0.42 * k, dy = q[1] * 0.5 * k, x = p.hand[0] + dx, y = p.hand[1] + dy, a = p.hand[2] + dx * 0.004 - dy * 0.005, z = 0.8, c = Math.cos(a), n = Math.sin(a), aim = p.aim + dx * 0.008 - dy * 0.008, len = p.stick * (1 - 0.5 * clamp(p.snap * 6));
+    const k = p.conduct * still, q = beating(b), dx = q[0] * 0.42 * k, dy = q[1] * 0.5 * k, a = p.hand[2] + dx * 0.004 - dy * 0.005, z = 0.8, c = Math.cos(a), n = Math.sin(a), out = p.hand[0] + dx, x = out - (p.side > 0 && k > 0 ? F.within(out, reaches(p.fing, a, z) * smooth(0, 0.5, c)) : 0), y = p.hand[1] + dy, aim = p.aim + dx * 0.008 - dy * 0.008, len = p.stick * (1 - 0.5 * clamp(p.snap * 6));
     const u = turned(p.side).x * GRIP[0], gx = x + z * (u * c - GRIP[1] * n), gy = y + z * (u * n + GRIP[1] * c); return { x, y, a, z, aim, len, side: p.side, bite: null, w: [x - n * 28, y + c * 28], tip: [gx + Math.sin(aim) * 218 * len * z, gy - Math.cos(aim) * 218 * len * z] };
   }
   /* while she gnaws at it the stick is where her teeth are, and the hand goes wherever its handle is. at: the handle, a, z how it lies */
@@ -362,13 +364,13 @@
     return (t, now, letgo) => { if (t < was || t - was > 0.3) held = fly = null; was = t; if (now) held = { ...now, t }; else if (letgo && held && !Stage.calm) { fly = held; held = null; } else if (!letgo) held = null; if (fly && t - fly.t > 0.7) fly = null; return fly; };
   }
   function airborne(g, t, f, c) { const u = t - f.t, m = -218 * 0.34 * f.len * f.z, a = f.aim + u * 12; at(g, f.x - Math.sin(f.aim) * m - 60 * u, f.y + Math.cos(f.aim) * m - 720 * u + 300 * u * u, a, f.z, () => { g.translate(0, 218 * 0.34 * f.len); baton(g, f.len, c, 0, a); }); }
-  const gripped = (h, len, z) => { const c = Math.cos(h.a), n = Math.sin(h.a), q = h.size || h.z, u = turned(h.side).x * GRIP[0]; return { x: h.x + q * (u * c - GRIP[1] * n), y: h.y + q * (u * n + GRIP[1] * c), aim: h.aim, len, z }; };
+  const gripped = (h, len, z) => { const c = Math.cos(h.a), n = Math.sin(h.a), q = h.size || h.z, u = turned(h.side).x * GRIP[0]; return { x: h.x + q * (u * c - GRIP[1] * n), y: h.y + q * (u * n + GRIP[1] * c), aim: h.bite ? h.bite.a : h.aim, len, z }; };
   /* where the stick is when she needs the fingers: on its way behind the headphones, or there already, the way other people keep a pencil. The other person who does that is her, later */
   function stowed(p, h, J, turn, size) { const k = p.tuck, a = gripped(h, h.len, h.z), b = J(66, 26); return { x: lerp(a.x, b[0], k), y: lerp(a.y, b[1], k) - 40 * Math.sin(k * Math.PI), aim: lerp(a.aim, turn + 0.42, k), len: h.len, z: lerp(a.z, size * 0.72, k) }; }
   /* everything about her that has to be the same for the head and for the hand on the page */
   function kidNow(s, t) {
     let p = V.act(s, t); const calmed = 'idle smug think'.includes(s.mood) ? s.load || 0 : 0, M = moment(t, s, 8.8, 2, [3.6, 4.7], 1.6), L = V.s.nerve(t, calmed); if (L > 0.01) p = kidNerves(p, L, t);
-    const lean = V.s.lean(t, M && M.kind === 0 ? smooth(0, 1.2, M.v) * (1 - smooth(3.1, 3.6, M.v)) : 0), v = M && M.kind === 1 ? M.v : null; V.out = v !== null && v < 4.2; if (v !== null) p = visited(p, v); p = narrow(p, 'hand', 'elbow'); { const c = Math.cos(p.hand[2]); if (c > 0) p = F.shown(p, 'hand', 'elbow', (48 + 60 * Math.sin(p.hand[2])) * smooth(0, 0.5, c)); } if (Stage.view.side && s.mood === 'attack') p = { ...p, hand: [p.hand[0], p.hand[1] - Math.max(0, 22 - Stage.view.b) * smooth(0.26, 0.33, s.moodT) * (1 - smooth(0.8, 1, s.moodT)), p.hand[2]] };      // across she stabs at the edge of the window, not at the candy below it
+    const lean = V.s.lean(t, M && M.kind === 0 ? smooth(0, 1.2, M.v) * (1 - smooth(3.1, 3.6, M.v)) : 0), v = M && M.kind === 1 ? M.v : null; V.out = v !== null && v < 4.2; if (v !== null) p = visited(p, v); p = narrow(p, 'hand', 'elbow'); { const c = Math.cos(p.hand[2]); if (c > 0) p = F.shown(p, 'hand', 'elbow', Math.max(48 + 60 * Math.sin(p.hand[2]), p.side > 0 ? reaches(p.fing, p.hand[2], 0.8) : 0) * smooth(0, 0.5, c)); } if (Stage.view.side && s.mood === 'attack') p = { ...p, hand: [p.hand[0], p.hand[1] - Math.max(0, 22 - Stage.view.b) * smooth(0.26, 0.33, s.moodT) * (1 - smooth(0.8, 1, s.moodT)), p.hand[2]] };      // across she stabs at the edge of the window, not at the candy below it
     return { p, lean: s.morph || s.mood !== 'idle' ? 0 : lean, v, L };
   }
   function glance(s, t, p) { const k = t + s.mood + s.look.x + ',' + s.look.y; if (V.seenAt !== k) { V.seenAt = k; V.seen = V.look(s, t, -36 + p.x, -207 + p.y); } return V.seen; }
@@ -401,14 +403,14 @@
     V.nose.fill(g, INK); V.nostril.fill(g, INK);
     const m = { ...p.mouth }; m.open += s.talk * 15 * Math.abs(Math.sin(t * 12)) + lit * 6; if (lean) { m.w = lerp(m.w, 48, lean * lean); m.l = lerp(m.l, -18, lean); m.r = lerp(m.r, -24, lean); m.open = lerp(m.open, 17, lean); m.grit = lean; m.skew *= 1 - lean; }
     g.save(); g.translate(0, 58 + drop * 0.1); keys(g, m, { c: { ink: INK, teeth: P.white, tongue: P.tongue }, tongue: p.tongue, play: lean > 0.8 ? (b.n * 3) % 9 : -1, n: m.w < 30 ? (vise > 0.3 ? 4 : 7) : 9, t }); if (m.w < 34) { line(g, [[-m.w - 3, m.l - 9, 0.8], [-m.w - 7.4, m.l, 3.8], [-m.w - 3, m.l + 9, 0.8]], INK); line(g, [[-10, m.top + m.open + 10, 0.8], [0, m.top + m.open + 13, 3.6], [11, m.top + m.open + 9, 0.8]], INK); } g.restore();       // the corner that does not join in, and the lower lip
-    if (p.tear > 0.1) for (const i of [0, 1]) { const u = (t * 0.6 + i * 0.5) % 1; F.drop(g, -40 - u * 4, 22 + u * 60, 5.8 * p.tear * Math.min(1, u * 4), Math.PI / 2, P.white, INK); }
+    if (p.tear > 0.1) for (const i of [0, 1]) { const u = (t * 0.6 + i * 0.5) % 1; F.drop(g, -40 - u * 4, 22 + u * 60, 5.8 * p.tear * Math.min(1, u * 4, (1 - u) * 7), Math.PI / 2, P.white, INK); }
     V.lock.black(g, INK, jaw); V.fringe.black(g, INK, mane); V.fringeHi.fill(g, P.shine, mane); V.shine.fill(g, P.shine, mane);
     // brows, over the fringe, so that nobody can miss what they think
     for (const [i, x, side] of [[0, -28, 1], [1, 29, -1]]) { const [u, a] = p.brow[i], y = -30 - u * 0.8 - s.talk * 3, q = (d, h, w) => [x - side * d, y + h + a * (d < 0 ? 1 : -1) * Math.abs(d) * 0.55, w], B = [q(27, 5.6, 0.8), q(-1, -7.6, 8.6), q(-22, 1, 2.4)]; line(g, B.map((z) => [z[0], z[1], z[2] > 4 ? z[2] + 6.6 : z[2] + 2]), P.skin); line(g, B, INK); }
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-28, 3, 24], [28, 3, 24]], mouth: [0, 58 + m.top, Math.max(21, m.w * 0.95)], chin: [-3, 92 + drop], brow: [0, -58, 46], top: [-4, -122, 60, 50], k: 0.74 });
     if (vise) g.scale(1 / thin, 1 / (1 + 0.17 * vise));
     const reach = kidReach(p, b, still * (s.calm ? 0.4 : 1)); if (p.gnaw > 0.5) bitten(reach, J(84, 73), turn - Math.PI / 2 + 0.05, 0.76 * size);
-    const kept = p.tuck >= 0.02 && reach.len > 0.08 ? stowed(p, reach, J, turn, size) : null, letgo = s.mood === 'hurt' || s.mood === 'roar', air = p.over < 0.5 ? V.air(t, reach.len > 0.4 && !letgo ? kept || gripped(reach, reach.len, reach.z) : null, letgo) : null; if (air && letgo) reach.len = 0;
+    const kept = p.tuck >= 0.02 && reach.len > 0.08 ? stowed(p, reach, J, turn, size) : null, letgo = s.mood === 'hurt' || s.mood === 'roar', air = p.over < 0.5 ? V.air(t, reach.len > 0.4 && (!letgo || reach.bite) ? kept || gripped(reach, reach.len, reach.z) : null, letgo) : null; if (air && letgo) reach.len = 0;      // as long as it is between her teeth it has not left yet: two of them would be there
     if (kept && p.tuck > 0.5 && reach.len) { const X = kept.x - hx, Y = kept.y - hy, c = Math.cos(turn), n = Math.sin(turn); at(g, (X * c + Y * n) / size, (Y * c - X * n) / size, kept.aim - turn, kept.z / size, () => baton(g, kept.len, crust(P), 0, kept.aim)); }
     // ---- headphones. the plug is not in anything
     const cy = jump - p.cans * 34 - Math.abs(Math.sin(t * 30)) * 4 * Math.min(1, p.cans * 2) * calm, ask = p.askew; g.save(); g.translate(0, -30); g.rotate(ask * 0.24); g.translate(ask * 9, 30 - ask * 10);
@@ -630,6 +632,7 @@
     const out = { x: p.glove[0] + dx, y: p.glove[1] + dy * 0.8, a: p.glove[2] + (dx * 0.003 - dy * 0.0042) + b.hit * -0.06 * k, size: p.size2, side: p.side, hand: p.hand, ex: p.sleeve[0], ey: p.sleeve[1], aim: p.aim + dx * 0.005 - dy * 0.0055, baton: p.baton };
     if (out.baton > 0.5) { const len = 242 * out.baton, room = gripped(out, out.baton, 1.1).y - Stage.view.t - 6; if (Math.cos(out.aim) * len > room) out.aim = -Math.acos(clamp(room / len, 0.2, 1)); }      // the tip of the stick is what he conducts with: when it would go up under the bar, it leans over instead
     if (hush) { const bow = Math.sin(hush * Math.PI) * 34; out.x = lerp(out.x, 135, hush) + bow; out.y = lerp(out.y, -48 + low, hush) + bow * 0.6; out.a = lerp(out.a, -1, hush); out.hand = F.mix(p.hand, SHH, hush); out.side = lerp(p.side, -1, hush); out.ex = lerp(out.ex, 290, hush); out.ey = lerp(out.ey, 40, hush); out.baton = p.baton * (1 - smooth(0, 0.3, hush)); }
+    if (out.side > 0 && p.over < 0.5) { const k = F.within(out.x, reaches(out.hand, out.a, out.size) * smooth(0, 0.5, Math.cos(out.a))); out.x -= k; out.ex -= k; }      // his little finger stays in the window, also on the beat that goes out furthest
     return out;
   }
   /* he has a moment to himself, and a set of teeth. v: seconds. six notes, and the last one is wrong */

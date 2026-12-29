@@ -26,6 +26,8 @@ b { font-weight: 400; }
 .side #ui { width: var(--ui-w); height: var(--ui-h); max-height: none; transform: scale(var(--z)); transform-origin: 0 0;
   --safe-top: calc(env(safe-area-inset-top, 0px) / var(--z)); --safe-bottom: calc(env(safe-area-inset-bottom, 0px) / var(--z));
   --safe-left: calc(max(0px, env(safe-area-inset-left, 0px) - var(--stage-left)) / var(--z)); --safe-right: calc(max(0px, env(safe-area-inset-right, 0px) - var(--stage-left)) / var(--z)); }
+/* WebKit paints a layer as fine as the glass and enlarges the finished picture, so whatever is larger by transform has soft letters. There the same box is larger by zoom, and everything is laid out and painted in its real size (Stage.resize, K.rect) */
+.side.zoomed #ui { transform: none; zoom: var(--z); left: calc(var(--stage-left) / var(--z)); }
 /* the map is being looked at: whatever else is on the screen steps aside (chart in src/game.js) */
 #ui .layer.behind, #ui .layer.behind * { visibility: hidden !important; pointer-events: none !important; }
 .hudkeys { position: absolute; left: 0; bottom: 0; }

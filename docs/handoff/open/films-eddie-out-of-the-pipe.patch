@@ -1,0 +1,88 @@
+diff --git a/src/gfx/vignettes-a.js b/src/gfx/vignettes-a.js
+index 650cf98..1c252c0 100644
+--- a/src/gfx/vignettes-a.js
++++ b/src/gfx/vignettes-a.js
+@@ -44,6 +44,7 @@
+ 
+   /* one of them. o: picks, dur, eye(q) the height the camera looks at, up: how far above 0 it may look, for a head with something on top of it, make(Q) builds the parts, draw(g, t, q, Q) paints them.
+      q {p, pick (-1: nothing yet), won, u: seconds since the choice, calm, see(x, y, otherwise): where an eye at x, y looks, item, items, give, got,
++        half: how far the picture goes to the left and to the right, 138 on a tall phone .. 260,
+         clock: the time of what they do while they wait, it stands still during a reaction; still: 1 while they wait, gone within a blink once you have chosen} */
+   function scene(id, o) {
+     let me = null, Q = null;
+@@ -54,7 +55,7 @@
+       draw(g, t, a = {}) {
+         const w = a.w || 390, h = a.h || 340; if (!me || Math.abs(me.w - w) > 1) A.build(w, h); S = me;       // only the width counts: papers come and go below, and the picture must not hiccup for that
+         const n = typeof a.pick === 'string' ? Math.max(0, o.picks.indexOf(a.pick)) : a.pick | 0, p = clamp(a.p || 0), q = Object.assign({ won: true }, a, { p, pick: p > 0 ? n : -1, u: p * o.dur[n], calm: calm() }); if (a.won === undefined || a.won === null) q.won = true; q.still = p > 0 ? 1 - smooth(0, 0.12, q.u) : 1; q.clock = p > 0 ? t - q.u : t;
+-        const k = zoom(w, h), H = h / k; S.half = w / 2 / k; const spare = HIGH - H, top = clamp(o.eye(q) - (H - 12) / 2, Math.min(-(o.up || 0), spare), Math.max(0, spare) + (p > 0 ? 64 : 0));
++        const k = zoom(w, h), H = h / k; q.half = S.half = w / 2 / k; const spare = HIGH - H, top = clamp(o.eye(q) - (H - 12) / 2, Math.min(-(o.up || 0), spare), Math.max(0, spare) + (p > 0 ? 64 : 0));
+         q.see = (x, y, other) => { if (!a.look) return other; const dx = (a.look.x - w / 2) / k - x, dy = a.look.y / k + top - y, m = Math.max(150, Math.hypot(dx, dy)); return [dx / m, dy / m]; };
+         g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.fillStyle = NIGHT; g.fillRect(0, 0, w, h); g.translate(w / 2, 0); g.scale(k, k); g.translate(0, -top); o.draw(g, t, q, Q); if (top > spare) { g.fillStyle = NIGHT; g.fillRect(S.l - 20, HIGH, 520, 80); } Q.hem.draw(g, 0, Math.min(0, top - spare)); g.restore();
+       },
+@@ -411,7 +412,7 @@
+     draw(g, t, q, Q) {
+       const u = q.u, out = q.pick === 0, loot = q.pick === 1, boom = 0.62; if (loot && u > boom) return soot(g, t, u - boom, q, Q);
+       const z = out ? smooth(0.16, 0.56, u) : 0, k = lerp(1, 3.95, z * z * (3 - 2 * z)), wx = -122, wy = 132;
+-      g.save(); if (z) { g.translate(lerp(wx, 0, z), lerp(wy, 170, z)); g.scale(k, k); g.translate(-wx, -wy); }
++      g.save(); if (z) { g.translate(lerp(wx, 0, z) - clamp(220 - S.half, 0, 56) * smooth(0.6, 0.9, u), lerp(wy, 170, z));       /* he is the last in the line: where the picture is narrow the camera goes along to him */ g.scale(k, k); g.translate(-wx, -wy); }
+       if (z < 0.98) Q.back.draw(g);
+       // what the others are doing
+       g.save(); if (z < 0.98) { g.beginPath(); g.rect(-172, 70, 100, 124); g.clip(); } g.translate(wx, wy); g.scale(1 / 3.95, 1 / 3.95); g.translate(0, -170); yard(g, t, u, out, Q, z); g.restore(); if (z < 0.98) Q.frame.draw(g);
+@@ -882,7 +883,8 @@
+       // all over you
+       const drip = (x, w, l, i) => { const L = (l + Math.sin(t * 0.8 + i * 2) * 7) * b; for (const [d, c] of [[5, NIGHT], [0, CHEW]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - w - d, Y); g.quadraticCurveTo(x - w * 0.5 - d, L * 0.5, x - w * 0.42 - d, L); g.quadraticCurveTo(x - w * 0.4 - d, L + w * 0.62 + d, x, L + w * 0.62 + d); g.quadraticCurveTo(x + w * 0.4 + d, L + w * 0.62 + d, x + w * 0.42 + d, L); g.quadraticCurveTo(x + w * 0.5 + d, L * 0.5, x + w + d, Y); g.closePath(); g.fill(); } }; const D = [[-190, 40, 120, 0], [-132, 34, 66, 1], [-74, 30, 98, 2], [66, 30, 52, 3], [186, 42, 132, 5]];
+       for (const d of D) drip(...d); for (const [d, c] of [[5, NIGHT], [0, CHEW]]) blot2(g, [-250, -40, -200, 34 + d, -150, 26 + d, -100, 40 + d, -40, 26 + d, 20, 36 + d, 80, 24 + d, 140, 38 + d, 200, 28 + d, 250, 40 + d, 250, -40], c); for (const [x, w, l, i] of D) line(g, [[x - w * 0.22, 10, 1], [x - w * 0.2, l * 0.6, 5], [x - w * 0.18, l * 0.86, 1]], BONE);
+-      const y = 122 * b + Math.sin(t * 1.2) * 6; for (const [d, c] of [[5, NIGHT], [0, CHEW]]) { g.fillStyle = c; g.beginPath(); g.moveTo(92 - d, Y); g.quadraticCurveTo(114 - d, y * 0.4, 112 - d, y - 20); g.lineTo(140 + d, y - 20); g.quadraticCurveTo(138 + d, y * 0.4, 164 + d, Y); g.closePath(); g.fill(); } at(g, 126, y + 22, Math.PI + Math.sin(t * 0.9) * 0.06, 0.58, () => wad(g, t, Q, { look: [0, 0.1], lid: 0.36, wink: 0, wide: 0, grin: 1, blow: 0, burst: 0, bt: t }));
++      const y = 122 * b + Math.sin(t * 1.2) * 6; g.save(); g.translate(Math.min(0, S.half - 184), 0);       // where it is narrow it hangs further in
++      for (const [d, c] of [[5, NIGHT], [0, CHEW]]) { g.fillStyle = c; g.beginPath(); g.moveTo(92 - d, Y); g.quadraticCurveTo(114 - d, y * 0.4, 112 - d, y - 20); g.lineTo(140 + d, y - 20); g.quadraticCurveTo(138 + d, y * 0.4, 164 + d, Y); g.closePath(); g.fill(); } at(g, 126, y + 22, Math.PI + Math.sin(t * 0.9) * 0.06, 0.58, () => wad(g, t, Q, { look: [0, 0.1], lid: 0.36, wink: 0, wide: 0, grin: 1, blow: 0, burst: 0, bt: t })); g.restore();
+     }
+   }
+ 
+diff --git a/src/gfx/vignettes-c.js b/src/gfx/vignettes-c.js
+index 650f854..5007d0c 100644
+--- a/src/gfx/vignettes-c.js
++++ b/src/gfx/vignettes-c.js
+@@ -117,7 +117,7 @@
+   }
+   function caught(g, t, u, q, Q) {
+     const X = COATX, run = part(u, 0.24, 1.6), fall = inCubic(part(u, 0.84, 1.04)), flat = u > 1.04, look = smooth(0.5, 0.62, u);
+-    { const x = lerp(X + 20, 172, outCubic(part(u, 0.24, 0.8))), y = lerp(208, 202, part(u, 0.3, 1)), z = lerp(1.04, 0.86, part(u, 0.3, 1)), b = Math.abs(Math.sin(t * 13)) * 9, sx = x + 24;
++    { const x = lerp(X + 20, Math.min(172, q.half - 46), outCubic(part(u, 0.24, 0.8))), y = lerp(208, 202, part(u, 0.3, 1)), z = lerp(1.04, 0.86, part(u, 0.3, 1)), b = Math.abs(Math.sin(t * 13)) * 9, sx = x + 24;
+       // running takes no time at all if you leave the talking part behind
+       for (let i = 0; i < 4; i++) { const k = (t * 2.2 + i / 4) % 1; dot(g, x - 40 - k * 50, y + 70 * z - k * 16, (4 + k * 12) * (1 - k) + 3, (4 + k * 10) * (1 - k) + 3, NIGHT); dot(g, x - 40 - k * 50, y + 70 * z - k * 16, (4 + k * 12) * (1 - k), (4 + k * 10) * (1 - k), BONE); }
+       at(g, x, y - b, 0.16, z, () => { for (let i = 0; i < 5; i++) { const a = t * 17 + i / 5 * TAU; line(g, [[0, 58, 13], [Math.cos(a) * 14, 66 + Math.sin(a) * 9, 13], [Math.cos(a) * 25, 74 + Math.sin(a) * 15, 13]], NIGHT); at(g, Math.cos(a) * 28, 76 + Math.sin(a) * 16, a * 0.2, 1, () => { dot(g, 0, 0, 12, 8, NIGHT); dot(g, -1, -1, 8, 4.6, BONE); }); }
+@@ -266,9 +266,9 @@
+         // the lawn, and the hole in it
+         cut(g, form('-250,186! -120,176 0,180 120,175 250,184! 250,360! -250,360!', { w: [4, 5] }), TEAL, (g) => { quad(g, [214, 150, 270, 150, 270, 370, 190, 370], NIGHT); for (const [x, y] of [[-222, 214], [-186, 296], [-126, 204], [-64, 206], [140, 316]]) for (const [d, h] of [[-7, 13], [0, 18], [7, 13]]) quad(g, [x + d * 0.4 - 2.4, y, x + d * 0.4 + 2.4, y, x + d * 1.5, y - h], NIGHT); });
+         blot('-104,262 -96,236 -50,224 10,222 70,226 104,240 110,264 96,300! -92,300!').fill(g, NIGHT); for (const [x, y, r] of [[-112, 268, 17], [-128, 280, 13], [-96, 282, 12], [104, 284, 13]]) at(g, x, y, 0, 1, () => orb(g, 0, 0, r, HOT, 4), 0.74);
+-        // DO NOT OPEN UNTIL
+-        quad(g, [-157, 180, -143, 180, -141, 264, -155, 264], NIGHT); quad(g, [-153, 180, -148, 180, -146, 259, -151, 259], BONE); cut(g, form('-206,102! -106,96! -102,120! -112,128! -100,138! -112,150! -104,162! -116,178! -206,186! -210,140', { w: [2.6, 7] }), BONE); pen(g, 'DO NOT', -160, 121, 20.5, -0.04, HOT, 'Thick'); pen(g, 'OPEN', -164, 142, 20.5, -0.03, HOT, 'Thick'); pen(g, 'UNTIL', -164, 163, 17, -0.04, NIGHT, 'Thick'); for (const [x, y] of [[-198, 110], [-197, 178]]) dot(g, x, y, 3, 3, NIGHT);
+       }, all());
++      // DO NOT OPEN UNTIL
++      Q.sign = bake((g) => { quad(g, [-157, 180, -143, 180, -141, 264, -155, 264], NIGHT); quad(g, [-153, 180, -148, 180, -146, 259, -151, 259], BONE); cut(g, form('-206,102! -106,96! -102,120! -112,128! -100,138! -112,150! -104,162! -116,178! -206,186! -210,140', { w: [2.6, 7] }), BONE); pen(g, 'DO NOT', -160, 121, 20.5, -0.04, HOT, 'Thick'); pen(g, 'OPEN', -164, 142, 20.5, -0.03, HOT, 'Thick'); pen(g, 'UNTIL', -164, 163, 17, -0.04, NIGHT, 'Thick'); for (const [x, y] of [[-198, 110], [-197, 178]]) dot(g, x, y, 3, 3, NIGHT); }, [-216, 90, -94, 268]);
+       Q.pole = bake((g) => { quad(g, [57, -40, 67, -40, 70, 226, 57, 226], NIGHT); quad(g, [59, -40, 62.6, -40, 63.6, 212, 59.6, 212], BONE); quad(g, [44, 228, 48, 212, 80, 212, 84, 228], NIGHT); }, [40, -40, 90, 234]);
+       // somebody has raised something
+       Q.shorts = form('0,0! -62,-3! -70,54! -40,58! -32,28! -22,58! 6,56!', { w: [2.2, 6] });
+@@ -280,7 +280,7 @@
+       Q.note = form('-40,-21! 39,-23! 42,20! -39,23!', { w: [2, 5] });
+     },
+     draw(g, t, q, Q) {
+-      const u = q.u, bury = q.pick === 0, dig = q.pick === 1; g.save(); Q.back.draw(g);
++      const u = q.u, bury = q.pick === 0, dig = q.pick === 1; g.save(); Q.back.draw(g); Q.sign.draw(g, clamp(194 - q.half, 0, 26));      // where it is narrow it stands further in, or nobody can read it
+       /* first they knock. Then they look who it is. Then one of them remembers his manners */
+       const c = (q.clock + 0.4) % 7.2, knock = c > 2.4 && c < 3.3 ? Math.abs(Math.sin((c - 2.4) * TAU * 1.666)) * q.still : 0, ajar = q.pick < 0 ? 0.24 * smooth(3.6, 3.9, c) * (1 - smooth(6.3, 6.4, c)) : dig ? spring(u, 0.3, 0.3, 2.2) : lerp(1, 0, inCubic(part(u, 0.44, 0.56))) * 0.5, sign = spring(c, 4.5, 0.3, 2.2) * (1 - smooth(5.9, 6.05, c)) * q.still, pry = dig ? part(u, 0, 0.3) : 0;
+       // flying the flag
+diff --git a/src/subjects/eddie.js b/src/subjects/eddie.js
+index 5991d33..6d75daa 100644
+--- a/src/subjects/eddie.js
++++ b/src/subjects/eddie.js
+@@ -459,7 +459,8 @@
+     // ---- he comes out of it, hat first
+     if (out && u < T.land) {
+       const x = tr(u, [[T.hat, -420], [T.hat + 0.1, MOUTH[0] - 26, true], [T.head - 0.06, MOUTH[0] - 40], [T.head + 0.12, MOUTH[0] + 136, true], [T.slip, MOUTH[0] + 156], [T.land, 0]]), y = tr(u, [[T.hat, MOUTH[1]], [T.slip, MOUTH[1] + 6], [T.slip + 0.13, tall() ? -262 : -226], [T.land, -186]]), a = tr(u, [[T.hat, 1.57], [T.head + 0.12, 1.42], [T.slip, 1.2], [T.land - 0.04, -0.06]]), sq = tr(u, [[T.hat, 0.8], [T.hat + 0.08, 1.14, true], [T.hat + 0.2, 1], [T.head, 0.86], [T.head + 0.1, 1.1, true], [T.slip, 1], [T.land, 1]]);
+-      g.save(); g.beginPath(); g.ellipse(MOUTH[0] + 9, MOUTH[1], 32, 82, 0.03, 0, TAU); g.rect(MOUTH[0] + 8, -1400, 2000, 2400); g.rect(-1400, MOUTH[1] + 92, 1400 + MOUTH[0] + 8, 1400); g.clip(); const nx = x - Math.sin(a) * 96, ny = y + Math.cos(a) * 96, loose = smooth(T.slip + 0.02, T.land, u), tx = lerp(MOUTH[0] - 60, nx - 40, loose), ty = lerp(MOUTH[1], ny + 210, loose);
++      g.save(); g.beginPath(); g.ellipse(MOUTH[0] + 9, MOUTH[1], 32, 82, 0.03, 0, TAU); g.rect(MOUTH[0] + 8, -1400, 2000, 2400); (u < T.slip ? [[8, 104], [-30, 104], [-30, 1400], [8, 1400]] : [[8, 96], [-62, 82], [-340, 58], [-1100, 58], [-1100, 1400], [8, 1400]]).forEach(([px, py], i) => (i ? g.lineTo(MOUTH[0] + px, MOUTH[1] + py) : g.moveTo(MOUTH[0] + px, MOUTH[1] + py))); g.closePath(); g.clip();      /* what hangs out of the pipe: at first only the end of his hat, and later all of him along its lower side. In the pipe one sees nothing of him */
++      const nx = x - Math.sin(a) * 96, ny = y + Math.cos(a) * 96, loose = smooth(T.slip + 0.02, T.land, u), tx = lerp(MOUTH[0] - 60, nx - 40, loose), ty = lerp(MOUTH[1], ny + 210, loose);
+       if (u > T.head - 0.04) { tube(g, [[tx, ty, lerp(150, 250, loose)], [lerp(tx, nx, 0.5), lerp(ty, ny, 0.5) - 14 * (1 - loose), lerp(136, 240, loose)], [nx, ny, lerp(120, 190, loose)]], C.ink, { w: [0, 0], ink: C.ink, blunt: 0.5, round: 1 }); if (loose > 0.3) { const dx = tx - nx, dy = ty - ny, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, far = lerp(60, 175, loose); for (const q of [-1, 1]) at(g, tx + ux * far - uy * q * 44, ty + uy * far + ux * q * 44, Math.atan2(-ux, uy) + q * 0.2, 1.35, () => { g.scale(q, 1); S.shoe.draw(g); }); line(g, [[tx - 40, ty - 90, 1], [lerp(tx, nx, 0.45) - 60, lerp(ty, ny, 0.45) - 70, 6], [nx - 74, ny - 10, 1]], C.pale); } at(g, x, y, a, 1.43, () => { g.translate(0, -124); S.collar.draw(g); }); }
+       g.save(); g.translate(x, y); g.rotate(a); g.scale(1.22 / sq, 1.22 * sq); face(g, t, { taken: 0, lid: 0, wide: 1, look: { x: 0.2, y: 0.3 }, grin: 1, brow: 0.8, up: 6, bob: Math.sin(u * 30) * 0.5 }); g.restore(); g.restore();
+       spray(g, MOUTH[0] + 40, MOUTH[1], (u - T.hat) / 0.42, 13, 150, [WATER, C.pale, C.deep], 5);

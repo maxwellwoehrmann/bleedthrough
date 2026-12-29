@@ -84,13 +84,15 @@
     };
   }
 
+  /* Safari on every machine, and every browser on an iPhone: letters in a box that is larger by transform are soft there (css/game.css, .zoomed) */
+  const soft = typeof navigator !== 'undefined' && /^Apple/.test(navigator.vendor || '') && !!window.CSS && !!CSS.supports && CSS.supports('zoom', '1.5');
   const size = () => { const w = Math.round(view.W * view.dpr), h = Math.round(view.H * view.dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; wiped = true; } };      // setting it wipes it, even to the same size: the very next frame has to be painted, however quiet it is
   function resize() {
     const was = view; view = layout(window.innerWidth, window.innerHeight, insets(), lefty); size();
     Object.assign(cv.style, { width: view.W + 'px', height: view.H + 'px', left: view.left + 'px', top: '0px' });
     const r = document.documentElement.style;
     r.setProperty('--stage-w', view.W + 'px'); r.setProperty('--stage-h', view.H + 'px'); r.setProperty('--stage-left', view.left + 'px'); r.setProperty('--strip-top', view.stripY + 'px'); r.setProperty('--z', view.side ? view.z : 1); r.setProperty('--ui-w', paper().W + 'px'); r.setProperty('--ui-h', paper().H + 'px');
-    const k = document.documentElement.classList; k.toggle('side', view.side); k.toggle('short', view.short);
+    const k = document.documentElement.classList; k.toggle('side', view.side); k.toggle('short', view.short); k.toggle('zoomed', soft && view.side && view.z !== 1);
     onSize.forEach((f) => f(view));
     if (was && (view.side !== was.side || (view.side && ['W', 'H', 'flip', 'z'].some((q) => view[q] !== was[q])))) onTurn.slice().forEach((f) => f(view, was));
   }
@@ -112,7 +114,8 @@
     resize();
     /* an iPhone announces a turn before it knows its new size, and slides its address bar without announcing anything */
     const glass = () => { const s = insets(); return [window.innerWidth, window.innerHeight, window.devicePixelRatio, s.top, s.bottom, s.left, s.right].join(); }; let q = 0, was = glass();
-    const check = () => { const k = glass(); if (k !== was) { was = k; resize(); } };
+    /* and after a turn, or when its keyboard has gone, it may leave the page pushed up a little, although there is nothing to scroll: then a finger would touch beside what it sees */
+    const check = () => { const k = glass(), a = document.activeElement; if (k !== was) { was = k; resize(); } if ((window.scrollX || window.scrollY) && !(a && a.tagName === 'TEXTAREA')) window.scrollTo(0, 0); };
     const soon = () => { clearTimeout(q); q = setTimeout(() => { check(); q = setTimeout(check, 500); }, 120); };
     window.addEventListener('resize', () => { if (view.side !== sideways(window.innerWidth, window.innerHeight)) check(); soon(); }); window.addEventListener('orientationchange', soon); window.addEventListener('pageshow', soon); if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
     /* the safe areas can come later than the page and nobody says so. Somebody as tall as they are stands in a corner and is watched */

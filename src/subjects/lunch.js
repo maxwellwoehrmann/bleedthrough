@@ -194,7 +194,7 @@
     }; },
     /* face down in the mash. then, after a while, a napkin */
     dying: (mt, t) => { const f = track(mt, [[0, -8], [0.14, -18], [0.28, 84, 1], [6, 84]]), k = smooth(2.6, 4, mt); return {
-      x: 0, y: f, turn: track(mt, [[0.14, -0.04], [0.28, 0.14, 1]]), top: [mt > 0.2 ? 1 : 0.2, mt > 0.2 ? 1 : 0.5], pupil: 0.2, ang: [-0.3, -0.3], bot: [0, 0], brow: [[12, -0.5], [12, -0.5]], mouth: { w: 14, l: 6, r: 6, top: 0, open: 3 }, cheeks: [0.3, 0.3], chew: 0, rest: 0, wrist: track(mt, [[0, [180, 170]], [0.58, [180, 170]], [0.82, [172, -100], 1], [6, [172, -100]]]), rot: Math.sin(t * 8) * 0.2, fingers: { curl: [0.2, 0.75, 0.85, 0.9], spread: 0.1, thumb: 0.5, tuck: 0.4, lean: 0 }, elbow: [214, 40], flag: 1, sink: 250 * k * k,
+      x: 0, y: f, turn: track(mt, [[0.14, -0.04], [0.28, 0.14, 1]]), top: [mt > 0.2 ? 1 : 0.2, mt > 0.2 ? 1 : 0.5], pupil: 0.2, ang: [-0.3, -0.3], bot: [0, 0], brow: [[12, -0.5], [12, -0.5]], mouth: { w: 14, l: 6, r: 6, top: 0, open: 3 }, cheeks: [0.3, 0.3], chew: 0, rest: 0, wrist: track(mt, [[0, [180, 170]], [0.58, [180, 170]], [0.82, [165, -100], 1], [6, [165, -100]]]), rot: Math.sin(t * 8) * 0.2, fingers: { curl: [0.2, 0.75, 0.85, 0.9], spread: 0.1, thumb: 0.5, tuck: 0.4, lean: 0 }, elbow: [214, 40], flag: 1, sink: 250 * k * k,
     }; },
   };
   /* s.load: there is something on the page, and it was not her. she looks, she forgets to chew, and then she pulls the net down like a helmet */
@@ -334,7 +334,7 @@
   function grip(g, t, p, x, y, skin) {
     const k = 1.1, E = p.elbow, milk = p.milk > 0.5, fork = p.spork > 0.5, a = milk ? 0 : p.rot, q = fork ? p.bend * 0.28 : 0, X = x + Math.sin(a) * 46, Y = y - (milk ? 56 : Math.cos(a) * 46), l = Math.hypot(E[0] - X, E[1] - Y) || 1, wx = fork ? (E[0] - X) / l * 72 : milk ? -6 : 38, wy = fork ? (E[1] - Y) / l * 72 : milk ? 76 : 60, c = Math.cos(a + q), d = Math.sin(a + q), m = Math.hypot(E[0] - X - wx, E[1] - Y - wy) || 1;
     at(g, X, Y, a + q, k, () => (milk ? F.hold.show : F.hold.back)(g, skin, { r: milk ? 31 : 7, slim: 1.14, wrist: [(wx * c + wy * d) / k, (wy * c - wx * d) / k] }, () => at(g, 0, 0, -q, 1 / k, () => {
-      if (milk) at(g, 0, -33, 0, 1.16, () => { const q = [[4, -56], [-4, -88], [-34, -98], [-74, -52], [-96, 30]]; line(g, q.map((k) => [k[0], k[1], 12]), INK); line(g, q.map((k) => [k[0], k[1], 5.6]), PAPER); P.carton.draw(g); });
+      if (milk) at(g, 0, -33, 0, 1.16, () => { const q = [[4, -56], [-4, -88], [-36, -98], [-82, -50], [-113, 39]]; line(g, q.map((k) => [k[0], k[1], 12]), INK); line(g, q.map((k) => [k[0], k[1], 5.6]), PAPER); P.carton.draw(g); });
       else if (fork) at(g, 0, 27, 0, 1, () => sporkAt(g, t, p.bend, p.ammo));
       else { line(g, [[1, 58, 9], [0, -98, 8]], INK); line(g, [[1, 58, 3.6], [0, -98, 3]], PAPER); const f = (u) => Math.sin(t * 7 - u * 4) * 7 * u; g.beginPath(); for (const [u, y2] of [[0, -100], [0.5, -102], [1, -96], [1, -48], [0.5, -54], [0, -52]]) g.lineTo(2 + u * 62, y2 + f(u)); g.closePath(); g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = PAPER; g.fill(); }
     })));
@@ -530,7 +530,7 @@
     Q.nose = form('-15,14 -36,42 -35,66 -16,75 0,81 18,75 36,66 38,42 18,14 0,8', { w: [2.4, 6], shade: 0.7, rough: 0.6 }); Q.noseSh = blot('12,0! 25,30 25,56 4,92! 60,92! 50,0!', E);
     Q.paw = form('34,-62 66,-56 90,-24 94,18 78,52 50,66 36,60! 46,46 36,36! 48,24 38,10! 48,-2 38,-18! 48,-28 36,-44!', { w: [2.6, 7], rough: 0.5, shade: 1.1 });
     // the tool of her trade. local space: the end of the handle at 0,0, the bowl 214 units up
-    Q.shaft = bake((g) => { brush('0,92,19 0,-190,15', { rough: 0.5 }).fill(g, C.ink); brush('0,88,10 0,-188,7.4', { rough: 0.4 }).fill(g, C.pale); }, [-14, -200, 14, 104]);        // long enough to look out under her fist
+    Q.shaft = bake((g) => { brush('0,92,19 0,-212,14.6', { rough: 0.5 }).fill(g, C.ink); brush('0,88,10 0,-211,7.2', { rough: 0.4 }).fill(g, C.pale); }, [-14, -222, 14, 104]);        // long enough to look out under her fist, and up to the middle of the bowl: when she tips it over it does not come off its handle
     Q.bowl = bake((g) => { form('-60,0! -56,28 -34,50 0,57 34,50 56,28 60,0!', { w: [4, 9], rough: 0.6 }).draw(g, C.pale, C.ink); blot('14,0! 60,-1! 57,28 34,50 -4,57 22,34').fill(g, C.deep); }, [-74, -10, 74, 72]);
     Q.lip = bake((g) => { form('-61,0 -40,-9 0,-12 40,-9 61,0 40,9 0,12 -40,9', { w: [2.4, 4.4], rough: 0.4 }).draw(g, C.deep, C.ink); }, [-70, -20, 70, 22]);
     // MEATLOAF
@@ -584,7 +584,7 @@
   const mash = (g, y, r, t, squash, wide) => glob(g, 0, y - r * 0.42, r, t, 3, wide ? LOOSE : GRAVY, squash, 0);
   function drawLadle(g, t, l, p) {
     if (p.lid > 0.5 || p.reach < 0.1) return;
-    at(g, l.x, l.y, l.a, 1, () => { g.save(); g.translate(0, 214 - l.len); g.beginPath(); g.rect(-20, -210, 40, 250 - 214 + l.len + 66); g.clip(); Q.shaft.draw(g); g.restore(); });
+    at(g, l.x, l.y, l.a, 1, () => { g.save(); g.translate(0, 214 - l.len); g.beginPath(); g.rect(-20, -216, 40, 256 - 214 + l.len + 66); g.clip(); Q.shaft.draw(g); g.restore(); });
     const down = Math.abs(l.a) > 1.57, r = 44 * Math.sqrt(Math.max(0, l.load)); at(g, l.bx, l.by, (down ? l.a + Math.PI : 0) + l.tilt, 0.94, () => { if (r > 4) mash(g, 0, r, t, 0.22 - (l.load - 1) * 0.14); else Q.lip.draw(g); Q.bowl.draw(g); });
   }
   /* four sausages round a handle, and the little one out, because she was raised properly. We see the back of that hand and the nails, so the thumb is on the far side, along the handle: it is drawn first, and its nail looks away from us. The lid hides all of it */
@@ -707,7 +707,7 @@
       const sly = b.sly * (1 - near), lk = lerp(lerp(lerp(clamp((s.look.x - x) / 260, -1, 1), b.lead[0], b.lead[2]), 0.95, sly), 0.1, near), ly = lerp(lerp(lerp(clamp((s.look.y - y) / 300, -1, 1), b.lead[1], b.lead[2]), 0.15, sly), 0.1, near), awake = near > 0.1 || m === 'crossed' || m === 'dread' ? 0 : 1, paint = { lid: C.hot, white: C.pale, ink: C.ink, iris: C.accent, skin: C.hot, liner: 1.3 }, blinkL = F.blink(t, 3.3), blinkR = F.blink(t, 4.7, 1);       // not at the same time. never at the same time
       const lid = (i, bl) => Math.max(m === 'hurt' || m === 'dying' || blow < 0.5 ? lerp(b.lid[i], -0.05, near) : 0.9, bl * awake), pu = b.pupil * (1 - near * 0.35), wide = Math.max(b.wide, near * 0.5), look = { x: lk, y: ly };
       shutter(g, -1, { x: -64, y: -8, r: 41, top: lid(0, blinkL), ang: 0.2 * (1 - b.cross), cross: b.cross, look, pupil: pu, wide, bot: 0 }, paint); shutter(g, 1, { x: 50, y: -20, r: 30, top: lid(1, blinkR), ang: 0.2 * (1 - b.cross), cross: b.cross, look: { x: lk * 0.8 + 0.2 * (1 - near), y: ly }, pupil: pu * 1.3, wide, bot: 0 }, paint);
-      maw(g, t, -8, 62, 116, gape); if (b.bead > 0.1) for (const [i, bx, by] of [[0, -128, -46], [1, 96, -40]]) { const u = (t * 0.7 + i * 0.5) % 1; F.drop(g, bx + (i ? 1 : -1) * u * 8, by + u * u * 90, 13 * b.bead * (1 - u * 0.4), Math.PI / 2, C.pale, C.ink); }
+      maw(g, t, -8, 62, 116, gape); if (b.bead > 0.1) for (const [i, bx, by] of [[0, -128, -46], [1, 96, -40]]) { const u = (t * 0.7 + i * 0.5) % 1; F.drop(g, bx + (i ? 1 : -1) * u * 8, by + u * u * 90, 13 * b.bead * Math.min(1, u * 6, (1 - u) * 6) * (1 - u * 0.4), Math.PI / 2, C.pale, C.ink); }
       if (BT.Doodles && k > 0.6) BT.Doodles.draw(g, t, { eyes: [[-64, -8, 42], [50, -20, 32]], mouth: [-8, 58, 74], chin: [0, 120 + gape], brow: [-4, -76, 62], top: [6, -112, 100, 60], k: 1.5 });
     };
     g.save(); g.translate(x, y); g.rotate(-0.05 + lean + Math.sin(t * 0.8) * 0.02);
@@ -720,11 +720,11 @@
     const n = 7, top = (u) => y + Math.sin(u * 5 + 1) * 4 - (1 - u * u) * -10 - Math.abs(u) * 16, low = (u) => top(u) + open * (1 - u * u * 0.75) + 4; const path = (k) => { g.beginPath(); for (let i = 0; i <= 14; i++) { const u = i / 7 - 1; g.lineTo(x + u * (w + k), top(u) - k * (1 - Math.abs(u) * 0.5)); } for (let i = 14; i >= 0; i--) { const u = i / 7 - 1; g.lineTo(x + u * (w + k), low(u) + k * (1 - Math.abs(u) * 0.5)); } g.closePath(); };
     path(9); g.fillStyle = C.ink; g.fill(); if (open > 24) { g.save(); path(0); g.clip(); dot(g, x + 8, low(0) + 6, w * 0.52, open * 0.36, C.deep); g.restore(); }
     g.save(); path(0); g.clip(); g.fillStyle = C.pale; for (const [d, off, m] of [[1, 0.5, n], [-1, 1, n - 1]]) { if (d < 0 && open < 26) continue; for (let i = 0; i < m; i++) { if (i === (d > 0 ? 4 : 1)) continue; const u = (i + off) / n * 2 - 1, X = x + u * w, yy = d > 0 ? top(u) : low(u), h = d * (17 + 5 * F.hash(i * 5 + 2)) * Math.min(1, 0.45 + open / 40), b = w / n * 0.74; g.beginPath(); g.moveTo(X - b, yy - d * 24); g.lineTo(X + b, yy - d * 24); g.lineTo(X + b * 0.9, yy + h * 0.5); g.quadraticCurveTo(X + b * 0.7, yy + h, X, yy + h); g.quadraticCurveTo(X - b * 0.7, yy + h, X - b * 0.9, yy + h * 0.5); g.closePath(); g.fill(); } } g.restore();       // two of them are in somebody's sandwich
-    for (let i = 0; i < 2; i++) { const u = (t * 0.5 + i * 0.5) % 1, X = x + (i ? 60 : -40); if (open > 12) { F.drop(g, X, low(0.4) + u * u * 90, 7 * (1 - u * 0.4), Math.PI / 2, C.accent, C.ink); } }
+    for (let i = 0; i < 2; i++) { const u = (t * 0.5 + i * 0.5) % 1, X = x + (i ? 60 : -40); if (open > 12) { F.drop(g, X, low(0.4) + u * u * 90, 7 * Math.min(1, u * 6, (1 - u) * 6) * (1 - u * 0.4), Math.PI / 2, C.accent, C.ink); } }
   }
 
   function bossHand(g, t, s) {
-    const p = Q.pose(s, t), e = risen(t, s), meat = e > 0.45, off = s.mood === 'dying' ? (meat ? smooth(0.9, 1.5, s.moodT) : smooth(30, 240, p.sink)) : e >= 1 ? 0 : meat ? 1 - inCubic(clamp((e - 0.5) / 0.16)) : smooth(0.06, 0.26, e); g.save(); if (p.sink) g.translate(0, p.sink * 0.4);
+    const p = Q.pose(s, t), e = risen(t, s), meat = e > 0.45, melts = meat && s.mood === 'dying' && Stage.view.side ? smooth(0.72, 1.2, s.moodT) : 0, off = melts ? 0 : s.mood === 'dying' ? (meat ? smooth(0.9, 1.5, s.moodT) : smooth(30, 240, p.sink)) : e >= 1 ? 0 : meat ? 1 - inCubic(clamp((e - 0.5) / 0.16)) : smooth(0.06, 0.26, e); g.save(); if (p.sink) g.translate(0, p.sink * 0.4); if (melts) g.translate(0, melts * melts * 230);        // the rest of it goes down behind the counter, so its paw does too, and does not rise without an arm
     pageHand(g, t, off ? { ...s, lift: Math.max(s.lift, off) } : s, p, meat); if (e > 0.02) { slam(g, clamp((e - 0.66) / 0.3)); g.restore(); return; }          // from here on it is its paw that lies there
     g.restore();
   }

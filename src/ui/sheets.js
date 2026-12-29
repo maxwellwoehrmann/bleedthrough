@@ -56,7 +56,7 @@
       const done = (v) => {
         if (over) return; over = true; UI.shutAt = performance.now(); layer.classList.add('leaving'); layer.inert = true;      // shutAt: when the last card went. GO does not listen to a finger that was meant for it (src/game.js)
         stack = stack.filter((s) => s !== me); refresh();
-        setTimeout(() => layer.remove(), calm() ? 0 : 220);
+        K.off(layer, [layer, panel], calm() ? 0 : 220, () => { if (layer.after) layer.after(); });      // layer.after: what has to be let go of once nobody sees it any more
         if (from && from.isConnected && from !== document.body && from.focus) from.focus({ preventScroll: true });
         resolve(v);
       };
@@ -83,7 +83,7 @@
     panel.addEventListener('pointerdown', (e) => { if (!drawer() || e.target.closest('button,input,textarea,.scroll')) return; x0 = e.clientX; x = 0; held = false; t0 = performance.now(); });
     panel.addEventListener('pointermove', (e) => { if (x0 === null) return; const d = (e.clientX - x0) * out(); if (!held) { if (d < 9) return; held = true; panel.setPointerCapture(e.pointerId); panel.style.transition = 'none'; } x = Math.max(0, d) / K.large(); panel.style.transform = `translateX(${x * out()}px)`; });
     const let1 = () => { if (x0 === null) return; const quick = x > 30 && performance.now() - t0 < 260; x0 = null; if (!held) return; panel.style.transition = ''; panel.style.transform = ''; if (x > 110 || quick) back(); }; panel.addEventListener('pointerup', let1); panel.addEventListener('pointercancel', let1);
-    panel.addEventListener('pointerdown', (e) => { if (drawer() || e.target.closest('button,input,.scroll') || e.clientY > panel.getBoundingClientRect().top + 90) return; y0 = e.clientY; y = 0; t0 = performance.now(); panel.setPointerCapture(e.pointerId); panel.style.transition = 'none'; });
+    panel.addEventListener('pointerdown', (e) => { if (drawer() || e.target.closest('button,input,.scroll') || K.spot(e).y > K.rect(panel).top + 90 / K.large()) return; y0 = e.clientY; y = 0; t0 = performance.now(); panel.setPointerCapture(e.pointerId); panel.style.transition = 'none'; });
     panel.addEventListener('pointermove', (e) => { if (y0 === null) return; y = Math.max(0, e.clientY - y0) / K.large(); panel.style.transform = `translateY(${y}px)`; });
     const end = () => { if (y0 === null) return; const quick = y > 30 && performance.now() - t0 < 260; y0 = null; panel.style.transition = ''; panel.style.transform = ''; if (y > 90 || quick) back(); };
     panel.addEventListener('pointerup', end); panel.addEventListener('pointercancel', end);
@@ -174,7 +174,7 @@
   }
   UI.toast = (text, o = {}) => {
     UI.mount(); const el = h('div.toast', o.icon || null, h('span', o.title ? h('b', o.title) : null, text)), box = o.low ? lows : o.under ? unders : toasts; K.paper(el, { seed: text, jitter: o.low ? 3 : 4 }); if (o.low) UI.toast.clear(); if (!o.low && !o.under) toasts.at = fighting(); box.append(el); near(); UI.live((o.title ? o.title + '. ' : '') + text);
-    el.bye = () => { if (el.gone) return; el.gone = true; el.classList.add('leaving'); setTimeout(() => { el.remove(); near(); }, 260); }; setTimeout(el.bye, o.ms || 2600);
+    el.bye = () => { if (el.gone) return; el.gone = true; el.classList.add('leaving'); K.off(el, [el], 260, near); }; setTimeout(el.bye, o.ms || 2600);
   };
   /* the ones along the top: something with a title is about to lie down there */
   UI.toast.sweep = () => { if (toasts) [...toasts.children].forEach((el) => el.bye()); };

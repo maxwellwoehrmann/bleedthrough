@@ -106,7 +106,7 @@
       name: 'Goo on Your Shoe', short: 'Goo on Your Shoe', with: 'goo on your shoe', text: 'Every {every} turn an O next to one of your X\'s turns into an X. But every page begins with one more O.', flavor: 'You have tried a stick. You no longer have the stick.', how: 'Get to the bottom of all this. All the way down.',
       styles: ['thief', 'stamp'], n: { every: NTH[GOO] }, page(S) { S.lead(1); },
       turn(S, t) { if (!now(S, GOO)) return; const L = their(S).filter((c) => near(S, c).some((q) => q.m === 'X')); if (!L.length) return; const c = S.rng.pick(L); S.pop(t.id, 'squelch', at(c)); tick(S, S.flip([c], 'X', t.id)); },
-      now: (run) => [say('It has turned {n:O} into an X so far.', { n: did(run) })],
+      now: (run) => [did(run) ? say(did(run) > 1 ? "It has turned {n:O} into X's so far." : 'It has turned {n:O} into an X so far.', { n: did(run) }) : 'It has not turned anything yet.'],
     },
   };
 

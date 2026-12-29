@@ -125,6 +125,22 @@
   };
   const DRAWER = ['meta', 'run', 'kinder', 'said', 'settings'], through = async (bytes, pipe) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(pipe)).arrayBuffer());
 
+  /* What Safari does differently on a canvas (15 to 27.3, read in WebKit's source; docs/STAGE.md, "Safari"), and only there: whoever puts 'middle' on whole numbers does the other thing as well.
+     A text with textBaseline 'middle' moves by whole units of its font, and by other measures of it than everywhere else: a word that is written small and then enlarged, as on every shirt and every sign, sits up to a quarter of
+       its height too high or too low. MID is what Chrome does, out of the font files: (ascent - descent) / 2 of a letter of size 1
+     A drawImage whose source reaches beyond the picture, be it by a rounding, paints nothing (15) or stretches the picture (18.4 and later). It should be cut, and where it goes to cut with it */
+  const MID = { Pencil: 0.2544, Thick: 0.2767, Hand: 0.2047, KeyCandy: 0.38, KeyExtra: 0.4107, KeyGo: 0.2609, KeyHearts: 0.2223, KeyHold: 0.2309, KeyInk: 0.289, KeyLine: 0.2612, KeyLit: 0.2845, KeyPress: 0.2864, KeySoak: 0.3042, KeyTheirs: 0.2045 };
+  function level() {
+    const P = window.CanvasRenderingContext2D.prototype, g = document.createElement('canvas').getContext('2d'), up = (b) => { g.textBaseline = b; return g.measureText('H').actualBoundingBoxAscent; }; g.font = '1px sans-serif'; const d = up('alphabetic') - up('middle'); if (!(Math.abs(d - Math.round(d)) < 0.01)) return;
+    const down = new Map(), by = (f) => { let v = down.get(f); if (v === undefined) { const m = /([\d.]+)px\s+["']?(\w+)/.exec(f), k = m && MID[m[2]]; if (down.size > 900) down.clear(); down.set(f, v = k ? k * m[1] : null); } return v; };
+    ['fillText', 'strokeText'].forEach((k) => { const real = P[k]; P[k] = function (s, x, y, ...w) { const v = this.textBaseline === 'middle' ? by(this.font) : null; if (v === null) return real.call(this, s, x, y, ...w); this.textBaseline = 'alphabetic'; real.call(this, s, x, y + v, ...w); this.textBaseline = 'middle'; }; });
+    const paint = P.drawImage, f = Math.fround; P.drawImage = function (im, x, y, w, h, X, Y, W, H) {
+      if (H === undefined) return paint.apply(this, arguments); if (!w || !h) return; const a = im.naturalWidth || im.width, b = im.naturalHeight || im.height; if ((x >= 0 && y >= 0 && f(f(x) + f(w)) <= a && f(f(y) + f(h)) <= b) || w < 0 || h < 0) return paint.call(this, im, x, y, w, h, X, Y, W, H);
+      const x0 = f(Math.max(0, x)), y0 = f(Math.max(0, y)), x1 = Math.min(a, x + w), y1 = Math.min(b, y + h), p = W / w, q = H / h; if (x1 > x0 && y1 > y0) paint.call(this, im, x0, y0, x1 - x0, y1 - y0, X + (x0 - x) * p, Y + (y0 - y) * q, (x1 - x0) * p, (y1 - y0) * q);
+    };
+  }
+  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.CanvasRenderingContext2D) try { level(); } catch (e) { /* no canvas here: a test */ }
+
   BT.util = { TAU, clamp, lerp, invlerp, remap, smooth, rng, hash, ease, noise1, noise2, fmt, whole, factor, store };
   /* What the game is called. Everything that says it, says this: the title, the report card, a dare, the tab. Only index.html has to know it by heart,
      because whoever is sent the address sees that before any of this runs */

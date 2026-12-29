@@ -67,7 +67,7 @@
   const small = (g, x, y, z, col) => at(g, x, y, z / 100, () => { art.heart.inn.fill(g, col); });
 
   // ---------------------------------------------------------------- letters
-  const known = new Map(); let ruler = null; if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { ruler = null; known.clear(); if (said) said.W = 0; });      // whatever was measured before the letters were there was measured wrong
+  const known = new Map(); let ruler = null; { const again = () => { ruler = null; known.clear(); if (said) said.W = 0; }; if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', again); Ink.onWiped(again); }      // whatever was measured before the letters were there was measured wrong. Safari never says 'loadingdone' (webkit.org/b/304091); there the lettering that came late says it (Stage.lost in boot, src/game.js)
   const wide = (s, z, font = 'Thick') => { const k = font + s; let w = known.get(k); if (w === undefined) { ruler = ruler || Ink.canvas(1, 1).getContext('2d'); ruler.font = `100px ${font}`; if (known.size > 3000) known.clear(); known.set(k, w = ruler.measureText(s).width); } return w * z / 100; };
   const text = (g, s, x, y, z, col, align = 'left', font = 'Thick') => { g.font = `${z}px ${font}`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, fell = (g, s, x, y, z, col, align = 'left') => { g.font = `${z}px Pencil`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.29); };
   const fit = (s, z, room, font) => min(z, floor2(room / max(0.01, wide(s, 1, font)))), floor2 = (z) => Math.floor(z * 2) / 2;
@@ -139,7 +139,7 @@
   function drawHead(g, L, dt) {
     bar.hurt += dt; bar.line += dt; bar.born += dt; const goal = leftOf(S.hp); bar.read = abs(bar.read - goal) < 1 ? goal : lerp(bar.read, goal, 1 - exp(-dt * 14)); const b = barAt(L), max1 = b.w - b.num, full = calm() ? 1 : clamp(bar.born / 0.34), u = bar.part * full, take = min(u, biting() / roundOf()), said = S.name ? line() : null, menu = pressed('menu'), chart = pressed('chart'); purse.down = crowded(L, said);
     keep(g, 'head', [S.name, S.hpMax, S.phase, u.toFixed(4), take.toFixed(4), round(bar.read), said && said.a, said && said.b, said && said.loud, menu, L.flip, charted(), chart, String(S.candy).length].join('~'), 0, L.top + (L.short ? 50 : 30), (q) => {
-      { const W = L.short ? L.room + L.a : L.W, P = [[-2, -2], [W + 2, -2], [W + 2, L.top - 3], [W * 0.6, L.top - 1], [-2, L.top + 2]]; area(q, L.flip && L.across ? P.map(([x, y]) => [L.W - x, y]).reverse() : P, C.ink); }
+      { const v = Stage.view, W = L.short ? L.room + L.a : L.W, w = L.short ? min(W + 2, L.flip ? L.W - v.pr / v.z + 7.6 : v.pl / v.z + 7.6) : W + 2, up = v.pt / v.z, P = [[-2, -2], [L.short ? w + 9 : w, -2], ...(L.short ? [[w + 9, up], [w, up + 1]] : []), [w, L.top - 3], [W * 0.6, L.top - 1], [-2, L.top + 2]];      /* w: on a phone lying across it ends where the paper begins, or it would cut a step into its edge. Above the paper (up) it goes on, or their window would look out there */ area(q, L.flip && L.across ? P.map(([x, y]) => [L.W - x, y]).reverse() : P, C.ink); }
       { const x = L.across ? L.menu.x : L.flip ? 23 : L.W - 22, y = L.across ? L.menu.y : b.y + b.h / 2, c = menu ? C.card : C.quiet; if (theRun && theRun.toy) fell(q, SAY.skip, x, y - 1, 19, c, 'center'); else { area(q, [[x - 11, y - 9], [x + 11, y - 8.4], [x + 10, y - 5], [x - 11, y - 5.4]], c); area(q, [[x - 10.4, y - 1.6], [x + 11, y - 2], [x + 11, y + 1.6], [x - 11, y + 1.8]], c); area(q, [[x - 11, y + 5], [x + 10.4, y + 5.4], [x + 11, y + 9], [x - 10, y + 8.4]], c); } }
       if (charted()) paintMap(q, L.across ? L.map.x : L.flip ? 62 : L.W - 61, (L.across ? L.map.y : b.y + b.h / 2) + (chart ? 1 : 0), chart ? 0.92 : 1);
       if (!S.name) return; const P = cut(b, 2), z = b.z, y = b.y + b.h / 2, tx = b.x + 11, name = fit(S.name, z, max1 - 20); area(q, P, C.back); text(q, S.name, tx, y, name, C.quiet); text(q, fmt(round(bar.read)), b.x + b.w - 10, y, z, bar.hurt < 0.5 ? C.card : C.bone, 'right');
@@ -158,9 +158,11 @@
   const crowd = { key: '', v: false }, spare = (L, q) => (L.across ? L.room : L.W) - 34 - (q.a ? wide(q.a, 17) + (q.b ? 8 : 0) : 0);
   function crowded(L, q) { if (S.candy === null || !q || !q.b || L.across) return false; const key = [L.W, S.candy, q.a, q.b].join('|'); if (crowd.key !== key) { crowd.key = key; crowd.v = wide(curly(q.b), 14.5, 'Pencil') > spare(L, q) - purseWide() - 4; } return crowd.v; }
   const roomFor = (L, q) => spare(L, q) - (S.candy === null || L.across || crowded(L, q) ? 0 : purseWide() + 4);
+  /* the black behind a line goes up to the bar and no further, or the bar would be thinner over the words than beside them */
+  const plate = (L, y) => (L.across ? max(y - 5, L.bar.y + L.bar.h + 1) : y - 5);
   function tab(g, L, q) {
     if (L.short) return strip(g, L, q); const y = L.top - 1, h = q.paper ? 25 : 21, z = 17, a = q.a ? wide(q.a, z) + (q.b ? 8 : 0) : 0, room = roomFor(L, q); let s = curly(q.b), k = q.paper ? 17 : 16; const wideOf = () => wide(s, k, 'Pencil'); while (k > 14 && wideOf() > room) k -= 0.5; if (wideOf() > room) { while (s.includes(' ') && wide(s + '\u2026', k, 'Pencil') > room) s = s.replace(/[\s,]*\s\S*$/, ''); s += '\u2026'; }
-    const w = 11 + a + (s ? wideOf() : 0) + 13, X = (x) => (L.flip ? L.W - x : x), P = [[X(-4), y], [X(w + 5), y], [X(w - 2), y + h], [X(-4), y + h + 0.6]]; if (L.flip) P.reverse(); area(g, [[X(-4), y - 5], [X(w + 6.4), y - 5], [X(w + 4), y + 3], [X(-4), y + 3]], C.ink); if (q.paper) card(g, P, C.card, 1, 4.6); else area(g, P, C.ink); const x0 = L.flip ? L.W - w + 2 : 11, m = y + h / 2 - (q.paper ? 0 : 1.4);
+    const w = 11 + a + (s ? wideOf() : 0) + 13, X = (x) => (L.flip ? L.W - x : x), P = [[X(-4), y], [X(w + 5), y], [X(w - 2), y + h], [X(-4), y + h + 0.6]]; if (L.flip) P.reverse(); const y5 = plate(L, y); area(g, [[X(-4), y5], [X(w + 6.4), y5], [X(w + 4), y + 3], [X(-4), y + 3]], C.ink); if (q.paper) card(g, P, C.card, 1, 4.6); else area(g, P, C.ink); const x0 = L.flip ? L.W - w + 2 : 11, m = y + h / 2 - (q.paper ? 0 : 1.4);
     if (q.a) text(g, q.a, x0, m, z, C.red); if (s) fell(g, s, x0 + a, m, k, q.paper ? C.ink : q.loud ? C.card : C.bone);
   }
   /* the same on a phone that lies across: there is less room beside each other and more below, so it may take two lines */
@@ -168,13 +170,15 @@
     const z = 16, room = L.room - 24, s = curly(q.b || ''), wideOf = (t, k) => wide(t, k, 'Pencil'), a = q.a ? wide(q.a, z) + (s ? 7 : 0) : 0, words = s.split(' '); let best = [s], k = 16, w1 = a + wideOf(s, k);
     if (w1 > room && words.length > 1) { w1 = 1e9; for (let i = q.a ? 0 : 1; i < words.length; i++) { const l = [words.slice(0, i).join(' '), words.slice(i).join(' ')], w = max(a + wideOf(l[0], k), wideOf(l[1], k)); if (w < w1) { w1 = w; best = l; } } }
     if (w1 > room) { const f = max(0.8, room / w1); k = floor2(k * f); w1 = max(a + wideOf(best[0], k), best[1] ? wideOf(best[1], k) : 0); } const w = w1 + 22, h = best.length > 1 ? 37 : 23, y = L.top - 1, X = (x) => (L.flip ? L.W - x : x), P = [[X(-4), y], [X(L.a + w + 5), y], [X(L.a + w - 2), y + h], [X(-4), y + h + 0.6]]; if (L.flip) P.reverse();
-    area(g, [[X(-4), y - 5], [X(L.a + w + 6), y - 5], [X(L.a + w + 4), y + 3], [X(-4), y + 3]], C.ink); if (q.paper) card(g, P, C.card, 1, 4.6); else area(g, P, C.ink); const x0 = L.flip ? L.W - L.a - w + 6 : L.a + 9, y0 = y + (best.length > 1 ? 11 : h / 2 - (q.paper ? 0 : 1)), col = q.paper ? C.ink : q.loud ? C.card : C.bone;
+    const y5 = plate(L, y); area(g, [[X(-4), y5], [X(L.a + w + 6), y5], [X(L.a + w + 4), y + 3], [X(-4), y + 3]], C.ink); if (q.paper) card(g, P, C.card, 1, 4.6); else area(g, P, C.ink); const x0 = L.flip ? L.W - L.a - w + 6 : L.a + 9, y0 = y + (best.length > 1 ? 11 : h / 2 - (q.paper ? 0 : 1)), col = q.paper ? C.ink : q.loud ? C.card : C.bone;
     if (q.a) text(g, q.a, x0, y0, z, C.red); fell(g, best[0], x0 + a, y0, k, col); if (best[1]) fell(g, best[1], x0, y0 + 15.5, k, col);
   }
   /* your candy, on a tab of its own under the lines. Some HOLDs cost it, some things of yours eat it: it says how much is left, and hops when that changes */
-  const purse = { pop: spring(), t: 9, up: false, low: 0, down: false }, purseWide = () => 47 + wide(String(S.candy), 19), purseAt = (L) => { if (L.across) { const w = purseWide(); return { x: L.flip ? L.W - L.purse.x : L.purse.x - w, y: L.purse.y, w, h: 25 }; } const w = purseWide(), y = L.top - 1 + 25 * (1 - (1 - purse.low) ** 3); return { x: L.flip ? 0 : L.W - w, y, w, h: 25 }; };
+  const purse = { pop: spring(), t: 9, up: false, low: 0, down: false }, purseWide = () => 47 + wide(String(S.candy), 19), purseAt = (L) => { if (L.across) { const w = purseWide(); return { x: !L.flip ? L.purse.x - w : L.short ? L.W - L.purse.x : L.W - L.room - L.a + L.purse.x - w, y: L.purse.y, w, h: 25 }; } const w = purseWide(), y = L.top - 1 + 25 * (1 - (1 - purse.low) ** 3); return { x: L.flip ? 0 : L.W - w, y, w, h: 25 }; };
+  /* Mirrored on a computer it does not go to the other side: they are not mirrored, and there hangs the hand they lean on */
+  /* t: where its black begins. Hanging lower it ends at the strip of paper above it, or it would bite a piece out of that */
   function drawPurse(g, L, dt) {
-    if (S.candy === null || !S.name) return; purse.pop.step(dt); purse.t += dt; purse.low = calm() ? +purse.down : clamp(purse.low + (purse.down ? dt : -dt) / 0.16); const b = purseAt(L), X = (x) => (L.flip && !L.across ? L.W - x : x), l = L.across ? b.x : L.W - b.w, y = b.y, h = b.h, k = purse.pop.x, hot = purse.t < 0.6, P = [[X(l - 5), y - 4], [X(L.W + 4), y - 4], [X(L.W + 4), y + h], [X(l + 2), y + h - 0.6]]; if (L.flip) P.reverse(); if (!L.across) area(g, P, C.ink);
+    if (S.candy === null || !S.name) return; purse.pop.step(dt); purse.t += dt; purse.low = calm() ? +purse.down : clamp(purse.low + (purse.down ? dt : -dt) / 0.16); const b = purseAt(L), X = (x) => (L.flip && !L.across ? L.W - x : x), l = L.across ? b.x : L.W - b.w, y = b.y, h = b.h, k = purse.pop.x, hot = purse.t < 0.6, t = y - 4 + 5 * purse.low, P = [[X(l - 5), t], [X(L.W + 4), t], [X(L.W + 4), y + h], [X(l + 2), y + h - 0.6]]; if (L.flip) P.reverse(); if (!L.across) area(g, P, C.ink);
     const cx = X(l + 18), m = y + h / 2 - 2; at(g, cx, m, k, () => BT.Icons.draw(g, 'candy', 0, 0, 29)); at(g, X(l + 35 + (b.w - 9 - 35) / 2), m, k, () => text(g, String(S.candy), 0, 0, 19, hot ? (purse.up ? C.yellow : C.rose) : S.candy ? C.card : C.rose, 'center'));
   }
   function drain(hp, col) { const a = share(hp), b = bar.part; if (a < b - 0.0005) { if (!calm()) bar.bits.push({ a, b, t: 0, turn: bar.bits.length % 2 ? -1 : 1, col }); bar.hurt = 0; } S.hp = hp; bar.part = a; }
@@ -190,7 +194,8 @@
     const ground = L.ground || [[-3, L.py + 1], [L.W * 0.3, L.py - 2], [L.W * 0.62, L.py + 1.5], [L.W + 3, L.py - 3], [L.W + 3, L.H + 3], [-3, L.H + 3]], y0 = L.across ? L.gy0 : L.py - 8, gl = L.across ? L.gl : 0, gr = L.across ? L.gr : L.W, gw = L.across ? gr - gl : 0;
     const y9 = L.across ? min(y0, L.gy - L.r - 4) : y0;      // GO! sticks out of the strip, asleep as well
     if (open < 1) keep(g, 'night', [L.flip, L.tall].join(), y9, L.H - y9, (q) => {
-      q.save(); q.translate(0, -3); area(q, ground, C.ink); q.restore(); const z = L.tall ? 17 : 15, word = (b, k, s, f, n = 1) => { const m = mid(b); area(q, cut(b, k), C.sleep); text(q, s, m.x, m.y, fit(s, z * n, b.w - 8, f), C.dream, 'center', f); };      // the three words have the same letters here as on every card (BT.Type.KEYS)
+      q.save(); q.translate(0, -3); area(q, ground, C.ink); q.restore(); if (L.short) { q.fillStyle = C.ink; q.fillRect(L.flip ? gr - 7 : gl, y9, 7, L.H - y9); }      // it begins on the slant, and in the wedge beside the page a little of what the blow has left behind would shine through
+      const z = L.tall ? 17 : 15, word = (b, k, s, f, n = 1) => { const m = mid(b); area(q, cut(b, k), C.sleep); text(q, s, m.x, m.y, fit(s, z * n, b.w - 8, f), C.dream, 'center', f); };      // the three words have the same letters here as on every card (BT.Type.KEYS)
       word(L.ink, 0, SAY.ink, 'KeyInk', 1.12); word(L.press, 1, SAY.press, 'KeyPress', 0.92); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, L.stack ? 0.55 : 0.95, C.sleep); word(L.hold, 2, SAY.write, 'Thick', 1.04); disc(q, L.gx, L.gy, L.r * 0.97, 0, C.sleep); shout(q, L.gx, L.gy, L.r * 1.36, C.ink);
     }, gl, gw);
     if (open > 0) {
@@ -204,11 +209,12 @@
     }
     drawCrash(g, L, dt);
   }
+  /* pop: a number hops when something is added, but one that fills its box already does not hop out of it. Hop on hop it would grow over the edge of the screen just when it is big */
   function counter(g, L) {
     const [A, B] = boxes(L), u = grow, z0 = L.z0 || (L.tall ? 47 : 37), z1 = L.z1 || (L.tall ? 92 : 74), count = !!C0 || tail || !lit();
     const one = (b, k, word, q, own, f, n) => {
       const flip = q.turned > 0, col = flip ? C.card : own, over = flip ? C.ink : C.card, m = mid(b), p = 1 + (q.pop.x - 1) * lerp(0.35, 0.22, u), s = count && !q.any ? '' : brief(abs(q.to - q.x) < 1 ? q.to : round(q.x)); g.save(); g.translate(m.x, m.y + q.y.x); g.scale(p, p); g.translate(-m.x, -m.y); card(g, cut(b, k), col, 1.4, lerp(5, 7, u)); const zw = lerp(L.tall ? 13 : 11.5, L.tall ? 19 : 16, u) * n, in1 = L.stack ? lerp(5, 11, u) : lerp(9, 11, u); text(g, word, b.x + in1, b.y + lerp(L.tall ? 12.5 : 10, L.tall ? 17 : 14, u), L.stack ? fit(word, zw, b.w - in1 * 2, f) : zw, over, 'left', f);
-      if (s) { const z = fit(broad(q.to), lerp(z0, z1, u), b.w - lerp(14, 18, u)), w = wide(s, z), x = lerp(b.x + b.w - 8 - w / 2, m.x, u), y = b.y + b.h - lerp(z0 * 0.355 + (L.tall ? 7 : 5.5), (b.h - 18) / 2 + 3, u); g.translate(x, y); g.scale(q.pop.x, q.pop.x); text(g, s, 0, 0, z, over, 'center'); } g.restore();
+      if (s) { const z = fit(broad(q.to), lerp(z0, z1, u), b.w - lerp(14, 18, u)), w = wide(s, z), x = lerp(b.x + b.w - 8 - w / 2, m.x, u), y = b.y + b.h - lerp(z0 * 0.355 + (L.tall ? 7 : 5.5), (b.h - 18) / 2 + 3, u); const pop = min(q.pop.x, max(1, min((b.w - 4) / w, u > 0.5 ? (b.h / 2 - 7) / (z * 0.36) : 9))); g.translate(x, y); g.scale(pop, pop); text(g, s, 0, 0, z, over, 'center'); } g.restore();
     };
     one(A, 0, SAY.ink, num.ink, C.blue, 'KeyInk', 1.2); one(B, 1, SAY.press, num.press, C.ink, 'KeyPress', 0.92); if (L.stack) { const p = L.ink, q = L.INK; times(g, lerp((p.x + p.w + L.press.x) / 2 + 1, q.x + q.w / 2, u), lerp(p.y + p.h / 2, (q.y + q.h + L.PRESS.y) / 2, u), lerp(0.55, 0.9, u), C.ink); } else times(g, (A.x + A.w + B.x) / 2 + lerp(1.4, 2.2, u), mid(A).y + 1, lerp(0.92, 1.38, u), C.ink);
   }
@@ -292,7 +298,7 @@
   const lub = (q) => (q < 0 ? 0 : min(1, q / 0.05) * exp(-max(0, q - 0.05) * 9));
   function drawHeart(g, L, dt) {
     const h = life, b = mid(L.heart), still = calm(), to = clamp(S.hearts / max(1, S.heartsMax)); h.level = still ? to : lerp(h.level, to, 1 - exp(-dt * 16)); h.beat += dt; h.hurt += dt; h.gain += dt; h.asked += dt; if (low() && S.hearts > 0 && h.beat > 0.95 && h.asked > 1.6) h.beat = 0;
-    const p = still ? 0 : lub(h.beat) + 0.7 * lub(h.beat - 0.22), e = still ? 0 : exp(-h.hurt * 9), z = b.w / 100 * (1 + 0.14 * p * (low() ? 1 : 0.5) - 0.2 * e * cos(h.hurt * 34) + (still ? 0 : 0.22 * exp(-h.gain * 7) * sin(h.gain * 24))), dark = open < 0.5, white = h.white && h.hurt < 0.05 && !still, A = art.heart;
+    const p = still ? 0 : lub(h.beat) + 0.7 * lub(h.beat - 0.22), e = still ? 0 : exp(-h.hurt * 9), z = b.w / 100 * (1 + 0.14 * p * (low() ? 1 : 0.5) - 0.2 * e * cos(h.hurt * 34) + (still ? 0 : 0.22 * exp(-h.gain * 7) * sin(h.gain * 24))), dark = L.across || open < 0.5, white = h.white && h.hurt < 0.05 && !still, A = art.heart;
     h.bits = h.bits.filter((q) => (q.t += dt) < 0.5); h.bits.forEach((q) => { const u = q.t, k = q.z * (1 - u / 0.55); g.save(); g.translate(b.x + q.vx * u, b.y - 6 + q.vy * u + 620 * u * u); g.rotate(q.a + q.w * u); area(g, [[-k, -k * 0.6], [k, 0], [-k * 0.4, k]], C.red); g.restore(); });
     g.save(); g.translate(b.x + noise1(now * 40, 3) * e * 6, b.y + 1 + noise1(now * 40, 4) * e * 4); g.scale(z, z); g.lineJoin = 'miter'; g.miterLimit = 3;
     /* as long as nothing in it is changing it is a picture, whatever it does as a whole */
@@ -452,7 +458,7 @@
   }
   /* every place one can touch, in stage pixels, with a name for the keyboard and the screen reader (BT.UI) */
   function zones(L = place()) {
-    const Q = R(), T = Q.TRINKETS || {}, K = Q.CONTRABAND || {}, z = L.z, out = [], add = (key, kind, label, b, o) => out.push(Object.assign({ key, kind, label, x: b.x * z, y: b.y * z, w: b.w * z, h: b.h * z }, o)), s = (n, a) => `${n} ${a}${n === 1 ? '' : 's'}`, words = (what) => { const q = tell(what); return q ? `${q.name}. ${q.text}` : ''; }, foeSays = () => `${S.name}, ${fmt(leftOf(S.hp))} of ${fmt(roundOf())} health${S.ends.length ? ` in round ${S.phase} of ${S.ends.length + 1}` : ''}. ${S.trick}`;
+    const Q = R(), T = Q.TRINKETS || {}, K = Q.CONTRABAND || {}, z = L.z, out = [], add = (key, kind, label, b, o) => out.push(Object.assign({ key, kind, label, x: b.x * z, y: b.y * z, w: b.w * z, h: b.h * z }, o)), s = (n, a) => `${n} ${a}${n === 1 ? '' : 's'}`, words = (what) => { const q = tell(what); return q ? `${q.name}. ${q.text}` : ''; }, foeSays = () => `${S.name}, ${fmt(leftOf(S.hp))} of ${fmt(roundOf())} health${S.ends.length ? ` in round ${min(S.phase, S.ends.length + 1)} of ${S.ends.length + 1}` : ''}. ${S.trick}`;
     if (S.name && L.across) {
       const Z = L.zone; add('go', 'go', words('go'), Z.go, Z.disc ? { disc: [L.gx * z, L.gy * z, L.r * z, Z.disc * z] } : null); add('sum', 'sum', lit() ? `${SAY.ink} ${brief(num.ink.to)}, ${SAY.press} ${brief(num.press.to)}` : `${SAY.ink} \u00d7 ${SAY.press}`, Z.sum);
       if (asks()) add('hold', 'hold', words('hold'), Z.hold); else if (S.tent || !S.special) add('write', 'hold', words('write'), Z.hold); else if (showsMark()) add('mark', 'mark', words('mark'), Z.hold, { id: S.hand.find((k) => k) || 'x' }); add('hearts', 'hearts', `You have ${S.hearts} of ${s(S.heartsMax, 'heart')}`, Z.hearts);

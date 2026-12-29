@@ -354,7 +354,7 @@
       // pulled tight: since September everything runs up to the shoulder
       for (const [x0, y0, x1, y1, w] of [[16, 74, -72, 34, 9], [18, 30, -56, -12, 9]]) line(q, [[S[0] + x0, S[1] + y0, w * 1.3], [S[0] + lerp(x0, x1, 0.45), S[1] + lerp(y0, y1, 0.45) + 7, w * 0.8], [S[0] + x1 * 0.86, S[1] + y1, 0.8]], C.ink);
       const b = Math.atan2(S[1] - E[1], S[0] - E[0]), c = a - Math.PI / 2, d = Math.atan2(Math.sin(c - b), Math.cos(c - b)), m = b + d / 2, r = 24, l = 17; line(q, [[E[0] + Math.cos(m) * r - Math.sin(m) * l, E[1] + Math.sin(m) * r + Math.cos(m) * l, 0.8], [E[0] + Math.cos(m) * (r - 7), E[1] + Math.sin(m) * (r - 7), 6], [E[0] + Math.cos(m) * r + Math.sin(m) * l, E[1] + Math.sin(m) * r - Math.cos(m) * l, 0.8]], C.ink);      // the inside of the elbow
-    } }), dot(g, S[0] + 48, S[1] + 40, 24, 26, C.ink);         // under the arm it folds over itself, and a thread of the coat would show
+    } }), dot(g, S[0] + 48, S[1] + 52, 24, 40, C.ink);         // under the arm it folds over itself, and a thread of the coat would show
     else tube(g, [...upper, [E[0], E[1], 86]], coat, { ...o, blunt: 0.8, inside: lee(0, 1) });
     if (p.over && !over) return;
     at(g, W[0], W[1], p.hr, big, () => { if (p.hb > 0.5) g.scale(-1, 1); till(g, () => F.hand(g, p.fg, SKIN, { back: p.hb > 0.5, under: p.hb > 0.5, shade: false })); roots(g, p.fg); });

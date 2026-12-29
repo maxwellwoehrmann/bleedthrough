@@ -464,7 +464,7 @@
     p.bob = 0; p.near = clamp(-sway / 13 * d, -1.4, 1.4); p.x += Math.sin(t * 0.53 + phase) * 1.7 * (1 - f); p.y += breath * 1.8 - s.beat * (d > 0 || f > 0.5 ? 3 : 0) - blow * 9; p.turn += Math.sin(t * 0.7 + phase) * 0.012; p.x -= blow * 9; p.tail += blow * 0.8;
     // ---- the long idle
     if (w.glance > 0.01) { p.yaw = lerp(p.yaw, 0.7, smooth(0.25, 1, w.glance)); p.lead = [0.95, 0, Math.max(p.lead[2], clamp(w.glance * 2))]; }
-    if (w.up > 0.001) { p.y -= 78 * w.up; p.bob -= 78 * w.up; p.pitch += 0.7 * w.up; p.lead = [0.2, 0.9, w.up]; p.bend -= 9 * Math.sin(w.up * Math.PI); p.tail -= 0.5 * w.up; } if (w.drop) { p.y += 9 * w.drop; p.top = [0.36, 0.36]; }
+    if (w.up > 0.001) { const high = Math.max(28, 78 - F.below(HOME.y + p.y - 78, 120)); p.y -= high * w.up; p.bob -= high * w.up; p.pitch += 0.7 * w.up; p.lead = [0.2, 0.9, w.up]; p.bend -= 9 * Math.sin(w.up * Math.PI); p.tail -= 0.5 * w.up; } if (w.drop) { p.y += 9 * w.drop; p.top = [0.36, 0.36]; }
     if (w.watch > 0.01) { p.yaw = lerp(p.yaw, 0.55, w.watch); p.pitch -= 0.6 * w.watch; p.lead = [0.7, -0.9, w.watch]; p.top = p.top.map((v) => lerp(v, 0.16, w.watch)); }
     if (w.stare > 0.001) { const k = w.stare; p.y += 12 * k; p.x += 3 * k; p.size *= 1 + 0.09 * k; p.yaw = lerp(p.yaw, 0, k); p.turn = lerp(p.turn, 0.1, k); p.top = p.top.map((v) => lerp(v, 0.04, k)); p.pupil = lerp(p.pupil, 0.15, k); p.lead = [0, 0.05, k]; p.mouth = F.mix(p.mouth, M({ w: 36, l: -14, r: -14, top: 3, open: 9, grit: 1 }), k); }
     if (w.r > 0.01) sneezes(p, w.sneeze, d, w.r); if (w.game > 0.01) plays(p, w.round, d, w.game, w.sign);

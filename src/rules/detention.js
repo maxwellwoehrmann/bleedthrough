@@ -5,7 +5,7 @@
      gwen     in which order, so that my last X is behind her tape?   grout    what do I leave where he mops next?
      kyle     do I GO! now, or do I like this rule?                   nibbles  what do I let him eat, and where do I want it back?
      percy    where do I want his O?                                  moe      how much can I write before a light goes on?
-   From half health on (twist.worse, S.D.foe.enraged) more of the same. twist.more says what that is, for the notes.
+   From half health on (twist.worse, S.D.foe.enraged) more of the same. twist.more says what that is, for the notes. twist.tight: on a page of three rows, where it is something else.
    Whoever has just been hit is dizzy (dizzy): he does not write, and he does nothing else either.
    Nobody in here ever finishes a line with something that was not pencilled in red: S.wins(square) is asked before an O appears or moves.
    The numbers in the curly brackets (page, see R.pageSpec) are what is different about them besides. */
@@ -105,7 +105,7 @@
   /* ================================================================ MR. GROUT
      asks: what do I leave where he mops next? He does one row after the other, from the top, and then all of it again, a little slower every time, and he does not check whose they are. Yours do not come out of the paper any more: he has soaked them in */
   add('grout', 'Mr. Grout', { hp: 0.8 }, {
-    name: 'Wet Floor', text: "He mops one row after the other. Your X's soak into the paper.", short: "He mops row after row. Your X's soak in.", more: 'The big mop takes two rows at a time.',
+    name: 'Wet Floor', text: "He mops one row after the other. Your X's soak into the paper.", short: "He mops row after row. Your X's soak in.", more: 'The big mop takes two rows at a time.', tight: 'He is back with the mop a turn sooner.',
     start(S, tw) { tw.row = tw.round = 0; tw.rest = 1; tw.mop = null; },
     turn(S, tw) {
       tw.mop = null; if (tw.rest-- > 0) return show(S, []); const { rows } = S.D.size; if (tw.row >= rows) { tw.row = 0; tw.round++; } tw.mop = { row: tw.row, wide: Math.min(rows > 3 ? mad(S, 1, 2) : 1, rows - tw.row), dir: tw.row % 2 ? -1 : 1 };

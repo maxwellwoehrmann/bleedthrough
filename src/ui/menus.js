@@ -28,8 +28,8 @@
   UI.css(`
     .leaf { color: var(--ink); flex: none; } .leaf .tx, .leaf .fl, .leaf .kd { color: var(--ink); } .leaf .sign { color: inherit; }
     .hand { font-family: Hand; color: var(--blue); }
-    /* the counter: whatever the school keeps */
-    .notes1 { display: contents; } .notes1:empty { display: none !important; } .counter .filed:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 88px; } .counter { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; padding: 4px 0 8px; } .filed { min-height: 128px; padding: 14px 12px 12px 14px; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; transform: rotate(var(--r)); transition: transform .14s var(--slap); color: var(--ink); }
+    /* the counter: whatever the school keeps. The words begin under the picture: on a small phone 'Timmy asks about you.' takes two lines, and pushed the name up into it */
+    .notes1 { display: contents; } .notes1:empty { display: none !important; } .counter .filed:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 88px; } .counter { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; padding: 4px 0 8px; } .filed { min-height: 128px; padding: 64px 12px 12px 14px; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; transform: rotate(var(--r)); transition: transform .14s var(--slap); color: var(--ink); }
     .filed:active { transform: rotate(0) scale(.95); } .filed .art { position: absolute !important; right: 10px; top: 10px; width: 62px; height: 62px; } .filed .nm { font-size: 21px; } .filed .s { font-size: 16px; line-height: 1.1; display: block; } .filed.wave .art { animation: no .4s 1s 3; }
     /* the hall pass */
     .pausing .panel { gap: 12px; } .pausing .menu { gap: 10px 12px; } .pausing .menu .btn.night { min-height: 56px; font-size: 20px; padding-inline: 4px 14px; } .pausing .row { justify-content: space-between; } .pausing .row .btn { flex: 0 1 auto; padding-inline: 8px; }
@@ -116,7 +116,7 @@
     const kinder = UI.kinder ? file('kinder', 'Kindergarten', m.runs ? 'Timmy asks about you.' : 'It started there.', 1.1, () => done('kindergarten')) : file('rules', 'How you play', 'It is tic-tac-toe. Mostly.', 1.1, () => UI.rules()); if (UI.kinder && !(m.past.timmy || {}).won) kinder.classList.add('wave');      // Kindergarten is being written again
     p.append(head('Records', { close: () => done(null), max: 280 }), h('div.counter',
       file('yearbook', 'Yearbook', wrote ? `${wrote.student} wrote in it.` : `${beat} beaten, ${m.feats.length} ${m.feats.length === 1 ? 'star' : 'stars'}`, -1.2, () => UI.yearbook()),
-      file('glossary', W.glossaryBook.title, (m.newSyn || []).length ? 'Something new is in it.' : `${m.seenTrinkets.length} things, ${(m.synergies || []).length} synergies`, 0.7, () => UI.glossary({ tab: (m.newSyn || []).length ? 'synergies' : 'things' })),
+      file('glossary', W.glossaryBook.title, (m.newSyn || []).length ? 'Something new is in it.' : `${m.seenTrinkets.length} things, ${(m.synergies || []).length} ${(m.synergies || []).length === 1 ? 'synergy' : 'synergies'}`, 0.7, () => UI.glossary({ tab: (m.newSyn || []).length ? 'synergies' : 'things' })),
       file('records', 'Records', m.best.hit ? `Best GO! ${BT.util.fmt(m.best.hit)}` : 'Nothing yet.', 0.9, () => UI.records()), kinder), h('div.notes1', notes.map((s) => h('p.tx', s))));
   });
 
@@ -165,7 +165,8 @@
         if (!run.taps && !(run.trail || []).length) UI.meta.handIn(run); done('quit');      // a day on which nothing has happened yet gets no card, but homework is homework
       }, { kind: 'quiet' })));
   });
-  const heartSign = (size) => { const D = K.dpr(), cv = BT.Ink.canvas(size * D, size * D); K.stay(cv, (g) => { g.scale(size / 32 * D, size / 32 * D); heart(g, 16, 16, 1, '#d3231b', 5); }); cv.className = 'sign'; cv.style.width = cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true'); return cv; };
+  /* as long as the picture is not there yet: the same outline as in rooms.js */
+  const heartSign = (size) => { const D = K.dpr(), cv = BT.Ink.canvas(size * D, size * D); K.stay(cv, (g) => { g.scale(size / 46 * D, size / 46 * D); g.translate(23, 23); form('0,-9! -7,-18 -18,-16 -20,-4 -12,9 0,20! 12,9 20,-4 18,-16 7,-18', { w: [1.4, 4.6], seed: 81001, step: 2, rough: 0.5 }).draw(g, C.red, C.ink); }); cv.className = 'sign'; cv.style.width = cv.style.height = size + 'px'; cv.setAttribute('aria-hidden', 'true'); return cv; };
   UI.el.heart = (size) => (art('heart') ? pic('heart', size) : heartSign(size));
 
   // ================================================================ settings

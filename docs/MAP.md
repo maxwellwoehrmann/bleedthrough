@@ -38,7 +38,7 @@ Before changing: nothing may be written there that has not been compared with wh
 Everything a player reads that nobody says out loud: glossary, help, HUD, tips, calls, map notes, the fifteen hallway events, desk, Study Hall, report card, honors, gold stars. Puts R.WORDS (tables plus put, fill, curly, known, plainOf, gain, diff: which words of a sentence go and which are new when a thing gets a better grade; paper.js flow draws them crossed out and underlined, o.was and o.now).
 Needs nothing, but nearly every other file needs it, and it is first in line: if it does not parse, nothing after it works.
 Numbers stand in braces and are filled in by whoever owns the rule (R.EVENTS n, R.HONORS n, R.FEATS with 30). The keys are the contract: glossary keys decide how words are lettered and which knickknacks have a synergy, event and choice keys must be the same as in events.js. House rules for wording are in the head and are checked by tests/words.js.
-Line 127 splits with a lookbehind, the only one in src; Safari before 16.4 can not parse it.
+No lookbehind in here or anywhere in src: Safari before 16.4 can not parse one, and then there is no game at all. tests/words.js looks for them.
 
 ### src/rules/tuning.js
 Every balance number that is not on a card: INK and PRESS table, soaking, HOLD, hearts, fights by period and row, bosses, Summer School, floor plan odds, prices, rarities. Puts R.TUNING, R.power, R.ROOKIE.
@@ -302,7 +302,7 @@ Before changing: S is what it was last told, not the run. play(event) moves it o
 
 ### src/ui/skin.js
 The inked look of everything that is HTML: paper, brush slabs, lettering, stamps and signs, painted on a canvas behind an element at its exact size and painted again by a ResizeObserver when the size changes. Also the glossary words in a text that can be touched, and the note that explains them.
-Puts on BT: BT.Skin (stay, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, mark, gloss, letters, tell, hush, pull, cut, measure, dpr, C, RARE, rare, swipe, inked, ear). rare and swipe are the highlighter behind a knickknack's name: common green, uncommon blue, rare purple, from a boss orange.
+Puts on BT: BT.Skin (stay, off, over, pace, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, mark, gloss, letters, tell, hush, pull, cut, measure, dpr, large, seen, rect, spot, C, RARE, rare, swipe, inked, ear). rare and swipe are the highlighter behind a knickknack's name: common green, uncommon blue, rare purple, from a boss orange.
 Needs BT.Ink, BT.Type, BT.util.hash, BT.Stage, and at the time of drawing BT.Hud.paintCandy, BT.Board.glyph, BT.Icons and BT.Rules.WORDS (known, curly, glossary, plainOf). The font Thick has to be there, or the widths are wrong.
 Before changing it: the skin is a span with the class skin that is put first in the element. Whoever empties an element with replaceChildren has to keep that span or paint again. The seed of the drawing comes from the class and the text if none is given. gloss cuts text nodes apart, so call it after the text is final. Whatever is dark on light while it is chosen and light on dark otherwise goes through inked or ear, never through a CSS colour alone: the iPhone did not repaint the word.
 

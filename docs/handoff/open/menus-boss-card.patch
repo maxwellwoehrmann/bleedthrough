@@ -1,0 +1,49 @@
+diff --git a/src/ui/card.js b/src/ui/card.js
+index f73299d..725e54c 100644
+--- a/src/ui/card.js
++++ b/src/ui/card.js
+@@ -93,7 +93,8 @@
+     .side.short .bag .panel { row-gap: 8px; padding: calc(10px + var(--safe-top)) calc(var(--pad) + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(var(--pad) + var(--safe-left)); } .side.short .bag .carry { row-gap: 7px; } .side.short .bag .carry .purse { margin: 0; } .side.short .bag .home1 { margin-block: 0; } .side.short .bag .acts > .btn, .side.short .bag .foot > .btn { min-height: 48px; } .side.short .bag .hold1 { margin-top: -4px; margin-bottom: -6px; }
+     .side.short .crd { display: flow-root; padding: 10px 16px 11px; } .side.short .crd .say { font-size: 19.5px; line-height: 1.17; } .side.short .crd .big:not(.both) { float: left; width: var(--pic); margin: 1px 14px 4px -2px; } .side.short .crd > .say, .side.short .crd > .hint, .side.short .crd > .half { display: flow-root; } .side.short .crd .rest { clear: both; } .side.short .foe .crd .rest { padding-top: 9px; } .both1, .both1 * { transition-property: none; } .side.short .crd.tight { padding-block: 7px 8px; } .side.short .crd.tight .one1 { padding: 1px 0 3px; } .side.short .crd.tight .one1 + .one1 { padding-top: 5px; } .side.short .crd.tight .known { margin-top: 4px; } .side.short .crd.tight .bondof { padding-block: 6px 8px; } .side.short .crd.tight .one1 .say { font-size: 17px; line-height: 1.1; margin-top: 1px; } .side.short .bag .lead { padding-top: 12px; }
+     .side .bag .it.kit1 { cursor: pointer; } @media (hover: hover) and (pointer: fine) { .side .bag .it[aria-selected=false]:not(.no):hover { transform: translateY(-3px) rotate(-2deg) scale(1.04); } .side .bag .it.kit1[aria-selected=false]:hover { transform: translateX(3px); } .side .peek:not(.hover) { cursor: pointer; } }
+-    .side .foe { --in: 480px; } .side.short .foe { --in: 540px; } .side .foe .panel > .scroll { flex: 1 1 0; } .side .foe .crd { min-height: 100%; } .side:not(.short) .foe .panel { gap: 16px; }
++    .side .foe { --in: 480px; } .side.short .foe { --in: 540px; } .side .foe.broad { --in: 620px; } .side.short .foe.broad { --in: 680px; } .side .foe .panel > .scroll { flex: 1 1 0; } .side .foe .crd { min-height: 100%; } .side:not(.short) .foe .panel { gap: 16px; }
++    .side:not(.short) .foe.broad .crd { display: flow-root; } .side:not(.short) .foe.broad .crd .big { float: left; width: var(--pic); min-height: 0; height: var(--pic); margin: 4px 24px 8px -4px; } .side .foe.broad .crd > .say, .side .foe.broad .crd > .hint, .side .foe.broad .crd > .hd { display: flow-root; } .side .foe.broad .crd .rest { clear: both; }
+ 
+     /* the small one, above the page */
+     .peek { position: absolute; pointer-events: auto; color: var(--ink); display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 3px 6px; align-items: center; padding: 8px 14px 9px 8px; min-height: 66px; text-align: left; z-index: 8; animation: peek .16s var(--slap) both; transform-origin: 20% 100%; }
+@@ -181,8 +182,13 @@
+     const rest = h('div.rest'); if (spec) rest.append(h('p.facts', spec.rows ? h('span', put(SAY.size, { n: spec.rows })) : null, spec.os > 1.02 ? h('span', curly(R.pencilsText(spec.os)) + '.') : null, h('span', curly(put(SAY.page, { n: hearts(spec.bite) }))), spec.hp && !F ? h('span', put(SAY.health, { n: BT.util.fmt(spec.hp) }) + '.') : null)); if (w.who) rest.append(h('p.joke', { style: 'margin:0' }, curly(w.who))); el.append(line(rest, 'l' + what.foe));
+     leaf(el, 'index', { seed: 'who' + what.foe, line: 999, side: ['torn', 'torn', 'torn', 'torn'], fill: '#f7f1e3' }); el.querySelectorAll('.say').forEach((q) => K.gloss(q)); return el;
+   }
+-  const whoSheet = (run, what, o) => ask({ label: 'Who you are up against', back: null, cls: 'foe drawer', turn: true }, (p, done) => {
+-    const V = BT.Stage.ui, make = () => UI.card(run, what, V.side ? Object.assign({ pic: V.short ? 158 : 260, wide: Math.min(V.short ? 540 : 480, V.W - 60 - V.safe.left - V.safe.right) - 30 }, o) : o), box = h('div.scroll', { style: 'min-height:0;margin:0 -6px;padding:4px 6px 6px' }, make()); if (UI.face) UI.face.later(what.foe, !!what.boss, () => { if (box.isConnected) box.replaceChildren(make()); }); p.append(h('div.grab', { 'aria-hidden': 'true' }), box, h('div.foot', button(SAY.close, () => done(null), { kind: 'night', first: true })));
++  /* Nobody should have to scroll to read who that is. Some have much to say: then their photo gets smaller, and where that is not enough it stands beside the words, as it always does on a phone held sideways, and the drawer comes out a little further.
++     What is too long even then says that there is more (UI.el.further) */
++  const whoSheet = (run, what, o) => ask({ label: 'Who you are up against', back: null, cls: 'foe drawer', turn: true }, (p, done, layer) => {
++    const V = BT.Stage.ui, ph = V.short ? 158 : 260, make = () => UI.card(run, what, V.side ? Object.assign({ pic: ph, wide: Math.min(V.short ? 540 : 480, V.W - 60 - V.safe.left - V.safe.right) - 30 }, o) : o), sheet = h('div', { style: 'display:grid;grid-template-columns:minmax(0,1fr);min-height:100%' }), box = UI.el.further(h('div.scroll', { style: 'min-height:0;margin:0 -6px;padding:4px 6px 6px' }, sheet), true);
++    const fit = () => { const big = sheet.querySelector('.crd > .big'), over = () => sheet.offsetHeight - (box.clientHeight - 10); if (!V.side || !big || !box.clientHeight) return; const size = (z) => { big.style.setProperty('--pic', z + 'px'); big.style.setProperty('--k', z / ph); return over() <= 1; };
++      layer.classList.remove('broad'); if (over() <= 1 || (!V.short && ph - over() >= 150 && size(ph - over()))) return; layer.classList.add('broad'); if (!size(V.short ? ph : 210)) size(V.short ? 132 : 170); };
++    const put1 = () => { sheet.replaceChildren(make()); fit(); }; put1(); requestAnimationFrame(fit); if (UI.face) UI.face.later(what.foe, !!what.boss, () => { if (box.isConnected) put1(); }); p.append(h('div.grab', { 'aria-hidden': 'true' }), box, h('div.foot', button(SAY.close, () => done(null), { kind: 'night', first: true })));
+   });
+   UI.foe = (run) => { const F = run.duel.foe; if (UI.photo) try { UI.photo(F.subject, F.boss, 'smug'); } catch (e) { /* then it is a shape against the light */ } return whoSheet(run, { foe: F.subject, boss: F.boss }); };
+   /* somebody in a room on the map */
+diff --git a/src/ui/sheets.js b/src/ui/sheets.js
+index 58a8f40..99cd925 100644
+--- a/src/ui/sheets.js
++++ b/src/ui/sheets.js
+@@ -122,11 +122,11 @@
+      big: a whole page. It goes without the last touch to its edges, which would take as long as everything else together */
+   const leaf = (el, kind, o = {}) => (BT.Paper && o.big ? K.attach(el, (g, w, hh) => BT.Paper.paint(g, kind, w, hh, Object.assign({ shadow: 3 }, o)), { bleed: 14, seed: o.seed }) : BT.Paper && BT.Paper.skin ? BT.Paper.skin(el, kind, o) : K.paper(el, { seed: o.seed, fill: o.fill || { sticky: C.accent, receipt: '#fffaf0', napkin: '#fffaf0' }[kind], w: [1.4, 6], jitter: 4 }));
+ 
+-  /* Across there is not much height, and what goes on below the edge has to say so: a tab over the lower edge of whatever scrolls, for as long as something is hidden there. A click on it goes on by a page. Upright it is not there.
++  /* Across there is not much height, and what goes on below the edge has to say so: a tab over the lower edge of whatever scrolls, for as long as something is hidden there. A click on it goes on by a page. Upright it is only there where somebody asks for it (up).
+      It lies beside the box and not in it (before it, so that whatever is the last one stays the last one): in a paper that is drawn larger WebKit puts position: sticky somewhere else */
+-  function further(box) {
++  function further(box, up) {
+     const by = () => box.scrollBy({ top: box.clientHeight * 0.8, behavior: calm() ? 'auto' : 'smooth' }), arrow = K.sign('next', 15, C.paper), tab = h('span.further', { 'aria-hidden': 'true' }, h('span', { onclick: by, onwheel: (e) => { box.scrollTop += e.deltaY; } }, h('span', 'more'), arrow)); K.slab(tab.firstChild, C.ink, { seed: 'more', bleed: 3 });
+-    const see = () => { const V = BT.Stage && BT.Stage.ui; if (!V || !V.side || !box.isConnected || box.scrollHeight - box.scrollTop - box.clientHeight <= 14) { tab.remove(); return; } if (tab.nextSibling !== box) { box.before(tab); arrow.again(); } Object.assign(tab.style, { left: box.offsetLeft + 'px', top: box.offsetTop + box.offsetHeight + 'px', width: box.offsetWidth + 'px' }); };
++    const see = () => { const V = BT.Stage && BT.Stage.ui; if (!V || !(V.side || up) || !box.isConnected || box.scrollHeight - box.scrollTop - box.clientHeight <= 14) { tab.remove(); return; } if (tab.nextSibling !== box) { box.before(tab); arrow.again(); } Object.assign(tab.style, { left: box.offsetLeft + 'px', top: box.offsetTop + box.offsetHeight + 'px', width: box.offsetWidth + 'px' }); };
+     const eye = new ResizeObserver(see); eye.observe(box); [...box.children].forEach((q) => eye.observe(q)); box.addEventListener('scroll', see, { passive: true }); return box;
+   }
+ 

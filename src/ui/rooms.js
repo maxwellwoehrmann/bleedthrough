@@ -17,11 +17,11 @@
   // ================================================================ a picture that lives
   /* draw(g, t, w, h): CSS pixels, seconds since it opened. Thirty times a second is enough for a quiet room; sixty while busy() says that something is on its way */
   function pane(draw, busy) {
-    const cv = h('canvas.scene', { 'aria-hidden': 'true' }), born = performance.now(); let w = 0, hh = 0, last = 0, seen = false;
+    const cv = h('canvas.scene', { 'aria-hidden': 'true' }), clock = K.pace(); let w = 0, hh = 0, last = 0, seen = false, t = 0;
     const tick = (now) => {
-      if (seen && !cv.isConnected) { drop(cv); if (cv.free) cv.free(); return; } requestAnimationFrame(tick); seen = seen || cv.isConnected; if (!cv.isConnected || document.hidden) return;
+      if (seen && !cv.isConnected) { drop(cv); if (cv.free) cv.free(); return; } requestAnimationFrame(tick); seen = seen || cv.isConnected; if (!cv.isConnected || document.hidden) return; t += clock(now) / 1000;
       const D = dpr(), cw = cv.clientWidth, ch = cv.clientHeight, other = cw !== w || ch !== hh || cv.width !== Math.round(cw * D); if (!cw || !ch || (!other && now - last < (busy && busy() ? 6 : 30))) return;       // a new size does not wait for its turn
-      if (other) { w = cw; hh = ch; cv.width = Math.round(w * D); cv.height = Math.round(hh * D); } last = now; const g = cv.getContext('2d'); g.setTransform(D, 0, 0, D, 0, 0); draw(g, (now - born) / 1000, w, hh);
+      if (other) { w = cw; hh = ch; cv.width = Math.round(w * D); cv.height = Math.round(hh * D); } last = now; const g = cv.getContext('2d'); g.setTransform(D, 0, 0, D, 0, 0); draw(g, t, w, hh);
     };
     requestAnimationFrame(tick); return cv;
   }
@@ -36,17 +36,17 @@
   function slit(g, w, hh) { const v = view(); if (!v.side) return; g.save(); if (v.flip) { g.translate(w, 0); g.scale(-1, 1); } const d = v.short ? 0.6 : 1; g.fillStyle = NIGHT; g.beginPath(); [[-6 * d, -4], [-17 * d, hh * 0.21], [-11 * d, hh * 0.225], [-20 * d, hh * 0.6], [-13 * d, hh * 0.612], [-9 * d, hh + 4], [6, hh + 4], [6, -4]].forEach(([x, y]) => g.lineTo(w + x, y)); g.fill(); g.restore(); }
   /* one of the pictures of BT.Vignettes. watch(el): they follow your thumb on it. show(pick, won, more): something has been chosen, and the picture says what came of it. Resolves when it has */
   function vignette(id, over, item, both) {
-    const V = (BT.Vignettes || {})[id], q = { p: 0, pick: 0, won: true, item, both }; let from = 0, secs = 0, bad = 0, seen = 0; if (warm !== id) ahead(null); warm = null;
+    const V = (BT.Vignettes || {})[id], q = { p: 0, pick: 0, won: true, item, both }; let from = 0, secs = 0, bad = 0, seen = 0, sec = 0, ended = null; if (warm !== id) ahead(null); warm = null;
     const cv = pane((g, t, w, hh) => {
-      if (secs) q.p = clamp((performance.now() - from) / 1000 / secs); if (q.look && performance.now() - seen > 1800) q.look = null; if (q.since) { q.off = clamp((performance.now() - q.since) / 260); if (q.off >= 1) cv.rest(true); } g.save();
+      sec = t; if (secs) q.p = clamp((t - from) / secs); if (q.look && performance.now() - seen > 1800) q.look = null; if (q.since) { q.off = clamp((t - q.since) / 0.26); if (q.off >= 1) cv.rest(true); } g.save();
       if (V && bad < 9) { try { if (V.draw) V.draw(g, t, Object.assign({ w, h: hh }, q)); else V(g, t, w, hh, q.p, q.pick); } catch (e) { if (!bad++) console.error('BT.Vignettes: ' + id, e); } } else empty(g, t, w, hh);
-      g.restore(); if (over) over(g, t, w, hh, q);
+      g.restore(); if (over) over(g, t, w, hh, q); if (ended && secs && q.p >= 1) ended();
     }, () => (q.p > 0 && q.p < 1) || !!q.since);
     /* back to the beginning, for whoever tries it again. What lies there because of the last time goes first (q.off, 0 to 1) */
-    cv.rest = (now) => { if (!now && !calm() && q.p > 0) { q.since = performance.now(); return; } secs = 0; Object.assign(q, { p: 0, pick: 0, won: true, item, both, give: undefined, items: undefined, since: 0, off: 0 }); };
+    cv.rest = (now) => { if (!now && !calm() && q.p > 0) { q.since = sec || 1e-6; return; } secs = 0; Object.assign(q, { p: 0, pick: 0, won: true, item, both, give: undefined, items: undefined, since: 0, off: 0 }); };
     cv.watch = (el) => { const see = (e) => { if (e.type === 'pointermove' && !e.buttons && e.pointerType !== 'mouse') return; const r = K.rect(cv), f = K.spot(e); q.look = { x: f.x - r.left, y: f.y - r.top }; seen = performance.now(); }; el.addEventListener('pointerdown', see); el.addEventListener('pointermove', see); return cv; };
     cv.free = () => { if (V && V.free) V.free(); };
-    cv.show = (pick, won, more) => { const i = typeof pick === 'string' && V && V.picks ? V.picks.indexOf(pick) : pick, d = V && V.dur && V.dur[i < 0 ? 0 : i]; Object.assign(q, more, { pick, won: won !== false, since: 0, off: 0 }); secs = V && !calm() ? d || 1 : 0.001; from = performance.now(); return sleep(calm() ? 0 : secs * 1000); };
+    cv.show = (pick, won, more) => { const i = typeof pick === 'string' && V && V.picks ? V.picks.indexOf(pick) : pick, d = V && V.dur && V.dur[i < 0 ? 0 : i]; Object.assign(q, more, { pick, won: won !== false, since: 0, off: 0 }); secs = V && !calm() ? d || 1 : 0.001; from = sec; return calm() ? sleep(0) : new Promise((ok) => { ended = () => { ended = null; ok(); }; setTimeout(ok, secs * 1000 + 1500); }); };      // it is over when it has been shown to its end, whatever the clock on the wall says
     return cv;
   }
   /* no picture yet: an empty hallway, and a lamp that is not sure */
@@ -78,7 +78,7 @@
   function paper(el, kind, o = {}) { const P = BT.Paper; if (!P || !P.skin) return K.paper(el, { seed: o.seed, fill: o.fill && !/^#(f9|14|12)/.test(o.fill) ? o.fill : undefined }); el.paper = [kind, o]; return P.skin(el, kind, o); }
   /* everything that is printed on it, ready to be painted on a canvas: text word by word, pictures where they stand */
   function photograph(el) {
-    el.getAnimations().forEach((a) => a.finish()); const s = el.style, keep = [s.transform, s.transition], bits = []; s.transition = s.transform = 'none'; const Z = K.large(), o = el.getBoundingClientRect(), r = document.createRange(), at = (b) => [(b.left - o.left) / Z, (b.top - o.top) / Z, b.width / Z, b.height / Z];
+    el.getAnimations().forEach((a) => a.finish()); const s = el.style, keep = [s.transform, s.transition], bits = []; s.transition = s.transform = 'none'; const Z = K.seen(), o = el.getBoundingClientRect(), r = document.createRange(), at = (b) => [(b.left - o.left) / Z, (b.top - o.top) / Z, b.width / Z, b.height / Z];
     (function walk(n) {
       if (n.nodeType === 3) { const css = getComputedStyle(n.parentElement); for (const m of n.data.matchAll(/\S+/g)) { r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const q = at(r.getBoundingClientRect()); if (q[2]) bits.push([m[0], q, `${css.fontStyle} ${css.fontSize} ${css.fontFamily}`, css.color]); } return; }
       if (/^(CANVAS|IMG)$/.test(n.tagName)) { const q = at(n.getBoundingClientRect()); if (q[2]) bits.push([n, q, 1]); return; } if (!n.classList || n.classList.contains('vh')) return;
@@ -90,13 +90,13 @@
   }
   /* what is in the air: one canvas over everything, there only as long as something flies. fly({ms, wait, begin(), draw(g, p), end()}) */
   function aloft(host) {
-    let cv = null; const all = [];
-    const tick = () => {
-      if (!cv) return; if (!all.length || !cv.isConnected) { drop(cv); cv.remove(); cv = null; return; } requestAnimationFrame(tick);
-      const D = dpr(), w = host.clientWidth, hh = host.clientHeight, now = performance.now(), g = cv.getContext('2d'); if (cv.width !== Math.round(w * D) || cv.height !== Math.round(hh * D)) { cv.width = Math.round(w * D); cv.height = Math.round(hh * D); } g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, w, hh);
-      for (const q of all.slice()) { const p = (now - q.from) / q.ms; if (p < 0) continue; if (!q.up) { q.up = true; if (q.begin) q.begin(); } q.draw(g, clamp(p)); if (p >= 1) { all.splice(all.indexOf(q), 1); if (q.end) q.end(); q.ok(); } }
+    let cv = null, at = 0, clock = null; const all = [];
+    const tick = (stamp) => {
+      if (!cv) return; if (!all.length || !cv.isConnected) { drop(cv); cv.remove(); cv = null; return; } requestAnimationFrame(tick); at += clock(stamp);
+      const D = dpr(), w = host.clientWidth, hh = host.clientHeight, g = cv.getContext('2d'); if (cv.width !== Math.round(w * D) || cv.height !== Math.round(hh * D)) { cv.width = Math.round(w * D); cv.height = Math.round(hh * D); } g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, w, hh);
+      for (const q of all.slice()) { const p = (at - q.from) / q.ms; if (p < 0) continue; if (!q.up) { q.up = true; if (q.begin) q.begin(); } q.draw(g, clamp(p)); if (p >= 1) { all.splice(all.indexOf(q), 1); if (q.end) q.end(); q.ok(); } }
     };
-    return (q) => new Promise((ok) => { all.push(Object.assign(q, { ok, from: performance.now() + (q.wait || 0) })); if (!cv) { cv = h('canvas.aloft', { 'aria-hidden': 'true' }); host.append(cv); requestAnimationFrame(tick); } });
+    return (q) => new Promise((ok) => { all.push(Object.assign(q, { ok, from: at + (q.wait || 0) })); if (!cv) { cv = h('canvas.aloft', { 'aria-hidden': 'true' }); clock = K.pace(); host.append(cv); requestAnimationFrame(tick); } });
   }
   /* an element as a loose sheet of paper, with everything that is written on it, and where it lies in the panel */
   function sheet(el) {
@@ -408,6 +408,7 @@
   /* Where everything stands on w x hh. n: what you have, in rows that are as full as they can be. shut: what you do not have: always apart from yours, in small rows of their own under a line of writing.
      -> { at: [{ x, y, w, h, z }], line: its height or null }. The names are 16px, and 18 on a computer (f) */
   let ruler = null; const wide = (s) => { ruler = ruler || canvas(1, 1).getContext('2d'); ruler.font = '16px Pencil'; return ruler.measureText(s).width; };
+  const folds = (s, w) => { let n = 1, line = ''; s.split(' ').forEach((q) => { const l = line ? line + ' ' + q : q; if (line && wide(l) > w) { n++; line = q; } else line = l; }); return n; };      // how many lines a name takes on that much paper: 'Goo on Your Shoe' is three of them on a small phone held sideways, and the third hung out of the yellow paper
   /* across the shelf is wide: as many in a row as makes them biggest. room1: how much of the glass it gets there, the same sum as in the CSS below, for whoever paints ahead */
   function shelf1(names, shut, w, hh) { const v = view(), n = names.length; if (!v.side) return shelves(names, shut, w, hh); let best = null, top = 0; for (let c = Math.min(n, 2); c <= Math.min(n, 8) && (c < 3 || w / c >= 65); c++) { const a = shelves(names, shut, w, hh, c, v.short ? 1.1 : 1.36); const z = a.at[0].z * (n > c && n % c === 1 ? 0.8 : 1); if (z > top + 1) { best = a; top = z; } } return best; }      // one left alone in the last row looks forgotten
   function room1(v, hard) { const s = v.safe, W1 = v.W - s.left - s.right - (v.short ? 24 : 56), H1 = v.H - s.top - s.bottom; return v.short ? [W1 - 16 - (hard ? clamp(W1 * 0.38, 290, 370) : clamp(W1 * 0.34, 270, 320)), H1 - 18 - 50] : [W1 - 30 - clamp(W1 * 0.36, 380, 460), H1 - 44 - 70]; }
@@ -416,7 +417,7 @@
     if (names.length > 4 && !four) { const most = (q) => { let best = null, top = 0; for (const c of [4, 3, 5]) { const a = shelves(q, shut, w, hh, c), z = a.at[0].z * (q.length % c === 1 ? 0.8 : 1); if (z > top + 1) { best = a; top = z; } } return best; }, a = most(names); return a.at[0].z < (names.length > 10 ? 56 : 45) || a.at[0].w < 68 ? most(names.map(() => '')) : a; }
     if (names.length === 4 && !four) { const a = shelves(names, shut, w, hh, 4), b = shelves(names, shut, w, hh, 2); return a.at[0].z > b.at[0].z ? a : b; }      // four in a row, or two and two: whichever makes them bigger
     const n = names.length, cols = four || n, rows = Math.ceil(n / cols), rest = shut, SMALL = n < 5 && hh > 340 ? 54 : 47, lines = Math.ceil(rest / Math.floor(w / 44)), per = lines ? Math.ceil(rest / lines) : 0, foot = rest ? 26 + lines * SMALL : 0;
-    const cw = Math.min(w / cols, (n < 2 ? 210 : n < 4 ? 176 : 124) * k), f = k > 1.2 ? 1.125 : 1, two = names.some((s) => wide(s) * f > cw - 8), low = names[0] ? Math.ceil((two ? 31 : 18) * f) : 0, room = hh - foot, rh = Math.min(room / rows, cw + low + (n < 4 ? 36 : 22)), z = Math.min(cw * (n < 4 ? 0.89 : 0.84), (rh - low - 18 * f) / (n < 4 ? 1.24 : 1.12), 164 * k), top = Math.max(0, (room - rh * rows) / 2), at = [];
+    const cw = Math.min(w / cols, (n < 2 ? 210 : n < 4 ? 176 : 124) * k), f = k > 1.2 ? 1.125 : 1, two = names.some((s) => wide(s) * f > cw - 8), three = k > 1 && names.some((s) => folds(s, (cw - 6) / f) > 2), low = names[0] ? Math.ceil((three ? 46 : two ? 31 : 18) * f) : 0, room = hh - foot, rh = Math.min(room / rows, cw + low + (n < 4 ? 36 : 22)), z = Math.min(cw * (n < 4 ? 0.89 : 0.84), (rh - low - 18 * f) / (n < 4 ? 1.24 : 1.12), 164 * k), top = Math.max(0, (room - rh * rows) / 2), at = [];
     for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), c = i % cols, m = Math.min(cols, n - r * cols); at.push({ x: w / 2 + (c + 0.5 - m / 2) * cw, y: top + (r + 0.5) * rh, w: cw - 4, h: rh - 4, z, low }); }
     for (let i = 0; i < rest; i++) { const r = Math.floor(i / per), c = i % per, m = Math.min(per, rest - r * per), sw = Math.min(w / per, 66); at.push({ x: w / 2 + (c + 0.5 - m / 2) * sw, y: hh - (lines - r - 0.5) * SMALL, w: Math.min(sw, 52), h: SMALL - 1, z: SMALL * 0.79, low: 0 }); }
     return { at, line: rest ? hh - foot + 1 : null };
@@ -469,7 +470,7 @@
         const line = (i) => W.put((B.harder || {})[R.HONORS[i].key] || R.HONORS[i].text, Object.assign({}, R.HONORS[i].n)), num = h('span.n1', { 'aria-hidden': 'true' }), tx = h('button.hw', { 'data-id': 'honors', onclick: (e) => K.tell({ head: honors ? R.HONORS[honors - 1].name : B.honors, text: honors ? R.HONORS.slice(0, honors).map((q, i) => line(i)).join(' ') : B.what }, e.currentTarget) }, h('b'), h('span'));
         const less = h('button.st1', { 'aria-label': B.less, 'data-id': 'less', onclick: () => set(honors - 1) }, K.sign('less', 28, C.ink)), more = h('button.st1', { 'aria-label': B.more, 'data-id': 'more', onclick: () => set(honors + 1) }, K.sign('more', 28, C.ink)), el = h('div.honors1', tx, less, num, more); [less, more].forEach((b, i) => K.paper(b, { fill: WHITE, seed: 'st' + i, w: [1.2, 3.6], jitter: 3 }));
         const set = (v, quiet) => {
-          if (v < 0 || v > most) { sfx('deny'); if (v > most && most < 8) K.tell({ head: R.HONORS[most].name, text: W.put(B.closed, { n: R.HONORS[most - 1].name }) }, more); return; } honors = v; num.replaceChildren(K.word(ROMAN[v], { size: ROMAN[v].length > 3 ? 21 : 27, color: v ? SUN : WHITE })); less.classList.toggle('off1', !v); more.classList.toggle('off1', v >= most);
+          if (v < 0 || v > most) { sfx('deny'); if (v > most && most < 8) K.tell({ head: R.HONORS[most].name, text: W.put(B.closed, { n: R.HONORS[most - 1].name }) }, more); return; } honors = v; num.replaceChildren(K.word(ROMAN[v], { size: 27, max: 38, color: v ? SUN : WHITE })); less.classList.toggle('off1', !v); more.classList.toggle('off1', v >= most);
           tx.firstChild.textContent = B.many; tx.lastChild.textContent = v ? (v > 1 ? '+ ' : '') + line(v - 1) : B.none; tx.setAttribute('aria-label', `${B.honors}: ${v}. ${tx.lastChild.textContent}`); if (quiet) return; sfx('stamp'); buzz(10); UI.live(tx.getAttribute('aria-label')); num.classList.remove('hit3'); void num.offsetWidth; num.classList.add('hit3'); tellIt();
         }; set(honors, true); return el;
       }
@@ -519,7 +520,7 @@
     .side.short .bring .panel.hard1 { grid-template-columns: minmax(0, 1fr) clamp(290px, 38%, 370px); } .side.short .lefty .bring .panel.hard1 { grid-template-columns: clamp(290px, 38%, 370px) minmax(0, 1fr); }
     .side.short .bring .head { min-height: 44px; } .side.short .bring .btn.huge { min-height: 64px; font-size: 27px; } .side.short .bring .btn.huge .s { font-size: 16px; } .side.short .bring .panel .about1 { padding: 12px 16px 12px 24px; gap: 3px; } .side.short .bring .about1 .nm { font-size: 24px; } .side.short .bring .about1 .added { font-size: 17px; }
     .side.short .bring .about1 .tx { font-size: 19.1px; line-height: 21px; } .side.short .bring .about1 .fl { font-size: 16.5px; } .side.short .bring .why1 { font-size: 19px; } .side.short .bring .nums1 { margin-top: auto; gap: 0 16px; flex-wrap: wrap; } .side.short .bring .nums1 .num { font-size: 18px; } .side.short .bring .nums1 b { font-size: 21px; }
-    .side.short .bring .thing1 .kn { font-size: 16px; line-height: 15px; left: 0; right: 0; } .side.short .bring .honors1 { height: 52px; margin-top: 8px; gap: 3px; } .side.short .bring .honors1 .hw { padding: 2px 0; } .side.short .bring .honors1 .n1 { width: 30px; } .side.short .bring .honors1 .hw b { font-size: 17px; line-height: 19px; white-space: nowrap; } .side.short .bring .honors1 .hw span { font-size: 16px; line-height: 16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .side.short .bring .thing1 .kn { font-size: 16px; line-height: 15px; left: 0; right: 0; } .side.short .bring .honors1 { height: 52px; margin-top: 8px; gap: 3px; } .side.short .bring .honors1 .hw { padding: 2px 0; } .side.short .bring .honors1 .n1 { width: 38px; } .side.short .bring .honors1 .hw b { font-size: 17px; line-height: 19px; white-space: nowrap; } .side.short .bring .honors1 .hw span { font-size: 16px; line-height: 16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     .side .unlocked .panel { padding-left: 0; padding-right: 0; } .side .unlocked .single.panel { display: grid; grid-template: "pic ." 1fr "pic hey" auto "pic said" auto "pic ." 1fr / 55% minmax(0, 1fr); padding: 0; gap: 0; } .side .unlocked .single .stage1 { grid-area: pic; } .side .unlocked .single .hey { grid-area: hey; } .side .unlocked .single .said { grid-area: said; min-height: 0; padding: 10px calc(24px + var(--safe-right)) 0 12px; }
     .side .unlocked .said .tx { font-size: 24px; } .side.short .unlocked .said .tx { font-size: 20px; } .side.short .unlocked .panel:not(.single) { padding-top: 8px; padding-bottom: 8px; }`);
 

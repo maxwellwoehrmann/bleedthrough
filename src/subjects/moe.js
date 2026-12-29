@@ -347,7 +347,7 @@
       if (Stage.view.side) { const o = [0, 0], to = (x, y) => { sea(x, y, o); g.lineTo(o[0], o[1]); }; g.fillStyle = C.ink; g.beginPath(); for (let x = -340; x >= -700; x -= 30) to(x, -124); to(-700, 260); to(-130, 260); to(-130, 20); g.closePath(); g.fill(); } Z.hair.fill(g, C.ink, sea); Z.flow.fill(g, C.deep, sea); if (p.hood < 0.55) head(g, () => Z.lug.draw(g));
       head(g, () => { Z.mask.draw(g); if (p.hood < 0.8) lids(g, clamp(p.nose), wake); }); muzzle();
       head(g, () => { Z.fringe.fill(g, C.ink, lock); Z.locks.fill(g, C.deep, lock); });
-      if (p.sweat > 0.35) for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i * 0.36) % 1, x = 34 + i * 26 + u * 22, y = -132 + i * 16 + u * u * 62; F.drop(g, x, y, (7.8 - i * 0.6) * Math.min(1, u * 6) * (1 - u * 0.3), 1.2, C.accent, C.ink); }
+      if (p.sweat > 0.35) for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i * 0.36) % 1, x = 34 + i * 26 + u * 22, y = -132 + i * 16 + u * u * 62; F.drop(g, x, y, (7.8 - i * 0.6) * Math.min(1, u * 6, (1 - u) * 7) * (1 - u * 0.3), 1.2, C.accent, C.ink); }
       if (BT.Doodles) head(g, () => BT.Doodles.draw(g, t, { eyes: wake ? [[40, 0, 30]] : [[-40, 0, 27], [40, 0, 27]], mouth: [2, 90, Math.max(26, m.w)], chin: [6, 122], brow: [2, -48, 56], top: [0, -82, 58, 52], k: 1.12, own: PEN[0] }));
       if (wake) head(g, () => glare(g, 40, 0, 31 * outBack(clamp((w - 0.03) / 0.1)), { x: 0.1, y: 0.5 }, { iris: 0.8 }));       // since October
       if (p.hood > 0.02) hoodie(g, p.hood);

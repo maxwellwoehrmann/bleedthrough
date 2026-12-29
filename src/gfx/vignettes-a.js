@@ -54,7 +54,7 @@
       draw(g, t, a = {}) {
         const w = a.w || 390, h = a.h || 340; if (!me || Math.abs(me.w - w) > 1) A.build(w, h); S = me;       // only the width counts: papers come and go below, and the picture must not hiccup for that
         const n = typeof a.pick === 'string' ? Math.max(0, o.picks.indexOf(a.pick)) : a.pick | 0, p = clamp(a.p || 0), q = Object.assign({ won: true }, a, { p, pick: p > 0 ? n : -1, u: p * o.dur[n], calm: calm() }); if (a.won === undefined || a.won === null) q.won = true; q.still = p > 0 ? 1 - smooth(0, 0.12, q.u) : 1; q.clock = p > 0 ? t - q.u : t;
-        const k = zoom(w, h), H = h / k, spare = HIGH - H, top = clamp(o.eye(q) - (H - 12) / 2, Math.min(-(o.up || 0), spare), Math.max(0, spare) + (p > 0 ? 64 : 0));
+        const k = zoom(w, h), H = h / k; S.half = w / 2 / k; const spare = HIGH - H, top = clamp(o.eye(q) - (H - 12) / 2, Math.min(-(o.up || 0), spare), Math.max(0, spare) + (p > 0 ? 64 : 0));
         q.see = (x, y, other) => { if (!a.look) return other; const dx = (a.look.x - w / 2) / k - x, dy = a.look.y / k + top - y, m = Math.max(150, Math.hypot(dx, dy)); return [dx / m, dy / m]; };
         g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.fillStyle = NIGHT; g.fillRect(0, 0, w, h); g.translate(w / 2, 0); g.scale(k, k); g.translate(0, -top); o.draw(g, t, q, Q); if (top > spare) { g.fillStyle = NIGHT; g.fillRect(S.l - 20, HIGH, 520, 80); } Q.hem.draw(g, 0, Math.min(0, top - spare)); g.restore();
       },
@@ -424,7 +424,7 @@
         hang(178, 72, 2, () => { cut(g, Q.duf.f, TEAL, (g) => { Q.duf.s.fill(g, NIGHT); line(g, [[0, 6, 1], [-2, 100, 3], [1, 212, 1]], NIGHT); line(g, [[-36, 40, 1], [-41, 110, 3], [-43, 180, 1]], BONE); line(g, [[-40, 122, 1], [-28, 125, 3.4], [-14, 122, 1]], NIGHT); }); for (const y of [40, 72, 104]) { line(g, [[-13, y, 6], [8, y + 1, 6]], NIGHT); line(g, [[-11, y, 3.4], [6, y + 1, 3.4]], BONE); } sweet(g, -27, 114, 7, -0.4); });
         // the one with the light on
         const inh = loot ? smooth(0.36, 0.56, u) : 0, dropT = c - 3.5, hit = smooth(wetT, wetT + 0.06, c) * (1 - smooth(wetT + 0.5, wetT + 0.95, c)) * q.still, up2 = smooth(3.3, 3.45, c) * (1 - smooth(wetT, wetT + 0.05, c)) * q.still;
-        hang(55, 74, 1, () => hero(g, t, Q, { inh, hit, look: loot ? (u < 0.4 ? [Math.sin(u * 20) * 0.6, 0.5] : [0, 0]) : out ? [-0.9, 0.2] : up2 > 0.3 ? [0, -0.95] : c > wetT + 0.9 && c < wetT + 1.6 ? [0.75, 0.1] : q.see(55, 128, [Math.sin(t * 0.8) * 0.05, 0.08]), whistle: q.pick < 0 && c < 3.2 ? 1 : 0, shut: loot && u > 0.42, wave: out ? Math.sin(t * 9) * part(u, 0.05, 0.15) : 0, bt: q.pick < 0 ? t : 1 }));
+        hang(55, 74, 1, () => hero(g, t, Q, { inh, hit, look: loot ? (u < 0.4 ? [Math.sin(u * 20) * 0.6, 0.5] : [0, 0]) : out ? [-0.9, 0.2] : up2 > 0.3 ? [0, -0.95] : c > wetT + 0.9 && c < wetT + 1.6 ? [0.75, 0.1] : q.see(55, 128, [Math.sin(t * 0.8) * 0.05, 0.08]), whistle: q.pick < 0 && c < 3.2 ? 1 : 0, tune: smooth(0, 0.3, c) * (1 - smooth(2.9, 3.2, c)), shut: loot && u > 0.42, wave: out ? Math.sin(t * 9) * part(u, 0.05, 0.15) : 0, bt: q.pick < 0 ? t : 1 }));
         // the sprinkler does what it can
         if (q.pick < 0 && dropT > 0 && c < wetT + 0.02) { const f = part(c, 3.95, wetT); drip(g, 55, 36 + f * f * 24 + dropT * 2, 3 + Math.min(1.6, dropT * 4), Math.PI / 2, BONE, NIGHT); } if (hit > 0.02) for (let i = 0; i < 4; i++) { const a = (c - wetT) * 1.4, r = (9 + i * 2) * Math.sin(Math.PI * clamp(a)); dot(g, 34 + i * 15 + a * (i - 1.5) * 12, 66 - a * (34 + i % 2 * 14), r + 2.4, r + 2.4, NIGHT); dot(g, 34 + i * 15 + a * (i - 1.5) * 12, 66 - a * (34 + i % 2 * 14), r, r, BONE); }
         if (loot) for (let i = 0; i < 9; i++) { const a = u - 0.06 - i * 0.035; if (a < 0) continue; const x = [-80, 150, 20, 190, -60, 160, -30, 100, 176][i], d = hash(i * 9) * 90; sweet(g, x + d * a * 1.4, 200 - a * (560 + hash(i * 3) * 140) + a * a * 1150, 8, a * 9 * (i % 2 ? 1 : -1)); }
@@ -445,7 +445,7 @@
     // him. He is not here
     g.save(); g.beginPath(); g.ellipse(0, 40, 56 * b, 58 * b, 0, 0, TAU); g.clip(); flame(g, t, 0, 90, 66 * (1 + o.inh * 0.12), 88 * fire, 33, 0, 0); g.restore(); const ey = 58, r = 11.6 * (1 + o.hit * 0.14);
     const bl = blink(o.bt, 2.9, 0.7); for (const s of [-1, 1]) { if (o.shut) line(g, [[s * 22, ey - 7, 2], [s * 6, ey, 5, 1], [s * 21, ey + 6, 2]], NIGHT); else { peep(g, s, { x: s * 13.4, y: ey, r, tall: 1.16, look: o.look, pupil: 0.48 - o.hit * 0.26, lid: o.hit > 0.1 ? 0 : bl }, { lid: BLAZE, rim: 2.8 }); if (o.hit < 0.3) line(g, [[s * 5, ey - 18 - o.whistle * 2, 2.4], [s * 13, ey - 21 - o.whistle * 3, 4.4], [s * 22, ey - 16, 1.2]], NIGHT); } }
-    if (o.whistle) { const w = 1 + Math.sin(t * 7) * 0.18; dot(g, 3, ey + 21, 5 * w, 5.6 * w, NIGHT); for (let i = 0; i < 2; i++) { const a = (t * 0.5 + i * 0.5) % 1, z = smooth(0.02, 0.2, a) * (1 - smooth(0.84, 1, a)); if (z > 0.05) at(g, 24 + a * 58, ey + 12 - a * 62 + Math.sin(a * 9) * 5, 0.2 + Math.sin(a * 8) * 0.24, z * 1.1, () => note(g, i)); } } else if (o.inh > 0.1) dot(g, 0, ey + 22, 9 * o.inh, 11 * o.inh, NIGHT); else if (o.hit < 0.4) line(g, [[-8, ey + 20, 1.4], [0, ey + 17, 3.4], [8, ey + 20, 1.4]], NIGHT);
+    if (o.whistle) { const w = 1 + Math.sin(t * 7) * 0.18; dot(g, 3, ey + 21, 5 * w, 5.6 * w, NIGHT); for (let i = 0; i < 2; i++) { const a = (t * 0.5 + i * 0.5) % 1, z = smooth(0.02, 0.2, a) * (1 - smooth(0.84, 1, a)) * (o.tune === undefined ? 1 : o.tune); if (z > 0.05) at(g, 24 + a * 58, ey + 12 - a * 62 + Math.sin(a * 9) * 5, 0.2 + Math.sin(a * 8) * 0.24, z * 1.1, () => note(g, i)); } } else if (o.inh > 0.1) dot(g, 0, ey + 22, 9 * o.inh, 11 * o.inh, NIGHT); else if (o.hit < 0.4) line(g, [[-8, ey + 20, 1.4], [0, ey + 17, 3.4], [8, ey + 20, 1.4]], NIGHT);
   }
   /* half a tune */
   function note(g, two) { for (const [k, c] of [[3, NIGHT], [0, BONE]]) { dot(g, -5, 6, 5.6 + k, 4.4 + k, c, -0.3); if (two) dot(g, 9, 3, 5.6 + k, 4.4 + k, c, -0.3); g.fillStyle = c; g.fillRect(-2.6 - k, -13 - k, 3 + k * 2, 19 + k * 2); if (two) { g.fillRect(11.4 - k, -16 - k, 3 + k * 2, 19 + k * 2); quad(g, [-2.6 - k, -14 - k, 14.4 + k, -17.4 - k, 14.4 + k, -10.6 + k, -2.6 - k, -7.2 + k], c); } else quad(g, [-1 - k, -14 - k * 1.6, 9 + k, -7 - k * 0.4, 8 + k, 0.6 + k, -1 - k, -6 + k], c); } }
@@ -555,7 +555,7 @@
       if (face && after > 0.1) for (const f of Q.fall) { const a = (after - 0.1) * f.d, y = 40 + a * 260; if (y < 300) at(g, CX + 20 + f.x + Math.sin(a * 9 + f.s * 5) * 20, y, Math.sin(a * 9 + f.s * 5) * 0.8, 1, () => { quad(g, [-13, 0, 0, -7, 14, 0, 0, 7], NIGHT); line(g, [[-10, 0, 2], [10, 0, 3]], BONE); }); }
       g.restore(); g.restore();
       // and there you are, for ever
-      if (after > 0.2) { const k = spring(after, 0.2, 0.34, 2.2), sway = Math.sin(t * 1.3) * 0.012; at(g, 80, lerp(-240, 184, k), 0.09 + sway - (1 - k) * 0.6, 0.94, () => portrait(g, t, face, Q)); }
+      if (after > 0.2) { const k = spring(after, 0.2, 0.34, 2.2), sway = Math.sin(t * 1.3) * 0.012; at(g, Math.min(80, S.half - 92), lerp(-240, 184, k), 0.09 + sway - (1 - k) * 0.6, 0.94, () => portrait(g, t, face, Q)); }
     },
   });
   /* its head. 0,0 is between the eyes. o: look, lid, wide 0..1 it has seen your face, out: that was too much */
@@ -622,8 +622,8 @@
       const side = Math.max(smooth(4.2, 4.35, c) * (1 - smooth(5.4, 5.55, c)) * q.still, go ? smooth(0, 0.06, u) * (1 - smooth(0.12, 0.16, u)) : 0), you = q.see(0, 130, [0, 0.12]);
       /* he bites it, he nods, it goes under the hat. Then the bags are opened, and not before */
       const bite = deal ? smooth(0.3, 0.38, u) * (1 - smooth(0.54, 0.6, u)) : 0, chomp = deal && u > 0.38 && u < 0.56 ? Math.abs(Math.sin((u - 0.38) * 34)) : 0, yes = deal ? part(u, 0.88, 0.94) : 0, hat = deal ? spring(u, 0.58, 0.12, 2) * (1 - inCubic(part(u, 0.78, 0.84))) : 0, open = (i) => (deal ? u - [0.94, 1.14, 1.04][i] : -9);
-      // tails first
-      for (const [x, y, s, i] of [[-158, 232, -1, 0], [150, 232, 1, 2]]) { const w = Math.sin(t * 1.5 + i * 2), Y = y + sink(i); if (sink(i) < 170) tube(g, [[x, Y, 24], [x + s * 30, Y - 48, 34], [x + s * (28 + w * 5), Y - 98, 37], [x + s * (40 + w * 12), Y - 148, 18]], VOLT, { w: [2.6, 6], ink: NIGHT, inside: (g, s2, N) => stripes(g, s2, N, { gap: 21, bow: 6, start: 1, color: NIGHT }) }); }
+      // tails first. When they duck, nothing of them shows below the edge, not even next to it
+      g.save(); if (go) { g.beginPath(); g.rect(S.l - 20, S.t - 60, 520, 232 - S.t + 60); g.clip(); } for (const [x, y, s, i] of [[-158, 232, -1, 0], [150, 232, 1, 2]]) { const w = Math.sin(t * 1.5 + i * 2), Y = y + sink(i); if (sink(i) < 170) tube(g, [[x, Y, 24], [x + s * 30, Y - 48, 34], [x + s * (28 + w * 5), Y - 98, 37], [x + s * (40 + w * 12), Y - 148, 18]], VOLT, { w: [2.6, 6], ink: NIGHT, inside: (g, s2, N) => stripes(g, s2, N, { gap: 21, bow: 6, start: 1, color: NIGHT }) }); } g.restore();
       /* two paws. how: 'open' has nothing in them; 'keep' has hold of the bag from both sides, 'give' of what was in it, further down: the palms and the thumbs are behind it, four fingers each come round to our side.
          behind: only what is behind the thing, else only what is in front of it */
       const paws = (behind, x, y, z, gap, rub, how) => { for (const s of [-1, 1]) { const px = x + s * gap, py = y + rub * s * 3, open = how === 'open';
@@ -712,7 +712,7 @@
       /* she smiles a little more than she means to, and hides it. Then her stomach says something */
       const grin = smooth(2, 2.3, c) * (1 - smooth(3.5, 3.6, c)) * q.still, growl = q.pick < 0 && c > 4.6 && c < 5.5 ? 1 : 0, oops = smooth(4.7, 4.8, c) * (1 - smooth(5.9, 6.1, c)) * q.still, pat = stick && u > 0.62 ? Math.max(0, Math.sin((u - 0.62) * 22)) * (1 - part(u, 1.05, 1.2)) : 0;
       // the good stuff has a shelf of its own
-      if (!good) Q.jug.draw(g, -137, 84);
+      if (!good || u < 0.1) Q.jug.draw(g, -137, 84 - (good ? inCubic(part(u, 0, 0.1)) * 130 : 0));       // she takes it down, it does not just stop being there
       at(g, 0, hum * 0.6, 0, 1, () => { const w = growl ? Math.sin(t * 46) * 1.6 : 0; g.save(); g.translate(w, 0); cut(g, Q.gown, BONE, (g) => { Q.gownSh.fill(g, NIGHT); }); Q.lapel.draw(g, SWAMP, NIGHT); love(g, 72, 276, 1.15, HOT, 0.06); g.restore(); if (growl) for (let i = 0; i < 3; i++) line(g, [[20 - i * 9, 292 + i * 4, 0.8], [14 - i * 9 + w, 304 + i * 4, 4], [20 - i * 9, 316 + i * 4, 0.8]], NIGHT); });
       at(g, 54 - near * 10, 152 + hum + near * 6, Math.sin(t * 0.8) * 0.012 - near * 0.06 + oops * 0.03, 0.87 * (1 + near * 0.05), () => { g.translate(-60, -140);
         for (const r of Q.ridge) r.fill(g, NIGHT);
@@ -750,7 +750,7 @@
         // her fist goes round the stem
         grabber(g, X - 2, Y - 8, 1, 1.15, 'fist', 0, (g) => at(g, 0, 8 / 1.15, 0, 1 / 1.15, () => { dot(g, 0, -40, 15, 11, NIGHT); quad(g, [-10, -40, 11, -40, 9, 20, 17, 26, -16, 26, -8, 20], NIGHT); quad(g, [-34, 22, 35, 22, 35, 46, -34, 46], NIGHT); quad(g, [-30, 25.6, 31, 25.6, 31, 37, -30, 37], HOT); }));
       }
-      if (good) { const e = part(u, 0.1, 0.5), m = inCubic(e); if (u > 0.5) { const l = part(u, 0.5, 0.6); lids(g, 175 * l, 260 * l, 345 - 165 * l, 345 - 110 * l); } if (u < 0.55 && u > 0.1) { const X = lerp(40, 0, outCubic(e)), Y = lerp(270, 222, outCubic(e)) + Math.sin(t * 20) * m * 2, z = 0.7 + m * 3.2, hx2 = X + 68 * z, hy2 = Y + 29 * z, q = lerp(1, 1.8, clamp((z - 0.7) / 1.3)); if (z < 2) arm([136, 264, 44], [hx2 + 58 * q, hy2 + 66 * q, 44 * q], [hx2 + 14 * q, hy2 + 20 * q, 31 * q], 3, sleeve); if (z < 2) grabber(g, hx2, hy2, -1, q * 0.94, 'fist', -1.06, (g) => { g.save(); g.scale(1 / (q * 0.94), 1 / (q * 0.94)); g.rotate(1.06); spoon(g, X - hx2, Y - hy2, z, t); g.restore(); }); else spoon(g, X, Y, z, t); } }
+      if (good) { const e = part(u, 0.1, 0.5), m = inCubic(e); if (u > 0.1) { const X = lerp(40, 0, outCubic(e)), Y = lerp(270, 222, outCubic(e)) + Math.sin(t * 20) * m * 2, z = 0.7 + m * 3.2, hx2 = X + 68 * z, hy2 = Y + 29 * z, q = lerp(1, 1.8, clamp((z - 0.7) / 1.3)); if (z < 2) arm([136, 264, 44], [hx2 + 58 * q, hy2 + 66 * q, 44 * q], [hx2 + 14 * q, hy2 + 20 * q, 31 * q], 3, sleeve); if (z < 2) grabber(g, hx2, hy2, -1, q * 0.94, 'fist', -1.06, (g) => { g.save(); g.scale(1 / (q * 0.94), 1 / (q * 0.94)); g.rotate(1.06); spoon(g, X - hx2, Y - hy2, z, t); g.restore(); }); else spoon(g, X, Y, z, t); } if (u > 0.5) { const l = part(u, 0.5, 0.6); lids(g, 175 * l, 260 * l, 345 - 174 * l, 345 - 110 * l); } }
       g.restore();
     },
   });
@@ -789,7 +789,7 @@
     // two hands. Do not look at the hands
     const hy = 268 + b; tube(g, [[-104, 330, 44], [-92, 300, 40], [-62, hy + 16, 30]], BONE, { w: [2.6, 7], ink: NIGHT }); tube(g, [[104, 330, 44], [92, 300, 40], [62, hy + 16, 30]], BONE, { w: [2.6, 7], ink: NIGHT }); for (const how of ['palm', '', 'over']) { if (!how) plaster(g, 0, hy, 112, 30, w * 2); else for (const s of [-1, 1]) grabber(g, s * 56, hy, s, 1, how, 0.04); }
     for (let i = 0; i < 6; i++) { const a = (t * 0.22 + i / 6) % 1, x = (i % 2 ? 1 : -1) * (96 + (i * 37) % 60) + Math.sin(a * 8 + i) * 8, y = 300 - a * 280, r = 9 * Math.sin(a * Math.PI); if (r > 3) { love(g, x + 0.6, y + 0.6, r / 9, NIGHT, Math.sin(a * 7) * 0.3); love(g, x, y, r / 12, HOT, Math.sin(a * 7) * 0.3); } }
-    if (open < 1) { const l = 1 - open; lids(g, 175 * l, 260 * l, 345 - 165 * l, 345 - 110 * l); }
+    if (open < 1) { const l = 1 - open; lids(g, 175 * l, 260 * l, 345 - 174 * l, 345 - 110 * l); }
   }
 
   // ============================================================ 7 GUM UNDER THE DESK. Some of it is older than the desk
@@ -848,6 +848,7 @@
           at(g, 0, 0, a, Z, () => F.hold.pinch(g, SKIN, { wrist: [59, 77], curl: 1 }, (g) => { g.save(); g.scale(1 / Z, -1 / Z); g.rotate(-a);
             if (off) { cut(g, Q.sack, BONE, (g) => { for (let i = -3; i < 4; i++) line(g, [[i * 7, 0, 2], [i * 17, 60, 5.4], [i * 16, 130, 5]], HOT); Q.sackLn.fill(g, NIGHT); blot2(g, [30, 0, 90, 20, 90, 140, -20, 140, 30, 108, 44, 70], NIGHT); }); Q.slit.draw(g, NIGHT, NIGHT); g.save(); Q.slit.within(g, (g) => at(g, 2, 88, 0, 0.74, () => wad(g, t, Q, { look: [-0.1, 0.1], lid: 0.42, wide: 0, grin: 0, sulk: 1, wink: 0, blow: 0, burst: 0, bt: t }))); g.restore(); }
             else cut(g, Q.flap, BONE, (g) => { for (let i = -2; i < 3; i++) line(g, [[i * 11 - 4, -40, 3], [i * 11 + 4, 40, 3]], HOT); }); g.restore(); }), -Z); });
+        if (off && u < 0.73) bang(g, 44, 206, 112, 4, BONE, NIGHT, 12);        // snap: between hanging there and being wrapped up
       }
       g.restore();
     },

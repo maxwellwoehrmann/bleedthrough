@@ -337,11 +337,11 @@
   }
   /* UI.ask hangs the panel in the page only after it has been filled, and a desk needs to know how big it is. A phone that is turned gives another one: `run` knows how far we were, and D.mem what had been touched.
      It is there in the same frame (D.turned: nothing rises or sounds a second time). A window that is pulled at gets a new one as soon as it holds still. Whoever was waiting for something that flew over the old one waits for ever: so what comes after an await that is not T's asks D.over first */
-  const screen = (o, make) => ask(Object.assign({ full: true, cls: 'desk', turn: () => {} }, o), (p, done) => {
+  const screen = (o, make) => ask(Object.assign({ full: true, cls: 'desk', turn: () => {} }, o), (p, done, layer) => {
     const mem = {}, way = () => { const v = lies(); return [v.side, v.short, v.flip].join(); }; let D = null, t = 0, over = false, lay = way(), wide1 = across(), asked = false;
     const back = (k) => { const b = !over && document.activeElement === document.body && p.querySelector(`[data-id="${k}"]`); if (b) b.focus({ preventScroll: true }); };      // the buttons are new ones, and whoever plays with the keys was on one of them
     const anew = () => { asked = false; clearTimeout(t); if (over || !p.isConnected) return; const k = p.contains(document.activeElement) && document.activeElement.dataset.id; if (D) D.done(); const w = wide1; lay = way(); wide1 = across(); go(w || wide1); if (k) { back(k); setTimeout(back, 300, k); } }, again = () => { if (over) return; if (way() !== lay) { if (!asked) { asked = true; Promise.resolve().then(anew); } return; } clearTimeout(t); t = setTimeout(anew, 160); };
-    const off = BT.Stage.onTurn((v, was, lost) => { if (over || !p.isConnected) { if (over) off(); return; } if (lost || way() !== lay) again(); }), go = (turned) => { make(p, (v) => { over = true; off(); const d = D; done(v); setTimeout(() => d.done(), 200); }, (run, on, more) => (D = open(p, run, on, Object.assign({ again, mem, turned }, more)))); }; Promise.resolve().then(() => { lay = way(); wide1 = across(); go(false); });
+    const off = BT.Stage.onTurn((v, was, lost) => { if (over || !p.isConnected) { if (over) off(); return; } if (lost || way() !== lay) again(); }), go = (turned) => { make(p, (v) => { over = true; off(); const d = D; layer.after = () => d.done(); done(v); }, (run, on, more) => (D = open(p, run, on, Object.assign({ again, mem, turned }, more)))); }; Promise.resolve().then(() => { lay = way(); wide1 = across(); go(false); });
   });
 
   /* moves a scrap, and forgets the way it was on before */

@@ -524,7 +524,7 @@
     g.restore();
   }
   /* one drop. it starts at the temple and takes its time */
-  function bead(g, t, k, x, y, far, fill, ink) { if (k < 0.05) return; const u = (t * 0.62) % 1, v = u < 0.3 ? 0 : Math.pow((u - 0.3) / 0.7, 2.2); F.drop(g, x - v * 5 + Math.sin(v * 7) * 2, y + v * far, (u < 0.3 ? smooth(0, 0.3, u) : 1) * 8.4 * k, 1.6, fill, ink); }
+  function bead(g, t, k, x, y, far, fill, ink) { if (k < 0.05) return; const u = (t * 0.62) % 1, v = u < 0.3 ? 0 : Math.pow((u - 0.3) / 0.7, 2.2); F.drop(g, x - v * 5 + Math.sin(v * 7) * 2, y + v * far, (u < 0.3 ? smooth(0, 0.3, u) : Math.min(1, (1 - u) * 8)) * 8.4 * k, 1.6, fill, ink); }
   /* he has pulled it in front of him and holds on to its edge: four fingers round the frame. k: from the desk to his face */
   function cage(g, t, p) {
     const k = p.cage, shake = Math.sin(t * 33) * 1.6 * k, X = p.wrist[0] - 31, Y = p.wrist[1] - 72;
@@ -833,7 +833,9 @@
     a = D.swing.spin(a, t); return { a: a * Math.PI / 2, k: clamp(a * 1.5), n: Math.round(a * 6) };       // somebody interrupts him: it comes back round like a door
   }
   /* what the page is doing to him, on top of whatever he was doing. His watch has been counting along */
-  const lordNow = (s, t) => { const p = narrow(lordFeels(s, t), 'wrist', 'elbow'); return wrists(p, 68, 126, p.size2); };
+  /* we see the back of his hand, so the finger that has to stay in the picture is the first one, and the thumb: how far out they reach, as spider draws them */
+  const outmost = (p) => { const k = 138 * clamp((1 - p.curl[0]) * 1.2), a = p.spread * 0.3; return Math.max(8 + (31 + Math.sin(a) * k) * Math.cos(p.rot) + (58 + Math.cos(a) * k) * Math.sin(p.rot), 70 * smooth(0.3, -0.5, p.thumb)) * p.size2; };
+  const lordNow = (s, t) => { const p = narrow(lordFeels(s, t), 'wrist', 'elbow'), c = Math.cos(p.rot); return c > 0 ? F.shown(p, 'wrist', 'elbow', outmost(p) * smooth(0, 0.5, c)) : p; };
   function lordFeels(s, t) {
     const p = shift(follow(D.pose(s, t), s), t, 3.6, 0.009), n = nerves(t, D.swing.load(NERVY[s.mood] ? s.load || 0 : 0, t)); p.nerve = n; if (n.k < 0.02) return p;
     const over = (o, k) => { if (k > 0.001) for (const key in o) p[key] = mix(p[key], o[key], k); }, shake = s.calm ? 0 : Math.sin(t * 37) * n.away;

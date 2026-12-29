@@ -551,10 +551,10 @@
     const cv = canvas(1, 1), g = cv.getContext('2d', { alpha: !!o.alpha }), T = { el, cv, g, W: 0, H: 0, D: 1, t: 0, rate: 1, things: [], buttons: [], dead: false }; cv.className = 'ptable'; cv.setAttribute('aria-hidden', 'true'); el.prepend(cv);
     let raf = 0, last = 0, jobs = [], born = false, tick = 0;
     function size() { const W = el.clientWidth, H = el.clientHeight, D = dpr(); if (!W || !H || (W === T.W && H === T.H && D === T.D)) return false; Object.assign(T, { W, H, D }); cv.width = Math.round(W * D); cv.height = Math.round(H * D); cv.style.width = W + 'px'; cv.style.height = H + 'px'; if (o.size) o.size(T); T.place(); return true; }
-    const eye = new ResizeObserver(() => { if (!T.dead && size()) T.paint(); }); eye.observe(el);
+    const eye = new ResizeObserver(() => { if (!T.dead && (size() || T.dirty)) T.paint(); }); eye.observe(el);      // a table that is laid in the middle of a picture is there in that same one, and not black until the next
     T.paint = () => { if (T.dead || !T.W) return; g.setTransform(T.D, 0, 0, T.D, 0, 0); if (o.back) o.back(g, T); else if (o.alpha) g.clearRect(0, 0, T.W, T.H); T.things.slice().sort((a, b) => (a.z || 0) - (b.z || 0)).forEach((q) => { if (q.hide) return; g.save(); q.draw(g, q, T); g.restore(); }); if (o.over) o.over(g, T); };
     function frame(now) {
-      raf = 0; if (T.dead) return; if (born && !el.isConnected) { T.free(); return; } born = born || el.isConnected; size(); const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016) * T.rate; last = now; T.t += dt; tick += dt;
+      raf = 0; if (T.dead) return; if (born && !el.isConnected) { T.free(); return; } born = born || el.isConnected; if (size()) T.dirty = true; const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016) * T.rate; last = now; T.t += dt; tick += dt;
       const run = jobs; jobs = []; const ended = []; for (const j of run) { j.t += dt * 1000; const p = Math.min(1, j.t / j.ms); if (j.fn) j.fn(j.ease ? j.ease(p) : p); if (p >= 1) ended.push(j); else jobs.push(j); }
       /* something that only breathes gets every second frame */
       const moving = T.moving = run.some((j) => j.fn); if (moving || T.dirty || (T.live && tick > 0.03) || (o.breathe && tick > 0.09)) { tick = 0; T.dirty = false; T.paint(); } if (ended.length) { T.place(); ended.forEach((j) => j.ok()); }
@@ -567,7 +567,7 @@
     T.add = (q) => { T.things.push(q); T.wake(); return q; }; T.remove = (q) => { T.things = T.things.filter((x) => x !== q); if (q.btn) { q.btn.remove(); T.buttons = T.buttons.filter((x) => x !== q); q.btn = null; } T.wake(); };
     /* buttons follow their things when those have come to rest */
     T.place = () => { for (const q of T.buttons) { const b = q.at, w = Math.max(44, b.w * (q.k || 1)), h = Math.max(44, b.h * (q.k || 1)), off = q.hide || b.off; q.btn.style.cssText = `left:${(q.x + (b.dx || 0) - w / 2).toFixed(1)}px;top:${(q.y + (b.dy || 0) - h / 2).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform:rotate(${(q.rot || 0).toFixed(3)}rad);z-index:${10 + (q.z || 0) | 0};${off ? 'display:none' : ''}`; } };
-    let hold = null; const spot = T.spot = (e) => { const r = el.getBoundingClientRect(), k = r.width ? el.clientWidth / r.width : 1; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+    let hold = null; const spot = T.spot = (e) => { const K = BT.Skin, r = K.rect(el), f = K.spot(e); return [f.x - r.left, f.y - r.top]; };
     T.button = (q, b) => {
       if (q.btn) q.btn.remove(); q.at = b; const n = q.btn = document.createElement('button'); n.type = 'button'; n.className = 'pbtn ' + (b.cls || ''); n.setAttribute('aria-label', b.label || ''); if (b.id) n.dataset.id = b.id; if (b.first) n.setAttribute('data-first', ''); if (b.pressed !== undefined) n.setAttribute('aria-pressed', b.pressed);
       n.addEventListener('click', (e) => { if (hold === 'used') return; if (b.tap) b.tap(e); }); n.addEventListener('focus', () => { if (b.look) b.look(true); }); n.addEventListener('blur', () => { if (b.look) b.look(false); });

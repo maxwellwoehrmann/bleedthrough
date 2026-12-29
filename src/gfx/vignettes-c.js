@@ -64,7 +64,7 @@
     draw(g, t, q, Q) {
       const u = q.u, deal = q.pick === 0, tell = q.pick === 1; g.save(); Q.back.draw(g); if (tell && u > 0.24) { caught(g, t, u, q, Q); g.restore(); return; }
       /* one of them has a cold. First it tickles, then it comes, and then somebody has to look as if nothing has happened */
-      const c = (q.clock + 1.2) % 6.6, tick = smooth(3, 4.2, c) * (c < 4.3 ? q.still : 0), boom = c > 4.3 ? (1 - part(c, 4.3, 4.72)) * q.still : 0, off = c > 4.3 && c < 6.1 ? q.still : 0, up = off * hop(part(c, 4.3, 4.78)), hx = off ? smooth(4.3, 4.5, c) * (1 - smooth(5.75, 6.05, c)) * off : 0;
+      const c = (q.clock + 1.2) % 6.6, tick = smooth(3, 4.2, c) * (c < 4.3 ? q.still : 0), boom = c >= 4.3 ? (1 - part(c, 4.3, 4.72)) * q.still : 0, off = c >= 4.3 && c < 6.1 ? q.still : 0, up = off * hop(part(c, 4.3, 4.78)), hx = off ? smooth(4.3, 4.5, c) * (1 - smooth(5.75, 6.05, c)) * off : 0;
       const br = Math.sin(t * 1.7), sway = Math.sin(t * 0.9) * 0.018 + (tick ? Math.sin(t * 30) * 0.004 * tick : 0) - boom * 0.05, fat = 1 + tick * 0.09 - boom * 0.1 + br * 0.006, X = COATX;
       const shake = deal ? part(u, 0.24, 0.62) : 0, came = deal ? spring(u, 0.62, 0.22, 2.2) : 0, open = deal ? spring(u, 0.86, 0.26, 2.4) : 0, jerk = shake > 0 && shake < 1 ? Math.sin(shake * TAU * 2.5) : 0;
       quake(g, t, boom * 0.7);
@@ -191,7 +191,7 @@
     draw(g, t, q, Q) {
       const u = q.u, give = q.pick === 0, walk = q.pick === 1; g.save(); if (walk && u > 0.52) { nobody(g, t, u, q, Q); g.restore(); return; } Q.back.draw(g);
       /* she stops to see whether it is working */
-      const c = (q.clock + 1.4) % 7, hush = smooth(3.6, 3.75, c) * (1 - smooth(5.3, 5.36, c)) * q.still, wah = c > 5.3 ? (1 - part(c, 5.4, 6.6)) * q.still : 0, stop = give ? smooth(0.2, 0.3, u) : hush, cry = (1 - stop) * (0.72 + wah * 0.28 + Math.sin(t * 2.2) * 0.05), peek = smooth(3.85, 4.1, c) * (1 - smooth(5.1, 5.25, c)) * q.still, y0 = 104 - wah * 5 * (0.5 + 0.5 * Math.sin(t * 26)) + Math.sin(t * 2.2) * 1.4, got = give && u > 0.34, out = give ? spring(u, 0.86, 0.3, 2) : 0, gz = give ? part(u, 0.02, 0.3) : 0;
+      const c = (q.clock + 1.4) % 7, held = smooth(3.6, 3.75, c) * (1 - smooth(5.3, 5.36, c)), hush = held * q.still, wah = c > 5.3 ? (1 - part(c, 5.4, 6.6)) * q.still : 0, stop = give ? Math.max(held, smooth(0.2, 0.3, u)) : hush, cry = (1 - stop) * (0.72 + wah * 0.28 + Math.sin(t * 2.2) * 0.05), peek = smooth(3.85, 4.1, c) * (1 - smooth(5.1, 5.25, c)) * q.still, y0 = 104 - wah * 5 * (0.5 + 0.5 * Math.sin(t * 26)) + Math.sin(t * 2.2) * 1.4, got = give && u > 0.34, out = give ? spring(u, 0.86, 0.3, 2) : 0, gz = give ? part(u, 0.02, 0.3) : 0;
       quake(g, t, wah > 0.7 ? (wah - 0.7) * 1.4 : 0);
       // what has come out of her so far
       { const w = 40 + Math.sin(t * 3) * 3; for (const [k, col] of [[5, NIGHT], [0, WET]]) { g.fillStyle = col; g.beginPath(); g.moveTo(HERX - 34 - k, 206); for (let i = 0; i < 4; i++) { const y = 224 + i * 50; g.lineTo(HERX - w - i * 9 - k - Math.sin(t * 5 + i) * 2, y); g.lineTo(HERX - w - i * 9 - 5 - k, y + 38); g.lineTo(HERX - w - i * 9 - 17 - k, y + 48); } for (let i = 3; i >= 0; i--) { const y = 224 + i * 50; g.lineTo(HERX + w + i * 9 + 17 + k, y + 48); g.lineTo(HERX + w + i * 9 + 5 + k, y + 38); g.lineTo(HERX + w + i * 9 + k + Math.sin(t * 5 + i * 2) * 2, y); } g.lineTo(HERX + 34 + k, 206); g.closePath(); g.fill(); }
@@ -202,8 +202,10 @@
       const arm = (s, hx, hy) => { tube(g, [[HERX + s * 30, 160, 23], [HERX + s * 47, 180, 21], [hx, hy, 17]], BONE, { w: [2.2, 5.6], ink: NIGHT }); tube(g, [[HERX + s * 24, 152, 26], [HERX + s * 38, 167, 27]], SUN, { w: [2, 5], ink: NIGHT, blunt: 0.4 }); };
       const beat = cry > 0.3 ? Math.sin(t * 13) * 5 : 0; if (!(out > 0.05)) { arm(-1, HERX - 26, 207 + beat); dot(g, HERX - 24, 207 + beat, 13, 12, NIGHT); dot(g, HERX - 24.6, 206 + beat, 9.8, 9, BONE); } arm(1, HERX + 26, 207 - beat); dot(g, HERX + 25, 207 - beat, 13, 12, NIGHT); dot(g, HERX + 24.4, 206 - beat, 9.8, 9, BONE);
       at(g, HERX, y0, Math.sin(t * 1.1) * 0.03 + cry * Math.sin(t * 15) * 0.012 - (got ? 0.06 : 0), 1 + wah * 0.05, () => girl(g, t, Q, { cry: give ? cry * (1 - stop) : cry, peek, look: give ? (out > 0.3 ? [-0.1, 0.12] : [-0.4, 0.3]) : q.see(HERX - 22, 104, [-0.55, 0.3]), wide: give && u > 0.22, chew: got && u < 1.06 ? 1 : 0, smile: u > 1.06 }));
-      for (const s of [-1, 1]) fountain(g, t, HERX + s * 30, y0 + 2, s, cry * (0.86 + wah * 0.4) * (give && u > 0.3 ? 0 : 1), s * 3); if (hush || (give && u < 1)) drip(g, HERX + 30, y0 + 20 + ((t * 0.6) % 1) * 22, 5, Math.PI / 2, WET, NIGHT);
-      at(g, -34, 223, 0, 1.2, () => mouse(g, t, stop > 0.5 ? [0.75, -0.5] : q.see(-22, 190, [-0.5, 0.1]), give ? 1 - spring(u, 1, 0.3, 1.4) : lerp(1, 0.62, hush), cry));
+      for (const s of [-1, 1]) fountain(g, t, HERX + s * 30, y0 + 2, s, cry * (0.86 + wah * 0.4) * (give && u > 0.3 ? 0 : 1), s * 3); 
+      // the last one. It swells where the fountain was, under her eye, runs down her cheek and is gone at her chin
+      { const k = (t * 0.6) % 1, run = part(k, 0.3, 1), wet = give ? stop * (1 - smooth(0.8, 1, u)) : hush; if (wet > 0.05) drip(g, HERX + 30 + run * 3, y0 + (give && u > 0.22 ? 11 : 4) + run * run * 30, 5.4 * smooth(0, 0.3, k) * (1 - smooth(0.86, 1, k)) * wet, Math.PI / 2, WET, NIGHT); }
+      at(g, -34, 223, 0, 1.2, () => mouse(g, t, stop > 0.5 ? [0.75, -0.5] : q.see(-22, 190, [-0.5, 0.1]), Math.min(lerp(1, 0.62, hush), give ? 1 - spring(u, 1, 0.3, 1.4) : 1), cry));
       if (wah > 0.4 && !q.calm) for (const [a, l] of [[-2.5, 26], [-2, 32], [-1.57, 26], [-1.1, 32], [-0.6, 26]]) line(g, [[HERX + Math.cos(a) * 84, y0 + Math.sin(a) * 76, 1], [HERX + Math.cos(a) * (84 + l * 0.6), y0 + Math.sin(a) * (76 + l * 0.6), 6], [HERX + Math.cos(a) * (84 + l), y0 + Math.sin(a) * (76 + l), 1]], WET);
       // open wide
       if (give && u < 0.36) { const k = outCubic(gz); sweet(g, lerp(-150, HERX, k), lerp(330, y0 + 26, k) - hop(k) * 40, lerp(30, 9, k), t * 9); } if (give && u > 0.33 && u < 0.42) bang(g, HERX, y0 + 24, 36, 4, SUN, NIGHT, 9);
@@ -215,7 +217,7 @@
         at(g, x, y, -0.16 + Math.sin(t * 1.7) * 0.07, out * 1.3, () => { g.save(); g.scale(1.6, 1.6); Q.star.draw(g, BONE, NIGHT); g.restore(); Q.star.draw(g, SUN, NIGHT); Q.star.within(g, (g) => blot2(g, [12, -40, 50, -40, 50, 50, -4, 50, 12, 20, 16, 0], NIGHT)); for (const s of [-1, 1]) { dot(g, s * 7 - 2, -2, 3.6, 5, NIGHT); dot(g, s * 7 - 3, -4, 1.2, 1.6, BONE); } line(g, [[-10, 6, 1], [-2, 12, 3.4], [7, 6, 1]], NIGHT); });
         // her right hand, its back to us: four fingers on this side of it, the thumb on hers
         at(g, x + 14, y + 47, -0.72, 1, () => { tube(g, [[2, 22, 17], [1, 9, 20], [0, 2, 19.6]], BONE, { w: [1.8, 4.4], ink: NIGHT, root: 9, blunt: 0.6 }); for (let i = 3; i >= 0; i--) { const X = [-7.4, -2.4, 2.6, 7.2][i]; tube(g, [[X * 0.7, 5, 6.4], [X, -8, 6.8], [X * 1.04 - 0.6, -18 - [0, 2.6, 1, -3.4][i], 5.4]], BONE, { w: [1.3, 3], ink: NIGHT, root: 9 }); } }); }
-      if (walk) { const k = smooth(0.1, 0.5, u); lids(g, -30 + 200 * k, -30 + 220 * k, 350 - 180 * k, 350 - 160 * k); }
+      if (walk) { const k = smooth(0.1, 0.5, u); lids(g, -30 + 200 * k, -30 + 220 * k, 350 - 184 * k, 350 - 164 * k); }
       g.restore();
     },
   });
@@ -232,7 +234,7 @@
       at(g, 0, 56, 0, -2.1, () => F.hand(g, { curl: [0.14, 0.1, 0.13, 0.2], spread: 0.9, thumb: -0.95, tuck: 0.24, lean: 0 }, YOU, { long: 0.84, shade: false }), 1.42); tube(g, [[-2, 52, 72], [2, 80, 66], [6, 110, 60]], BONE, { w: [2.6, 7], ink: NIGHT, root: 21 }); BT.Hero.sleeve(g, [[22, 210, 96], [13, 140, 86], [7, 93, 76]], { w: [3, 9], blunt: 0.2, start: 0 });
       // you did
       const lit = [[-40, 6, 0], [-2, -14, 1], [35, 4, 2], [-22, 43, 3], [21, 42, 4]]; for (const [x, yy, i] of lit) { const wake = part(k, 0.5 + i * 0.07, 0.6 + i * 0.07); at(g, x, yy, 0, 1, () => { if (wake < 0.5) sweet(g, 0, 0, 16, 0.4 + i); else { at(g, 0, 0, [2.7, 1.57, 0.4, 2.2, 0.9][i], 1.5, () => { for (const s of [-1, 1]) { quad(g, [s * 7, 0, s * 20, -9, s * 16.4, 0, s * 20, 9], NIGHT); quad(g, [s * 8, 0, s * 17, -5.6, s * 14, 0, s * 17, 5.6], HOT); } }); peep(g, i % 2 ? 1 : -1, { x: 0, y: 0, r: 15, look: q.see(x - 10, y + yy, [Math.sin(t * 0.6) * 0.1, -0.05]), pupil: 0.27, lid: Math.max(1 - (wake - 0.5) * 2, 0.12, blink(t, 3.6 + i * 0.3, i * 1.3)) }, { iris: HOT, lid: HOT, rim: 3.4 }); } }); } });
-    if (op < 1) lids(g, 170 - 210 * op, 190 - 230 * op, 170 + 200 * op, 190 + 200 * op);
+    if (op < 1) lids(g, 170 - 210 * op, 190 - 230 * op, 166 + 204 * op, 186 + 204 * op);
   }
 
   // ============================================================ THE TIME CAPSULE. The class of 1974 has not gone anywhere

@@ -7,7 +7,12 @@
   const C = { ink: '#120e18', paper: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#14837a', blue: '#1729b4', red: '#d3231b', soot: '#3a3444', dim: '#b4acbd' };
   const dpr = () => (BT.Stage && BT.Stage.grain ? BT.Stage.grain() : Math.min(2, window.devicePixelRatio || 1));
   /* where something is and where a finger is, in the units of #ui: when the phone lies across all of it is drawn larger (BT.Stage.ui), and the browser answers in pixels of the glass */
-  const large = () => (BT.Stage && BT.Stage.ui && BT.Stage.ui.scale) || 1, rect = (el) => { const r = el.getBoundingClientRect(), z = large(); return z === 1 ? r : { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z }; }, spot = (e) => ({ x: e.clientX / large(), y: e.clientY / large() });
+  const large = () => (BT.Stage && BT.Stage.ui && BT.Stage.ui.scale) || 1, rect = (el) => { const r = el.getBoundingClientRect(), z = seen(); return z === 1 ? r : { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z }; }, spot = (e) => ({ x: e.clientX / large(), y: e.clientY / large() });
+  /* by how much an answer of getBoundingClientRect is larger than these units. Where the box is larger by zoom (.zoomed, only WebKit) some answer in pixels of the glass and some in the units themselves, so one box of 100 is asked */
+  let asked = 0; const seen = () => {
+    const z = large(); if (z === 1 || !document.documentElement.classList.contains('zoomed')) return z; if (asked) return asked > 1 ? z : 1;
+    const b = document.createElement('i'); b.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:1px;visibility:hidden;zoom:2'; document.body.append(b); asked = b.getBoundingClientRect().width / 100; b.remove(); return asked > 1 ? z : 1;
+  };
   const hash = (s) => BT.util.hash(String(s)) % 90000 + 50000;
 
   // ---------------------------------------------------------------- painted once, and again if it has to be
@@ -16,6 +21,18 @@
   function stay(cv, paint) {
     const mine = BT.Ink.boil; cv.again = () => { if (!cv.width) return; const keep = BT.Ink.boil; BT.Ink.boil = mine; cv.width = cv.width; try { paint(cv.getContext('2d')); } finally { BT.Ink.boil = keep; } }; paint(cv.getContext('2d')); return cv;
   }
+
+  // ---------------------------------------------------------------- coming and going
+  /* Something leaves with a movement out of the stylesheet, and is taken off the page when that movement is over and not so many milliseconds after it began. Safari begins it one or two pictures late, and much later if whatever comes next is just being painted:
+     taken off by the clock a sheet was gone when it had hardly moved. moves: whoever moves. ms: how long to wait where nobody does, or where nobody can say. then: what has to happen after it. over(moves, ms) is only the waiting */
+  const over = (moves, ms) => new Promise((ok) => {
+    const list = ms && moves[0].getAnimations ? [].concat(...moves.map((q) => q.getAnimations())).filter((a) => a.finished && a.effect && a.effect.getComputedTiming().endTime < 2000) : []; setTimeout(ok, list.length ? ms + 900 : ms);
+    if (list.length) requestAnimationFrame(() => { list.forEach((a) => { if (a.currentTime > 40) a.currentTime = 0; }); Promise.all(list.map((a) => a.finished)).then(ok, ok); });      // the first picture that shows any of it shows its beginning, however long that picture took: nobody has seen anything of it yet
+  });
+  const off = (el, moves = [el], ms = 220, then) => { over(moves, ms).then(() => { el.remove(); if (then) then(); }); };
+  /* The clock of a picture that moves by itself, the way the stage has one: pace()(now) says how many milliseconds have gone by since the last call. A single late picture counts for 50 at most, so nothing jumps over the best part of itself; where all of them
+     lie far apart it keeps up, and shows fewer of them. The first call says 0: it begins when it is seen, and not when somebody has thought of it */
+  const pace = () => { let was = 0, usual = 17; return (now) => { const gap = was ? Math.max(0, now - was) : 0, most = Math.min(140, Math.max(50, usual * 1.5)); if (was) usual += (Math.min(200, gap) - usual) * 0.3; was = now; return Math.min(gap, most); }; };
 
   // ---------------------------------------------------------------- painting behind an element
   const jobs = new WeakMap();
@@ -158,12 +175,12 @@
   }
   const line = () => { const c = canvas(120, 7); brush('1,3,1 40,2.6,3 84,3.4,2.4 119,2.8,1', { rough: 0.6, seed: 6120, step: 3 }).fill(c.getContext('2d'), C.blue); document.documentElement.style.setProperty('--kw', `url(${c.toDataURL()})`); drop(c); };
   function listen() {
-    if (ready) return; ready = true; line();
+    if (ready) return; ready = true; line(); setTimeout(ahead, 400);
     const T = (BT.Type || {}).KEYS || {}, st = document.createElement('style'); st.textContent = '.key { white-space: nowrap; line-height: 0; }' + Object.keys(T).map((k) => { const q = T[k], on = q.on === 'lamp' ? (c) => `background: radial-gradient(closest-side, ${BT.Type.GLOW}) center / 100% 1.12em no-repeat, linear-gradient(${c}, ${c}) center / 100% 1.12em no-repeat; border-radius: .4em; padding: 0 ${q.w}em; margin: 0;` : q.on ? (c) => `background: linear-gradient(${c}, ${c}) center ${q.on === 'marker' ? '60%' : '52%'} / 100% ${q.on === 'marker' ? '.76em' : q.on === 'puddle' ? '1.3em' : '1.12em'} no-repeat;${q.on === 'puddle' ? ' border-radius: .62em .5em .66em .46em;' : ''} padding-left: ${q.w}em; padding-right: ${q.w}em; margin-left: 0; margin-right: 0;` : () => ''; return `.k-${k} { font-family: ${q.font}; font-size: ${q.z}em; color: ${q.c}; ${on(q.chip)} } .dusk .k-${k} { color: ${q.n}; ${q.on ? on(q.night) : ''} }`; }).join('\n'); document.head.append(st);
     const said = (e) => { const k = e.target.closest && (e.target.closest('.kw') || e.target.closest('[data-plain]')); if (!k || k.closest('button') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.stopPropagation(); e.preventDefault(); if (noteBy === k) { hush(); return; } const G = (W().glossary || {})[k.dataset.w]; if (G) tell({ head: G.name, text: G.say }, k); else if (k.dataset.plain) { const [kind, id] = k.dataset.plain.split(':'), q = BT.Rules.thing(id, kind) || {}; tell({ text: W().plainOf(id, kind), joke: q.flavor }, k); } };
     document.addEventListener('click', said, true); document.addEventListener('keydown', said, true); document.addEventListener('pointerdown', (e) => { if (note && !(e.target.closest && e.target.closest('.kw, [data-plain]') === noteBy)) hush(); }, true);
   }
-  const hush = () => { const n = note; note = noteBy = null; if (!n) return; n.classList.add('gone'); setTimeout(() => n.remove(), 160); };
+  const hush = () => { const n = note; note = noteBy = null; if (!n) return; n.classList.add('gone'); off(n, [n], 160); };
   /* where it hangs: over the paper with that word on it, as wide as the glass. Across the papers are as high as the glass and the glass is wide: there it hangs over the word itself, or under it, and is as wide as a note */
   function hang() {
     const el = note, by = noteBy, host = el.parentElement, r0 = rect(host), V = BT.Stage && BT.Stage.ui, hh = () => el.offsetHeight; if (V && V.side) {
@@ -202,15 +219,19 @@
     g.save(); if (!o.flat) g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fill(body); g.clip(body); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.2; for (const [X, W] of [[a - h, h * q.range(1.3, 1.45)], [z - h * q.range(0.3, 0.42), h]]) { g.beginPath(); g.moveTo(X + lean * 0.5, y - h); g.lineTo(X + W + lean * 0.5, y - h); g.lineTo(X + W - lean * 0.5, y + h); g.lineTo(X - lean * 0.5, y + h); g.fill(); } g.restore();
   }
   /* the same behind the name in an element. Every line of it gets a stroke of its own, and nothing has to be painted again when it changes its size. Without a rarity it is wiped off. -> el */
-  const pens = {};
+  const pens = {}, open = {}, tipped = (rarity, long, n) => {
+    const key = rarity + long + n; if (!pens[key]) { const h = 60, w = [0, 150, 300, 450][long], c = canvas(w + 40, h + 14); swipe(c.getContext('2d'), 20, h / 2 + 7, w, h * 0.92, rarity, { seed: key, flat: true }); const u = c.toDataURL(); pens[key] = `url(${u})`; drop(c); (open[key] = new Image()).src = u; } return pens[key];
+  };
+  /* Safari shows a file later than the paper it lies on, even one that is right here, and the marker came after the name. So all of them are painted ahead, one at a time, and are kept open */
+  const ahead = () => { for (const r in RARE) for (let i = 0; i < 9; i++) if (!open[r + (1 + (i / 3 | 0)) + i % 3]) { tipped(r, 1 + (i / 3 | 0), i % 3); setTimeout(ahead, 60); return; } };
   function rare(el, rarity) {
     if (!el) return el; let s = el.classList.contains('swiped') ? el : el.querySelector(':scope > .swiped'); if (!RARE[rarity]) { if (s && s !== el) s.replaceWith(...s.childNodes); return el; }
     if (!s) { s = document.createElement('span'); s.append(...[...el.childNodes].filter((q) => !(q.classList && q.classList.contains('skin')))); el.append(s); }
-    const long = Math.min(3, Math.max(1, Math.round(s.textContent.length / 6))), key = rarity + long + hash(s.textContent) % 3; if (!pens[key]) { const h = 60, w = [0, 150, 300, 450][long], c = canvas(w + 40, h + 14), g = c.getContext('2d'); swipe(g, 20, h / 2 + 7, w, h * 0.92, rarity, { seed: key, flat: true }); pens[key] = `url(${c.toDataURL()})`; }
-    s.className = 'swiped ' + rarity; s.style.backgroundImage = pens[key]; return el;
+    const long = Math.min(3, Math.max(1, Math.round(s.textContent.length / 6)));
+    s.className = 'swiped ' + rarity; s.style.backgroundImage = tipped(rarity, long, hash(s.textContent) % 3); return el;
   }
 
   /* a mark out of your pencil case, the way it is written on the page */
   function mark(id, size, o) { const D = dpr(), c = canvas(size * D, size * D); stay(c, (g) => { g.scale(D, D); BT.Board.glyph(g, id, size / 2, size / 2, size * 0.94, o || {}); }); c.className = 'sketch'; c.style.width = c.style.height = size + 'px'; c.setAttribute('aria-hidden', 'true'); return c; }
-  BT.Skin = { stay, mark, gloss, letters: listen, tell, hush, C, RARE, rare, swipe, inked, ear, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr, large, rect, spot };
+  BT.Skin = { stay, off, over, pace, mark, gloss, letters: listen, tell, hush, C, RARE, rare, swipe, inked, ear, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr, large, seen, rect, spot };
 })(window.BT = window.BT || {});
