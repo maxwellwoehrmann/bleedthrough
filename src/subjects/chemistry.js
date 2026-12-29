@@ -169,7 +169,7 @@
   function paintRoom(g, v, n) {
     seed(41060); const white = n ? C.pale : PAPER;
     // the bench
-    seed(41800); g.fillStyle = INK; g.fillRect(-500, 2, 1000, v.b + 20); brush('-480,3,4 -260,1.5,5.5 -60,3,3.5 180,1.6,5 480,3,4', { rough: 1.2 }).fill(g, white);
+    seed(41800); g.fillStyle = INK; g.fillRect(-500, 2, 1000, v.b + 20); if (!v.side) brush('-480,3,4 -260,1.5,5.5 -60,3,3.5 180,1.6,5 480,3,4', { rough: 1.2 }).fill(g, white);      // its edge. Across, the window ends in the middle of it, and two slivers in the corners are no edge
   }
   function classroom(g, t, s) {
     color = false; seep(g, t, s); if (L.loud.dirty && ((s.flood || 0) > 0.02 || (s.mood === 'idle' && s.moodT > 1.2))) L.loud.paint();      // the second coat is mixed in a quiet moment
@@ -454,7 +454,7 @@
     g.save(); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2);
     /* across the hand lies flat on the edge: four fingers over it, and the rest is that sleeve, which is too long for her */
     if (side) wash(g, SKIN, PAPER, C.accent, (skin) => F.grip(g, q.x, q.y, { fill: skin, ink: INK, nail: INK, hi: skin, nails: true }, { s: slim() ? 0.5 : 0.6, slim: 0.92, claws: 0.6, lift: s.lift, drum: (i) => tap(i) * (1 - M.bead), press: s.hurt, over: () => sill(g, () => wash(g, COAT, PAPER, C.hot, (coat) => {
-      tube(g, [[-640, 60, 150], [-420, -14, 146], [-250, -44, 138], [-146, -34, 128]], coat, { w: [2.8, 8.5], shade: 1.1, blunt: 0.12, inside: cloth(12, 0.06) }); at(g, -128, -28, -1.45, 1.02, () => M.hem.draw(g, coat, INK));
+      tube(g, [...(s.wide ? [[-2000, 70, 150]] : []), [-640, 60, 150], [-420, -14, 146], [-250, -44, 138], [-146, -34, 128]], coat, { w: [2.8, 8.5], shade: 1.1, blunt: 0.12, inside: cloth(12, 0.06) }); at(g, -128, -28, -1.45, 1.02, () => M.hem.draw(g, coat, INK));
     })) }));
     else at(g, q.x - up * 190, q.y - up * 230, -0.5 * up, 0.7, () => {
       if (up < 0.3) { g.fillStyle = INK; g.beginPath(); g.ellipse(26, 40, 78, 26 * (1 - up * 3), 0, 0, TAU); g.fill(); }
@@ -819,7 +819,7 @@
     if (broke) { g.save(); g.rotate(f.a - TIP); D.shellIn.clip(g); g.rotate(TIP - f.a); }
     D.hair.draw(g, C.deep, C.ink, hair); D.hair.within(g, () => D.hairSh.fill(g, C.ink, hair), hair); if (broke) g.restore();
     // the pool she stands in, and is
-    const wide = broke ? 480 : 180, Y = 92 + p.level + (broke ? 18 : 0), surf = (x) => Y + (broke ? 0 : f.tilt * x) + Math.sin(x * 0.05 + t * 3 * still) * 3 - 34 * (1 - p.level / 90) * Math.exp(-(x - fx) * (x - fx) / 5000);
+    const wide = broke ? (s.wide ? 960 : 480) : 180, Y = 92 + p.level + (broke ? 18 : 0), surf = (x) => Y + (broke ? 0 : f.tilt * x) + Math.sin(x * 0.05 + t * 3 * still) * 3 - 34 * (1 - p.level / 90) * Math.exp(-(x - fx) * (x - fx) / 5000);
     for (const [e, col] of [[-6, C.ink], [0, C.accent]]) { g.beginPath(); for (let x = -wide; x <= wide; x += 15) g.lineTo(x, surf(x) + e); g.lineTo(wide, 220); g.lineTo(-wide, 220); g.fillStyle = col; g.fill(); }
 
     D.face.draw(g, C.accent, C.ink, run); D.face.within(g, () => { D.faceSh.fill(g, C.ink, run); D.hollows.fill(g, C.ink, run); }, run);
@@ -850,7 +850,7 @@
     const p = doctor(s, t), e = s.enraged, broke = e > 0.55, q = beside(100, -8, 60), sill = sills(g), down = slip(s), hold = () => clutch(g, q.x, q.y + down, { drum: tap, lift: s.lift, press: p.grip + s.hurt, fill: e > 0.65 ? C.deep : C.hot, torn: e > 0.8, t });
     const tap = (i) => { const k = (t % 2.7) * 3.4 - (3 - i) * 0.5; return p.grip < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     if (broke) {                                                        // she is not staying on her side of the desk: upright it runs down over the top of the page, across over the edge that one still sees
-      const k = clamp((e - 0.55) * 3), w = 420, low = Stage.view.side ? 40 : 0, runs = (pad) => { g.beginPath(); g.moveTo(-w, pad ? -6 : -11); for (let i = 0, x = -w; x < w; i++) { const v = 13 + 17 * Math.abs(F.hash(i * 7 + 2)), gap = 14 + 34 * Math.abs(F.hash(i * 5 + 9)), l = (12 + 34 * Math.pow(Math.abs(F.hash(i * 3 + 1)), 1.6) + Math.sin(t * 1.1 + i * 2) * 4) * k; g.quadraticCurveTo(x + gap * 0.5, 2 + pad + low, x + gap - pad * 0.6, 5 + pad + low); g.lineTo(x + gap - pad * 0.7, l + low); g.bezierCurveTo(x + gap - pad * 0.7, l + low + v * 0.7 + pad, x + gap + v + pad * 0.7, l + low + v * 0.7 + pad, x + gap + v + pad * 0.7, l + low); g.lineTo(x + gap + v + pad * 0.6, 5 + pad + low); x += gap + v; } if (pad) g.lineTo(w, -6); else for (let x = w; x >= -w; x -= 14) g.lineTo(x, -14.5 + Math.sin(x * 0.055 + t * 1.6) * 4 + Math.sin(x * 0.021 - t) * 3); g.closePath(); };        // its upper edge is a surface, too: what sinks into it is not cut off with a ruler. low: across the window ends before the drops begin, and of the gaps between them there would be nothing but a row of black dashes
+      const k = clamp((e - 0.55) * 3), w = s.wide ? 910 : 420, low = Stage.view.side ? 40 : 0, runs = (pad) => { g.beginPath(); g.moveTo(-w, pad ? -6 : -11); for (let i = 0, x = -w; x < w; i++) { const v = 13 + 17 * Math.abs(F.hash(i * 7 + 2)), gap = 14 + 34 * Math.abs(F.hash(i * 5 + 9)), l = (12 + 34 * Math.pow(Math.abs(F.hash(i * 3 + 1)), 1.6) + Math.sin(t * 1.1 + i * 2) * 4) * k; g.quadraticCurveTo(x + gap * 0.5, 2 + pad + low, x + gap - pad * 0.6, 5 + pad + low); g.lineTo(x + gap - pad * 0.7, l + low); g.bezierCurveTo(x + gap - pad * 0.7, l + low + v * 0.7 + pad, x + gap + v + pad * 0.7, l + low + v * 0.7 + pad, x + gap + v + pad * 0.7, l + low); g.lineTo(x + gap + v + pad * 0.6, 5 + pad + low); x += gap + v; } if (pad) g.lineTo(w, -6); else for (let x = w; x >= -w; x -= 14) g.lineTo(x, -14.5 + Math.sin(x * 0.055 + t * 1.6) * 4 + Math.sin(x * 0.021 - t) * 3); g.closePath(); };        // its upper edge is a surface, too: what sinks into it is not cut off with a ruler. low: across the window ends before the drops begin, and of the gaps between them there would be nothing but a row of black dashes
       const v = Stage.view; g.save(); g.translate(0, v.side ? (v.foot - v.desk) / v.s - 9 : Stage.pageToScene(0, -v.pageH / 2).y); sill(g, () => { runs(5); g.fillStyle = C.ink; g.fill(); runs(0); g.fillStyle = C.accent; g.fill(); }); g.restore();
     }
     if (s.mood === 'dying' && s.moodT > 0.23) sill(g, hold); else hold();          // once it has let go it is behind the edge

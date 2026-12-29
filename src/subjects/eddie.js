@@ -150,9 +150,11 @@
     g.restore();
     for (const [i, x, y, z, r] of BATH[s]) { const a = t * 1.3 + i * 2.4 + s, k = 1 - low * 0.5, Y = y + Math.sin(a) * 5 + 190 * low * low, X = (x + Math.cos(a * 0.7) * 3) * op; if (Y > 60) continue; at(g, X, Y, r + Math.sin(a * 0.8) * 0.12 + low * 5 * s, z / 64 * k, () => S.ware[i].draw(g)); at(g, X + 8, Y + z * 0.62, -r * 0.5 + Math.sin(a + 1) * 0.1 - low * 4, 0.84 * k, () => S.price[i].draw(g)); }
   }
-  /* what holds his coat open, and him upright. k: how far down it has come */
-  function strand(g, t, x, y, k, top, i = 0, lump = 1) {
-    if (k <= 0.02) return; const X = x * 1.05 + Math.sin(t * 0.9 + i * 2) * 5, e = lerp(top - 20, y, k), q = (w, d) => [[X + d, top - 26, 34 * w], [lerp(X, x, 0.35) + d, lerp(top, e, 0.3), 15 * w], [lerp(X, x, 0.7) + Math.sin(t * 1.6 + i) * 3 + d, lerp(top, e, 0.72), 10 * w], [x + d, e, 17 * w]];
+  /* what holds his coat open, and him upright. k: how far down it has come. torn: there is no ceiling any more (he is beaten), so it has let go of it up there: a long drop with its tail in the air, that runs down into the coat */
+  function strand(g, t, x, y, k, top, i = 0, lump = 1, torn) {
+    if (k <= 0.02) return;
+    if (torn) { const T = lerp(y - 12, top + 46, k), X = x * 1.02, q = (w, d, a) => [[X + d * 0.4, T + a, 0.4], [lerp(X, x, 0.4) + d, lerp(T, y, 0.4), 8 * w], [lerp(X, x, 0.75) + d, lerp(T, y, 0.75), 11 * w], [x + d, y, 17 * w]]; line(g, q(1, 0, 0), C.ink); if (k > 0.3) { line(g, q(0.42, 1, 22), C.pink, 1); line(g, q(0.18, 3, 40), C.accent, 1); } at(g, x, y, 0, lump * smooth(0, 0.4, k), () => S.clot.draw(g)); return; }
+    const X = x * 1.05 + Math.sin(t * 0.9 + i * 2) * 5, e = lerp(top - 20, y, k), q = (w, d) => [[X + d, top - 26, 34 * w], [lerp(X, x, 0.35) + d, lerp(top, e, 0.3), 15 * w], [lerp(X, x, 0.7) + Math.sin(t * 1.6 + i) * 3 + d, lerp(top, e, 0.72), 10 * w], [x + d, e, 17 * w]];
     const thin = (w, d) => { const a = q(w, d); a[0][1] = top - 2; a[0][2] = 0.6; return a; }; line(g, q(1, 0), C.ink); line(g, thin(0.42, 1), C.pink, 1); line(g, thin(0.18, 3), C.accent, 1); if (lump) at(g, x, e, 0, lump, () => S.clot.draw(g));
   }
   const WRISTS = { grip: [3, -52], clasp: [56, 0], open: [43, 58], pinch: [43, 58], write: [60, 10], fist: [38, 64] };
@@ -179,7 +181,7 @@
     const br = Math.sin(t * 1.5), e = o.e || 0, shut = p.shutc > 0.5, lean = Math.sin(t * 0.8) * 0.012, over = p.over > 0.5, limb = () => arm(g, t, p, o);
     if (!shut) for (const q of [-1, 1]) at(g, 0, br * -1, 0, 1, () => flap(g, t, q, p.op[q < 0 ? 0 : 1], p.low, e));
     at(g, 0, -196 + br * -1.6 + p.y * 0.2, 0, 1.43, () => { g.translate(0, -124); if (shut) S.shut.draw(g); else { S.shirt.draw(g); S.neck.draw(g); g.save(); g.translate(0, 222); g.rotate(Math.sin(t * 1.4) * 0.07 - p.turn * 0.5); S.pass.draw(g); g.restore(); } });
-    if (!shut) { const own = o.own === undefined ? 0 : o.own; strand(g, t, -207 * p.op[0], -210, p.strand[0] * (1 - own), o.top, 1); strand(g, t, 207 * p.op[1], -210, p.strand[1], o.top, 3); other(g, t, p.op[0], own); }
+    if (!shut) { const own = o.own === undefined ? 0 : o.own; strand(g, t, -207 * p.op[0], -210, p.strand[0] * (1 - own), o.top, 1, 1, o.torn); strand(g, t, 207 * p.op[1], -210, p.strand[1], o.top, 3, 1, o.torn); other(g, t, p.op[0], own); }
     if (o.rests) tube(g, [[-64, -130, 88], [-94, -96, 80], [-92, -54, 74], [-86, -16, 72]], C.ink, { w: [0, 0], ink: C.ink, step: 9 }); if (o.behind) o.behind(g); if ((!over || o.kind === 'fist') && !shut) limb();
     at(g, 0, -196 + br * -1.6 + p.y * 0.3, 0, 1.43, () => { g.translate(0, -124); S.collar.draw(g); }); if (e > 0.25 && !shut) { const k = smooth(0.25, 0.6, e); g.save(); g.translate(0, -232 + p.y * 0.3); g.scale(1, k * (1 + 0.03 * Math.sin(t * 1.1))); S.mantle.draw(g); g.restore(); }
     const f = Object.assign({ taken: 1, lid: clamp(p.lid + (o.blink || 0) * 0.8), look: { x: lerp(0.25 * o.look.x - 0.05, p.lead[0], p.lead[2]), y: lerp(0.05 + 0.3 * o.look.y, p.lead[1], p.lead[2]) }, wide: p.wide, tiny: p.tiny, worry: p.worry, grin: p.grin, pull: p.pull, brow: p.brow, shut: p.shut, chatter: p.grit > 0.5 ? 1 : 0, sad: p.sad, jaw: p.jaw, talk: o.talk || 0, tag: o.tag === undefined ? 'SOLD' : o.tag, up: p.up, bob: p.bob, e, slip: p.slip, rot: o.rot, gx: p.gx, anchor: o.anchor, mute: shut }, o.face), head = () => { g.save(); g.translate(p.x + Math.sin(t * 0.7) * 3, -196 + br * -2.6 + p.y); g.rotate(lean + p.turn); g.scale(1.22 * (1 + p.sq), 1.22 * (1 - p.sq)); face(g, t, f); g.restore(); };
@@ -250,7 +252,7 @@
   function fight(g, t, s) {
     const m = minded(s, t), e = m.e, fit = roomed(), p = fitted(m.p, fit), { k, top, sky } = fit, mt = s.moodT, look = m.look(s, t, -30, -190), thing = THINGS[m.mood]; g.save(); g.scale(k, k);
     const nines = m.mood === 'think' && m.kind === 'write' ? (g) => { const n = mt < 0.5 ? 1 : mt < 1 ? 2 : 3, y = -106 + Math.sin(t * 1.3) * 2, a = 0.05 + Math.sin(t * 1.1) * 0.03; strand(g, t, 88, y - 22, smooth(0.02, 0.22, mt), top, 5, 0.5); at(g, 124, y, a, 1.95 * outBack(clamp(mt / 0.25)), () => { S.tag.draw(g); g.font = '29px Thick'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = C.hot; g.fillText('999'.slice(0, n), -20, 1.5); }); } : null;
-    body(g, t, p, { top, sky, kind: m.kind, own: smooth(0.55, 1, s.lift || 0), rests: (s.lift || 0) < 0.5 && !(m.mood === 'dying' && mt > 1), look, talk: m.talk, blink: m.plea > 0.1 || p.wide > 0.6 ? 0 : F.blink(t), e, rot: m.rot, sway: Math.sin(t * 1.4) * 3, anchor: 1, thing: m.kind === 'pinch' && thing ? thing(t, mt) : null, behind: nines });
+    body(g, t, p, { top, sky, torn: m.mood === 'dying', kind: m.kind, own: smooth(0.55, 1, s.lift || 0), rests: (s.lift || 0) < 0.5 && !(m.mood === 'dying' && mt > 1), look, talk: m.talk, blink: m.plea > 0.1 || p.wide > 0.6 ? 0 : F.blink(t), e, rot: m.rot, sway: Math.sin(t * 1.4) * 3, anchor: 1, thing: m.kind === 'pinch' && thing ? thing(t, mt) : null, behind: nines });
     // ---- what flies off him, and what falls in
     if (m.mood === 'hurt' || m.mood === 'crossed') { spray(g, 40, -200, mt / 0.5, 13, 170, [C.accent, C.pink, C.violet], 41); } if (m.mood === 'paid') { const a = mt - PAY.drop; if (a > -0.02 && a < 0.14) sweet(g, 156, lerp(-158, -112, clamp(a / 0.12)), a * 9, 1.25); spray(g, 156, -122, (a - 0.12) / 0.3, 7, 60, [C.accent, C.pink, C.violet], 43); }
     if (m.mood === 'dying') spray(g, 60, -190, mt / 0.7, 15, 200, [C.accent, C.pink, C.violet], 47);

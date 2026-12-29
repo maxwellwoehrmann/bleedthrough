@@ -134,7 +134,7 @@
       for (const s of ['-26,-520,30 -22,-404,30', '-120,-8,26 0,-4,30 130,-8,26']) brush(s, { rough: 1 }).fill(g, INK);
     });
     seed(61400); g.fillStyle = INK; g.fillRect(-520, 2, 1040, v.b + 40);
-    brush('-480,3,4 -240,2,5 -60,3,3 180,2,5 480,3,4', { rough: 1.2 }).fill(g, lit(4));
+    if (!v.side) brush('-480,3,4 -240,2,5 -60,3,3 180,2,5 480,3,4', { rough: 1.2 }).fill(g, lit(4));      // the edge of the desk. Across, the window ends in the middle of it: a sliver of it left over there looks like a mistake
   }
   function buildRoom() { seed(60900); R = {}; L.room = Stage.crisp((g, v) => paintRoom(g, v, null)); L.loud = Stage.crisp((g, v) => paintRoom(g, v, C)); }
   function classroom(g, t, s) {

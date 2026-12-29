@@ -792,7 +792,7 @@
 
     // ---- body
     if (free) upperArm(g, p, body); outArm(g, holding(p, s), 0);
-    B.atlas.draw(g);
+    if (Stage.view.side && s.mood !== 'dying') { g.save(); g.beginPath(); g.rect(-170, -40, 340, 39.4); g.clip(); B.atlas.draw(g); g.restore(); } else B.atlas.draw(g);        // across, the window ends just where the lower book begins: nothing but a blue hair of it
     const pace = p.walk * 11, step = Math.floor(pace), lift = Math.sin((pace % 1) * Math.PI) * (p.walk > 0 && p.walk < 1 ? 1 : 0), wx = -(step + smooth(0, 1, pace % 1)) * 46, wy = -5 * lift; g.save(); if (p.walk) g.translate(wx, wy);        // eleven short steps to Saint Helena
     B.boots.forEach((b, i) => { const d = i ? 1 : -1; if (p.walk) { const up = (step & 1) === i ? lift : 0; at(g, -10 * up, -15 * up, 0.24 * up, 1, () => b.fill(g, C.ink)); return; } const tap = i && idle ? Math.max(0, tock(t, 0.21, (k) => (k % 17 < 6 && k & 1 ? 1 : 0), 0.05)) * p.tap : 0; at(g, d * (i ? 40 - 16 * p.toes : 40), -28, d * (p.toes * 0.5 - tap * 0.24), 1, () => { g.translate(-d * 40, 28); b.fill(g, C.ink); }); });
     at(g, 0, -9 * p.toes, 0, 1, () => B.legs.draw(g, C.pale, C.ink));

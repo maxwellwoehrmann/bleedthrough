@@ -60,7 +60,7 @@
       g.rotate(-0.12); for (const d of [-1, 1]) { g.save(); g.scale(d, 1); form('15,0! 38,-18! 36,-3! 41,3! 38,18!', { w: [2.4, 4] }).draw(g, C.pale, C.ink); g.restore(); }
       const b = form('-20,0 -11,-17 0,-20 12,-17 20,0 12,17 0,20 -11,17', { w: [2, 4.4], rough: 0.4 }); b.draw(g, C.pale, C.ink);
       b.within(g, () => { const f = blot('0,0! 6,-11 14,-19 22,-18! 12,-6', { rough: 0.3 }); for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * TAU / 6); f.fill(g, C.hot); g.restore(); } });
-    }, [-48, -28, 50, 30], { zoom: 1.2 });
+    }, [-50, -36, 52, 38], { zoom: 1.2 });
     D.milk = bake((g) => {
 
       brush('-5,-60,12 -8,-100,12').fill(g, C.ink); brush('-5,-60,6.4 -7.8,-97,6.4').fill(g, C.pale); brush('-6.6,-80,6.4 -7.2,-88,6.4').fill(g, C.hot);

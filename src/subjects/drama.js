@@ -248,7 +248,7 @@
     const both = (box, draw, zoom = 1) => [0, 1].map((col) => { const s = F.sprite((g) => { seed(131600); draw(g, col); }, box, { still: true, zoom }); (col ? R.tinted : R.sprites).push(s); return s; });
     R.sign = [0, 1].map((on) => both([-76, -34, 76, 34], (g, col) => { const lit = col ? C.accent : PAPER, wood = col ? C.deep : INK; form('-68,-25! 68,-26! 69,24! -67,26!', { w: [2, 4], rough: 0.6 }).draw(g, wood, on ? lit : col ? C.hot : PAPER); if (on) form('-61,-19! 61,-20! 62,18! -60,20!', { w: [0, 0], rough: 0.5 }).draw(g, lit, lit); write(g, 'APPLAUSE', 0, 1, 20, on ? (col ? C.ink : INK) : col ? C.hot : PAPER, 0, 'Thick'); }));
     // her understudy. it knows the part, and it only comes on when things get serious
-    R.mop = both([-52, -72, 52, 172], (g, col) => {
+    R.mop = both([-52, -72, 52, 266], (g, col) => {
       const ink = col ? C.ink : INK, face = col ? C.pale : PAPER, a = col ? C.hot : PAPER, b = col ? C.deep : INK; brush('0,20,12 3,260,12', { rough: 0.6 }).fill(g, ink); brush('0,20,7.6 3,260,7.6', { rough: 0.4 }).fill(g, col ? C.accent : INK); if (!col) brush('2,30,2 5,250,2', { rough: 0.4 }).fill(g, PAPER);
       for (const d of [-1, 1]) for (let i = 2; i >= 0; i--) { const q = (w) => `${d * 1},-46,${7 + w} ${d * (14 + i * 9)},${-36 + i * 3},${11 + w} ${d * (25 + i * 9)},${-4 + i * 5},${11 + w} ${d * (19 + i * 9)},${22 + i},${9 + w} ${d * (27 + i * 8)},${46 + i * 4},${4 + w}`; brush(q(4)).fill(g, ink); brush(q(0)).fill(g, i % 2 ? b : a); }
       form('-24,0 -17,-19 0,-26 17,-19 24,0 17,19 0,26 -17,19', { w: [1.6, 3.6] }).draw(g, face, ink);
@@ -517,7 +517,7 @@
   /* municipal, almost. two of them */
   function spout(g, t, k, pale) {
     for (const d of [-1, 1]) {
-      const w = Math.sin(t * 23 + d) * 3, X = (v) => d * (44 + v * k), b = Math.sin(t * 31 + d * 2) * 2.5, q = [[X(-4), 20, 8], [X(22), -14 * k, 19 + b], [X(70), -40 * k + w, 25 - b], [X(118), -12 * k + w, 29 + b], [X(142), 60 + w, 27 - b], [X(148), 150, 22 + b]];
+      const w = Math.sin(t * 23 + d) * 3, X = (v) => d * (44 + v * k), b = Math.sin(t * 31 + d * 2) * 2.5, q = [[X(-4), 20, 8], [X(22), -14 * k, 19 + b], [X(70), -40 * k + w, 25 - b], [X(118), -12 * k + w, 29 + b], [X(142), 60 + w, 27 - b], [X(148), 150, 22 + b], [X(149), 290, 20 + b]];
       const f = 0.6 + 0.5 * k; line(g, q.map((v) => [v[0], v[1], v[2] * f + 8]), INK); line(g, q.map((v) => [v[0], v[1], v[2] * f]), pale);      // water is white. black it was two thin arms with claws
       line(g, [[X(50), -28 * k, 0.6], [X(86), -28 * k + w, 4], [X(116), 6 * k + w, 3.4], [X(130), 56 + w, 0.6]], INK); line(g, [[X(134), 34 + w, 0.6], [X(145), 78 - w, 3.6], [X(146), 118, 0.6]], INK);
       for (let i = 0; i < 4; i++) { const u = (t * 1.7 + i * 0.27) % 1, r = (21 - (i % 2) * 6) * k * (u < 0.15 ? u / 0.15 : 1 - u * 0.35); if (r > 1.5) F.drop(g, X(86 + i * 9) + d * u * (40 + i * 12), -46 * k - (46 + (i % 3) * 16) * Math.sin(u * 2.7) * k + u * u * 60, r, d > 0 ? 0.2 + u * 1.3 : Math.PI - 0.2 - u * 1.3, pale, INK); }

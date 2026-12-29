@@ -683,9 +683,9 @@
       cloak: 1, hold: [44 + Math.sin(t * 39) * 1.4, -128], wing: [0.04, 0.04], wrist: [194 + Math.sin(t * 43) * 2, -92], elbow: [246, 10], rot: 0.1, curl: [0.8, 0.94, 1, 1], spread: 0.4, thumb: 0.6, grip: 1, say: 10, big2: 1.12, gap: 22,
     }),
     /* the cape goes up. every vampire practises this in a mirror that shows nothing */
-    windup: (mt, t) => { const k = smooth(0, 0.7, mt), deep = F.beat(t, 5.2, 1.7, 0.16, 0.16); return {
-      x: -8 + Math.sin(t * 39) * 1.2 * k, y: -6 + deep * 9, lean: 0.2, turn: 0.04, size: 1.05, top: [0.28 + deep * 0.12, 0.24 + deep * 0.12], slant: 0.3, pupil: 0.16, brow: [[-6 - deep * 4, 0.14], [-6 - deep * 4, 0.14]], ears: 0.8,
-      mouth: { w: 60, l: -8, r: -10, top: 0, open: 22, fang: 1.2 }, cloak: 1, hold: [38, -116 - deep * 13], wing: [0.1, 0.12], wrist: [166, -80], elbow: [246, 20], rot: -0.24, curl: [0, 0.96, 1, 1], spread: 0.2, thumb: 0.5, zero: mt < 0.32 ? 0 : 44 * outBack((mt - 0.32) / 0.2) + Math.sin(t * 9) * 3, grip: 1, say: 5, big2: 0.86, gap: 40 + deep * 10,
+    windup: (mt, t, s) => { const k = smooth(0, 0.7, mt), deep = F.beat(t, 5.2, 1.7, 0.16, 0.16), duck = Stage.view.side ? 0 : F.below(-212, s.enraged > 0.5 ? 226 : 204); return {      // duck: upright the window ends in the middle of his forehead. His mouth is behind the cape now, so there is room to go down until all of the skull is in it
+      x: -8 + Math.sin(t * 39) * 1.2 * k, y: -6 + deep * 9 + duck, lean: 0.2, turn: 0.04, size: 1.05, top: [0.28 + deep * 0.12, 0.24 + deep * 0.12], slant: 0.3, pupil: 0.16, brow: [[-6 - deep * 4, 0.14], [-6 - deep * 4, 0.14]], ears: 0.8,
+      mouth: { w: 60, l: -8, r: -10, top: 0, open: 22, fang: 1.2 }, cloak: 1, hold: [38, -116 - deep * 13 + duck * 0.86], wing: [0.1, 0.12], wrist: [166, -80], elbow: [246, 20], rot: -0.24, curl: [0, 0.96, 1, 1], spread: 0.2, thumb: 0.5, zero: mt < 0.32 ? 0 : 44 * outBack((mt - 0.32) / 0.2) + Math.sin(t * 9) * 3, grip: 1, say: 5, big2: 0.86, gap: 40 + deep * 10,
     }; },
     /* he throws the cape open, counts, and lets it roll. ZERO.leaves is when it goes */
     attack: (mt) => ({
@@ -866,7 +866,7 @@
     g.save(); g.translate(p.x, -206 + p.y); g.rotate(lean);
 
     // ---- cape, collar, and whoever is inside it. The collar comes after him, a little late
-    shape(g, [[-620, 40], [-190, 120], [0, 176], [176, 148], [360, 330], [300, 720], [-760, 720]], C.ink);
+    shape(g, [...(s.wide ? [[-1700, -161]] : []), [-620, 40], [-190, 120], [0, 176], [176, 148], [360, 330], [300, 720], [s.wide ? -1840 : -760, 720]], C.ink);
     const drag = lean + p.x * 0.004, lag = [W4.wingL(drag, t) - drag, W4.wingR(drag, t) - drag], open = [p.wing[0] + e * 0.16 + breath * 0.008 + s.beat * 0.02, p.wing[1] + e * 0.1 - breath * 0.008 + s.beat * 0.02];
     for (const [f, sh, a, side] of [[D.wingL, D.wingLSh, lag[0] * 0.8 - open[0], -1], [D.wingR, D.wingRSh, lag[1] * 0.8 + open[1], 1]]) {
       g.save(); g.translate(0, 190); g.rotate(a); g.translate(0, -190);
@@ -926,7 +926,7 @@
     g.restore();
 
     // ---- the arm that belongs to the page, and the cape once that hand has it
-    if (p.empty < 0.5 && G.c > 0.04) pageArm(g, G, two); if (p.cloak > 0.02) cloak(g, t, p, G);
+    if (p.empty < 0.5 && G.c > 0.04) pageArm(g, G, two); if (p.cloak > 0.02) cloak(g, t, s, p, G);
     if (p.over < 0.5) arm(g, t, s, p, lean);
     if (p.bats > 0) leaving(g, t, p.bats);
     if (p.empty > 0.5) { const u = clamp((p.empty - 0.5) * 2), q = Math.max(0, s.moodT - 2.4); batCal(g, t, 6 + Math.sin(t * 1.9) * 12 * u, -196 + 70 * (1 - outBack(u)) + 6 * Math.sin(t * 3) - q * q * 260, 2.9 * u, C.ink, C.pale, D.tiny); }
@@ -951,9 +951,9 @@
   }
   /* His cape, drawn across by the hand that had the page: G says where that hand is. It hangs from the hand and follows it, the far end last */
   const HANG = [[24, 8], [-8, -3], [-66, 21], [-140, -4], [-236, 12], [-460, -36]], FALL = [[52, 66], [44, 132], [88, 214]];
-  function cloak(g, t, p, G) {
-    const k = HANG.map((h, i) => D.swing.cape[i](p.cloak, t)), hx = p.hold[0], hy = p.hold[1], near = clamp((p.cloak - 0.15) / 0.5), top = HANG.map((h, i) => { const w = Math.sin(t * 2.1 - i * 0.9) * (i > 1 ? 3.4 : 0), far = [hx + h[0], lerp(150, hy + h[1] + w, k[i])]; return i < 2 ? mix(far, [G.x + h[0], G.y + h[1]], near) : far; });
-    const side = FALL.map((f, i) => [hx + f[0] + Math.sin(t * 1.7 - i) * 3 * (i + 1) * 0.6, lerp(190, hy + f[1], k[Math.min(5, i + 1)])]), low = [[240, 460], [-520, 460]], ink = C.ink;
+  function cloak(g, t, s, p, G) {
+    const k = HANG.map((h, i) => D.swing.cape[i](p.cloak, t)), hx = p.hold[0], hy = p.hold[1], near = clamp((p.cloak - 0.15) / 0.5), top = HANG.map((h, i) => { const w = Math.sin(t * 2.1 - i * 0.9) * (i > 1 ? 3.4 : 0), far = [hx + h[0], lerp(150, hy + h[1] + w, k[i])]; return i < 2 ? mix(far, [G.x + h[0], G.y + h[1]], near) : far; }); if (s.wide) top.push([top[5][0] - 1100, top[5][1] - 60]);
+    const side = FALL.map((f, i) => [hx + f[0] + Math.sin(t * 1.7 - i) * 3 * (i + 1) * 0.6, lerp(190, hy + f[1], k[Math.min(5, i + 1)])]), low = [[240, 460], [s.wide ? -1620 : -520, 460]], ink = C.ink;
     shape(g, [...top.slice().reverse().map((q) => [q[0], q[1] - 9]), [top[0][0] + 8, top[0][1] - 6], ...side.map((q) => [q[0] + 9, q[1]]), ...low], ink);
     // the lining looks over the edge
     shape(g, [...top.slice().reverse(), ...side, [side[2][0] - 26, side[2][1]], [side[1][0] - 9, side[1][1] - 4], [side[0][0] - 22, side[0][1]], [top[0][0] - 8, top[0][1] + 22], ...top.slice(1).map((q, i) => [q[0] + 7, q[1] + (i % 2 ? 16 : 27)])], C.deep);

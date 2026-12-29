@@ -695,7 +695,7 @@
     // shoulders: two hills with a road between them
     A.hump = form('-470,240! -462,-50 -404,-136 -310,-172 -220,-164 -150,-126 0,-150 150,-126 222,-166 312,-174 404,-138 464,-50 474,240!', { w: [4, 10], shade: 1.4, rough: 1.4, step: 8 });
     A.humpSh = blot('-230,-200! -250,250! 500,250! 500,-60! 400,-126! 300,-146! 200,-200!');
-    A.wide = Stage.view.side ? 480 : Math.min(480, Math.max(290, Stage.view.r + 60)); A.humps = cel(A.sprites, [0, 1], (g, night) => { A.hump.draw(g, night ? C.ink : C.hot, night ? C.hot : C.ink); if (!night) shade(g, A.hump, () => A.humpSh.fill(g, C.ink)); }, [-A.wide, -190, A.wide, 130], 1);          // only as wide as the glass, and what the desk hides is left out. Across, the last blow shows him from shoulder to shoulder
+    A.wide = Stage.view.side ? 480 : Math.min(480, Math.max(290, Stage.view.r + 60)); A.humps = cel(A.sprites, [0, 1], (g, night) => { A.hump.draw(g, night ? C.ink : C.hot, night ? C.hot : C.ink); if (!night) shade(g, A.hump, () => A.humpSh.fill(g, C.ink)); }, [-A.wide - 8, -190, A.wide + 8, 130], 1);          // only as wide as the glass, and what the desk hides is left out. Across, the last blow shows him from shoulder to shoulder
     A.eared = cel(A.sprites, [0], (g) => { A.ear.draw(g, C.hot, C.ink); A.earLn.fill(g, C.ink); }, [-20, -50, 54, 44])[0];
     // the world: the underside he knows by heart
     A.globe = bake(paintGlobe, [-380, 60, 380, 378]);
@@ -740,6 +740,7 @@
       const d = i ? 1 : -1, own = i ? p.right : p.left, h = two ? (i ? rest.right : rest.left) : own, there = two ? own : i ? MAD.right : MAD.left, loose = clamp(p.free[i]), dy = h[1] + 538, X = lerp(h[0] * ca - dy * sa, h[0], loose), Y = lerp(-538 + h[0] * sa + dy * ca + lift, h[1], loose), l = i ? 14 * l3 : 0;
       return [lerp(X, there[0] + l, down) + tr(3 + i), lerp(Y, there[1] + breath * 2 - 8 * l3, down) + tr(5 + i), lerp(h[2] + a * (1 - loose), there[2] + orb.a * 0.4 * i, down)].map((v, n) => lerp(v, [d * (dark ? 246 : 208) + tr(3 + i), -168 + d * 6 + Math.sin(t * 2.2 + i) * 3 + tr(5 + i), -0.1 * d][n], clamp(p.up)));
     });
+    { const u = down * F.below(orb.y, or + 14); orb.y += u; hands[1][1] += u; }      // his world goes up as high as the window is, and no higher: on a narrow phone it was half gone behind the bar
     const fy = lerp(-118, FACE_Y, down), hy = fy + p.y + breath * 1.6 + tr(2) - lean * 4 + 9 * l3 * (1 - down), jig = clamp((A.jowl(hy, t, cut) - hy) * 0.9, -20, 20);
     const since = A.pose.since, nap = A.pose.own && !cut && since < 0.16 ? Math.sin(since / 0.16 * Math.PI) : 0, hop = Math.max(0, A.hop(p.isle.hop + 26 * blow + 3 * s.beat, t, cut)), gust = clamp((hop - A.palm(hop, t, cut)) * 0.03 + 0.1 * Math.sin(t * 0.8) - 0.25 * l3, -1, 1);
     return (A.r = { p, cut, calm, blow, k, dark, down, lean, l1, l2, l3, breath, tr, a, look, yaw, orb, hands, jig, nap, hop, gust, me: { x: p.x + 16 * (1 - down) * (1 - p.flat) + tr(1) + 18 * l3 * (1 - down), y: hy, k: lerp(1, 1.04, down) } });

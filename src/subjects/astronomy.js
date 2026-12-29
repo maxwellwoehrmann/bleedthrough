@@ -355,7 +355,7 @@
   function studentHand(g, t, s) {
     const p = kid(s, t), up = smooth(0, 1, Math.max(s.lift, clamp(p.float / 60))); if (up > 0.985) return;
     const q = beside(98, -5, 67), sill = sills(g), tap = (i) => { const u = ((t * 0.3 * Math.max(0.6, p.tap)) % 1) * 6 - (3 - i) * 0.5; return p.tap > 0.1 && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; }, flop = Math.sin(t * 1.3) * 2.4;
-    wash(g, SKIN, PALE, LIT, (skin) => F.grip(g, q.x, q.y, skin, { s: 0.58, slim: 0.84, lift: up, drum: tap, press: p.grip + s.hurt, over: (h) => sill(h, () => wash(h, CLOTH, DRY, WET, (k) => cuffed(h, [...LONG(-640, 50, 200), [-420, 10, 190], [-300, -14, 176], [-200, -24, 160], [-138, -26 + flop, 142]], k.edge, () => {}))) }));
+    wash(g, SKIN, PALE, LIT, (skin) => F.grip(g, q.x, q.y, skin, { s: 0.58, slim: 0.84, lift: up, drum: tap, press: p.grip + s.hurt, over: (h) => sill(h, () => wash(h, CLOTH, DRY, WET, (k) => cuffed(h, [...(s.wide ? [[-1500, 200, 200]] : []), ...LONG(-640, 50, 200), [-420, 10, 190], [-300, -14, 176], [-200, -24, 160], [-138, -26 + flop, 142]], k.edge, () => {}))) }));
   }
   /* a sleeve that ends in a cuff: its last bit is a band of its own. The inside of it is laid down twice, or the edge shows through where it bends */
   function cuffed(g, q, edge, inside, o = {}) {
@@ -580,7 +580,7 @@
     const breath = Math.sin(t * 0.8), cx = MID[0] + p.x + Math.sin(t * 0.43) * 5, cy = MID[1] + p.y + breath * 4 + hush * 12, seen = E.look(s, t, cx, cy), look = { x: lerp(lerp(seen.x, p.lead[0], p.lead[2]), 0, hush), y: lerp(lerp(seen.y, p.lead[1], p.lead[2]), 0.1, hush) };
     const size = p.size * (1 + breath * 0.012 + hush * 0.16 + s.beat * 0.015 - blow * 0.08), grown = clamp((e - 0.45) * 2), jaw = lerp(Math.max(p.jaw, grown * (1 + 0.12 * breath)) * (1 + s.talk * 0.4 * Math.abs(Math.sin(t * 9))) * (1 - 0.5 * p.zip), 3, p.bite * grown), vx = look.x * 13, vy = 6 + look.y * 8, lamp = E.lamp(t, p.kick + Math.sin(t * 1.1) * 0.05);
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * calm, 0);
-    const rim = dark ? C.deep : C.hot, away = 1 - Math.min(1, p.big / 0.95); at(g, 0, breath * 2 + 260 * away, 0, 1, () => { if (Stage.view.r + 40 > E.wide || (Stage.view.side && s.mood === 'dying')) E.gowns.live(g, rim); else E.gowns[rim].draw(g); });
+    const rim = dark ? C.deep : C.hot, away = 1 - Math.min(1, p.big / 0.95); at(g, 0, breath * 2 + 260 * away, 0, 1, () => { if (s.wide || Stage.view.r + 40 > E.wide || (Stage.view.side && s.mood === 'dying')) E.gowns.live(g, rim); else E.gowns[rim].draw(g); });
     if (size > 0.02) {
       if (p.jet > 0.04) jets(g, t, cx, cy, p.jet, p.tilt);
       const hum = s.talk * Math.sin(t * 34) * 0.035, wob = (p.wob + blow * 1.4 + s.talk * 0.35) * calm;
@@ -648,7 +648,7 @@
     s = leaving(s, t);
     const p = pit(s, t), up = smooth(0, 1, Math.max(s.lift, s.mood === 'dying' ? smooth(0.4, 1.2, s.moodT) : 0)); if (up > 0.985) return;
     const q = beside(118, -7, 75, -5), sill = sills(g), idle = s.mood === 'idle' ? 1 : 0, roll = (i) => { const u = ((t * 0.42) % 1) * 5.2 - (3 - i) * 0.42; return idle && u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; }, rim = s.enraged > 0.5 ? C.deep : C.hot;
-    F.grip(g, q.x, q.y, GLOW, { s: Stage.view.side ? 0.62 : 0.74, slim: 0.86, claws: 1.3, lift: up, drum: roll, press: p.grip + s.hurt, over: (h) => sill(h, () => cuffed(h, [...LONG(-620, 110, 240), [-430, 40, 230], [-310, -6, 204], [-204, -24, 176], [-138, -27, 152]], rim, () => {}, { shade: -1.2, cloth: C.ink })) });
+    F.grip(g, q.x, q.y, GLOW, { s: Stage.view.side ? 0.62 : 0.74, slim: 0.86, claws: 1.3, lift: up, drum: roll, press: p.grip + s.hurt, over: (h) => sill(h, () => cuffed(h, [...(s.wide ? [[-1500, 430, 240]] : []), ...LONG(-620, 110, 240), [-430, 40, 230], [-310, -6, 204], [-204, -24, 176], [-138, -27, 152]], rim, () => {}, { shade: -1.2, cloth: C.ink })) });
   }
 
   /* ================================================================ PULL  (page space)

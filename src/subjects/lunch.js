@@ -344,7 +344,7 @@
   function studentHand(g, t, s) {
     seep(g, t, s); const skin = flesh(), MASH2 = tint(FOOD, MASH, GRAVY), p = P.pose(s, t), q = beside(100, -12, { half: 74, out: 48, most: -145, low: 3 }), slow = (t % 5.1) * 2.4, tap = (i) => { const k = slow - (3 - i) * 0.6; return s.mood === 'idle' && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; };
     g.save(); const up = smooth(0, 1, s.lift); if (p.sink) g.translate(-p.sink * 0.6, p.sink * 0.2); g.save(); sleeveless(g, q.x - up * away(q.x) - 78, smooth(0, 0.08, slip(s))); if (s.lift < 0.985) at(g, q.x - up * away(q.x), q.y + 200 * slip(s) - up * 250 - Math.sin(up * Math.PI) * 24, -0.5 * up, 0.74, () => {
-      sleeveOf(g, [[-400, 24, 168], [-260, -4, 156], [-166, -20, 128]], { w: [3, 5], blunt: 0.25 });
+      sleeveOf(g, [...(s.wide ? [[-1400, 30, 168]] : []), [-400, 24, 168], [-260, -4, 156], [-166, -20, 128]], { w: [3, 5], blunt: 0.25 });
       if (Stage.view.side && up < 0.33) { g.fillStyle = INK; g.fillRect(-190, -10, 104, 80 * (1 - up * 3)); }      // it is dark under the wrist: nothing of her shoulder looks out between the hand and your heart
       if (up < 0.3) for (let i = 0; i < 4; i++) dot(g, -76 + i * 44, 16, 25, 30 * (1 - up * 3), INK);
       P.back = P.back || form('-160,-78 -104,-88 -34,-80 42,-54 78,-22 72,6 52,16 36,4! 24,20 4,23 -10,7! -22,21 -42,23 -54,7! -64,19 -84,19 -98,5! -124,14 -160,10', { w: [2, 6], shade: 0.9, rough: 0.6, seed: 90990 }); P.back.draw(g, skin.fill, INK);
@@ -375,9 +375,9 @@
       form('-104,0 -100,118 -84,190! 84,190! 100,118 104,0!', { w: [3, 8], rough: 1 }).draw(g, C.ink, C.ink); brush('-80,24,1 -83,76,12 -74,150,1', {}).fill(g, C.pale);
       form('-112,-6 0,-26 112,-6 106,14 0,26 -106,14', { w: [2, 5], rough: 0.6 }).draw(g, C.deep, C.ink); blot('-98,-3 0,-19 98,-3 92,8 0,16 -92,8').fill(g, C.ink);
       for (const d of [-1, 1]) brush(`${d * 100},40,9 ${d * 128},44,10 ${d * 126},72,10 ${d * 98},70,9`, {}).fill(g, C.ink);
-    }, [-140, -34, 140, 196]);
-    W.lid = bake((g) => { form('-108,2 -92,-26 -40,-44 40,-44 92,-26 108,2 0,16', { w: [3, 7], rough: 0.7 }).draw(g, C.deep, C.ink); blot('20,-46! 40,-30 60,14! 120,10! 100,-40!').fill(g, C.ink); form('-14,-44 -16,-60 0,-66 16,-60 14,-44', { w: [2, 5] }).draw(g, C.accent, C.ink); }, [-118, -72, 118, 24]);
-    W.shield = bake((g) => { form('-107,5! -108,-9 -96,-34 -66,-54 -24,-64 24,-64 66,-54 96,-34 108,-9 107,5! 60,17 0,21 -60,17', { w: [3, 7], rough: 0.6, seed: 93760 }).draw(g, C.deep, C.ink); blot('70,-66! 86,-34 90,24! 130,20! 130,-50!', { seed: 93761 }).fill(g, C.ink); brush('-105,-10,1.6 -56,1,4.4 0,5,5 56,1,4.4 105,-10,1.6', { rough: 0.4, seed: 93762 }).fill(g, C.ink); brush('-88,-22,1 -64,-43,7 -22,-54,1', { seed: 93763 }).fill(g, C.pale); form('-16,-62 -19,-80 0,-88 19,-80 16,-62', { w: [2, 5], seed: 93764 }).draw(g, C.accent, C.ink); }, [-118, -96, 118, 30], { zoom: 1.1 });      // the same one off the pot, seen from the front
+    }, [-140, -34, 140, 200]);
+    W.lid = bake((g) => { form('-108,2 -92,-26 -40,-44 40,-44 92,-26 108,2 0,16', { w: [3, 7], rough: 0.7 }).draw(g, C.deep, C.ink); blot('20,-46! 40,-30 60,14! 120,10! 100,-40!').fill(g, C.ink); form('-14,-44 -16,-60 0,-66 16,-60 14,-44', { w: [2, 5] }).draw(g, C.accent, C.ink); }, [-118, -72, 123, 24]);
+    W.shield = bake((g) => { form('-107,5! -108,-9 -96,-34 -66,-54 -24,-64 24,-64 66,-54 96,-34 108,-9 107,5! 60,17 0,21 -60,17', { w: [3, 7], rough: 0.6, seed: 93760 }).draw(g, C.deep, C.ink); blot('70,-66! 86,-34 90,24! 130,20! 130,-50!', { seed: 93761 }).fill(g, C.ink); brush('-105,-10,1.6 -56,1,4.4 0,5,5 56,1,4.4 105,-10,1.6', { rough: 0.4, seed: 93762 }).fill(g, C.ink); brush('-88,-22,1 -64,-43,7 -22,-54,1', { seed: 93763 }).fill(g, C.pale); form('-16,-62 -19,-80 0,-88 19,-80 16,-62', { w: [2, 5], seed: 93764 }).draw(g, C.accent, C.ink); }, [-118, -96, 134, 30], { zoom: 1.1 });      // the same one off the pot, seen from the front
     L.sky = Stage.crisp((g, v) => paintKitchen(g, 0, v)); L.night = Stage.crisp((g, v) => paintKitchen(g, 1, v), 0.6);
   }
   /* how far round two has got, 0..1. the game turns the number over at once, in the dark, so the change is played here, from the first frame of the roar:
@@ -615,7 +615,7 @@
     if (p.let <= 0.5 && p.lid <= 0.5) mittThumb(g, l, SKIN); drawLadle(g, t, l, p);
     const up = clamp(p.let * 2 - 1), rim = p.lid > 0.5 ? SHIELD.grip : 0;         // an open hand goes up on a raised arm, a fist comes in from the side, on the lid it has hold of the rim
     const skin = { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: (c, S, N) => F.combed(c, S, N, 0.16, C.ink, 5) }, elbow = [lerp(lerp(330, l.x + rim, 0.62), l.x + 62, up), lerp(lerp(ey, l.y, 0.7) - 2, l.y + 142, up) + wob * 0.6], wrist = [lerp(l.x + 50 + rim, l.x + 12, up), l.y + 8 + 58 * up];
-    const root = Stage.view.side && s.mood === 'dying' ? [[1200, ey, 214], [500, ey, 214]] : [[500, ey, 214]];      // the last picture of a wide glass goes on past the end of an arm
+    const root = s.wide || (Stage.view.side && s.mood === 'dying') ? [[1200, ey, 214], [500, ey, 214]] : [[500, ey, 214]];      // the last picture of a wide glass goes on past the end of an arm
     if (up > 0.6) { tube(g, [...root, [330, ey - 22 + wob + 40 * up, 190], [elbow[0] + 10, elbow[1], 150]], C.pale, skin); tube(g, [[elbow[0], elbow[1] + 20, 150], [lerp(elbow[0], wrist[0], 0.5), lerp(elbow[1], wrist[1], 0.5), 124], [wrist[0], wrist[1], 90]], C.pale, skin); }      // bent as far as this, one tube would tear open at the elbow
     else tube(g, [...root, [330, ey - 22 + wob + 40 * up, 190], [elbow[0], elbow[1], 142], [wrist[0], wrist[1], 96]], C.pale, skin);
     if (p.let > 0.5) at(g, l.x, l.y + 24, 0.02, 1.22, () => { F.hand(g, { curl: [0.06, 0, 0.02, 0.1], spread: 1.15, thumb: -1.1, tuck: 0.1, lean: 0 }, SKIN, { long: 0.82, slim: 1.42, shade: false }); }); else if (p.lid > 0.5) { l.x += tight() * 0.8; shield(g, t, l.x, l.y); mitt(g, t, { x: l.x + rim, y: l.y + 2, a: 0.1 }, SKIN); } else mitt(g, t, l, SKIN);
@@ -679,7 +679,7 @@
     if (s.mood !== Q.wore) { if (s.moodT > 0.2) for (const f of [Q.px, Q.py, Q.pr]) f.cut(); Q.wore = s.mood; }          // a still picture has no time to settle
     const near = tight(), limp = s.mood === 'idle' ? stare(t, s) : 0, x = Q.px(t, b.fist[0] + near * 1.2 + Math.sin(t * 0.9) * 3), y = Q.py(t, b.fist[1] + Math.sin(t * 1.3 + 0.8) * 3 + 12 * limp) + (1 - outBack(clamp(k))) * 420, a = Q.pr(t, b.tip + Math.sin(t * 0.7) * 0.02 + 0.3 * limp) + clamp(Q.px.v / 900, -0.4, 0.4), l = seen({ x, y, a, len: 186, bx: 0, by: 0, tilt: b.bowl, load: b.load });
     mittThumb(g, l, MEAT); drawLadle(g, t, l, { lid: 0, reach: 1 });
-    tube(g, [...(Stage.view.side && s.mood === 'dying' ? [[1200, 90, 200]] : []), [500, 60, 200], [360 + near, y * 0.4 + 26, 176], [lerp(330 + near, x, 0.6), lerp(y * 0.4 + 22, y, 0.62) + 8, 136], [x + 50, y + 8, 100]], C.hot, { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: under });
+    tube(g, [...(s.wide || (Stage.view.side && s.mood === 'dying') ? [[1200, 90, 200]] : []), [500, 60, 200], [360 + near, y * 0.4 + 26, 176], [lerp(330 + near, x, 0.6), lerp(y * 0.4 + 22, y, 0.62) + 8, 136], [x + 50, y + 8, 100]], C.hot, { w: [4, 10], shade: 1.4, ink: C.ink, blunt: 0.6, inside: under });
     mitt(g, t, l, MEAT); if (b.spit > 0.05 && s.mood === 'hurt') spit(g, t, l.bx, l.by, b.spit, 0.8, s.moodT, 50, 60);
   }
   /* the dark side of an arm that turns a corner: always the same edge */
@@ -734,9 +734,9 @@
   /* she holds your page down the way she holds everything down. in phase two it is not her hand */
   function pageHand(g, t, s, p, meat) {
     if (s.lift > 0.985) return; const up = smooth(0, 1, s.lift), q = HERS(meat ? 10 : 0), z = Stage.view.side ? 0.86 : 1, skin = meat ? MEAT : SKIN, tap = (i) => { const k = (t % 4.4) * 2.2 - i * 0.42; return p.grip < 0.5 && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }, breath = Math.sin(t * 0.95);
-    g.save(); sleeveless(g, q.x - up * away(q.x) - 100 * z, 0); at(g, q.x - up * away(q.x), q.y - up * 250 - Math.sin(up * Math.PI) * 24 - breath, -0.5 * up, z, () => Q.rest.draw(g, up > 0 ? null : [p.grip, s.hurt, meat ? 1 : 0, tap(0), tap(1), tap(2), tap(3)], [-560, -150, 130, 112], (g) => {
-      tube(g, [[-430, 2, 178], [-280, -30, 170], [-156, -48, 118]], skin.fill, { w: [4, 10], shade: 1.4, ink: C.ink, inside: (c, S, N) => { F.combed(c, S, N, -0.03, C.ink, 7); } });
-      if (!meat) { tube(g, [[-430, -6, 196], [-330, -22, 188]], C.deep, { w: [4, 9], ink: C.ink, blunt: 0.2 }); tube(g, [[-344, -20, 200], [-318, -24, 196]], C.pale, { w: [4, 9], ink: C.ink, blunt: 0.2 }); }
+    g.save(); sleeveless(g, q.x - up * away(q.x) - 100 * z, 0); at(g, q.x - up * away(q.x), q.y - up * 250 - Math.sin(up * Math.PI) * 24 - breath, -0.5 * up, z, () => Q.rest.draw(g, up > 0 ? null : [p.grip, s.hurt, meat ? 1 : 0, tap(0), tap(1), tap(2), tap(3), s.wide ? 1 : 0], [s.wide ? -1400 : -560, -150, 130, 112], (g) => {
+      const on = (y, w) => (s.wide ? [[-1300, y, w]] : []); tube(g, [...on(2, 178), [-430, 2, 178], [-280, -30, 170], [-156, -48, 118]], skin.fill, { w: [4, 10], shade: 1.4, ink: C.ink, inside: (c, S, N) => { F.combed(c, S, N, -0.03, C.ink, 7); } });
+      if (!meat) { tube(g, [...on(-6, 196), [-430, -6, 196], [-330, -22, 188]], C.deep, { w: [4, 9], ink: C.ink, blunt: 0.2 }); tube(g, [[-344, -20, 200], [-318, -24, 196]], C.pale, { w: [4, 9], ink: C.ink, blunt: 0.2 }); }
       if (up < 0.3) for (let i = 0; i < 4; i++) dot(g, -76 + i * 43, 13, 25, 26 * (1 - up * 3), C.ink);
       Q.back = Q.back || form('-176,-108 -112,-116 -34,-104 42,-72 78,-36 74,-8 56,6 38,-4! 26,10 6,13 -8,-2! -20,11 -40,13 -52,-2! -62,9 -84,9 -98,-4! -122,4 -176,-4', { w: [3, 8], shade: 1, seed: 95900 }); Q.back.draw(g, skin.fill, C.ink);
       for (let i = 0; i < 4; i++) { const Y0 = [-38, -50, -52, -42], x = -78 + i * 41, l = [37, 48, 50, 42][i] + p.grip * 4 + s.hurt * 5, k = tap(i) * 13 + up * 12; sausage(g, [[x, Y0[i], 39], [x, 2 - k * 0.7, 43], [x + (i - 1.5) * 3, l - 14 - k * 1.3, 35]], skin, { root: 66 }); }

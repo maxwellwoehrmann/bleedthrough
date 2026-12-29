@@ -415,7 +415,7 @@
     g.restore();
     const e = smooth(0.2, 0.95, s.enraged) * (s.mood === 'dying' ? 1 - smooth(0.2, 1.7, s.moodT) : 1);
     signpost(g, Z); if (p.over < 0.5) { withHim(g, Z, () => other(g, Z)); mopping(g, Z); }
-    if (e > 0) flood(g, t, e, Stage.view.side && Z.s.mood === 'dying' ? 3 : 1);
+    if (e > 0) flood(g, t, e, s.wide || (Stage.view.side && Z.s.mood === 'dying') ? 3 : 1);
   }
   /* how high it stands at x */
   const tide = (x, t, e) => lerp(30, -30, e) + Math.sin(x * 0.026 + t * 1.7) * 4.6 + Math.sin(x * 0.061 - t * 2.3) * 2.2;
