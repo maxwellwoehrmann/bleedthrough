@@ -4,7 +4,9 @@ cd "$(dirname "$0")/../.."; OUT=$2; mkdir -p "$OUT"; export NODE_PATH="$PWD/tool
 look() { local most=$1; shift; echo "== $*"; perl -e 'alarm shift; exec @ARGV' "$most" "$@" 2>&1 | tail -24 | cut -c1-700; }
 look 90 node tools/safari/probe.mjs
 look 120 node tools/film.mjs "$OUT/first.jpg" "1.2 x:4 1.2/0.4" --subject geography --view 1280x700 --cols 2 --wide 640
-look 780 node tools/safari/all.mjs "$OUT/all" --view 1280x700 --secs 700
+look 100 node tests/lost.mjs
+look 400 node tools/safari/all.mjs "$OUT/all" --view 1280x700 --only films,papers --secs 360      # the phone is slow: what moves comes first
+look 560 node tools/safari/all.mjs "$OUT/all" --view 1280x700 --only people --secs 500
 python3 - "$OUT/all" <<'P'
 import sys, glob, os
 from PIL import Image
