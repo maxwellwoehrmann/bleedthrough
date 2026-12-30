@@ -37,6 +37,12 @@ function play(id, boss, late) {
 }
 (only.length ? only : all).forEach((id) => { const S = BT.Scenes[id]; if (!S) return; test('everybody can be painted: ' + id, () => { if (S.build) S.build(); [[false, false], [false, true], [true, false], [true, true]].forEach(([boss, late]) => { if (S[boss ? 'boss' : 'student']) play(id, boss, late); }); if (S.free) S.free(); }); });
 
+/* A finger that stands up shows us its inside, and the letter is on its back. The poses in which he raises it, scratches his head with it or points with it, and two in which it is a fist and all four are there */
+if (!only.length || only.includes('brick')) test('Brick has no letter on the inside of a finger', () => {
+  const S = BT.Scenes.brick, read = (mood) => { const said = [], c = plain().getContext('2d'); c.fillText = (str) => said.push(str); for (let mt = 0; mt < 1.4; mt += 1 / 30) { said.length = 0; S.student(c, 5 + mt, { mood, moodT: mt, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 120 }, lift: 0, beat: 0, load: 0, cross: 0, flood: 0, calm: false }); } return said.filter((q) => /^[MINE]$/.test(q)).join(''); };
+  S.build(); try { eq(['roar', 'think', 'crossed', 'windup', 'smug'].map(read), ['INE', 'INE', 'INE', 'MINE', 'MINE']); } finally { S.free(); }
+});
+
 /* ------------------------------------------------------------ a film of one's own: any second of it on its own, in both directions, calm as well, and once more after everything has been put away */
 (only.length ? only : all).forEach((id) => { const S = BT.Scenes[id]; ['film', 'defeat'].filter((k) => S && S[k]).forEach((k) => test(`the ${k} of ${id}, every second of it`, () => {
   const F = S[k]; Stage.calm = false; eq((F.cues || []).concat(F.songs || []).filter(([at]) => !(at >= 0 && at <= F.dur)), []); S.build(); try { for (const calm of [false, true]) { Stage.calm = calm; for (let u = 0; u <= F.dur + 0.5; u += 0.04) F.draw(g, u); F.draw(g, 0.1); if (F.free) F.free(); F.draw(g, F.dur); } } finally { Stage.calm = false; S.free(); }
