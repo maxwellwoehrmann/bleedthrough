@@ -138,7 +138,7 @@ Know before changing: `deep: true` on a person means a boss from the first page 
 The eight of Detention (Brick, Ida and Ada, Gwen, Mr. Grout, Kyle, Mr. Nibbles, Percy, Moe) and Timmy, whose fight is the tutorial.
 Puts on BT: entries in `R.SUBJECTS` through `R.addPerson`; loaded after subjects.js.
 Needs fight.js, page.js, `R.pencils`, `R.TUNING.soakMax`, `R.heal`.
-Know before changing: the file has its own show() for signs, which unlike the one in subjects.js replaces all of them. Kyle's rules change what counts as a line for both sides and must never hand him three O's that are there already. Timmy overrides S.tier and S.floor on the running step and rewrites his own numbers at the start. His lesson state (tw.lesson, tw.at, tw.seen) is only used in this file: src/ui/coach.js works out what to explain from the page itself.
+Know before changing: the file has its own show() for signs, which unlike the one in subjects.js replaces all of them. Kyle's rules change what counts as a line for both sides and must never hand him three O's that are there already. Timmy overrides S.tier and S.floor on the running step and rewrites his own numbers at the start. His lesson is `STEPS` (tw.step) with a prepared page for some of them (`PAGES`); `R.lesson(run, pen)` says which sentence it is and where the arrow goes, `R.teach(run)` is the tap that goes on, and both change nothing else. He is `mute` (fight.js): no lines out of voices.js in a fight, and his paper does not soak. `tests/kinder.js`.
 
 ### src/rules/detention.js
 See the one it was written down with, above.
@@ -340,8 +340,8 @@ The Corruption wears one thing of every boss of today (`s.loot`, or `BT.Scenes.c
 Before changing: one face, one mouth, and never more than two hands (the tentacle has suckers, it is no hand).
 
 ### src/ui/coach.js
-The tutor: six short notes, each waiting for its moment, one strip of paper and one blue arrow, drawn on the game canvas. And Kindergarten, a run of its own (run.toy) with Timmy.
-Puts on BT: UI.tutor (draw, active, known, hand, shows), UI.kinder (call, day, over).
+The tutor: six short notes, each waiting for its moment, one strip of paper and one blue arrow, drawn on the game canvas. And Kindergarten, a run of its own (run.toy) with Timmy, where the notes are silent and he speaks himself (`lesson`: his sheet of paper, `point`: the arrow, and the lines that flash up on the larger page).
+Puts on BT: UI.tutor (draw, active, known, hand, shows, lesson, point, tap, read, say), UI.kinder (call, day, over).
 Needs BT.Light.C, BT.Ink, BT.Stage, BT.Hud.spot, BT.Board.at, R.geo, R.newRun, R.walk, R.TUNING.pay and R.WORDS.tips. It is called once a frame by game.js.
 Before changing it: what has been learnt is kept in the save as notes. In Kindergarten a set of its own is used and joined to the real one when it is over. The order of NOTES decides who speaks first.
 

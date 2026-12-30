@@ -206,73 +206,66 @@
   });
   { const p = R.SUBJECTS.moe; if (p.say.asleepIntro) p.say.intro = p.say.asleepIntro; }      // he is asleep when you sit down
 
-  /* ================================================================ TIMMY is five, and his fight is the first one of somebody's life. He has no idea, so he helps. There are five things to find out, one after the other, and each of them is a drawing of his that wants to be finished:
-       go      three in a row, and GO!                he writes where he is not in your way
-       press   what INK x PRESS is                    he can do X, too: a big one, and there is a hole in the middle. One X, two lines
-       red     a red pencil, and how to stop it       two O's in a row. If you let him he has three, and gives you your hearts back: he has only licked them
-       hold    HOLD, and a second line                a box, two by two: whatever you write there is another line. He waits for you, and he can only be in the way of one of them
-       soak    a soaked square hits harder            the big X once more, and this time he has colored it in: the same five X's, and twelve times as much
-     So that nothing comes before its time he licks the ink off the paper until then. Whoever finds something out sooner is not told again, whoever does not want to is asked twice and no more.
-     To have room he eats his O's, and once a crayon, to be strong again. He never takes an X away.
-     tw.lesson is what it is about just now, tw.at the squares where it happens, tw.seen what has been found out: for whoever wants to explain it (src/ui/coach.js finds all of it on the page) */
-  const LESSONS = ['go', 'press', 'red', 'hold', 'soak'], who = (S, m) => S.D.cells.filter((c) => c.m === m).map((c) => c.i);
-  /* the middle of the page: on 3x3 all of it */
-  const desk = (S, c) => { const { rows, cols } = S.D.size, a = (rows - 3) >> 1, b = (cols - 3) >> 1; return c.r >= a && c.r < a + 3 && c.c >= b && c.c < b + 3; }, threes = (S) => S.G.threes.filter((t) => t.every((i) => desk(S, S.D.cells[i])));
-  /* so many lines one more mark on this square would make, if they stood like that · where it would make one · what is still in it for you */
-  const makes = (S, i, L) => S.G.thru[i].filter((t) => t.every((j) => j === i || L.includes(j))).length, holes = (S, L, taken) => S.D.cells.filter((c) => !c.shut && !L.includes(c.i) && !taken.includes(c.i) && makes(S, c.i, L)).map((c) => c.i);
-  const yours = (S, O, X) => S.G.threes.reduce((v, t) => (t.some((i) => O.includes(i)) ? v : v + [1, 4, 14, 0][t.filter((i) => X.includes(i)).length]), 0);
-  /* what he can draw. x: an X there · o: an O there · at: these squares stay free, that is where it happens · v: how pretty it is */
-  const DRAWS = {
-    /* corner to corner is the prettiest, then a plus */
-    press(S) { const T = threes(S), C = S.D.cells; return T.flatMap((a, n) => T.slice(n + 1).map((b) => [a, b, a.filter((i) => b.includes(i))])).filter((q) => q[2].length === 1).map(([a, b, [m]]) => { const x = a.concat(b).filter((i) => i !== m), all = (f) => x.every((i) => f(C[i].r === C[m].r, C[i].c === C[m].c)); return { x, o: [], at: [m], v: all((r, c) => !r && !c) ? 4 : S.G.side[m].length > 3 && all((r, c) => r || c) ? 1.5 : 0 }; }); },
-    red: (S) => threes(S).flatMap((t) => t.map((m) => ({ x: [], o: t.filter((i) => i !== m), at: [m], v: 0 }))),
-    hold(S) { const { cols } = S.D.size; return S.D.cells.map((c) => [c.i, c.i + 1, c.i + cols, c.i + cols + 1]).filter((q) => S.D.cells[q[0]].c < cols - 1 && q.every((i) => S.D.cells[i] && desk(S, S.D.cells[i]))).map((x) => ({ x, o: [], at: holes(S, x, []), v: 0 })); },
-    soak: (S) => DRAWS.press(S).map((q) => Object.assign(q, { wet: q.x.concat(q.at) })),
+  /* ================================================================ TIMMY is five, and he explains the game: the first fight of somebody's life. One thing after the other, on a page of its own, and nothing goes on before it has been done:
+       write three     an X, WRITE, three in a row light up, GO! hits him        hit     (he says something, and waits for a tap)
+       two             three X's of his: one line, HOLD, a second line, GO!      more
+       inks press      four X's of his, three of them lit: what INK is, what PRESS is      times     a second line, and what INK x PRESS makes of it      math
+       mine bit        three O's hit you                                         block   a red pencil, and how to stop it        blocked
+       big             the page gets larger: three in a row, anywhere            four    HOLD, four in a row, and that was him
+     He writes O's in mine and block and nowhere else. What has been written down wrong is no fault: the page is drawn once more, and he says what to do (tw.tries). He gets back what he has lost by that, and so do you.
+     R.lesson says what there is to say and where to point (src/ui/coach.js paints it, the words are R.WORDS.kinder), R.teach is the tap that goes on */
+  const STEPS = ['write', 'three', 'hit', 'two', 'more', 'inks', 'press', 'times', 'math', 'mine', 'bit', 'block', 'blocked', 'big', 'four'], TELLS = ['hit', 'more', 'inks', 'press', 'math', 'mine', 'bit', 'blocked', 'big'];
+  /* n: how large the page is · hp: what he has when it begins · x, o: what he has drawn on it · red: he writes next, and says where · keep: the page of the step before */
+  const PAGES = {
+    write: { n: 3, hp: 330 }, two: { n: 3, hp: 300, x: [[0, 0], [0, 2], [2, 0]] }, inks: { n: 3, hp: 200, x: [[0, 0], [0, 1], [0, 2], [2, 0]] }, mine: { n: 3, hp: 100, o: [[1, 0], [1, 1]] }, block: { n: 3, hp: 100, o: [[0, 0], [1, 1]], red: true }, big: { n: 4, hp: 100 }, four: { n: 4, hp: 100, x: [[1, 1], [1, 2]], keep: true },
   };
-  /* He takes the picture that costs him the fewest crayons. O's in the way he eats, what you have written stays. Nothing of it is lit yet: that is for you */
-  function draw(S, tw, kind) {
-    const C = S.D.cells, X = who(S, 'X'), O = who(S, 'O'); let best = null, top = -1e9; for (const q of DRAWS[kind](S)) {
-      const x = [...new Set(X.concat(q.x))], at = kind === 'hold' ? holes(S, x, []) : q.at; if (q.o.concat(kind === 'hold' ? [] : at).some((i) => C[i].m === 'X') || q.x.concat(q.o, at).some((i) => C[i].shut) || S.G.threes.some((t) => t.every((i) => x.includes(i)))) continue;
-      let o = O.filter((i) => !q.x.includes(i) && !at.includes(i)).concat(q.o.filter((i) => !O.includes(i))); if (kind === 'red') { if (holes(S, o, x).length !== 1 || S.G.threes.some((t) => t.every((i) => o.includes(i)))) o = q.o; if (holes(S, o, x).join() !== at.join()) continue; }      // one red pencil, and not two
-      if (kind === 'hold' && (at.length < 3 || at.some((i) => makes(S, i, x) > 1))) continue;                                                                                                                                          // no X may do two things at once
-      const v = q.v - q.x.filter((i) => !X.includes(i)).length - 0.6 * O.filter((i) => !o.includes(i)).length + (kind === 'red' ? 0.15 * yours(S, o, x.concat(at)) : 0); if (v > top) { top = v; best = Object.assign({}, q, { o, at }); }
+  /* nothing hits harder than the lesson can stand. The last one is over with two lines or with a long one */
+  const FLOOR = { write: 300, three: 300, two: 200, times: 100 }, strong = (lines) => lines.length > 1 || lines.some((l) => l.len > 3);
+  function sheet(S, tw, step) {
+    const D = S.D, q = PAGES[step], was = D.size.rows, blank = D.cells[0], again = tw.step === step;
+    if (!q.keep || again) {
+      if (q.n > was) S.rub(D.cells.filter((c) => c.m), 'timmy'); D.size = { rows: q.n, cols: q.n }; D.cells = Array.from({ length: q.n * q.n }, (_, i) => Object.assign({}, blank, { r: Math.floor(i / q.n), c: i % q.n, i, m: null, k: null, id: 0, soak: 0, up: 0, at: 0, hand: false, by: null, shut: 0, why: null }));
+      Object.assign(D, { lit: [], plan: [], held: 0, choosing: false }); D.page++; S.emit({ t: 'page', n: D.page, grows: q.n > was, marks: [], soaks: [] });
     }
-    if (!best) return false; const at = (L) => L.map((i) => C[i]); S.rub(at(O.filter((i) => !best.o.includes(i))), 'timmy'); if (best.wet) S.soak(at(best.wet), R.TUNING.soakMax, 'timmy');
-    at(best.x).filter(free).forEach((c) => S.put(c, 'x', 'timmy')); at(best.o).filter(free).forEach((c) => S.scrawl(c, 'crayon', 'foe')); tw.x = best.x; tw.at = best.at; return true;
+    D.foe.sees = q.red ? 1 : 0; (q.x || []).forEach(([r, c]) => S.put(S.at({ r, c }), 'x', 'timmy')); (q.o || []).forEach(([r, c]) => S.scrawl(S.at({ r, c }), 'crayon', 'timmy')); if (q.hp > D.foe.hp) S.mend(q.hp - D.foe.hp); if (S.run.hearts < S.run.heartsMax && step !== 'bit') R.heal(S, S.run.heartsMax, 'timmy');
   }
-  /* what he says here is more important than whatever he would have said */
-  const says = (S, line) => { if (S.sim) return; if (S.word) S.ev.splice(S.ev.indexOf(S.word.e), 1); const e = { t: 'say', key: 'telegraph', line }; S.word = { e, w: 9, was: S.D.spoke }; S.D.spoke = S.D.turn; S.emit(e); };
-  const LINES = {
-    press: ['Ow! Yum, blue! I can do X, too. Mine has a hole in it.', "There's still a hole in it. Can you fix it?"], red: ["Now I'm doing three. Don't look.", "I'm doing three AGAIN. Don't look AGAIN."],
-    hold: ["Look, a box! Now do TWO at the same time. I'll wait.", "Two at the SAME time. I'll wait. I'm good at waiting."], soak: ["I ate the green one. I'm strong again! And I colored it in.", 'I colored it in again. My hand is blue now.'],
-    poke: "It's wiggling! Can I poke it? No? Okay.", bit: 'Three! Here, you can have it back. I only licked it.',
-  };
-  R.addPerson({ id: 'timmy', title: 'Kindergarten', solo: true, student: 'Timmy', boss: null, signature: null, special: null, twist: {
+  /* the next one, or this one again. Only for real: whoever imagines something (R.worth, R.risk) needs the blow and not what comes after it */
+  function go(S, tw, step) { if (S.sim) return; const page = PAGES[step === 'times' ? 'inks' : step]; if (tw.step === step) tw.tries++; else tw.tries = 0; if (page && (step !== 'times' || tw.tries)) sheet(S, tw, step === 'times' ? 'inks' : step); tw.step = step; }
+  R.addPerson({ id: 'timmy', title: 'Kindergarten', solo: true, student: 'Timmy', boss: null, signature: null, special: null, mute: true, twist: {      // mute: he has a sheet of his own for what he says, and his paper does not soak (fight.js)
     name: 'Crayons', short: 'Kindergarten. He is five.', text: 'No trick. He is five, and he eats the crayons.', worse: [], more: '', oKind: () => 'crayon',
-    start(S, tw) { Object.assign(S.D.foe, { hp: 300, hpMax: 300, bite: 2, os: 1, lead: 0, wit: 0, sees: 0 }); Object.assign(tw, { lesson: 'go', seen: {}, tries: {}, at: [], x: [], n: 0 }); },
-    /* what comes next: the first thing that nobody has found out yet. The last picture he keeps until it has hit him */
-    next: (tw) => LESSONS.find((k) => !tw.seen[k]) || 'soak',
-    /* everything is big when you are five, and the king does not fall over before the best part */
-    ink(S, tw) { S.tier = (n) => (n < 40 ? 2 : n < 100 ? 3 : n < 300 ? 4 : 5); S.floor = () => (tw.lesson === 'soak' ? 0 : 1); return 0; },
-    cleared(S, tw, x) { if (tw.lesson === 'soak') tw.seen.soak = 1; else S.soak(x.cells, -9, 'timmy'); },
-    wrote(S, tw, c, src) { if (src === 'hand' && S.D.plan.includes(c.i)) tw.seen.red = 1; },
-    went(S, tw, x) { const two = x.lines.length > 1; tw.seen.go = 1; if (two) tw.seen.press = 1; if (two && x.held) tw.seen.hold = 1; },
-    took(S, tw) { if (tw.tries.red > 1) tw.seen.red = 1; says(S, LINES.bit); R.heal(S, S.run.heartsMax, 'timmy'); },
-    his(S, tw) {
-      const D = S.D, C = D.cells, X = who(S, 'X'), O = who(S, 'O'), hold = tw.lesson === 'hold'; if (dizzy(S)) return true; const red = D.plan.map((i) => C[i]).find((c) => free(c) && S.wins(c)); if (red) { S.scrawl(red, 'crayon', 'foe'); return true; } if (D.held === 1 && !tw.poke) { tw.poke = 1; says(S, LINES.poke); }
-      if (this.next(tw) !== tw.lesson) return true;      // there is something else to do now, and he has only two hands
-      /* an O where it does the least harm. Is there not much room left he eats two instead */
-      const room = S.open('O').filter((c) => !S.wins(c) && (hold ? D.held && holes(S, X, O).length > 2 : !tw.at.includes(c.i))); if (room.length < 3 && O.length > 1) { S.rub(O.map((i) => ({ i, v: yours(S, O.filter((j) => j !== i), X) })).sort((a, b) => b.v - a.v).slice(0, 2).map((q) => C[q.i]), 'timmy'); return true; }
-      let best = null, top = -1e9; for (const c of room) { const o = O.concat(c.i), v = yours(S, o, X) - (holes(S, o, X).length ? 6 : 0) - c.i * 0.01; if (v > top) { top = v; best = c; } } if (best) S.scrawl(best, 'crayon', 'foe'); return true;
-    },
-    /* is what he has drawn still good for something? */
-    fine(S, tw) { const C = S.D.cells, k = tw.lesson, X = who(S, 'X'); return k === 'red' ? free(C[tw.at[0]]) && S.wins(C[tw.at[0]]) : tw.x.every((i) => C[i].m === 'X') && (k === 'hold' ? S.D.lit.length > 1 || holes(S, X, who(S, 'O')).length > 0 : tw.at.every((i) => C[i].m !== 'O')); },
-    tick(S, tw) {
-      const D = S.D; tw.n++; for (let now = this.next(tw); now !== 'go'; now = this.next(tw)) {
-        if (now === tw.lesson && this.fine(S, tw) && (now === 'soak' || tw.n < 5)) return; if (now === 'red' && dizzy(S)) return; const t = tw.tries[now] || 0;
-        if ((t < 2 || now === 'soak') && draw(S, tw, now)) { tw.tries[now] = t + 1; tw.lesson = now; tw.n = 0; D.foe.sees = now === 'red' ? 1 : 0; if (now === 'soak' && !t) S.mend(D.foe.hpMax); says(S, LINES[now][Math.min(t, 1)]); return; }
-        if (now === 'soak') return; tw.seen[now] = 2;
-      }
-    },
+    start(S, tw) { Object.assign(S.D.foe, { hp: 330, hpMax: 330, bite: 2, os: 1, lead: 0, wit: 0, sees: 0 }); Object.assign(tw, { step: 'write', tries: 0, was: 0 }); },
+    /* everything is big when you are five. Nobody is dizzy in here, he only watches */
+    ink(S, tw, x) { S.tier = (n) => (n < 40 ? 2 : n < 100 ? 3 : 4); S.floor = () => (tw.step === 'four' ? (strong(x.lines) ? 0 : 10) : FLOOR[tw.step] || 1); S.daze = () => {}; return 0; },
+    wrote(S, tw, c, src) { if (S.sim || src !== 'hand') return; if (tw.step === 'write') tw.step = 'three'; else if (tw.step === 'block' && S.D.plan.includes(c.i)) { tw.step = 'blocked'; tw.tries = 0; } },
+    went(S, tw, x) { if (S.sim) return; S.D.left = 0; tw.was = x.damage; if (tw.step === 'write' || tw.step === 'three') go(S, tw, 'hit'); else if (tw.step === 'two') go(S, tw, x.held && x.lines.length > 1 ? 'more' : 'two'); else if (tw.step === 'times') go(S, tw, x.lines.length > 1 ? 'math' : 'times'); else if (tw.step === 'four') go(S, tw, 'four'); },
+    his(S, tw) { if (tw.step !== 'block') return true; const red = S.D.plan.map((i) => S.D.cells[i]).find((c) => free(c) && S.wins(c)); if (red) S.scrawl(red, 'crayon', 'foe'); else go(S, tw, 'block'); return true; },
+    took(S, tw) { if (tw.step === 'block') go(S, tw, 'block'); },
+    /* he has said it, and somebody has read it */
+    tap(S, tw) { if (tw.step === 'mine') { S.scrawl(S.D.cells.find((c) => free(c) && S.wins(c)), 'crayon', 'foe'); S.bite(); } const on = tw.step === 'inks' || tw.step === 'press'; go(S, tw, STEPS[STEPS.indexOf(tw.step) + 1]); if (!on) S.turn(); },      // on: nothing happens on the page, he only points at the next thing
   } });
+  R.teach = (run) => { const D = run.duel; if (!D || D.over || !TELLS.includes(D.tw.step)) return []; const S = new R.Step(run); R.SUBJECTS.timmy.twist.tap(S, D.tw); return S.close(); };
+  R.lessons = STEPS;
+
+  /* would an X there make a line of four, or a longer one? */
+  const long = (D, r, c) => { const x = (a, b) => { const q = D.cells[a * D.size.cols + b]; return a >= 0 && b >= 0 && a < D.size.rows && b < D.size.cols && q.m === 'X'; }; return [[0, 1], [1, 0], [1, 1], [1, -1]].some(([a, b]) => { let n = 1; for (const s of [1, -1]) for (let k = s; x(r + a * k, c + b * k); k += s) n++; return n > 3; }); };
+  /* the square to point at. more: what makes the hardest blow of it, or else where most lines can still come from */
+  function best(run, more) {
+    const D = run.duel, G = R.geo(D.size.rows, D.size.cols), L = R.moves(run); let top = -1, at = null;
+    for (const c of L) { const i = c.r * D.size.cols + c.c, v = (more ? R.whatif(run, c.r, c.c).worth.damage * 100 : 0) + (D.tw.step === 'four' && long(D, c.r, c.c) ? 1e6 : 0) + G.thru[i].reduce((n, t) => (t.some((j) => D.cells[j].m === 'O') ? n : n + [1, 6, 60][t.filter((j) => D.cells[j].m === 'X').length]), 0); if (v > top) { top = v; at = c; } } return at && { r: at.r, c: at.c };
+  }
+  /* pen: the mark that lies there in pencil, with the day as it would be (src/game.js), or nothing. -> { id: which sentence, n, ink, press: the numbers in it, at: { r, c }, or a name Hud.spot knows, tap: it waits for a tap, show: lines that shoot across the page } */
+  R.lesson = (run, pen) => {
+    const D = run.duel, tw = D.tw, step = tw.step, on = pen && pen.run && pen.run.duel ? pen.run : run, say = (id, at, o) => Object.assign({ id, at: at || null, n: 0 }, o); if (D.over) return say('end', null, { tap: true });
+    if (TELLS.includes(step)) return say(step, { hit: 'hp', inks: 'ink', press: 'press', bit: 'hearts' }[step], { tap: true, show: step === 'big' ? SAMPLES : null });
+    const w = R.worth(on), lines = w.lines ? new R.Step(on, 'sure').rows('X') : [], n = lines.length ? w.damage : 0, sum = { n, ink: w.ink, press: w.press }, held = D.held > 0;
+    if (step === 'block') { if (pen) return D.plan.includes(pen.r * D.size.cols + pen.c) ? say('stop', 'hold') : say('miss', D.plan.length ? { r: D.cells[D.plan[0]].r, c: D.cells[D.plan[0]].c } : null); const c = D.cells[D.plan[0]]; return say(tw.tries ? 'block2' : 'block', c && { r: c.r, c: c.c }); }
+    if (step === 'write' || step === 'three') { if (lines.length) return say('lit', 'go', { n }); if (pen) return say(step === 'write' ? 'pen' : 'ink', 'hold'); const x = D.cells.filter((c) => c.m === 'X').length; return say(x > 1 ? 'on' : x ? 'three' : 'hello', best(run)); }
+    if (step === 'times') { if (lines.length > 1) return say('sum', 'go', sum); const c = best(run, true); return !c ? say('full', 'go', sum) : pen ? say('no', c) : tw.tries ? say('times2', c, { n: tw.was }) : say('times', c, sum); }
+    const good = step === 'two' ? lines.length > 1 : strong(lines);
+    if (good) return held || step === 'four' ? say(step === 'four' ? 'last' : lines.length > 2 ? 'lots' : 'both', 'go', sum) : say('lucky', 'hold', { n });
+    if (pen && (!lines.length || (held && lines.length === 1 && lines[0].len === 3))) return say('no', best(run, true));      // it does nothing for them there
+    if (lines.length && !held) return say(step === 'two' ? 'hold' : 'long', 'hold', { n });
+    if (held) { const c = best(run, true); return c ? say(step === 'two' || !long(D, c.r, c.c) ? 'second' : 'longer', c) : say('full', 'go', { n }); } return say(step + (tw.tries ? 2 : ''), best(run, true), { n: tw.was });
+  };
+  const SAMPLES = [[[0, 0], [0, 1], [0, 2]], [[1, 1], [1, 2], [1, 3]], [[1, 0], [2, 1], [3, 2]], [[1, 3], [2, 3], [3, 3]], [[0, 2], [1, 1], [2, 0]], [[3, 0], [3, 1], [3, 2]]];
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

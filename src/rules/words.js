@@ -178,6 +178,18 @@
   W.tips = {
     write: 'You are X. Tap a square.', pen: 'Only pencil. Look around, then press WRITE.', both: 'Only pencil. GO! or HOLD writes it.', go: 'Three in a row. Press GO!', press: 'INK × PRESS is how hard it hits.', red: 'A red pencil: write there first.', hold: 'Or HOLD, and light a second line.', soak: 'Soaked squares hit harder. Write there.',
   };
+  /* what Timmy says in Kindergarten. It stays until something has been done about it. When: R.lesson (src/rules/detention.js). GO!, HOLD, WRITE, INK and PRESS are painted like the things themselves */
+  W.kinder = {
+    hello: "Hi, I'm Timmy! You do the X's. Tap a square!", pen: "That's only pencil. Press WRITE to make it real!", three: "Now get THREE X's in a row. I'll just watch.", on: 'Keep going! Three in a row.', ink: 'Good. Press WRITE!',
+    lit: 'Three or more in a row LIGHT UP! Press GO! to hit me!', hit: "OW! That's what GO! does. See my bar? When it's empty, you win!",
+    two: "New page! I drew some X's for you. Finish the line!", two2: 'That was {n}. You can do MORE! Make a line, but then press HOLD first.', hold: "One line hits for {n}. Don't GO! yet. Press HOLD!", second: 'HOLD saves your line, and you write again. Make a SECOND line!', full: 'No room left! Press GO!', lucky: 'Two lines at once, wow! Press HOLD to save them.', both: 'TWO lines! Now it hits for {n}! Press GO!', lots: 'WOW, so many lines! Now it hits for {n}! Press GO!', no: "That doesn't make a line. Try over there!",
+    more: 'OWWW! HOLD, make more lines, THEN press GO! It hurts way more.',
+    inks: 'This is INK. Every X in a line is 10, so three X\'s make 30!', press: 'This is PRESS. One line is 1. More lines or LONGER lines make it bigger!', times: 'GO! does INK × PRESS. Right now that\'s only {ink}\u00a0×\u00a0{press}. Make another line!', times2: 'That was only {n}. Make another line FIRST, then press GO!', sum: '{ink} INK × {press} PRESS =\u00a0{n}! Press GO!', math: "OOF! More X's, more INK. More lines, more PRESS. Get BOTH!",
+    mine: "My turn! I do O's. When I get three in a row, it hurts YOU. Watch!", bit: "Three O's! I took two of your hearts. No hearts left means you lose.",
+    block: 'Here, you can have them back. Now STOP me! Put your X on my red pencil.', block2: 'Three again! Put your X on my red pencil, then I can\'t.', stop: 'Yes, there! Press WRITE!', miss: 'Not there! On my red pencil!', blocked: 'You blocked me! When you HOLD, the big kids draw an O. Watch for the red pencil!',
+    big: "BIG paper! It's still three in a row, and it works ANYWHERE on the page!", four: 'You try! Make three in a row.', four2: 'That was only {n}. Make three, press HOLD, and then make it FOUR.', long: 'Three! But a line can be LONGER. Press HOLD!', longer: 'Now make it FOUR in a row!', last: "WOW, {ink}\u00a0×\u00a0{press} =\u00a0{n}! That's all I have left. Press GO!",
+    end: 'You win! Now you know how it works. This X tastes bad. You can have it.', tap: 'tap to go on',
+  };
   /* right on the page: WRITE is asleep and somebody has pressed it. And beside a finger that has poked them, again and again */
   W.fight = { more: "WRITE {n} X'S!", one: 'WRITE ONE MORE!', dizzy: 'TOO DIZZY!', dizzy1: 'TOO DIZZY TO WRITE!', missed: 'MISSED IT!', finger: { look: 'TAP A SQUARE', poke: ['BOOP', 'HEY', 'RUDE', 'QUIT IT', 'MOM', 'FINE.'] } };
   /* more, one: you have got X's that have to be written this turn. dizzy, missed: they write nothing, and that is why (rules: skip). dizzy1 is what the first one of a fight says */

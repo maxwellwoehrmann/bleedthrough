@@ -132,7 +132,7 @@ After the first time playing it, 28 December. Word for word:
 ## After the first playtesters, 30 December. What the owner decided
 - The order of knickknacks: "keep the rule to do added presses and then multiplicative presses to maximize damage, but make clear in the 'show your work' that it is doing that"
 - Moving things in the bag: "Keep just move right, move left isnt necessary"
-- Kindergarten: "I want to redesign the entire kindergarten tutorial anyway. Every playtester said it confused them more than taught them. We will revisit this." So nothing in it is to be changed until the owner comes back to it
+- Kindergarten: every playtester said the old one "confused them more than taught them". What the new one has to be: "Have Timmy explain what's going on simply but well, and keep his dialogue on the screen so it does not disappear." "Getting 3 or more in a row lights up the line. GO! Will damage the opponent." "Hold allows for the player to set up more lines and do more damage." "Then show a 4x4 grid and show that lines can go to larger grids". "And Timmy shouldn't play any O's unless one of the tutorial moments". After playing the draft: "The new tutorial is perfect", and "actually implement ink x press calculation". So its order, its words and its pace are decided
 - A help page: "No. Do not add this"
 - Eddie's stalls: no numbers, doors that end above the floor, shoes under them (draft A)
 - Napoleon's second round: all fire, no ice (draft A)

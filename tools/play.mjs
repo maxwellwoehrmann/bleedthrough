@@ -277,8 +277,10 @@ async function day(d) {
     const pg = `${s.run.period}.${s.run.at}`; if (began && pg === stop.split('/')[0]) turns.push(Date.now() - began); began = 0;
     if (stop !== pg + '/fight') { stop = pg + '/fight'; if (flag('reload')) { await reopen(key); over = false; continue; } }
     if (s.run.turn === 3 && !seen.has('t3' + key)) { seen.add('t3' + key); await shot(key + '-turn3'); }
-    if (flag('win') && s.run.turn > 1) { await page.evaluate(() => { const D = BT.Game.run.duel; if (D.foe.hp > 1) { D.foe.hp = 1; D.foe.phase = 9; BT.Hud.sync(BT.Game.run); } }); }
+    if (flag('win') && s.run.turn > 1 && !(await page.evaluate(() => !!BT.Game.run.toy))) { await page.evaluate(() => { const D = BT.Game.run.duel; if (D.foe.hp > 1) { D.foe.hp = 1; D.foe.phase = 9; BT.Hud.sync(BT.Game.run); } }); }
     if (flag('peek') && Math.random() < 0.12) { await peek(key); continue; }
+    if (await page.evaluate(() => !!BT.UI.tutor.tap)) { const k = 'timmy ' + await page.evaluate(() => BT.UI.tutor.shows.id); if (!seen.has(k)) { seen.add(k); await sleep(500); await shot(k); } await tap(W / 2, H * 0.55); await sleep(120); continue; }      // Timmy waits until somebody has read it
+    if (await page.evaluate(() => !!BT.Game.run.toy)) { const q = await page.evaluate(() => { const L = BT.UI.tutor.shows, a = L && L.at; return a ? (a.r !== undefined ? BT.Game.spot(a.r, a.c) : BT.Game.button(a)) : null; }); if (q) await tap(q.x, q.y); await sleep(160); continue; }      // in Kindergarten one does what he says
     const a = await decide(BOT, flag('lose')); if (!a) { await sleep(100); continue; }
     if (a.type === 'place' && flag('impatient') && Math.random() < 0.25) { const p = await page.evaluate((x) => { const l = BT.Rules.moves(BT.Game.run), q = l[Math.floor(x * l.length)]; return BT.Game.spot(q.r, q.c); }, Math.random()); await tap(p.x, p.y); await sleep(60); }      // changes his mind
     if (a.type === 'write') { if (!seen.has('write ' + key)) { seen.add('write ' + key); await sleep(200); await shot('write ' + key); } began = Date.now(); await tap(a.at.x, a.at.y); await sleep(30); continue; }

@@ -10,7 +10,8 @@ function fight(o) {      // o: {have, grade, marks, foe, kind, seed, kit, period
   const node = { id: 'lab', kind: o.kind || 'class', row: o.seed % 4, lane: 1, foe: o.foe || 'nobody', to: [], pay: null }; run.map = { period: run.period, boss: node.foe, rows: [[node]] }; run.at = 'lab'; run.door = true; run.way = [{ foe: node.foe }];
   let n = 0; R.startFight(run);
   while (run.duel && !run.duel.over) {
-    if (++n > 1500) throw new Error('it never ends'); const D = run.duel, before = JSON.stringify(run), w = R.worth(run), r = R.risk(run); if (D.lit.length && w.total > 0 !== true && !D.lit.every(() => w.damage >= 0)) throw new Error('worth'); const free = R.moves(run); if (free.length) R.whatif(run, free[0].r, free[0].c); run.trinkets.forEach((id) => R.targets(run, id)); run.pockets.forEach((id) => R.pocketTargets(run, id));
+    if (run.duel.foe.subject === 'timmy' && R.lesson(run).tap) R.teach(run);      // he waits until somebody has read it
+    if (++n > 1500) throw new Error('it never ends'); if (run.duel.over) break; const D = run.duel, before = JSON.stringify(run), w = R.worth(run), r = R.risk(run); if (D.lit.length && w.total > 0 !== true && !D.lit.every(() => w.damage >= 0)) throw new Error('worth'); const free = R.moves(run); if (free.length) R.whatif(run, free[0].r, free[0].c); run.trinkets.forEach((id) => R.targets(run, id)); run.pockets.forEach((id) => R.pocketTargets(run, id));
     if (JSON.stringify(run) !== before) throw new Error('looking has changed something'); if (!(r.hearts >= 0)) throw new Error('risk ' + r.hearts);
     const toys = run.trinkets.filter((id) => R.targets(run, id).length); let ev;
     if (toys.length && dice() < 0.3) { const id = dice.pick(toys); ev = R.gadget(run, id, dice.pick(R.targets(run, id))); }

@@ -69,20 +69,61 @@
     const v = Stage.view, z = v.z || 1, sq = now.at.r !== undefined, q = sq ? BT.Board.at(now.at.r, now.at.c) : BT.Hud.spot(now.at); if (!q) return;
     const u = calm() ? 1 : outBack(clamp(now.t / 0.15)) * (now.out === undefined ? 1 : 1 - clamp(now.out / 0.1)), B = v.side && now.text ? beside(g, v, z) : null, beat = calm() ? 4 : 11 * Math.max(0, Math.sin(now.t * 5.2 - 1)) + (1 - u) * 46, h = B ? B.h : 46 * z, w = B ? B.w : Math.min(v.W - 20 * z, 420 * z), x = B ? B.x : (v.W - w) / 2, y = B ? B.y : v.desk - h - 2 * z;
     /* it comes from above, and from below in the first row and at HOLD, where something is written above. Across there is no room below HOLD, and on a phone the buttons stand one above the other: there it comes from the page. Beside PRESS stands INK, so it squeezes in above */
-    const up = sq ? now.at.r > 0 : v.side || now.at !== 'hold', in1 = v.flip ? -1 : 1, [tx, ty, dx, dy] = !sq && v.short && now.at !== 'press' ? [q.x - in1 * (q.w / 2 - 5 * z), q.y, -70 * in1, -16] : [q.x, sq ? q.y + (up ? -0.3 : 0.3) * q.size : q.y + (up ? 8 * z - q.h / 2 : q.h / 2 - 7 * z), clamp(v.cx - q.x, -40, 40) * 0.5, up ? -70 : 70], a = Math.atan2(dy, dx);
-    if (u > 0.05) arrow(g, tx + Math.cos(a) * beat, ty + Math.sin(a) * beat, a - Math.PI / 2, v.short && now.at === 'press' ? z * 0.72 : z); if (!now.text) return;
+    /* in the lesson he talks about the two boxes by name, so the name stays readable: the tip ends at the edge */
+    const box = now.deep && /^(ink|press)$/.test(now.at), up = box ? !(v.short && now.at === 'press') : sq ? now.at.r > 0 : now.at === 'hp' ? false : v.side || now.at !== 'hold', in1 = v.flip ? -1 : 1, [tx, ty, dx, dy] = !sq && v.short && !/^(press|hp|hearts)$/.test(now.at) ? [q.x - in1 * (q.w / 2 - 5 * z), q.y, -70 * in1, -16] : [q.x, sq ? q.y + (up ? -1 : 1) * (now.deep ? 0.12 : 0.3) * q.size : q.y + (up ? (box ? -1 : 8) * z - q.h / 2 : q.h / 2 - 7 * z), clamp(v.cx - q.x, -40, 40) * 0.5, up ? -70 : 70], a = Math.atan2(dy, dx);
+    if (u > 0.05) arrow(g, tx + Math.cos(a) * beat, ty + Math.sin(a) * beat, a - Math.PI / 2, v.short && now.at === 'press' && !box ? z * 0.72 : z); if (!now.text) return;
     const key = Math.round(w) + 'x' + Math.round(h); let f = sheets.get(key); if (!f) sheets.set(key, (f = form(`1,1! ${w * 0.5},-1 ${w - 2},0! ${w},${h - 2}! ${w * 0.45},${h + 1} -1,${h}!`, { w: [1.6, 5], shade: 0.9, seed: 47311, step: 6 })));
     g.save(); g.beginPath(); g.rect(B ? v.hero[0] : 0, 0, B ? v.hero[2] : v.W, v.foot + 5 * z); g.clip(); g.translate(x, y + (1 - u) * (h + 12)); f.draw(g, C.cream, C.ink); let s = 23 * z; g.font = `${s}px Thick`; const m = g.measureText(now.text).width; if (m > w - 26 * z) g.font = `${(s *= (w - 26 * z) / m)}px Thick`;
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = C.ink; if (B) { g.font = `${B.z0}px Thick`; B.L.forEach((q, i) => g.fillText(q, w / 2, h / 2 + B.z0 * (0.35 + 1.06 * (i - (B.L.length - 1) / 2)))); g.restore(); return; } g.fillText(now.text, w / 2, h / 2 + s * 0.35); g.restore();
   }
 
+  // ================================================================ the lesson: what Timmy says, and it stays
+  /* Everything he says lies on one sheet of paper that is his, between him and the squares (Stage.view.note), across at the foot of his window. It changes when there is something else to say (R.lesson), and never by itself: whoever reads slowly has time.
+     how: 'free' it is your turn and nothing moves, 'busy' something small is being shown, and what he said last stays, 'gone' a big moment has the glass */
+  const KEY = /^(GO!|HOLD|WRITE|INK|PRESS)([.,!]?)$/, KIND = { INK: [C.blue, C.cream], PRESS: [C.ink, C.cream], 'GO!': [C.ink, C.yellow], HOLD: ['#ffffff', C.ink], WRITE: [C.blue, C.cream] }, same = (a, b) => (a && b && a.r !== undefined ? a.r === b.r && a.c === b.c : a === b);
+  let L = null, asked = '', heard = null;
+  function lesson(dt, run, how, pen) {
+    if (L) { L.t += dt; L.moved += dt; if (L.out !== undefined && (L.out += dt) > 0.12) L = null; } if (how === 'gone') { asked = ''; if (L && L.out === undefined) L.out = 0; return; } if (how !== 'free' || !run || !run.duel) return;
+    const D = run.duel, k = [D.over, D.tw.step, D.tw.tries, D.page, D.turn, D.held, D.lit.length, D.cells.map((c) => c.m || '.').join(''), pen ? pen.r + '.' + pen.c : ''].join(); if (k === asked && L) return; asked = k;
+    const q = R.lesson(run, pen), W = R.WORDS, text = W.curly(W.put(W.kinder[q.id], q)); if (L && L.out === undefined && L.text === text) { if (!same(L.at, q.at)) L.moved = 0; Object.assign(L, q); return; }
+    L = Object.assign({ text, t: L ? 0.06 : 0, moved: 0, key: '' }, q); UI.live(text + (q.tap ? ' ' + W.kinder.tap : '')); if (heard) heard(text);
+  }
+  /* the words, as large as they fit: GO!, HOLD and WRITE look like the buttons they are, INK and PRESS like their boxes */
+  function set(g, v, z) {
+    const key = [v.W, v.H, v.side, v.flip, z].join(); if (L.key === key) return; L.key = key; const side = v.side, hh = side ? BT.Hud.spot('hearts') : null, ink = side ? BT.Hud.spot('ink') : null, x0 = side ? (v.flip ? (v.short ? v.hero[0] + 8 * z : ink.x + ink.w / 2 + 12 * z) : hh.x + hh.w / 2 + (v.short ? 14 : 20) * z) : 0, x1 = side ? (v.flip ? hh.x - hh.w / 2 - (v.short ? 14 : 20) * z : v.short ? v.hero[0] + v.hero[2] - 8 * z : ink.x - ink.w / 2 - 12 * z) : 0, w = side ? x1 - x0 : Math.min(v.W - 16 * z, 440 * z), y = side ? v.stripY - 4 * z : v.desk + 4 * z, most = side ? v.H - v.safe.bottom - 14 * z - y : v.note - 6 * z, up = side ? 10 * z : 34 * z, low = (L.tap ? (side ? 19 : 14) : 9) * z, B = L.text.split(' ').map((t) => { const m = t.match(KEY); return { t: m ? m[1] : t.replace(/\u00a0/g, ' '), end: m ? m[2] : '', kind: m && KIND[m[1]] }; });
+    const pad = 13 * z; for (let s = (side && !v.short ? 28 : 24) * z; ; s -= 0.5 * z) {
+      g.font = `${s}px Thick`; const gap = g.measureText('n n').width - g.measureText('nn').width, wide = B.map((q) => g.measureText(q.t).width + (q.kind ? s * 0.5 : 0) + (q.end ? g.measureText(q.end).width + s * 0.16 : 0)), cut = (to) => { const out = [[]]; let x = 0; B.forEach((q, i) => { if (x && x + gap + wide[i] > to) { out.push([]); x = 0; } out[out.length - 1].push(i); x += (x ? gap : 0) + wide[i]; }); return out; };
+      let rows = cut(w - pad * 2); if (rows.length * s * 1.2 + up + low > most && s > 13 * z) continue;
+      for (let to = w - pad * 2; to > 60 * z; to -= 5 * z) { const n = cut(to); if (n.length > rows.length) break; rows = n; }      // as narrow as it goes: no line of one short word
+      Object.assign(L, { s, w, h: most, x: side ? x0 : (v.W - w) / 2, y, up, low, rows: rows.map((r) => { let x = 0; const out = r.map((i) => { const q = Object.assign({ x, w: wide[i] }, B[i]); x += wide[i] + gap; return q; }); return { q: out, w: x - gap }; }) }); return;
+    }
+  }
+  function speech(g, face) {
+    const v = Stage.view, z = v.z || 1; set(g, v, z); const { x, y, w, h, s } = L, u = calm() ? 1 : outBack(clamp(L.t / 0.16)) * (L.out === undefined ? 1 : 1 - clamp(L.out / 0.1)); if (u < 0.05) return;
+    const mx = clamp(face && face.mouth ? face.mouth.x : v.cx, x + 46 * z, x + w - 46 * z), key = ['say', Math.round(w), Math.round(h), Math.round((mx - x) / 6)].join(), t = Math.round((mx - x) / 6) * 6, tip = (v.side ? 15 : 13) * z; let f = sheets.get(key); if (!f) { if (sheets.size > 40) sheets.clear(); sheets.set(key, (f = form(`1,1! ${t - 13 * z},0! ${t + 2 * z},${-tip}! ${t + 11 * z},0! ${w - 2},0! ${w},${h - 2}! ${w * 0.45},${h + 1} -1,${h}!`, { w: [1.8, 5.5], shade: 0.9, seed: 47311, step: 6 }))); }
+    g.save(); g.translate(x + t, y); g.scale(u, u); g.translate(-t, 0); f.draw(g, C.cream, C.ink); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `${s}px Thick`; const row = s * 1.2, y0 = L.up + (h - L.up - L.low - row * L.rows.length) * (v.side ? 0.5 : 0.85);
+    L.rows.forEach((r, i) => { const x0 = (w - r.w) / 2, base = y0 + row * (i + 0.5) + s * 0.35; r.q.forEach((q) => { let at = x0 + q.x; if (q.kind) { const b = q.w - (q.end ? g.measureText(q.end).width + s * 0.16 : 0); g.fillStyle = C.ink; g.beginPath(); [[-1, -0.93], [b + 2, -0.98], [b + 1, 0.27], [-2, 0.24]].forEach(([a, c]) => g.lineTo(at + a, base + c * s)); g.fill(); if (q.kind[0] !== C.ink) { g.fillStyle = q.kind[0]; g.fillRect(at + 1.4 * z, base - 0.87 * s, b - 3 * z, 1.03 * s); } g.fillStyle = q.kind[1]; g.fillText(q.t, at + s * 0.25, base); at += b; g.fillStyle = C.ink; if (q.end) g.fillText(q.end, at + s * 0.16, base); } else { g.fillStyle = C.ink; g.fillText(q.t, at, base); } }); });
+    g.restore();
+    /* and who has read it taps */
+    if (L.tap && L.t > 0.7 && L.out === undefined) { const word = R.WORDS.kinder.tap, k = calm() ? 1 : outBack(clamp((L.t - 0.7) / 0.18)), hop = calm() ? 0 : 3 * z * Math.max(0, Math.sin(L.t * 4)); g.save(); const f1 = 17 * z; g.font = `${f1}px Thick`; const b = g.measureText(word).width + 34 * z, X = x + w - b - 6 * z, Y = y + h - (v.side ? 14 : 5) * z - hop; g.translate(X + b / 2, Y + 12 * z); g.scale(k, k); g.rotate(-0.02); g.translate(-b / 2, -12 * z); g.fillStyle = C.ink; g.beginPath(); [[-2.5, -2], [b + 2, -3.5], [b + 3.5, 27], [-1, 28.5]].forEach(([a, c]) => g.lineTo(a, c * z)); g.fill(); g.fillStyle = C.blue; g.fillRect(0, 0, b, 24 * z); g.fillStyle = C.cream; g.textBaseline = 'alphabetic'; g.fillText(word, 9 * z, 12 * z + f1 * 0.35); g.beginPath(); [[b - 17 * z, 6], [b - 8 * z, 12], [b - 17 * z, 18]].forEach(([a, c]) => g.lineTo(a, c * z)); g.fill(); g.restore(); }
+  }
+  /* look, there, and there, and there: lines somebody could have, one after the other, in pencil */
+  function samples(g) {
+    const one = calm() ? 1.7 : 0.95, n = Math.floor(L.t / one), k = L.t / one - n, P = L.show[n % L.show.length].map(([r, c]) => BT.Board.at(r, c)); if (!P[0]) return; const a = calm() ? 1 : clamp(k / 0.1) * clamp((1 - k) / 0.12), z = P[0].size, e = calm() ? 1 : clamp((k - 0.28) / 0.2), [p, , q] = P, d = Math.hypot(q.x - p.x, q.y - p.y), X = (q.x - p.x) / d, Y = (q.y - p.y) / d, m = z * 0.42; Stage.screen(g); g.save(); g.globalAlpha = a;
+    if (e > 0) { g.strokeStyle = C.yellow; g.lineWidth = z * 0.46; g.lineCap = 'butt'; g.beginPath(); g.moveTo(p.x - X * m, p.y - Y * m); g.lineTo(p.x - X * m + (d + 2 * m) * X * e, p.y - Y * m + (d + 2 * m) * Y * e); g.stroke(); }
+    P.forEach((o, i) => { const b = calm() ? 1 : outBack(clamp((k - i * 0.07) / 0.1)); if (b <= 0) return; g.save(); g.translate(o.x, o.y); g.scale(b, b); BT.Look.X(g, z, { v: i, k: 1 }); g.restore(); }); g.restore();
+  }
+
   UI.tutor = {
+    /* the lesson: the sheet first, the arrow and the examples when everything else is painted. say(text): somebody moves his lips. tap: he waits for a finger, and has said it long enough for nobody to have missed it by accident */
+    lesson(g, dt, run, how, pen, face) { lesson(dt, run, how, pen); if (L) { Stage.screen(g); speech(g, face); } }, get tap() { return !!L && !!L.tap && L.out === undefined; }, get read() { return !!L && L.t > 0.5; }, set say(f) { heard = f; },
+    point(g) { if (!L || L.out !== undefined) return; if (L.show && L.t > 0.5) samples(g); if (!L.at) return; Stage.screen(g); if (L.at.r !== undefined) { const q = BT.Board.at(L.at.r, L.at.c), k = calm() ? 0.6 : 0.5 + 0.5 * Math.sin(L.t * 5.2 - 1), m = q.size * (0.36 + 0.03 * k); g.fillStyle = C.blue; g.globalAlpha = (0.12 + 0.14 * k) * clamp(L.moved / 0.15); g.fillRect(q.x - m, q.y - m, 2 * m, 2 * m); g.globalAlpha = 1; } const was = now; now = { at: L.at, t: L.moved, text: '', deep: true }; try { paint(g); } finally { now = was; } },
     draw(g, dt, run, on, pen) { step(dt, run, on, pen); Stage.screen(g); if (now) paint(g); },
-    get active() { return !!now; }, get known() { return toy ? [...toy] : null; },
+    get active() { return !!now || !!L; }, get known() { return toy ? [...toy] : null; },
     /* tap here: the same arrow on any other sheet of paper. t: seconds since it came */
     hand(g, x, y, t) { if (t <= 0) return; const k = calm() ? 0 : 11 * Math.max(0, Math.sin(t * 5.2 - 1)) + 60 * Math.max(0, 1 - t / 0.15); arrow(g, x + 0.29 * k, y + 0.96 * k, -0.29); },
     /* what the arrow points at right now, for whoever plays without eyes: { id, at } or null */
-    get shows() { return now && now.out === undefined ? { id: now.id, at: now.at } : null; },
+    get shows() { return L && L.out === undefined ? { id: L.id, at: L.at, tap: !!L.tap, text: L.text } : now && now.out === undefined ? { id: now.id, at: now.at } : null; },
   };
 
   // ================================================================ Kindergarten
@@ -93,5 +134,5 @@
     const run = R.newRun({ seed: 5, kit: 'backpack', first: true }), n = run.map.rows[0][0]; Object.assign(run, { toy: true, desk: [], slots: 0, pocketMax: 0, candy: 0 }); Object.assign(n, { foe: 'timmy', kind: 'class', pay: null }); R.walk(run, n.id); return run;
   };
   /* what has been learnt there counts for life. He gives you the one he does not like */
-  UI.kinder.over = (won) => { const S = toy; toy = null; now = null; next.id = null; if (S) UI.meta.set({ notes: [...(mine = new Set([...learnt(), ...S]))] }); return won ? { line: 'This one tastes bad. You can have it.', lot: { kind: 'pick', of: 'mark', ids: ['bold'], pass: R.TUNING.pay.pass, why: 'timmy' } } : null; };
+  UI.kinder.over = (won) => { const S = toy; toy = null; now = L = null; asked = ''; next.id = null; if (S && won) ['red', 'pen', 'press', 'go', 'hold', 'write'].forEach((id) => S.add(id)); if (S) UI.meta.set({ notes: [...(mine = new Set([...learnt(), ...S]))] }); return won ? { line: 'This one tastes bad. You can have it.', lot: { kind: 'pick', of: 'mark', ids: ['bold'], pass: R.TUNING.pay.pass, why: 'timmy' } } : null; };
 })(window.BT = window.BT || {});

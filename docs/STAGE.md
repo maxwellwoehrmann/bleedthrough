@@ -117,7 +117,7 @@ Rhythm, from the thumb to the next turn: a small GO! 1.2 s, a big one 2.6, every
 
 ## Whoever explains
 `UI.tutor.draw(g, dt, run, on)` (src/ui/coach.js), once a frame after everything else; `on`: it is your turn, nothing moves and no finger is down. One strip of paper, eight words at most, and a crayon arrow beside the thing. Each idea comes once in a lifetime, in the moment it matters: write an X · three in a row: GO! · INK x PRESS · a red pencil: write there first · HOLD for a second line · soaked squares hit harder. Any touch puts it away. What somebody has been told is in `UI.meta` as `notes`; `notes: ['all']` keeps it quiet for good.
-Kindergarten is a fight like any other against a run of its own (`UI.kinder()`, `run.toy`), against Timmy, on 3x3. That the ideas come up one after the other is his doing (src/rules/detention.js).
+Kindergarten is a fight like any other against a run of its own (`UI.kinder()`, `run.toy`), against Timmy, and there he explains instead (`UI.tutor.lesson`). What he says lies on a sheet of paper under him and stays until it has been done, or until somebody taps where there is nothing to do (`R.teach`). `Stage.talk = true` gives an upright phone room for that sheet between him and the squares (`Stage.view.note`); across it lies at the foot of his window. The order is his (`STEPS`, `R.lesson` in src/rules/detention.js), the words are `R.WORDS.kinder`: three in a row and GO! · HOLD and a second line · INK x PRESS · his three O's, and how to stop them · a larger page, lines anywhere, four in a row.
 
 ## A turn, seen by the director
 1. `turn`: the mark is dealt, the red pencils appear. `Light.set('write')`.

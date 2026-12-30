@@ -50,7 +50,7 @@ css/ assets/fonts/    how the sheets are laid out, and the pencil, the hand and 
 | `node tools/film.mjs out.jpg "go! 3/0.1"` | a film strip out of the real game, with a clock that moves only when it is told to. `"eye bot:9"` looks at every single frame and prints what flickers |
 | `node tools/faces.mjs` | paints the faces for the map again, after somebody's drawing has changed |
 | `node tools/people.mjs out.jpg gym --form boss` | one person in every mood, big and side by side (`--crop x,y,w,h --zoom 2` for a hand or a face) |
-| `node tools/first.mjs out.jpg --who slow` | Kindergarten, and a picture of every hint |
+| `node tools/lesson.mjs out.jpg --who good` | Kindergarten, and a picture of everything Timmy says (`early` presses GO! too soon, `blind` does not block him, `wild` taps anywhere) |
 | `node tools/webkit.mjs 'kind=eddie&secs=6'` | how smooth it is in WebKit, the engine of every browser on an iPhone: how far the frames lie apart and what had to be painted. Chrome hides all of that |
 | `node tools/like-safari.mjs -- node tools/film.mjs ..` | any of these in front of a canvas that takes the calls the way Safari does, and a list of the places where that makes a difference |
 | `NODE_PATH=$PWD/tools/safari node tools/film.mjs ..` | any of these in WebKit (Linux) or in the real Safari (on a Mac; `SAFARI=phone`: in the simulator of an iPhone that is running). Without a Mac: change something in `tools/safari/` and push, then GitHub lends one (`.github/workflows/safari.yml`) |

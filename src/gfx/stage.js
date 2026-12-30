@@ -42,15 +42,16 @@
        pl pr pt pb   the paper: its left and right edge, where it begins and where the panel takes over         pcx, pageY   its middle         hero   [x, y, w, h], the window through which one sees them and their room, cx is its middle
        foot     where one's view of them ends: at the desk, and on a phone that lies across a little above it
        side     it lies across (below), short: and it is a phone. Upright both are false */
+  let talk = false;      // somebody explains something, and what he says has a place of its own: between him and the squares (note: how high)
   function layout(winW, winH, safe = { top: 0, bottom: 0 }, flip = false) {
     if (sideways(winW, winH)) return across(winW, winH, Object.assign({ left: 0, right: 0 }, safe), flip);
     const H = Math.max(440, winH), wide = winW > H * 0.62 && winW > 480;      // a phone is as wide as it is, however much of its height an address bar or somebody else's page has taken
     const W = Math.round(wide ? Math.min(winW, H * 0.5625) : winW), z = clamp(Math.min(W / 430, H / 860), 1, 1.6), tall = H / z >= 740;
-    const top = Math.round((tall ? 48 : 42) * z + safe.top), strip = Math.round((tall ? 172 : 138) * z + safe.bottom), above = Math.round((tall ? 24 : 18) * z), below = Math.round(9 * z), stripY = H - strip;
-    const room = stripY - top - above - below, grid = Math.round(Math.min(W - 26 * z, Math.max(room - clamp(room * 0.34, 146 * z, 232 * z), Math.min(244 * z, room - 102 * z)))), desk = stripY - below - grid - above;      // on a very short phone they give way, down to the eyes, before the squares get too small for a thumb
+    const note = talk ? Math.round((tall ? 109 : 95) * z) : 0, top = Math.round((tall ? 48 : 42) * z + safe.top), strip = Math.round((tall ? 172 : 138) * z + safe.bottom), above = Math.round((tall ? 24 : 18) * z) + note, below = Math.round(9 * z), stripY = H - strip;
+    const room = stripY - top - above - below, grid = Math.round(Math.min(W - 26 * z, note ? Math.max(room - clamp(room * 0.36, 128 * z, 232 * z), Math.min(216 * z, room - 102 * z)) : Math.max(room - clamp(room * 0.34, 146 * z, 232 * z), Math.min(244 * z, room - 102 * z)))), desk = stripY - below - grid - above;      // on a very short phone they give way, down to the eyes, before the squares get too small for a thumb
     const s = Math.max((desk - top + 16) / 372, W / 780), p = (W - 12) / 400;
     return {
-      W, H, left: Math.round((winW - W) / 2), wide, tall, z, top, strip, stripY, desk, foot: desk, grid, x0: Math.round((W - grid) / 2), y0: desk + above, s, p, pageH: (stripY - desk) / p,
+      W, H, left: Math.round((winW - W) / 2), wide, tall, z, note, top, strip, stripY, desk, foot: desk, grid, x0: Math.round((W - grid) / 2), y0: desk + above, s, p, pageH: (stripY - desk) / p,
       cx: W / 2, pageY: (stripY + desk) / 2, safe, side: false, short: false, flip: false, pl: 0, pr: W, pt: desk, pb: stripY, pcx: W / 2, hero: [0, 0, W, desk + 40], scale: 1,
       l: -W / 2 / s, r: W / 2 / s, t: (top - desk) / s, b: (H - desk) / s,   // visible scene rect
       dpr: density(W, H),
@@ -296,6 +297,7 @@
     excuse() { awake = stamp; }, get stamp() { return stamp; },
     pageToScreen, screenToPage, pageToScene, sceneToScreen,
     /* which thumb. It matters only when the phone lies across */
+    get talk() { return talk; }, set talk(v) { if (!!v === talk) return; talk = !!v; if (cv && !view.side) resize(); },
     get lefty() { return lefty; }, set lefty(v) { if (!!v === lefty) return; lefty = !!v; if (cv && view.side) resize(); },
     /* the stage as #ui sees it, and how fine a picture in there has to be */
     get ui() { return paper(); }, grain,

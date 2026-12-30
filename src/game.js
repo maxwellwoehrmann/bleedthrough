@@ -259,7 +259,7 @@
   /* returns true if it cost anything */
   function chores(dt, winded) {
     still = seq || thumb || Cine.active || Hud.busy || UI.open ? 0 : still + dt; if (!still) nudged = 0;
-    if (still > [22, 75, 1e9][nudged] && ready() && !run.duel.choosing) { nudged++; speak({ key: 'wait', line: R.line(run, 'wait') }, {}); }      // they are waiting for you, and they are who they are
+    if (still > [22, 75, 1e9][nudged] && ready() && !run.toy && !run.duel.choosing) { nudged++; speak({ key: 'wait', line: R.line(run, 'wait') }, {}); }      // they are waiting for you, and they are who they are
     if (covered && !shut) { if (run && !fighting() && mode === 'page') leaveRoom(); else if (!act.boss) Scenes.prune(); } shut = covered; if (winded) return false;
     /* the note is being unfolded or somebody walks across it: nobody paints. Otherwise there is time until they have made up their mind */
     const map = onMap && Cine.active, open = map && !map.busy && map.u > 0.5 && (map.eye || !(Cine.map.sitting ? Cine.map.sitting() : map.eye === null)), rest = covered && !lively();
@@ -375,10 +375,13 @@
   function drawPage(g, t, dt) {      // whoever explains something waits until they have finished talking (words)
     if (!Go.covers) {
       drawFar(g, t); findFace(); const side = Stage.view.side; if (side && !Go.hand) drawHand(g, t);      // across the page lies beside them: their hand is on the desk in front of them and never on the paper
-      Board.draw(g, t, dt); if (!side && !Go.hand) drawHand(g, t); Board.over(g, t);
+      Board.draw(g, t, dt); if (!side && run && run.toy && UI.tutor && !Go.busy) UI.tutor.lesson(g, dt, run, explains(), tent && tent.pen, face); if (!side && !Go.hand) drawHand(g, t); Board.over(g, t);
     }
-    drawDizzy(g, dt); Hud.draw(g, t, dt); Go.draw(g, t, dt); if (UI.tutor) UI.tutor.draw(g, dt, run, ready() && !thumb && now > words && !(tent && !tent.q), tent && tent.pen); if (word) drawWord(g, dt);
+    drawDizzy(g, dt); Hud.draw(g, t, dt); Go.draw(g, t, dt); if (UI.tutor && run && run.toy) { if (Go.busy || Go.covers) UI.tutor.lesson(g, dt, run, 'gone'); else { if (Stage.view.side) UI.tutor.lesson(g, dt, run, explains(), tent && tent.pen, face); UI.tutor.point(g); } } else if (UI.tutor) UI.tutor.draw(g, dt, run, ready() && !thumb && now > words && !(tent && !tent.q), tent && tent.pen); if (word) drawWord(g, dt);
   }
+  /* Kindergarten: may he say something new? (UI.tutor.lesson) */
+  const explains = () => (seq ? (seq.big ? 'gone' : 'busy') : UI.open || Cine.active || !run.duel || !(finish || run.duel.over) || (tent && !tent.q) ? 'busy' : 'free');
+  function heardIt() { if (!UI.tutor.read || !ready()) return; sfx('tap', { vol: 0.5 }); const ev = R.teach(run); save(); after(ev); }
   /* a sound they make, written on the glass */
   let word = null;
   /* over their heads, where everybody looks who wonders why nothing comes */
@@ -575,6 +578,7 @@
   let spoke = { at: -9, w: 0 }, aside = null, lastWords = '', listening = null, hushed = false, quiet = -9;      // hushed, or until quiet: an announcement stands across the picture
   let words = -9; const talk = (line) => { words = line ? now + clamp(0.8 + line.length * 0.042, 1.5, 4) : now; if (line) { act.talkTo = clamp(line.length * 0.042, 0.8, 3.2); sfx('tap', { vol: 0.25, pitch: act.boss ? -9 : -2 }); } return Hud.say(line, { mouth: face && face.mouth, face }); };
   function speak(e, me) {
+    if (run && run.toy) return;      // he has a sheet of his own (UI.tutor.lesson)
     if (e.key === 'defeat') { lastWords = e.line; return; }          // kept for when they are themselves again
     const w = WEIGHT[e.key] || 2; if (!e.line || (me.hurry && w < 5) || (now - spoke.at < 2.6 && w <= spoke.w)) return;
     if (hushed || now < quiet || (me === seq && me.big)) { if (!aside || w >= aside.w) aside = { e, me, w }; return; }      // not while there is a face to look at: a second later it is just as funny
@@ -681,7 +685,7 @@
   const at = (e) => [e.clientX - Stage.view.left, e.clientY], same = (a, b) => !!a && !!b && a.r === b.r && a.c === b.c;
   function down(e) {
     if (!e.isPrimary || e.button > 0) return; const [x, y] = at(e); if (listening) { listening(); return; } if (mode !== 'page' || UI.open) return;
-    unpoint(); if (word && word.ink) word = null; if (!finish && !seq) brisk = true; try { Stage.canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
+    unpoint(); if (run && run.toy && UI.tutor.tap && ready() && !onMenu(x, y)) return heardIt(); if (word && word.ink) word = null; if (!finish && !seq) brisk = true; try { Stage.canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
     if (finish && Hud.press(x, y)) { thumb = { kind: 'hud', x, y, t: now, stray: performance.now() - (UI.shutAt || -1e9) < 300 }; return; }      // stray: a card has just gone from under this finger
     /* The mark is there before the finger is gone again (pencil), also while the last one is still being shown: then the show gets a move on. While a big moment runs a finger only hurries it */
     const c = Board.hit(x, y), pen = !!c && !aim && alive() && !(seq && seq.big), on = pen && may(c); thumb = { kind: 'page', x, y, x0: x, y0: y, t: now, c, early: !!seq, pen, over: on && same(c, tent) }; caret = null; rest(null); UI.toast.clear();
@@ -700,6 +704,7 @@
     if (!still || T.slid) return; if (!T.c) { if (atThem(x, y)) tickle(x, y); return; } if (!may(T.c)) return refuse(T.c);
     if (T.over && tent && now - T.t < LOOK && now - tent.at > 0.35) pencil(null);      // a tap on it takes it away. Not a finger that has only looked, and not the second half of a double tap
   }
+  const onMenu = (x, y) => { const q = Hud.spot('menu'); return !!q && Math.abs(x - q.x) < q.w / 2 + 8 && Math.abs(y - q.y) < q.h / 2 + 8; };
   const atThem = (x, y) => { const v = Stage.view, [a, , w] = v.hero; return y < v.foot && x >= a && x <= a + w; };
   /* GO!, and again: the button may still be asleep when the thumb is there already */
   const onGo = (x, y) => { const q = Hud.spot('go'); return !!q && Math.abs(x - q.x) < q.w / 2 + 6 && Math.abs(y - q.y) < q.h / 2 + 6; };
@@ -718,7 +723,7 @@
     if (UI.open || Cine.active || e.metaKey || e.ctrlKey || e.altKey) return; const press = /^(Enter| )$/.test(e.key), eat = () => e.preventDefault();
     if (e.defaultPrevented) return;      // a sheet has closed with it already
     if (listening && (press || e.key === 'Escape')) { eat(); listening(); return; } if (mode !== 'page' || !finish || !run.duel) return;
-    const el = document.activeElement, free = !el || el === document.body || el === Stage.canvas, d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key], D = run.duel;
+    if (run.toy && UI.tutor.tap && ready() && e.key !== 'Escape') { if (press) { eat(); heardIt(); } return; } const el = document.activeElement, free = !el || el === document.body || el === Stage.canvas, d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key], D = run.duel;
     if (e.key === 'Escape') { eat(); if (aim) stopAim(); else onHud({ kind: 'menu' }); return; }
     if (d) { eat(); if (!free) el.blur(); if (seq) return; caret = caret ? { r: clamp(caret.r + d[0], 0, D.size.rows - 1), c: clamp(caret.c + d[1], 0, D.size.cols - 1) } : { r: D.size.rows >> 1, c: D.size.cols >> 1 }; rest(caret); tellSquare(caret); return; }
     if (/^m$/i.test(e.key)) { eat(); return chart(); } if (!free) return; if (/^g$/i.test(e.key)) { eat(); return go(); } if (/^[hw]$/i.test(e.key)) { eat(); return hold(); }
@@ -881,9 +886,10 @@
   /* The first day of somebody's life begins a few years earlier, at Timmy's desk (UI.kinder deals him). It is a fight like any other, written down in a place of its own, so whoever is called away picks it up on the same page.
      The way out is where the menu was */
   async function kinder() {
-    if (!UI.kinder) return; const day = run, was = U.store.get('kinder', null), old = was && was.run && was.run.toy && was.run.duel ? R.mend(was.run) : null; run = UI.kinder(old && Object.assign(was, { run: old })); if (!old) deal(); const how = run.duel.over ? 'over' : await duel(run.show ? await enter() : null), won = how === 'over' && run.duel.over === 'win', gift = UI.kinder.over(won);
-    if (won) { UI.meta.met('timmy', true, 0, false); if (UI.photo) try { UI.photo('timmy'); } catch (e) { oops('a photo', e); } if (Scenes.sc) { Go.clear(); Light.set('flat'); act.base = 'idle'; act.must('smug', 9); act.s.hurt = 0; await hear(gift.line); } if (day) day.desk.push(gift.lot); }
-    U.store.set('kinder', null); while (BT.late && !BT.late.here) await pause(0.05); leaveRoom(); run = day;      // whoever has never been here may be quicker than his phone: everything past Timmy comes while they are playing (index.html)
+    if (!UI.kinder) return; Stage.talk = true; UI.tutor.say = (line) => { act.talkTo = clamp(line.length * 0.042, 0.8, 3.2); sfx('tap', { vol: 0.25, pitch: -2 }); }; const day = run, was = U.store.get('kinder', null), old = was && was.run && was.run.toy && was.run.duel && R.lessons.includes((was.run.duel.tw || {}).step) ? R.mend(was.run) : null; run = UI.kinder(old && Object.assign(was, { run: old })); if (!old) deal(); const how = run.duel.over ? 'over' : await duel(run.show ? await enter() : null), won = how === 'over' && run.duel.over === 'win';
+    if (won) { UI.meta.met('timmy', true, 0, false); if (UI.photo) try { UI.photo('timmy'); } catch (e) { oops('a photo', e); } if (Scenes.sc) { Go.clear(); Light.set('flat'); act.base = 'idle'; act.must('smug', 9); act.s.hurt = 0; await new Promise((ok) => { listening = () => { if (!UI.tutor.read) return; listening = null; ok(); }; }); await pause(0.4); }      // the finger is still on the glass, and whatever comes next has a button there
+    } const gift = UI.kinder.over(won); if (won && day) day.desk.push(gift.lot);
+    UI.tutor.say = null; U.store.set('kinder', null); while (BT.late && !BT.late.here) await pause(0.05); leaveRoom(); Stage.talk = false; run = day;      // whoever has never been here may be quicker than his phone: everything past Timmy comes while they are playing (index.html)
   }
 
   // ---------------------------------------------------------------- how a day ends
@@ -921,7 +927,7 @@
   function put(away) { rehearsing = false; onMap = false; Scenes.close(); leaveRoom(); notes = []; odds = CALM; if (away) run = null; }
   const begin = (o) => {
     const green = !UI.meta.get().coached, rookie = green && !o.daily && o.seed === undefined, want = { seed: o.seed !== undefined ? o.seed : rookie ? R.ROOKIE.seed : (Math.random() * 4294967296) >>> 0, kit: o.kit || 'backpack', honors: o.honors || 0, daily: o.daily || null, practice: !!o.practice, dare: o.dare || null, first: rookie };
-    run = R.newRun(UI.meta.start ? UI.meta.start(want) : want); UI.lastSum = null; run.said = U.store.get('said', {}); run.past = UI.meta.get().past || {}; run.kinder = UI.meta.kinder() && !o.daily && !o.dare && o.seed === undefined; if (run.kinder) run.desk = []; save();      // what comes with a backpack is dealt when somebody has chosen it (unpacked)
+    run = R.newRun(UI.meta.start ? UI.meta.start(want) : want); UI.lastSum = null; run.said = U.store.get('said', {}); run.past = UI.meta.get().past || {}; run.kinder = UI.meta.kinder() && !o.daily && !o.dare && o.seed === undefined; if (run.kinder) run.desk = []; Stage.talk = !!run.kinder; save();      // what comes with a backpack is dealt when somebody has chosen it (unpacked)
   };
 
   /* Whoever has an account to keep it in may have come further somewhere else. Before anybody can press anything it has had its say (BT.keep) */
@@ -935,11 +941,13 @@
   async function title() {
     await fetched(); let old = saved(); if (old && old.over && !R.canStay(old) && old.filed === old.over) { U.store.set('run', null); old = null; }      // closed over the report card of a day that was lost: it is in the records, and GO! is a new day. One that was won is kept for the summer
     if (old && old.over && old.filed !== old.over) { run = old; booted = true; while (!Cine.title.still) await pause(0.02); await Cine.title.go(); return false; }      // a day that ended while nobody was looking still gets its report card
+    Stage.talk = old ? !!old.kinder : !!UI.kinder && !UI.meta.get().coached;      // his room is painted behind the poster, and it is the one with room for what he says (begin puts it right for whoever goes somewhere else)
     Cine.title.enter({ first: !booted }); mode = 'title'; if (!booted && !U.store.keeps) UI.toast('Before you close it, copy your save in Settings.', { title: 'This window forgets', ms: 7000 }); booted = true; music('title');
     /* The poster needs nobody. Behind it whatever GO! leads to gets ready: the room that was left, the map, or for somebody new the one in Kindergarten */
     pause(0.3).then(() => {
       if (mode !== 'title' || (old && old.over)) return; let day = old && old.duel && !old.duel.finished ? old : null; if (!old && UI.kinder && !UI.meta.get().coached) { day = UI.kinder.day(); R.startFight(day); }
-      if (day) { const D = day.duel; Scenes.prepare([{ id: D.foe.subject, boss: D.foe.boss }]); errands.push(() => { const loud = A.sfx; A.sfx = null; try { Hud.sync(day); Hud.draw(air, now, 0); } finally { A.sfx = loud; } }); } else if (old && /map|desk/.test(R.phase(old))) Scenes.chart(old);
+      if (day) { const D = day.duel; Scenes.prepare([{ id: D.foe.subject, boss: D.foe.boss }]); errands.push(() => { if (mode !== 'title') return; const loud = A.sfx; A.sfx = null; try { Hud.sync(day); Hud.draw(air, now, 0); } finally { A.sfx = loud; } });       // whoever was quicker than this sits there already, and the panel is his
+     } else if (old && /map|desk/.test(R.phase(old))) Scenes.chart(old);
     });
     /* somebody sent them here, with a whole day in the link. The disc says so, and then they are asked */
     const d = UI.dare && UI.dare.read(); if (d) { Cine.title.say('somebody dares you'); for (let i = 0; i < 20 && !(Cine.title.wish && Cine.title.still); i++) await pause(0.05); Cine.title.forget(); if (await UI.dare.ask(d)) { await Cine.title.go(); begin(UI.dare.begin(d)); return true; } }

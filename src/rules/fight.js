@@ -55,7 +55,7 @@
     twist(stage, o) { this.emit(Object.assign({ t: 'twist', id: this.subject.id, stage }, o)); }
     /* they say something. One line a step, the one that matters most (WORD), then three turns of silence for everything that is not news, nothing while you have to decide (close), and never the same twice in a fight. True: it has been said */
     say(key, chance, o = {}) {
-      const run = this.run, D = this.D, old = this.word, w = WORD[key] || WORD[o.as] || 1; if (this.sim || (old ? old.w >= w : w < 5 && D.turn - D.spoke < 3)) return false;
+      const run = this.run, D = this.D, old = this.word, w = WORD[key] || WORD[o.as] || 1; if (this.sim || this.subject.mute || (old ? old.w >= w : w < 5 && D.turn - D.spoke < 3)) return false;
       voice.state = run.voice; const s = chance === undefined || voice() < chance ? R.lineFor(run, this.subject, key, D.foe.boss, o, voice) : ''; run.voice = voice.state; if (!s || (D.told || []).includes(s)) return false;
       const e = { t: 'say', key: o.as || key, line: s }; if (old) this.ev.splice(this.ev.indexOf(old.e), 1); this.word = { e, w, was: old ? old.was : D.spoke }; D.spoke = D.turn; this.emit(e); return true;
     }
@@ -175,7 +175,7 @@
     clear(x) {
       const D = this.D, K = T(), G = this.G, own = x.cells.filter((c) => c.m), stay = own.filter((c) => (c.m === 'X' && c.k && R.MARKS[c.k].stays) || this.fire('stays', c, x)), go = own.filter((c) => !stay.includes(c)), over = {}, strokes = new Set();
       for (const l of x.lines) for (const q of G.rays) if (q.dir === l.dir && q.i.includes(l.i[0]) && q.i.includes(l.i[l.i.length - 1])) strokes.add(q); strokes.forEach((q) => q.i.forEach((i) => { over[i] = (over[i] || 0) + 1; }));
-      if (!this.sim) { const st = this.run.stats; st.longest = Math.max(st.longest || 0, ...x.lines.map((l) => l.len)); } x.wiped = this.fire('sticks', x) ? [] : D.cells.filter((c) => over[c.i] && c.m === 'O' && !own.includes(c)); const top = K.soakMax + this.sum('deeper'), soaks = [], wet = D.cells.filter((c) => over[c.i] || x.cells.includes(c)); for (const c of wet) { const v = Math.min(top, c.soak + Math.max(over[c.i] || 0, x.lines.filter((l) => l.i.includes(c.i)).length) + (x.cells.includes(c) ? this.sum('soaks', c, x) : 0)); if (v !== c.soak) { if (!this.sim && v >= K.soakMax) this.run.stats.soaked = (this.run.stats.soaked || 0) + 1; c.soak = v; soaks.push({ r: c.r, c: c.c, n: v }); } }
+      if (!this.sim) { const st = this.run.stats; st.longest = Math.max(st.longest || 0, ...x.lines.map((l) => l.len)); } x.wiped = this.fire('sticks', x) ? [] : D.cells.filter((c) => over[c.i] && c.m === 'O' && !own.includes(c)); const top = K.soakMax + this.sum('deeper'), soaks = [], wet = this.subject.mute ? [] : D.cells.filter((c) => over[c.i] || x.cells.includes(c)); for (const c of wet) { const v = Math.min(top, c.soak + Math.max(over[c.i] || 0, x.lines.filter((l) => l.i.includes(c.i)).length) + (x.cells.includes(c) ? this.sum('soaks', c, x) : 0)); if (v !== c.soak) { if (!this.sim && v >= K.soakMax) this.run.stats.soaked = (this.run.stats.soaked || 0) + 1; c.soak = v; soaks.push({ r: c.r, c: c.c, n: v }); } }
       this.emit({ t: 'clear', who: 'X', k: x.k, cells: go.map((c) => ({ r: c.r, c: c.c, id: c.id })), stay: stay.map((c) => ({ r: c.r, c: c.c, id: c.id })), wiped: x.wiped.map((c) => ({ r: c.r, c: c.c, id: c.id })), soaks }); x.went = go.map((c) => ({ c, k: c.k, id: c.id })); go.forEach(wipe); x.wiped.forEach(wipe);
     }
 
