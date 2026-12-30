@@ -544,7 +544,7 @@
      Most of what the knife cuts does not boil: when nothing asked for the inking while the first picture was painted, that one is all there is. */
   function sprite(draw, box, o = {}) {
     const [l, t, r, b] = box, n = o.still ? 1 : 3, Ink = BT.Ink, want = () => { const v = BT.Stage.view; return v.s * v.dpr * (o.zoom || 1); }, old = () => res !== want() || era !== BT.Stage.epoch;
-    let set = null, res = 0, era = 0, asked = false, life = 0;         // life: what was started before a free() is not wanted after it
+    let set = null, res = 0, era = 0, asked = false, life = 0, big = null;         // life: what was started before a free() is not wanted after it
     const one = (i, k) => { const keep = Ink.boil, c = canvas((r - l) * k, (b - t) * k), q = c.getContext('2d'), was = Ink.stirs; let calm; Ink.boil = i; q.scale(k, k); q.translate(-l, -t); try { draw(q); calm = Ink.stirs === was; } finally { Ink.boil = keep; } return Object.assign(o.tight ? { cv: c, x: 0, y: 0 } : Ink.crop(c), { calm }); }, calm = (list) => !!(list[0] && list[0].calm);      // calm: it looks the same in every inking
     const hang = (list, k) => { const was = set; set = list; res = k; era = BT.Stage.epoch; asked = false; if (was) was.forEach((e) => { if (e) Ink.drop(e.cv); }); };
     const now = () => { const k = want(), list = []; for (let i = 0; i < n && !calm(list); i++) list.push(one(i, k)); hang(list, k); };
@@ -552,16 +552,22 @@
       const k = want(), list = [], J = [], me = life, mine = BT.Stage.epoch, good = () => me === life && mine === BT.Stage.epoch; if (!asked || (set && !old())) { asked = false; return null; }
       for (let i = 0; i < n; i++) J.push(() => { if (good() && !calm(list)) list.push(one(i, k)); }); J.push(() => { if (good()) return hang(list, k); list.forEach((e) => Ink.drop(e.cv)); if (me === life) asked = false; }); return J;      // (every picture was lost while it was being painted: then it is asked for again)
     };
+    /* The KO goes so close that a picture made for the fight would be stretched to twice its size and more, and go soft (Rhodes' compass, a magnifying glass). While Ink.close is on, such a picture is painted once more, as large as it is seen, in one inking. Not beyond 4 Mpx */
+    const part = () => { if (big) Ink.drop(big.cv); big = null; }, larger = (g) => {
+      const m = g.getTransform(), z = Math.min(Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)), Math.sqrt(4e6 / ((r - l) * (b - t)))); if (!(z > res * 1.3)) return false; if (big && (big.era !== BT.Stage.epoch || z > big.k * 1.2)) part(); if (!big) big = Object.assign({ k: z * 1.05, era: BT.Stage.epoch }, one(0, z * 1.05));
+      g.drawImage(big.cv, l + big.x / big.k, t + big.y / big.k, big.cv.width / big.k, big.cv.height / big.k); return true;
+    };
     const s = { seen: 0,
       get painted() { return !!set; },
       bake() { if (set && !old()) return; if (!Ink.queue) return now(); if (!asked) { asked = true; Ink.queue.push(jobs); } },
       draw(g) {
-        s.seen = BT.Stage.now; if (set && era !== BT.Stage.epoch) s.free();      // an old picture will do until the new one is there, an empty one will not
+        if (Ink.dry) return; s.seen = BT.Stage.now; if (set && era !== BT.Stage.epoch) s.free();      // an old picture will do until the new one is there, an empty one will not
         if (!set) { if (n > 1 && Ink.haste) { const k = want(), i = Ink.boil % n, me = life; const e = one(i, k); set = []; set[e.calm ? 0 : i] = e; res = k; era = BT.Stage.epoch; asked = false; for (let j = 0; j < n && !e.calm; j++) if (j !== i) Ink.haste.push(() => { if (me === life && set && !set[j] && res === k) set[j] = one(j, k); }); } else now(); } else if (old()) s.bake();
+        if (Ink.close && larger(g)) return;
         const e = n > 1 && !calm(set) ? set[Ink.boil % n] || set.find((q) => q) : set[0];  // the other two inkings may still be on their way: then the line holds still for a moment
         g.drawImage(e.cv, l + e.x / res, t + e.y / res, e.cv.width / res, e.cv.height / res);
       },
-      free() { life++; asked = false; if (set) set.forEach((e) => { if (e) Ink.drop(e.cv); }); set = null; },
+      free() { life++; asked = false; part(); if (set) set.forEach((e) => { if (e) Ink.drop(e.cv); }); set = null; },
     };
     if (Ink.queue && Ink.queue.born) Ink.queue.born.push(s); return s;
   }

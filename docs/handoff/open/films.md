@@ -16,15 +16,17 @@ Eddie out of the pipe (seen at 1440x820, 896x350, 414x794), fire drill, gum, tre
 - Cine at 1440x820 and 896x350 notch: victory, expelled, basement door with the key, Eddie's stall in and out (stout-s and map-s were made, not looked at). Map unfolding and choosing a room at 1440x820 and 414x794.
 - All sixteen event pictures, all choices, at 390x248 every 0.1 s, and in the other box shapes at a few moments.
 
+## Looked at on December 30, found right
+- Transformations of all fifteen bosses at 1440x820 and 414x794. KO in the real game: all fifteen bosses (after their second form) at 1440x820, all classmates and detention at 414x794, Mona Leer, principal, Eddie, The Corruption and detention at 896x350.
+- cine.mjs: jobs2 (upright victory, expelled, door, stall in and out, door turned in the middle), jobs4 (school map and the map below: dark, dawn, lair, on phones), jobs5 (map and dawn turned in the middle).
+
 ## Not looked at
-- Grout, Eddie and The Corruption on phones; the principal's phases on phones on their side. Dizzy; press and hold, for all of them.
-- The principal's end in the real game (bossDown, lastCut); the other bosses' bossDown.
-- Upright: victory, expelled, door, stall. Title, taping the key, the bell on its own, the way down, lights, map below, the stall below that turns, walking into a stop, time's up, summer school, basement won, page folding and turning.
-- Calm mode, skipped with a tap, turned in the middle, away in the middle: nothing of cine or the last enemies.
-- Event pictures: calm, following the finger, armwrestle's second try, turned or away in the middle. Event screens in the real game: only vending, photo, nurse at 390x664 and 414x794 (the photo there before its repair).
-- Safari or WebKit: nothing. All pictures are from Chromium.
+- The principal's end in the real game after the KO (bossDown, lastCut); the other bosses' bossDown. Dizzy; press and hold, for Grout, Eddie, The Corruption and the principal.
+- Title, taping the key, the bell on its own, the stall below that turns, walking into a stop, time's up, summer school, basement won, page folding and turning, at phone sizes.
+- Calm mode, skipped with a tap, away in the middle: nothing of cine or the last enemies.
+- Event pictures: calm, following the finger, armwrestle's second try, turned or away in the middle. Event screens in the real game: only vending, photo, nurse at 390x664 and 414x794.
 
 ## Ready to run (each behind ../slot, from the films copy)
-- cine.mjs jobs2.json (upright, turned, away, tapped), jobs3.json (calm), jobs4.json (dark, dawn, lair: the map below), jobs5.json (map: calm, turned, tapped). Third word: names, separated by commas; three or four at a time stay under a minute. The events in jobs2-5 have never run, nor has mkDeep.
+- cine.mjs jobs2.json (upright, turned, away, tapped), jobs3.json (calm), jobs4.json (dark, dawn, lair: the map below), jobs5.json (map: calm, turned, tapped). Third word: names, separated by commas; three or four at a time stay under a minute.
 - sfilm.mjs 414x794 "$(cat jobsU2_0.txt)" --cell 200 --cols 10, likewise jobsU*_*.txt and jobsS*_*.txt (896x350,notch).
 - tools/film.mjs OUT.jpg "in 1.5 win 7/0.14" --subject principal --boss --period 5 --hp 6 --view 1440x820 : the principal's end. Never run.

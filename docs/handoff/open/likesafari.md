@@ -3,8 +3,7 @@ Sources: "WK" = WebKit release branches 613 (15.4) .. 626 (27.3) and main, copie
 Nothing of this was seen on a real iPhone or Mac.
 
 ## To look at first
-1. **Report card after a defeat, computer 1440x820: the photo at the top right is a blank white sheet** (out-likesafari/d4/031 and 032, crop rep.png). Taken with `--fast` AND the imitation (--mac --v 26 --mended), so it may be neither Safari nor the game: `--fast` leaves live canvases unpainted. The run without both (d5) was stopped by the pause.
-   Next: `../slot timeout 170 node tools/play.mjs --lose --mute --view 1440x820 --minutes 2.4 --seed 33 --out DIR`. Photo there: nothing to do. No photo: src/ui/school.js:70 `photo()` / `UI.el.snap`.
+1. Report card after a defeat, a blank white sheet at the top right: settled on December 30, no fault. It is the slip on which the grade is stamped a moment later.
 2. **18.4 to 27.3 with the repair was never filmed.** batch6.sh (melt as 18.6, without and with help) never got a slot. The cut itself is checked without a browser (unit.js: 306883 random calls, 0 bad), and by film only as 15.4.
    Next: `../slot ../out-likesafari/batch6.sh`, then `python3 melt3.py OUT.png plain v18 m18`.
 3. **tests/all.sh ran (30 files, all fine) before the last change in src/cine/endings.js:288**; after it only films, saving, lost. Run it once more.

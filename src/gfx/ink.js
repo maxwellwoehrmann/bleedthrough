@@ -461,6 +461,10 @@ BT.Ink = {
      may return more entries, to be done next. list.born, if there is one, collects every picture made. null: paint at once
      haste: the same for finishing touches to something that is already on show. null: nothing is shown before it is finished */
   queue: null, haste: null, get made() { return made; },
+  /* somebody only wants to know what a picture needs (needs() in src/game.js): shapes do not fill now, so nothing that is painted now may be kept */
+  dry: false,
+  /* the KO is as close as it gets: a stored picture that would be stretched is painted again, as large as it is seen (sprite() in src/gfx/figure.js) */
+  close: false,
   /* a list, and every shape made from now on puts its share of the work on it. null: they wait to be needed */
   get later() { return later; }, set later(list) { later = list; },
 };

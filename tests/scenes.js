@@ -49,4 +49,11 @@ function play(id, boss, late) {
   I.queue = Object.assign([], { born }); try { S.build(); } finally { I.queue = null; }
   try { for (const w of ['classroom', 'student']) S[w](tiny, 0, kid); born.filter((q) => q.paint).forEach((q, i) => { const real = q.paint; q.paint = (...a) => { late.push(i); return real.apply(q, a); }; }); for (const w of ['classroom', 'student']) S[w](wide, 9, kid); eq(late, []); } finally { I.queue = keep; if (S.free) S.free(); }
 }));
+
+/* ------------------------------------------------------------ looking ahead */
+/* needs() in src/game.js goes through a scene with shapes that do not fill. A picture painted by that would be kept half empty: Rhodes' map in color was dots and an X without paper */
+test('looking at what a picture needs paints nothing', () => {
+  const I = BT.Ink, q = BT.Figure.sprite((c) => BT.Figure.dot(c, 4, 4, 3, 3, '#000'), [0, 0, 9, 9]); I.dry = true; try { q.draw(g); } finally { I.dry = false; } eq(q.painted, false); q.draw(g); eq(q.painted, true); q.free();
+  eq(/Ink\.dry = true/.test(require('fs').readFileSync(require('path').join(__dirname, '../src/game.js'), 'utf8')), true);
+});
 done();
