@@ -1,0 +1,32 @@
+# The game in the real Safari, on a Mac that GitHub lends: tools/safari/look.sh says what is looked at. It runs only when that folder or this file changes on this branch.
+# The pictures go to the branch safari-pictures, which holds nothing else and is replaced every time.
+name: Safari
+on:
+  push:
+    branches: [claude/new-edition]
+    paths: ['tools/safari/**', '.github/workflows/safari.yml']
+permissions:
+  contents: write
+concurrency:
+  group: safari
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: The Mac
+        run: |
+          mkdir -p ~/pictures
+          { sw_vers; /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' /Applications/Safari.app/Contents/Info.plist; node --version; system_profiler SPDisplaysDataType | grep -iE 'resolution|chipset|metal'; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -E 'iPhone (11|1[5-9])'; xcrun simctl list devices available | grep iPhone; } 2>&1 | tee ~/pictures/mac.txt
+          sudo safaridriver --enable
+          python3 -m pip install --quiet --break-system-packages pillow
+      - name: Look
+        run: bash tools/safari/look.sh ~/pictures 2>&1 | tee ~/pictures/log.txt
+      - name: Pictures
+        if: always()
+        run: |
+          cd ~/pictures && git init -q -b safari-pictures . && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "What Safari showed for ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" safari-pictures
