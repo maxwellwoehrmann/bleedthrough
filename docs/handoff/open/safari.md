@@ -23,4 +23,4 @@ Scripts are in this folder; everything through `slot`, times through `quiet`.
 11. **Governor** (gov.js runs it on made-up phones, no browser): steps down after 3-5 s when slow, never for 30 Hz Low Power or 120 Hz, comes back about two minutes a level after one bad moment of 6 s. Never changes the resolution during a film: read in `relieve()` in src/game.js, not tried in WebKit with `#pace`.
 
 ## What this machine can not say
-WebKitGTK here has no graphics chip and paints with Skia, an iPhone and a Mac paint with CoreGraphics on a chip. Counts, order of events and what is skipped carry over; milliseconds do not. Nothing was seen on a real device.
+WebKitGTK here has no graphics chip and paints with Skia, an iPhone and a Mac paint with CoreGraphics on a chip. Counts, order of events and what is skipped carry over; milliseconds do not. Since December 30 there are pictures from a real Safari 27.2 on a Mac (`tools/safari/look.sh`), but no milliseconds: that Mac has no graphics chip.
