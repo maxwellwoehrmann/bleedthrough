@@ -262,7 +262,10 @@
 
   /* The usual ones are not painted here at all: tools/faces.mjs has done it, and src/gfx/faces.js has the pictures (faces-big.js for doors as large as on a computer). hang() makes pictures of them as soon as the file is there, which is long before anybody
      can press GO!, and framed() puts one of them into the album. Only whoever is missing there has to sit. They are pictures and not canvases, so nothing can wipe them either: after a graphics reset they hang there again at once */
-  const framed = (id) => { const old = album.get(id), up = sitting.get(id); if (up && up.want) up(); if (old && old.want) { drop(old.cv); album.delete(id); } if (album.has(id) || sitting.has(id)) return true; const F = BT.Faces || {}, v = Stage.view, big = v.side && v.H * v.dpr * 0.215 > 200, p = [big ? 380 : 184, big ? 184 : 380].map((c) => F[c] && F[c][id]).find((q) => q && q.im && !q.bad); if (!p) return false; p.away = false; album.set(id, p); if (p.im.decode) p.im.decode().catch(() => {}); return true; };
+  const framed = (id) => { const old = album.get(id), up = sitting.get(id); if (up && up.want) up(); if (old && old.want) { drop(old.cv); album.delete(id); } if (album.has(id) || sitting.has(id)) return true; const F = BT.Faces || {}, v = Stage.view, big = v.side && v.H * v.dpr * 0.215 > 200, p = [big ? 380 : 184, big ? 184 : 380].map((c) => F[c] && F[c][id]).find((q) => q && q.im && !q.bad); if (!p) return false; p.away = false; album.set(id, p); return true; };
+  /* Such a picture is unpacked when it is painted for the first time, which takes a phone a few milliseconds. So each is painted once ahead of time, very small, a job for every face. Never with the decode() a picture brings along: as long as Safari unpacks a picture on the side,
+     drawImage puts nothing at all on the canvas and says nothing about it, and that door stayed empty (Gwen, seen on a Mac on December 30; in WebKit 23 of 23) */
+  const unpack = (id) => () => { const p = album.get(id); if (!p || p.cv || !p.ready) return null; const c = canvas(8, 8); c.getContext('2d').drawImage(p.im, 0, 0, 8, 8); drop(c); return null; };
   const hang = (cut) => { const all = (BT.Faces || {})[cut] || {}; Object.keys(all).forEach((id) => { const p = all[id], im = new Image(); Object.assign(p, { cv: null, im, cut, ready: false, bad: false }); im.onload = () => { p.ready = true; }; im.onerror = () => { p.bad = true; if (album.get(id) === p) album.delete(id); }; im.src = p.src; p.src = ''; }); };
 
   /* a browser may hand back every picture empty. An empty face is worse than none: they all have to sit again, and whoever is just sitting starts anew. The big one keeps his place, but what he was painted on is no good any more */
@@ -891,7 +894,7 @@
   const leave = (q) => { if (q) q.kin.splice(0).forEach((up) => up()); };
   function prepare(run) {
     const key = keyOf(run); if (ready && ready.key === key) return ready; const rest = ready && Him.id === run.map.boss ? ready.him : []; if (ready) { if (!ready.open) leave(ready); ready.P.free(); } const L = plan(run), P = print(run, L), at = here(L, run), from = at ? at.r : 0, foes = L.all.filter((a) => a.q.foe && !a.boss).sort((a, b) => (a.r < from) - (b.r < from) || a.r - b.r).map((a) => a.q.foe);      // the next ones first, whoever is behind you last
-    const before = new Set(sitting.values()), sitters = foes.flatMap((id) => (framed(id) ? [] : sit(id))), kin = [...sitting.values()].filter((up) => !before.has(up));
+    const before = new Set(sitting.values()), sitters = foes.flatMap((id) => (framed(id) ? [unpack(id)] : sit(id))), kin = [...sitting.values()].filter((up) => !before.has(up));
     return (ready = { key, L, P, kin, him: rest.length ? rest : Him.jobs(run.map.boss, L, nearly(L, clamp((at ? at.r + 1 : 0) / L.n))), faces: [...Kid.jobs(R.hatted(run)), ...lamps(run, L), ...sitters, behind(run, L)], sheet: P.jobs().concat(shots(run, L, P)) });
   }
   /* one job. Ahead of time the faces come before the sheet, so that they can be printed on it. When somebody is already looking, the sheet comes first and
