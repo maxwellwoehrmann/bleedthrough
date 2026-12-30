@@ -14,3 +14,4 @@
 @font-face { font-family: 'KeyCandy'; src: url('../assets/fonts/key-candy.woff2') format('woff2'); font-display: block; }
 @font-face { font-family: 'KeyHearts'; src: url('../assets/fonts/key-hearts.woff2') format('woff2'); font-display: block; }
 @font-face { font-family: 'KeyLit'; src: url('../assets/fonts/key-lit.woff2') format('woff2'); font-display: block; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }   /* a Mac makes letters bolder, and the holes the chalk has in ours close up. src/core/util.js, slim(), says it to the canvases */

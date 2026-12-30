@@ -145,7 +145,18 @@
     const c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d'); g.fillRect(0, 0, 2, 2); try { g.getImageData(0, 0, 1, 1); return; } catch (e) { /* so it is one of those */ }
     const P = HTMLCanvasElement.prototype, get = P.getContext; P.getContext = function (kind, o) { return get.call(this, kind, kind === '2d' ? Object.assign({}, o, { willReadFrequently: true }) : o); };
   }
-  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.CanvasRenderingContext2D) try { plain(); level(); } catch (e) { /* no canvas here: a test */ }
+  /* Safari on a Mac makes every letter a little bolder, and the holes the chalk has in ours close up (seen in 27.2: HISTORY on the band of a boss was as good as smooth). css/fonts.css forbids it for the page and what is
+     in it. A canvas that is not on the page does not hear of that; it asks at the moment it is given its font. So for that moment it is on the page, in a room of its own that nobody sees, and game.js does not hear of it (shred) */
+  function slim() {
+    if (!/Apple/.test(navigator.vendor) || !/^Mac/.test(navigator.platform) || navigator.maxTouchPoints > 1) return;
+    const P = window.CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, 'font'), i = document.createElement('span'), last = new WeakMap(); if (!d || !d.set || !i.attachShadow) return;
+    i.style.cssText = 'display:none;-webkit-font-smoothing:antialiased'; const room = i.attachShadow({ mode: 'closed' }); document.documentElement.append(i);
+    Object.defineProperty(P, 'font', { configurable: true, enumerable: true, get: d.get, set(f) {
+      const c = this.canvas; if (!c || c.parentNode || !c.style) return d.set.call(this, f); const q = last.get(this); if (q && q[0] === f && q[1] === d.get.call(this)) return;
+      room.append(c); try { d.set.call(this, f); } finally { c.remove(); } last.set(this, [f, d.get.call(this)]);
+    } });
+  }
+  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.CanvasRenderingContext2D) try { plain(); level(); slim(); } catch (e) { /* no canvas here: a test */ }
 
   BT.util = { TAU, clamp, lerp, invlerp, remap, smooth, rng, hash, ease, noise1, noise2, fmt, whole, factor, store };
   /* What the game is called. Everything that says it, says this: the title, the report card, a dare, the tab. Only index.html has to know it by heart,
