@@ -113,17 +113,18 @@
     seam([44, 12], [51, 14], [55, 21]); seam([35, 27], [41, 29], [44, 35]); seam([24, 41], [30, 42], [33, 48]);
   }
   function trayThumb(g) { limb(g, [[48, 22, 34], [20, 8, 33], [-8, 12, 26]], { ...PEN, w: [2.4, 7], shade: 1.2, blunt: 1.1, root: 34 }); nail(g, -11, 10, -1.45, 25); }
-  /* a fist with its knuckles in your face. word: one letter each. kept: the sweet is in it. index 0..1 that finger stands up, thumb 0..1 it sticks out (turn the lot by a quarter and it is a thumbs up) */
+  /* a fist with its knuckles in your face. word: one letter each. kept: the sweet is in it. index 0..1 that finger stands up, thumb 0..1 it sticks out (turn the lot by a quarter and it is a thumbs up).
+     A finger that stands up, and a thumb that sticks out, show us their inside: the letter and the nail are on the far side, on ours are the creases. The other three stay folded with their backs, and their letters, to us */
   function fist(g, word, o = {}) {
     const up = clamp(o.index || 0), out = clamp(o.thumb || 0); if (out > 0.02) tube(g, [[-44, 18, 42], [lerp(-62, -96, out), lerp(36, 8, out), 40], [lerp(-30, -132, out), lerp(48, 0, out), 33]], C.accent, PEN);
     H.fist.draw(g, C.accent, C.ink); H.fist.within(g, () => H.fistFe.fill(g, C.ink)); if (o.kept) at(g, 34, -6, -0.12, 1.3, () => D.candy.draw(g));        // the fingers lie over it, the paper comes out where a fist is open: beside the little finger
     if (out <= 0.02) { limb(g, [[-58, 14, 34], [-58, 44, 37], [-12, 50, 32]], { ...PEN, shade: 1.3 }); nail(g, -7, 49, 1.5, 31); }
     if (up > 0.02) dot(g, -44, 28, 24, 19, C.accent);       // without the first finger on it one would see how the thumb is made
     [[-47, 33], [-15.5, 35], [16, 34.5], [46, 30]].forEach(([x, w], i) => {
-      const y = i === 3 ? 4 : i ? 0 : 2; if (!i && up > 0.02) { limb(g, [[x, 6, w], [x - 1, lerp(-30, -66, up), w * 1.02], [x + 1, lerp(-20, -108, up), w * 0.88]], { ...PEN, root: 34 }); if (up > 0.6) nail(g, x + 1, -109, 0, w); say(g, word[i], x, lerp(-13, -10, up), 26, 0, C.ink, 'Thick'); return; }
+      const y = i === 3 ? 4 : i ? 0 : 2; if (!i && up > 0.02) { limb(g, [[x, 6, w], [x - 1, lerp(-30, -66, up), w * 1.02], [x + 1, lerp(-20, -108, up), w * 0.88]], { ...PEN, root: 34 }); if (up < 0.5) at(g, x, lerp(-13, -44, up), 0, 1, () => say(g, word[i], 0, 0, 26, 0, C.ink, 'Thick'), 1 - up * 2); if (up > 0.6) for (const [cy, r] of [[-28, 9], [-70, 8]]) line(g, [[x - r, cy + 1, 0.8], [x, cy + 3, 3], [x + r, cy, 0.8]], C.ink); return; }
       tube(g, [[x, -36 + y, w], [x, -8 + y, w * 1.06], [x, 20 + y, w * 0.98]], C.accent, { ...PEN, round: 1 }); say(g, word[i], x, -11 + y, 27, 0, C.ink, 'Thick');
     });
-    if (out > 0.02) nail(g, -136, lerp(48, 0, out), -1.57, 32);
+    if (out > 0.6) line(g, [[-104, -11, 0.8], [-101, 0, 3], [-103, 10, 0.8]], C.ink);
   }
   /* a raised hand, its inside to you. 0,0 is the wrist, the thumb is on the left. h: curl [4], spread, thumb angle */
   const ROOT = [[-35, -74, 28, 27, 23], [-12, -82, 30, 31, 25], [13, -80, 29, 29, 24], [36, -67, 24, 22, 19]];
