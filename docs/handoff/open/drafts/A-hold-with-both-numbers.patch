@@ -1,0 +1,131 @@
+diff --git a/src/game.js b/src/game.js
+index 1e0829d..79cba9a 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -72,7 +72,7 @@
+   }
+   /* put it there, move it there, or take it away (null) */
+   function pencil(c) {
+-    if (!c && !tent) return; tent = c ? { r: c.r, c: c.c, of: run.duel, at: now, q: undefined, pen: null, seen: false } : null; Board.rest(tent); if (c) { sfx('pencil_line', { secs: 0.07 }); buzz(6); } else { sfx('erase', { vol: 0.4 }); Hud.dream(null); weigh(); }
++    if (!c && !tent) return; tent = c ? { r: c.r, c: c.c, of: run.duel, at: now, q: undefined, pen: null, seen: false } : null; Board.rest(tent); if (c && run.toy) { words = now; Hud.hush(); } if (c) { sfx('pencil_line', { secs: 0.07 }); buzz(6); } else { sfx('erase', { vol: 0.4 }); Hud.dream(null); weigh(); }
+   }
+   /* it has been there for a frame: now everybody hears what it would do */
+   function ponder() {
+diff --git a/src/rules/detention.js b/src/rules/detention.js
+index 5cd9688..8b3160f 100644
+--- a/src/rules/detention.js
++++ b/src/rules/detention.js
+@@ -256,7 +256,7 @@
+     ink(S, tw) { S.tier = (n) => (n < 40 ? 2 : n < 100 ? 3 : n < 300 ? 4 : 5); S.floor = () => (tw.lesson === 'soak' ? 0 : 1); return 0; },
+     cleared(S, tw, x) { if (tw.lesson === 'soak') tw.seen.soak = 1; else S.soak(x.cells, -9, 'timmy'); },
+     wrote(S, tw, c, src) { if (src === 'hand' && S.D.plan.includes(c.i)) tw.seen.red = 1; },
+-    went(S, tw, x) { const two = x.lines.length > 1; tw.seen.go = 1; if (two) tw.seen.press = 1; if (two && x.held) tw.seen.hold = 1; },
++    went(S, tw, x) { const two = x.lines.length > 1; tw.seen.go = 1; if (two) tw.seen.press = 1; if (two && x.held) tw.seen.hold = 1; if (tw.lesson === 'hold' && !two) tw.n = 9; },      // one line only: he draws the box again
+     took(S, tw) { if (tw.tries.red > 1) tw.seen.red = 1; says(S, LINES.bit); R.heal(S, S.run.heartsMax, 'timmy'); },
+     his(S, tw) {
+       const D = S.D, C = D.cells, X = who(S, 'X'), O = who(S, 'O'), hold = tw.lesson === 'hold'; if (dizzy(S)) return true; const red = D.plan.map((i) => C[i]).find((c) => free(c) && S.wins(c)); if (red) { S.scrawl(red, 'crayon', 'foe'); return true; } if (D.held === 1 && !tw.poke) { tw.poke = 1; says(S, LINES.poke); }
+diff --git a/src/rules/words.js b/src/rules/words.js
+index f853421..612fd7f 100644
+--- a/src/rules/words.js
++++ b/src/rules/words.js
+@@ -162,7 +162,7 @@
+ 
+   /* ============================================================ a fight. In the panel and the head (src/ui/hud.js) */
+   W.hud = {
+-    ink: 'INK', press: 'PRESS', hold: 'HOLD', write: 'WRITE', go: 'GO!', last: 'KO!', next: 'NEXT TURN', later: 'IN {n} TURNS', worse: 'NOW IT GETS WORSE', strong: 'STRONG AGAIN', skip: 'skip', enough: 'enough for {n}', broke: "no candy: {n} O's",
++    ink: 'INK', press: 'PRESS', hold: 'HOLD', write: 'WRITE', go: 'GO!', last: 'KO!', next: 'NEXT TURN', later: 'IN {n} TURNS', worse: 'NOW IT GETS WORSE', strong: 'STRONG AGAIN', skip: 'skip', enough: 'enough for {n}', broke: "no candy: {n} O's", then: 'then {n}',
+     /* a finger rests on HOLD, on GO! or on INK x PRESS, and for whoever only listens: the same in whole sentences. still: it is not their turn (a hall pass, a bribe). toll, last, price: what a HOLD costs that has nothing to do with a red pencil. pen, more, first: WRITE, awake and asleep */
+     tell: {
+       hold: 'Nothing goes off yet. They write, then you write.', still: 'Nothing goes off yet, and they do not write. You do.', block: 'They pay attention now, and block what they can.',
+@@ -177,6 +177,8 @@
+   /* the seven things to know, at most eight words each. When: src/ui/coach.js. both: the same as pen, when the X has already lit something */
+   W.tips = {
+     write: 'You are X. Tap a square.', pen: 'Only pencil. Look around, then press WRITE.', both: 'Only pencil. GO! or HOLD writes it.', go: 'Three in a row. Press GO!', press: 'INK × PRESS is how hard it hits.', red: 'A red pencil: write there first.', hold: 'Or HOLD, and light a second line.', soak: 'Soaked squares hit harder. Write there.',
++    /* at Timmy's box, and nowhere else: these take the place of `hold`. again: he has drawn it a second time */
++    box: 'GO! hits now. HOLD makes it bigger first.', again: 'HOLD, then one more X, then GO!', held: 'They had a turn. Now light another line.', plenty: 'That is plenty. Press GO!',
+   };
+   /* right on the page: WRITE is asleep and somebody has pressed it. And beside a finger that has poked them, again and again */
+   W.fight = { more: "WRITE {n} X'S!", one: 'WRITE ONE MORE!', dizzy: 'TOO DIZZY!', dizzy1: 'TOO DIZZY TO WRITE!', missed: 'MISSED IT!', finger: { look: 'TAP A SQUARE', poke: ['BOOP', 'HEY', 'RUDE', 'QUIT IT', 'MOM', 'FINE.'] } };
+diff --git a/src/ui/coach.js b/src/ui/coach.js
+index 90762c8..c2c01ea 100644
+--- a/src/ui/coach.js
++++ b/src/ui/coach.js
+@@ -25,12 +25,17 @@
+   }
+   /* id, when(D, run, pen) -> what it is about: { r, c }, or a name Hud.spot knows. wait: seconds that somebody may take to find it out. The first one that is true has the word. The words themselves stand in src/rules/words.js (tips)
+      As soon as an X lies there in pencil D and run are what would be if it were written, because that is what the panel shows as well. asks: then it is GO! or HOLD */
+-  const asks = (D, pen) => D.choosing || !!(pen && pen.hold), NOTES = [
++  const asks = (D, pen) => D.choosing || !!(pen && pen.hold), box = (D) => !!toy && !!D.tw && D.tw.lesson === 'hold', more = (D, run) => open(D).map((c) => ({ c, n: lights(run, c).n })).filter((o) => o.n).sort((a, b) => b.n - a.n)[0], NOTES = [
++    /* Timmy's box is the one place where HOLD is explained: both numbers stand in the panel, and what a HOLD costs is said when it has been paid. Nobody has to: GO! at once is one more box and one more sentence, and after that he goes on */
++    { id: 'hold', wait: 0.1, text: () => 'box', when: (D, run, pen) => box(D) && !(D.tw.tries.hold > 1) && !D.held && asks(D, pen) && 'hold' },
++    { id: 'again', wait: 0.1, when: (D, run, pen) => box(D) && D.tw.tries.hold > 1 && !D.held && asks(D, pen) && 'hold' },
++    { id: 'held', wait: 0.4, when: (D, run, pen) => box(D) && !pen && !D.choosing && D.held > 0 && D.left > 0 && D.lit.length < 2 && (more(D, run) || {}).c },
++    { id: 'plenty', wait: 0.4, when: (D, run, pen) => box(D) && D.held > 1 && asks(D, pen) && 'go' },
+     { id: 'red', wait: 0.7, when: (D, run, pen) => !D.choosing && !(pen ? pen.go : D.left < 1) && red(D) },
+     { id: 'pen', wait: 0.5, text: (pen) => (pen.go ? 'both' : 'pen'), when: (D, run, pen) => pen && (!pen.go || knows('go')) && (pen.go ? 'go' : 'hold') },
+     { id: 'press', wait: 0.5, when: (D, run, pen) => asks(D, pen) && (knows('go') || D.lit.length > 1) && 'press' },
+     { id: 'go', wait: 0.6, when: (D) => D.lit.length > 0 && 'go' },
+-    { id: 'hold', wait: 0.5, when: (D, run, pen) => asks(D, pen) && D.lit.length < 2 && !red(D) && open(D).some((c) => lights(run, c).n) && 'hold' },
++    { id: 'hold', wait: 0.5, when: (D, run, pen) => !toy && asks(D, pen) && D.lit.length < 2 && !red(D) && open(D).some((c) => lights(run, c).n) && 'hold' },
+     { id: 'soak', wait: 0.9, when: (D, run, pen) => { const L = pen || D.choosing || !D.left ? [] : open(D).map((c) => ({ c, q: lights(run, c) })).filter((o) => o.q.n && o.q.wet).sort((a, b) => b.q.n - a.q.n); return L.length > 0 && L[0].c; } },
+     { id: 'write', wait: 1.1, when: (D, run, pen) => !pen && !D.choosing && D.left > 0 && D.turn < 3 && best(run) },
+   ];
+@@ -42,11 +47,17 @@
+   /* now: { id, text, at, t: since it came, out: since it went }. next: the idea that is waiting for its moment, and for how long already */
+   let now = null, next = { id: null, t: 0, ask: 0, q: null }, taps = -1;      // taps: how many had been written when the one in pencil came
+   function choose(run, pen) {
+-    let D = run.duel; if (taps >= 0 && run.taps > taps) learn('write', 'pen'); taps = pen ? run.taps : -1; if (D.goes) learn('go', 'write'); if (D.held) learn('hold'); if (run.stats.covered && !(now && now.id === 'red')) learn('red'); if (D.foe.boss && D.turn < 2) return null;      // a boss has only just come in: nobody else talks now
++    let D = run.duel; if (taps >= 0 && run.taps > taps) learn('write', 'pen'); taps = pen ? run.taps : -1; if (D.goes) learn('go', 'write'); if (D.held && (!toy || box(D))) learn('hold'); if (run.stats.covered && !(now && now.id === 'red')) learn('red'); if (D.foe.boss && D.turn < 2) return null;      // a boss has only just come in: nobody else talks now
+     if (pen) { run = pen.run; D = run.duel; } for (const n of NOTES) { if (knows(n.id)) continue; const at = n.when(D, run, pen); if (at) return { n, at: at.r === undefined ? at : { r: at.r, c: at.c }, text: n.text ? n.text(pen) : n.id }; } return null;
+   }
+   function away() { if (!now || now.out !== undefined) return; if (now.t > 0.5) learn(now.id); now.out = 0; }
++  /* HOLD, and the best X behind it: what GO! would be worth then. He does what he does on a copy first, so the number is the one that comes. Only at Timmy's box */
++  let seen = null; function later(run, pen) {
++    if (!on1(run, pen)) return null; const S = R.imagine(run).run; R.place(S, pen.r, pen.c); if (!R.hold(S).length || S.duel.over) return null; let top = 0; for (const c of R.moves(S)) { const T = R.imagine(S).run; R.place(T, c.r, c.c); if (T.duel.lit.length) top = Math.max(top, R.worth(T).damage); } return top > R.worth(pen.run).damage ? top : null;
++  }
++  const on1 = (run, pen) => !!(run && run.duel && pen && pen.hold && pen.run && box(run.duel) && !run.duel.held);
+   function step(dt, run, on, pen) {
++    if (pen !== seen) { seen = pen; next.ask = 0; if (toy) BT.Hud.later(later(run, pen)); }
+     if (now) { now.t += dt; if (now.out !== undefined && (now.out += dt) > 0.12) now = null; } if (!on || !run || !run.duel) { next.id = next.q = null; next.ask = 0; away(); return; }
+     if (now) return; if ((next.ask -= dt) <= 0) { next.ask = 0.4; next.q = choose(run, pen); }      // nothing on the page moves: twice a second is often enough
+     const q = next.q; if (!q) { next.id = null; return; } if (next.id !== q.n.id) { next.id = q.n.id; next.t = 0; } if ((next.t += dt) < q.n.wait) return;
+@@ -69,7 +80,7 @@
+     const v = Stage.view, z = v.z || 1, sq = now.at.r !== undefined, q = sq ? BT.Board.at(now.at.r, now.at.c) : BT.Hud.spot(now.at); if (!q) return;
+     const u = calm() ? 1 : outBack(clamp(now.t / 0.15)) * (now.out === undefined ? 1 : 1 - clamp(now.out / 0.1)), B = v.side && now.text ? beside(g, v, z) : null, beat = calm() ? 4 : 11 * Math.max(0, Math.sin(now.t * 5.2 - 1)) + (1 - u) * 46, h = B ? B.h : 46 * z, w = B ? B.w : Math.min(v.W - 20 * z, 420 * z), x = B ? B.x : (v.W - w) / 2, y = B ? B.y : v.desk - h - 2 * z;
+     /* it comes from above, and from below in the first row and at HOLD, where something is written above. Across there is no room below HOLD, and on a phone the buttons stand one above the other: there it comes from the page. Beside PRESS stands INK, so it squeezes in above */
+-    const up = sq ? now.at.r > 0 : v.side || now.at !== 'hold', in1 = v.flip ? -1 : 1, [tx, ty, dx, dy] = !sq && v.short && now.at !== 'press' ? [q.x - in1 * (q.w / 2 - 5 * z), q.y, -70 * in1, -16] : [q.x, sq ? q.y + (up ? -0.3 : 0.3) * q.size : q.y + (up ? 8 * z - q.h / 2 : q.h / 2 - 7 * z), clamp(v.cx - q.x, -40, 40) * 0.5, up ? -70 : 70], a = Math.atan2(dy, dx);
++    const up = sq ? now.at.r > 0 : v.side || now.at !== 'hold', in1 = v.flip ? -1 : 1, [tx, ty, dx, dy] = !sq && v.short && now.at !== 'press' ? [q.x - in1 * (q.w / 2 - 5 * z), q.y, -70 * in1, -16] : [q.x, sq ? q.y + (up ? -0.3 : 0.3) * q.size : q.y + (up ? 8 * z - q.h / 2 : q.h / 2 - (now.at === 'hold' && box(BT.Game.run.duel) ? -4 : 7) * z), clamp(v.cx - q.x, -40, 40) * 0.5, up ? -70 : 70], a = Math.atan2(dy, dx);
+     if (u > 0.05) arrow(g, tx + Math.cos(a) * beat, ty + Math.sin(a) * beat, a - Math.PI / 2, v.short && now.at === 'press' ? z * 0.72 : z); if (!now.text) return;
+     const key = Math.round(w) + 'x' + Math.round(h); let f = sheets.get(key); if (!f) sheets.set(key, (f = form(`1,1! ${w * 0.5},-1 ${w - 2},0! ${w},${h - 2}! ${w * 0.45},${h + 1} -1,${h}!`, { w: [1.6, 5], shade: 0.9, seed: 47311, step: 6 })));
+     g.save(); g.beginPath(); g.rect(B ? v.hero[0] : 0, 0, B ? v.hero[2] : v.W, v.foot + 5 * z); g.clip(); g.translate(x, y + (1 - u) * (h + 12)); f.draw(g, C.cream, C.ink); let s = 23 * z; g.font = `${s}px Thick`; const m = g.measureText(now.text).width; if (m > w - 26 * z) g.font = `${(s *= (w - 26 * z) / m)}px Thick`;
+@@ -93,5 +104,5 @@
+     const run = R.newRun({ seed: 5, kit: 'backpack', first: true }), n = run.map.rows[0][0]; Object.assign(run, { toy: true, desk: [], slots: 0, pocketMax: 0, candy: 0 }); Object.assign(n, { foe: 'timmy', kind: 'class', pay: null }); R.walk(run, n.id); return run;
+   };
+   /* what has been learnt there counts for life. He gives you the one he does not like */
+-  UI.kinder.over = (won) => { const S = toy; toy = null; now = null; next.id = null; if (S) UI.meta.set({ notes: [...(mine = new Set([...learnt(), ...S]))] }); return won ? { line: 'This one tastes bad. You can have it.', lot: { kind: 'pick', of: 'mark', ids: ['bold'], pass: R.TUNING.pay.pass, why: 'timmy' } } : null; };
++  UI.kinder.over = (won) => { const S = toy; toy = null; now = null; next.id = null; BT.Hud.later(0); if (S) UI.meta.set({ notes: [...(mine = new Set([...learnt(), ...S]))] }); return won ? { line: 'This one tastes bad. You can have it.', lot: { kind: 'pick', of: 'mark', ids: ['bold'], pass: R.TUNING.pay.pass, why: 'timmy' } } : null; };
+ })(window.BT = window.BT || {});
+diff --git a/src/ui/hud.js b/src/ui/hud.js
+index 93def06..a0700f2 100644
+--- a/src/ui/hud.js
++++ b/src/ui/hud.js
+@@ -236,8 +236,8 @@
+     const b = L.hold, m = mid(b), z = L.tall ? 24 : 21; if (!asks()) { if (S.tent) return; const two = S.hand.filter((k) => k).length > 1; area(g, cut(b, 2), C.ochre); text(g, two ? SAY.write : SAY.hold, m.x, m.y, z - 4, '#b98700', 'center', two ? 'Thick' : 'KeyHold'); return; }
+     const lost = S.risk ? S.risk.hearts : 0, dead = lost >= S.hearts && lost > 0, pay = !lost && S.risk ? S.risk.candy || 0 : 0, n = lost || pay, p = slip.push.x, k = slip.size.x; g.save(); g.translate(m.x, m.y + 3 * p); g.scale(k, k); g.translate(-m.x, -m.y); card(g, cut(b, 2), dead ? C.red : C.card, 1.4, 5 - 3 * p); const ink = dead ? C.card : C.ink, red = dead ? C.card : C.red, next = S.next && S.next !== 'x' && !dead ? (L.tall ? 28 : 24) : 0; if (next) glyph(g, S.next, b.x + b.w - 8 - next / 2, m.y, next);
+     /* where a HOLD has a price in candy it also says how many of them you can still pay for, in small letters under the word */
+-    const q = S.risk || {}, sub = q.holds === undefined || dead ? '' : pay ? put(SAY.enough, { n: q.holds }) : !q.holds && q.takes ? put(SAY.broke, { n: q.takes }) : '', up = sub ? (L.tall ? 6 : 5) : 0, zs = L.tall ? 14 : 12.5;
+-    if (!n) { text(g, SAY.hold, m.x - next / 2, m.y - up, z + 3 - up * 0.7, ink, 'center', 'KeyHold'); if (sub) fell(g, sub, m.x - next / 2, b.y + b.h - 9.5, zs, red, 'center'); } else {
++    const q = S.risk || {}, sub = S.later && !n ? put(SAY.then, { n: brief(S.later) }) : q.holds === undefined || dead ? '' : pay ? put(SAY.enough, { n: q.holds }) : !q.holds && q.takes ? put(SAY.broke, { n: q.takes }) : '', up = sub ? (L.tall ? 6 : 5) : 0, zs = L.tall ? 14 : 12.5;
++    if (!n) { text(g, SAY.hold, m.x - next / 2, m.y - up, z + 3 - up * 0.7, ink, 'center', 'KeyHold'); if (sub) fell(g, sub, m.x - next / 2, b.y + b.h - 9.5, S.later ? zs + 3 : zs, S.later ? ink : red, 'center'); } else {
+       /* the word, what it costs and the heart lie side by side: where that is too wide for the button all of it gets a little smaller, so that the minus does not end up on the D */
+       const s = '\u2212' + n, gap = pay ? 10 : 4, z0 = z + (next ? -3 : 1), z1 = (next || sub ? z - 4 : z) * 0.96, need = wide(SAY.hold, z1, 'KeyHold') + 5 + wide(s, z0) + gap + z0 * 0.86, side = (next ? 9 : 12) + need + 12 + (next && next + 2) > b.w ? 8 : 12, x0 = b.x + (next ? min(9, side) : side), k1 = min(1, (b.w - (x0 - b.x) - side - (next && next + 2)) / need), zn = z0 * k1;
+       text(g, SAY.hold, x0, m.y - up, z1 * k1, ink, 'left', 'KeyHold'); if (sub) fell(g, sub, x0, b.y + b.h - 9.5, zs, ink); const x = b.x + b.w - side - zn * 0.86 - (next && next + 2); if (pay) BT.Icons.draw(g, 'candy', x + zn * 0.43, m.y + 0.5, zn * 1.25); else small(g, x + zn * 0.43, m.y + 0.5, zn * 0.98, red); text(g, s, x - gap, m.y, zn, pay ? ink : red, 'right');
+@@ -509,7 +509,7 @@
+   }
+ 
+   const Hud = {
+-    paintMap, sync, play, count, draw, press, drag, release, spot, zones, under, say, get bubble() { const L = said && said.w ? place() : null; return L && [said.x * L.z, said.y * L.z, said.w * L.z, said.h * L.z]; }, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
++    later(n) { S.later = n || 0; }, paintMap, sync, play, count, draw, press, drag, release, spot, zones, under, say, get bubble() { const L = said && said.w ? place() : null; return L && [said.x * L.z, said.y * L.z, said.w * L.z, said.h * L.z]; }, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
+     nudge() { go.size.kick(4); slip.size.kick(4); }, thump() { life.beat = 0; life.asked = 0; }, cancel() { hold = null; }, hush() { if (said) said.t = max(said.t, said.dur); }, used: (run, id) => !!(run && run.duel && run.duel.charges[id] === 0),
+     /* what is under the lid of the Mystery Meat is not on the shelf before it has been served (src/gfx/feats.js) */
+     promise(events) { if (!calm()) events.forEach((e) => { if (e.t === 'feat' && e.served) e.served.forEach((id) => { thing(id).wait = true; }); }); }, serve,
