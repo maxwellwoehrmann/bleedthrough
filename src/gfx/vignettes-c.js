@@ -117,7 +117,7 @@
   }
   function caught(g, t, u, q, Q) {
     const X = COATX, run = part(u, 0.24, 1.6), fall = inCubic(part(u, 0.84, 1.04)), flat = u > 1.04, look = smooth(0.5, 0.62, u);
-    { const x = lerp(X + 20, 172, outCubic(part(u, 0.24, 0.8))), y = lerp(208, 202, part(u, 0.3, 1)), z = lerp(1.04, 0.86, part(u, 0.3, 1)), b = Math.abs(Math.sin(t * 13)) * 9, sx = x + 24;
+    { const x = lerp(X + 20, Math.min(172, q.half - 46), outCubic(part(u, 0.24, 0.8))), y = lerp(208, 202, part(u, 0.3, 1)), z = lerp(1.04, 0.86, part(u, 0.3, 1)), b = Math.abs(Math.sin(t * 13)) * 9, sx = x + 24;
       // running takes no time at all if you leave the talking part behind
       for (let i = 0; i < 4; i++) { const k = (t * 2.2 + i / 4) % 1; dot(g, x - 40 - k * 50, y + 70 * z - k * 16, (4 + k * 12) * (1 - k) + 3, (4 + k * 10) * (1 - k) + 3, NIGHT); dot(g, x - 40 - k * 50, y + 70 * z - k * 16, (4 + k * 12) * (1 - k), (4 + k * 10) * (1 - k), BONE); }
       at(g, x, y - b, 0.16, z, () => { for (let i = 0; i < 5; i++) { const a = t * 17 + i / 5 * TAU; line(g, [[0, 58, 13], [Math.cos(a) * 14, 66 + Math.sin(a) * 9, 13], [Math.cos(a) * 25, 74 + Math.sin(a) * 15, 13]], NIGHT); at(g, Math.cos(a) * 28, 76 + Math.sin(a) * 16, a * 0.2, 1, () => { dot(g, 0, 0, 12, 8, NIGHT); dot(g, -1, -1, 8, 4.6, BONE); }); }
@@ -266,9 +266,9 @@
         // the lawn, and the hole in it
         cut(g, form('-250,186! -120,176 0,180 120,175 250,184! 250,360! -250,360!', { w: [4, 5] }), TEAL, (g) => { quad(g, [214, 150, 270, 150, 270, 370, 190, 370], NIGHT); for (const [x, y] of [[-222, 214], [-186, 296], [-126, 204], [-64, 206], [140, 316]]) for (const [d, h] of [[-7, 13], [0, 18], [7, 13]]) quad(g, [x + d * 0.4 - 2.4, y, x + d * 0.4 + 2.4, y, x + d * 1.5, y - h], NIGHT); });
         blot('-104,262 -96,236 -50,224 10,222 70,226 104,240 110,264 96,300! -92,300!').fill(g, NIGHT); for (const [x, y, r] of [[-112, 268, 17], [-128, 280, 13], [-96, 282, 12], [104, 284, 13]]) at(g, x, y, 0, 1, () => orb(g, 0, 0, r, HOT, 4), 0.74);
-        // DO NOT OPEN UNTIL
-        quad(g, [-157, 180, -143, 180, -141, 264, -155, 264], NIGHT); quad(g, [-153, 180, -148, 180, -146, 259, -151, 259], BONE); cut(g, form('-206,102! -106,96! -102,120! -112,128! -100,138! -112,150! -104,162! -116,178! -206,186! -210,140', { w: [2.6, 7] }), BONE); pen(g, 'DO NOT', -160, 121, 20.5, -0.04, HOT, 'Thick'); pen(g, 'OPEN', -164, 142, 20.5, -0.03, HOT, 'Thick'); pen(g, 'UNTIL', -164, 163, 17, -0.04, NIGHT, 'Thick'); for (const [x, y] of [[-198, 110], [-197, 178]]) dot(g, x, y, 3, 3, NIGHT);
       }, all());
+      // DO NOT OPEN UNTIL
+      Q.sign = bake((g) => { quad(g, [-157, 180, -143, 180, -141, 264, -155, 264], NIGHT); quad(g, [-153, 180, -148, 180, -146, 259, -151, 259], BONE); cut(g, form('-206,102! -106,96! -102,120! -112,128! -100,138! -112,150! -104,162! -116,178! -206,186! -210,140', { w: [2.6, 7] }), BONE); pen(g, 'DO NOT', -160, 121, 20.5, -0.04, HOT, 'Thick'); pen(g, 'OPEN', -164, 142, 20.5, -0.03, HOT, 'Thick'); pen(g, 'UNTIL', -164, 163, 17, -0.04, NIGHT, 'Thick'); for (const [x, y] of [[-198, 110], [-197, 178]]) dot(g, x, y, 3, 3, NIGHT); }, [-216, 90, -94, 268]);
       Q.pole = bake((g) => { quad(g, [57, -40, 67, -40, 70, 226, 57, 226], NIGHT); quad(g, [59, -40, 62.6, -40, 63.6, 212, 59.6, 212], BONE); quad(g, [44, 228, 48, 212, 80, 212, 84, 228], NIGHT); }, [40, -40, 90, 234]);
       // somebody has raised something
       Q.shorts = form('0,0! -62,-3! -70,54! -40,58! -32,28! -22,58! 6,56!', { w: [2.2, 6] });
@@ -280,7 +280,7 @@
       Q.note = form('-40,-21! 39,-23! 42,20! -39,23!', { w: [2, 5] });
     },
     draw(g, t, q, Q) {
-      const u = q.u, bury = q.pick === 0, dig = q.pick === 1; g.save(); Q.back.draw(g);
+      const u = q.u, bury = q.pick === 0, dig = q.pick === 1; g.save(); Q.back.draw(g); { const d = clamp(206 - q.half, 0, 68); Q.sign.draw(g, d, d * -0.36); }      // where it is narrow it stands further in, or nobody can read it
       /* first they knock. Then they look who it is. Then one of them remembers his manners */
       const c = (q.clock + 0.4) % 7.2, knock = c > 2.4 && c < 3.3 ? Math.abs(Math.sin((c - 2.4) * TAU * 1.666)) * q.still : 0, ajar = q.pick < 0 ? 0.24 * smooth(3.6, 3.9, c) * (1 - smooth(6.3, 6.4, c)) : dig ? spring(u, 0.3, 0.3, 2.2) : lerp(1, 0, inCubic(part(u, 0.44, 0.56))) * 0.5, sign = spring(c, 4.5, 0.3, 2.2) * (1 - smooth(5.9, 6.05, c)) * q.still, pry = dig ? part(u, 0, 0.3) : 0;
       // flying the flag
@@ -301,7 +301,7 @@
         const k = spring(u, 0.62, 0.3, 2), n = spring(u, 0.96, 0.24, 2.4), y = 128 - k * 6 + (1 - k) * 33 + Math.sin(t * 1.8) * 2; if (k > 0.02) { at(g, 104, 210, 0, 1, () => { tube(g, [[-34, 26, 28], [2, -4, 27], [1, -33 * k, 23]], HOT, { w: [2.4, 6], ink: NIGHT, blunt: 0.2 }); }); bang(g, 108, y + 6, 44 * k, 3, SUN, NIGHT, 12); at(g, 108, y + 26, 0, 0.46, () => F.hold.shaft(g, YOU, { r: 12, wrist: [6, 62] }, (g) => thing(g, q.item, 0, -48, 113 * k, t))); }        // held up by its lower end, in a fist
         if (n > 0.02) at(g, -4, 262, -0.07 + Math.sin(t * 1.5) * 0.02, n * 1.24, () => { cut(g, Q.note, BONE, null); pen(g, 'PUT IT BACK.', 0.5, 0.6, 10, -0.02, HOT, 'Thick'); at(g, 0, -22, 0.08, 1, () => { quad(g, [-13, -6, 13, -6, 12, 6, -12, 6], NIGHT); quad(g, [-11, -4, 11, -4, 10, 4, -10, 4], SUN); }); }); }
       if (bury) covered(g, t, u, q, Q);
-      at(g, 142, 256, 0, 1.2, () => mole(g, t, ajar > 0.05 ? [-0.9, -0.1] : q.see(146, 230, [-0.3, 0.1]), Q, q.pick < 0 ? knock * 0.5 : dig && u > 0.3 && u < 0.8 ? 1 : 0)); g.restore();
+      const near = clamp((206 - q.half) / 68, 0, 1); at(g, 142 - 52 * near, 256 + 42 * near, 0, 1.2 - 0.22 * near, () => mole(g, t, ajar > 0.05 ? [-0.9, -0.1] : q.see(146, 230, [-0.3, 0.1]), Q, q.pick < 0 ? knock * 0.5 : dig && u > 0.3 && u < 0.8 ? 1 : 0)); g.restore();
     },
   });
   /* you will be so happy */

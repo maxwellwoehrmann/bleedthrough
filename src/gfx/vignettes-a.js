@@ -44,6 +44,7 @@
 
   /* one of them. o: picks, dur, eye(q) the height the camera looks at, up: how far above 0 it may look, for a head with something on top of it, make(Q) builds the parts, draw(g, t, q, Q) paints them.
      q {p, pick (-1: nothing yet), won, u: seconds since the choice, calm, see(x, y, otherwise): where an eye at x, y looks, item, items, give, got,
+        half: how far the picture goes to the left and to the right, 138 on a tall phone .. 260,
         clock: the time of what they do while they wait, it stands still during a reaction; still: 1 while they wait, gone within a blink once you have chosen} */
   function scene(id, o) {
     let me = null, Q = null;
@@ -54,7 +55,7 @@
       draw(g, t, a = {}) {
         const w = a.w || 390, h = a.h || 340; if (!me || Math.abs(me.w - w) > 1) A.build(w, h); S = me;       // only the width counts: papers come and go below, and the picture must not hiccup for that
         const n = typeof a.pick === 'string' ? Math.max(0, o.picks.indexOf(a.pick)) : a.pick | 0, p = clamp(a.p || 0), q = Object.assign({ won: true }, a, { p, pick: p > 0 ? n : -1, u: p * o.dur[n], calm: calm() }); if (a.won === undefined || a.won === null) q.won = true; q.still = p > 0 ? 1 - smooth(0, 0.12, q.u) : 1; q.clock = p > 0 ? t - q.u : t;
-        const k = zoom(w, h), H = h / k; S.half = w / 2 / k; const spare = HIGH - H, top = clamp(o.eye(q) - (H - 12) / 2, Math.min(-(o.up || 0), spare), Math.max(0, spare) + (p > 0 ? 64 : 0));
+        const k = zoom(w, h), H = h / k; q.half = S.half = w / 2 / k; const spare = HIGH - H, top = clamp(o.eye(q) - (H - 12) / 2, Math.min(-(o.up || 0), spare), Math.max(0, spare) + (p > 0 ? 64 : 0));
         q.see = (x, y, other) => { if (!a.look) return other; const dx = (a.look.x - w / 2) / k - x, dy = a.look.y / k + top - y, m = Math.max(150, Math.hypot(dx, dy)); return [dx / m, dy / m]; };
         g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.fillStyle = NIGHT; g.fillRect(0, 0, w, h); g.translate(w / 2, 0); g.scale(k, k); g.translate(0, -top); o.draw(g, t, q, Q); if (top > spare) { g.fillStyle = NIGHT; g.fillRect(S.l - 20, HIGH, 520, 80); } Q.hem.draw(g, 0, Math.min(0, top - spare)); g.restore();
       },
@@ -411,7 +412,7 @@
     draw(g, t, q, Q) {
       const u = q.u, out = q.pick === 0, loot = q.pick === 1, boom = 0.62; if (loot && u > boom) return soot(g, t, u - boom, q, Q);
       const z = out ? smooth(0.16, 0.56, u) : 0, k = lerp(1, 3.95, z * z * (3 - 2 * z)), wx = -122, wy = 132;
-      g.save(); if (z) { g.translate(lerp(wx, 0, z), lerp(wy, 170, z)); g.scale(k, k); g.translate(-wx, -wy); }
+      g.save(); if (z) { g.translate(lerp(wx, 0, z) - clamp(220 - S.half, 0, 56) * smooth(0.6, 0.9, u), lerp(wy, 170, z));       /* he is the last in the line: where the picture is narrow the camera goes along to him */ g.scale(k, k); g.translate(-wx, -wy); }
       if (z < 0.98) Q.back.draw(g);
       // what the others are doing
       g.save(); if (z < 0.98) { g.beginPath(); g.rect(-172, 70, 100, 124); g.clip(); } g.translate(wx, wy); g.scale(1 / 3.95, 1 / 3.95); g.translate(0, -170); yard(g, t, u, out, Q, z); g.restore(); if (z < 0.98) Q.frame.draw(g);
@@ -882,7 +883,8 @@
       // all over you
       const drip = (x, w, l, i) => { const L = (l + Math.sin(t * 0.8 + i * 2) * 7) * b; for (const [d, c] of [[5, NIGHT], [0, CHEW]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - w - d, Y); g.quadraticCurveTo(x - w * 0.5 - d, L * 0.5, x - w * 0.42 - d, L); g.quadraticCurveTo(x - w * 0.4 - d, L + w * 0.62 + d, x, L + w * 0.62 + d); g.quadraticCurveTo(x + w * 0.4 + d, L + w * 0.62 + d, x + w * 0.42 + d, L); g.quadraticCurveTo(x + w * 0.5 + d, L * 0.5, x + w + d, Y); g.closePath(); g.fill(); } }; const D = [[-190, 40, 120, 0], [-132, 34, 66, 1], [-74, 30, 98, 2], [66, 30, 52, 3], [186, 42, 132, 5]];
       for (const d of D) drip(...d); for (const [d, c] of [[5, NIGHT], [0, CHEW]]) blot2(g, [-250, -40, -200, 34 + d, -150, 26 + d, -100, 40 + d, -40, 26 + d, 20, 36 + d, 80, 24 + d, 140, 38 + d, 200, 28 + d, 250, 40 + d, 250, -40], c); for (const [x, w, l, i] of D) line(g, [[x - w * 0.22, 10, 1], [x - w * 0.2, l * 0.6, 5], [x - w * 0.18, l * 0.86, 1]], BONE);
-      const y = 122 * b + Math.sin(t * 1.2) * 6; for (const [d, c] of [[5, NIGHT], [0, CHEW]]) { g.fillStyle = c; g.beginPath(); g.moveTo(92 - d, Y); g.quadraticCurveTo(114 - d, y * 0.4, 112 - d, y - 20); g.lineTo(140 + d, y - 20); g.quadraticCurveTo(138 + d, y * 0.4, 164 + d, Y); g.closePath(); g.fill(); } at(g, 126, y + 22, Math.PI + Math.sin(t * 0.9) * 0.06, 0.58, () => wad(g, t, Q, { look: [0, 0.1], lid: 0.36, wink: 0, wide: 0, grin: 1, blow: 0, burst: 0, bt: t }));
+      const y = 122 * b + Math.sin(t * 1.2) * 6; g.save(); g.translate(Math.min(0, S.half - 184), 0);       // where it is narrow it hangs further in
+      for (const [d, c] of [[5, NIGHT], [0, CHEW]]) { g.fillStyle = c; g.beginPath(); g.moveTo(92 - d, Y); g.quadraticCurveTo(114 - d, y * 0.4, 112 - d, y - 20); g.lineTo(140 + d, y - 20); g.quadraticCurveTo(138 + d, y * 0.4, 164 + d, Y); g.closePath(); g.fill(); } at(g, 126, y + 22, Math.PI + Math.sin(t * 0.9) * 0.06, 0.58, () => wad(g, t, Q, { look: [0, 0.1], lid: 0.36, wink: 0, wide: 0, grin: 1, blow: 0, burst: 0, bt: t })); g.restore();
     }
   }
 
