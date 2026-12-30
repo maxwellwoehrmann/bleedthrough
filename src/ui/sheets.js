@@ -122,11 +122,11 @@
      big: a whole page. It goes without the last touch to its edges, which would take as long as everything else together */
   const leaf = (el, kind, o = {}) => (BT.Paper && o.big ? K.attach(el, (g, w, hh) => BT.Paper.paint(g, kind, w, hh, Object.assign({ shadow: 3 }, o)), { bleed: 14, seed: o.seed }) : BT.Paper && BT.Paper.skin ? BT.Paper.skin(el, kind, o) : K.paper(el, { seed: o.seed, fill: o.fill || { sticky: C.accent, receipt: '#fffaf0', napkin: '#fffaf0' }[kind], w: [1.4, 6], jitter: 4 }));
 
-  /* Across there is not much height, and what goes on below the edge has to say so: a tab over the lower edge of whatever scrolls, for as long as something is hidden there. A click on it goes on by a page. Upright it is not there.
+  /* Across there is not much height, and what goes on below the edge has to say so: a tab over the lower edge of whatever scrolls, for as long as something is hidden there. A click on it goes on by a page. Upright it is only there where somebody asks for it (up).
      It lies beside the box and not in it (before it, so that whatever is the last one stays the last one): in a paper that is drawn larger WebKit puts position: sticky somewhere else */
-  function further(box) {
+  function further(box, up) {
     const by = () => box.scrollBy({ top: box.clientHeight * 0.8, behavior: calm() ? 'auto' : 'smooth' }), arrow = K.sign('next', 15, C.paper), tab = h('span.further', { 'aria-hidden': 'true' }, h('span', { onclick: by, onwheel: (e) => { box.scrollTop += e.deltaY; } }, h('span', 'more'), arrow)); K.slab(tab.firstChild, C.ink, { seed: 'more', bleed: 3 });
-    const see = () => { const V = BT.Stage && BT.Stage.ui; if (!V || !V.side || !box.isConnected || box.scrollHeight - box.scrollTop - box.clientHeight <= 14) { tab.remove(); return; } if (tab.nextSibling !== box) { box.before(tab); arrow.again(); } Object.assign(tab.style, { left: box.offsetLeft + 'px', top: box.offsetTop + box.offsetHeight + 'px', width: box.offsetWidth + 'px' }); };
+    const see = () => { const V = BT.Stage && BT.Stage.ui; if (!V || !(V.side || up) || !box.isConnected || box.scrollHeight - box.scrollTop - box.clientHeight <= 14) { tab.remove(); return; } if (tab.nextSibling !== box) { box.before(tab); arrow.again(); } Object.assign(tab.style, { left: box.offsetLeft + 'px', top: box.offsetTop + box.offsetHeight + 'px', width: box.offsetWidth + 'px' }); };
     const eye = new ResizeObserver(see); eye.observe(box); [...box.children].forEach((q) => eye.observe(q)); box.addEventListener('scroll', see, { passive: true }); return box;
   }
 
