@@ -9,7 +9,7 @@ Pictures: /tmp/claude-0/s/605032304377/scratchpad/sw/out-crewA
 - bun tests/scenes.js gym biology geography: 10 fine, 0 not. tests/faces.js not run; it will ask for new faces of these three.
 
 ## Found, not repaired
-1. Mona Leer enraged, src/subjects/art.js `rising()` (line 564): the broad paint streaks behind her vanish from one frame to the next. y runs from 60 to -470 and wraps, but a streak hangs up to 1.7*l (l = 120..210) below y, so its lower part is still in the picture at the wrap. Seen: 1p-art.jpg, idle 7.70 -> 7.73, the black column on the left. Repair: let y run on until the tail is out as well (end at -470 - 1.7*l) and slow v down in proportion, so the speed on screen stays. Cause read in the code, repair not tried.
+1. (done on December 30: the streaks behind Mona Leer now go out at the top whole, `rising()` in art.js)
 2. Dr. Meltdown enraged, attack 0.33-0.90 (src/subjects/chemistry.js): her left eyebrow hangs on the orange background, outside the tilted glass and above the head. t-che1.jpg. Could be meant (cartoon eyebrows): taste, ask the owner.
 3. Chip, after `crossed`: the can is in the open hand from one frame to the next (idle 0.10 -> 0.13, `hold: 'cut'` in computers.js). y-com5.jpg. Small, taste.
 4. KO film at 1440x820, about 0.76 s: a banner "NEXT TURN / ROLE REVERSA..." runs under the left edge of the page. ko-drama--boss.jpg. Not checked whether the whole word is ever shown.

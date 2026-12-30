@@ -2,9 +2,7 @@
 
 Commits on sw-page: a11c7d5, 0390072, and the last one (head and panel in hud.js). wide, films, feats: nothing red.
 
-## Half done, in `git stash` of this copy
-1. src/gfx/go.js, product(): the yellow sum that is born from INK x PRESS is cut at the right edge of the screen when it has nine digits (147,306,960). Before: at 896x350 and 1440x820. The stash clamps x to `half .. v.W - half`; at 1440x820 it is then whole on the right (out-page/z14.png, last picture).
-   Still to do: it is stretched while it is born (kx > 1). If it is wider than the glass, half > v.W / 2 and the clamp would push it to one side; most likely upright. Guard: `half = min(v.W / 2, ...)`. Then film `node s4.mjs 375x629 huge 0.05`, the same at 896x350 and 1440x820.
+Done on December 30: the long yellow sum stays on the glass from its first moment (375x629, 896x350, 1440x820). And in go.js the place of the page reaches 9 to 15 units under their window across: what is dark or lit now goes by the edge of the paper, before that a brownish strip stood between them after every blow.
 
 ## Committed, but not seen everywhere
 2. src/ui/hud.js, counter(), `const pop`: the limit by height was seen with enormous numbers at 1440x820 only; at 896x350 with small ones, at 375x629 not since this last change (it can only make the hop smaller). At 1440x820 a big number still touches the word INK / PRESS while it hops (z13.png), and 3,924 / 7,848 touch PRESS at rest (z14.png). Repair: a smaller z1 in the low boxes, or the number further down.

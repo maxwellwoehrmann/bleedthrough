@@ -560,10 +560,10 @@
     else { lay(g, L.wall); g.save(); g.translate(0, -200); W.tear.clip(g, (x, y, o) => { const k = e * e * 6.2; o[0] = x * k; o[1] = y * k; }); g.translate(0, 200); lay(g, L.night); g.restore(); }
     if (e > 0.3) rising(g, t, e, Stage.view.r > 300 ? 8 : 5, 8, 380);
   }
-  /* paint that has stopped believing in down */
+  /* paint that has stopped believing in down. A streak is gone when its tail is out at the top as well, not when its head is */
   function rising(g, t, e, n, sd, half) {
     for (let i = 0; i < n; i++) {
-      const h = F.hash(i * 7 + sd), x = (i + 0.5) / n * half * 2 - half + h * 20, v = 0.1 + 0.08 * Math.abs(h), u = (t * v + Math.abs(F.hash(i * 3 + sd))) % 1, y = lerp(60, -470, u) , l = 120 + 90 * Math.abs(F.hash(i * 5 + sd)), w = (11 + 9 * Math.abs(F.hash(i * 11 + sd))) * clamp((e - 0.3) * 3), c = [C.deep, C.hot, C.accent, C.deep, C.pale][i % 5], z = Math.sin(t * 1.4 + i) * 5;
+      const h = F.hash(i * 7 + sd), x = (i + 0.5) / n * half * 2 - half + h * 20, v = 53 + 42 * Math.abs(h), l = 120 + 90 * Math.abs(F.hash(i * 5 + sd)), way = 554 + l * 1.7, y = 84 - (t * v + Math.abs(F.hash(i * 3 + sd)) * way) % way, w = (11 + 9 * Math.abs(F.hash(i * 11 + sd))) * clamp((e - 0.3) * 3), c = [C.deep, C.hot, C.accent, C.deep, C.pale][i % 5], z = Math.sin(t * 1.4 + i) * 5;
       if (Math.abs(x) > Stage.view.r + 24) continue;
       line(g, [[x, y + l * 1.7, w * 0.3], [x + z, y + l * 0.7, w * 0.62], [x, y, w * 1.1]], c); dot(g, x, y, w * 0.72, w * 0.95, c); if (i % 2) dot(g, x + 3, y - w * 2.4 - 6 * Math.sin(t * 3 + i), w * 0.24, w * 0.34, c);
     }

@@ -1,12 +1,7 @@
 # wkpics: what is left (paused on the owner's wish)
 All pictures below lie in /tmp/claude-0/s/605032304377/scratchpad/sw/out-wkpics
 
-## Half done, in the stash
-`git stash list`: "wkpics: GO! on 896x350, no light beside and above the buttons (not seen in a browser yet)". The stash is shared by all worktrees: take it by its name, not by its number. Branch sw-wkpics.
-- Place: src/gfx/go.js, `around`, `page`, end of `paintGo`, `paint` of the film `down`.
-- Wrong: on a phone on its side, while the light stands behind them and the buttons are back, a yellow line 1 to 2 px wide runs between the page and the buttons, and in the first picture of "ROUND 2" (film `down`, u < 0.12) a yellow bar flashes behind the map and menu signs. Picture: c50.jpg (left the line, right the bar), whole pictures live/13-chain896/pic/00049.jpg to 00057.jpg. The cause is in our code, so other browsers should show it too; looked at in WebKit only.
-- Repair in the stash: `around` gets `shut`; when the buttons are there it stops at the edge of the page. It parses, and nothing more is known.
-- To prove: `cd wkpics; ../slot node ../out-wkpics/live.mjs p896 "0.4 go 6 shot:end" --view 896x350 --boss --subject music --period 3 --page XXX.O/.O.X./X.X.O/..O../O...X --soak 12001/00010/10000/00000/00001 --links 5 --hp 9000 --dpr 1 --scale 1; python3 ../out-wkpics/look.py ../out-wkpics/live/p896 1 1`, the same with `eval:void(BT.Stage.lefty=true)` as the first word, then tests/films.js and tests/wide.js.
+Done on December 30: no light beside the buttons and none behind the signs above them (go.js `around`, `shut`), looked at in Chromium at 896x350, for both thumbs.
 
 ## Not looked at
 - Still pictures WebKit against Chromium (still.mjs, 414x794 dpr 2): done myth art astronomy biology brick chemistry computers corruption gym history kyle literature lunch math music. NOT done: basement drama eddie geography grout gwen moe nibbles percy physics principal timmy twins. No other size done.
