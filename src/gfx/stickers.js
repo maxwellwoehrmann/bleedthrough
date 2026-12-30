@@ -211,7 +211,7 @@
     const key = id + '|' + px + '|' + wear, had = sheets.get(key); if (had) return had;
     const s = px / BOX, n = Math.ceil(SPAN * s), raw = canvas(n, n), g = raw.getContext('2d'), keep = Ink.boil;
     g.setTransform(s, 0, 0, s, n / 2, n / 2); g.lineCap = g.lineJoin = 'round'; Ink.seed(33000 + ids.indexOf(id) * 400); Ink.boil = 0; g.save(); ART[id](g); g.restore(); Ink.boil = keep;
-    const A = Ink.alphaOf(Ink.pixels(raw)), fat = grow(A, n, 4.6, s), line = flood(grow(A, n, 5.7, s, 0.25, 0.35), n, K), body = flood(fat, n, W), low = flood(fat, n, EDGE), cv = canvas(n, n), f = cv.getContext('2d');
+    const A = Ink.alphaOf(Ink.pixels(raw), n * n), fat = grow(A, n, 4.6, s), line = flood(grow(A, n, 5.7, s, 0.25, 0.35), n, K), body = flood(fat, n, W), low = flood(fat, n, EDGE), cv = canvas(n, n), f = cv.getContext('2d');
     f.drawImage(line, 0, 0); f.drawImage(low, 0, 0);
     { const c = canvas(n, n), q = c.getContext('2d'); q.drawImage(body, 0, 0); q.globalCompositeOperation = 'destination-in'; q.drawImage(body, -0.9 * s, -1.1 * s); f.drawImage(c, 0, 0); drop(c); }      // the cut has a thickness: the side away from the light is darker
     f.drawImage(raw, 0, 0); shine(f, s, n, body); if (wear) scuff(f, s, n, body, id, wear);
@@ -246,8 +246,8 @@
   /* from where to where the sticker goes along its fold direction, so that a corner is a corner and a peel ends exactly at the far edge */
   const spans = {};
   function span(id) {
-    if (spans[id]) return spans[id]; const P = plate(id, 64, 0), n = P.n, D = P.body.getContext('2d').getImageData(0, 0, n, n).data, ux = Math.cos(WAY[id][1]), uy = Math.sin(WAY[id][1]); let lo = 99, hi = -99;
-    for (let y = 0; y < n; y += 2) for (let x = 0; x < n; x += 2) if (D[(y * n + x) * 4 + 3] > 90) { const d = ((x - n / 2) * ux + (y - n / 2) * uy) / P.s; if (d < lo) lo = d; if (d > hi) hi = d; }
+    if (spans[id]) return spans[id]; const P = plate(id, 64, 0), n = P.n, im = Ink.peek(P.body.getContext('2d'), 0, 0, n, n), D = im && im.data, ux = Math.cos(WAY[id][1]), uy = Math.sin(WAY[id][1]); let lo = 99, hi = -99;
+    if (!D) return (spans[id] = [-42, 42]); for (let y = 0; y < n; y += 2) for (let x = 0; x < n; x += 2) if (D[(y * n + x) * 4 + 3] > 90) { const d = ((x - n / 2) * ux + (y - n / 2) * uy) / P.s; if (d < lo) lo = d; if (d > hi) hi = d; }
     return (spans[id] = [lo - 1.5, hi + 0.6]);
   }
 

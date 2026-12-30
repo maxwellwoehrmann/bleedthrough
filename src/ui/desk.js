@@ -35,7 +35,7 @@
   /* how much room a picture really takes: its ink, as shares of its size, seen from the middle. Some are tall, some are wide */
   const extents = new Map(); function extent(id) {
     let e = extents.get(id); if (e) return e; const n = 96, c = canvas(n, n), g = c.getContext('2d', { willReadFrequently: true }), k = 60; icon(g, id, n / 2, n / 2, k, { palette: 'color' });
-    const d = new Uint32Array(g.getImageData(0, 0, n, n).data.buffer); let l = n, r = 0, t = n, b = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[y * n + x] >>> 24 > 60) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
+    const im = BT.Ink.peek(g, 0, 0, n, n), d = im && new Uint32Array(im.data.buffer); let l = n, r = 0, t = n, b = 0; if (d) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[y * n + x] >>> 24 > 60) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
     drop(c); e = r < l ? { l: -0.5, r: 0.5, t: -0.5, b: 0.5 } : { l: (l - n / 2) / k, r: (r + 1 - n / 2) / k, t: (t - n / 2) / k, b: (b + 1 - n / 2) / k }; e.w = e.r - e.l; e.h = e.b - e.t; if (r >= l) extents.set(id, e); return e;      // nothing there: a browser that has just lost all its pictures. That is not kept
   }
   /* as big as it can be in a box, whatever its shape */

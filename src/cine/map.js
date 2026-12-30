@@ -221,7 +221,7 @@
     const seen = new Map(), print = (im, k, soon) => {
       const q = prints.get(im); if ((q && q.k > k * 0.8) || !im.width) return q; const w = Math.max(1, Math.ceil(im.width * k)), h = Math.max(1, Math.ceil(im.height * k)), cv = canvas(w, h), g = cv.getContext('2d', { willReadFrequently: true }), n = Math.max(16, Math.ceil(90000 / w)), jobs = [() => { g.drawImage(im, 0, 0, w, h); }];
       for (let y = 0; y < h; y += n) jobs.push(() => {
-        const all = g.getImageData(0, y, w, Math.min(n, h - y)), px = new Uint32Array(all.data.buffer); let was = 0, out = 0;
+        const all = I.peek(g, 0, y, w, Math.min(n, h - y)); if (!all) { g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.6; g.fillStyle = NIGHT; g.fillRect(0, y, w, Math.min(n, h - y)); g.restore(); return; } const px = new Uint32Array(all.data.buffer); let was = 0, out = 0;
         for (let i = 0; i < px.length; i++) { const c = px[i]; if (c !== was) { was = c; const e = c & 0xffffff; let v = seen.get(e); if (v === undefined) { const [r, y, b] = tone([e & 255, (e >> 8) & 255, e >> 16]); seen.set(e, (v = r | (y << 8) | (b << 16))); } out = c >>> 24 ? (c & 0xff000000) | v : 0; } px[i] = out; } g.putImageData(all, 0, y);
       });
       jobs.push(() => { if (q) drop(q.cv); prints.set(im, { cv, k }); }); if (soon) return jobs; jobs.forEach((f) => f()); return prints.get(im);
@@ -243,7 +243,7 @@
   /* x, y: the middle of the lower edge of the frame, z: its size. A picture is a square of p.cut and what is OVER it (a share of that): the doors on a computer are higher than wide, and whoever hangs from the ceiling must not end below it */
   function shot(g, id, k, x, y, z) { const p = album.get(id), im = p && (p.cv || (p.ready && p.im)); if (!im) return false; const h = z * (1 + OVER), c = p.cut, was = g.imageSmoothingQuality; g.imageSmoothingQuality = 'high'; g.drawImage(im, SHOTS.indexOf(k) * c, 0, c, Math.round(c * (1 + OVER)), x - z / 2, y - h, z, h); g.imageSmoothingQuality = was; return true; }
   /* a portrait with nobody on it, whatever the reason: a silhouette is better than an empty room. Looked at once, very small */
-  function bare(cv, w, h) { const c = canvas(8, 8), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0, w, h, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; drop(c); for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; }
+  function bare(cv, w, h) { const c = canvas(8, 8), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0, w, h, 0, 0, 8, 8); const im = I.peek(g, 0, 0, 8, 8), d = im && im.data; drop(c); if (!d) return false; for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; }
   /* want: how large the picture has to be, in pixels, for whoever gets more room than a room (src/cine/down.js). air: how much there is round the face, right, down: how far from its usual place it is, in widths of the picture */
   function sit(id, want, air = 1.42, right = 0, down = 0) {
     if (want) { const p = album.get(id), up = sitting.get(id); if (p && !p.want) { drop(p.cv); album.delete(id); } if (up && !up.want) up(); }      // the one from upstairs is too small there and has another corner of him on it
@@ -521,7 +521,7 @@
     cut(pose, k, hat) { return [0, 1, 2].map((b) => Kid.one(pose, k, b, hat)); },
     one(pose, k, b, hat) {
       const W = hat ? Kid.WIDE : 56, a = Kid.air(k), n = Math.ceil(W * k) + a, c = canvas(n, n), g = c.getContext('2d'), keep = I.boil; I.boil = b; g.translate(a / 2, a - Kid.low(k)); g.scale(k, k); g.translate(W / 2, W - 6); Kid.ink(g, pose, hat, b); I.boil = keep;
-      const S = I.pixels(c), A = I.alphaOf(S), ring = (r) => I.spread(A, n, Array.from({ length: 16 }, (_, i) => [Math.cos(i / 16 * TAU) * r * k, Math.sin(i / 16 * TAU) * r * k])), im = new ImageData(n, n); new Uint32Array(im.data.buffer).set(I.under(S, [[ring(2.1), BONE], [ring(3.2), NIGHT]])); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(im, 0, 0); return c;
+      const S = I.pixels(c); if (!S) return c; const A = I.alphaOf(S), ring = (r) => I.spread(A, n, Array.from({ length: 16 }, (_, i) => [Math.cos(i / 16 * TAU) * r * k, Math.sin(i / 16 * TAU) * r * k])), im = new ImageData(n, n); new Uint32Array(im.data.buffer).set(I.under(S, [[ring(2.1), BONE], [ring(3.2), NIGHT]])); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(im, 0, 0); return c;
     },
     /* the same ahead of time, a picture at a time */
     jobs(hat) { const set = Kid.fresh(), k = Kid.k, at = (p) => (hat ? p + '+' : p); return ['stand', 'a', 'b', 'up'].filter((p) => !set[at(p)]).flatMap((p) => { const l = []; return [0, 1, 2].map((b) => () => { if (Kid.set !== set) return; l[b] = Kid.one(p, k, b, hat); if (b === 2) { if (set[at(p)]) drop(...l); else set[at(p)] = l; } }); }); },

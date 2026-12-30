@@ -325,11 +325,18 @@ function wetRows(S, O, w, h, amp, y0, y1, dy = 0) {
 function push(S, w, h, amp) { const out = new ImageData(w, h); wetRows(S, new Uint32Array(out.data.buffer), w, h, amp, 0, h); return out; }
 /* and in helpings: jobs that hand over a new ImageData of S at the end */
 function pushJobs(S, w, h, amp, give) { const out = new ImageData(w, h), O = new Uint32Array(out.data.buffer), jobs = []; for (let y = 0; y < h; y += 160) jobs.push(() => { wetRows(S, O, w, h, amp, y, Math.min(h, y + 160)); }); return [...jobs, () => { give(out); }]; }
-function wet(cv, amp) { const w = cv.width, h = cv.height; return push(new Uint32Array(cv.getContext('2d').getImageData(0, 0, w, h).data.buffer), w, h, amp); }
-function inkEdge(cv, amp) { if (cv.width > 1 && cv.height > 1) cv.getContext('2d').putImageData(wet(cv, amp), 0, 0); return cv; }
+/* The pixels of a canvas, or null. Safari may say no: always on a Mac without a graphics chip, and perhaps on a phone that is short of memory. Then it is asked once more for a copy that lies where the processor
+   can reach it. Whoever gets null leaves the picture as it was painted: with its margin and without rough edges. That is no reason to stop painting */
+let refused = 0;
+function peek(g, x, y, w, h) {
+  if (refused < 3) try { return g.getImageData(x, y, w, h); } catch (e) { if (!refused++) console.warn('BT.Ink: Safari does not let us read what we have painted. ' + e); }
+  const c = canvas(w, h); try { const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(g.canvas, -x, -y); return q.getImageData(0, 0, w, h); } catch (e) { return null; } finally { drop(c); }
+}
+function wet(cv, amp) { const w = cv.width, h = cv.height, im = peek(cv.getContext('2d'), 0, 0, w, h); return im && push(new Uint32Array(im.data.buffer), w, h, amp); }
+function inkEdge(cv, amp) { const im = cv.width > 1 && cv.height > 1 && wet(cv, amp); if (im) cv.getContext('2d').putImageData(im, 0, 0); return cv; }
 /* the same, and only as much canvas as there is ink: {cv, x, y}. For the hundreds of small ones */
 function inkCut(cv, amp) {
-  if (cv.width < 2 || cv.height < 2) return { cv, x: 0, y: 0 }; const im = wet(cv, amp), b = ink(new Uint32Array(im.data.buffer), cv.width, cv.height); drop(cv); if (!b) return { cv: canvas(1, 1), x: 0, y: 0 };
+  if (cv.width < 2 || cv.height < 2) return { cv, x: 0, y: 0 }; const im = wet(cv, amp); if (!im) return { cv, x: 0, y: 0 }; const b = ink(new Uint32Array(im.data.buffer), cv.width, cv.height); drop(cv); if (!b) return { cv: canvas(1, 1), x: 0, y: 0 };
   const c = canvas(b.r - b.l, b.b - b.t); c.getContext('2d').putImageData(im, -b.l, -b.t); return { cv: c, x: b.l, y: b.t };
 }
 /* the box around everything that is not empty, with a pixel to spare for whoever draws it between two pixels */
@@ -344,7 +351,7 @@ function edgeJobs(cv, amp) {
   jobs.push(() => { if (cv.width !== w || cv.height !== h) return; was = canvas(w, h); was.getContext('2d', { willReadFrequently: true }).drawImage(cv, 0, 0); });
   for (let y = 0; y < h; y += 128) jobs.push(() => {
     if (!was || cv.width !== w || cv.height !== h) return;    // dropped, or painted over at another size
-    const t = Math.max(0, y - 8), n = Math.min(h, y + 136) - t, a = y - t, b = Math.min(h, y + 128) - t, S = new Uint32Array(was.getContext('2d').getImageData(0, t, w, n).data.buffer), out = new ImageData(w, n);
+    const t = Math.max(0, y - 8), n = Math.min(h, y + 136) - t, a = y - t, b = Math.min(h, y + 128) - t, got = peek(was.getContext('2d'), 0, t, w, n); if (!got) return; const S = new Uint32Array(got.data.buffer), out = new ImageData(w, n);
     wetRows(S, new Uint32Array(out.data.buffer), w, n, amp, a, b, t); cv.getContext('2d').putImageData(out, 0, t, 0, a, w, b - a);
   });
   jobs.push(() => { if (was) drop(was); }); return jobs;
@@ -390,8 +397,8 @@ function under(S, masks) {
   }
   return S;
 }
-const pixels = c => new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
-const alphaOf = S => { const A = new Uint8Array(S.length); for (let i = 0; i < A.length; i++) A[i] = S[i] >>> 24; return A; };
+const pixels = c => { const im = peek(c.getContext('2d'), 0, 0, c.width, c.height); return im ? new Uint32Array(im.data.buffer) : null; };
+const alphaOf = (S, n = 0) => { const A = new Uint8Array(S ? S.length : n); if (S) for (let i = 0; i < A.length; i++) A[i] = S[i] >>> 24; return A; };      // nothing to be had: n empty ones
 
 /* give the pixels back now. A phone counts them until the garbage collector comes round, and closes the page if there are too many */
 function drop(...list) { for (const c of list) if (c) c.width = c.height = 0; }
@@ -421,7 +428,7 @@ function rung(i, w, h) { let c = LADDER[i]; if (!c || c.width < w || c.height < 
 function crop(cv) {
   let a = cv, w = cv.width, h = cv.height, k = 1, g = null; const same = { cv, x: 0, y: 0 }; if (w * h < 2048) return same;
   if (w * h > 40000) for (let i = 0; k < 8; k *= 2, i++) { g = rung(i, Math.ceil(w / 2), Math.ceil(h / 2)); g.drawImage(a, 0, 0, w, h, 0, 0, w / 2, h / 2); a = g.canvas; w /= 2; h /= 2; }
-  const W = Math.ceil(w), H = Math.ceil(h), b = ink(new Uint32Array((g || a.getContext('2d')).getImageData(0, 0, W, H).data.buffer), W, H);
+  const W = Math.ceil(w), H = Math.ceil(h), im = peek(g || a.getContext('2d'), 0, 0, W, H); if (!im) return same; const b = ink(new Uint32Array(im.data.buffer), W, H);
   if (!b) { drop(cv); return { cv: canvas(1, 1), x: 0, y: 0 }; }
   const x = b.l * k, y = b.t * k, X = Math.min(cv.width, b.r * k), Y = Math.min(cv.height, b.b * k); if ((X - x) * (Y - y) > cv.width * cv.height * 0.85) return same;
   const c = canvas(X - x, Y - y); c.getContext('2d').drawImage(cv, -x, -y); drop(cv); return { cv: c, x, y };
@@ -450,7 +457,7 @@ BT.Ink = {
   TAU, INK, PAPER, clamp, lerp, smooth, outBack, outCubic, inCubic,
   rnd, noise1, noise2, grad2, fbm, pts, sample, normals, area, flow, slack, stripe,
   Shape, merge, form, blot, brush, feather, hatch, spatter, bristles, puff,
-  canvas, drop, crop, shelf, wiped, onWiped, inkEdge, inkCut, edgeJobs, toil, push, pushJobs, spread, under, alphaOf, pixels, code, speckle,
+  canvas, drop, crop, shelf, wiped, onWiped, inkEdge, inkCut, edgeJobs, toil, push, pushJobs, spread, under, alphaOf, pixels, peek, code, speckle,
   /* start a numbered block of shapes so their jitter never changes when other files load first */
   seed(n) { SEED = n; },
   /* which of the 3 hand-inked variants is showing; the stage advances it about 7 times a second */

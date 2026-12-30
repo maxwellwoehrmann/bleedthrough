@@ -566,7 +566,7 @@
   /* Where one would take hold of a thing that is to hang down: the highest spot where there is something of it, a little below that, and rather on the side of the hand (s), so that it hangs next to his palm and not over it. In its box of 64, found once in a small picture of it */
   const holdAt = new Map(); let probe = null;
   function grab(kind, id, s) {
-    const key = kind + id + s; let p = holdAt.get(key); if (p) return p; const n = 48, c = probe || (probe = I.canvas(n, n)), q = c.getContext('2d', { willReadFrequently: true }); q.clearRect(0, 0, n, n); q.drawImage(ware(kind, id, SMALL()), 0, 0, n, n); const d = q.getImageData(0, 0, n, n).data, full = (x, y) => y >= 0 && y < n && d[(y * n + x) * 4 + 3] > 128; let best = 1e9; p = [0, -26];
+    const key = kind + id + s; let p = holdAt.get(key); if (p) return p; const n = 48, c = probe || (probe = I.canvas(n, n)), q = c.getContext('2d', { willReadFrequently: true }); q.clearRect(0, 0, n, n); q.drawImage(ware(kind, id, SMALL()), 0, 0, n, n); const im = I.peek(q, 0, 0, n, n), d = im && im.data, full = (x, y) => d && y >= 0 && y < n && d[(y * n + x) * 4 + 3] > 128; let best = 1e9; p = [0, -26];
     for (let y = 0; y < n; y++) for (let x = 10; x < n - 10; x++) if ([-2, -1, 0, 1].every((i) => full(x + i, y) && full(x + i, y + 3))) { const v = y + Math.abs(x - n / 2 - s * 8) * 0.5; if (v < best) { best = v; p = [(x - n / 2) * 2, (y - n / 2) * 2 + 8]; } } holdAt.set(key, p); return p;
   }
   /* the thing between his fingers, hanging down and swinging. burst: the light it stands in, behind him and it */
