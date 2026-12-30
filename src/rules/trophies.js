@@ -96,7 +96,8 @@
   trophy('biology', {
     id: 'beanstalk', name: 'Beanstalk', styles: ['hold', 'long', 'lit'], values: { both: up(0, 1, 1, 1), over: up(0, 0, 1, 1), far: up(1, 1, 1, 9) }, order: 40, flavor: 'Traded the family cow for it. Worth it.',
     text: (v) => (v.far > 1 ? "Every HOLD: each lit line grows extra X's from edge to edge, right over O's." : `Every HOLD: each lit line grows an extra X${v.both ? ' at both ends' : ''}${v.over ? ", right over O's" : ''}.`),
-    held(S, t) { let f = null; for (let k = 0; k < t.v.far; k++) { let grew = 0; for (const l of S.rows('X')) { let E = ends(S, l).filter((c) => room(c, t.v.over)); if (!t.v.both && E.length > 1) E = [best(S, E)]; E.forEach((c) => { if (!room(c, t.v.over)) return; if (!f) f = found(S, t); f.cells.push(at(c)); if (write(S, c, t.id)) grew++; }); } if (!grew) break; } if (f) f.end(); },
+    /* One X for a square, and that was it: with Newton the X falls down, and the square is free again. The stalk stops there, or it would go on writing until the column below is full (and what falls down makes new lines, and those grow as well: the whole page) */
+    held(S, t) { let f = null; const had = new Set(), here = (c) => room(c, t.v.over) && !(free(c) && had.has(c)); for (let k = 0; k < t.v.far; k++) { let grew = 0; for (const l of S.rows('X')) { let E = ends(S, l).filter(here); if (!t.v.both && E.length > 1) E = [best(S, E)]; E.forEach((c) => { if (!here(c)) return; had.add(c); if (!f) f = found(S, t); f.cells.push(at(c)); if (write(S, c, t.id)) grew++; }); } if (!grew) break; } if (f) f.end(); },
   });
 
   /* Nothing goes off, it is only counted (how: 'look'), so no mark may think it has. But a hit is a hit: they lose a turn, not twice in a row (S.daze) */

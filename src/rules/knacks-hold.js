@@ -68,10 +68,10 @@
   /* It answers to an X that has just been written, by you or by anything else, and to nothing that was there before: two X's that a GO! has left standing are not enough, or it would go off for ever. With one drop left it takes the gap that makes the longest line */
   rare({ id: 'fountainPen', name: 'Fountain Pen', styles: ['long', 'quick'], order: 9, values: { n: up(1, 2, 3, 99) }, text: (v) => `One free square between two X's: an extra X fills it. ${v.n < 99 ? (v.n > 1 ? (v.n > 2 ? v.n + ' times' : 'Twice') : 'Once') + ' before every GO!' : 'Every time.'}`, flavor: 'It writes by itself. Mostly into your shirt.', plain: "Two X's are enough for three in a row.", tag: left('fountainPen'),
     wrote(S, t, c) {
-      const go = from(S), run = (q, w, k) => { let n = 0; for (let p = q; n < 9 && p && S.mine(p); p = go(q, w, k * n)) n++; return n; };
-      while (has(S, t, 'n') < t.v.n) {
-        let best = null, top = 0; for (const w of WAYS) for (const k of [1, -1]) { const gap = go(c, w, k), far = go(c, w, 2 * k); if (!free(gap) || !far || far === c || !S.mine(far)) continue; const n = run(far, w, k) + run(c, w, -k); if (n > top) { top = n; best = gap; } }
-        if (!best) return; one(S, t); S.pop(t.id, undefined, at(best)); if (!S.put(best, 'x', t.id)) return;
+      const go = from(S), run = (q, w, k) => { let n = 0; for (let p = q; n < 9 && p && S.mine(p); p = go(q, w, k * n)) n++; return n; }, had = [];
+      while (has(S, t, 'n') < t.v.n && S.mine(c)) {
+        let best = null, top = 0; for (const w of WAYS) for (const k of [1, -1]) { const gap = go(c, w, k), far = go(c, w, 2 * k); if (!free(gap) || had.includes(gap) || !far || far === c || !S.mine(far)) continue; const n = run(far, w, k) + run(c, w, -k); if (n > top) { top = n; best = gap; } }
+        if (!best) return; had.push(best); one(S, t); S.pop(t.id, undefined, at(best)); if (!S.put(best, 'x', t.id)) return;
       }
     }, went: none });
   /* what they write into your line does not break it any more: that is what it is for, since they block you while you hold */

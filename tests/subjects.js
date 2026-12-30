@@ -123,6 +123,19 @@ test('an eraser, a brush, anything out of a pocket: what a boss has marked is lo
   const far = have(draw(sit('myth', 4, { boss: true }), '....', '....', '.X.O', 'X..X'), 'eraser'); plan(far); use(far, 'eraser', [2, 3]); told(far, null, 'nothing that is marked has changed');
   const cal = have(draw(sit('math', 4, { boss: true }), 'OOX.', '....', 'X.X.', '...X'), 'eraser'); plan(cal); eq(cal.duel.omen.cells[0].r, 0, 'the fullest row'); use(cal, 'eraser', [0, 0]); told(cal, '2,0 2,1 2,2 2,3', 'another row is the fullest now'); fire(cal); eq(show(cal)[2], '....', 'the row that goes');
 });
+/* one HOLD (or one X) with this knickknack at this grade: the squares it has written on, in their order */
+const wrote = (run, id) => of(run, 'mark', (e) => e.src === id).map((e) => e.r + ',' + e.c), upTo = (run, id, g) => { have(run, id); run.grades[id] = g; run.tv++; return run; };
+test('Newt and a Beanstalk: what falls down is not written again', () => {
+  const grow = (g, ...rows) => { const run = upTo(draw(sit('physics', rows.length, { os: 0 }), ...rows), 'beanstalk', g); run.duel.choosing = true; hold(run); return [wrote(run, 'beanstalk'), show(run)]; };
+  eq(grow(3, '.....', '.....', '.....', '.XXX.', '.OXO.'), [['3,0', '3,4'], ['.....', '.....', '.....', '.XXX.', 'XOXOX']], 'one at both ends, and both fall'); eq(grow(3, '.....', '.....', '.....', '.....', '.XXX.')[1][4], 'XXXXX', 'on the floor'); eq(grow(3, '.....', '.....', 'X....', 'X....', 'X....')[1].map((r) => r[0]).join(''), 'XXXXX', 'up a column');
+  eq(grow(3, '.......', '.......', '.......', '.......', '..X....', '.XO....', 'XOXO...'), [['3,3'], ['.......', '.......', '.......', '.......', '..X....', '.XOX...', 'XOXO...']], 'a slanted line, and not the whole page');
+  /* any page there is, any grade: no square twice, and never more than there are squares */
+  const dice = U.rng(11); let lit = 0; for (let k = 0; k < 400; k++) { const n = 4 + (k % 4), high = Array.from({ length: n }, () => dice.int(n)), rows = Array.from({ length: n }, (_, r) => high.map((h) => (n - r > h ? '.' : dice() < 0.6 ? 'X' : 'O')).join('')), run = sit('physics', n, { os: 0, boss: k % 8 > 3 }); draw(run, ...rows); if (!run.duel.lit.length) continue; lit++; for (let g = 0; g < 4; g++) { const [L] = grow(g, ...rows); eq(new Set(L).size, L.length, `${rows.join(' ')} at ${R.GRADES[g]}: ${L.join(' ')}`); } } ok(lit > 100, 'too few of them are lit: ' + lit);
+});
+test('Newt and a Fountain Pen: one X for a gap, and none for an X that has fallen away', () => {
+  const pen = (g, r, c, ...rows) => { const run = upTo(draw(sit('physics', rows.length, { os: 0 }), ...rows), 'fountainPen', g); x(run, r, c); return [wrote(run, 'fountainPen'), show(run)]; };
+  for (const g of [0, 1, 3]) { eq(pen(g, 2, 2, '.....', '.....', 'X....', 'O.O..', 'O.O..'), [['2,1'], ['.....', '.....', 'X.X..', 'O.O..', 'OXO..']], 'it falls through'); eq(pen(g, 2, 2, '.....', '.....', 'X....', 'O....', 'O....'), [['2,1'], ['.....', '.....', 'X....', 'O....', 'OXX..']], 'both fall'); } eq(pen(3, 4, 2, '.....', '.....', '.....', '.....', 'X....')[1][4], 'XXX..', 'on the floor');
+});
 test('his own three in a row takes the marked O away: the page says who is next before it hits', () => {
   const run = draw(sit('physics', 4, { boss: true, os: 2, wit: 1 }), '....', 'OO..', 'XXOO', 'XOXX'), D = run.duel; D.omen = { id: 'physics', in: 1, col: 0, up: 0, cells: [{ r: 1, c: 0 }] }; D.plan = [6]; D.takes = 1; x(run, 0, 3); eq(of(run, 'his').length, 1, 'bites'); const i = run.ev.findIndex((e) => e.t === 'special'), said = run.ev.slice(0, i).filter((e) => e.t === 'omen').pop(); ok(i > 0 && said, 'nobody has said a word'); eq([squares(said), squares(run.ev[i]), squares(run.ev.slice(i).find((e) => e.t === 'rub'))], ['2,0', '2,0', '2,0'], 'said, done, gone');
 });
