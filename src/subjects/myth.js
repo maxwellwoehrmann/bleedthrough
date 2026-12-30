@@ -431,7 +431,7 @@
   const sleeved = (g, ex, ey, wx, wy, bend, start = 1) => tint(g, 'sleeve', () => tube(g, [[ex, ey, 62], [lerp(ex, wx, 0.5) + bend, lerp(ey, wy, 0.5), 54], [wx, wy, 40]], tone.sleeve, { w: [1.8, 6], round: 1, blunt: 0.25, inside: sleeve(13, start, 6) }));
 
   /* an open hand keeps its fingers in the picture */
-  const zoe = (s, t) => { const p = Z.pose(s, t), c = Math.cos(p.wrist); return c > 0 ? F.shown(p, 'hand', 'elbow', (30 + 32 * clamp(1 - p.fingers.curl[3]) * (1 - clamp(p.held)) + 40 * Math.max(0, Math.sin(p.wrist))) * smooth(0, 0.5, c)) : p; };
+  const zoe = (s, t) => { const p = Z.pose(s, t), c = Math.cos(p.wrist); return c > 0 ? F.shown(p, 'hand', 'elbow', (30 + 32 * clamp(1 - p.fingers.curl[3]) * (1 - clamp(p.held)) + 70 * Math.max(0, Math.sin(p.wrist))) * smooth(0, 0.5, c)) : p; };
   function student(g, t, s) {
     const p = zoe(s, t), calm = s.calm ? 0 : 1, lit = clamp((s.morph || 0) * 6), blow = s.hurt * s.hurt, breath = Math.sin(t * 1.55), lag = p.lag; flood(g, t, s);
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * calm, p.sink - 8 * blow);
@@ -471,7 +471,7 @@
     Z.nose.fill(g, INK); Z.nostril.fill(g, INK); dot(g, -34 - p.puff * 4, 55 - Math.max(0, -p.mouth.l) * 0.5 + drop * 0.1, 2.6, 2.6, INK);
     const m = { ...p.mouth }; m.open += s.talk * 15 * Math.abs(Math.sin(t * 12)) + lit * 10;
     g.save(); g.translate(1, 72); F.mouth(g, m, { ink: INK, teeth: tone.eye, tongue: tone.blush || PAPER }, { n: 6, fang: 4 }); gaps(g, m, 6, INK); smirk(g, m, p.puff); if (p.blep > 0.1) blep(g, t, m, p.blep); g.restore();
-    if (p.tear > 0.1) for (const i of [0, 1]) { const u = (t * 0.6 + i * 0.5) % 1; F.drop(g, -52 - u * 8, 20 + u * 66, 6 * p.tear * Math.min(1, u * 4), Math.PI / 2, PAPER, INK); }
+    if (p.tear > 0.1) for (const i of [0, 1]) { const u = (t * 0.6 + i * 0.5) % 1; F.drop(g, -52 - u * 8, 20 + u * 66, 6 * p.tear * Math.min(1, u * 4, (1 - u) * 7), Math.PI / 2, PAPER, INK); }
     if (p.bead > 0.1) bead(g, t, p.bead);
     const lifted = p.blow, rise = p.brow.map((b) => clamp((b[0] - 9) * 1.7, 0, 30)), fw = lifted > 0.02 || rise[0] + rise[1] > 0.5 ? (x, y, o) => { sw(x, y, o); if (lifted > 0.02 && y > -76 && Math.abs(x) < 78) o[1] -= lifted * (y + 78) * (0.75 + 0.25 * Math.sin(t * 34 + x * 0.09)); o[1] -= lerp(rise[0], rise[1], smooth(-46, 46, x)) * (1 - smooth(-30, 30, y)); } : sw;        // it makes room for a brow that goes up
     g.save(); g.translate(0, -9); Z.fringe.fill(g, INK, fw); g.restore(); tint(g, 'cloth', () => Z.shine.fill(g, tone.shine, blown(0)));
@@ -515,7 +515,7 @@
   /* it has only just gone in there, and is still shaking */
   const stuck = (p) => (p.mood === 'rattled' && p.mt > 0.6 && p.mt < 1.5 ? Math.exp((0.6 - p.mt) * 5) * Math.sin((p.mt - 0.6) * 46) : 0);
   /* one drop, all by itself, taking its time */
-  function bead(g, t, k) { const u = (t * 0.42) % 1, y = u < 0.55 ? lerp(-34, -4, smooth(0, 0.3, u)) : lerp(-4, 74, Math.pow((u - 0.55) / 0.45, 2)); F.drop(g, -62 + smooth(-30, 60, y) * 12, y, 6.6 * k * Math.min(1, u * 7), Math.PI / 2 - 0.12, PAPER, INK); }
+  function bead(g, t, k) { const u = (t * 0.42) % 1, y = u < 0.55 ? lerp(-34, -4, smooth(0, 0.3, u)) : lerp(-4, 74, Math.pow((u - 0.55) / 0.45, 2)); F.drop(g, -62 + smooth(-30, 60, y) * 12, y, 6.6 * k * Math.min(1, u * 7, (1 - u) * 9), Math.PI / 2 - 0.12, PAPER, INK); }
   /* what is left of a loud mouth */
   function blep(g, t, m, k) {
     const x = m.w * 0.2, y = m.top + m.open * 0.62, f = Math.sin(t * 8) * 5, q = [[x - 6, y, 22], [x + 4, y + 20 * k, 27], [x + 14 + f, y + 44 * k, 21]];
@@ -965,7 +965,7 @@
     G.tash.forEach((f, i) => { f.draw(g, C.pale, C.ink, wt); f.within(g, () => G.tashSh[i].fill(g, C.deep, wt), wt); }); G.tashLn.fill(g, C.ink, wt);
     if (p.gap >= 0 && p.gap < 1) { const u = p.gap, x = 30 + 260 * u, y = 118 - 330 * u + 520 * u * u; at(g, x, y, u * 13, 1.5, () => { g.beginPath(); g.moveTo(-9, -11); g.lineTo(9, -11); g.quadraticCurveTo(9, 8, 5, 12); g.lineTo(1, 4); g.lineTo(-5, 12); g.quadraticCurveTo(-9, 4, -9, -11); g.closePath(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.accent; g.fill(); dot(g, -3, -5, 2, 3.4, C.pale); }); }
     wt(-188, 46, q); const tip = [hx + size * (q[0] * Math.cos(turn) - q[1] * Math.sin(turn)), hy + size * (q[0] * Math.sin(turn) + q[1] * Math.cos(turn))];
-    sweat(g, t, p.sweat, C.pale, C.ink, 118, -70); if (p.bead > 0.1) { const u = (t * 0.42) % 1, y = u < 0.55 ? lerp(-52, -20, smooth(0, 0.3, u)) : lerp(-20, 78, Math.pow((u - 0.55) / 0.45, 2)); F.drop(g, 104 - smooth(-40, 70, y) * 6, y, 9 * p.bead * Math.min(1, u * 7), Math.PI / 2, C.pale, C.ink); }
+    sweat(g, t, p.sweat, C.pale, C.ink, 118, -70); if (p.bead > 0.1) { const u = (t * 0.42) % 1, y = u < 0.55 ? lerp(-52, -20, smooth(0, 0.3, u)) : lerp(-20, 78, Math.pow((u - 0.55) / 0.45, 2)); F.drop(g, 104 - smooth(-40, 70, y) * 6, y, 9 * p.bead * Math.min(1, u * 7, (1 - u) * 9), Math.PI / 2, C.pale, C.ink); }
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-54, 0, 32], [55, -2, 34]], mouth: [0, 106 + m.top, Math.max(48, m.w)], chin: [0, 172], brow: [0, -84, 92], top: [0, -92, 96, 54], k: 1.4 });
     g.restore();
 

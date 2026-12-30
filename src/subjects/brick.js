@@ -422,7 +422,7 @@
     for (const [i, d] of [[0, -1], [1, 1]]) { const b = p.brow[i], lit = d > 0 ? q.up < 0.5 || night : night; at(g, d * 36, -23 - b[0] - (shut > 0.5 ? -2 : 0) + q.loom * 3 - q.peer * (d > 0 ? 6 : 0), d * b[1], d, () => { B.brow.fill(g, lit ? C.deep : C.ink); }, 1); }
     B.nose.draw(g, C.accent, C.ink); B.nose.within(g, () => { if (q.up < 0.5) poly(g, [[8, 0], [4, 44], [40, 44], [40, 0]], C.ink); }); dot(g, -7, 30, 3.6, 2.5, C.ink, 0.5); dot(g, 7, 30, 3.6, 2.5, q.up < 0.5 ? C.accent : C.ink, -0.5);
     g.save(); g.translate(0, 78); maw(g, t, q, m); g.restore();
-    if (p.tear > 0.1) { const u = (t * 0.42) % 1; F.drop(g, -52 - u * 6, 26 + u * 74, 6.4 * Math.min(1, u * 5) * p.tear, Math.PI / 2, C.pale, C.ink); }
+    if (p.tear > 0.1) { const u = (t * 0.42) % 1; F.drop(g, -52 - u * 6, 26 + u * 74, 6.4 * Math.min(1, u * 5, (1 - u) * 8) * p.tear, Math.PI / 2, C.pale, C.ink); }
     if (p.sweat > 0.15 && s.mood !== 'hurt') for (let i = 0; i < 3; i++) { const u = (t * 1.1 + i * 0.36) % 1, d = i % 2 ? 1 : -1; F.drop(g, d * (112 + u * 26), -44 - i * 9 + u * u * 116, 10 * p.sweat * (1 - u * 0.4), d > 0 ? 1.2 : 1.94, C.pale, C.ink); }
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-35, 2, 21], [35, 2, 21]], mouth: [p.slip * 0.6, 72 + m.top, Math.max(26, m.w)], chin: [0, 124 + drop], brow: [0, -50, 50], top: [0, lerp(-126, -84, q.up), 92, 34], k: 0.95, own: WALLS });
   }

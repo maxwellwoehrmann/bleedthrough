@@ -228,6 +228,9 @@
   hand.claw = { curl: [0.36, 0.3, 0.34, 0.42], spread: 0.95, thumb: -0.8, tuck: 0.75, lean: 0 };
   hand.limp = { curl: [0.2, 0.34, 0.42, 0.46], spread: 0.35, thumb: -0.45, tuck: 0.3, lean: 0 };
 
+  /* how far to the right of its wrist such a hand reaches with its little finger when it is turned by rot and drawn s times as large: for within() */
+  hand.out = (p, rot = 0, s = 1, long = 1) => { const u = clamp(p.curl[3]), a = (p.lean || 0) + (p.spread || 0) * 0.336, l = (BONE1[3] * Math.cos(u * 1.38) + Math.max(0, BONE2[3] * Math.cos(u * 3.1))) * long, x = KNUCKLE[3][0] + Math.sin(a) * l, y = KNUCKLE[3][1] - Math.cos(a) * l; return s * (x * Math.cos(rot) - y * Math.sin(rot) + THICK[3] * 0.5 + 4); };
+
   /* a heavy fist round a shaft. local y runs along the shaft; draw fist.back, then the shaft, then fist.front */
   const FB = {
     palm: form('-14,-58 28,-66 60,-46 74,0 64,46 26,60 -12,54 -22,0', { w: [3, 7], shade: 1.1, seed: 9110 }),

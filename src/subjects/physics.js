@@ -297,12 +297,12 @@
     brow(0, INK); K.fringe.fill(g, INK, line1); if (gloom > 0.5) brow(0, PAPER); brow(1, PAPER);
     at(g, -56, -100 - high * 0.4, 0.3, 1, () => { for (const r of [-0.8, 0.8]) at(g, 0, 0, r, 1, () => K.plaster.draw(g, tint(HAIR, PAPER, LOUD.plaster), INK)); });
     if (p.lick > 0.03) {                                                // over the lip, past the nose, and into his own eye
-      const l = 128 * p.lick, w = Math.sin(t * 11) * 5 * jig - p.turn * 40, y = 84 + m.top + m.open * 0.5; tube(g, [[4, y, 34], [6 + w * 0.2, y - 26, 36], [8 + w * 0.6, y - 26 - (l - 26) * 0.5, 38], [10 + w * 1.4, y - l, 32]], PAPER, { w: [2.4, 5.4], ink: INK, shade: -0.8, blunt: 1.15 }); line(g, [[4, y - 8, 1], [7 + w * 0.5, y - l * 0.45, 3.6], [9 + w * 1.1, y - l * 0.82, 0.6]], INK); F.drop(g, 11 + w * 1.4, y - l - 26 - (t * 1.4 % 1) * 40, 6, -Math.PI / 2, PAPER, INK);
+      const l = 128 * p.lick, w = Math.sin(t * 11) * 5 * jig - p.turn * 40, y = 84 + m.top + m.open * 0.5; tube(g, [[4, y, 34], [6 + w * 0.2, y - 26, 36], [8 + w * 0.6, y - 26 - (l - 26) * 0.5, 38], [10 + w * 1.4, y - l, 32]], PAPER, { w: [2.4, 5.4], ink: INK, shade: -0.8, blunt: 1.15 }); line(g, [[4, y - 8, 1], [7 + w * 0.5, y - l * 0.45, 3.6], [9 + w * 1.1, y - l * 0.82, 0.6]], INK); F.drop(g, 11 + w * 1.4, y - l - 26 - (t * 1.4 % 1) * 40, 6 * Math.min(1, (t * 1.4 % 1) * 6, (1 - t * 1.4 % 1) * 5), -Math.PI / 2, PAPER, INK);
     }
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-40, 0, 33], [41, 0, 34]], mouth: [2, 84, Math.max(26, m.w * 0.95)], chin: [4, 122 + dropJaw], brow: [2, -58, 58], top: [0, -96, 72, 60], k: 1 });
     if (p.sweat > 0.15) for (let i = 0; i < 5; i++) { const q = i % 2 ? 1 : -1, u = (t * 1.5 + i * 0.37) % 1; F.drop(g, q * (92 + u * 60), 20 - i * 9 - u * u * 110, (7.5 - i * 0.6) * p.sweat * (1 - u * 0.5), q > 0 ? -0.9 : -2.2, PAPER, INK); }
     if (p.bead > 0.05) { const u = (t * 0.36) % 1; F.drop(g, -70 + u * 10, 34 - u * u * 74, 10 * p.bead * Math.min(1, u * 5, (1 - u) * 6), -Math.PI / 2, PAPER, INK); }
-    if (p.tear > 0.1) for (const q of [-1, 1]) for (const k of [0, 0.5]) { const u = (t * 0.9 + k) % 1; F.drop(g, q * (70 + u * 30), -4 - u * 120, 7 * p.tear * Math.min(1, u * 4), -Math.PI / 2, PAPER, INK); }
+    if (p.tear > 0.1) for (const q of [-1, 1]) for (const k of [0, 0.5]) { const u = (t * 0.9 + k) % 1; F.drop(g, q * (70 + u * 30), -4 - u * 120, 7 * p.tear * Math.min(1, u * 4, (1 - u) * 6), -Math.PI / 2, PAPER, INK); }
     g.restore();
     if (p.over < 0.5) armFront(g, t, s, p);
     g.restore();
@@ -761,7 +761,7 @@
   /* where the end of the first finger is */
   const tipOf = (p, x, y) => { const c = Math.cos(p.wrist), d = Math.sin(p.wrist); return [x - 19 * c + 128 * d, y - 19 * d - 128 * c]; };
   function arm(g, t, T, s, p) {
-    const dark = N.neg = over(s, p), skin = { fill: dark ? NEG.skin : C.accent, ink: C.ink, nail: C.pale, nails: true }, free = p.over > 0.5 ? 0 : 1, big = 62 * p.fat * smooth(0.7, 1, p.hold), ax = p.hand[0] + Math.sin(T * 1.9 + 2.6) * 5 * free - (big ? F.within(p.hand[0] - 14, big) : 0), ay = p.hand[1] + Math.sin(T * 1.3) * 3 * free + (big && !dark ? Math.min(26, F.below(p.hand[1] - 124, big * 2.3)) : 0), [ex, ey] = p.elbow, tip = tipOf(p, ax, ay), back = Math.atan2(ay - ey, ax - ex) + Math.PI / 2;
+    const dark = N.neg = over(s, p), skin = { fill: dark ? NEG.skin : C.accent, ink: C.ink, nail: C.pale, nails: true }, free = p.over > 0.5 ? 0 : 1, big = 62 * p.fat * smooth(0.7, 1, p.hold), ax = p.hand[0] + Math.sin(T * 1.9 + 2.6) * 5 * free - Math.max(big ? F.within(p.hand[0] - 14, big) : 0, F.within(p.hand[0] + 5 * free, F.hand.out(p.fingers, p.wrist, 0.94, 1.55) * smooth(0, 0.5, Math.cos(p.wrist)))), ay = p.hand[1] + Math.sin(T * 1.3) * 3 * free + (big && !dark ? Math.min(26, F.below(p.hand[1] - 124, big * 2.3)) : 0), [ex, ey] = p.elbow, tip = tipOf(p, ax, ay), back = Math.atan2(ay - ey, ax - ex) + Math.PI / 2;
     tube(g, [[Math.max(520, ex + 200), ey + 90, 130], [Math.max(410, ex + 100), ey + 30, 122], [ex, ey, 110], [lerp(ex, ax, 0.5) + 10, lerp(ey, ay, 0.5), 96], [ax - Math.sin(p.wrist) * 34, ay + Math.cos(p.wrist) * 34, 74]], C.ink, { ink: C.deep, w: [2, 6], shade: LEFT, blunt: 0.4 });
     const [fx, fy] = p.free, r = 62 * p.fat, on = smooth(0.7, 1, p.hold), hx = lerp(fx, tip[0], on), hy = lerp(fy, tip[1] - r * 0.9 + p.heavy * 5, on);        // on: it waits until the finger is nearly under it
     if (p.hold > 0.9) N.at = { x: hx, y: s.enraged > 0.5 ? -372 - hy : hy, r };
@@ -792,10 +792,10 @@
       else tube(g, [[ax - 90, ay - 150, 150], [ax - 20, ay - 20, 128], [bx, by, 88]], C.ink, { w: [0, 0], blunt: 0.3 });
       const drum = (i) => Math.max(0, Math.sin(T * TAU / 1.35 - (3 - i) * 0.7) - 0.7) * 2.4 * (1 - grip);
       N.paw.draw(g, up > 0 ? null : [x, y, grip, dark ? 1 : 0, drum(0), drum(1), drum(2), drum(3)], [x - 130, y - 200, x + 100, y + 76], (h) => {
-        if (v.side) { h.translate(0, y * (1 - flat)); h.scale(1, flat); } holds(h, x, y, k, lean, skin, { left: dark, long: 1.16, grab: grip, free: lift > 0.1, drum }); at(h, wx, wy, Math.PI + lean, 0.94, () => at(h, 0, 16, 0, 1, () => N.lace.draw(h)));
+        h.save(); if (v.side) { h.translate(0, y * (1 - flat)); h.scale(1, flat); } holds(h, x, y, k, lean, skin, { left: dark, long: 1.16, grab: grip, free: lift > 0.1, drum }); at(h, wx, wy, Math.PI + lean, 0.94, () => at(h, 0, 16, 0, 1, () => N.lace.draw(h))); h.restore();          // without it whatever is painted after the hand would be as flat as the hand
       });
     }
-    if (p.over >= 0.5) { g.save(); g.translate(0, p.sink); sill(g, (h) => flip(h, tipped(s, p), () => arm(h, t, T, s, p))); g.restore(); }
+    if (p.over >= 0.5) { g.save(); g.translate(0, p.sink); sill(g, (h) => flip(h, tipped(s, p), () => arm(h, t, T, s, p)), { x: 0, y: p.sink, rot: 0, s: 1 }); g.restore(); }
   }
 
   /* ================================================================ APPLE  (page space)

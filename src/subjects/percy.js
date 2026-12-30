@@ -272,7 +272,7 @@
     if (load > 0.02) { const gl = smooth(0.12, 0.4, load) * (0.5 + 0.5 * Math.sign(Math.sin(t * 2.3) + 0.2)), st = smooth(0.42, 0.68, load), c = Stage.pageToScene(0, 0), q = [clamp((c.x - HEAD[0]) / 200, -1, 1), clamp((c.y - HEAD[1]) / 240, -1, 1)]; p.lead = [q[0], q[1], Math.max(p.lead[2], gl)]; m.h = lerp(m.h, m.h * 0.72, st); m.up = lerp(m.up, 1, st); m.skew += st * 0.22 * Math.sin(t * 23) * jig; p.iris *= 1 - 0.36 * st; p.sweat = Math.max(p.sweat, st * 0.8); p.shake += st; p.x += 8 * st; const hide = smooth(0.7, 0.98, load); if (hide > 0) p = mix(p, HIDE, hide); }
     if (s.cross > 0 && s.cross < 1) p.lead = [lerp(-0.95, 0.9, s.cross), lerp(-0.9, 0.95, s.cross), 1];      // he watches the pen all the way
     const n = (o) => (noise1(t * 21, 40 + o) * 0.7 + Math.sin(t * 61 + o * 1.7) * 0.5) * p.shake * jig;             // it trembles from being up, more the further it is from him
-    return { p, e, k, A, j1: [p.j1[0] + n(0) * 0.8, p.j1[1] + n(1) * 0.5], w: [p.w[0] + n(4) * 1.6, p.w[1] + F.below(p.w[1], 104) * smooth(-150, -200, p.w[1]) + n(5) * 1.2], blow, jig, load, idle, breath: Math.sin(t * 1.5), coat: e > 0.34 ? C.hot : C.deep, trim: e > 0.46 ? C.deep : C.hot, fruit: e > 0.58 ? C.hot : C.deep, drop: 0 };
+    return { p, e, k, A, j1: [p.j1[0] + n(0) * 0.8, p.j1[1] + n(1) * 0.5], w: [p.w[0] + n(4) * 1.6 - (p.over || p.hb > 0.5 ? 0 : F.within(p.w[0], F.hand.out(p.fg, p.hr, 1.08) * smooth(0, 0.5, Math.cos(p.hr)))), p.w[1] + F.below(p.w[1], 104) * smooth(-150, -200, p.w[1]) + n(5) * 1.2], blow, jig, load, idle, breath: Math.sin(t * 1.5), coat: e > 0.34 ? C.hot : C.deep, trim: e > 0.46 ? C.deep : C.hot, fruit: e > 0.58 ? C.hot : C.deep, drop: 0 };
   }
 
   function student(g, t, s) {
@@ -350,10 +350,11 @@
     }
     else if (!p.over) tube(g, [...upper, [...on(S, E, 0.9), 86], ...low], coat, { ...o, inside: (q, u, N) => {
       if (p.grip > 2.5) { F.combed(q, u, N, 0.32, C.ink, 5); return; }        // the other arm is in front of it: no folds then, they would cut what is left of it to pieces
-      F.combed(q, u, N, 0.1, C.ink, 5); dot(q, E[0] - 40, E[1] - 13, 12, 17, coat);
+      F.combed(q, u, N, 0.1, C.ink, 5); const f = 1 - smooth(0.6, 0.9, -a); if (f > 0) dot(q, E[0] - 40, E[1] - 13, 12 * f, 17 * f, coat);          // lying over his head it has no fold there
       // pulled tight: since September everything runs up to the shoulder
       for (const [x0, y0, x1, y1, w] of [[16, 74, -72, 34, 9], [18, 30, -56, -12, 9]]) line(q, [[S[0] + x0, S[1] + y0, w * 1.3], [S[0] + lerp(x0, x1, 0.45), S[1] + lerp(y0, y1, 0.45) + 7, w * 0.8], [S[0] + x1 * 0.86, S[1] + y1, 0.8]], C.ink);
       const b = Math.atan2(S[1] - E[1], S[0] - E[0]), c = a - Math.PI / 2, d = Math.atan2(Math.sin(c - b), Math.cos(c - b)), m = b + d / 2, r = 24, l = 17; line(q, [[E[0] + Math.cos(m) * r - Math.sin(m) * l, E[1] + Math.sin(m) * r + Math.cos(m) * l, 0.8], [E[0] + Math.cos(m) * (r - 7), E[1] + Math.sin(m) * (r - 7), 6], [E[0] + Math.cos(m) * r + Math.sin(m) * l, E[1] + Math.sin(m) * r - Math.cos(m) * l, 0.8]], C.ink);      // the inside of the elbow
+      const fold = smooth(1.2, 1.5, -a); if (fold > 0) dot(q, E[0] + Math.cos(m) * 60 - Math.sin(m) * 19, E[1] + Math.sin(m) * 60 + Math.cos(m) * 19, 29 * fold, 19 * fold, C.ink, m);          // bent that far the cloth folds over itself, and a corner of it would look out of the shadow
     } }), dot(g, S[0] + 48, S[1] + 52, 24, 40, C.ink);         // under the arm it folds over itself, and a thread of the coat would show
     else tube(g, [...upper, [E[0], E[1], 86]], coat, { ...o, blunt: 0.8, inside: lee(0, 1) });
     if (p.over && !over) return;

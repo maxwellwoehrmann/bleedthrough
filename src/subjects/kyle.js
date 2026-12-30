@@ -267,7 +267,7 @@
     blep(g, t, m, p.blep, 68); K.locks.forEach((f, i) => at(g, 0, -62, Math.sin(t * 1.4 + i * 2) * 0.05 - lx * 0.012 + lr * 0.6, 1, () => { g.translate(0, 62); f.draw(g, C.accent, C.ink); }));
     at(g, p.shades[0] + lx * 0.15, p.shades[1] + ly * 0.3, p.shades[2] + lr * 0.12, 1.2, () => { K.lenses[p.shades[1] < -108 ? C.pale : C.ink].draw(g);
       const u = s.mood === 'smug' ? (s.moodT - 0.42) / 0.36 : 9; if (u > 0 && u < 1) { const k = Math.sin(u * Math.PI); g.fillStyle = C.pale; for (const [a, b] of [[30, 3.2], [3.2, 30]]) { g.beginPath(); g.moveTo(-50 - a * k, -8); g.lineTo(-50, -8 - b * k); g.lineTo(-50 + a * k, -8); g.lineTo(-50, -8 + b * k); g.fill(); } } });
-    if (p.nap > 0.04) { const r = (13 + 9 * Math.sin(t * 2.6)) * p.nap; dot(g, 32, 52 + r * 0.5, r + 3, r + 3, C.ink); dot(g, 32, 52 + r * 0.5, r, r, C.pale); dot(g, 32 - r * 0.36, 52 + r * 0.1, r * 0.24, r * 0.16, C.accent, -0.6); }
+    if (p.nap > 0.04) { const r = (13 + 9 * Math.sin(t * 2.6)) * p.nap, x = 17 + r * 0.7, y = 45 + r * 0.8; dot(g, x, y, r + 3, r + 3, C.ink); dot(g, x, y, r, r, C.pale); dot(g, x - r * 0.36, y - r * 0.4, r * 0.24, r * 0.16, C.accent, -0.6); }      // it hangs on his nostril, however small it is just now
     sweat(g, t, p.sweat);
     if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[-35, 0, 27], [37, -4, 27]], mouth: [1, 68 + m.top, Math.max(30, m.w)], chin: [0, 107 + drop], brow: [1, -50, 54], top: [0, -104, 84, 46] });
   }
@@ -361,7 +361,7 @@
     return [0, 1].map((i) => { const d = i ? 1 : -1, sx = X0 + d * p.sho[0], sy = p.sho[1], h = i ? p.R : p.L, e = elbow(sx, sy, h[0], h[1], d * (i ? p.Rk : p.Lk)); if (i && p.handle > 0.5) { const k = smooth(0.5, 1, p.handle); e[0] = lerp(e[0], h[0] + 6, k); e[1] = lerp(e[1], h[1] + 90, k); }       // a pot is held from its own side: that elbow is under the desk
       return { i, d, sx, sy, x: h[0], y: h[1], ex: e[0], ey: e[1], a: Math.atan2(h[0] - e[0], e[1] - h[1]), back: (i ? p.Rb : p.Lb) > 0.5, w: i ? p.Rw : p.Lw, f: i ? p.Rf : p.Lf }; });
   }
-  const upper = (g, b) => sleeve(g, [[b.sx, b.sy + 6, 70], [lerp(b.sx, b.ex, 0.5) + b.d * 4, lerp(b.sy, b.ey, 0.5) + 6, 68], [b.ex, b.ey, 58]], b.i ? 0.2 : 0.14);
+  const upper = (g, b, far) => sleeve(g, [...(far ? [[b.sx - 30 * b.d, b.sy + 66, 78]] : []), [b.sx, b.sy + 6, 70], [lerp(b.sx, b.ex, 0.5) + b.d * 4, lerp(b.sy, b.ey, 0.5) + 6, 68], [b.ex, b.ey, 58]], b.i ? 0.2 : 0.14);
   function fore(g, b) { const c = Math.sin(b.a), d = -Math.cos(b.a), r = b.back ? 0 : 10; sleeve(g, [[b.ex, b.ey, 57], [lerp(b.ex, b.x, 0.5) - (b.back ? 0 : 0), lerp(b.ey, b.y, 0.5) - (b.back ? 8 : 0), 55], [b.x - c * r, b.y - d * r, b.back ? 46 : 48]], b.back ? 0 : 0.12, 74); }
   /* the arm he leans on. It goes out of the picture and comes back in as the hand on your page */
   function lean(g, p) { const q = corner(-46, -6); sleeve(g, [[X0 - p.sho[0], p.sho[1] + 8, 72], [lerp(X0 - p.sho[0], q.x, 0.55) - 14, lerp(p.sho[1], q.y, 0.4), 72], [q.x, q.y + 12, 70]], 0.14); }
@@ -479,7 +479,7 @@
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * calm, p.sink - 6 * blow);
     if (p.tip < 0.98) ride(g, t, p, () => {
       if (away) return backside(g, t, p); at(g, X0, 0, 0, 1, () => { K.chair.black(g, C.ink); });
-      arms.forEach((b) => { if (b.back) fore(g, b); }); body(g, t, p); if (!hid) arms.forEach((b) => (b.i === 0 && p.palm > 0.5 ? lean(g, p) : upper(g, b)));
+      arms.forEach((b) => { if (b.back) fore(g, b); }); body(g, t, p); if (!hid) arms.forEach((b) => (b.i === 0 && p.palm > 0.5 ? lean(g, p) : upper(g, b, b.i === 1 && p.over > 0.5)));          // while he throws, the arm begins deep in his coat: his head has gone and hides nothing
       g.save(); g.translate(p.hx, p.hy); g.rotate(p.turn); g.scale(SIZE * p.size, SIZE * p.size); head(g, t, s, p); g.restore();
       if (!hid) near.forEach((b) => { if (low(b)) front(g, b, p, bob); });
     });

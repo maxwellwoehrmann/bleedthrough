@@ -1,18 +1,6 @@
 # What crewB left (branch sw-crewB, last commit 0a7f8b5)
-Half done work: git stash, commit fe5a0a42db0e191416a7e4dca8ec3dd3344e19fa (the stash list is shared by all copies, so go by this number: `git stash apply fe5a0a42db0e191416a7e4dca8ec3dd3344e19fa` in crewB). node --check passes. tests/scenes.js was 53 fine with an earlier state of it. NOT looked at in a picture unless it says so.
-
-## In the stash, to look at (1440x820, 896x350, 414x794), then commit
-Pictures ready to be made: `cd out-crewB; ./zz.sh < bf.txt` gives z/q1 to z/q8 (it goes through slot by itself).
-1. src/gfx/figure.js, new F.hand.out(): how far a hand reaches to the right. Used by the next three. Before: z/cut1.jpg (pink line = where the page begins).
-2. src/subjects/physics.js arm(): the free hand of the boss was cut by the page (rattled 33 units at 1440, up to 38 at 1280). Measured: only 6 frames of windup left at 1280. q5.
-3. src/subjects/gwen.js, after tight(): hand cut in hurt and rattled (33 units at 1440, 49 at 1280). At 1280 rattled still 16. After the measuring I changed the weight to (1 - hold * 2): measure again. q6.
-4. src/subjects/percy.js: the raised hand (w: ... F.within), 1280 only; and dying 0.7 to 1.1: a red notch in the inner elbow (z/d1.jpg), the coat dot now goes away when the arm lies over the head. q2, q3.
-5. src/subjects/literature.js wingArm(): slide, the last feather of the boss's hand was cut in rattled and hurt (42 to 56 units at 1440). q7. Its attack still leaves the window by 90 at 1280.
-6. src/subjects/myth.js zoe(): 40 became 70, hurt hand cut for 37 frames, now 6. rattled still 20 at 1440. q8.
-7. src/subjects/kyle.js upper(): attack 0.3 to 0.7, the upper arm began in the air beside the coat (z/d4.jpg). Now it begins deep in the coat. q1.
-8. src/subjects/kyle.js about 268: the nap bubble should hang on the nostril (before z/x3.jpg). e6 and e7 were taken at the wrong time (idle 3.6 to 5.2, no bubble there): find the nap first.
-9. brick tear, myth tears and beads, physics drop and tears, timmy sweat: they vanished at full size, now they shrink at the end.
-10. src/subjects/physics.js bossHand(), last line: MY REPAIR DOES NOT WORK. attack 0.4 to 0.8: the sleeve ends about 5 units above the window's edge and a green strip of the chin shows under it (z/d15.jpg). I added at: {y: p.sink} to sill(); the strip is still there and I did not find the reason. Next step: print the clip box (out-crewB/vb.js prints v.b, v.hero, v.desk; never ran).
+The half done work of this note is finished and in the code (hands at the right edge, Kyle's arm, Percy's elbow, drops that shrink, the sleeve of the physics boss: its hand was painted flat and the flatness stayed on for everything after it). Looked at 1440x820, the hands also at 896x350 and 414x794.
+Still a little over the edge at 1280x800: gwen rattled, raven attack, zoe rattled.
 
 ## Seen, not touched
 - physics student, dying 0.87 to 1.17 (z/d17.jpg): the left hand and arm go UP while they fall down. studentHand(), "- (p.drop > 40 ? p.drop - 40 : 0)". Repair: + instead of -, inside F.sill, sleeve beginning at the shoulder (now it begins 390 above the wrist and would show its end). Changes a known KO, so perhaps ask.

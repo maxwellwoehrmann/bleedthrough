@@ -315,6 +315,7 @@
     if (q.front <= 0.5) q.ram = 0;          // off the page: then somebody has to hold it again
     q.swing = S.swing(t, q.hx + q.ang * 120) - (q.hx + q.ang * 120); q.bounce = S.bounce(t, q.hy) - q.hy;
     { const n = tight(), k = n * smooth(80, 150, q.hand[0]); if (n) { q.sign[0] += n * smooth(70, 150, q.sign[0]); q.hand[0] += k; q.elbow = [q.elbow[0] + k * 0.6, q.elbow[1]]; } }
+    if (q.hold < 0.5) q.hand[0] -= F.within(q.hand[0], F.hand.out(q.fingers, q.wrist, 1.15, 0.9) * smooth(0, 0.5, Math.cos(q.wrist))) * (1 - q.hold * 2);          // an empty hand in the air has all its fingers in the window
     { const d = clamp(q.hold) * clamp((0.8 - q.sign[3]) * 5) * smooth(40, 90, q.sign[0]) * F.below(q.sign[1], 196 * q.sign[3]); q.sign[1] += d; q.sign[0] += d * 0.65; }          // what she holds up is there to be read: under the bar with it, and past her hair
     // the right hand: where the pose says, or where the sign is
     const [sx, sy, sa, sk] = q.sign, R = q.reach * sk, HK = 1.15, w = q.wrist + sa * q.hold, gx = sx - Math.sin(sa) * R, gy = sy + Math.cos(sa) * R; q.hk = HK; q.wr = w;

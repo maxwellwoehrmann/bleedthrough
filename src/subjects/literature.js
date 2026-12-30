@@ -959,8 +959,8 @@
   /* one arm: shoulder, elbow, wrist, and on the wrist four feathers that think they are fingers, and a thumb. span opens it: the fingers grow and the
      sleeve lets down everything it has been holding back. So there is a hand or there is a cloak, and never one too many */
   function wingArm(g, t, s, p, q, half) {                              // half 0: down to the elbow, behind his pages. half 1: the rest
-    const [x, y] = p.wing, E = p.elbow, S = [40, -30], sp = clamp(p.span, 0, 1.1), idle = p.stare > 0.5 && !s.calm ? 1 : 0, droop = clamp((V.fan(y - x * 0.3, t) - y + x * 0.3) * 0.006, -0.5, 0.5);
-    const o = { w: [-3, 5], ink: C.deep, shade: -1.3, step: 9 };
+    const sp = clamp(p.span, 0, 1.1), slide = (1 - clamp(sp * 2)) * Math.min(60, F.within(p.wing[0], 26 + 116 * Math.sin(p.aim + 0.58 * p.spread + 0.06) + 40 * p.curl)), x = p.wing[0] - slide, y = p.wing[1], E = [p.elbow[0] - slide, p.elbow[1]], S = [40, -30], idle = p.stare > 0.5 && !s.calm ? 1 : 0, droop = clamp((V.fan(y - x * 0.3, t) - y + x * 0.3) * 0.006, -0.5, 0.5);
+    const o = { w: [-3, 5], ink: C.deep, shade: -1.3, step: 9 };          // slide: as long as it is a hand, its last feather stays in the window
     if (!half) {
       if (sp > 0.03) for (let i = 8; i >= 0; i--) {
         const f = i / 8, k = smooth(0.04 + f * 0.3, 0.6 + f * 0.36, sp), b = f < 0.5 ? [lerp(x, E[0], f * 2), lerp(y, E[1], f * 2)] : [lerp(E[0], S[0], f * 2 - 1), lerp(E[1], S[1], f * 2 - 1)];

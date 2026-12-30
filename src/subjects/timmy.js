@@ -242,7 +242,7 @@
       K.fringe.fill(g, C.ink); K.shine.fill(g, C.deep);
       const sl = p.slip, c = p.crown, hop = clamp((M.p.y - M.hop) * 0.5, -26, 26); at(g, 0 + c[0] + 20 * sl - Y * 0.3, -116 + c[1] - Math.abs(hop) + 98 * sl, c[2] + clamp((M.tilt - p.turn) * 0.8, -0.3, 0.3) + 0.05 + 0.3 * sl, 1.0 + 0.34 * sl, () => K.crownart.draw(g), 1 + 0.12 * sl);
       if (BT.Doodles) BT.Doodles.draw(g, t, { eyes: [[Y - 49, 8 + P, 27], [Y + 49, 8 + P, 27]], mouth: [Y, my + P, Math.max(24, p.mouth.w)], chin: [0, 112 + sag], brow: [Y, -36 + P, 56], top: [0, -104, 84, 50], k: 1.25, only: [] });      // nobody draws on somebody who is five. But a blow has to know where his face is
-      if (p.sweat > 0.02) { const u = (t * 0.7) % 1; F.drop(g, -98 - 4 * u, -4 + 40 * u * u, 8.5 * Math.min(1, u * 5) * p.sweat, Math.PI / 2, C.deep, C.ink); }
+      if (p.sweat > 0.02) { const u = (t * 0.7) % 1; F.drop(g, -98 - 4 * u, -4 + 40 * u * u, 8.5 * Math.min(1, u * 5, (1 - u) * 7) * p.sweat, Math.PI / 2, C.deep, C.ink); }
       if (s.mood === 'dying' && s.moodT > 1.5) { const u = 0.5 + 0.5 * Math.sin(t * 1.9 - 0.5), r = (7 + 27 * u) * smooth(1.5, 2, s.moodT), X = 7 + r * 0.35, Y = 38 + r; dot(g, X, Y, r + 2.6, r + 2.6, C.ink); dot(g, X, Y, r, r, C.deep);        // always blue: a yellow one is an eye
         if (r > 5) { g.save(); g.translate(X, Y); g.rotate(-p.turn); g.lineCap = 'round'; g.strokeStyle = C.pale; g.lineWidth = r * 0.17; for (const [a, b] of [[3.5, 4.5], [4.85, 5.05]]) { g.beginPath(); g.arc(0, 0, r * 0.66, a, b); g.stroke(); } g.lineWidth = r * 0.1; g.beginPath(); g.arc(0, 0, r * 0.7, 0.5, 1.3); g.stroke(); g.restore(); } }
     });
