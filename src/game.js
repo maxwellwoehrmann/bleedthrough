@@ -23,7 +23,7 @@
   let unlocked = false, booted = false, now = 0;
   const trouble = [];               // errors, stuck events and pictures that disagreed with the rules
 
-  const oops = (what, err) => { const s = what + (err ? ': ' + (err.stack || err) : ''); if (trouble.length < 60) trouble.push(s); console.error('BT.Game ' + s); };
+  const oops = (what, err) => { const st = err && err.stack, s = what + (err ? ': ' + (st && !String(st).includes(err.message) ? err + ' ' : '') + (st || err) : '');      /* in Safari the stack does not say what was wrong */ if (trouble.length < 60) trouble.push(s); console.error('BT.Game ' + s); };
   const sfx = (id, o) => { if (A.sfx) try { A.sfx(id, o); } catch (e) { oops('sound ' + id, e); } };      // a sound that goes wrong must not take a frame with it
   const buzz = (ms) => { if (!Stage.calm && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* some browsers refuse outside a tap */ } } };
 
