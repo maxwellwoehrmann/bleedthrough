@@ -115,7 +115,7 @@ b { font-weight: 400; }
 
 /* ---- where a number came from */
 .sum .work { min-height: 0; max-height: 62vh; } .wk { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 8px; min-height: 32px; font-size: 18px; line-height: 1.12; } .wk b { font-family: Thick; font-size: 20px; } .wk .pc { width: 32px; height: 28px; display: grid; place-items: center; }
-.wk.to { border-top: 2.5px solid var(--paper); margin-bottom: 10px; font-family: Pencil; } .wk.to b { font-size: 25px; } .eq { font: 27px/1.2 Hand; color: var(--accent); padding: 2px 0 10px; } .work h3 { font: 19px/1.2 Pencil; color: var(--accent); padding: 8px 0 2px; }
+.wk.to { border-top: 2.5px solid var(--paper); margin-bottom: 10px; font-family: Pencil; } .wk.to b { font-size: 25px; } .eq { font: 27px/1.2 Hand; color: var(--accent); padding: 2px 0 10px; } .wk.far { border-top: 1.5px dashed currentColor; margin-top: 3px; } .wk.mul { padding: 3px 0; } .wk small { display: block; font: 16px/1.15 Hand; } .work h3 { font: 19px/1.2 Pencil; color: var(--accent); padding: 8px 0 2px; }
 
 /* ---- pause, and the counter */
 .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; } .menu .huge { grid-column: 1 / -1; min-height: 74px; }

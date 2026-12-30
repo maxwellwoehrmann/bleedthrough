@@ -128,3 +128,12 @@ After the first time playing it, 28 December. Word for word:
 - "The tic tac go voice line sounds great"
 - Grout on the map: "put that in a frame similar to the other bosses in the upstairs paths. Right now the goo looks like its dripping from his cut off torso." So he has a portrait like everybody upstairs, the door is a thing of its own beside him, and the goo comes from under the door
 - The film of the door: no hand. "the hand looks way too realistic, it needs to be in the same artstyle as the rest. In fact, dont both with the hand. Just do an animation with the skeleton key going in the door and turning on its own."
+
+## After the first playtesters, 30 December. What the owner decided
+- The order of knickknacks: "keep the rule to do added presses and then multiplicative presses to maximize damage, but make clear in the 'show your work' that it is doing that"
+- Moving things in the bag: "Keep just move right, move left isnt necessary"
+- Kindergarten: "I want to redesign the entire kindergarten tutorial anyway. Every playtester said it confused them more than taught them. We will revisit this." So nothing in it is to be changed until the owner comes back to it
+- A help page: "No. Do not add this"
+- Eddie's stalls: no numbers, doors that end above the floor, shoes under them (draft A)
+- Napoleon's second round: all fire, no ice (draft A)
+- The scribble "it is awake" on the map is gone. "no running", "good luck" and "bring snacks" are in the game instead, at random with the others

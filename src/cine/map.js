@@ -460,8 +460,15 @@
       if (lit) fan(g, q.foe ? -11 : 0, 4, 9, 0.2 + (Stage.calm ? 0 : t * 0.12), 0.3, 130, det ? CELL : q.foe ? (bright(C) === C.accent ? C.hot : C.accent) : HOT);
       if (o.under) { g.save(); g.translate(-a.x, -a.y); o.under(g); g.restore(); }
       if (kind === 'eddie') {
-        put(g, 'doors', [-w - 2, -h - 2, w + 6, h + 6], (g) => { for (const i of [-1, 0]) { const x = i * a.w * 0.31 - 4, k = a.w * 0.135; quad(g, [x - k - 1.6, -h + 5, x + k + 2.4, -h + 5, x + k + 2.4, h - 5, x - k - 1.6, h - 5], NIGHT); quad(g, [x - k, -h + 6.6, x + k, -h + 6.6, x + k, h - 8, x - k, h - 8], P.deep); oval(g, x + k * 0.66, h * 0.36, 1.8, 1.8, P.pale); } quad(g, [w * 0.24, -h, w + 4, -h, w + 4, h + 4, w * 0.24, h + 4], NIGHT); }, 1);
-        for (const i of [-1, 0]) BT.Type.text(g, String(i + 2), i * a.w * 0.31 - 4.6, dn * 0.2 - hh * 0.22, Math.round(high * 0.34), P.accent, { align: 'center' });
+        /* two stalls: the doors end above the floor, and under them one sees who is in. The lock says it too */
+        put(g, 'doors', [-w - 2, -h - 2, w + 6, h + 6], (g) => {
+          const y1 = h - 7 - Math.max(8, hh * 0.44), y2 = h - 4; quad(g, [-w - 2, -h + 4, w * 0.3, -h + 4, w * 0.3, y2, -w - 2, y2], NIGHT); quad(g, [-w - 2, h - 9.4, w * 0.3, h - 9.4, w * 0.3, y2 + 0.6, -w - 2, y2 + 0.6], P.deep);
+          for (const i of [-1, 0]) { const x = i * a.w * 0.31 - 4, k = a.w * 0.135, u = Math.min(1.6, k / 9.4);
+            quad(g, [x - k, -h + 6.4, x + k, -h + 6, x + k, y1, x - k, y1 - 0.4], P.deep); dline(g, [[x - k + 1.8, -h + 9, 0.4], [x - k + 1.6, (y1 - h) / 2, 1.1], [x - k + 1.9, y1 - 2.4, 0.4]], P.pale); quad(g, [x + k + 0.9, -h + 5, x + k + 2.1, -h + 5, x + k + 2.1, h - 6, x + k + 0.9, h - 6], P.pale);
+            const ly = lerp(-h, y1, 0.66), lx = x + k * 0.5; oval(g, lx, ly, 3.7 * u, 3.7 * u, NIGHT); oval(g, lx, ly, 2.9 * u, 2.9 * u, P.pale); oval(g, lx, ly, 1.9 * u, 1.9 * u, i ? P.hot : NIGHT);
+            if (i) for (const s of [-1, 1]) { quad(g, [x + s * 4 * u - 1.7, y1 + 0.4, x + s * 4 * u + 1.7, y1 + 0.4, x + s * 4 * u + 1.5, h - 9, x + s * 4 * u - 1.5, h - 9], P.pale); g.save(); g.translate(x + s * 4 * u, h - 5.6 - u); g.scale(s * u, u); g.fillStyle = P.hot; g.beginPath(); g.moveTo(-2.6, 1); g.lineTo(-2.4, -3.4); g.lineTo(1.6, -3.4); g.quadraticCurveTo(5.4, -1.6, 5.4, 1); g.fill(); g.restore(); }
+            else { g.fillStyle = P.pale; g.beginPath(); g.moveTo(x - 4.6 * u, y1 + 0.4); g.lineTo(x + 4.6 * u, y1 + 0.4); g.quadraticCurveTo(x + 3 * u, h - 10, x + 5.4 * u, h - 6.4); g.lineTo(x - 5.4 * u, h - 6.4); g.quadraticCurveTo(x - 3 * u, h - 10, x - 4.6 * u, y1 + 0.4); g.fill(); } }
+          quad(g, [w * 0.24, -h, w + 4, -h, w + 4, h + 4, w * 0.24, h + 4], NIGHT); }, 1);
         const z = high * 0.95 / 52; g.save(); g.translate(w * 0.58, dn + hh * 0.06 + (lit ? Math.sin(t * 2.1) * 1.4 : 0)); put(g, 'eddie', [-27 * z, -32 * z, 27 * z, 34 * z], (g) => { g.save(); g.rotate(-0.09); eddie(g, high * 0.95, P); g.restore(); }); g.restore();
       }
       if (kind === 'study') { if (dn) { g.save(); g.translate(0, dn); } sleeper(g, w, hh, lit, P, t, put, h + dn); if (dn) g.restore(); }
@@ -679,7 +686,7 @@
   /* the other corner: whatever somebody thought you should know before you go up there. The arrow points at him */
   function corner(g, L, k) {
     const z = L.z, d = L.side ? L.dir : 1, [x, y] = L.corner, line = (pts) => dline(g, pts.map(([x, ...q]) => [x * d, ...q]), NIGHT); g.save(); g.translate(x, y); g.rotate(0.05); if (L.side && !L.short) g.scale(1.2, 1.2); const say = (s, dy, c = NIGHT, x = 0, k = 1) => BT.Type.small(g, s, x, dy, z * k, c, 'center', 'Hand');
-    if (k === 0) { skull(g, 0, 15, 27); say('do not', 40, RED); } else if (k === 1) { say('if lost', 6); say('555-0137', 23, NIGHT, L.side ? -2 * d : 5, L.side && !L.short ? 0.9 : 1); /* the longest line: between the tear and the edge */ say('(mom)', 40); } else if (k === 2) { say('smells', 6); line([[2, 17, 1.4], [-3, 28, 2.8], [-24, 40, 2]]); line([[-14, 30, 1], [-25, 40.6, 2.8, 1], [-11, 43, 1]]); } else { say('it is', 6); say('awake', 23, RED); line([[-4, 33, 1.2], [-16, 41, 2.6], [-31, 43, 1.8]]); line([[-23, 35, 1], [-32, 43, 2.6, 1], [-22, 49, 1]]); } g.restore();
+    if (k === 0) { skull(g, 0, 15, 27); say('do not', 40, RED); } else if (k === 1) { say('if lost', 6); say('555-0137', 23, NIGHT, L.side ? -2 * d : 5, L.side && !L.short ? 0.9 : 1); /* the longest line: between the tear and the edge */ say('(mom)', 40); } else if (k === 2) { say('smells', 6); line([[2, 17, 1.4], [-3, 28, 2.8], [-24, 40, 2]]); line([[-14, 30, 1], [-25, 40.6, 2.8, 1], [-11, 43, 1]]); } else { const [a, b] = [['no', 'running'], ['good', 'luck'], ['bring', 'snacks']][k - 3]; say(a, 6); say(b, 23, RED); line([[-4, 33, 1.2], [-16, 41, 2.6], [-31, 43, 1.8]]); line([[-23, 35, 1], [-32, 43, 2.6, 1], [-22, 49, 1]]); } g.restore();
   }
   function skull(g, x, y, z) { const q = skull.q = skull.q || (() => { I.seed(91800); return { head: form('-10,-2 -9,-11 0,-14 9,-11 10,-2 7,4! 6,10 -6,10 -7,4!', { w: [1.4, 3], step: 2, rough: 0.5 }), bone: merge(brush('-13,6,3 0,13,2.4 13,18,3', { step: 2 }), brush('13,5,3 0,12,2.4 -13,18,3', { step: 2 })) }; })(); g.save(); g.translate(x, y); g.scale(z / 30, z / 30); q.bone.fill(g, NIGHT); q.head.draw(g, BONE, NIGHT); oval(g, -4, -3, 3, 3.4, NIGHT); oval(g, 4, -3.4, 2.6, 3, NIGHT); dline(g, [[-0.4, 1.4, 1], [0.6, 3.4, 1.6]], NIGHT); for (const v of [-3, 0, 3]) dline(g, [[v, 6, 1], [v, 9.6, 1.2]], NIGHT); g.restore(); }
   /* How long the day is, for somebody who does not count: its doors. Behind you they are crossed out, the one you are at stands open, and in the last one somebody is waiting, taller than the rest */
@@ -713,13 +720,13 @@
     } else if (T.text && L.long) { g.save(); g.translate(343, L.st + 8); g.rotate(0.05); wrap(g, T.text, 0, 0, 82, L.z, NIGHT, { font: 'Hand', lead: 1, align: 'center' }); g.restore(); } else about(g, L); }
   /* What whoever drew this wanted you to know. It is chosen for the map, and not for the glass one looks at it on: always for the same upright sheet (RULER), whatever is in your hand, so that the same words and the same drawings stand
      in the same places when the phone is turned, when the map is opened again and when the day is loaded tomorrow. A glass with less room leaves some of it out (see placed), and never puts anything else there.
-     -> {corner: 0..3, which of the four, notes: [{r, i: the cell, s: the words, a: how crooked, art: which of the DOODLES, -1 for none, at: how far to the side of the middle, -0.5..0.5}]} */
+     -> {corner: 0..5, which of the six, notes: [{r, i: the cell, s: the words, a: how crooked, art: which of the DOODLES, -1 for none, at: how far to the side of the middle, -0.5..0.5}]} */
   const RULER = { W: 414, H: 794, safe: { top: 0, bottom: 0 } };
   /* the lines these words make, each with its width, as wrap breaks them */
   const lines = (s, w, z) => { const g = NIL(), out = []; g.font = `${z}px Hand`; const wide = (q) => g.measureText(q).width; for (const q of s.split(' ')) { const l = out[out.length - 1]; if (l && wide(l + ' ' + q) <= w) out[out.length - 1] += ' ' + q; else out.push(q); } return out.map((q) => [q, wide(q)]); }, fits = (l, w, h, z) => l.length * z <= h && l.every((q) => q[1] <= w);
   function jotted(run) {
     const L = plan(run, RULER), Q = rnd(L.seed + 5), list = (words().margins || ['smells', 'do not']).slice(), pick = () => list.splice((Q() * list.length) | 0, 1)[0] || ''; if (L.long) return { corner: -1, notes: [] }; walls(L, Q);
-    return { corner: Math.floor(Q() * 4), notes: L.free.map((c) => {
+    return { corner: Math.floor(Q() * 6), notes: L.free.map((c) => {
       const w = c.wide[0][0], h = c.y1 - c.y0, a = Q.range(-0.06, 0.03); let s = '', l; for (let i = 0; i < 14; i++) { s = pick(); l = lines(s, w, L.z); if (fits(l, w, h - 1, L.z)) break; }
       const i = (Q() * DOODLES.length) | 0, art = h - l.length * L.z > 32 && Q() < 0.8 ? i : -1; return { r: c.r, i: c.i, s, a, art, at: art < 0 ? 0 : Q() - 0.5 };
     }) };

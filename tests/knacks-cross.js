@@ -15,6 +15,12 @@ const of = (ev, t) => ev.filter((e) => e.t === t), hits = (ev) => of(ev, 'hit').
 
 /* what stands on the card. The numbers are tuned there, and nobody has to write them down here again */
 const V = (id, k) => R.TRINKETS[id].values[k].v;
+test('the count: everything adds, and only then does anything multiply, in whatever order things lie. That is what "Show your work" shows', () => {
+  const seen = []; for (const have of [{ megaphone: 1, hotPotato: 1, highFive: 1 }, { hotPotato: 1, megaphone: 1, highFive: 1 }, { highFive: 1, hotPotato: 1, megaphone: 1 }]) {
+    const run = page('..... ..... ..... ..... .....', have, { cols: 5 }); draw(run, 'XXXXX ..... ..... ..... .....'); run.duel.cells[0].k = 'glass'; const e = of(R.go(run), 'go')[0], P = e.parts, at = P.findIndex((q) => q.xpress);
+    ok(at > 0 && P.filter((q) => q.xpress).length === 3, 'three things multiply'); ok(!P.slice(at).some((q) => q.press || q.ink), 'nothing is added after that'); let n = P.reduce((k, q) => k + (q.press || 0), 0); P.forEach((q) => { n *= q.xpress || 1; }); eq(Math.round(n * 100) / 100, e.press, 'the steps lead to what it is'); seen.push(e.damage);
+  } eq(seen, [seen[0], seen[0], seen[0]], 'and the order makes no difference');
+});
 test('the stamp: every 12th X is a block, and its picture counts down to it', () => {
   const run = page('.... .... .... ....', { stamp: 0 }, { mem: { stamp: 10 } }); eq(R.tag(run, 'stamp'), 2); R.place(run, 3, 0); eq(pic(run), '.... .... .... X...'); eq(R.tag(run, 'stamp'), 'NOW');
   eq(R.whatif(run, 0, 3).also.length, 3, 'the preview shows the block'); const ev = R.place(run, 0, 3); eq(pic(run), '..XX ..XX .... X...'); eq(wrote(ev, 'stamp'), 3); eq(R.tag(run, 'stamp'), 12);

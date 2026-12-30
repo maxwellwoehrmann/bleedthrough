@@ -112,21 +112,42 @@
   }
   /* the door you came through, seen from outside. mostly other people's opinions */
   const noughts = (g) => { for (const q of [-13, 13]) { brush(`${q},-42,3 ${q + 1},0,4.4 ${q},42,2.6`).fill(g, BONE); brush(`-42,${q},3 0,${q + 1},4.4 42,${q},2.6`).fill(g, BONE); } for (const [x, y] of [[-27, -27], [0, 0]]) { brush(`${x - 8},${y - 8},3 ${x + 8},${y + 8},4`).fill(g, BLUE); brush(`${x + 8},${y - 8},3 ${x - 8},${y + 8},4`).fill(g, BLUE); } for (const [x, y] of [[27, -27], [-27, 27]]) brush(`${x},${y - 8},3 ${x - 8},${y},3.4 ${x},${y + 8},3 ${x + 8},${y},3 ${x},${y - 9},2`).fill(g, NIGHT); };
+  /* a door in here ends a good way above the floor: that is how one sees that it is a stall and no locker, and whether somebody is in. foot: how high the door hangs over the lower edge of the glass, when he has gone back down (LOW). lock: how high the lock is */
+  const foot = () => LOW() + (L.short ? 70 : 104), lock = () => foot() + (L.hU - foot()) * 0.4;
+  /* the lock of a public door: a word and a colour. The colour and the bar are drawn by whoever turns it */
+  const latchPlate = (g, y) => { form(`82,${y - 40}! 190,${y - 42}! 191,${y + 60}! 81,${y + 58}!`, { w: [2.4, 6] }).draw(g, BONE, NIGHT); oval(g, 138, y, 27, 27, NIGHT); for (const [x, q] of [[90, -33], [182, -34], [90, 25], [182, 24]]) oval(g, x, y + q, 2.2, 2.2, NIGHT); };
+  const latch = (g, y, q) => { g.save(); g.translate(138, y); g.save(); g.beginPath(); g.arc(0, 0, 23, 0, TAU); g.clip(); g.fillStyle = HOT; g.fillRect(-24, -24, 48, 48); g.fillStyle = TEAL; g.fillRect(24 - q * 48, -24, 48, 48); g.restore(); BT.Type.text(g, q > 0.5 ? 'VACANT' : 'OCCUPIED', 0, 45, 20, q > 0.5 ? TEAL : HOT, { align: 'center' }); g.rotate(-q * Math.PI / 2); quad(g, [-8, -33, 8, -33, 7, 33, -7, 33], NIGHT); quad(g, [-4.4, -30, 4.4, -30, 3.6, 30, -3.6, 30], SUN); g.restore(); };
+  /* the floor in front of the doors and under them. The same tiles whoever paints them, so that two pieces fit. Everything stands on it that a stall is made of: the foot of the porcelain, somebody's shoes, paper */
+  const FLOOR = '#0b5660', SHADE = '#07323b';
+  function floor(g, x0, x1) {
+    const f = -foot(), far = f - 300; g.save(); g.beginPath(); g.rect(x0, f - 12, x1 - x0, 12 - f + 12); g.clip(); g.fillStyle = FLOOR; g.fillRect(x0, f - 12, x1 - x0, 30 - f); g.fillStyle = SHADE; g.fillRect(x0, f - 12, x1 - x0, 50);
+    for (const y of [14, 38, 70, 112, 166, 234]) quad(g, [x0, f + y, x1, f + y, x1, f + y + 2 + y * 0.014, x0, f + y + 2 + y * 0.014], NIGHT);
+    for (let k = -24; k <= 24; k++) { const at = (y) => k * 58 * (y - far) / 300; quad(g, [at(f - 12) - 1, f - 12, at(f - 12) + 1, f - 12, at(12) + 2.4, 12, at(12) - 2.4, 12], NIGHT); } g.restore();
+  }
+  function stands(g, x, what) {                              // what one sees of a stall from outside, under its door
+    const f = -foot(); I.seed(72700 + x); g.save(); g.translate(x, f);
+    form('-34,-14! 34,-14! 33,2 44,20 46,32! -46,32! -44,20 -33,2!', { w: [2, 5] }).draw(g, BONE, NIGHT); blot('10,-16! 40,-16! 40,4 50,34! 22,34! 24,14').fill(g, NIGHT);
+    const ball = (x, y, z, c) => { const q = form('-14,-3! -8,-14! 3,-11! 12,-14! 15,-2! 11,9! 0,12! -11,10!', { w: [1.6, 3.4], step: 3 }); g.save(); g.translate(x, y); g.scale(z, z); q.draw(g, c, NIGHT); dline(g, [[-7, -6, 0.6], [0, -1, 2], [8, -5, 0.6]], NIGHT); dline(g, [[-4, 6, 0.6], [1, 2, 1.6], [6, 5, 0.6]], NIGHT); g.restore(); };
+    if (what === 'his') for (const q of [-1, 1]) { g.save(); g.translate(q * 78, 60); g.scale(q * 1.3, 1.3); quad(g, [-24, -90, 16, -90, 14, -16, -22, -16], NIGHT); const w = form('-34,0! -36,-16 -20,-30 6,-30! 26,-20 40,-8 40,0!', { w: [2, 5] }); w.draw(g, HOT, NIGHT); w.within(g, (g) => blot('-40,-10! 44,-12! 44,4! -40,4!').fill(g, BONE)); dline(g, [[-10, -24, 2], [4, -30, 2.4], [16, -20, 1]], BONE); g.restore(); }
+    if (what === 'two') { ball(-96, 44, 1, BONE); ball(-70, 52, 0.8, BONE); ball(86, 46, 1.1, BONE); ball(112, 58, 0.72, BONE); oval(g, 62, 58, 12, 12, NIGHT); oval(g, 62, 57, 9.6, 9.6, HOT); dline(g, [[57, 54, 1], [60, 51, 2], [64, 50.6, 1]], BONE); }      // everything flies over the wall to him
+    if (what === 'free') { form('54,4! 84,4! 96,46 100,84! 58,84! 58,46', { w: [2, 3.6] }).draw(g, BONE, NIGHT); for (const y of [22, 44, 64]) dline(g, [[58 + y * 0.02, y, 0.8], [92 + y * 0.08, y + 1, 1.8]], NIGHT); form('50,76! 108,76! 114,88 108,101! 50,101! 44,88', { w: [2.4, 5] }).draw(g, BONE, NIGHT); oval(g, 109, 88.5, 7, 12.6, NIGHT); oval(g, 109, 88.5, 5, 10, '#b88a52'); oval(g, 109, 88.5, 2, 4.4, NIGHT); }      // the paper got away
+    g.restore();
+  }
+  function leaf(g, col) {                                    // a door, its shadow and its upper edge
+    const H = L.hU, f = -foot(), d = form(`-196,${f}! -196,${-H}! 196,${-H}! 196,${f}!`, { w: [0, 0], rough: 0.6 }); d.draw(g, col, NIGHT); const e = f - (H + f) * 0.33;
+    d.within(g, (g) => { blot(`120,${-H - 4}! 210,${-H - 4}! 210,${f + 10}! 146,${f + 10}! 136,${e} 150,${lerp(e, -H, 0.4)} 134,${lerp(e, -H, 0.8)}`, { rough: 2.4 }).fill(g, NIGHT); blot(`-210,${-H - 4}! 210,${-H - 4}! 210,${-H + 22} 60,${-H + 14} -90,${-H + 24} -210,${-H + 16}!`, { rough: 1.6 }).fill(g, NIGHT); brush(`-184,${f - 20},2 -186,${(f - H) / 2},4 -184,${-H + 40},1.4`).fill(g, BONE); quad(g, [-200, f - 9, 200, f - 7, 200, f + 4, -200, f + 4], NIGHT); });
+    return d;
+  }
+  const hinges = (g, c) => { const H = L.hU, f = foot(); for (const y of [-H + (H - f) * 0.2, -f - (H - f) * 0.14]) { form(`-196,${y - 26}! -158,${y - 26}! -150,${y - 12}! -150,${y + 12}! -158,${y + 26}! -196,${y + 26}!`, { w: [2, 5] }).draw(g, c, NIGHT); for (const d2 of [-14, 14]) oval(g, -168, y + d2, 4, 4, NIGHT); } };
   function bakeDoor(g) {
-    const W = 390, H = L.hU; g.translate(0, H / 2); I.seed(72000);
-    const d = form(`-196,0! -196,${-H}! 196,${-H}! 196,0!`, { w: [0, 0], rough: 0.6 }); d.draw(g, HOT, NIGHT);
-    d.within(g, (g) => {
-      blot(`120,${-H - 4}! 210,${-H - 4}! 210,10! 146,10! 136,-200 150,-420 134,-600`, { rough: 2.4 }).fill(g, NIGHT); blot(`-210,${-H - 4}! 210,${-H - 4}! 210,${-H + 22} 60,${-H + 14} -90,${-H + 24} -210,${-H + 16}!`, { rough: 1.6 }).fill(g, NIGHT); brush(`-184,-20,2 -186,${-H / 2},4 -184,${-H + 40},1.4`).fill(g, BONE);
-      const T = (s, x, y, z, r, c, f) => scrawl(g, s, x, y, z, c, r, f), m = -H * 0.5, n3 = L.side ? Math.min(m - H * 0.2, m - 122) : m - H * 0.2;
-      T('3', 0, n3, 150, -0.03, NIGHT, 'Thick'); T('3', -5, n3 - 6, 150, -0.03, SUN, 'Thick');
-      T('OCCUPIED since 1987', -36, m - 34, 25, -0.05, BONE); T('call Eddie', -92, m + 14, 27, 0.05, SUN); T('do NOT call Eddie', -46, m + 48, 24, -0.03, BONE); T('he answers', 26, m + 78, 21, 0.06, NIGHT);
-      T('here I sit', -118, m + 128, 21, -0.08, NIGHT); T('behind on my math', -88, m + 152, 21, -0.05, NIGHT); T('zeus was here', 26, m + 194, 25, 0.08, BONE);
-      // an old game, never finished
-      g.save(); g.translate(-108, m + 236); g.rotate(-0.08); noughts(g); g.restore();
+    const H = L.hU, f = foot(), k = (H - f) / 520, y = (q) => -H + 22 + q * k; g.translate(0, H / 2); I.seed(72000);
+    leaf(g, HOT).within(g, (g) => {
+      const T = (s, x, y, z, r, c, f) => scrawl(g, s, x, y, z * Math.min(1, k + 0.16), c, r, f);
+      T('call Eddie', -52, y(88), 36, 0.05, SUN); T('do NOT call Eddie', -22, y(134), 31, -0.03, BONE); T('he answers', 34, y(172), 24, 0.06, NIGHT);
+      T('here I sit', -112, y(244), 23, -0.08, NIGHT); T('behind on my math', -72, y(270), 23, -0.05, NIGHT); T('zeus was here', 40, y(446), 26, 0.06, BONE);
+      if (!L.short) { g.save(); g.translate(-92, y(376)); g.rotate(-0.08); noughts(g); g.restore(); }      // an old game, never finished
     });
-    // hinges on the left, a latch on the right
-    for (const y of [-H * 0.82, -H * 0.2]) { form(`-196,${y - 26}! -158,${y - 26}! -150,${y - 12}! -150,${y + 12}! -158,${y + 26}! -196,${y + 26}!`, { w: [2, 5] }).draw(g, TEAL, NIGHT); for (const d2 of [-14, 14]) oval(g, -168, y + d2, 4, 4, NIGHT); }
-    form(`104,${-H * 0.47 - 30}! 172,${-H * 0.47 - 30}! 172,${-H * 0.47 + 30}! 104,${-H * 0.47 + 30}!`, { w: [2.4, 6] }).draw(g, BONE, NIGHT); oval(g, 138, -H * 0.47, 21, 21, NIGHT);
+    hinges(g, TEAL); latchPlate(g, -lock()); scrawl(g, 'since 1987', 84, -lock() + 80, 26, SUN, -0.06);
   }
 
   // ============================================================ Eddie, in pieces
@@ -706,17 +727,15 @@
   function bakeHall(g) {
     const H = L.hU, half = L.W / 2 / L.U + 6; I.seed(72500); g.fillStyle = NIGHT; g.fillRect(-half, -H, half - 195, H + 10); g.fillRect(195, -H, half - 195, H + 10);
     for (let n = 1; n * NEXT - 196 < half; n++) for (const s of [-1, 1]) {
-      g.save(); g.translate(s * n * NEXT, 0); const d = form(`-196,0! -196,${-H}! 196,${-H}! 196,0!`, { w: [0, 0], rough: 0.6 }), T = (str, x, y, z, r, c, f) => scrawl(g, str, x, y, z, c, r, f), m = -H * 0.5; d.draw(g, TEAL, NIGHT);
-      d.within(g, (g) => {
-        blot(`120,${-H - 4}! 210,${-H - 4}! 210,10! 146,10! 136,-200 150,-420 134,-600`, { rough: 2.4 }).fill(g, NIGHT); blot(`-210,${-H - 4}! 210,${-H - 4}! 210,${-H + 22} 60,${-H + 14} -90,${-H + 24} -210,${-H + 16}!`, { rough: 1.6 }).fill(g, NIGHT); brush(`-184,-20,2 -186,${-H / 2},4 -184,${-H + 40},1.4`).fill(g, BONE);
-        const y = Math.min(m - H * 0.2, m - 122), k = String(3 + s * n); T(k, 0, y, 150, 0.03 * s, NIGHT, 'Thick'); T(k, -5, y - 6, 150, 0.03 * s, BONE, 'Thick');
-        if (s > 0) { g.save(); g.translate(-20, m + 60); g.rotate(0.12); g.scale(1.5, 1.5); noughts(g); g.restore(); } else for (let i = 0; i < 12; i++) { const x = -120 + (i % 6) * 17 + (i > 5 ? 12 : 0), y = m + (i > 5 ? 70 : 4); if (i % 6 < 5) brush(`${x},${y},3 ${x + 3},${y + 22},5 ${x + 1},${y + 44},2.4`).fill(g, SUN); else brush(`${x - 96},${y + 34},2.4 ${x - 50},${y + 22},5 ${x - 6},${y + 8},2.4`).fill(g, SUN); }      // somebody has been counting
+      g.save(); g.translate(s * n * NEXT, 0); const f = foot(), y0 = -H + (H - f) * 0.3;
+      leaf(g, TEAL).within(g, (g) => {
+        if (s > 0) { g.save(); g.translate(-20, y0 + 8); g.rotate(0.12); g.scale(1.5, 1.5); noughts(g); g.restore(); } else for (let i = 0; i < 12; i++) { const x = -120 + (i % 6) * 17 + (i > 5 ? 12 : 0), y = y0 - 60 + (i > 5 ? 66 : 0); if (i % 6 < 5) brush(`${x},${y},3 ${x + 3},${y + 22},5 ${x + 1},${y + 44},2.4`).fill(g, SUN); else brush(`${x - 96},${y + 34},2.4 ${x - 50},${y + 22},5 ${x - 6},${y + 8},2.4`).fill(g, SUN); }      // somebody has been counting
       });
-      for (const y of [-H * 0.82, -H * 0.2]) { form(`-196,${y - 26}! -158,${y - 26}! -150,${y - 12}! -150,${y + 12}! -158,${y + 26}! -196,${y + 26}!`, { w: [2, 5] }).draw(g, HOT, NIGHT); for (const d2 of [-14, 14]) oval(g, -168, y + d2, 4, 4, NIGHT); }
-      form(`104,${-H * 0.47 - 30}! 172,${-H * 0.47 - 30}! 172,${-H * 0.47 + 30}! 104,${-H * 0.47 + 30}!`, { w: [2.4, 6] }).draw(g, BONE, NIGHT); oval(g, 138, -H * 0.47, 21, 21, NIGHT); oval(g, 138, -H * 0.47, 17, 17, s < 0 ? HOT : TEAL); g.save(); g.translate(138, -H * 0.47); g.rotate(s < 0 ? 0 : Math.PI / 2); quad(g, [-7, -27, 7, -27, 6, 27, -6, 27], NIGHT); quad(g, [-3.6, -24, 3.6, -24, 3, 24, -3, 24], SUN); g.restore(); g.restore();
+      hinges(g, HOT); latchPlate(g, -lock()); latch(g, -lock(), s < 0 ? 0 : 1); g.restore();
     }
     g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#7d7296'; g.fillRect(-half, -H, half - 196, H + 10); g.fillRect(196, -H, half - 196, H + 10); g.restore();      // they sleep. His is the only one with somebody behind it
-    for (const s of [-1, 1]) for (let n = 0; n * NEXT + 200 < half; n++) { const x = s * (n * NEXT + NEXT / 2); brush(`${x - 9},${-H + 8},5 ${x - 8},${-H * 0.6},8 ${x - 10},${-H * 0.2},6 ${x - 9},10,7`, { rough: 0.8 }).fill(g, n ? '#3d4459' : BONE); }      // the posts between them
+    const f = foot(); for (const s of [-1, 1]) { const x0 = s < 0 ? -half : 196, x1 = s < 0 ? -196 : half; g.save(); g.beginPath(); g.rect(x0, -f, x1 - x0, f + 12); g.clip(); floor(g, x0, x1); for (let n = 1; n * NEXT - 196 < half; n++) stands(g, s * n * NEXT, n > 1 ? '' : s < 0 ? 'two' : 'free'); g.restore(); }
+    for (const s of [-1, 1]) for (let n = 0; n * NEXT + 200 < half; n++) { const x = s * (n * NEXT + NEXT / 2); quad(g, [x - 22, -H - 4, x + 22, -H - 4, x + 22, -f + 50, x - 22, -f + 50], NIGHT); brush(`${x - 9},${-H + 8},5 ${x - 8},${-H * 0.6},8 ${x - 10},${-H * 0.3},6 ${x - 9},${-f + 34},7`, { rough: 0.8 }).fill(g, n ? '#3d4459' : BONE); quad(g, [x - 25, -f + 38, x + 25, -f + 38, x + 27, -f + 56, x - 27, -f + 56], NIGHT); quad(g, [x - 21, -f + 41, x + 21, -f + 41, x + 22, -f + 52, x - 22, -f + 52], n ? '#3d4459' : BONE); }      // the posts between them stand on the floor. The doors do not
   }
   function ensureHall() { if (!front && L.side) { const D = Stage.view.dpr, cv = I.canvas(Math.round(L.W * D), Math.round(L.H * D)), g = cv.getContext('2d'); g.scale(D * L.U, D * L.U); g.translate(L.W / 2 / L.U, L.hU); bakeHall(g); front = cv; } return front; }
   /* o.step: how far one has walked in already. Whoever paints the stall behind it has to ask for the same with `walk` */
@@ -725,9 +744,12 @@
   function hall(g, o) { const k = large(o.step || 0); g.translate(midst(o.step || 0), L.H * 0.45); g.scale(k, k); g.translate(-L.W / 2, -L.H * 0.45); g.drawImage(ensureHall(), 0, o.y || 0, L.W, L.H); }
   function ensureDoor() { if (!door) { L = plan(Stage.view); door = K.cutout(392, L.hU, bakeDoor, Math.min(2, Stage.view.dpr) * L.U, 1); } return door; }
   function drawDoor(g, a, o = {}) {
-    Stage.screen(g); const v = Stage.view; if (L.side) hall(g, o); g.translate(v.W / 2 + (o.x || 0), v.H + (o.y || 0)); g.scale(L.U, L.U); const D = ensureDoor(), m = L.hU * 0.47;
-    if (a < 0.01) { D.draw(g, 0, -L.hU / 2); const q = o.latch || 0; g.save(); g.translate(138, -m); g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.clip(); g.fillStyle = HOT; g.fillRect(-18, -18, 36, 36); g.fillStyle = TEAL; g.fillRect(18 - q * 36, -18, 36, 36); g.restore(); g.save(); g.translate(138, -m); g.rotate(-q * Math.PI / 2); quad(g, [-7, -27, 7, -27, 6, 27, -6, 27], NIGHT); quad(g, [-3.6, -24, 3.6, -24, 3, 24, -3, 24], SUN); g.restore(); }
-    else K.hinge(g, D, 392, L.hU, -1, a, true);
+    Stage.screen(g); const v = Stage.view; if (L.side) hall(g, o); g.translate(v.W / 2 + (o.x || 0), v.H + (o.y || 0)); g.scale(L.U, L.U); const D = ensureDoor(), m = lock();
+    if (a < 0.01) { floor(g, -196, 196); stands(g, 0, o.gone ? '' : 'his'); D.draw(g, 0, -L.hU / 2); latch(g, -m, o.latch || 0); return; }
+    /* it swings: what lies under it stays until the free edge has gone past, and the lock goes with it. k and x: how K.hinge makes a door larger towards its free edge, and where that is */
+    const H = L.hU, c = Math.cos(a), k = (u) => 1 / (1 - 0.36 * Math.sin(a) * u), x = (u) => -196 + 392 * c * u * k(u), end = Math.min(196, x(1)), u = (138 + 196) / 392;
+    if (end > -196) { g.save(); g.beginPath(); g.rect(-196, -foot() - 12, end + 196, foot() + 24); g.clip(); floor(g, -196, 196); stands(g, 0, o.gone ? '' : 'his'); g.restore(); if (end < 190) quad(g, [end - 1, -foot() - 12, end + 7, -foot() - 12, end + 7, 14, end - 1, 14], NIGHT); }
+    K.hinge(g, D, 392, H, -1, a, true); if (c < 0.02) return; g.translate(x(u), -H / 2 - (1 - k(u)) * H * 0.06 + (H / 2 - m) * k(u)); g.scale(c * k(u) * k(u), k(u)); g.translate(-138, m); latch(g, -m, o.latch || 0);
   }
   /* before the latch turns he looks over the door: left, right, and then at you. For that we look a little higher: LOW is how much lower the door stands meanwhile. front: what of him hangs over it on our side. The door has a dark upper edge, about 16 wide (bakeDoor): he comes up right behind the red */
   const LOW = () => (L.side ? Stage.view.safe.top / L.U + 128 : L.st / L.U + 124), risen = (u) => Math.min(outBack(clamp((u - 0.4) / 0.2)), 1.1) * (1 - smooth(1.16, 1.28, u));
@@ -808,7 +830,7 @@
       return Cine.play({ dur: 1.85, draw(g, t, dt, u) {
         at(1, u, 0.14, () => { sfx('toilet_flush'); Stage.shake(0.3); }); at(2, u, 1.42, () => sfx('door_close')); at(4, u, 1.66, () => Stage.shake(0.6)); S.swirl = clamp((u - 0.2) / 1.2); if (made !== scene()) ready();
         const c = clamp((u - 1.36) / 0.3), step = 1 - smooth(1.26, 1.62, u); if (L.side) walk(step, -L.deep * smooth(0.1, 0.55, u), smooth(0.1, 0.6, u)); else still(); paint(g, t, dt, { words: false });
-        if (c > 0 || (L.side && step < 1)) drawDoor(g, (1 - inCubic(c)) * 1.5, { latch: 1 - clamp((u - 1.68) / 0.1), step });
+        if (c > 0 || (L.side && step < 1)) drawDoor(g, (1 - inCubic(c)) * 1.5, { latch: 1 - clamp((u - 1.68) / 0.1), step, gone: true });      // he has flushed himself: no shoes under it
       }, end() { still(); free(); empty(); if (Cine.pageWipe) Cine.pageWipe({ ink: NIGHT, accent: SUN, pale: BONE }); } });
     },
     /* his parts, for whoever has to draw the same man somewhere else (src/subjects/eddie.js). paint(g, key): one of PART, with nothing baked */
