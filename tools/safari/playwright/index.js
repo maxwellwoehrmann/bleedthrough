@@ -57,7 +57,7 @@ class Context {
   async apple(port) {
     this.base = `http://127.0.0.1:${port}`; this.W = spawn('safaridriver', ['--port', String(port)], { stdio: process.env.WK_LOG ? 'inherit' : 'ignore', detached: true }); Context.all.add(this);
     for (let i = 0; ; i++) { await sleep(250); try { await fetch(this.base + '/status'); break; } catch (e) { if (i > 60) throw e; } }
-    const s = await this.raw('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } });
+    let s = null; for (let i = 0; !s; i++) try { s = await this.raw('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } }); } catch (e) { if (i > 12 || !/paired/.test(e.message)) throw e; await sleep(2000); }      // there is only one Safari, and it takes its time to say good-bye to the one before
     this.id = '/session/' + s.sessionId; if (process.env.WK_SAY) console.log(JSON.stringify(s.capabilities)); await this.call('POST', '/timeouts', { script: 180000, pageLoad: 60000 }); return (this.page = new Page(this));
   }
   async raw(m, p, b) { const r = await fetch(this.base + p, { method: m, body: b ? JSON.stringify(b) : undefined }), j = await r.json(); if (j.value && j.value.error) throw new Error(JSON.stringify(j.value).slice(0, 400)); return j.value; }

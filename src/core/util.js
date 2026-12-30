@@ -139,7 +139,13 @@
       const x0 = f(Math.max(0, x)), y0 = f(Math.max(0, y)), x1 = Math.min(a, x + w), y1 = Math.min(b, y + h), p = W / w, q = H / h; if (x1 > x0 && y1 > y0) paint.call(this, im, x0, y0, x1 - x0, y1 - y0, X + (x0 - x) * p, Y + (y0 - y) * q, (x1 - x0) * p, (y1 - y0) * q);
     };
   }
-  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.CanvasRenderingContext2D) try { level(); } catch (e) { /* no canvas here: a test */ }
+  /* Safari on a Mac without a graphics chip that works (seen in 27.2 on a lent one): whatever is painted on an ordinary canvas is never seen, and asking for its pixels is an InvalidStateError. The page was dark. A canvas
+     that is said to be read often lies in the memory of the processor, and there all is well. So a tiny one is asked before anybody makes another, and if it says no, all of them are made that way */
+  function plain() {
+    const c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d'); g.fillRect(0, 0, 2, 2); try { g.getImageData(0, 0, 1, 1); return; } catch (e) { /* so it is one of those */ }
+    const P = HTMLCanvasElement.prototype, get = P.getContext; P.getContext = function (kind, o) { return get.call(this, kind, kind === '2d' ? Object.assign({}, o, { willReadFrequently: true }) : o); };
+  }
+  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.CanvasRenderingContext2D) try { plain(); level(); } catch (e) { /* no canvas here: a test */ }
 
   BT.util = { TAU, clamp, lerp, invlerp, remap, smooth, rng, hash, ease, noise1, noise2, fmt, whole, factor, store };
   /* What the game is called. Everything that says it, says this: the title, the report card, a dare, the tab. Only index.html has to know it by heart,
