@@ -119,10 +119,11 @@
     run.trinkets = run.trinkets.filter((q) => q !== id); run.taped = run.taped.filter((p) => !p.includes(id));
     delete run.grades[id]; run.tv++;
   }
-  /* the shelf in another order: id goes to place `to` (0 is the first). Only the Photocopier cares, and whoever likes it tidy */
+  /* the shelf in another order: id goes to place `to` (0 is the first). Only the Photocopier cares, and whoever likes it tidy.
+     The places are the ones you see in the bag (spots): two that are taped need not be neighbours in run.trinkets, and the key round your neck lies there somewhere but has no place. Whoever has moved something has the list in the order of the bag */
   function shift(run, id, to) {
-    const L = run.trinkets.filter((q) => q !== id); if (!run.trinkets.includes(id) || !calm(run)) return false; const pair = pairOf(run, id), own = pair ? run.trinkets.filter((q) => pair.includes(q)) : [id], rest = L.filter((q) => !own.includes(q)), blocks = []; rest.forEach((q) => { const p = pairOf(run, q); if (p && blocks.length && blocks[blocks.length - 1].some((x) => p.includes(x))) blocks[blocks.length - 1].push(q); else blocks.push([q]); });
-    blocks.splice(U.clamp(to, 0, blocks.length), 0, own); const next = blocks.flat(); if (next.join() === run.trinkets.join()) return false; run.trinkets = next; run.tv++; return true;
+    if (!run.trinkets.includes(id) || neck(id) || !calm(run)) return false; const blocks = spots(run).filter((q) => q && q.ids && !q.free).map((q) => run.trinkets.filter((x) => q.ids.includes(x))), i = blocks.findIndex((q) => q.includes(id)), own = blocks.splice(i, 1)[0], at = U.clamp(to, 0, blocks.length);
+    if (at === i) return false; blocks.splice(at, 0, own); run.trinkets = blocks.flat().concat(run.trinkets.filter(neck)); run.tv++; return true;
   }
   /* one thing in the place of another: the shoebox */
   function swapIn(run, old, id, g) {

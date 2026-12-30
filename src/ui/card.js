@@ -256,7 +256,7 @@
       const l = []; if (!o.look) { for (const id of what.ids || (what.trinket ? [what.trinket] : [])) if (R.TRINKETS[id].kind === 'gadget' && fight) { const no = whyNot(run, { trinket: id }); l.push(button(what.ids ? R.TRINKETS[id].name : SAY.use, () => done({ kind: 'use', id }), { kind: 'plain', disabled: !!no, sub: no || null, first: true, seed: 'use' + id })); } if (what.pocket && usable(what)) { const no = whyNot(run, what); l.push(button(SAY.use, () => eat(what.pocket), { kind: 'plain', disabled: !!no, sub: no || null, first: true, seed: 'usepocket' })); } }
       if (sells(what)) { const id = what.trinket || what.ids[0], n = `${R.priceOf(run, id)} candy`; l.push(button(SAY.sell, () => { const t0 = performance.now(); sfx('card_hover'); acts([button(SAY.keep, () => buttons(what), { kind: 'plain', first: true, seed: 'keep' }), button(SAY.sell, () => { if (performance.now() - t0 > 450) sell(what); }, { kind: 'hot', sub: n, seed: 'sold', id: 'ok' })]); asking = true; }, { kind: 'plain', sub: n, seed: 'sell', id: 'sell' })); }
       if (calmNow && what.trinket && run.tape > 0 && run.trinkets.some((b) => R.canTape(run, what.trinket, b))) l.push(button(SAY.tape, () => begin(what.trinket), { kind: 'plain', seed: 'tape', id: 'tape' }));
-      if (calmNow && (what.trinket || what.ids) && R.spots(run).filter((q) => q && q.ids && !q.shut).length > 1) l.push(button(SAY.move, () => over(what), { kind: 'plain', sub: SAY.right, seed: 'move', id: 'move' })); acts(l);
+      if (calmNow && (what.trinket || what.ids) && placeOf(what).i >= 0 && placeOf(what).n > 1) l.push(button(SAY.move, () => over(what), { kind: 'plain', sub: SAY.right, seed: 'move', id: 'move' })); acts(l);
     }
     function pick(what) { if (busy) return; if (sel) { choose(what); return; } if (sameThing(what, now)) return; sfx('paper_slide'); show(what); }
     function step(d) { if (sel || list.length < 2) return; const uniq = list.filter((q, i) => list.findIndex((z) => sameThing(z.what, q.what)) === i), i = uniq.findIndex((q) => sameThing(q.what, now)); pick(uniq[(i + d + uniq.length) % uniq.length].what); }
@@ -265,8 +265,14 @@
     function refresh(what) { money(); shelves(); const keep = what || (list.some((q) => sameThing(q.what, now)) ? now : list.length ? list[0].what : null); show(keep); }
     async function sell(what) { if (busy) return; busy = true; const id = what.trinket || what.ids[0], n = R.priceOf(run, id), q = list.find((z) => sameThing(z.what, what)), ev = R.sell(run, id); if (!ev.length) { busy = false; sfx('deny'); return; } sfx('sell', { step: n }); if (q && !calm()) { q.b.style.transition = 'transform .26s cubic-bezier(.5,0,.9,.6)'; q.b.style.transform = `translate(${V.W * 0.6}px,-90px) rotate(60deg) scale(.6)`; await K.over([q.b], 240); } sfx('candy_spill'); tell(ev); busy = false; now = null; lay(); refresh(); }
 
-    /* one place to the right, and from the end to the front. The Photocopier does what lies to its right */
-    function over(what) { if (busy) return; const id = what.trinket || what.ids[0], L = R.spots(run).filter((q) => q && q.ids).map((q) => q.ids), i = L.findIndex((q) => q.includes(id)); if (!R.shift(run, id, i + 1 < L.length ? i + 1 : 0)) { sfx('deny'); return; } sfx('paper_slide'); if (o.on) o.on([{ t: 'tidy', id }]); refresh(what); }
+    /* which place it has, of how many. The key round your neck has none */
+    const placeOf = (what) => { const L = R.spots(run).filter((q) => q && q.ids && !q.free); return { i: L.findIndex((q) => q.ids.includes(what.trinket || what.ids[0])), n: L.length }; };
+    /* one place to the right, and from the end to the front. The Photocopier does what lies to its right.
+       The new button lies where the old one was, under the finger: a long paper would roll back to its top. And the key that has pressed it may press it again */
+    function over(what) {
+      if (busy) return; const id = what.trinket || what.ids[0], { i, n } = placeOf(what), move = () => row.querySelector('[data-id=move]'), y = K.rect(move()).top, held = row.contains(document.activeElement); if (!R.shift(run, id, i + 1 < n ? i + 1 : 0)) { sfx('deny'); return; }
+      sfx('paper_slide'); if (o.on) o.on([{ t: 'tidy', id }]); refresh(what); box.scrollTop += K.rect(move()).top - y; if (held) move().focus({ preventScroll: true });
+    }
 
     // ---- the roll of tape: two of them, for good. sel: what is chosen so far. Choosing one is also how it is read, and another tap on it puts it back
     function begin(id) { sel = id ? [id] : []; sfx('tape_pull', { vol: 0.5 }); chosen(true); if (isNew(id)) UI.live(`${R.TRINKETS[id].name}. ${textOf(run, { trinket: id })} ${SAY.what}`); }
