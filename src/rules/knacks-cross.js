@@ -93,7 +93,8 @@
      both; if it is taped to something itself, that is what lies on the glass. What two taped things do together is not on the paper.
      A gadget works that much more often. The copies lie on the shelf beside the copier (run.js, loadout), and it is the copier that hops */
   const onGlass = (run, list) => {
-    const I = list.map((t) => t.id), i = I.indexOf('photocopier'); if (i < 0 || I.length < 2) return []; const mate = R.pairOf(run, 'photocopier'); if (mate) return list.filter((t) => t.id !== 'photocopier' && mate.includes(t.id));
+    const I = list.flatMap((t, j) => { const p = R.pairOf(run, t.id) || [t.id]; return list.findIndex((q) => p.includes(q.id)) < j ? [] : list.filter((q) => p.includes(q.id)); }).map((t) => t.id), i = I.indexOf('photocopier');      // a taped pair lies where its first one lies (spots, run.js)
+    if (i < 0 || I.length < 2) return []; const mate = R.pairOf(run, 'photocopier'); if (mate) return list.filter((t) => t.id !== 'photocopier' && mate.includes(t.id));
     const q = I[(i + 1) % I.length], both = R.pairOf(run, q) || [q]; return list.filter((t) => both.includes(t.id));
   };
   const kept = {}, values = (id, g) => { const key = id + g, def = R.TRINKETS[id]; if (!kept[key]) { kept[key] = {}; for (const k in def.values) kept[key][k] = def.values[k].v[g]; } return kept[key]; };
