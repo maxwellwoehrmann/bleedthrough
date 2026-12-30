@@ -1,0 +1,27 @@
+/* Move in the bag, with a finger, a mouse and the Enter key: every press takes the thing one place on, the bag shows what the rules say, and the button stays where it was.   node tests/bag.mjs   (in WebKit: NODE_PATH=$PWD/tools/safari node tests/bag.mjs)
+   The rule by itself is in tests/run.js (shift) */
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const { chromium } = createRequire('/')('playwright'), ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' }, sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+/* [what it is, what is carried, what is taped]. Papers that are too long for a small phone, two that lay apart before they were taped, the key somewhere in between, and nothing special */
+const CASES = [['five things', 'ruler eraser stamp carbon apple', []], ['taped, from two ends', 'ruler eraser stamp carbon apple magnet', [['ruler', 'stamp'], ['eraser', 'magnet']]], ['the key in between', 'ruler brokenKey eraser stamp', []], ['a long paper', 'mastersBrush trickPencil boxingGlove apple', [['mastersBrush', 'boxingGlove']]], ['eight and the key', 'brokenKey photocopier ruler eraser stamp carbon apple magnet mirrorTape', [['ruler', 'magnet']]]];
+const srv = http.createServer((q, a) => { const u = decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'); fs.readFile(path.join(ROOT, u), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(u)] || 'application/octet-stream' }); a.end(e ? '' : d); }); }); await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+let bad = 0; const b = await chromium.launch();
+for (const [w, h, how] of [[375, 629, 'finger'], [896, 350, 'finger'], [1280, 800, 'mouse'], [1280, 800, 'Enter']]) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: how === 'finger', isMobile: how === 'finger' }), p = await c.newPage(); await c.addInitScript(() => { delete window.AudioContext; delete window.webkitAudioContext; }); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => window.BT && BT.late && BT.late.here && BT.Rules.bots, null, { timeout: 60000 }); await sleep(400);
+  const see = () => p.evaluate(() => { const L = [...document.querySelectorAll('.layer.bag:not(.leaving)')].pop(), its = [...L.querySelectorAll('.five .it[data-id]')], id = (q) => q.dataset.k.slice(1).split(',').join('+'), R = BT.Rules, m = L.querySelector('.acts [data-id=move]'), r = m && m.getBoundingClientRect(); return { bag: its.map(id), on: its.filter((q) => q.getAttribute('aria-selected') === 'true').map(id).join(), rules: R.spots(__run).filter((q) => q && q.ids).map((q) => q.ids.join('+')), neck: R.spots(__run).filter((q) => q && q.free).map((q) => q.ids[0]), x: r && r.left + r.width / 2, y: r && r.top + r.height / 2 }; });
+  const press = async (x, y) => (how === 'Enter' ? p.keyboard.press('Enter') : how === 'mouse' ? p.mouse.click(x, y) : p.touchscreen.tap(x, y));
+  for (const [name, have, taped] of CASES) {
+    await p.evaluate(([have, taped]) => { const R = BT.Rules, run = window.__run = R.newRun({ seed: 5, kit: 'nothing' }); run.desk = []; run.slots = Math.max(5, have.length); run.trinkets = have; have.forEach((id) => { run.grades[id] = 3; }); run.tape = taped.length; run.tv++; taped.forEach(([a, z]) => R.tapeUp(run, a, z)); BT.UI.bag(run, { on() {} }); }, [have.split(' '), taped]); await sleep(300);
+    const why = []; let n = 0; for (const mine of (await see()).bag.reverse()) {      // from the end: whoever is moved first puts the list in order for the others
+      await p.evaluate((k) => { const q = [...document.querySelectorAll('.layer.bag:not(.leaving) .five .it')].find((z) => z.dataset.k === k); if (q.getAttribute('aria-selected') !== 'true') q.click(); }, 't' + mine.split('+').join(',')); await sleep(140); let s = await see(); if (s.neck.includes(mine)) { if (s.y) why.push('the key has a button'); continue; }
+      await p.evaluate(() => { const m = document.querySelector('.layer.bag:not(.leaving) .acts [data-id=move]'); m.scrollIntoView({ block: 'nearest' }); m.focus({ preventScroll: true }); }); await sleep(60); s = await see(); const at = s, own = (q) => q.bag.filter((k) => !q.neck.includes(k));
+      for (let k = 0; k <= own(at).length; k++) {      // once around, always on the same spot
+        const L = own(s), i = L.indexOf(mine); L.splice(i, 1); L.splice(i < L.length ? i + 1 : 0, 0, mine); await press(at.x, at.y); await sleep(90); s = await see(); n++;
+        if (own(s).join() !== L.join()) why.push(`${mine}: ${own(s).join(' ')} and not ${L.join(' ')}`); if (s.bag.join() !== s.rules.join()) why.push('the rules say ' + s.rules.join(' ')); if (s.on !== mine) why.push(`${mine} was chosen, now ${s.on}`); if (Math.abs(s.y - at.y) > 6) why.push(`${mine}: the button is ${Math.round(s.y - at.y)} px from where it was`);
+      }
+    }
+    if (why.length) bad++; console.log(`${why.length ? 'NO  ' : 'fine'}  ${w}x${h} ${how}, ${name}: ${n} times${why.length ? ', ' + why.length + ' of them wrong. ' + why[0] : ''}`); await p.evaluate(() => { document.querySelector('.layer.bag:not(.leaving) [data-id=leave]').click(); }); await sleep(350);
+  }
+  await c.close();
+}
+await b.close(); srv.close(); console.log(bad ? bad + ' not fine' : 'all fine'); process.exit(bad ? 1 : 0);

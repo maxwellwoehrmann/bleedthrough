@@ -55,6 +55,7 @@ css/ assets/fonts/    how the sheets are laid out, and the pencil, the hand and 
 | `node tools/like-safari.mjs -- node tools/film.mjs ..` | any of these in front of a canvas that takes the calls the way Safari does, and a list of the places where that makes a difference |
 | `NODE_PATH=$PWD/tools/safari node tools/film.mjs ..` | any of these in WebKit (Linux) or in the real Safari (on a Mac; `SAFARI=phone`: in the simulator of an iPhone that is running). Without a Mac: change something in `tools/safari/` and push, then GitHub lends one (`.github/workflows/safari.yml`) |
 | `node tools/safari/all.mjs OUTDIR` | 446 pictures at the same moments in any browser: everybody in every mood, every paper, the maps and the films. For comparing two browsers |
+| `node tests/bag.mjs` | Move in the bag, with a finger, a mouse and the Enter key: every press takes the thing one place on, and the button stays where it was. In WebKit as well |
 | `node tests/lost.mjs` | files that get lost on the way (a phone in a tunnel): are they sent for again, and is everything there in the end? In WebKit: `NODE_PATH=$PWD/tools/safari` in front of it |
 | `bun tools/soft/look.js out.png --id gym "idle@3" "hurt@0.2"` | pictures without a browser, in a second. Next to it: `pad.js` the page, `strip.js` the head and the strip, `go.js` the big moments, `icons.js` things, `marks.mjs` marks, `film.js` whole entrances |
 

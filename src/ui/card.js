@@ -271,7 +271,7 @@
        The new button lies where the old one was, under the finger: a long paper would roll back to its top. And the key that has pressed it may press it again */
     function over(what) {
       if (busy) return; const id = what.trinket || what.ids[0], { i, n } = placeOf(what), move = () => row.querySelector('[data-id=move]'), y = K.rect(move()).top, held = row.contains(document.activeElement); if (!R.shift(run, id, i + 1 < n ? i + 1 : 0)) { sfx('deny'); return; }
-      sfx('paper_slide'); if (o.on) o.on([{ t: 'tidy', id }]); refresh(what); box.scrollTop += K.rect(move()).top - y; if (held) move().focus({ preventScroll: true });
+      sfx('paper_slide'); if (o.on) o.on([{ t: 'tidy', id }]); const stay = () => { if (move()) box.scrollTop += K.rect(move()).top - y; }; refresh(what); stay(); requestAnimationFrame(stay); if (held) move().focus({ preventScroll: true });      // once more when the paper knows how much room there is
     }
 
     // ---- the roll of tape: two of them, for good. sel: what is chosen so far. Choosing one is also how it is read, and another tap on it puts it back
