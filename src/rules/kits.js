@@ -59,7 +59,7 @@
     },
     toolbox: {
       name: "Dad's Toolbox", with: "Dad's toolbox", text: 'Two gadgets, and every gadget works one more time in every fight, but only {slots} slots.', flavor: 'He thinks it is in the garage. He thinks the garage is locked.', how: 'Use 25 gadgets in one day.',
-      styles: [], slots: 4, uses: 1, n: { slots: 4 }, start(run, give, luck) { luck.shuffle(R.pool('common').concat(R.pool('uncommon')).filter((id) => R.TRINKETS[id].kind === 'gadget' && !(R.TRINKETS[id].first > 3))).slice(0, 2).forEach((id) => give(id, 0)); },
+      styles: [], slots: 4, uses: 1, n: { slots: 4 }, start(run, give, luck) { luck.shuffle(R.pool('common').concat(R.pool('uncommon')).filter((id) => R.TRINKETS[id].kind === 'gadget' && !(R.TRINKETS[id].first > 3) && !run.shut.includes(id))).slice(0, 2).forEach((id) => give(id, 0)); },
       now: (run) => [say('Gadgets used today: {n}.', { n: run.stats.gadgets || 0 }), full(run)],
     },
     halloween: {

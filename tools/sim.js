@@ -1,7 +1,7 @@
 /* TIC TAC GO: whole days, played by bots (src/rules/bots.js), and what things are worth to them.
 
      bun tools/sim.js [--n 200] [--bot careful,human,casual,learner | hasty,miser,chaotic] [--jobs 2] [--seed 1] [--judge 1] [--short]
-         --style hold | cross,soak | all    what the careful one goes for all day (all: the nine of them one after the other, one line each)       --kit frog   --honors 3   --first (somebody's first day ever)   --loyal (nobody gives a knickknack away for another one)
+         --style hold | cross,soak | all    what the careful one goes for all day (all: the nine of them one after the other, one line each)       --kit frog   --honors 3   --first (somebody's first day ever)   --locked (nobody beaten yet: without everything that hangs on a boss, tuning.locks)   --loyal (nobody gives a knickknack away for another one)
          --mod "hp*0.8@3 bite+1@boss sees-0.1@2 os=1@boss4 hp*1.2@detention"     the same change for all fights, for a period, for all bosses, for one of them: to see what a number does before it is written down
          --set "talk.pull=0 hearts.start=32 pay.class=6 price.common=8"          any other number of src/rules/tuning.js, not written down either (both: tools/crew.js)
          --keep days.jsonl     adds these days to the ones in the file and tells about all of them: many short runs make a long one. A file is for one state of the rules        --from days.jsonl   only tells
@@ -23,7 +23,7 @@ function worker() {
   const BT = rules(), R = BT.Rules, U = BT.util, cpu = (t) => { const u = process.cpuUsage(t); return (u.user + u.system) / 1000; }; R.SUBJECTS.nobody = { id: 'nobody', student: 'Nobody', boss: 'Nobody', say: {}, twist: null, special: null };
   const full = (run) => run.trinkets.length - run.taped.length + (run.gum ? 1 : 0) >= run.slots, r2 = (x) => Math.round(x * 100) / 100;
   function day({ bot, seed, style }) {
-    R.bots.style = style ? style.split(',') : null; R.bots.loyal = flag('loyal'); const run = R.newRun({ seed, kit: opt('kit', 'backpack'), honors: +opt('honors', 0), first: flag('first') }), t0 = process.cpuUsage(), log = [], cash = [], buys = {}, picks = [], keep = [], J = +opt('judge', 1); let f = null, n = 0, a, asked = 0, was = { e: 0, s: 0, p: 1 }, fullAt = null;
+    R.bots.style = style ? style.split(',') : null; R.bots.loyal = flag('loyal'); const run = R.newRun({ seed, kit: opt('kit', 'backpack'), honors: +opt('honors', 0), first: flag('first'), shut: flag('locked') ? R.shutFor({}) : [] }), t0 = process.cpuUsage(), log = [], cash = [], buys = {}, picks = [], keep = [], J = +opt('judge', 1); let f = null, n = 0, a, asked = 0, was = { e: 0, s: 0, p: 1 }, fullAt = null;
     const till = () => { cash.push({ p: was.p, in: run.stats.candyEarned - was.e, out: run.stats.candySpent - was.s, left: run.candy }); was = { e: run.stats.candyEarned, s: run.stats.candySpent, p: run.period }; }, buy = (k) => { buys[k] = (buys[k] || 0) + 1; };
     while ((a = R.bots[bot](run)) && n++ < 9000) {
       if (run.period !== was.p) till();

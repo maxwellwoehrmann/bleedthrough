@@ -136,7 +136,7 @@
     id: 'mysteryMeat', name: 'Mystery Meat', styles: [], values: { g: up(1, 2, 3, 3), n: up(1, 1, 1, 2) }, order: -9, flavor: 'Do not ask. She will tell you.',
     text: (v) => `Every fight she serves you ${v.n > 1 ? "two rare knickknacks" : 'a rare knickknack'} at grade ${R.GRADES[v.g]}. You never know ${v.n > 1 ? 'which' : 'which one'}.`,
     fightStart(S, t) {
-      const D = S.D, L = R.pool('rare').filter((id) => !S.run.trinkets.includes(id) && R.TRINKETS[id].kind === 'passive' && id !== 'photocopier' && !(R.TRINKETS[id].first > D.size.cols));
+      const D = S.D, L = R.pool('rare').filter((id) => !S.run.trinkets.includes(id) && !(S.run.shut || []).includes(id) && R.TRINKETS[id].kind === 'passive' && id !== 'photocopier' && !(R.TRINKETS[id].first > D.size.cols));
       const served = S.rng.shuffle(L).slice(0, t.v.n); if (served.length) feat(S, t, { served }); served.forEach((id) => { D.served = Object.assign({}, D.served, { [id]: t.v.g }); D.ghosts = D.ghosts.concat(id); S.pop(t.id, R.TRINKETS[id].name, { served: id }); const q = S.shelf.byId[id]; if (q && q.def.fightStart) q.def.fightStart(S, q); });
     },
   });

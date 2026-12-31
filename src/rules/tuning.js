@@ -10,6 +10,7 @@
 
   /* One fight. n x n squares, hp, bite = hearts three O's in a row cost, os = O's a turn (1.5: one, two, one, two), lead = O's that lie there before you begin, wit = 0..1 how often they write where it hurts you and helps them,
      sees = 0..1 how often they notice that they can finish a line (then it is pencilled in red, a turn before).
+     Nobody gets duller from one period to the next: a chance that you see and they do not is a present, and from the second period on there are few of those (the owner's playtesters found the game too easy).
      hp says how long a fight lasts, sees and bite what it costs: they finish something in every fourth or fifth turn if they notice everything. os above 1 is brutal on a big page: use it in small doses */
   const foe = (n, hp, bite, os, lead, wit, sees) => ({ rows: n, cols: n, hp, bite, os, lead, wit, sees });
 
@@ -33,7 +34,7 @@
     marks: 8,                                   // how many marks are in your pencil case
     /* rest: the share of all of them that a sleep in Study Hall gives back. boss, detention: the share of the MISSING ones that beating one gives back. first: on somebody's first day ever.
        clean: a clean bill of health, in Study Hall or from the nurse: so many more for good, for whoever has not lost one in a fight on this floor (R.bruises). Once a floor */
-    hearts: { start: 25, rest: 0.3, boss: 0.5, detention: 0.1, first: 28, clean: 5 },
+    hearts: { start: 25, rest: 0.3, boss: 0.25, detention: 0.1, first: 28, clean: 5 },
     /* what a fight usually costs, by period, as a share of all hearts: the map says so (pageSpec.usual) */
     usual: { class: [0.13, 0.14, 0.17, 0.18], detention: [0.2, 0.25, 0.28, 0.3], boss: [0.3, 0.36, 0.38, 0.4, 0.5] },
     candy: 10,                                  // in your pocket in the morning
@@ -42,16 +43,16 @@
     /* ---------- the fights: [period - 1][row] ----------
        Every boss unfolds a bigger page, and the next period goes on with it: 3x3, 4x4, 5x5, 6x6, and 7x7 at the end */
     fights: [
-      [foe(3, 130, 3, 1, 0, 0.3, 0.45), foe(3, 190, 3, 1, 0, 0.35, 0.5), foe(3, 250, 3, 1, 1, 0.4, 0.5), foe(3, 300, 3, 1, 1, 0.45, 0.55)],
-      [foe(4, 1600, 3, 1, 1, 0.3, 0.35), foe(4, 2100, 3, 1, 1, 0.3, 0.35), foe(4, 2650, 3, 1, 1, 0.35, 0.38), foe(4, 3250, 3, 1, 2, 0.35, 0.38), foe(4, 3900, 3, 1, 2, 0.4, 0.4)],
-      [foe(5, 8000, 4, 1, 2, 0.55, 0.55), foe(5, 10000, 4, 1, 2, 0.6, 0.55), foe(5, 12500, 4, 1, 2, 0.6, 0.6), foe(5, 16000, 4, 1, 3, 0.65, 0.6), foe(5, 19500, 4, 1, 3, 0.65, 0.6)],
-      [foe(6, 38000, 5, 1.2, 3, 0.7, 0.6), foe(6, 48000, 5, 1.2, 3, 0.7, 0.65), foe(6, 60000, 5, 1.25, 3, 0.75, 0.65), foe(6, 75000, 5, 1.25, 4, 0.75, 0.65), foe(6, 95000, 5, 1.34, 4, 0.8, 0.65)],
+      [foe(3, 130, 3, 1, 0, 0.35, 0.55), foe(3, 190, 3, 1, 0, 0.4, 0.6), foe(3, 250, 3, 1, 1, 0.45, 0.6), foe(3, 300, 3, 1, 1, 0.5, 0.65)],
+      [foe(4, 1600, 3, 1, 1, 0.55, 0.65), foe(4, 2100, 3, 1, 1, 0.55, 0.65), foe(4, 2650, 3, 1, 1, 0.6, 0.68), foe(4, 3250, 3, 1, 2, 0.6, 0.68), foe(4, 3900, 3, 1, 2, 0.65, 0.7)],
+      [foe(5, 8000, 4, 1, 2, 0.65, 0.7), foe(5, 10000, 4, 1, 2, 0.7, 0.7), foe(5, 12500, 4, 1, 2, 0.7, 0.75), foe(5, 16000, 4, 1, 3, 0.75, 0.75), foe(5, 19500, 4, 1, 3, 0.75, 0.75)],
+      [foe(6, 38000, 5, 1.2, 3, 0.75, 0.75), foe(6, 48000, 5, 1.2, 3, 0.75, 0.75), foe(6, 60000, 5, 1.25, 3, 0.75, 0.75), foe(6, 75000, 5, 1.25, 4, 0.75, 0.75), foe(6, 95000, 5, 1.34, 4, 0.8, 0.75)],
     ],
     talk: { turns: 11, pull: 0.35, min: 0.5, max: 5 },      // word gets around (run.js): so many turns a fight should last, and how far the next floor goes to meet you
     detention: [1.2, 1.2, 1.2, 1.1].map((hp, i) => ({ hp, bite: 1, wit: i > 2 ? 0.05 : 0.1, sees: i > 2 ? 0 : 0.05, lead: 0 })),      // what is different there, by period
-    bosses: [foe(4, 1100, 4, 1, 1, 0.5, 0.5), foe(5, 3900, 4, 1, 2, 0.6, 0.55), foe(6, 20000, 5, 1, 3, 0.7, 0.65), foe(7, 54000, 6, 1.25, 4, 0.8, 0.7), foe(7, 120000, 7, 1.34, 5, 0.9, 0.75)],
+    bosses: [foe(4, 1100, 4, 1, 1, 0.55, 0.65), foe(5, 3900, 4, 1, 2, 0.75, 0.75), foe(6, 20000, 5, 1, 3, 0.8, 0.8), foe(7, 54000, 6, 1.25, 4, 0.8, 0.8), foe(7, 120000, 7, 1.34, 5, 0.9, 0.8)],
     periods: 5,                                 // the fifth is the long hallway, after that it is summer
-    gentle: [{ hp: 0.8, bite: -1, wit: -0.1, sees: -0.1 }, { hp: 0.85, bite: -2, wit: -0.05, sees: -0.05 }],      // the first periods of somebody's first day ever
+    gentle: [{ hp: 0.8, bite: -1, wit: -0.15, sees: -0.2 }, { hp: 0.85, bite: -2, wit: -0.25, sees: -0.3 }],      // the first periods of somebody's first day ever: whoever is new meets people who still miss things
     /* and all that anybody offers you in it: plain numbers and rules of one step. The last four are what lies in the drawer in Detention, and in Eddie's coat. The other hundred things come when you know what a page is */
     easy: { knacks: [], marks: ['bold', 'wet', 'dice', 'star', 'twin'] },      // knacks: R.EASY, every file of them adds its own
     rough: { fights: 2, hp: 0.5 },              // yesterday ended in the first period? They have heard about you: so many Classes begin with so much health
@@ -113,6 +114,11 @@
        Of the bags that beat the principal without any tape 44 in 100 get through all three: a third of the weak ones, two thirds of the strong ones (104 bags, the careful bot; he saves his tape on purpose and beats the principal on one day in five) */
     basement: { tags: [4, 4], price: [2, 2], climb: 1, broke: 2, heart: 2, puddle: 4, spread: [2, 3, 4], haste: 6, most: 0.62 },
     retired: [],
+    /* What somebody else has got first. These turn up nowhere until you have beaten that boss once, on whatever day: early days are leaner, later ones have more in them. In the order of the school, one each. Homework, dares and practice have all of it, for they are the same for everybody (R.shutFor, run.shut) */
+    locks: {
+      straightedge: 'history', stringLights: 'myth', snowball: 'biology', dominoes: 'physics', volcano: 'chemistry', fourSquare: 'math', inkblot: 'art', discoBall: 'music',
+      highFive: 'gym', hotPotato: 'lunch', boomerang: 'geography', goldChart: 'astronomy', bookends: 'literature', loveLetter: 'drama', photocopier: 'computers', permanentMarker: 'principal',
+    },
   };
   R.ROOKIE = { seed: R.TUNING.rookie };
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));
