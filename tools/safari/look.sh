@@ -4,7 +4,7 @@ cd "$(dirname "$0")/../.."; OUT=$2; mkdir -p "$OUT"; export NODE_PATH="$PWD/tool
 look() { local most=$1; shift; echo "== $*"; perl -e 'alarm shift; exec @ARGV' "$most" "$@" 2>&1 | tail -24 | cut -c1-700; }
 look 90 node tools/safari/probe.mjs
 # what is being asked at the moment: `letters` only looks for letters that get lost (letters.mjs), `all` takes every picture there is
-ASK=letters
+ASK=all
 if [ $ASK = letters ]; then look 150 node tools/safari/letters.mjs --secs 60; look 150 node tools/safari/letters.mjs --secs 60 --words 14; exit 0; fi
 look 120 node tools/film.mjs "$OUT/first.jpg" "1.2 x:4 1.2/0.4" --subject geography --view 1280x700 --cols 2 --wide 640
 all() { local most=$1 secs=$2; shift 2; look "$most" node tools/safari/all.mjs "$OUT/all" --view 1280x700 --secs "$secs" "$@"; }      # what is there already is not taken again

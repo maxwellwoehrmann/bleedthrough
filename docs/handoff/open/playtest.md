@@ -8,7 +8,7 @@ The owner: "Swarm these issues and suggestions but do not implement anything new
 - **Move in the bag**: `R.shift` counted places in the stored list and not in the bag, so with a taped pair or the key some things did not move. The button stays under the finger. `tests/bag.mjs` presses it.
 - **The Photocopier** read the same stored list and could copy its left neighbour. It goes by the bag now.
 
-- **Letters missing in words** (AKE I, BLUE SCREE): never seen here, in 14,000 words and three browsers. What could make it last is gone: letters are no longer kept as pictures (src/gfx/type.js).
+- **Letters missing in words** (AKE I, BLUE SCREE): never seen here, in 14,000 words and three browsers. What could make it last is gone: letters are no longer kept as pictures (src/gfx/type.js). And a cause that was there to see: where the health bar is empty the name was dark gray on dark gray, so its last letters looked missing. It is as bright as the number now (src/ui/hud.js).
 - **Drawings**: Dash's sweatband sits on his forearm, Mona Leer's and Molly's thumb is behind the hand, Percy's and Newt's apple lie on something in the wide version.
 
 ## Works as the rules say, nothing changed
