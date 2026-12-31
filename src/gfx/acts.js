@@ -899,6 +899,9 @@
     add('discoBall', 0.54, 0.3, () => { const w = TAU * soft(at(0.06, 0.8)), b = beat(0.1, 0.9) * k; g.save(); hang(0, 6, 0.05 * sin(w), 1 - 0.34 * sin(w) * sin(w), 1 + 0.04 * b); all(); g.restore(); [[-30, -8], [-24, 20], [28, 10], [30, -18], [2, -34]].forEach(([dx, dy], i) => fly(SPOT, 0.16 + 0.06 * i, 0.72 + 0.05 * i, dx * 0.4, 4 + dy * 0.4, dx * 0.7, dy * 0.7, 0, 0.6, 1.2)); flash(STAR, 0.5, 0.92, 20, -16, 0.4); });
   }
 
+  /* four fingers: together this way, together that way */
+  add('cootieCatcher', 0.46, 0.32, () => { const a = beat(0.1, 0.46) * k, b = beat(0.44, 0.86) * k; g.save(); hang(0, 6, 0.12 * b - 0.1 * a, 1 - 0.4 * a + 0.14 * b, 1 + 0.12 * a - 0.36 * b); all(); g.restore(); });
+
   // ---- anybody nobody has thought of yet: a hop and a landing
   add('', 0.4, 0.4, () => { const p = hit(0.2, 0.3, 0.6) * k; hang(0, 38, 0, 1 - 0.1 * p, 1 + 0.12 * p, 0, -7 * max(0, p)); all(); });
 
