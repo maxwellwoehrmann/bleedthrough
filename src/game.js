@@ -859,6 +859,7 @@
     const D = run.duel, id = D.foe.subject, boss = D.foe.boss; if (Scenes.id !== id) { restage(); await pause(0.5); } const out = R.finishPage(run); UI.meta.set({ coached: true }); save();
     if (UI.photo) try { UI.photo(id, boss); } catch (e) { oops('a photo', e); }      // for the yearbook, while they still sit there
     if (!out.won) { await pause(0.6); return; }
+    if (boss && UI.opened) try { errands.push(...UI.opened.ahead(id)); } catch (e) { oops('what was locked away, ahead', e); }
     if (UI.desk.ahead) try { errands.push(...UI.desk.ahead(run)); } catch (e) { oops('the desk, ahead', e); }      // the paper that will lie there in a moment
     if (run.deep && !run.opened && Cine.door && Cine.door.ahead) try { errands.push(...Cine.door.ahead()); } catch (e) { oops('the basement door, ahead', e); }      // and the film that comes after it
     act.base = 'rattled'; if (act.s.mood !== 'dying' && act.s.mood !== 'crossed') act.feel('dying', 60);      // nobody smiles any more until they have left
@@ -869,6 +870,11 @@
       act.seat(false); act.feel('rattled', 60); act.base = 'rattled'; act.s.flood = Scenes.sc.home || 1; before(() => Hud.sync(run), { foe: { name: R.SUBJECTS[id].student, boss: false, hp: 0 } }); await hear(lastWords); lastWords = '';      // that one goes in the yearbook
     } else if (lastWords) { await hear(lastWords); lastWords = ''; }      // the caretaker, down at his door
     brisk = false; earned = earned.concat(run.over ? [] : UI.meta.see(run)); if (run.over !== 'victory') await pause(boss ? 0.15 : 0.45); UI.toast.sweep(); run.doodles = []; save();
+  }
+
+  /* What the boss sat on is in the school now, and that is told between the end of the boss and the desk, where some of it may lie already. It hangs on the save and not on the day (UI.meta.news), so whoever was called away in the middle of it hears it when they come back, and nobody hears it twice */
+  async function opened() {
+    earned = earned.concat(UI.meta.see(run)); if (!UI.meta.news().length) return; jot('opened'); const go = UI.opened(); if (mode === 'title') { Cine.title.leave(); mode = 'dark'; } await go;
   }
 
   // ---------------------------------------------------------------- the stops where nobody fights
@@ -897,6 +903,7 @@
   async function report() {
     const sum = R.summary(run), end = run.over || 'left'; let more = run.filing;
     if (run.filed !== end) { more = UI.meta.finish(run, sum, UI.today(), null); more.fresh = [...new Set(notes.concat(earned, more.fresh))]; notes = []; earned = []; run.filed = end; run.filing = more; save(); }
+    if (UI.meta.news().length) await UI.opened();      // whoever has beaten the last one of all has no desk to come to
     const v = await UI.report(sum, more); if (v !== 'summer' && !(run.over === 'victory' && v === 'home')) U.store.set('run', null); return v;
   }
   async function ending() {
@@ -909,6 +916,7 @@
     let ev = null, was = '', same = 0;
     for (;;) {
       if (run.kinder) { await kinder(); delete run.kinder; run.unpacked = true; save(); } if (run.unpacked && !(await unpacked())) return 'home'; const at = R.phase(run); save(); same = at === was ? same + 1 : 0; was = at; if (same > 60) throw new Error('nothing ever comes of ' + at);
+      if (at === 'desk' || at === 'map') await opened();
       if (at === 'map') { const v = await mapStop(); if (v) return v; }
       else if (at === 'page') { if (!(await atTheDoor())) deal(); }
       else if (at === 'duel') { if (run.show) ev = await enter(); const v = await duel(ev); ev = null; if (v !== 'over') return v; }
