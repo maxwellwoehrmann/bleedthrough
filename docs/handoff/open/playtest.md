@@ -30,7 +30,7 @@ The owner: "Swarm these issues and suggestions but do not implement anything new
 
 ## Balance, 31 December: measured, decided, built
 
-The owner took the suggestion (a quarter + A), keeps the red pencil for everybody and wants the locks. The list of locks still waits for a yes.
+The owner took the suggestion (a quarter + A), keeps the red pencil for everybody and wants the locks. The locks became simpler: every boss has the key to his own mythical thing (`R.LOCKS`).
 
 The owner and the playtesters find the game slightly easy. Four ideas of the owner, each played by the bot "human" (160 days, the same seeds; give or take 4 points):
 
