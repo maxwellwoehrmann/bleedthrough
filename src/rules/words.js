@@ -456,7 +456,7 @@
 
   /* ============================================================ what lies on your desk: [what stands above it, more about it]. Nobody reads more than a heading while something lies there to be picked */
   W.desk = {
-    trinket: ['Pick one'], detention: ['Pick one'], one: ['Take it or leave it'], trophy: ['Take their thing'], kit: ['Pack one thing'], timmy: ['From Timmy'], contraband: ['Something for your pocket'],
+    trinket: ['Pick one'], detention: ['Pick one'], one: ['Take it or leave it'], trophy: ['Out of their desk'], kit: ['Pack one thing'], timmy: ['From Timmy'], contraband: ['Something for your pocket'],
     mark: ['Pick a mark', ['It takes the place of a plain X.']],
     box: ['This is in the shoebox'], boxNew: ['{was} turned into this'], boxFoot: ['Changes after every boss'], boxed: 'It sits in your shoebox. After the next boss it turns into a different one.',
     candy: ['{n} candy', ['The bag has been opened, counted and closed again.', 'Not from a stranger. From somebody you beat.', 'Do not eat it all at once. Do not eat it at all. It is money.']],
