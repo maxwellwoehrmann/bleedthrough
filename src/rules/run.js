@@ -333,7 +333,7 @@
       met: [], beaten: [], shown: [], events: [], dealt: [],
       desk: [], stall: { open: false, at: null, rolls: 0, up: false, wares: null }, study: null, event: null, upgrades: 0, excuses: k.excuses || 0, box: null,
       mark: 0, buried: null, capsule: null, lost: o.lost && has(R.TRINKETS, o.lost.id) ? { id: o.lost.id, grade: 0 } : null,
-      shut: o.daily || o.dare || o.practice ? [] : (o.shut || []).filter((q) => has(T().locks, q)), freed: [],
+      shut: o.daily || o.dare || o.practice ? [] : (o.shut || []).filter((q) => has(R.LOCKS, q)), freed: [],
       taps: 0, mem: {}, said: {}, usedPeriod: {}, flawless: true,
       talk: 1, heard: [], dry: 0, over: null, summer: false, shards: [], passed: false, deep: false, opened: false, cleaned: false, death: null, feats: [], duel: null, last: null, best: null, stats: Object.assign({}, STATS),
     };
@@ -377,25 +377,22 @@
 
   /* ============================================================ what can be found */
   const gone = (id) => T().retired.includes(id);
-  /* What nobody finds yet, because the boss who has it has never been beaten (T().locks). R.shutFor: from a save (UI.meta). run.shut: as it was this morning, less what has been opened since (run.freed). What you have already stays yours */
-  R.shutFor = (m) => { const L = T().locks, won = (id) => ((((m || {}).past || {})[id] || {}).boss || {}).won > 0; return Object.keys(L).filter((id) => has(R.TRINKETS, id) && !won(L[id])); };
+  /* What nobody finds yet: every boss has a thing of his own, and it turns up nowhere before he has been beaten once (R.LOCKS, trophies.js). R.shutFor: from a save (UI.meta), the kid in class does not count. run.shut: as it was this morning, less what has been opened since (run.freed).
+     What you have already stays yours. Homework, dares and practice have all of it, for they are the same for everybody */
+  R.shutFor = (m) => { const L = R.LOCKS, won = (id) => ((((m || {}).past || {})[id] || {}).boss || {}).won > 0; return Object.keys(L).filter((id) => !won(L[id])); };
   const shut = (run, id) => (run.shut || []).includes(id);
-  function unlock(run, S, foe) { const L = (run.shut || []).filter((id) => T().locks[id] === foe); if (!L.length) return; run.shut = run.shut.filter((id) => !L.includes(id)); L.forEach((id) => { run.freed = (run.freed || []).concat({ id, foe }); S.emit({ t: 'opened', id, foe }); }); }
+  function unlock(run, S, foe) { const L = (run.shut || []).filter((id) => R.LOCKS[id] === foe); if (!L.length) return; run.shut = run.shut.filter((id) => !L.includes(id)); L.forEach((id) => { run.freed = (run.freed || []).concat({ id, foe }); S.emit({ t: 'opened', id, foe }); }); }
   /* how big the page of the next fight is. Some things need room (first: 4 is from 4x4 on), and nobody is offered what can do nothing yet */
   const ahead = (run) => { const K = T(), n = R.here && run.map ? R.here(run) : null, p = Math.min(run.period, K.periods), last = n && run.map.rows ? run.map.rows.length - 2 : 99; return n && (n.kind === 'boss' || n.row >= last) ? K.bosses[p - 1].rows : K.fights[Math.min(p, K.fights.length) - 1][0].rows; };
   const early = (run, id) => R.TRINKETS[id].first > ahead(run);
-  const pool = (rarity) => Object.keys(R.TRINKETS).filter((id) => R.TRINKETS[id].rarity === rarity && !R.TRINKETS[id].signature && !gone(id));
-  const trophies = () => Object.keys(R.TRINKETS).filter((id) => (R.TRINKETS[id].signature || R.TRINKETS[id].rarity === 'mythical') && !gone(id) && !neck(id));
+  const pool = (rarity) => Object.keys(R.TRINKETS).filter((id) => R.TRINKETS[id].rarity === rarity && !gone(id) && !neck(id));
   /* n different knickknacks. o: rarity (all of one kind), weights ([common, uncommon, rare, mythical]), lean (chance that the last one goes with what
      you carry), not (one that is not among them), of ('kit': things that already do something on the first page). Nothing you have at A+ already.
      All the dice are thrown first, always the same number of them, and what you carry only decides what is passed over: so two people with the same
      day stand in front of the same three things, as long as neither has one of them at A+. */
   function draw(run, luck, n, o) {
     o = o || {}; const out = [], K = T(), w = o.weights || K.weights[Math.min(run.period, K.weights.length) - 1], sum = w.reduce((a, b) => a + b, 0);
-    if (o.of === 'kit') {
-      const fits = (id) => has(R.TRINKETS, id) && !gone(id) && !early(run, id) && !shut(run, id);
-      if (R.LOCKER) return luck.shuffle(Object.keys(R.LOCKER)).map((k) => { const id = luck.pick(R.LOCKER[k]); return shut(run, id) ? R.LOCKER[k].find(fits) : id; }).filter(fits).slice(0, n); o = { rarity: 'uncommon' };
-    }
+    if (o.of === 'kit') { if (R.LOCKER) return luck.shuffle(Object.keys(R.LOCKER)).map((k) => luck.pick(R.LOCKER[k])).filter((id) => has(R.TRINKETS, id) && !gone(id) && !early(run, id)).slice(0, n); o = { rarity: 'uncommon' }; }
     /* somebody's very first period: only the easy ones, unless something rare has been promised by name */
     const few = simple(run, 'knacks'), piles = {}; K.rarity.forEach((k) => { const all = luck.shuffle(pool(k)), easy = few ? all.filter((id) => few.includes(id)) : all; piles[k] = easy.length || o.rarity !== k ? easy : all; });
     const kinds = Array.from({ length: n }, () => { let x = luck() * sum; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return K.rarity[i]; } return K.rarity[w.length - 1]; }), lean = luck() < (o.lean || 0);
@@ -406,11 +403,14 @@
     });
     return out;
   }
-  /* his own, and two others that nobody will get from the bosses who are still waiting */
+  /* His own, for sure, and two others that are at least rare. The mythical ones among them are nobody's who is still waiting today. Without a boss (the first of July) all of them are mythical */
   function drawTrophies(run, luck, boss, lean) {
-    const waiting = R.bossOrder(run).slice(0, T().periods - 1).map((id) => R.SUBJECTS[id].signature), own = (R.SUBJECTS[boss] || {}).signature, all = luck.shuffle(trophies()); lean = luck() < (lean || 0);
-    const fine = (id) => !gone(id) && !(copies(run, id) && grade(run, id) > 2) && !early(run, id) && !shut(run, id), rest = all.filter((id) => id !== own && !waiting.includes(id) && fine(id)), out = own && has(R.TRINKETS, own) && fine(own) ? [own] : [];
-    while (out.length < T().picks.trophy && rest.length) { const last = out.length === T().picks.trophy - 1, id = (lean && last && rest.find((q) => R.fits(run, q).score > 1)) || rest[0]; out.push(id); rest.splice(rest.indexOf(id), 1); }
+    const n = T().picks.trophy, waiting = R.bossOrder(run).slice(0, T().periods - 1).map((id) => R.SUBJECTS[id].signature), own = (R.SUBJECTS[boss] || {}).signature, piles = { mythical: luck.shuffle(pool('mythical')), rare: luck.shuffle(pool('rare')) }, high = Array.from({ length: n }, () => luck() < T().trophy); lean = luck() < (lean || 0);
+    const fine = (id) => !gone(id) && !(copies(run, id) && grade(run, id) > 2) && !early(run, id) && !shut(run, id), out = own && has(R.TRINKETS, own) && !gone(own) && !neck(own) && !(copies(run, own) && grade(run, own) > 2) ? [own] : [];
+    while (out.length < n) {
+      const k = !boss || high[out.length] ? ['mythical', 'rare'] : ['rare', 'mythical'], list = k.map((q) => piles[q].filter((id) => id !== own && !out.includes(id) && !(q === 'mythical' && waiting.includes(id)) && fine(id))).find((l) => l.length); if (!list) break;
+      out.push((lean && out.length === n - 1 && list.find((q) => R.fits(run, q).score > 1)) || list[0]);
+    }
     return out;
   }
   /* n different marks. What you have already comes less often, the rare ones come later in the day */
@@ -423,7 +423,7 @@
   const drawContraband = (run, luck, n) => luck.shuffle(Object.keys(R.CONTRABAND)).slice(0, n);
   /* something rare that is not already here */
   /* what is in the shoebox next. The Photocopier copies its neighbour: with nobody beside it, it would be an empty box */
-  R.shoebox = (run, luck) => { const alone = run.trinkets.every((id) => run.box && run.box.id === id); return luck.pick(pool('rare').filter((id) => !run.trinkets.includes(id) && !early(run, id) && !shut(run, id) && !(alone && id === 'photocopier'))); };
+  R.shoebox = (run, luck) => { const alone = run.trinkets.every((id) => run.box && run.box.id === id); return luck.pick(pool('rare').filter((id) => !run.trinkets.includes(id) && !early(run, id) && !(alone && id === 'photocopier'))); };
 
   /* ============================================================ the desk */
   const lot = (run) => run.desk[0] || null;
@@ -518,6 +518,7 @@
     if (!st.fastest || D.turn < st.fastest) st.fastest = D.turn;
     (run.heard = run.heard || []).push(Math.min(2, D.dealt / D.foe.hpMax * mods(run).hp) / D.turn);
     const had = run.candy;
+    if (boss) unlock(run, S, node.foe);      // before anything is laid on the desk: his thing lies there already
     wages(run, S, node, clean ? T().pay.clean : 0); S.foe('won');
     graded(S, () => S.fire('fightWon', { clean, boss })); if (kit(run).afterWin) kit(run).afterWin(S, node);
     /* whoever has been in Detention gets to sit down afterwards */
@@ -535,7 +536,7 @@
     const K = T(), st = run.stats, p = run.period;
     st.bosses++; if (run.trinkets.every(neck)) st.bossBare++;
     if (last(run) && !last(run).lost) st.flawless++;
-    run.beaten = run.beaten.concat(node.foe); unlock(run, S, node.foe);      // before anything is laid on the desk: it can lie there already
+    run.beaten = run.beaten.concat(node.foe);
     graded(S, () => S.fire('bossWon'));
     if (run.deep) return below(run, S, node, had);
     /* half a key falls out of him, and it is yours, whatever you carry. Before the last bell rings it lies on the desk once (take): there it can be mended */

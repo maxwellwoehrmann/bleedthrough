@@ -12,7 +12,8 @@
 (function (BT) {
   'use strict';
   const R = BT.Rules, { up } = R.values4, mythical = R.knack('mythical');
-  const trophy = (from, t) => { t.signature = from; return mythical(t); };
+  /* what is locked, and who has it: every boss his own. Not the principal: his key is given and never found */
+  R.LOCKS = {}; const trophy = (from, t) => { t.signature = from; if (from !== 'principal') R.LOCKS[t.id] = from; return mythical(t); };
   const feat = (S, t, o) => S.emit(Object.assign({ t: 'feat', id: t.id }, o));      // the show it puts on
   /* whoever finds his squares one by one: it is told before all of them, but only when the last one is known. What has been told is never changed */
   const found = (S, t, text) => { S.pop(t.id, text); const cells = [], last = S.sim ? null : S.ev[S.ev.length - 1]; return { cells, end() { if (last) S.ev.splice(S.ev.indexOf(last) + 1, 0, { t: 'feat', id: t.id, cells }); } }; };
@@ -136,7 +137,7 @@
     id: 'mysteryMeat', name: 'Mystery Meat', styles: [], values: { g: up(1, 2, 3, 3), n: up(1, 1, 1, 2) }, order: -9, flavor: 'Do not ask. She will tell you.',
     text: (v) => `Every fight she serves you ${v.n > 1 ? "two rare knickknacks" : 'a rare knickknack'} at grade ${R.GRADES[v.g]}. You never know ${v.n > 1 ? 'which' : 'which one'}.`,
     fightStart(S, t) {
-      const D = S.D, L = R.pool('rare').filter((id) => !S.run.trinkets.includes(id) && !(S.run.shut || []).includes(id) && R.TRINKETS[id].kind === 'passive' && id !== 'photocopier' && !(R.TRINKETS[id].first > D.size.cols));
+      const D = S.D, L = R.pool('rare').filter((id) => !S.run.trinkets.includes(id) && R.TRINKETS[id].kind === 'passive' && id !== 'photocopier' && !(R.TRINKETS[id].first > D.size.cols));
       const served = S.rng.shuffle(L).slice(0, t.v.n); if (served.length) feat(S, t, { served }); served.forEach((id) => { D.served = Object.assign({}, D.served, { [id]: t.v.g }); D.ghosts = D.ghosts.concat(id); S.pop(t.id, R.TRINKETS[id].name, { served: id }); const q = S.shelf.byId[id]; if (q && q.def.fightStart) q.def.fightStart(S, q); });
     },
   });

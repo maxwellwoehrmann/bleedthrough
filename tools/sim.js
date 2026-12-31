@@ -1,7 +1,7 @@
 /* TIC TAC GO: whole days, played by bots (src/rules/bots.js), and what things are worth to them.
 
      bun tools/sim.js [--n 200] [--bot careful,human,casual,learner | hasty,miser,chaotic] [--jobs 2] [--seed 1] [--judge 1] [--short]
-         --style hold | cross,soak | all    what the careful one goes for all day (all: the nine of them one after the other, one line each)       --kit frog   --honors 3   --first (somebody's first day ever)   --locked (nobody beaten yet: without everything that hangs on a boss, tuning.locks)   --loyal (nobody gives a knickknack away for another one)
+         --style hold | cross,soak | all    what the careful one goes for all day (all: the nine of them one after the other, one line each)       --kit frog   --honors 3   --first (somebody's first day ever)   --locked (nobody beaten yet: without the bosses' own things, R.LOCKS)   --loyal (nobody gives a knickknack away for another one)
          --mod "hp*0.8@3 bite+1@boss sees-0.1@2 os=1@boss4 hp*1.2@detention"     the same change for all fights, for a period, for all bosses, for one of them: to see what a number does before it is written down
          --set "talk.pull=0 hearts.start=32 pay.class=6 price.common=8"          any other number of src/rules/tuning.js, not written down either (both: tools/crew.js)
          --keep days.jsonl     adds these days to the ones in the file and tells about all of them: many short runs make a long one. A file is for one state of the rules        --from days.jsonl   only tells
