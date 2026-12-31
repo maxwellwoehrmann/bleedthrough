@@ -12,7 +12,7 @@
    place, go, hold and use return events: what happened, in order, complete, so that nobody has to work anything out again. In a look into the future (S.sim) nothing is said, counted or remembered.
 
    page {n,soaks,marks}      turn {n,hand,next,plan,takes,omen}      mark {r,c,who,k,id,src,slot?}      lit {lines,fresh,worth}      choose {risk}      hold {n}
-   reel {} they lose this turn      go   {k,held,how,lines,parts,ink,press,damage}   k: 0 for the attack, 1 and on for the links of a chain      clear {who,k,cells,wiped,soaks}      hit {damage,hp,hpMax,tier,k}      chain {n,sum}
+   reel {src?} they lose this turn      go   {k,held,how,lines,parts,ink,press,damage}   k: 0 for the attack, 1 and on for the links of a chain      clear {who,k,cells,wiped,soaks}      hit {damage,hp,hpMax,tier,k}      chain {n,sum}
    his  {lines,hearts}      hurt {hearts,left,src}      full {hearts}      soak {cells:[{r,c,n}],src}      rub, flip, move, kind, shut, unshut, pop, spark, candy, heart, signs, omen, special, twist, phase, foeheal, say, win, loss
    docs/CONTRACTS.md has all of them */
 (function (BT) {
@@ -224,7 +224,11 @@
     /* something else than your hand has moved (a gadget, something out of your pocket): is there still a decision to make? */
     after() { const D = this.D; if (D.over) return; if (D.choosing && !D.lit.length) { D.choosing = false; this.theirs(); } else if (!D.choosing) this.rest(); }
     /* you have struck first: they lose this turn, but not if they have just lost the one before. Then at least what they had pencilled in red does not come */
-    daze() { const D = this.D, K = T(); if (K.reel && (D.reeled === undefined || D.turn - D.reeled > K.reel)) { D.reeled = D.away = D.turn; this.emit({ t: 'reel' }); } if (!D.plan.length) return; D.plan = []; this.emit({ t: 'plan', plan: [], src: 'hit' }); }
+    daze() { const D = this.D, K = T(); if (K.reel && D.away !== D.turn && (D.reeled === undefined || D.turn - D.reeled > K.reel)) { D.reeled = D.away = D.turn; this.emit({ t: 'reel' }); } this.drop(); }
+    /* Dizzy without a blow (a Cootie Catcher). That "not twice in a row" is about blows, and this is none: it works right after a GO!, and the next GO! still makes them reel. So nobody is ever worse off for it. And whoever is too dizzy already
+       can not get any dizzier: a GO! in the same turn keeps its own for the next one (daze). It can not go on for ever: it takes a red pencil every time, and somebody who does not write makes no new ones */
+    spin(src) { const D = this.D; if (D.over || D.away === D.turn) return false; D.away = D.turn; this.emit({ t: 'reel', src }); this.drop(); return true; }
+    drop() { const D = this.D; if (!D.plan.length) return; D.plan = []; this.emit({ t: 'plan', plan: [], src: 'hit' }); }
     /* GO, pressed by you: as long as there is something to write your turn goes on, afterwards it is theirs */
     send() { const D = this.D; if (!this.blow('go') || D.over) return; this.daze(); D.choosing = false; if (D.left > 0 && this.open('X').length) { this.refresh(); this.after(); return; } this.theirs(); }
     keep() { const D = this.D; D.held++; D.choosing = false; this.emit({ t: 'hold', n: D.held }); if (D.held > 1) this.say('hold', 0.5); this.marks('held', D.held); this.fire('held', D.held); if (!this.sim) this.run.stats.holds = (this.run.stats.holds || 0) + 1; if (D.over) return; this.refresh(); if (D.over) return; if (D.left > 0 && this.open('X').length) return; this.theirs(); }

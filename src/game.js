@@ -518,7 +518,7 @@
   function still1() { const D = run.duel, v = Stage.view, n = D.left; if (D.over || D.choosing || n < 1) return; word = { text: n < 2 ? R.WORDS.fight.one : R.WORDS.put(R.WORDS.fight.more, { n }), x: v.pcx, y: (v.pt + v.pb) / 2, t: -0.25, dur: 1.5, size: 32, ink: true, label: 0, fill: '#1729b4', col: '#fffaf0' }; word.label = BT.Type.width(word.text, 32) / 2 + 15; }
   async function small(e, me) {
     if (e.t === 'say') return speak(e, me); if (his(e) && !me.them) { me.them = true; await think(e, me); if (me.dead) return; }
-    if (e.t === 'omen' && !e.again) { talk(null); hushed = true; } feel(e, me); const on = Board.play(e), shown = Promise.all([on, Hud.play(e)]); const next = me.list[me.i + 1]; if (/^(turn|choose)$/.test(e.t) || (FLOW.has(e.t) && (!next || (e.t === 'lit' && next.t === 'go')))) await guard(on, 5, 'event ' + e.t); else if (e.src === 'lead' || FLOW.has(e.t)) shown.catch((err) => oops('event ' + e.t, err)); else await guard(shown, 5, 'event ' + e.t); hushed = false; if (e.src === 'lead') await beat(0.09);
+    if (e.t === 'omen' && !e.again) { talk(null); hushed = true; } if (e.t === 'reel' && e.src) { await Board.shown(); if (me.dead) return; } feel(e, me); const on = Board.play(e), shown = Promise.all([on, Hud.play(e)]); const next = me.list[me.i + 1]; if (/^(turn|choose)$/.test(e.t) || (FLOW.has(e.t) && (!next || (e.t === 'lit' && next.t === 'go')))) await guard(on, 5, 'event ' + e.t); else if (e.src === 'lead' || FLOW.has(e.t)) shown.catch((err) => oops('event ' + e.t, err)); else await guard(shown, 5, 'event ' + e.t); hushed = false; if (e.src === 'lead') await beat(0.09);
     if (e.t === 'loss') await beat(1); if (e.t === 'page' && me.opening && !act.boss) await beat(0.35);      // the sheet at the door is gone, and there they are: a moment for them alone
   }
   /* They write, and mostly at once: nothing changes but the page. If you have held they pay attention: their eyes go along your line before they make up their mind */
@@ -545,7 +545,7 @@
       case 'hold': sfx('hold'); act.feel(odds.red.length ? 'smug' : 'think', 0.8); break;
       case 'go': heat = Math.min(0.55, heat + 0.08); break;
       case 'hit': shownHp = e.hp; act.flinch(e.tier, e.k > 0 || (me && me.hits > 0)); if (me) { me.hits = (me.hits || 0) + 1; me.clean = me.time + 0.6; } if (!(me && me.big)) buzz(12 + e.tier * 9); if (e.tier > 1 && !(me && me.last)) scrawl(); heat = Math.min(0.6, heat + 0.04 * e.tier); if (me && me.last) { if (A.duck) A.duck(0.95, 1.1); } else if (e.k > 0 || e.tier > 1) sting(e.k > 0 ? 'combo' : 'score'); break;      // after the last one nobody plays a note
-      case 'reel': if (act.s.mood === 'hurt') act.until = Math.max(act.until, 0.7); dizzy.on = true; break;      // too dizzy to write
+      case 'reel': if (act.s.mood === 'hurt') act.until = Math.max(act.until, 0.7); else if (e.src) act.feel('rattled', 0.9); dizzy.on = true; break;      // too dizzy to write
       case 'skip': dizzy.on = e.why === 'dizzy'; overhead(R.WORDS.fight[e.why === 'dizzy' && dizzy.told !== run.duel.foe ? 'dizzy1' : e.why]); if (e.why === 'dizzy') dizzy.told = run.duel.foe; break;
       case 'his': dizzy.on = false; act.must('smug', 1.9); break;
       case 'hurt': buzz(40); act.feel('smug', 1); break;

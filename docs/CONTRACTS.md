@@ -36,8 +36,8 @@ cell: { r,c,i, m:null|'X'|'O', k: kind of mark or null, id (stays with the mark 
 | `page` | `{n, marks:[], soaks:[{r,c,n}]}` a fresh page lies there. n > 1: the one before was full (`full` follows); what had soaked in has bled through, a layer lighter |
 | `turn` | `{n, hand, next, plan:[{r,c}], takes, omen}` your turn. plan: the red pencils, squares where they finish three in a row next if you leave one open |
 | `plan` | `{plan, src?}` some red pencils mean nothing any more. src 'hit': your GO! has knocked them out of their hand |
-| `reel` | `{}` they are too dizzy to write in this turn |
-| `skip` | `{ why }` they have written nothing in their turn. `dizzy`: a GO! has hit them. `missed`: every free square would finish a line, and they have not seen it coming |
+| `reel` | `{src?}` they are too dizzy to write in this turn. src: it was no blow but that knickknack (Cootie Catcher), so "never twice in a row" does not count it, and its `feat` came right before |
+| `skip` | `{ why }` they have written nothing in their turn. `dizzy`: a GO! has hit them, or something else of yours has. `missed`: every free square would finish a line, and they have not seen it coming |
 | `more` | `{hand, src}` one more mark to write in this turn |
 | `mark` | `{r,c,who,k,id,src,slot?,was?,by?}` a mark appears. src: 'hand' 'foe' 'lead' or the name of what wrote it. was: it has turned into k on the way down (a copycat). by 'brother': somebody else has held the pen, and it looks like it for as long as it lies there |
 | `fold` | `{way:'side'\|'down'\|'flat', cells:[{r,c,from:{r,c}}], src}` the page is folded, left half over the right one, or top over bottom. cells: what leaves a print there, and which X it comes from (none: it is folded all the same). The `rub`, `mark` and `soak` of the same src that follow happen inside the shut page and are seen when it opens. 'flat': no more folds, and only now has anybody else a say in the new X's |

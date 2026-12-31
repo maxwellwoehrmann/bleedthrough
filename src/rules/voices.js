@@ -1788,6 +1788,7 @@
       extraCredit: 'Extra? I never did the regular.',
       sponge: 'Never been used. Look around. You can tell.',
       eraser: 'I used that on my record. They wrote a new one.',
+      cootieCatcher: "Go on, pick a number. Eight? It says you're buyin'.",
       firecracker: 'Not in here. These pipes are older than both of us.',
       boxingGlove: "It hit me goin' in the coat. It hit me comin' out.",
       nurseNote: "Can't read it. Nobody can. That's how you know it's real.",

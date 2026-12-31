@@ -130,4 +130,16 @@
     gleam(g, [[-31, 5], [-29, -10, 7], [-17, -19]]);
   };
 
+  /* folded paper on four fingers, a colour on every beak. 0 it has snapped, 1 the picture, 2 as wide as it goes: when it does its trick it snaps for real (src/gfx/feats.js) */
+  const BEAKS = [
+    { side: '4,-41! 33,-3! 24,29! 6,14!', eye: [22, 2, 5.6], shade: '60,-60! 27,-13! 26,6! 16,40! 60,60!', front: '0,-42! 25,-2! 0,43! -25,-2!', dark: '9,60! 60,60! 60,-60! 5,-60! 17,-2! 2,43!', red: [-2.4, 0, 9.4] },
+    { back: '0,-43! 17,-22! 42,-22! 24,11! 0,0! -24,11! -42,-22! -17,-22!', wing: '41,-19! 24,10! 31,25! 41,5!', wingDark: '60,-60! 42,-18! 33,9! 0,13! 0,60! 60,60!', mouth: '0,-4! 15,-19! 17,-24! 19,-19! 9,-3! 24,11! 0,20! -24,11! -9,-3! -19,-19! -17,-24! -15,-19!', blue: [0, -24.6, 7.4], eye: [25, -12, 7], front: '0,0! 28,12! 0,43! -28,12!', dark: '10,60! 60,60! 60,-60! 28,-2! 17,18! 4,42!', red: [-1, 16.6, 10] },
+    { back: '0,-44! 15,-30! 44,-34! 32,6! 0,10! -32,6! -44,-34! -15,-30!', wing: '43,-31! 32,5! 36,24! 44,2!', wingDark: '60,-60! 45,-28! 39,4! 0,10! 0,60! 60,60!', mouth: '0,-17! 12,-26! 15,-32! 18,-27! 17,-8! 32,7! 0,20! -32,7! -17,-8! -18,-27! -15,-32! -12,-26!', blue: [0, -30.4, 5.8], eye: [29, -17, 7], front: '0,5! 32,11! 0,44! -32,11!', dark: '14,60! 60,60! 60,-60! 32,-2! 20,18! 5,43!', red: [-1, 20, 9] },
+  ];
+  const snaps = (g, n) => at(g, -1.6, -1, 0.09, 0.96, () => {
+    const q = BEAKS[n], [ex, ey, er] = q.eye, eyes = () => { dot(g, -ex, ey, er, er, C.yellow); dot(g, ex, ey, er, er, C.yellow); };
+    if (n) { body(g, flip(q.wing), C.cream); body(g, q.wing, C.cream, q.wingDark); body(g, q.back, C.cream, q.mouth, () => { dot(g, ...q.blue, q.blue[2], C.blue); eyes(); }, [2.6, 4]); } else { body(g, flip(q.side), C.cream, null, () => dot(g, -ex - 3, ey + 3, er, er, C.yellow)); body(g, q.side, C.cream, q.shade); }
+    body(g, q.front, C.cream, q.dark, () => dot(g, ...q.red, q.red[2], C.red));
+  });
+  T.cootieCatcher = (g) => snaps(g, 1); T.cootieCatcher.snaps = snaps;
 })(window.BT = window.BT || {});
