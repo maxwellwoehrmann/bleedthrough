@@ -8,7 +8,11 @@ The owner: "Swarm these issues and suggestions but do not implement anything new
 - **Move in the bag**: `R.shift` counted places in the stored list and not in the bag, so with a taped pair or the key some things did not move. The button stays under the finger. `tests/bag.mjs` presses it.
 - **The Photocopier** read the same stored list and could copy its left neighbour. It goes by the bag now.
 
+- **Letters missing in words** (AKE I, BLUE SCREE): never seen here, in 14,000 words and three browsers. What could make it last is gone: letters are no longer kept as pictures (src/gfx/type.js).
+- **Drawings**: Dash's sweatband sits on his forearm, Mona Leer's and Molly's thumb is behind the hand, Percy's and Newt's apple lie on something in the wide version.
+
 ## Works as the rules say, nothing changed
+- **Fountain Pen**, grade B: it fills two gaps before every GO!, 18,000 X's tried. It answers to the X that is being written, so a gap that was there before stays; one X that closes two gaps takes both at once; and the count starts again with GO!.
 - **Master's Brush and the red pencil**: a red O needs both of its O's. Paint over an O that all of them share and they all go, the others stay. 18,000 strokes tried.
 
 ## Decided by the owner and built (docs/handoff/OWNER.md has the words)
@@ -17,4 +21,6 @@ The owner: "Swarm these issues and suggestions but do not implement anything new
 - Not built because the owner said no: an arrow to the left in the bag, a help page.
 
 ## Waiting for the owner
+- **Keywords while picking**: today a tap on a coloured word explains it, but only on the card that is already chosen, and nobody is told. Two drafts were shown: press and hold a card and a slip explains all its words; a Glossary tab on the desk (and at Eddie's). Nothing of it is in the game.
+- **Fountain Pen**: leave it, let it fill gaps that are already there too, or only a clearer text.
 - **Kindergarten** has a new lesson, and it is in the game. Left out on purpose, because the owner did not list it: soaked squares and special marks. The first still comes as a short hint in the first real fights. `bun tools/testdrive.js OUT lesson` builds an artifact with nothing but the lesson.

@@ -205,9 +205,9 @@ So whoever keeps a canvas for longer than a frame makes it with `Ink.canvas` and
 A picture that breaks in the middle leaves its window (clip) open, and everything that is drawn after it is cut off, for ever: the board under Kyle was gone that way once. So game.js draws the room, whoever sits in it and their hand each through `Stage.part(g, fn, broken)`, which takes everything down again and goes on with the rest of the frame, and every frame begins with `Stage.unwind(g)`. Whoever adds a big part to the frame does the same.
 
 ### src/gfx/type.js
-Canvas lettering: display type as cached glyph sprites, plain text, and the styled keywords of knickknacks.
-Puts BT.Type (KEYS, under, text, width, small, load, sweep, held). Needs BT.Ink, BT.Stage (optional) and the loaded fonts (Thick, Pencil, Hand, Key*).
-Before changing: letters lie on shared sheets of 512 pixels and their size is asked of the font, nothing is read back; warm(str, size, col) makes them ahead of time. load() must be awaited before the first frame.
+Canvas lettering: display type letter by letter, plain text, and the styled keywords of knickknacks.
+Puts BT.Type (KEYS, under, text, width, small, load). Needs BT.Ink, BT.Stage (optional) and the loaded fonts (Thick, Pencil, Hand, Key*).
+Before changing: every letter is written afresh every time and no picture of one is kept. There used to be one picture per letter on shared sheets, and where a browser lost a single stroke that letter was missing from then on in every word of that size (AKE I on a button that said TAKE IT). A size that moves goes in steps of 1/64, so a browser can keep its own shapes. load() must be awaited before the first frame. `tests/letters.js`, and `tools/safari/letters.mjs` for any real browser.
 
 ### src/gfx/light.js
 How dim the page is for each moment of a turn, and the colours that carry meaning.
