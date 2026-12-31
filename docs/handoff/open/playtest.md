@@ -44,4 +44,4 @@ The owner and the playtesters find the game slightly easy. Four ideas of the own
 | no healing + A | 13% | 26% | 7 / 26 / 21 / 17 | 12 / 13 / 15 |
 | a quarter + A + no red pencil | 16% | 27% | 8 / 26 / 19 / 18 | 13 / 15 / 16 |
 
-The careful bot (60 to 70 days each): 50% as it is, 40% with the suggestion, 32% with no healing + A. `sees` in period 2 (0.35 to 0.4) is lower than in period 1 (0.45 to 0.55): that is where they miss what everybody else sees.
+The careful bot (90 days each, give or take 5): 55% as it is, 46% with the suggestion, 37% with no healing + A. `sees` in period 2 (0.35 to 0.4) is lower than in period 1 (0.45 to 0.55): that is where they miss what everybody else sees.
