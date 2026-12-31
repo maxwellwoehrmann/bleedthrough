@@ -203,7 +203,7 @@
   // ---------------------------------------------------------------- what survives a day
   /* kits         what you can bring besides the backpack, in the order it came: whatever hangs on a star you have (hung), and what an older version has given away
      shown        what has had its moment (UI.bring)      fresh   what is marked as new until a day has begun
-     news         [{ id, foe }]: knickknacks a boss has just given back to the school (R.TUNING.locks) and nobody has told you yet. It is written down in the same breath as the win, and crossed out when its moment has been seen
+     news         [{ id, foe }]: knickknacks a boss has just given back to the school (R.LOCKS) and nobody has told you yet. It is written down in the same breath as the win, and crossed out when its moment has been seen
                   (UI.opened), so it is lost with no day and comes with none twice. What was open before anybody counted is simply open: only a win puts something in here
      lost         the best thing you had on you when you were last expelled, { id, grade }. It is in the Lost and Found now
      capsule      what you buried, { id, grade } as you buried it, on a day of your own or in homework that counts. The next day of your own digs it up (UI.meta.start)
@@ -301,7 +301,7 @@
     see(run, offered = []) {
       const m = UI.meta.get(), F = BT.Rules.FEATS, beat = wins(run), known = m.book && m.book.seed === run.seed && m.book.n <= beat.length ? m.book : { seed: run.seed, n: 0, wrote: [] }, shut = BT.Rules.shutFor(m), wrote = beat.slice(known.n).filter((q) => UI.meta.met(q.foe, true, 0, q.kind === 'boss')).map((q) => q.foe), n = UI.meta.get();
       /* The first win over a boss, wherever it was: homework counts as well, and there the rules have nothing to open (run.shut) and nothing to say. So it is the save that is asked, before and after */
-      const still = BT.Rules.shutFor(n), open = shut.filter((id) => !still.includes(id)).map((id) => ({ id, foe: BT.Rules.TUNING.locks[id] }));
+      const still = BT.Rules.shutFor(n), open = shut.filter((id) => !still.includes(id)).map((id) => ({ id, foe: BT.Rules.LOCKS[id] }));
       const life = Object.keys(F).filter((id) => F[id].life && !n.feats.includes(id) && F[id].life(n)), fresh = (run.feats || []).filter((id) => !n.feats.includes(id)).concat(life), hid = own(run) || counts(run) ? thing(run.buried) : null;
       UI.meta.set({ seenTrinkets: union(n.seenTrinkets, run.trinkets.concat(offered.filter((id) => BT.Rules.TRINKETS[id]))), seenPockets: union(n.seenPockets, run.pockets), seenMarks: union(n.seenMarks, run.marks.filter((k) => k !== 'x' && BT.Rules.MARKS[k] && BT.Rules.MARKS[k].rarity !== 'plain')), seenFoes: union(n.seenFoes, wayOf(run).map((q) => q.foe).filter(Boolean)), feats: union(n.feats, fresh), capsule: hid || n.capsule, deeper: hid && n.capsule && !same(hid, n.capsule) ? [n.capsule].concat(n.deeper) : n.deeper, news: n.news.concat(open), book: { seed: run.seed, n: beat.length, wrote: known.wrote.concat(wrote), opened: (known.opened || []).concat(open.map((q) => q.id)) } });
       return fresh;
