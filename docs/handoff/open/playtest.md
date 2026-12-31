@@ -48,7 +48,7 @@ The owner and the playtesters find the game slightly easy. Four ideas of the own
 
 The careful bot (90 days each, give or take 5): 55% as it is, 46% with the suggestion, 37% with no healing + A. `sees` in period 2 (0.35 to 0.4) is lower than in period 1 (0.45 to 0.55): that is where they miss what everybody else sees.
 
-What was built (a quarter + A, every boss's own thing locked until he has been beaten once, after a boss his own and two that are at least rare, his thing in Detention and at Eddie's from then on, the Cootie Catcher), 160 days "human" each, give or take 4:
+What was built, and is in the public link since 31 December (a quarter + A, every boss's own thing locked until he has been beaten once, after a boss his own and two that are at least rare, his thing in Detention and at Eddie's from then on, the Cootie Catcher), 160 days "human" each, give or take 4:
 
 | | wins | gets to the principal | ends in period 1 / 2 / 3 / 4 | hearts at the door in period 2 / 3 / 4 |
 |---|---|---|---|---|
