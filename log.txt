@@ -1,0 +1,43 @@
+== node tools/safari/probe.mjs
+read 16x16: THROWS InvalidStateError: The object is in an invalid state.  (3.0 ms)
+read 16x16 frequently: 255,0,0,255  (5.0 ms)
+read 100x100: THROWS InvalidStateError: The object is in an invalid state.  (6.0 ms)
+read 100x100 frequently: 255,0,0,255  (3.0 ms)
+read 512x512: THROWS InvalidStateError: The object is in an invalid state.  (2.0 ms)
+read 512x512 frequently: 255,0,0,255  (5.0 ms)
+read 2048x1024: THROWS InvalidStateError: The object is in an invalid state.  (4.0 ms)
+read 2048x1024 frequently: 255,0,0,255  (20.0 ms)
+read 1280x700: THROWS InvalidStateError: The object is in an invalid state.  (2.0 ms)
+read 1280x700 frequently: 255,0,0,255  (6.0 ms)
+read outside: THROWS InvalidStateError: The object is in an invalid state.  (1.0 ms)
+read after drawImage: THROWS InvalidStateError: The object is in an invalid state.  (8.0 ms)
+put and read: THROWS InvalidStateError: The object is in an invalid state.  (32.0 ms)
+toDataURL: 6  (9.0 ms)
+a thousand canvases of 400 x 400, each read: 0 InvalidStateError: The object is in an invalid state.  (47.0 ms)
+and after that: THROWS InvalidStateError: The object is in an invalid state.  (1.0 ms)
+composite: THROWS InvalidStateError: The object is in an invalid state.  (2.0 ms)
+ink of a word: canvas off the page: 3094  (176.0 ms)
+on the page, as it is: 3094  (9.0 ms)
+on the page, antialiased: 3094  (2.0 ms)
+on the page only while it is given its font: 3094  (2.0 ms)
+a thousand fonts, off the page:   (3.0 ms)
+a thousand fonts, with that moment on it:   (12.0 ms)
+webgl WebGL 1.0
+== node tools/safari/letters.mjs --secs 60
+{"safari:platformVersion":"15.8.3","safari:automaticInspection":false,"webkit:WebRTC":{"DisableICECandidateFiltering":false,"DisableInsecureMediaCapture":false},"webkit:alwaysAllowAutoplay":false,"browserVersion":"27.2","strictFileInteractability":false,"browserName":"Safari","safari:useSimulator":false,"safari:automaticProfiling":false,"setWindowRect":true,"acceptInsecureCerts":false,"safari:platformBuildVersion":"24H241","safari:experimentalWebSocketUrl":false,"platformName":"macOS","safari:diagnose":false}
+{
+ "words": 21264,
+ "letters": 176392,
+ "missing": 0,
+ "gone": {},
+ "list": []
+}
+== node tools/safari/letters.mjs --secs 60 --words 14
+{"safari:platformVersion":"15.8.3","safari:automaticInspection":false,"webkit:WebRTC":{"DisableICECandidateFiltering":false,"DisableInsecureMediaCapture":false},"webkit:alwaysAllowAutoplay":false,"browserVersion":"27.2","strictFileInteractability":false,"browserName":"Safari","safari:useSimulator":false,"safari:automaticProfiling":false,"setWindowRect":true,"acceptInsecureCerts":false,"safari:platformBuildVersion":"24H241","safari:experimentalWebSocketUrl":false,"platformName":"macOS","safari:diagnose":false}
+{
+ "words": 48202,
+ "letters": 400581,
+ "missing": 0,
+ "gone": {},
+ "list": []
+}
