@@ -66,7 +66,7 @@
     aim: (S, t) => [...new Set(S.rows('X').flatMap((l) => path(S, t, l)))].map(at), use(S, t, q) { const c = S.at(q); for (const l of S.rows('X').map((k) => path(S, t, k)).filter((p) => p.includes(c))) l.forEach((k) => { if (k.m === 'O') S.flip([k], 'X', t.id); else S.put(k, 'x', t.id); }); } });
 
   /* It answers to an X that has just been written, by you or by anything else, and to nothing that was there before: two X's that a GO! has left standing are not enough, or it would go off for ever. With one drop left it takes the gap that makes the longest line */
-  rare({ id: 'fountainPen', name: 'Fountain Pen', styles: ['long', 'quick'], order: 9, values: { n: up(1, 2, 3, 99) }, text: (v) => `One free square between two X's: an extra X fills it. ${v.n < 99 ? (v.n > 1 ? (v.n > 2 ? v.n + ' times' : 'Twice') : 'Once') + ' before every GO!' : 'Every time.'}`, flavor: 'It writes by itself. Mostly into your shirt.', plain: "Two X's are enough for three in a row.", tag: left('fountainPen'),
+  rare({ id: 'fountainPen', name: 'Fountain Pen', styles: ['long', 'quick'], order: 9, values: { n: up(1, 2, 3, 99) }, text: (v) => `When a new X leaves one free square to another, an extra X fills it. ${v.n < 99 ? (v.n > 1 ? (v.n > 2 ? v.n + ' times' : 'Twice') : 'Once') + ' before every GO!' : 'Every time.'}`, flavor: 'It writes by itself. Mostly into your shirt.', plain: "Two X's are enough for three in a row.", tag: left('fountainPen'),
     wrote(S, t, c) {
       const go = from(S), run = (q, w, k) => { let n = 0; for (let p = q; n < 9 && p && S.mine(p); p = go(q, w, k * n)) n++; return n; }, had = [];
       while (has(S, t, 'n') < t.v.n && S.mine(c)) {

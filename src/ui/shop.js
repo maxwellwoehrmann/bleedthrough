@@ -70,7 +70,7 @@
       }
       function lie(s, key, m, w, h, x, y) {
         const c = Q.card(s, m, w, h, 1), seen1 = D.turned && !laid, q = card = Q.scrap(D, s, c, Q.paperOf(c, w, h), x, y - from, { rot: 0.02, z: 24, key }); laid = true; Q.glide(T, q, { y, rot: -0.006 }, 150, outBack).then(() => { if (card === q && told && !seen1) q.play(); });
-        T.button(q, { id: 'words', label: `${s.name}. ${s.plain || s.text}`, w, h, tap: (e) => { const z = q.under(e); if (z) D.explain(z); else { D.hush(); q.play(); } } }); UI.live(`${s.name}. ${s.plain || s.text}`);
+        T.button(q, { id: 'words', label: `${s.name}. ${s.plain || s.text}`, w, h, tap: (e) => { const z = q.under(e); if (z) D.explain(z); else { D.hush(); q.play(); } }, long: () => !busy && !gone && D.words(q) }); UI.live(`${s.name}. ${s.plain || s.text}`);
       }
       /* one scrap with everything of yours that could be better, and what it would be then */
       function put2(list, words, key) {

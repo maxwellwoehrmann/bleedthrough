@@ -317,6 +317,7 @@
     const B = D.B = bar(T, run, sb, { nook: !!o.window, airy: !!o.airy }); frame(D, T, B, st, o); if (B.L.across && headed(D)) T.add({ x: 0, y: 0, z: 41, draw(g) { if (D.title) titled(g, D, o); } });
     /* the phone was turned: everything lies there again at once, where it belongs now, and without a sound */
     D.rush = () => { if (!D.turned) return; back1 = D; T.rate = 1e4; (async () => { for (let i = 0; i < 8; i++) await T.wait(1); if (T.rate > 9e3) T.rate = 1; if (back1 === D) back1 = null; })(); }; D.rush();
+    p.onpointerdown = (e) => { if (D.note && !(e.target.closest && e.target.closest('button'))) D.hush(); };      // a touch on the bare table
     D.say = (s) => { D.title = curly(s); T.wake(); UI.live(D.title); };
     /* one slip for everything that explains itself: what a word means, what something of yours does. It comes out of the strip and goes with the next touch */
     D.tell = (q) => {      // names: what it is about, one or two that are taped together. Two long ones stand below each other
@@ -326,6 +327,21 @@
     };
     D.hush = (now) => { const n = D.note; if (!n) return; D.note = null; T.unbutton(n); if (now === true) { T.remove(n); n.free(); return; } T.move(n, { y: n.gone }, 100, inCubic).then(() => { T.remove(n); n.free(); }); };
     D.explain = (z) => { const G = (W().glossary || {})[z.word]; if (!G) return; sfx('card_hover'); buzz(5); if (UI.meta) { const tips = UI.meta.get().tips || []; if (!tips.includes('words')) UI.meta.set({ tips: tips.concat('words') }); } D.tell({ name: G.name, text: G.say || G.text }); };
+    /* Kept under the finger, a paper says what its words mean: all of them at once, each lettered as it stands there. It stays when the finger goes, until the next touch.
+       Upright it lies where the paper it is about can still be read: on the strip, or it comes out from behind it, above. Across it hangs from the top: over the pictures, not over the sentences */
+    D.words = (q) => {
+      const G = W().glossary || {}, all = [...new Set((q.s.known || []).map((z) => z.id))].filter((id) => G[id]), loud = all.filter((id) => !G[id].quiet), ids = loud.length ? loud : all, of = 'words ' + q.s.id; if (!ids.length) return false; if (D.note && D.note.of === of) return true; D.hush(true);
+      const fit = (w, room) => { let r; for (const z of [16.5, 15.5, 14.5, 13.5]) { r = null; for (let n = 1; n <= Math.min(3, ids.length) && (n < 2 || w / n > 190); n++) { const c = (w - 36 - (n - 1) * 24) / n, L = ids.map((id) => ({ id, n: P.flow(P.ruler(), curly(G[id].say), 0, 0, c, { size: z, gap: z * 1.15, min: z, dry: true, known: [], lines: 9 }).n })); let y = 11; L.forEach((l, i) => { l.x = 18 + (i % n) * (c + 24); l.y = y; if (i % n === n - 1 || i === L.length - 1) y += z * 1.62 + Math.max(...L.slice(i - i % n, i + 1).map((k) => k.n)) * z * 1.15 + 7; }); if (!r || y + 5 < r.h - 12) r = { w, h: Math.round(y + 5), c, z, L }; } if (r.h <= room) return r; } return r; };      // in as many columns as make it low
+      const side = B.L.across, at = side ? (o.room && o.room()) || { x: D.area.x, y: 0, w: D.area.w } : null, k = (q.k || 1) * (1 + (q.lift || 0) * 0.035), top = q.y - q.h / 2 * k, low = q.y + q.h / 2 * k; let up = false, m, x = T.W / 2, y0, y1;
+      if (side) { m = fit(Math.min(at.w, ids.length > 2 ? 760 : 560), T.H - sb - at.y - 8); x = at.x + at.w / 2; y1 = at.y + m.h / 2 - (at.y > 0 ? 0 : 4); y0 = -m.h / 2 - 20; }
+      else { m = fit(T.W - 14, B.y0 - st - 8); if (m.h > B.y0 - low + 14) { const n = fit(q.w - 10, top - st + 6); if (n.h <= top - st + 6) { up = true; m = n; x = q.x; } } y1 = up ? top + 4 - m.h / 2 : B.y0 - m.h / 2 - 1; y0 = up ? top + 10 + m.h / 2 : B.y0 + m.h; }
+      const { w, h, z } = m, paint = (g) => m.L.forEach((l) => {
+        const e = G[l.id], s = curly(e.name), y = l.y + z * 1.12, key = e.key && BT.Type.KEYS[e.key], big = z * 1.24 * (key ? key.z : 1); if (key) { g.font = `${big}px ${key.font}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; BT.Type.under(g, e.key, l.x + 2, y, g.measureText(s).width, big); g.font = `${big}px ${key.font}`; g.fillStyle = key.c; g.fillText(s, l.x + 2, y); } else P.print(g, s, l.x + 2, y, big, N.ink);
+        P.flow(g, curly(e.say), l.x, y + z * 1.3, m.c + 1, { size: z, gap: z * 1.15, min: z, known: [], lines: 9 });
+      }), sheet = P.make('corner', w, h, { seed: 'words', from: 1, side: side ? ['cut', 'torn', 'torn', 'torn'] : ['torn', 'torn', 'cut', 'torn'], holes: false, curl: false, now: true, paint }), was = q.z; if (up) q.z = 39.5;
+      const n = D.note = T.add({ of, x, y: y0, z: 39, rot: side ? 0.004 : -0.006, gone: y0, draw(g, n) { sheet.draw(g, n.x, n.y, { rot: n.rot, shadow: true }); }, free: () => { if (q.z === 39.5) q.z = was; sheet.free(); } }), tell = ids.map((id) => `${G[id].name}: ${G[id].say}`).join(' ');
+      T.move(n, { y: y1 }, 130, outBack).then(() => { if (D.note === n) T.button(n, { id: 'words', label: tell, w, h, tap: () => D.hush() }); }); sfx('paper_slide', { pitch: 3 }); buzz(5); UI.live(tell); return true;
+    };
     /* small jobs, for whenever nothing moves: a picture that has been inked before anybody asks for it is there at once */
     D.soon = (jobs) => { const go = () => { if (D.over || !jobs.length) return; if (!T.moving) Ink.toil(jobs, 9); setTimeout(go, 24); }; setTimeout(go, 60); }; D.ink = (id, of, size) => [() => { const q = pid(id, of), E = extent(q); return BT.Icons.order(q, Math.min(size / E.w, size / E.h) * T.D, { palette: 'color' }); }];
     D.shake = (s) => D.B.slots.filter((z) => z.ids && z.of === s.of && z.awake).forEach((v, i) => T.wait(i * 25).then(() => B.jump(v, 8)));
@@ -349,7 +365,7 @@
   /* where three of them lie, all of the same height, for a desk of this size. As large as there is room */
   function layOut(D, run, lot, list) {
     if (across()) return sideBySide(D, list); const n = list.length, w = Math.min(D.T.W - 30, 440), gap = D.low ? 8 : 13, room = D.floor - D.top, most = Math.floor((room - gap * (n - 1)) / n); let m, h, o;
-    for (o of D.low ? [{ ps: 100, size: 17, nz: 23 }, { ps: 88, size: 16.5, nz: 21 }, { ps: 78, size: 16, nz: 20 }] : [{ ps: 132, size: 19, nz: 27 }, { ps: 118, size: 18, nz: 25 }, { ps: 100, size: 17, nz: 23 }, { ps: 86, size: 16, nz: 21 }]) { m = list.map((s) => plan(s, w, o)); h = Math.max(...m.map((q) => q.need)); if (h <= most) break; }
+    for (o of D.low ? [{ ps: 100, size: 17, nz: 23 }, { ps: 88, size: 16.5, nz: 21 }, { ps: 78, size: 16, nz: 20 }, { ps: 70, size: 15, nz: 18.5 }] : [{ ps: 132, size: 19, nz: 27 }, { ps: 118, size: 18, nz: 25 }, { ps: 100, size: 17, nz: 23 }, { ps: 86, size: 16, nz: 21 }]) { m = list.map((s) => plan(s, w, o)); h = Math.max(...m.map((q) => q.need)); if (h <= most) break; }
     h = Math.round(clamp(h, 0, Math.max(most, 0))); h = Math.min(most, Math.max(h, D.low ? 0 : 158)); const top = D.top + (room - n * h - gap * (n - 1)) * 0.42; return { w, h, m, o, ys: list.map((_, i) => top + h / 2 + i * (h + gap)) };
   }
   /* Across they lie beside each other and stand upright, the picture on top. There is only one: then it is as wide as a letter, and the picture is on its left */
@@ -377,7 +393,7 @@
     const scraps = D.scraps = L.map((s, i) => { const c = card(s, G.m[i], G.w, G.h, i); return scrap(D, s, c, null, xOf(i), T.H + G.h, { w: G.w, h: G.h, rot: [-0.007, 0.008, -0.005][i % 3], home: { x: xOf(i), y: G.ys[i], rot: [-0.007, 0.008, -0.005][i % 3] }, i }); });
     /* nothing chosen yet: whoever presses the dark button is shown what to touch */
     B.yes(word('yes'), { on: false, tap: () => { if (cur || busy) return; sfx('tap'); scraps.forEach((q, i) => T.wait(i * 40).then(() => { if (cur) return; T.play(220, (p) => { if (!cur) q.k = 1 + 0.025 * hump(p); }); })); } }); B.no(word('no'), { n: lot.pass || 1, id: 'pass', tap: leave }); B.also(null); plainTap();
-    const landed = scraps.map((q, i) => T.wait(1 + i * 45).then(() => { q.sheet = paperOf(q.c, G.w, G.h); return glide(T, q, { y: q.home.y }, 190, outBack); }).then(() => { sfx('paper_land', { pitch: 2 - i }); if (!busy) T.button(q, { id: q.s.id, label: `${q.s.name}. ${q.s.plain || q.s.text}`, first: i === 0, pressed: false, w: q.w, h: q.h + 6, tap: (e) => lift(q, e), press: () => { if (cur !== q) { q.k = (cur ? 0.97 : 1) * 0.985; T.wake(); } }, release: () => { if (cur !== q) { q.k = cur ? 0.97 : 1; T.wake(); } } }); }));
+    const landed = scraps.map((q, i) => T.wait(1 + i * 45).then(() => { q.sheet = paperOf(q.c, G.w, G.h); return glide(T, q, { y: q.home.y }, 190, outBack); }).then(() => { sfx('paper_land', { pitch: 2 - i }); if (!busy) T.button(q, { id: q.s.id, label: `${q.s.name}. ${q.s.plain || q.s.text}`, first: i === 0, pressed: false, w: q.w, h: q.h + 6, tap: (e) => lift(q, e), long: () => !busy && D.words(q), press: () => { if (cur !== q) { q.k = (cur ? 0.97 : 1) * 0.985; T.wake(); } }, release: () => { if (cur !== q) { q.k = cur ? 0.97 : 1; T.wake(); } } }); }));
     /* the phone was turned: the one that was chosen is chosen again, and so is the one that has to go for it */
     const chosen = was.cur !== undefined && was.cur !== null; if (chosen) Promise.all(landed).then(() => { if (cur || busy) return; lift(scraps[was.cur]); if (was.out !== null && L[was.cur].how === 'full') { out = M.out = was.out; offer(); } });
     D.soon(L.flatMap((s) => (marks ? [() => { UI.tiny(s.id); }] : [])).concat(scraps.map((q) => () => { if (q.sheet && q.sheet.front && !q.night && q !== cur && !busy) q.dusk(); })));
@@ -431,7 +447,7 @@
   }
   /* one thing that is no choice: a strip of tape, or candy where there is nothing else */
   async function only(D, s, buttons) {
-    const { T } = D, G = across() ? sideBySide(D, [s]) : null, w = G ? G.w : Math.min(T.W - 22, 440), m = G ? G.m[0] : plan(s, w, D.low ? { ps: 118, size: 18, nz: 26 } : { ps: 144, size: 20, nz: 31 }), h = G ? G.h : Math.max(m.need, D.low ? 140 : 176), c = card(s, m, w, h, 1), q = scrap(D, s, c, paperOf(c, w, h), D.mid, T.H + h, { rot: -0.008 }); let ok; const end = new Promise((r) => { ok = r; }); T.button(q, { id: s.id, label: `${s.name}. ${s.plain || s.text}`, w, h, tap: () => D.B.nudge() });
+    const { T } = D, G = across() ? sideBySide(D, [s]) : null, w = G ? G.w : Math.min(T.W - 22, 440), m = G ? G.m[0] : plan(s, w, D.low ? { ps: 118, size: 18, nz: 26 } : { ps: 144, size: 20, nz: 31 }), h = G ? G.h : Math.max(m.need, D.low ? 140 : 176), c = card(s, m, w, h, 1), q = scrap(D, s, c, paperOf(c, w, h), D.mid, T.H + h, { rot: -0.008 }); let ok; const end = new Promise((r) => { ok = r; }); T.button(q, { id: s.id, label: `${s.name}. ${s.plain || s.text}`, w, h, tap: () => { D.hush(); D.B.nudge(); }, long: () => D.words(q) });
     buttons(ok, q); await glide(T, q, { y: G ? G.ys[0] : lerp(D.top + h / 2, D.floor - h / 2, 0.36) }, 200, outBack); sfx('paper_land'); const v = await end; D.B.yes(null); D.B.no(null); T.unbutton(q); await glide(T, q, { y: T.H + h, rot: 0.1 }, 190, inCubic); T.remove(q); q.free(); return v;
   }
   /* the bag, with the roll in your hand. One can sell and eat in there as well, and the strip only knows what it is told: so it is told */

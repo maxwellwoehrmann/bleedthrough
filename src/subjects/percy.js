@@ -187,8 +187,8 @@
     K.wildLn = all(['-28,-94,1.4 -23,-120,4.4 -18,-160,.6', '-12,-92,1.4 -6,-118,4.4 -3,-146,.6', '6,-92,1.4 18,-126,4.6 40,-166,.6', '30,-86,1.4 48,-118,4.4 84,-142,.6', '54,-78,1.4 80,-98,4.2 122,-110,.6', '76,-66,1.4 102,-70,4 132,-58,.6'], brush, { rough: 0.4 });
     K.wildRim = all(['74,-138,.6 86,-146,3.4 101,-150,.6', '92,-112,.6 114,-114,3.6 134,-107,.6', '108,-79,.6 126,-70,3.6 138,-52,.6', '110,-48,.6 115,-28,3 110,2,.6'], brush, { rough: 0.4 });
     // ---- the uniform
-    K.torso = form('-22,-88! -78,-79 -120,-62 -148,-36 -164,4 -170,110! 130,110! 120,-10 104,-70 60,-88!', { w: [2.4, 7.5], shade: 1, rough: 0.8 }); K.torsoSh = blot('14,-100! 4,-60 -4,-20 -12,110! 160,110! 160,-100!', { rough: 0.8 });
-    K.shirt = blot('-62,-92! 24,-92! -14,64! -22,64!', { rough: 0.3 }); K.lapel = [form('-60,-90! -92,-76! -84,-34! -66,-36! -20,60! -16,34! -42,-40', { w: [1.6, 4.6], rough: 0.4 }), blot('20,-90! 60,-80! 52,-40! 34,-40! -14,70! -18,36! 6,-36', { rough: 0.4 })]; K.piping = brush('-92,-76,2 -84,-34,3.6! -66,-36,3! -20,58,3.6', { rough: 0.3 }); K.pipingR = brush('25,-23,3.4 10,8,3.6 -14,62,3.4');
+    K.torso = form('-22,-88! -78,-79 -120,-62 -148,-36 -164,4 -170,110! 130,110! 120,-10 104,-70 60,-88!', { w: [2.4, 7.5], shade: 1, rough: 0.8 });
+    K.shirt = blot('-62,-92! 24,-92! -14,64! -22,64!', { rough: 0.3 }); K.lapel = [form('-60,-90! -92,-76! -84,-34! -66,-36! -20,60! -16,34! -42,-40', { w: [1.6, 4.6], rough: 0.4 }), form('20,-90! 60,-80! 52,-40! 34,-40! -14,70! -18,36! 6,-36', { w: [1.6, 4.6], rough: 0.4 })]; K.piping = brush('-92,-76,2 -84,-34,3.6! -66,-36,3! -20,58,3.6', { rough: 0.3 }); K.pipingR = brush('25,-23,3.4 10,8,3.6 -14,62,3.4');
     K.collar = [form('-6,4! -46,-20! -62,2! -34,30! -4,10!', { w: [1.8, 5], rough: 0.3 }), form('6,4! 38,-20! 46,-6! 30,14! 4,10!', { w: [1.8, 5], rough: 0.3 })];
     const wing = '7,-8! 30,-24 53,-23! 49,0 53,23! 30,24 7,8!'; K.wing = [mirror(wing), wing].map((s) => form(s, { w: [2, 5.4], rough: 0.4 })); K.knot = form('-10,-11! 10,-11! 11,11! -11,11!', { w: [2, 4.6], rough: 0.3 }); K.wingLn = all(['14,-4,3.6 26,-9,2 34,-10,.5', '14,4,3.6 26,8,2 32,9,.5', '-14,-4,3.6 -26,-9,2 -34,-10,.5', '-14,4,3.6 -26,8,2 -32,9,.5'], brush, { rough: 0.2 });
     // ---- the apple, 50 units round
@@ -196,7 +196,7 @@
     // what does not bend is painted once, and then it is a picture. The hand on the page is one while it rests
     const print = (draw, box, zoom = 1.04) => { const q = F.sprite(draw, box, { still: true, zoom }); K.sprites.push(q); return q; };
     K.trunk = [C.deep, C.hot].map((c) => print((g) => K.torso.draw(g, c, C.ink), [-184, -102, 142, 122], 1));
-    K.front = [C.deep, C.hot].map((c) => print((g) => { K.shirt.fill(g, C.pale); K.torso.within(g, () => { K.torsoSh.fill(g, C.ink); }); K.lapel[1].fill(g, C.ink); K.lapel[0].draw(g, c, C.ink); K.piping.fill(g, C.pale); K.pipingR.fill(g, C.pale); dot(g, -18, 10, 3.4, 3.6, C.ink); }, [-104, -104, 142, 122], 1));
+    K.front = [C.deep, C.hot].map((c) => print((g) => { K.shirt.fill(g, C.pale); K.lapel[1].draw(g, c, C.ink); K.lapel[0].draw(g, c, C.ink); K.piping.fill(g, C.pale); K.pipingR.fill(g, C.pale); dot(g, -18, 10, 3.4, 3.6, C.ink); }, [-104, -104, 142, 122], 1));
     K.bib = print((g) => { K.collar[0].draw(g, C.pale, C.ink); K.collar[1].draw(g, C.pale, C.ink); }, [-74, -32, 58, 42], 1); K.lug = print((g) => { K.ear.draw(g, C.pale, C.ink); K.earLn.fill(g, C.ink); }, [-36, -40, 12, 38]);
     K.combed = print((g) => { K.scalp.fill(g, C.ink); K.skin.fill(g, C.pale); K.ticks.fill(g, C.ink); K.left.draw(g, C.accent, C.ink); K.leftLn.fill(g, C.ink); K.right.draw(g, C.accent, C.ink); K.right.within(g, () => { K.rightLn.fill(g, C.ink); K.rightSh.fill(g, C.ink); }); K.gleam.fill(g, C.pale); }, [-124, -168, 126, 14]);
     K.snout = print((g) => { K.nose.draw(g, C.pale, C.ink); K.nose.within(g, () => K.noseSh.fill(g, C.ink)); }, [-30, 0, 32, 58]);
@@ -279,7 +279,7 @@
     const M = (K.now = moment(t, s)), { p, breath, coat, trim, blow, jig } = M, bx = p.body[0], by = p.body[1] - breath * 1.6;
     g.save(); g.translate(noise1(t * 40, 6) * 10 * blow * jig, p.sink - 6 * blow);
     // ---- the uniform
-    g.save(); g.translate(bx, by); g.rotate(p.body[2]); K.trunk[coat === C.hot ? 1 : 0].draw(g); if (p.grip < 2.5) { const on = clamp(p.page) * (1 - s.lift) >= 0.5; g.save(); g.rotate(-p.body[2]); g.translate(-bx, -by); upper(g, M, on ? pageElbow() : p.el); g.restore(); dot(g, -84, -26, 33, 38, coat); } K.front[coat === C.hot ? 1 : 0].draw(g); g.restore();
+    g.save(); g.translate(bx, by); g.rotate(p.body[2]); K.trunk[coat === C.hot ? 1 : 0].draw(g); g.save(); g.rotate(-p.body[2]); g.translate(-bx, -by); shoulder(g, M); g.restore(); if (p.grip < 2.5) { const on = clamp(p.page) * (1 - s.lift) >= 0.5; g.save(); g.rotate(-p.body[2]); g.translate(-bx, -by); upper(g, M, on ? pageElbow() : p.el); g.restore(); dot(g, -84, -26, 33, 38, coat); } K.front[coat === C.hot ? 1 : 0].draw(g); g.restore();
     const hx = HEAD[0] + p.x, hy = HEAD[1] + p.y - breath * 1.2 - s.beat * 3, lag = clamp((K.lagX(t, hx) - hx) / 40, -1, 1), nod = clamp(K.lagT(t, p.turn) - p.turn, -0.5, 0.5);
     g.fillStyle = C.ink; g.fillRect(hx - 32, hy + 84, 64, 70); at(g, bx - 22, by - 60, p.body[2], 1, () => K.bib.draw(g));
     // ---- head, and under it the bow tie, which is dead level until you unclip it
@@ -340,23 +340,31 @@
   };
   /* a hand ends where its cuff begins, or the heel of it comes out again below */
   const till = (g, fn) => { g.save(); g.beginPath(); g.rect(-100, -200, 200, 209); g.clip(); fn(); g.restore(); };
+  /* his jacket is one piece as far as the shoulder, and the arm comes out of that. Drawn together with his side it was one long hose, and had two elbows */
+  const sleeve = (M) => { const { p, j1: E } = M, x = p.s[0] - 24, y = p.s[1] + 38, a = Math.atan2(E[1] - y, E[0] - x), c = Math.cos(a), d = Math.sin(a); return (u, v) => [x + c * u + d * v, y + d * u - c * v]; };      // u: along it, v: up from its middle
+  function shoulder(g, M) {
+    const { p, coat } = M, to = sleeve(M), [bx, by] = p.body, N = [bx + 34, by - 86], T = to(4, 51), P = to(6, p.over ? -44 : -14), T2 = to(18, 50), x = Math.max(bx + 88, P[0] - 34), side = () => g.quadraticCurveTo(lerp(P[0], x, 0.8), P[1] + 12, x, by + 44);
+    g.beginPath(); g.moveTo(N[0], N[1]); g.quadraticCurveTo(lerp(N[0], T[0], 0.7), Math.min(N[1], T[1]) + 4, T[0], T[1]); g.lineTo(P[0], P[1]); side(); g.lineTo(x + 5, by + 116); g.lineTo(bx + 20, by + 116); g.closePath(); g.fillStyle = coat; g.fill();
+    g.beginPath(); g.moveTo(P[0], P[1]); side(); g.lineTo(x + 5, by + 116); g.lineTo(Math.max(bx + 140, x + 30), by + 116); g.lineTo(Math.max(bx + 128, P[0] + 6), P[1] - 6); g.closePath(); g.fillStyle = C.ink; g.fill();      // his flank, in the dark under the arm
+    line(g, [[N[0], N[1], 3], [lerp(N[0], T[0], 0.55), lerp(N[1], T[1], 0.55) - 1, 6], [...T2, 7]], C.ink);
+    const f = to(-14, -34); for (const [u, v, w] of [[-30, 40, 8], [-40, 16, 6]]) line(g, [[f[0] + 4, f[1] - (40 - v) * 0.5, w], [f[0] + u * 0.6, f[1] + v * 0.4, w * 0.7], [f[0] + u, f[1] + v, 0.8]], C.ink);      // since September everything in there is pulled up to it
+  }
   function raised(g, M, over) {
     const { p, j1: E, w: W, coat } = M, S = p.s, a = Math.atan2(W[0] - E[0], E[1] - W[1]), big = over ? 1.3 : 1.08, k = over ? 1.16 : 1, end = [W[0] - Math.sin(a) * 10, W[1] + Math.cos(a) * 10], on = (A, D, u) => [lerp(A[0], D[0], u), lerp(A[1], D[1], u)];
     const low = [[...on(E, end, 0.22), 80 * k], [...on(E, end, 0.6), 70 * k], [...end, 60 * k]], o = { w: [2.8, 8.5], ink: C.ink, blunt: 0.1 };
-    const sag = !over && !p.over && W[1] > E[1] + 8, upper = [[S[0] - 34, 120, 156], [S[0] - 18, 8, 142], [S[0] + 2, S[1] + 10, 112], [...on(S, E, 0.6), 92]];
-    if (over) tube(g, [[...on(S, E, 0.86), 90], ...low], coat, { ...o, round: 1, inside: (q, u, N) => F.combed(q, u, N, 0.16, C.ink, 9) });
+    const dark = (q, u, N) => F.combed(q, u, N, 0.1, C.ink, 5), sag = !over && !p.over && W[1] > E[1] + 8, A = [S[0] - 24, S[1] + 38], upper = [[...A, 100], [...on(A, E, 0.55), 93]];      // it begins at the shoulder
+    if (over) tube(g, [[...on(A, E, 0.9), 90], ...low], coat, { ...o, round: 1, inside: (q, u, N) => F.combed(q, u, N, 0.16, C.ink, 9) });
     else if (sag) {                                                     // it hangs from the elbow: two pieces, or it would be folded over itself
-      tube(g, [...upper, [E[0], E[1], 86]], coat, { ...o, blunt: 0.9, inside: lee(0, 1) }); tube(g, [[E[0], E[1], 84], ...low.slice(1)], coat, { ...o, round: 1, inside: lee(1, 0) });
+      tube(g, [...upper, [E[0], E[1], 86]], coat, { ...o, blunt: 0.9, inside: dark }); tube(g, [[E[0], E[1], 84], ...low.slice(1)], coat, { ...o, round: 1, inside: lee(1, 0) });
     }
-    else if (!p.over) tube(g, [...upper, [...on(S, E, 0.9), 86], ...low], coat, { ...o, inside: (q, u, N) => {
+    else if (!p.over) tube(g, [...upper, [...on(A, E, 0.92), 87], ...low], coat, { ...o, inside: (q, u, N) => {
       if (p.grip > 2.5) { F.combed(q, u, N, 0.32, C.ink, 5); return; }        // the other arm is in front of it: no folds then, they would cut what is left of it to pieces
       F.combed(q, u, N, 0.1, C.ink, 5); const f = 1 - smooth(0.6, 0.9, -a); if (f > 0) dot(q, E[0] - 40, E[1] - 13, 12 * f, 17 * f, coat);          // lying over his head it has no fold there
-      // pulled tight: since September everything runs up to the shoulder
-      for (const [x0, y0, x1, y1, w] of [[16, 74, -72, 34, 9], [18, 30, -56, -12, 9]]) line(q, [[S[0] + x0, S[1] + y0, w * 1.3], [S[0] + lerp(x0, x1, 0.45), S[1] + lerp(y0, y1, 0.45) + 7, w * 0.8], [S[0] + x1 * 0.86, S[1] + y1, 0.8]], C.ink);
       const b = Math.atan2(S[1] - E[1], S[0] - E[0]), c = a - Math.PI / 2, d = Math.atan2(Math.sin(c - b), Math.cos(c - b)), m = b + d / 2, r = 24, l = 17; line(q, [[E[0] + Math.cos(m) * r - Math.sin(m) * l, E[1] + Math.sin(m) * r + Math.cos(m) * l, 0.8], [E[0] + Math.cos(m) * (r - 7), E[1] + Math.sin(m) * (r - 7), 6], [E[0] + Math.cos(m) * r + Math.sin(m) * l, E[1] + Math.sin(m) * r - Math.cos(m) * l, 0.8]], C.ink);      // the inside of the elbow
-      const fold = smooth(1.2, 1.5, -a); if (fold > 0) dot(q, E[0] + Math.cos(m) * 60 - Math.sin(m) * 19, E[1] + Math.sin(m) * 60 + Math.cos(m) * 19, 29 * fold, 19 * fold, C.ink, m);          // bent that far the cloth folds over itself, and a corner of it would look out of the shadow
-    } }), dot(g, S[0] + 48, S[1] + 52, 24, 40, C.ink);         // under the arm it folds over itself, and a thread of the coat would show
-    else tube(g, [...upper, [E[0], E[1], 86]], coat, { ...o, blunt: 0.8, inside: lee(0, 1) });
+      const fold = smooth(1.2, 1.5, -a) * smooth(40, 60, Math.hypot(W[0] - E[0], W[1] - E[1])); if (fold > 0) dot(q, E[0] + Math.cos(m) * 60 - Math.sin(m) * 19, E[1] + Math.sin(m) * 60 + Math.cos(m) * 19, 29 * fold, 19 * fold, C.ink, m);          // bent that far the cloth folds over itself, and a corner of it would look out of the shadow
+    } });
+    else tube(g, [...upper, [E[0], E[1], 86]], coat, { ...o, blunt: 0.8, inside: (q, u, N) => F.combed(q, u, N, 0.4, C.ink, 5) });
+    if (!over) { const to = sleeve(M); line(g, [[...to(0, 38), 9], [...to(0, p.over ? -32 : -5), 9]], coat); if (!p.over) line(g, [[...to(0, -15), 5], [...to(0, -54), 5]], C.ink); }      // where it is sewn on nothing shows
     if (p.over && !over) return;
     at(g, W[0], W[1], p.hr, big, () => { if (p.hb > 0.5) g.scale(-1, 1); till(g, () => F.hand(g, p.fg, SKIN, { back: p.hb > 0.5, under: p.hb > 0.5, shade: false })); roots(g, p.fg); });
     cufflink(g, W[0] - Math.sin(a) * 2, W[1] + Math.cos(a) * 2, a, over ? 1.3 : 1.12);

@@ -20,7 +20,10 @@ The owner: "Swarm these issues and suggestions but do not implement anything new
 - **Eddie's stalls**: no numbers, doors above a floor, shoes. **Napoleon**: all fire, as fast as before. **The map**: three new scribbles.
 - Not built because the owner said no: an arrow to the left in the bag, a help page.
 
+## Decided by the owner on 31 December, and built
+- **Keywords while picking**: press and hold a card (desk and Eddie's counter), and a slip says what every lettered word on it means (`D.words` in `src/ui/desk.js`, `long` of `T.button` in `src/gfx/paper.js`). It stays when the finger goes, until the next touch, and chooses nothing. Upright it lies where that card can still be read, across it hangs from the top. A Glossary tab on the desk was the other draft: not wanted. Nobody is told yet that one can hold. `tests/keywords.mjs`
+- **Fountain Pen**: the rule stays, and the card says that a new X sets it off.
+- **Percy**: his raised arm seemed to have two elbows, because arm and side were one long hose with a shadow across it. Now the jacket is one piece as far as the shoulder, the arm comes out of that (`shoulder`, `sleeve` in `src/subjects/percy.js`), and his flank lies in the dark under it.
+
 ## Waiting for the owner
-- **Keywords while picking**: today a tap on a coloured word explains it, but only on the card that is already chosen, and nobody is told. Two drafts were shown: press and hold a card and a slip explains all its words; a Glossary tab on the desk (and at Eddie's). Nothing of it is in the game.
-- **Fountain Pen**: leave it, let it fill gaps that are already there too, or only a clearer text.
 - **Kindergarten** has a new lesson, and it is in the game. Left out on purpose, because the owner did not list it: soaked squares and special marks. The first still comes as a short hint in the first real fights. `bun tools/testdrive.js OUT lesson` builds an artifact with nothing but the lesson.
