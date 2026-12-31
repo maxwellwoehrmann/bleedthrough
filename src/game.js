@@ -107,7 +107,7 @@
     const boss = act.boss ? 0.24 + 0.2 * (D.foe.phase - 1) : solo(D) ? 0.12 + 0.12 * act.wrath : 0;
     return 0.16 + 0.04 * Math.min(5, run.period) + boss + 0.05 * Math.min(4, D.lit.length) - 0.06 * Math.min(4, D.held) + [0, 0.07, 0.13, 0.16][nerves()] + heat;
   }
-  /* What is lit hums. With every turn you hold there is less of the band, and a big clock has the drummer's chair: tic, tac, on the beat, a little faster and nearer each time. GO brings them all back.
+  /* What is lit has a heartbeat (Parts.waiting in src/audio/sfx.js). With every turn you hold there is less of the band, and a big clock has the drummer's chair: tic, tac, on the beat, a little faster and nearer each time. GO brings them all back.
      inTime: about so many seconds, but on a beat of the song */
   const tock = { left: 0, n: -1 }, inTime = (s) => { const w = unlocked && A.toBeat ? A.toBeat(s - 0.15, s + 0.15) : null; return w > 0 ? w : s; };
   function feelMusic(dt) {

@@ -13,7 +13,7 @@
  *
  * HOW A TURN SOUNDS. It is the tune of the title: F d F d F . . A.
  *   draw_x1, draw_x2     tic, tac: the third of the chord and its root. A clock says it with you as long as you hold (clock_tic, clock_tac)
- *   lit                  three X's light up, and from then on they hum, and hold makes it itch (A.lit, Parts.waiting)
+ *   lit                  three X's light up, and from then on there is a heartbeat under the song: pulse, pulse_note (A.lit, Parts.waiting)
  *   go_press             A. Everything stops, and for a tenth of a second there is nothing
  *   go_tic .. go_sum     one, three, five, up the chord that was sounding, and a flat hand where the octave is. Nothing
  *   go_rip .. go_slap    the page comes off, flies and is there. The band comes back on a beat of its own and has the way down
@@ -36,7 +36,7 @@
  *                 literature drama computers principal, eddie and corruption from the basement, and the nine who have no boss: brick twins gwen grout kyle nibbles percy moe timmy
  *   the announcer voice_tic voice_tac voice_go, in voice.js
  *   small change  whoosh slide land bubble pop sparkle sizzle flap
- *   loops         hum itch for A.lit, fridge and far_ neon steps door pipe cough for A.air
+ *   loops         fridge and far_ neon steps door pipe cough for A.air
  */
 (function (BT) {
   'use strict';
@@ -299,7 +299,7 @@
     });
     /* something of yours does something, and it is not in the middle of a GO!: a knuckle on wood, twice, the second one higher */
     fx('knack', { rr: 4, db: -12, jit: 30, pri: 2, gap: 110, poly: 2, rev: 0.05, len: 0.16, tone: (s, K) => [{ inst: 'tick', n: above(K.root, 60) + sol(K), vel: 1, db: -7, t: 0.001, d: 0.04, rel: 0.02 }, { inst: 'tick', n: above(K.root, 72), vel: 1, db: -6, t: 0.055 }] }, (k, R) => { const b = buf(0.12), z = R.r(0.94, 1.07); for (const [t, a, f] of [[0.0006, 0.8, 1], [0.0546, 1, 1.18]]) { modes(b, [[760 * z * f, 0.9 * a, 0.03, 0, t], [1230 * z * f, 0.6 * a, 0.02, 1, t], [2010 * z * f, 0.3 * a, 0.013, 0, t]]); burst(b, { a: 0.5 * a, t60: 0.004, att: 0.0002, at: t, eq: [['bp', 2800, 0.7]], R }); } return b; });
-    /* X, X, X: they light up one after the other, as fast as the picture does it, up the chord, and then they hum (the loops at the end of this file, A.lit). {n: how many X's, step: which line this is}: the second one begins where the first one ended */
+    /* X, X, X: they light up one after the other, as fast as the picture does it, up the chord, and then they have a heartbeat (pulse, at the end of this file, and A.lit). {n: how many X's, step: which line this is}: the second one begins where the first one ended */
     fx('lit', { rr: 4, db: -9, pri: 4, jit: 10, gap: 30, poly: 4, rev: 0.08, len: 0.36, aside: [-4, 0.3], tones: [{ step: 1, n: 4 }, { step: 2, n: 4 }], tone: (s, K, o) => { const n = clamp(o.n || 3, 1, 7), l = clamp((s || 1) - 1, 0, 4), up = min(5, 2 * l + (o.up | 0)); return Array.from({ length: n }, (_, i) => { const m = min(100, chordal(K, 65, up + min(i, 5))), end = i === n - 1; return [{ inst: 'chainhit', n: m, vel: 0.6, db: (end ? -8 : -13), t: 0.002 + 0.04 * i, d: end ? 0.13 : 0.05, rel: 0.04 }, { inst: 'tick', n: m, vel: 1, db: -9, t: 0.002 + 0.04 * i, d: end ? 0.14 : 0.05, rel: 0.04 }]; }).flat(); } }, (k, R) => { const b = buf(0.14); for (let i = 0; i < 3; i++) { const t = 0.0015 + 0.04 * i, f = 1500 * pow(1.14, i); modes(b, [[f, 0.4, 0.02, 0, t], [f * 2.31, 0.24, 0.012, 1, t]]); burst(b, { a: 0.6 + 0.1 * i, t60: 0.0035, att: 0.0002, at: t, eq: [['bp', 4200 + 500 * i, 0.7]], R }); } return b; });
     /* you hold: the same button as GO!, but nobody lets go of it. Air is drawn in, and it stays in */
     const button = (b, R, z, a = 1) => { modes(b, [[1890 * z, 0.4 * a, 0.012, 0, 0.0004], [3060 * z, 0.26 * a, 0.008, 1, 0.0004]]); burst(b, { a: 0.6 * a, t60: 0.003, att: 0.0002, eq: [['hp', 2300]], R }); const at = 0.011; smack(b, R, at, 1.1 * a, 1050 * z); modes(b, [[268 * z, 0.9 * a, 0.036, 0, at], [447 * z, 0.8 * a, 0.028, 1, at], [905 * z, 0.4 * a, 0.02, 0, at]]); return b; };
@@ -659,15 +659,9 @@
     /* ================= as long as somebody does it =================
        Loops for A.hold, and for the building itself (A.air). hold: true; the render says where it goes round */
     const loop = (id, meta, T, r, tone) => fx(id, Object.assign({ rr: 2, db: -10, pri: 2, jit: 0, hold: true, rev: 0.05 }, meta), (k, R) => { const X = 0.25, b = r(buf(T + X), R, T + X), o = D.loopXf([b], X, T + X, X); if (tone) tone(o.ch[0], R, T); return { ch: o.ch, loop: o.loop }; }); // tone: whatever has a pitch goes round T exactly and is added after the seam, a crossfade would make it swell
-    /* what is lit hums. Thirty closed mouths or a tube light, nobody is sure: one soft note that would like to go somewhere (A.lit says which, and how many of them) */
-    const breath = (b, R, a) => { for (let i = 0; i < b.length; i++) b[i] = (R() * 2 - 1) * a; return b; };
-    loop('hum', { hz: 22050, rr: 1, db: -7, rev: 0 }, 2.5, (b, R) => eqs(breath(b, R, 0.05), [['bp', 1100, 0.7]]), (b, R, T) => {
-      for (const [c, a] of [[0, 1], [6, 0.75], [-7, 0.75]]) { const f = round(440 * pow(2, c / 1200) * T) / T, v = round(R.r(4.4, 5.6) * T) / T, w = (1 + (R() * 2 | 0)) / T, p = R() * 6, q = R() * 6; for (let i = 0; i < b.length; i++) { const t = i / sr, x = TAU * f * t + p + 0.35 * sin(TAU * v * t + q); b[i] += a * (0.82 + 0.18 * sin(TAU * w * t + q)) * (sin(x) + 0.46 * sin(2 * x + 1) + 0.24 * sin(3 * x) + 0.09 * sin(4 * x + 2) + 0.05 * sin(6 * x)); } }
-    });
-    /* and while you hold, it itches: a low note that goes up, and up, and never arrives. Six octaves of it: each comes in at the bottom, where nobody hears it, and leaves at the top the same way */
-    loop('itch', { hz: 22050, rr: 1, db: -7, rev: 0 }, 5, (b, R) => eqs(breath(b, R, 0.03), [['bp', 500, 0.6]]), (b, R, T) => {
-      const N = 6, f0 = 44, c = TAU * f0 * T / Math.LN2; let th = 0; for (let i = 0; i < N; i++) { const k = pow(2, i); for (let j = 0; j < b.length; j++) { const u = j / sr / T, x = i + u; if (x >= N) break; const p = th + c * k * (pow(2, u) - 1), g = pow(sin(PI * pow(x / N, 0.92)), 2.4) * (0.86 + 0.14 * sin(TAU * round(9 * T) / T * j / sr)); b[j] += g * (sin(p) + 0.55 * sin(2 * p) + 0.36 * sin(3 * p)); } th += c * k; }
-    });
+    /* what is lit has a heart: a soft bass drum on every beat of the song, and a short low note under it on the root of the chord (A.lit, Parts.waiting). Telephones have no floor, so both of them say who they are between 150 and 700 Hz as well */
+    fx('pulse', { rr: 2, db: -4, pri: 2, bus: 'band', choke: 'pulse', jit: 8, gap: 0, poly: 6, rev: 0 }, (k, R) => { const b = buf(0.3), z = R.r(0.98, 1.02); boot(b, { a: 1, f1: 260 * z, f0: 54 * z, tau: 0.022, t: 0.17, drive: 3.2 }); modes(b, [[112 * z, 0.4, 0.09], [188 * z, 0.42, 0.07], [296 * z, 0.3, 0.05], [470 * z, 0.16, 0.03]]); eqs(b, [['hp', 38], ['lp', 1900]]); fade(b, 0.002, 0.08); return b; });
+    fx('pulse_note', { rr: 1, db: -8, pri: 2, bus: 'band', choke: 'pulse', jit: 0, gap: 0, poly: 4, rev: 0, root: 38 }, () => { const b = buf(0.36), f = D.mtof(38); for (let i = 0; i < b.length; i++) { const t = i / sr, x = TAU * f * t; b[i] = (1 - exp(-t / 0.006)) * exp(-t / 0.13) * (sin(x) + 0.6 * sin(2 * x) + 0.42 * sin(3 * x) + 0.26 * sin(4 * x) + 0.14 * sin(5 * x)); } eqs(b, [['lp', 900]]); fade(b, 0, 0.08); return b; });
     /* a school at night. Somewhere a refrigerator full of milk hums on the note of the song, and a neon tube has not made up its mind */
     loop('fridge', { hz: 22050, rr: 1, db: -24, root: 59, rev: 0 }, 6, (b, R) => { for (let i = 0; i < b.length; i++) b[i] = (R() * 2 - 1) * 0.5; return eqs(b, [['bp', 520, 0.5], ['lp', 2400]]); }, (b, R, T) => { const f0 = D.mtof(35), P = [[2, 0.5], [3, 0.2], [4, 0.6], [5, 0.16], [6, 0.42], [8, 0.3], [10, 0.2], [12, 0.16], [16, 0.09], [20, 0.05], [24, 0.04]].map(([h, a]) => [round(f0 * h * T) / T, a, R() * 6, (1 + (R() * 3 | 0)) / T, R() * 6]); for (let i = 0; i < b.length; i++) { const t = i / sr; let v = 0; for (const p of P) v += p[1] * sin(TAU * p[0] * t + p[2]) * (0.75 + 0.25 * sin(TAU * p[3] * t + p[4])); b[i] += v; } });
     /* and once in a while, far away: they come out of A.air, nobody has to call them */
@@ -688,7 +682,7 @@
   const named = (bank, id) => (bank.D.fxDefs[id] || !/^pocket_/.test(id) ? id : id.slice(0, id.indexOf('_')) + '_any');
   const last = {}, job = (id, rr) => ({ key: `sfx|${id}|${rr}`, kind: 'sfx', id, rr }), takes = (d) => d.keyed || d.rr, take = (d, K, k) => (d.keyed ? (K ? K.pc : 2) * d.keyed + k : k);
   const run = (id) => id === 'tally'; // it climbs
-  const WITH = { crowd: ['crowd1', 'crowd2', 'crowd3', 'crowd4'], lethal: ['heart'], heartbeat: ['heart'], lit: ['hum', 'itch', 'clock_tic', 'clock_tac', 'hold'], candy_count: ['candy_one'], sell: ['candy_count', 'candy_one'], walk: ['footstep'], passer_by: ['step_out'], atk_literature: ['pencil_squeak', 'arm_strain', 'door_close'] }; // sounds that call others
+  const WITH = { crowd: ['crowd1', 'crowd2', 'crowd3', 'crowd4'], lethal: ['heart'], heartbeat: ['heart'], lit: ['pulse', 'pulse_note', 'clock_tic', 'clock_tac', 'hold'], candy_count: ['candy_one'], sell: ['candy_count', 'candy_one'], walk: ['footstep'], passer_by: ['step_out'], atk_literature: ['pencil_squeak', 'arm_strain', 'door_close'] }; // sounds that call others
   /* the notes real instruments add to a sound, as jobs for the bank */
   const toneJobs = (bank, d, K, step, o) => (d.tone ? d.tone(step, Object.assign({}, K, { count: null }), Object.assign({ step, tier: 5, damage: 1e7 }, o)).flatMap((n) => { const i = bank.D.defs[n.inst]; return bank.zoneJobs(n.inst, n.n, n.vel, i && typeof i.cut === 'number' ? (n.d || 0.5) + (i.rel || 0.1) * 2.4 : 0); }) : []);
   /* takes: how many of the variations. stay: never thrown out */
@@ -776,14 +770,17 @@
     /* there are thirty people in this room. Something that takes half of somebody makes the first row look up, and with every link of a chain there are more of them. They wait until it is over. In front of a boss they are under their desks */
     const room = /^(class|detention|kinder|boss)/.exec(S.place || ''), look = room && !o.more ? Math.max(k, T - 3) - (room[1] === 'boss' ? 1 : 0) : 0; if (look > 0) Parts.playSfx(S, 'crowd', { step: look, vol: 0.8 }, t + 0.22); return q;
   };
-  /* ---- what is lit, and waits. It hums: the fifth for the first line, the octave for the second, the fifth above that, soft, and louder the more of them a GO would take. And with every turn you hold there is
-     more of something under it that goes up and never arrives. It is played by the band, behind the hole, so whoever has switched the music off does not have to hear it. A.lit asks for it in every frame */
-  const HUM = [7, 12, 19, 24, 31], SOFT = [1, 0.8, 0.62, 0.5, 0.42], ITCH = [0, 0.5, 0.7, 0.85, 1, 1.1];
+  /* ---- what is lit, and waits. It has a heartbeat: a bass drum on every quarter of the song that is playing, louder the more of them a GO would take, and from the second line on a short low note on the root of the chord with it.
+     While you hold it beats twice, like a heart: the second one softer, half a beat later; where the song is too fast for that, on every other beat. It is played by the band, in front of the hole, so whoever has switched the music off does not
+     have to hear it. Your own heart (heart: few hearts left) goes first: then this one steps back. A.lit asks for it in every frame, and it writes a few tenths of a second ahead */
   Parts.waiting = (S, lines, load, held, t) => {
-    const g = S.graph, w = g.wait || (g.wait = { hum: [], itch: null }), n = Math.min(HUM.length, lines), h = n ? Math.min(5, held) : 0, base = n ? over1(Parts.tonal(S, t).pc, 57) - 69 : 0, start = (id, o) => Parts.holdSfx(S, id, Object.assign({ vol: 0, keep: 0, bus: g.frontIn }, o), S.offline ? t : undefined);
-    while (w.hum.length > n) w.hum.pop().stop(n ? 0.2 : 0.03, t); while (w.hum.length < n) w.hum.push(start('hum', { pitch: base + HUM[w.hum.length], pan: [0, -0.4, 0.4, -0.7, 0.7][w.hum.length] }));
-    w.hum.forEach((v, i) => v.set({ vol: SOFT[i] * (0.6 + 0.4 * load), pitch: base + HUM[i], glide: 0.25 }, t));
-    if (!h && w.itch) { w.itch.stop(0.03, t); w.itch = null; } if (h) { if (!w.itch) w.itch = start('itch', {}); w.itch.set({ vol: ITCH[h] * (0.7 + 0.3 * load), pitch: 2.5 * (h - 1), glide: 0.5 }, t); }
+    const g = S.graph, w = g.wait || (g.wait = { on: false, next: 0 }); g.rings = g.rings || {}; if (!lines) { if (w.on) cut(S, 'pulse', t, 0.012); w.on = false; w.next = 0; return; } w.on = true;
+    const D = tape(S), n = Math.min(5, lines), own = (g.rings.heart || []).some((v) => v.end > t - 0.8), loud = (0.48 + 0.34 * load + 0.05 * (n - 1) + 0.03 * Math.min(4, held)) * (own ? 0.4 : 1);
+    for (let i = 0; i < 6; i++) {
+      const from = Math.max(t + 0.015, w.next), b = D && D.at(from), at = b ? D.grid(from, 1) : from, len = b ? b.len / b.beats : 0.55; if (at > t + (S.offline ? 0.55 : 0.42)) break; w.next = at + len * (b ? 0.5 : 1);
+      const twice = held && !own, slow = len / 2 >= 0.2, soft = twice && !slow && b && Math.round((at - D.at(at + 0.01).t) / len) % 2, v = loud * (soft ? 0.55 : 1);
+      Parts.playSfx(S, 'pulse', { vol: v, pitch: soft ? -2 : 0 }, at); if (n > 1 || held) Parts.playSfx(S, 'pulse_note', { vol: v * (0.6 + 0.1 * (n - 1)) }, at); if (twice && slow) Parts.playSfx(S, 'pulse', { vol: v * 0.5, pitch: -2 }, at + len / 2);
+    }
   };
   /* the danger is over: beats that are already written are taken back */
   Parts.calm = (S, t) => { if (S.graph.rings) cut(S, 'heart', t, 0.05); };
@@ -797,6 +794,7 @@
   /* the announcer (voice.js) has one mouth: with a word he ends the one before, and whatever he was going to say after this. after: seconds until then. beat: on the beat of the song that is nearest to that, and what is on the beat is the vowel, so he opens his mouth a little earlier */
   const speak = (S, o, t) => { const D = o.beat ? tape(S) : null, a = t + Math.max(0, o.after || 0), b = D ? D.grid(a - 0.1, 0.5) : a, at = D && Math.abs(b - a) < 0.1 ? Math.max(t, b - 0.05) : a, said = (S.graph.rings.voice || []).filter((v) => v.end > t); cut(S, 'voice', at, 0.006); S.graph.rings.voice = said; return { at }; };
   const STAGE = {
+    pulse_note(S, o, t) { const K = Parts.tonal(S, t + 0.01); return { K: Object.assign({}, K, { pcs: [K.root] }) }; },
     clock_tic: hands, clock_tac: hands,
     /* tac falls on the beat of the song if there is one right here. tic does not wait for anybody: it is there when your thumb is. In front of a boss the band is thicker, so both of them lean on the pen */
     draw_x(S) { return { vol: lean(S) }; }, draw_o(S, o, t) { return { at: snap(S, t), vol: lean(S) }; }, blocked(S) { return { vol: lean(S) }; },

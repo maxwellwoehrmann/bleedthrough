@@ -9,6 +9,7 @@
  *   node tools/audio/render.mjs song map --guests 6:myth,30:off               the boss of this map through the wall (A.hum)
  *   node tools/audio/render.mjs song class --calls 10:tap,12-24:lethal        effects on top of it. 12-24 means once a second
  *   node tools/audio/render.mjs song map --calls 4:walk/5,8:cross_out/secs=1.1/boss --holds 12:hum/2.5      with a step and other options; loops of A.hold, for so many seconds
+ *   node tools/audio/render.mjs song class --lit 6:1/.2/0,9:3/.6/0,13:4/.8/1,21:0     what is lit from then on (A.lit): lines, how much of them a GO would take, turns held
  *   node tools/audio/render.mjs song boss_gym --stings 20:phase --phases      the next round begins where it would in the game
  *   node tools/audio/render.mjs sfx hit_l atk_myth ...   (or "all")           one WAV each, with everything the game adds to them. For the bare takes: bench.mjs
  *   node tools/audio/render.mjs sfx tally --steps 16 --gap .12                a run of steps in one WAV
@@ -55,7 +56,7 @@ const holds = (v) => String(v).split(',').map((x) => { const [t, y] = x.split(':
 if (mode === 'song') for (const id of ids) {
   const I = opt.intensity == null ? 0.5 : String(opt.intensity).includes(':') ? pairs(opt.intensity) : +opt.intensity;
   if (opt.stems) { for (const t of await page.evaluate((id) => Object.keys(BT.Songs[id].tracks), id)) { const r = await stem({ song: id, intensity: I, bars: num(opt.bars), from: num(opt.from), solo: [t] }); console.log(`  ${t.padEnd(10)} rms ${String(r.rms).padStart(6)}  loud ${String(r.loud).padStart(6)}  peak ${String(r.peak).padStart(6)}  plays ${r.busy}%`); } continue; }
-  await render(path.join(out, (opt.name || id) + '.wav'), { song: id, flavour: opt.flavour, intensity: I, bars: num(opt.bars), from: num(opt.from), solo: list(opt.solo), mute: list(opt.mute), stings: opt.stings ? pairs(opt.stings) : undefined, guests: opt.guests ? pairs(opt.guests).map(([t, g]) => [t, g === 'off' ? null : g]) : undefined, sfx: opt.calls ? calls(opt.calls) : undefined, holds: opt.holds ? holds(opt.holds) : undefined, phases: !!opt.phases, seconds: num(opt.seconds) });
+  await render(path.join(out, (opt.name || id) + '.wav'), { song: id, flavour: opt.flavour, intensity: I, bars: num(opt.bars), from: num(opt.from), solo: list(opt.solo), mute: list(opt.mute), stings: opt.stings ? pairs(opt.stings) : undefined, guests: opt.guests ? pairs(opt.guests).map(([t, g]) => [t, g === 'off' ? null : g]) : undefined, sfx: opt.calls ? calls(opt.calls) : undefined, holds: opt.holds ? holds(opt.holds) : undefined, phases: !!opt.phases, seconds: num(opt.seconds), lit: opt.lit ? String(opt.lit).split(',').map((x) => { const [t, y] = x.split(':'); return [+t, ...y.split('/').map(Number)]; }) : undefined });
 } else {
   const all = ids[0] === 'all' ? await page.evaluate(() => BT.Audio.sfxList()) : ids;
   for (const id of all) { const n = +(opt.steps || opt.times || 1), gap = +(opt.gap || 0.35); await render(path.join(out, id.replace(/\W+/g, '-') + '.wav'), { sfx: Array.from({ length: n }, (_, i) => [0.05 + i * gap, id.split('/')[0], Object.assign(more(id.split('/').slice(1)), opt.steps ? { step: i } : {})]), seconds: num(opt.seconds) || 0.05 + n * gap + 3 }); }

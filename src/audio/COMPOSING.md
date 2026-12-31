@@ -361,7 +361,7 @@ Before you call it done: lint clean, .1 and .5 and 1 all rendered, loudness and 
 
 **As long as somebody does it.** `const h = A.hold(id, {vol, pan, pitch})` starts a loop, `h.set({vol, pan, pitch})` as often as you like moves it (it glides), `h.stop()` ends it. It always returns something you can call, and lets go by itself when nobody has said a word to it for two seconds (`keep: 0` never).
 
-**What waits.** `A.lit(lines, load, held)` in every frame: how many lines are lit, how much of them a GO would take (0 to 1), how many turns they have been held. It hums (`hum`), it itches (`itch`), and the band thins out. `A.lit(0)` when nothing is lit or something else is going on. For a clock or a heart: `A.toBeat(least, most)` says how many seconds it is to a beat, or `null`; with a third number only every so many beats will do. `A.heard(ids)`: would an effect be heard just now, and are these made? For whoever has something to say only once.
+**What waits.** `A.lit(lines, load, held)` in every frame: how many lines are lit, how much of them a GO would take (0 to 1), how many turns they have been held. It has a heartbeat: a bass drum (`pulse`) on every quarter of the song, from the second line on with a short low note on the root of the chord (`pulse_note`), and a second, softer beat while you hold. The band thins out. `A.lit(0)` when nothing is lit or something else is going on. For a clock or a heart: `A.toBeat(least, most)` says how many seconds it is to a beat, or `null`; with a third number only every so many beats will do. `A.heard(ids)`: would an effect be heard just now, and are these made? For whoever has something to say only once.
 
 ## Tic, tac, GO
 
