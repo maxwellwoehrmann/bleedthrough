@@ -32,9 +32,9 @@
     cap: 1e60,
     /* ---------- you ---------- */
     marks: 8,                                   // how many marks are in your pencil case
-    /* rest: the share of all of them that a sleep in Study Hall gives back. boss, detention: the share of the MISSING ones that beating one gives back. first: on somebody's first day ever.
+    /* rest: the share of all of them that a sleep in Study Hall gives back. boss, detention: the share of the MISSING ones that beating one gives back. first: on somebody's first day ever, and gentle: what a boss gives back on that day.
        clean: a clean bill of health, in Study Hall or from the nurse: so many more for good, for whoever has not lost one in a fight on this floor (R.bruises). Once a floor */
-    hearts: { start: 25, rest: 0.3, boss: 0.25, detention: 0.1, first: 28, clean: 5 },
+    hearts: { start: 25, rest: 0.3, boss: 0.25, gentle: 0.5, detention: 0.1, first: 28, clean: 5 },
     /* what a fight usually costs, by period, as a share of all hearts: the map says so (pageSpec.usual) */
     usual: { class: [0.13, 0.14, 0.17, 0.18], detention: [0.2, 0.25, 0.28, 0.3], boss: [0.3, 0.36, 0.38, 0.4, 0.5] },
     candy: 10,                                  // in your pocket in the morning
@@ -94,6 +94,8 @@
       [62, 32, 6, 0], [46, 35, 17, 2], [38, 36, 22, 4], [30, 37, 27, 6], [24, 36, 32, 8],
     ],
     markWeights: [[70, 26, 4], [55, 35, 10], [42, 40, 18], [32, 42, 26], [25, 42, 33]],
+    /* A boss leaves his own thing, for sure, and two others that are at least rare. This often one of the two is mythical. What a boss brings himself is nowhere before he has been beaten once (R.LOCKS, R.shutFor, run.shut); from then on it is in every drawer and in every coat that can hold something mythical */
+    trophy: 0.2,
     better: [[0, 84, 16, 0], [0, 62, 34, 4], [0, 42, 48, 10], [0, 26, 58, 16]],  // Detention, by period: the later, the harder it bites and the better the drawer
     lean: 0.4,                                  // how often one of the things you may pick from goes with what you carry. After two picks in a row where nothing did: always
     /* forbidden: nobody wants to be caught with one, not even Eddie. Otherwise the drawer would be a purse */
@@ -114,11 +116,6 @@
        Of the bags that beat the principal without any tape 44 in 100 get through all three: a third of the weak ones, two thirds of the strong ones (104 bags, the careful bot; he saves his tape on purpose and beats the principal on one day in five) */
     basement: { tags: [4, 4], price: [2, 2], climb: 1, broke: 2, heart: 2, puddle: 4, spread: [2, 3, 4], haste: 6, most: 0.62 },
     retired: [],
-    /* What somebody else has got first. These turn up nowhere until you have beaten that boss once, on whatever day: early days are leaner, later ones have more in them. In the order of the school, one each. Homework, dares and practice have all of it, for they are the same for everybody (R.shutFor, run.shut) */
-    locks: {
-      straightedge: 'history', stringLights: 'myth', snowball: 'biology', dominoes: 'physics', volcano: 'chemistry', fourSquare: 'math', inkblot: 'art', discoBall: 'music',
-      highFive: 'gym', hotPotato: 'lunch', boomerang: 'geography', goldChart: 'astronomy', bookends: 'literature', loveLetter: 'drama', photocopier: 'computers', permanentMarker: 'principal',
-    },
   };
   R.ROOKIE = { seed: R.TUNING.rookie };
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));

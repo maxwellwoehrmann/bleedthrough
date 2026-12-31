@@ -1768,6 +1768,11 @@
       "That's the only receipt. I'm gonna need it back.",
     ],
     sold: {
+      /* what the bosses had: he has it from the day after */
+      bicorneHat: "Fella's still lookin' for that. He's got a horse. Run.", stolenThunder: "Keep it in the jar. IN the jar. I had two eyebrows.", mastersBrush: "She says it ain't for sale. She ain't here.", dodgeball: "Duck. That ain't advice. That's the instructions.",
+      twoFaces: "One side laughs, one side cries. That's my Monday.", ctrlV: "Sold it yesterday. Look at that. It's back.", beanstalk: "Don't water it. I got a low ceilin'.", metronome: "Tick, tick, tick. I ain't slept since October.",
+      newtonsApple: "It fell on me. Three times. I think it aims.", flask: "This mornin' it was coffee. I ain't drinkin' it.", infinitySign: "I tried to count to it. I'm still countin'.", mysteryMeat: "It moved. It's extra, 'cause it moved.",
+      pangaea: "Old map. All in one piece. Unlike the wall it was on.", pocketVoid: "I reached in there once. Got somebody else's watch.", ravenQuill: "The bird wants it back. It told me in a poem.",
       hallPass: "Says you're allowed to be here. That makes one of us.",
       thermos: "Soup's still in there. I'd leave it in there.",
       magnifier: "Good glass, that. Don't leave it by a window. I did.",
