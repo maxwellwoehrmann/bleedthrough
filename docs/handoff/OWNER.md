@@ -137,3 +137,11 @@ After the first time playing it, 28 December. Word for word:
 - Eddie's stalls: no numbers, doors that end above the floor, shoes under them (draft A)
 - Napoleon's second round: all fire, no ice (draft A)
 - The scribble "it is awake" on the map is gone. "no running", "good luck" and "bring snacks" are in the game instead, at random with the others
+
+## Balance after the playtesters, 31 December. The owner's words
+- "My playtesters overall think the game is slightly easy, even if they lose to the principal in the end."
+- "Yes add half healing, add smarter opponents": a boss gives back a quarter of the missing hearts and not half (`hearts.boss`), and from the second period on people miss few of their chances (`wit`, `sees`). Somebody's first day ever is as gentle as it was
+- "keep the O preview": the red pencil stays for everybody. "but add the knickknack that may daze the opponent with blocking their O's", a common one "because I don't think it's that strong"
+- "make certain uncommon and rare knickknacks tied to unlocked after beating certain students. But show me the list ... so I can approve": `locks` in `src/rules/tuning.js`. Why: "This idea makes early runs harder, but later runs overall stronger."
+- The black hole's hand: a curled finger shows its nail like the others, and the thumb sits low, "so it doesn't look like the wrist is chubby"
+- Before GO!: "I don't like the music holds the riser when you have a lot of lines lit up." A kick on every quarter note of the song and a bass note instead, "more of a heartbeat"

@@ -28,7 +28,9 @@ The owner: "Swarm these issues and suggestions but do not implement anything new
 ## Waiting for the owner
 - **Kindergarten** has a new lesson, and it is in the game. Left out on purpose, because the owner did not list it: soaked squares and special marks. The first still comes as a short hint in the first real fights. `bun tools/testdrive.js OUT lesson` builds an artifact with nothing but the lesson.
 
-## Balance, 31 December: measured, waiting for the owner. Nothing of it is in the game
+## Balance, 31 December: measured, decided, built
+
+The owner took the suggestion (a quarter + A), keeps the red pencil for everybody and wants the locks. The list of locks still waits for a yes.
 
 The owner and the playtesters find the game slightly easy. Four ideas of the owner, each played by the bot "human" (160 days, the same seeds; give or take 4 points):
 
