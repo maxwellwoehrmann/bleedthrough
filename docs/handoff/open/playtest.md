@@ -48,5 +48,16 @@ The owner and the playtesters find the game slightly easy. Four ideas of the own
 
 The careful bot (90 days each, give or take 5): 55% as it is, 46% with the suggestion, 37% with no healing + A. `sees` in period 2 (0.35 to 0.4) is lower than in period 1 (0.45 to 0.55): that is where they miss what everybody else sees.
 
+What was built (a quarter + A, every boss's own thing locked until he has been beaten once, after a boss his own and two that are at least rare, his thing in Detention and at Eddie's from then on, the Cootie Catcher), 160 days "human" each, give or take 4:
+
+| | wins | gets to the principal | ends in period 1 / 2 / 3 / 4 | hearts at the door in period 2 / 3 / 4 |
+|---|---|---|---|---|
+| everything open | 23% | 30% | 6 / 23 / 19 / 20 | 13 / 14 / 16 |
+| nobody beaten yet (`--locked`) | 25% | 36% | 6 / 23 / 19 / 13 | 13 / 14 / 17 |
+
+So the locks change what one finds and not how hard the day is. "careful": 55 and 61% (90 days each, two sets of seeds), 57% with everything locked, 58% with mythical things half as often in Detention and at Eddie's: that is not where to turn if it is still too easy for the best; the principal is. First day ever (`--first --locked`, "learner", 120 days): nobody wins, 70% end in period 3 (66 before).
+
+How often one of three is mythical, by period: Detention 0, 11, 26, 39%; Eddie 0, 6, 11, 17%. After a boss: his own always, each of the other two with `trophy` (0.2).
+
 ## Seen on the way, 31 December, not repaired
 Random fights (a copy of `tests/blind.js` with one knickknack forced in, 1800 of them) found two old ones: with Dominoes against Newton the button promised one link of a chain and there were two (fight 112), and against Napoleon HOLD said 4 hearts and cost none (fight 681). Both are the same without the new knickknack.
