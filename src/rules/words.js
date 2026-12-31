@@ -395,7 +395,7 @@
     },
     armwrestle: {
       title: 'Arm Wrestling',
-      text: "A table, two chairs and Brick's little sister. She is seven. There is a line of big kids with ice on their hands.",
+      text: "The boiler room. One lamp, one table, Brick's little sister. She is seven. The big kids have ice on their hands.",
       choices: {
         candy: { label: 'Bet {bet} candy', gives: '{back} candy back', costs: 'Your {bet} candy are gone', won: 'She looks at her hand. Then at you. "Again," she says. You leave quickly.', lost: 'You did not see it happen. Nobody saw it happen. It was very fast.' },
         thing: { label: 'Bet a knickknack', gives: 'It goes up a grade', costs: 'It goes down a grade', won: 'She bends your {thing} into shape. A better shape.', lost: 'Your {thing} is flatter now. So are you.' },

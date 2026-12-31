@@ -3,7 +3,7 @@
    (BT.VignetteKit).
 
    closet      a mop in curlers, in love with a floor. BLUSH
-   armwrestle  a small girl, a carton of milk, and what is left of the sixth grade. FROST
+   armwrestle  a very small girl under a very big hood, one lamp, and what is left of the sixth grade. LAMP
    answers     the copier has read them all. GLOW
    forge       a secretary who sees nothing, and a package that sees you. ORCHID
    One loud color each, that belongs to nobody else. Nobody has more than two hands; the ones that come in from below are yours. */
@@ -102,63 +102,82 @@
     for (const e of [-0.9, -0.66, -0.4, 0.4, 0.66, 0.9]) { const x = e * 170, y = 258 - e * e * 34; line(g, [[x, y, 6], [x + e * 9, y + 12, 4.4], [x + e * 24, y + 22, 1]], GLOW); } line(g, [[-172, 222, 1.4], [-90, 252, 5], [0, 262, 7], [90, 252, 5], [172, 222, 1.4]], GLOW);
   }
 
-  // ============================================================ 2 ARM WRESTLING. She does her homework with the other one
-  const FROST = '#8fd6ff', LITTLE = { fill: SUN, ink: NIGHT, nail: BONE, hi: BONE }, HERS = Object.assign({ nails: 1 }, LITTLE), SORE = { fill: HOT, ink: NIGHT, nail: BONE, hi: BONE };
+  // ============================================================ 2 ARM WRESTLING. The back room. The house always wins, and the house has to be in bed by eight
+  const LAMP = '#ffe14f', FROST = '#8fd6ff', ROBE = HOT, TRIM = BONE, SKIN = '#ffb52e', HAIR = '#7a2d12', LITTLE = { fill: SKIN, ink: NIGHT, nail: BONE, hi: BONE }, HERS = Object.assign({ nails: 1 }, LITTLE), SORE = { fill: HOT, ink: NIGHT, nail: BONE, hi: BONE }, FACE = [SKIN, '#ff9c7d'];
   scene('armwrestle', {
     picks: ['candy', 'thing'], dur: [1.8, 1.8], eye: () => 160,
     make(Q) {
       Q.back = bake((g) => {
-        g.fillStyle = FROST; g.fillRect(S.l - 20, S.t - 20, 700, 500); quad(g, [-260, -60, 260, -60, 260, 38, -260, 2], NIGHT);
-        // the league table. She has done it in crayon, and she is honest
-        at(g, -130, 86, -0.05, 1.1, () => { form('-50,-38! 48,-40! 50,40! -48,42!', { w: [2.4, 6] }).draw(g, BONE, NIGHT); pen(g, 'YOU', -26, -22, 20, 0, NIGHT, 'Hand'); pen(g, 'ME', 24, -22, 20, 0, HOT, 'Hand'); quad(g, [-46, -10, 46, -11.4, 46, -8, -46, -6.6], NIGHT); quad(g, [-3.6, -36, -0.4, -36, 0.4, 38, -2.8, 38], NIGHT);
-          for (const [x, y] of [[7, -1], [28, -2], [7, 18], [28, 17]]) { for (let i = 0; i < 4; i++) quad(g, [x + i * 4.6 - 1.2, y, x + i * 4.6 + 1.2, y, x + i * 4.6 + 0.6, y + 14, x + i * 4.6 - 1.8, y + 14], HOT); line(g, [[x - 3.4, y + 11, 2.6], [x + 16.4, y + 2, 3]], HOT); } pen(g, 'no', -26, 15, 24, -0.1, NIGHT, 'Hand'); quad(g, [-12, -46, 12, -48, 13, -37, -11, -35], SUN); });
+        g.fillStyle = NIGHT; g.fillRect(S.l - 20, S.t - 20, 700, 500);
+        for (const [x, w] of [[-172, 15], [-146, 9], [74, 5], [106, 9], [150, 17]]) { quad(g, [x - w, -60, x + w, -60, x + w, 330, x - w, 330], '#0a3b41'); quad(g, [x + w * 0.2, -60, x + w, -60, x + w, 330, x + w * 0.2, 330], NIGHT); for (const y of [30, 112]) quad(g, [x - w - 4, y, x + w + 4, y, x + w + 4, y + 9, x - w - 4, y + 9], '#0a3b41'); }
       }, all());
       Q.table = bake((g) => {
-        quad(g, [-250, 268, 250, 268, 250, 360, -250, 360], NIGHT); cut(g, form('-214,236! 214,234! 236,268! -238,270!', { w: [3, 7] }), TEAL, (g) => quad(g, [128, 220, 260, 220, 260, 290, 96, 290], NIGHT));
-        form('-240,270! 238,268! 236,284! -238,287!', { w: [2, 5] }).draw(g, BONE, NIGHT); quad(g, [-250, 279, 250, 277, 250, 300, -250, 300], NIGHT);
-        // it is always the same spot: whoever loses against a right arm goes down on this side
-        quad(g, [104, 250, 78, 248, 86, 239, 64, 244, 57, 231, 49, 244, 24, 238, 34, 248, 4, 252, 34, 256, 24, 265, 48, 259, 56, 268, 65, 259, 90, 266, 79, 256], NIGHT);
-      }, [-250, 226, 250, 344]);
-      Q.head = form('-53,-50! 0,-56 52,-49! 56,0 52,40 40,51! 0,55 -41,51! -53,39 -57,0', { w: [3, 8.4] }); Q.headSh = blot('40,-70! 90,-70! 90,80! 22,80!');
-      Q.fringe = form('-58,-22! -58,-56 -30,-66 0,-68 34,-66 58,-54 58,-20! 44,-24! 40,-32! 24,-29! 8,-33! -10,-29! -26,-33! -42,-28! -46,-22!', { w: [3, 7.6] }); Q.tail = form('-6,-10! 10,-20 34,-22! 40,-4 36,26! 12,30 -4,14!', { w: [2.6, 6.6] });
-      Q.dress = form('-30,56! -58,70 -70,92 -76,130! 76,130! 70,92 56,70 30,56!', { w: [3, 8] }); Q.puff = form('-22,-6 -14,-22 4,-24 20,-12 22,8 8,20 -14,18', { w: [2.4, 6] });
-      Q.carton = form('-16,-22! 15,-22! 16,24! -16,25!', { w: [2.2, 5.4] }); Q.roof = form('-16,-22! -11,-36! 11,-36! 15,-22!', { w: [2, 4.6] });
-      Q.bag = form('-28,4 -26,-12 -12,-19 -6,-25! 6,-25! 12,-19 27,-11 29,4 16,13 -14,14', { w: [2.4, 6] });
-      Q.big = ['-34,-72! -30,-90 30,-92 36,-70! 38,-36 26,-22! 60,-12 78,20 84,180! -84,180! -78,20 -60,-12 -26,-22! -38,-38', '-30,-60 -40,-96! -24,-84! -14,-104! -2,-86! 12,-106! 20,-85! 36,-96! 32,-60 34,-34 24,-22! 56,-10 70,24 76,180! -76,180! -70,24 -56,-10 -24,-22! -34,-36', '-36,-70! -36,-84! 40,-86! 54,-76! 36,-68! 36,-36 24,-24! 62,-12 80,26 86,180! -86,180! -80,26 -60,-12 -24,-24! -36,-38'].map((q) => form(q, { w: [2.6, 6] }));
+        dot(g, 0, 274, 166, 45, NIGHT); quad(g, [-166, 274, 166, 274, 200, 360, -200, 360], NIGHT); dot(g, 0, 268, 158, 39, BONE); dot(g, 0, 267, 151, 35, NIGHT); g.save(); g.beginPath(); g.ellipse(0, 267, 148, 32.6, 0, 0, TAU); g.clip(); g.fillStyle = TEAL; g.fillRect(-200, 200, 400, 120); dot(g, -62, 262, 46, 9, NIGHT); blot2(g, [10, 262, 40, 246, 130, 250, 160, 270, 110, 296, 50, 290, 10, 262], NIGHT); g.restore();
+      }, [-210, 210, 210, 360]);
+      // the hood: made for somebody twice as old. A broad stripe runs round the face and goes on down the front
+      Q.hood = form('-40,92! -70,66 -82,30 -80,-12 -66,-50 -40,-78 -14,-91 6,-101! 26,-90 50,-74 70,-44 80,-8 81,32 69,66 40,92!', { w: [3, 8] }); Q.fold = merge(brush('-50,-58,1 -38,-66,4 -24,-86,1'), brush('-70,-20,1 -64,-30,4 -63,-52,1'), brush('-73,38,1 -66,24,4 -66,6,1'));
+      Q.open = form('0,-76 -32,-66 -57,-38 -65,0 -61,32 -44,58 -8,98! 8,98! 44,58 61,32 65,0 57,-38 32,-66', { w: [2, 4] }); Q.inner = form('0,-61 -26,-53 -46,-30 -52,2 -49,28 -33,49 0,82! 33,49 49,28 52,2 46,-30 26,-53', { w: [2, 4] });
+      Q.face = form('0,-52 -36,-46 -47,-16 -51,14 -45,35 -20,48 0,50 20,48 45,35 51,14 47,-16 36,-46', { w: [1.4, 3] });
+      Q.faceSh = blot('10,-90! 100,-90! 100,110! 4,110! 11,48 7,32! 5,26! 14,20 9,8 5,-10'); Q.freeSh = blot('46,-80! 90,-80! 90,80! 22,80! 38,44 45,14 43,-20'); Q.robeSh = blot('34,-130! 160,-130! 160,140! 12,140! 27,70 35,0 22,-60');
+      Q.fringe = form('-54,-6! -54,-38 -34,-62 0,-66 34,-62 54,-38 54,-6! 47,-14 41,-9! 37,-25! 29,-12 19,-10! 14,-28! 3,-10 -8,-8! -13,-27! -21,-13 -30,-9! -32,-25! -39,-10 -46,-3! -48,-20!', { w: [2, 4] });
+      // what was under it: a mane, and a palm tree on top, tied up by herself
+      Q.mane = form('-40,60! -64,70! -60,52! -88,54! -74,34! -98,22! -78,6 -88,-20! -70,-24 -74,-54! -50,-50 -36,-74! -18,-66 0,-72 20,-66 40,-76! 52,-50 76,-54! 70,-24 90,-18! 78,8 98,24! 75,36! 90,56! 62,54! 64,72! 40,60!', { w: [3, 8] }); Q.palm = form('-7,4! -26,-6 -44,-2! -36,-20 -20,-24! -34,-40! -14,-42 -4,-30! 4,-54! 16,-42 12,-28! 28,-42! 38,-28 26,-18! 46,-14! 30,0 8,4!', { w: [2.4, 6] });
+      Q.cowl = form('-44,20 -78,34 -92,60 -80,82 0,96 80,82 92,60 78,34 44,20 0,60', { w: [3, 7] }); Q.jaw = form('-31,25! -14,30 3,31 20,30 35,24! 33,38 20,48 3,51 -14,48 -28,38', { w: [2, 4] });
+      Q.tuft = form('-54,-14! -56,-40 -34,-62 0,-66 34,-62 56,-40 54,-14! 47,-30! 36,-20! 27,-40! 12,-24! 3,-43! -9,-25! -21,-42! -31,-21! -45,-32!', { w: [2, 4] });
+      Q.robe = form('-34,196! -76,202 -100,226 -108,280! 108,280! 100,226 76,202 34,196!', { w: [3, 8] });
+      Q.armR = form('-40,196! -66,194 -96,204 -114,224 -120,243! -104,253 -82,256 -64,252 -52,244! -48,226', { w: [3, 7] }); Q.armL = form('44,196! 72,194 102,202 122,222 127,240! 112,250 90,252 70,248 58,238! 53,222', { w: [3, 7] });
+      Q.bag = form('-28,6 -26,-10 -13,-17 -6,-22! -14,-36! -3,-31! 4,-38! 8,-31! 18,-34! 7,-22! 13,-17 27,-9 29,6 16,15 -14,16', { w: [2.2, 5.6] });
+      // whoever has lost already. They look to the right; the ones on the other side are turned over
+      Q.big = form('-46,-10 -40,-42 -12,-58 18,-53 34,-34 35,-18 33,-7 39,-5 47,0 49,6 45,12 38,16 35,21 30,25! 22,28! 29,32 32,39 27,50 14,57 0,58! -20,66 -50,40', { w: [2.6, 6] }); Q.trunk = form('-14,84! 8,96 24,130 20,280! -170,280! -160,130 -110,92 -50,70!', { w: [2.6, 6] });
+      Q.mop = [form('-50,-16! -50,-46 -34,-70 -8,-80 16,-74 33,-58 37,-42! 51,-38 53,-30! 38,-29 14,-32! -20,-26!', { w: [2, 5] }), form('38,-26! 20,-34! 8,-28! -4,-10! -12,-14! -14,34! -40,58! -44,34! -66,36! -56,10! -80,-6! -58,-20! -70,-52! -42,-50! -36,-82! -12,-62! 12,-84! 20,-58! 48,-62!', { w: [2, 5] })];
+      // what only gets pushed about is painted once
+      const lit = (f, a, b) => (g) => { g.save(); g.translate(a, b); f.inn.fill(g, NIGHT); g.restore(); };
+      Q.head = [0, 1].map((k) => bake((g) => { cut(g, Q.big, FACE[k], (g) => { lit(Q.big, -9, 5)(g); quad(g, k ? [-70, 14, 24, 14, 60, 17, 60, 90, -70, 90] : [-70, 53, 60, 57, 60, 90, -70, 90], NIGHT); if (!k) quad(g, [-70, 15, 60, 16, 60, 30, -70, 30], NIGHT); }); cut(g, Q.mop[k], [TEAL, HAIR][k], (g) => { lit(Q.mop[k], -5, 8)(g); if (k) quad(g, [-100, -62, -48, -62, -44, -46, 0, -38, 0, 70, -100, 70], NIGHT); else line(g, [[-40, -36, 1], [0, -40, 4], [37, -38, 4]], NIGHT); }); }, [-92, -96, 66, 76]));
+      Q.bite = bake((g) => { tube(g, [[-20, 146, 28], [2, 110, 33], [22, 72, 30]], TEAL, { w: [2, 5], ink: NIGHT, round: 1, blunt: 0.2, inside: () => quad(g, [18, 70, -41, 174, -90, 160, -10, 50], NIGHT) }); const S2 = { fill: FACE[1], ink: NIGHT }; tube(g, [[20, 78, 24], [27, 62, 31]], S2.fill, { w: [2, 5], ink: NIGHT, blunt: 0.6, inside: (g, s, N) => combed(g, s, N, 0.1, NIGHT, 5) }); line(g, [[-6, 67, 9], [20, 77, 6], [40, 83, 6]], NIGHT);
+        for (let i = 0; i < 4; i++) F.hold.digit(g, [[38 - i * 7, 60 + i, 9.6], [41 - i * 7.4, 45 + i, 10], [33 - i * 5.4, 30 + i * 1.6, 8.6]], S2, { root: 5, w: [1.6, 4] }); dot(g, 38, 22, 8, 7, NIGHT); for (const x of [19, 29]) { quad(g, [x - 2.6, 20, x + 11, 20, x + 10.4, 33.6, x - 2, 33.6], NIGHT); quad(g, [x, 21, x + 8.4, 21, x + 7.8, 30.6, x + 0.6, 30.6], BONE); } }, [-96, 16, 60, 172]);
+      Q.lamp = bake((g) => { quad(g, [-2, -60, 2, -60, 2, 72, -2, 72], TEAL); dot(g, 0, 107, 17, 12, NIGHT); dot(g, 0, 106, 13, 9, BONE); quad(g, [-13, 67, 13, 67, 18, 79, 50, 103, 50, 112, -50, 112, -50, 103, -18, 79], NIGHT); quad(g, [-9, 71, 9, 71, 14, 81, 45, 104, 45, 107, -45, 107, -45, 104, -14, 81], TEAL); quad(g, [4, 71, 7, 71, 12, 82, 38, 103.6, 16, 103.6], NIGHT); }, [-56, -62, 56, 124]);
+      Q.pile = bake((g) => heap(g, 0, 0, 0), [-70, -50, 76, 28]);
+      // her left arm. Nobody has found the end of that sleeve yet
+      Q.long = bake((g) => { for (let i = 0; i < 4; i++) F.hold.digit(g, [[78 + i * 9.6, 238, 12], [75 + i * 10, 251 + [0, 2, 1, -1][i], 12], [73 + i * 10.2, 261 + [0, 2, 1, -2][i], 10.6]], LITTLE, { root: 0, w: [1.6, 4] });
+        cut(g, Q.armL, ROBE, (g) => { for (const [d, c] of [[-4, NIGHT], [0, TRIM]]) blot2(g, [44, 224 + d, 64, 230 + d, 92, 240 + d, 118, 232 + d, 134, 222 + d, 134, 270, 44, 270], c); quad(g, [108, 180, 150, 180, 150, 260, 112, 260], NIGHT); }); }, [40, 186, 142, 278]);
+      Q.short = bake((g) => cut(g, Q.armR, ROBE, (g) => { for (const [d, c] of [[-4, NIGHT], [0, TRIM]]) blot2(g, [-134, 225 + d, -116, 233 + d, -84, 243 + d, -62, 236 + d, -38, 227 + d, -38, 270, -134, 270], c); }), [-132, 186, -36, 268]);
+      Q.ice = bake((g) => icebag(g, Q), [-42, -48, 44, 28]); Q.cloth = bake((g) => tube(g, [[-120, 34, 58], [-66, 19, 54], [-22, 9, 48]], TEAL, { w: [2.4, 6], ink: NIGHT, blunt: 0.16, inside: () => quad(g, [-150, 38, -60, 24, -40, 15, 20, 9, 20, 90, -150, 90], NIGHT) }), [-140, -30, 14, 80]);
     },
     draw(g, t, q, Q) {
-      const u = q.u, on = q.pick >= 0, won = on && q.won, slam = won ? 0.8 : 0.4, hit = on && u >= slam, c = q.clock % 6.4;
-      const pump = on ? 0 : smooth(3.4, 3.56, c) * (1 - smooth(4.5, 4.9, c)), gasp = on ? (hit ? 1 : 0) : smooth(3.45, 3.6, c) * (1 - smooth(5, 5.3, c)), strain = on && !hit ? smooth(0.16, 0.24, u) : 0;
+      const u = q.u, on = q.pick >= 0, won = on && q.won, slam = won ? 0.8 : 0.4, hit = on && u >= slam, strain = on && !hit ? smooth(0.16, 0.24, u) : 0, free = won && hit ? outBack(part(u, slam + 0.05, slam + 0.4)) : 0;
+      const wild = hit ? (q.calm ? 0.1 : won ? 0.3 : 0.62) * Math.exp(-(u - slam) * 1.4) : 0, sway = Math.sin(t * 1.15) * 0.045 + (q.calm ? 0 : strain * Math.sin(t * 34) * 0.012) + (hit ? Math.sin((u - slam) * 9) * wild : 0);
       g.save(); quake(g, t, hit ? 1.5 * (1 - part(u, slam, slam + 0.5)) : strain * 0.3); Q.back.draw(g);
-      // the line
-      [[216, 158, 0.78, 1, 2], [172, 148, 0.86, 2, 0], [122, 138, 0.94, 0, 1]].forEach(([x, y, z, k, i]) => sufferer(g, t, Q, x + gasp * 7, y + Math.sin(t * 1.5 + i) * 1.5 - gasp * 5, z, k, i, gasp, hit && !won));
-      const say = won && hit ? smooth(1.3, 1.42, u) : 0, down = won && hit && u < 1.3;
-      sister(g, t, Q, { look: down ? [-0.55, 0.85] : won && hit ? [0, 0.1] : q.see(0, 140, [-0.35, 0.1]), wide: say, lid: say ? 0 : down ? 0.42 : hit ? 1 : 0.4 - pump * 0.1, grin: say, sip: say ? 0 : 1, brow: pump * 0.7 + say, nod: hit ? spring(u, slam, 0.3, 3) * 2 : 0 }, !(won && hit));
+      // the light. It hangs from the ceiling, and so does everything it does
+      { const R = 109, cx = Math.sin(sway) * -R, cy = -70 + Math.cos(sway) * R, ray = (s) => { const x = cx + Math.cos(sway) * 40 * s, y = cy + Math.sin(sway) * 40 * s, a = sway + s * -0.84; return [x, y, x - Math.sin(a) * 460, y + Math.cos(a) * 460]; }, a = ray(-1), b = ray(1); quad(g, [a[0], a[1], b[0], b[1], b[2], b[3], a[2], a[3]], LAMP);
+        at(g, 0, -70, sway, 1, () => Q.lamp.draw(g)); }
+      const room = clamp((q.half - 120) / 60), c = q.clock % 8, gasp = hit ? spring(u, slam, 0.25, 2.2) : 0;
+      // the stick goes from one corner of her mouth to the other, and for a moment it points at you. She has time
+      const side = 1 - 2 * smooth(3, 3.5, c) + 2 * smooth(7, 7.5, c), come = smooth(4.6, 4.8, c) * (1 - smooth(5.9, 6.2, c)) * q.still, joy = won && hit ? smooth(1.42, 1.54, u) : 0, down = won && hit && u < 1.45;
+      const br = Math.sin(t * 1.7) * 1.2, gx = 6 + strain * 15 - free * 4, gy = 150 + br + (hit && !won ? spring(u, slam, 0.3, 3) * 1.5 : 0) + (joy ? Math.abs(Math.sin(t * 6)) * -3 : 0);
+      sister(g, t, Q, gx, gy, { look: down ? [-0.8, 0.1] : joy ? [0, 0.1] : q.see(gx, gy, [-0.06, 0.2]), lid: joy || down ? 0 : 0.36 + strain * 0.1, free, joy, sh: sway * 60, side });
       Q.table.draw(g);
-      // they do not reach the floor yet
-      for (const s of [-1, 1]) { const a = Math.sin(t * 2.4 + s * 0.9) * 0.24 * (1 - pump); at(g, 19 + s * 21, 284, a, 1, () => { tube(g, [[0, -4, 15], [0, 14, 14], [0, 28, 12]], SUN, { w: [2, 5], ink: NIGHT }); quad(g, [-8, 17, 8, 17, 8, 29, -8, 29], BONE); at(g, 0, 36, 0, s, () => { dot(g, 4, 0, 16, 9, HOT); quad(g, [-11, 4, 21, 4, 19, 9, -9, 9], BONE); }, 1); }); }
+      const mx = lerp(68, 78, room), hop = hit ? Math.sin(part(u, slam, slam + 0.3) * Math.PI) : 0; if (hop > 0.01) heap(g, mx, 276, hop); else Q.pile.draw(g, mx, 276); Q.long.draw(g);
+      const back = won ? gasp : 0; loser(g, t, Q, 0, lerp(-113, -146, room) - back * 12, lerp(64, 98, room) - back * 8, 1, hit ? (won ? 2 : 1) : 0); loser(g, t, Q, 1, lerp(113, 150, room) + back * 10, lerp(72, 108, room) - back * 8, -1, hit ? (won ? 2 : 1) : 0);
+      /* her right arm. Both of you use the right one: so hers stands on the left of the picture and yours comes from the right. If you win it goes down to the left, if you do not, yours does, on the other side */
+      const shake = strain && !q.calm ? Math.sin(t * 60) * 1.6 : 0, ang = !on ? Math.sin(t * 1.2) * 0.04 : !hit ? (won ? 0.1 + track(u, [[0.2, 0], [0.4, 0.2], [0.6, -0.1], [0.72, -0.34], [slam, -1.4]]) : track(u, [[0.2, 0], [0.34, -0.05], [slam, 1.5]])) : won ? lerp(-1.4, 0, outBack(part(u, 1, 1.24))) : lerp(1.45, 0, part(u, slam + 0.1, slam + 0.26));
+      const ex = -84, ey = 258, L = 60 - Math.max(0, -ang) * 12, hx = ex + Math.sin(ang) * L + shake, hy = ey - Math.cos(ang) * L, held = on && !hit && u > 0.12, tilt = ang * 0.5, wrist = (a, b, w) => [hx + 8 + (Math.cos(tilt) * a - Math.sin(tilt) * b) * 0.74, hy - 26 + (Math.sin(tilt) * a + Math.cos(tilt) * b) * 0.74, w];
+      Q.short.draw(g);
+      tube(g, [[ex + 1, ey + 3, 17], [ex, ey - 6, 24], [lerp(ex, hx, 0.4), lerp(ey, hy, 0.4), 25], ...(held ? [wrist(-19, 40, 20), wrist(-31, 8, 31), wrist(-28, -18, 26)] : [[hx, hy, 16]])], SKIN, { w: [2.4, 6.4], ink: NIGHT, round: 1 });
+      const tw = Math.sin(t * 3) * 0.1, beck = come * (0.3 + 0.3 * Math.sin((c - 4.7) * 9)); if (!held) at(g, hx, hy, ang * 0.9 + 0.04, -0.56, () => F.hand(g, won && hit && u < 1.04 ? F.hand.limp : { curl: [0.1 + tw, 0.12 - tw, 0.16 + tw, 0.22 - tw].map((v) => v + beck), spread: 0.8, thumb: -0.7, tuck: 0.3, lean: 0 }, LITTLE, { shade: false }), 0.56);
+      sore(g, t, Q, lerp(-104, -138, room) - (on ? outCubic(part(u, 0, 0.2)) * 30 : 0), lerp(306, 276, room));
       // what it is about
-      if (on) { const a = outCubic(part(u, 0, 0.14)), id = q.item || q.give; if (q.pick === 0) { if (!hit) for (let i = 0; i < 3; i++) sweet(g, 114 + i * 27, lerp(330, 250 - (i % 2) * 7, a), 11, i); else for (let i = 0; i < 6; i++) { const k = part(u, slam, slam + 0.5 + i * 0.05); if (won) sweet(g, lerp(150, 24 + i * 28, k), 254 - (i % 2) * 8 - Math.sin(k * Math.PI) * (26 + i * 5), 11.4, i + k * 6); else if (k < 1) sweet(g, lerp(150, 172, k), lerp(250, 292, k * k), 11, k * 3); } }
-        else if (!hit) thing(g, id, 150, lerp(340, 244, a), 50, t, 0.1); else if (won) { const k = spring(u, slam + 0.12, 0.3, 2.6), sq = 1 + Math.sin(u * 30) * 0.24 * (1 - part(u, slam, slam + 0.5)); at(g, 118, 232, 0, 1, () => { at(g, 0, 0, q.calm ? 0 : t * 0.3, k, () => bang(g, 0, 0, 44, 21, BONE)); g.scale(sq, 2 - sq); thing(g, id, 0, 0, 66 * k, t, Math.sin(t * 1.4) * 0.06); }); } else at(g, 154, 252 + (q.off || 0) * 110, 0.02, 1, () => { const k = spring(u, slam, 0.24, 2); g.scale(1.45, 0.3 + (1 - k) * 0.5); thing(g, id, 0, 0, 58, t); }); }
-      /* the arm. It is seven years old as well. Both of you use the right one: so hers stands on the left of the picture and yours comes from the right. If you win it goes down to the left, if you do not, yours does, on the other side */
-      const shake = strain ? Math.sin(t * 60) * 2 : 0, ang = !on ? Math.sin(t * 1.2) * 0.04 : !hit ? (won ? 0.1 + track(u, [[0.2, 0], [0.4, 0.2], [0.6, -0.1], [0.72, -0.34], [slam, -1.5]]) : track(u, [[0.2, 0], [0.36, -0.05], [slam, 1.5]])) : won ? lerp(-1.45, 0, outBack(part(u, 1.34, 1.6))) : lerp(1.45, 0, part(u, slam + 0.1, slam + 0.26));
-      const ex = -74, ey = 246, L = 62 - Math.max(0, -ang) * 9, hx = ex + Math.sin(ang) * L + shake, hy = ey - Math.cos(ang) * L, muscle = pump * (1 + Math.sin(t * 30) * 0.06) + strain * 0.12;
-      const held = on && !hit && u > 0.12, tilt = ang * 0.5, wrist = (a, b, w) => [hx + 8 + (Math.cos(tilt) * a - Math.sin(tilt) * b) * 0.74, hy - 26 + (Math.sin(tilt) * a + Math.cos(tilt) * b) * 0.74, w];
-      tube(g, [[-46, 214, 21 + muscle * 26], [lerp(-60, -74, muscle), 227 - muscle * 35, 22 + muscle * 50], [ex, ey - 1, 22 + muscle * 10]], SUN, { w: [2.4, 6.4], ink: NIGHT }); tube(g, [[ex, ey - 1, 22 + muscle * 10], [lerp(ex, hx, 0.5) - muscle * 8, lerp(ey, hy, 0.5), 21 + muscle * 24], ...(held ? [wrist(-19, 40, 20), wrist(-31, 8, 31), wrist(-28, -18, 26)] : [[hx, hy, 15 + muscle * 8]])], SUN, { w: [2.4, 6.4], ink: NIGHT, round: 1 });
-      if (muscle > 0.4) { line(g, [[-104, 192, 1], [-92, 176, 4], [-72, 176, 1]], NIGHT); line(g, [[-52, 206, 1], [-64, 214, 3.6], [-80, 212, 1]], NIGHT); for (const a of [-3.4, -2.9, -2.4]) line(g, [[-84 + Math.cos(a) * 44, 198 + Math.sin(a) * 44, 2], [-84 + Math.cos(a) * 58, 198 + Math.sin(a) * 58, 6], [-84 + Math.cos(a) * 74, 198 + Math.sin(a) * 74, 1]], NIGHT); }
-      at(g, -46 - muscle * 4, 210 - muscle * 6, 0, 1 + muscle * 0.2, () => { cut(g, Q.puff, BONE, (g) => quad(g, [9, -40, 50, -40, 50, 50, 1, 50], NIGHT)); if (muscle > 0.4) for (const [x, y] of [[-20, -2], [-12, 14], [-16, -18]]) quad(g, [x - 4, y, x + 6, y - 6, x + 8, y + 5], NIGHT); });
-      const twiddle = Math.sin(t * 3) * 0.12, limp = won && hit && u < 1.34;
-      // her right hand: the palm is to us, and it still is when it lies on the table on its back. While the two of them hold on it is part of clasp()
-      const z1 = 0.5 + muscle * 0.08; if (!held) at(g, hx, hy, ang * 0.9 + (limp ? -0.14 : 0.06), -z1, () => F.hand(g, limp ? F.hand.limp : pump > 0.3 ? F.hand.fist : { curl: [0.12 + twiddle, 0.14 - twiddle, 0.18 + twiddle, 0.24 - twiddle], spread: 0.8, thumb: -0.7, tuck: 0.3, lean: 0 }, LITTLE), z1);
-      // and yours
-      if (on && !hit) { const k = outCubic(part(u, 0, 0.14)), X = lerp(60, hx + 8, k), Y = lerp(390, hy - 26, k), r = tilt, wx = X + Math.cos(r) * 39 - Math.sin(r) * 41, wy = Y + Math.sin(r) * 39 + Math.cos(r) * 41; BT.Hero.sleeve(g, [[132, 396, 66], [lerp(88, wx + 32, 0.5) + shake, lerp(318, wy + 50, 0.5), 50], [wx, wy, 30]]); at(g, X, Y, r, 0.74, () => clasp(g, MINE, held ? HERS : null));
+      if (on) { const a = outCubic(part(u, 0, 0.14)), id = q.item || q.give, bx = -26, by = 278; if (q.pick === 0) { if (!hit) for (let i = 0; i < 3; i++) sweet(g, -52 + i * 25, lerp(350, 284 - (i % 2) * 7, a), 11, i); else for (let i = 0; i < 6; i++) { const k = outCubic(part(u, slam, slam + 0.4 + i * 0.05)); if (won) sweet(g, lerp(mx, -66 + i * 25, k), lerp(262, 292 - (i % 2) * 8, k) - Math.sin(k * Math.PI) * (30 + i * 5), 12, i + k * 6); else if (i < 3 && k < 1) sweet(g, lerp(-52 + i * 25, mx - 20 + i * 14, k), lerp(280, 262, k) - Math.sin(k * Math.PI) * 26, 11, k * 5); } }
+        else if (!hit) thing(g, id, bx, lerp(370, by, a), 50, t, 0.1); else if (won) { const k = spring(u, slam + 0.12, 0.3, 2.6), sq = 1 + Math.sin(u * 30) * 0.24 * (1 - part(u, slam, slam + 0.5)); at(g, 16, 272, 0, 1, () => { at(g, 0, 0, q.calm ? 0 : t * 0.3, k, () => bang(g, 0, 0, 42, 21, BONE)); g.scale(sq, 2 - sq); thing(g, id, 0, 0, 62 * k, t, Math.sin(t * 1.4) * 0.06); }); } else at(g, bx - 38, 296 + (q.off || 0) * 110, 0.02, 1, () => { const k = spring(u, slam, 0.24, 2); g.scale(1.4, 0.3 + (1 - k) * 0.5); thing(g, id, 0, 0, 54, t); }); }
+      // the lollipop has never been so surprised
+      if (won && hit) { const k = part(u, slam, slam + 0.34), j = part(u, slam + 0.34, slam + 0.6); lolly(g, lerp(20, -36, k) - j * 16, lerp(188, 264, k * k) - Math.sin(j * Math.PI) * 14, -0.2 - k * 5 - j * 1.4, 0.9); }
+      // your arm
+      if (on && !hit) { const k = outCubic(part(u, 0, 0.14)), X = lerp(60, hx + 8, k), Y = lerp(400, hy - 26, k), r = tilt, wx = X + Math.cos(r) * 39 - Math.sin(r) * 41, wy = Y + Math.sin(r) * 39 + Math.cos(r) * 41; BT.Hero.sleeve(g, [[136, 404, 66], [lerp(92, wx + 32, 0.5) + shake, lerp(326, wy + 50, 0.5), 50], [wx, wy, 30]]); at(g, X, Y, r, 0.74, () => clasp(g, MINE, held ? HERS : null));
         if (strain) for (let i = 0; i < 4; i++) { const k2 = (t * 2.4 + i * 0.25) % 1, a = -2.24 + i * 0.6; drip(g, X + Math.cos(a) * (40 + k2 * 40), Y - 16 + Math.sin(a) * (40 + k2 * 40), 5 * Math.max(0, 1 - k2), a, BONE, NIGHT); } }
       if (hit && !won) { // nobody saw it happen
-        const k = spring(u, slam, 0.2, 2.4), th = 1 + Math.max(0, Math.sin(t * 5)) * 0.05; for (const [x, y, x1, y1] of [[50, 244, 90, 200], [20, 246, -4, 214], [96, 252, 136, 236], [50, 262, 70, 306], [10, 262, -22, 300]]) line(g, [[x, y, 8], [(x + x1) / 2 + 5, (y + y1) / 2, 5], [x1, y1, 1]], NIGHT);
-        const off = (q.off || 0) * (q.off || 0) * 190; g.save(); g.translate(off * 0.4, off); BT.Hero.sleeve(g, [[122, 384, 66], [98, 322, 56], [68, 273, 38]], { start: 1 });
-        at(g, 65, 262, -1.36, 1, () => { g.scale(0.62 + (1 - k) * 0.2, 0.86 * th); F.hand(g, { curl: [0, 0, 0, 0], spread: 1.5, thumb: -1.2, tuck: 0.1, lean: 0 }, SORE, { shade: false }); });
-        const z = part(u, slam + 0.45, slam + 0.8); if (z > 0) icebag(g, Q, 24, lerp(90, 226, inCubic(z)) + (z >= 1 ? Math.sin(t * 2) * 0.8 : 0), 1.15, -0.08); if (u < slam + 0.09 && !q.calm) bang(g, 40, 236, 120, 5, BONE, NIGHT, 12); else for (let i = 0; i < 3; i++) { const a = t * 2.6 + i * 2.1; bang(g, 28 + Math.cos(a) * 44, 196 + Math.sin(a) * 11, 8, 3 + i, SUN, NIGHT, 5); } g.restore(); }
-      if (hit && won) { if (u < slam + 0.1 && !q.calm) bang(g, -134, 236, 110, 5, BONE, NIGHT, 12); if (say) at(g, -78, 128, -0.1, say * (1 + Math.sin(t * 6) * 0.04), () => { for (const a of [-2.3, -1.57, -0.84]) line(g, [[Math.cos(a) * 14, Math.sin(a) * 14, 1.4], [Math.cos(a) * 26, Math.sin(a) * 26, 6], [Math.cos(a) * 38, Math.sin(a) * 38, 1]], HOT); }); }
+        const k = spring(u, slam, 0.2, 2.4), th = 1 + Math.max(0, Math.sin(t * 5)) * 0.05, off = (q.off || 0) * (q.off || 0) * 190; g.save(); g.translate(off * 0.4, off); BT.Hero.sleeve(g, [[142, 404, 66], [114, 340, 56], [81, 292, 38]], { start: 1 });
+        at(g, 78, 281, -1.36, 1, () => { g.scale(0.72 + (1 - k) * 0.2, 0.84 * th); F.hand(g, { curl: [0, 0, 0, 0], spread: 1.35, thumb: -1.1, tuck: 0.1, lean: 0 }, SORE, { shade: false, slim: 1.16 }); });
+        if (u < slam + 0.09 && !q.calm) bang(g, 40, 256, 120, 5, BONE, NIGHT, 12); else for (let i = 0; i < 3; i++) { const a = t * 2.6 + i * 2.1; bang(g, 38 + Math.cos(a) * 40, 240 + Math.sin(a) * 9, 7, 3 + i, SUN, NIGHT, 5); } g.restore(); }
+      if (hit && won && u < slam + 0.1 && !q.calm) bang(g, -124, 246, 100, 5, BONE, NIGHT, 12);
       g.restore();
     },
   });
@@ -172,29 +191,43 @@
     tube(g, [[12, -26, 21], [-1, -46, 19.4], [-7, -68, 15]], S.fill, { ...w, root: 10 }); line(g, [[-12, -50, 0.8], [-4, -52, 2.6], [3, -50, 0.8]], NIGHT);
     if (her) [[-34, -36, -14, -44, 9, -34, 16.4], [-45, -19, -14, -29, 27, -24, 17], [-46, 0, -12, -13, 33, -10, 16.4], [-39, 18, -10, 3, 29, 4, 14.4]].reverse().forEach(([a, b, c, d, e, f, z]) => F.hold.digit(g, [[a, b, z * 1.12], [c, d, z * 1.04], [e, f, z * 0.88]], her, { root: 0, round: 1, w: w.w }));
   }
-  /* one of the big ones. gasp 0..1, shut: does not want to see it */
-  function sufferer(g, t, Q, x, y, z, k, i, gasp, shut) {
-    at(g, x, y, Math.sin(t * 0.9 + i) * 0.015 + gasp * 0.05, z, () => { cut(g, Q.big[k], [HOT, SUN, TEAL][k], (g) => { quad(g, [-60, -120, 70, -120, 70, -24, -60, -22], [SUN, BONE, BONE][k]); quad(g, [-60, -120, 70, -120, 70, [-76, -84, -70][k], -60, [-74, -82, -68][k]], [NIGHT, NIGHT, HOT][k]); quad(g, [20, -140, 110, -140, 110, 190, 8, 190], NIGHT); line(g, [[-30, -20, 2], [0, -14, 5], [30, -20, 2]], NIGHT); });
-      for (const s of [-1, 1]) { const ex = -4 + s * 14; peep(g, s, { x: ex, y: -56 - gasp * 3, r: 10.6 + gasp * 2, look: [-0.8, 0.7], pupil: 0.42 - gasp * 0.12, lid: shut ? 1 : gasp ? 0 : Math.max(0.3, blink(t, 3.3 + i * 0.7, i)), ang: -0.4 }, { rim: 2.4, lid: [SUN, BONE, BONE][k] }); } if (gasp && !shut) dot(g, -6, -32, 5, 5.6, NIGHT); else line(g, [[-15, -29, 1.4], [-5, -35, 4], [7, -30, 1.4]], NIGHT);
-      if (i === 1) { const d = (t * 0.6) % 1; drip(g, -22, -46 + d * 26, 4.4 * Math.max(0, Math.sin(d * Math.PI)), Math.PI / 2, BONE, NIGHT); }
-      const th = 1 + Math.max(0, Math.sin(t * 5 + i * 2)) * 0.07; tube(g, [[-44, 116, 32], [-36, 84, 28], [-20, 53, 20]], [HOT, SUN, TEAL][k], { w: [2.4, 6], ink: NIGHT }); at(g, 2, 8 - gasp * 5, 0.2, -0.6 * th, () => F.hold.cup(g, SORE, { r: 38, wrist: [19, 78] }, () => at(g, 0, 0, 0.3 - gasp * 0.1, -1.6, () => icebag(g, Q, 0, 0, 0.96, 0), 1.6)), 0.6 * th); });
+  function icebag(g, Q) { at(g, 0, 0, 0, 1, () => { cut(g, Q.bag, FROST, (g) => { quad(g, [16, -30, 50, -30, 50, 40, 8, 40], NIGHT); for (const [a, b, r] of [[-14, -3, 0.2], [-1, 3, -0.3], [-10, 8, 0.5]]) at(g, a, b, r, 1, () => { quad(g, [-6, -5, 5, -6, 6, 4, -5, 6], NIGHT); quad(g, [-4, -3.4, 3.4, -4, 4, 2.4, -3.4, 4], BONE); }); }); line(g, [[-8, -21, 5], [0, -20, 6], [9, -21, 5]], NIGHT); line(g, [[-7, -21, 2.4], [0, -20, 3], [8, -21, 2.4]], HOT, 3); }); }
+  /* one of the big ones, who has been here before. x, y: his head, and on a narrow phone it has to come closer. s 1: looks to the right. how: 1 cannot look, 2 cannot believe it */
+  function loser(g, t, Q, k, x, y, s, how) {
+    const X = Math.min(-128, -Math.abs(x)), up = how === 2 ? 6 : 0; at(g, 0, 0, 0, s, () => { at(g, X, 100, 0, 1, () => Q.trunk.draw(g, NIGHT, NIGHT)); x = -Math.abs(x); line(g, [[X - 40, 200, 110 + k * 38], [lerp(X, x, 0.6) - 26, lerp(170, y, 0.6), 84 + k * 24], [x - 12, y + 24, 60]], NIGHT);
+      at(g, x, y + 40, Math.sin(t * 0.9 + k * 2) * 0.03, 1, () => { g.translate(0, -40); Q.head[k].draw(g); line(g, [[2, -28 - up, 1], [12, -33 - up, 4], [22, -30 - up, 1]], FACE[k]);
+        peep(g, 1, { x: 15, y: -8, r: 10.5 + up * 0.3, look: [0.5, 0.66], pupil: up ? 0.26 : 0.38, lid: how === 1 ? 1 : blink(t, 3.3 + k, 0.9 + k * 1.9) }, { rim: 0, lid: NIGHT });
+        // he bites his nails
+        if (k) dot(g, -10, 58, 20, 16, NIGHT);
+        if (k) Q.bite.draw(g, 0, -8 + (how ? 0 : Math.sin(t * 11) * (Math.sin(t * 1.3) > -0.2 ? 1.2 : 0))); }); }, 1);
   }
-  function icebag(g, Q, x, y, z, turn) { at(g, x, y, turn, z, () => { cut(g, Q.bag, FROST, (g) => { quad(g, [14, -40, 50, -40, 50, 40, 6, 40], NIGHT); for (const [a, b, r] of [[-14, -4, 0.2], [-2, 2, -0.3], [-10, 7, 0.5]]) at(g, a, b, r, 1, () => { quad(g, [-6, -5, 5, -6, 6, 4, -5, 6], NIGHT); quad(g, [-4, -3.4, 3.4, -4, 4, 2.4, -3.4, 4], BONE); }); }); dot(g, 0, -25, 11, 5.4, NIGHT); dot(g, -0.6, -25.6, 8, 3, HOT); }); }
-  /* Brick's little sister. Same barber. o: look, lid, wide, grin, sip, brow, nod */
-  function sister(g, t, Q, o, milk) {
-    const br = Math.sin(t * 1.7) * 1.2; at(g, -2, 146 + br * 0.4, 0, 1, () => { cut(g, Q.dress, TEAL, (g) => { quad(g, [30, 40, 100, 40, 100, 140, 18, 140], NIGHT); }); blot2(g, [-34, 58, -16, 80, 0, 66, 16, 80, 34, 58, 0, 50], NIGHT); blot2(g, [-28, 58, -15, 74, 0, 62, 15, 74, 28, 58, 0, 52], BONE); });
-    at(g, -2, 146 + br + o.nod, Math.sin(t * 0.8) * 0.014, 1.04, () => {
-      for (const s of [-1, 1]) at(g, s * 62, -20, s * (0.34 + Math.sin(t * 1.7 + s) * 0.05), 1, () => { g.scale(s, 1); cut(g, Q.tail, HOT, (g) => { quad(g, s > 0 ? [20, -40, 60, -40, 60, 50, 12, 50] : [-20, 14, 60, 20, 60, 50, -20, 50], NIGHT); }); dot(g, -2, -2, 8, 11, NIGHT); dot(g, -2.6, -2.6, 5, 8, BONE); }); for (const s of [-1, 1]) { dot(g, s * 57, 4, 11, 14, NIGHT); dot(g, s * 56, 3, 7.4, 10.4, s < 0 ? SUN : NIGHT); }
-      cut(g, Q.head, SUN, (g) => Q.headSh.fill(g, NIGHT)); for (const [x, y] of [[-40, 16], [-33, 21], [-42, 25], [-27, 14]]) dot(g, x, y, 1.9, 1.9, NIGHT); cut(g, Q.fringe, HOT, (g) => { quad(g, [32, -90, 90, -90, 90, 10, 27, 10], NIGHT); for (const d of [-30, -10, 10]) line(g, [[d, -58, 1], [d - 2, -47, 4], [d + 1, -34, 1]], NIGHT); line(g, [[-52, -42, 1], [-46, -55, 5], [-30, -61, 1]], BONE); });
-      for (const s of [-1, 1]) { peep(g, s, { x: -4 + s * 21, y: -2, r: 13.4 + o.wide * 2.6, look: o.look, pupil: 0.46 - o.wide * 0.06, lid: Math.max(o.lid, blink(t, 4.3, 0.8)), low: o.grin * 0.24 }, { lid: SUN, rim: 3 }); const y = -20 - o.brow * 7; quad(g, [-4 + s * 21 - 15, y - 4, -4 + s * 21 + 15, y - 5, -4 + s * 21 + 14, y + 4, -4 + s * 21 - 14, y + 4.6], NIGHT); }
-      line(g, [[-8, 12, 1], [-2, 18, 3.6], [5, 12, 1]], NIGHT);
-      // it runs in the family
-      if (o.grin > 0.5) { blot2(g, [-26, 24, -10, 28, -4, 29, 4, 28, 20, 24, 16, 42, -4, 48, -22, 42], NIGHT); for (const [x, w] of [[-17, 9], [4, 9]]) quad(g, [x, 28, x + w, 28.6, x + w - 0.6, 37, x + 0.6, 37], BONE); dot(g, -3, 43, 7, 3, HOT); } else { dot(g, -3, 34, 5.4, 4, NIGHT); }
-      if (o.grin < 0.5) { blot2(g, [-19, 30, -16, 22, -8, 22, -3, 25, 2, 22, 10, 22, 14, 30, 4, 28.6, -3, 31, -10, 28.6, -19, 30], NIGHT); blot2(g, [-16, 28, -13, 24, -8, 24, -3, 27, 2, 24, 8, 24, 11, 28, 3, 26.6, -3, 29, -9, 26.6, -16, 28], BONE); }
+  /* and what is left of his hand: it lies on the edge of the table, under ice */
+  function sore(g, t, Q, x, y) {
+    const th = 1 + Math.max(0, Math.sin(t * 5)) * 0.06; at(g, x, y, 0, 1, () => { at(g, 0, 0, 0, th, () => { for (const [a, b, c, d, w] of [[18, -12, 45, -12, 10.4], [18, -3.4, 52, -3, 11], [18, 6, 53, 7, 11], [16, 14.6, 45, 17, 10]]) F.hold.digit(g, [[a, b, w], [(a + c) / 2, b - 2, w * 1.1], [c, d, w * 0.9]], SORE, { root: 0, w: [2, 5] }); tube(g, [[-34, 10, 32], [-8, 4, 37], [20, 2, 34]], HOT, { w: [2, 5], ink: NIGHT }); }); Q.cloth.draw(g); at(g, 2, -20, 0.06, 1, () => Q.ice.draw(g)); });
+  }
+  /* what she has won since lunch */
+  function heap(g, x, y, hop) {
+    for (const [a, b, r] of [[-34, -12, -0.7], [14, -22, 0.5]]) lolly(g, x + a, y + b, r, 1); for (const [a, b, i] of [[-40, 0, 0], [40, -4, 1], [-14, 3, 2], [14, 4, 3], [-28, -14, 4], [32, -18, 5], [0, -13, 6]]) sweet(g, x + a, y + b - hop * (4 + i % 3 * 3), 11, i * 1.3);
+  }
+  /* 0,0 is the ball, the stick goes to the right */
+  function lolly(g, x, y, turn, z, bare) { at(g, x, y, turn, z, () => { if (!bare) { quad(g, [4, -3.8, 39, -3.8, 39, 3.8, 4, 3.8], NIGHT); quad(g, [4, -1.8, 37, -1.8, 37, 1.8, 4, 1.8], BONE); } dot(g, 0.8, 1, 11, 11, NIGHT); dot(g, 0, 0, 8.4, 8.4, HOT); dot(g, -2.8, -2.6, 2.4, 1.7, BONE, -0.6); }); }
+  /* Brick's little sister. 0,0 is the middle of her face. o: look, lid, side: where the lollipop is, 1 right .. -1 left, free 0..1 the hood comes off, joy 0..1, sh: how far the shadow has gone to the right */
+  function sister(g, t, Q, x, y, o) {
+    const off = o.free > 0.02, dark = (g) => { g.save(); g.translate(o.sh, 0); Q.robeSh.fill(g, NIGHT); g.restore(); };
+    if (off) at(g, x, y, 0, 1, () => { cut(g, Q.cowl, ROBE, (g) => { quad(g, [66, 0, 120, 0, 120, 110, 56, 110], NIGHT); for (const [w, c] of [[21, NIGHT], [13, TRIM]]) line(g, [[-50, 8, w], [-72, 44, w], [-50, 80, w]], c); }); });
+    at(g, x, 0, 0, 1, () => cut(g, Q.robe, ROBE, (g) => { for (const s of [1, -1]) { quad(g, [s * 44, 180, s * 24, 180, s * -26, 290, s * -4, 290], NIGHT); quad(g, [s * 41, 180, s * 27, 180, s * -22, 290, s * -7, 290], TRIM); } const d = o.free * 34; quad(g, [24 + d, 180, 180, 180, 180, 300, 34 + d, 300], NIGHT); }));
+    at(g, x, y, Math.sin(t * 0.8) * 0.014 + o.joy * Math.sin(t * 6) * 0.03, 1, () => {
+      const half = (g) => { g.save(); g.translate(off ? o.sh * 0.2 : o.sh, 0); (off ? Q.freeSh : Q.faceSh).fill(g, NIGHT); g.restore(); };
+      const face = (g) => { Q.face.draw(g, SKIN, NIGHT); for (const [x, y] of [[-42, 24], [-34, 28], [-41, 33], [-27, 25], [-32, 35]]) dot(g, x - (off ? 5 : 0), y, 1.9, 1.9, NIGHT); if (off) Q.face.within(g, half); cut(g, off ? Q.tuft : Q.fringe, HAIR, off ? (g) => quad(g, [44, -90, 90, -90, 90, 20, 38, 20], NIGHT) : null); line(g, [[-44, -26, 1], [-38, -40, 4], [-24, -50, 1]], BONE); if (!off) half(g); };
+      if (off) { const z = 0.5 + 0.5 * o.free, wob = Math.sin(t * 6) * 0.03 * o.joy; at(g, 4, -62, 0.1 + wob * 4 + (1 - o.free) * 0.8, z * 0.9, () => { cut(g, Q.palm, HAIR, (g) => quad(g, [14, -60, 60, -60, 60, 20, 8, 20], NIGHT)); });
+        at(g, 0, 0, wob * 0.6, z, () => cut(g, Q.mane, HAIR, (g) => { blot2(g, [60, -120, 72, -60, 60, -10, 68, 30, 56, 90, 140, 90, 140, -120], NIGHT); for (const q of [[[-80, 20, 1], [-68, 14, 5], [-58, 20, 1]], [[-66, -40, 1], [-56, -34, 5], [-52, -22, 1]], [[-68, 46, 1], [-58, 38, 5], [-52, 40, 1]]]) line(g, q, NIGHT); }), 1); dot(g, 5, -65, 14, 9, NIGHT); dot(g, 4, -66, 11, 6, HOT); face(g); }
+      else { cut(g, Q.hood, ROBE, (g) => { Q.fold.fill(g, NIGHT); dark(g); }); cut(g, Q.open, TRIM, dark); Q.inner.black(g, NIGHT); Q.inner.within(g, face); }
+      const lid = Math.max(o.lid, blink(t, 4.3, 0.8)), r = 17, ey = off ? 3 : 8; peep(g, -1, { x: -21, y: ey, r, look: o.look, pupil: 0.5, lid, ang: off ? 0 : -0.08, }, { lid: SKIN, rim: 3 }); peep(g, 1, { x: 23, y: ey, r, look: o.look, pupil: 0.5, lid, ang: off ? 0 : -0.08, }, { lid: off ? SKIN : NIGHT, rim: off ? 3 : 0 });
+      line(g, [[-2, ey + 15, 1], [3, ey + 19, 3.6], [8, ey + 15, 1]], NIGHT); if (!off) line(g, [[49, 4, 1], [48, 24, 3.4], [36, 40, 3.4], [18, 48, 1]], SKIN);
+      if (o.joy > 0.4) at(g, 0, 1.6, 0, 1, () => cut(g, Q.jaw, NIGHT, (g) => { dot(g, 3, 52, 15, 8, HOT); quad(g, [-34, 20, -17, 20, -16, 38, -34, 36], BONE); quad(g, [-14, 20, -2, 20, -2, 39, -13.4, 38.4], BONE); quad(g, [11, 20, 22, 20, 21, 38, 11, 39], BONE); quad(g, [24, 20, 40, 20, 40, 35, 23.6, 37.4], BONE); })); else if (off) dot(g, 1, 40, 6, 7, NIGHT);
+      // a lollipop, the way other people wear a toothpick
+      else { const s = o.side; blot2(g, [-19, 31, -12, 35, 0, 36, 12, 35, 18, 32, 14, 42, 2, 46, -11, 43, -19, 31], NIGHT); quad(g, [-13, 35.4, -5, 36.4, -5, 41, -11, 40], BONE); quad(g, [1.6, 36.6, 9, 36, 8, 41, 1.8, 41.4], BONE); at(g, s * 15, 38, -0.2 * s, 0.9, () => { g.scale(Math.abs(s) < 0.06 ? 0.06 : s, 1); quad(g, [4, -3.8, 39, -3.8, 39, 3.8, 4, 3.8], NIGHT); quad(g, [4, -1.8, 37, -1.8, 37, 1.8, 4, 1.8], BONE); }); lolly(g, s * 15, 38, 0, 0.9 + (1 - Math.abs(s)) * 0.1, 1); }
     });
-    if (milk) { const gulp = Math.max(0, Math.sin(t * 4.6)); at(g, 62, 188 + br, 0.12, 1, () => { line(g, [[-4, -34, 6.6], [-20, -52, 6.6], [-64, -14 , 6]], NIGHT); line(g, [[-4, -34, 3], [-20, -52, 3], [-62, -15, 2.6]], BONE); g.scale(1 - gulp * 0.07, 1); cut(g, Q.roof, HOT, null); cut(g, Q.carton, BONE, (g) => { quad(g, [-20, -14, 20, -14, 20, 2, -20, 2], HOT); quad(g, [9, -30, 30, -30, 30, 40, 9, 40], NIGHT); pen(g, 'MILK', -3.6, -6, 8.4, 0, BONE, 'Thick'); }); });
-      tube(g, [[50, 214, 21], [98, 246, 21], [98, 232 + br, 14]], SUN, { w: [2.4, 6], ink: NIGHT }); at(g, 85 - gulp * 1.4, 202 + br, 0.12, -0.44, () => F.hold.wrap(g, LITTLE, { wrist: [-28, 66], long: 0.9 }), 0.44); }
-    at(g, 46, 210, 0, 1, () => { g.scale(-1, 1); cut(g, Q.puff, BONE, (g) => quad(g, [-40, -40, -9, -40, -1, 40, -40, 40], NIGHT)); });
   }
   // ============================================================ 1 THE JANITOR'S CLOSET. She has been standing here since 1994, and she looks forward to Mondays
   const BLUSH = '#ff9c7d';
