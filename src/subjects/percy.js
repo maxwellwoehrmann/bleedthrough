@@ -345,7 +345,7 @@
   function shoulder(g, M) {
     const { p, coat } = M, to = sleeve(M), [bx, by] = p.body, N = [bx + 34, by - 86], T = to(4, 51), P = to(6, p.over ? -44 : -14), T2 = to(18, 50), x = Math.max(bx + 88, P[0] - 34), side = () => g.quadraticCurveTo(lerp(P[0], x, 0.8), P[1] + 12, x, by + 44);
     g.beginPath(); g.moveTo(N[0], N[1]); g.quadraticCurveTo(lerp(N[0], T[0], 0.7), Math.min(N[1], T[1]) + 4, T[0], T[1]); g.lineTo(P[0], P[1]); side(); g.lineTo(x + 5, by + 116); g.lineTo(bx + 20, by + 116); g.closePath(); g.fillStyle = coat; g.fill();
-    g.beginPath(); g.moveTo(P[0], P[1]); side(); g.lineTo(x + 5, by + 116); g.lineTo(Math.max(bx + 140, x + 30), by + 116); g.lineTo(Math.max(bx + 128, P[0] + 6), P[1] - 6); g.closePath(); g.fillStyle = C.ink; g.fill();      // his flank, in the dark under the arm
+    g.beginPath(); g.moveTo(P[0], P[1]); side(); g.lineTo(x + 5, by + 116); g.lineTo(Math.max(bx + 146, x + 30), by + 116); g.lineTo(...to(9, p.over ? -48 : -59)); g.closePath(); g.fillStyle = C.ink; g.fill();      // his flank, in the dark under the arm
     line(g, [[N[0], N[1], 3], [lerp(N[0], T[0], 0.55), lerp(N[1], T[1], 0.55) - 1, 6], [...T2, 7]], C.ink);
     const f = to(-14, -34); for (const [u, v, w] of [[-30, 40, 8], [-40, 16, 6]]) line(g, [[f[0] + 4, f[1] - (40 - v) * 0.5, w], [f[0] + u * 0.6, f[1] + v * 0.4, w * 0.7], [f[0] + u, f[1] + v, 0.8]], C.ink);      // since September everything in there is pulled up to it
   }
