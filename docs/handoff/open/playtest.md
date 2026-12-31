@@ -47,3 +47,6 @@ The owner and the playtesters find the game slightly easy. Four ideas of the own
 | a quarter + A + no red pencil | 16% | 27% | 8 / 26 / 19 / 18 | 13 / 15 / 16 |
 
 The careful bot (90 days each, give or take 5): 55% as it is, 46% with the suggestion, 37% with no healing + A. `sees` in period 2 (0.35 to 0.4) is lower than in period 1 (0.45 to 0.55): that is where they miss what everybody else sees.
+
+## Seen on the way, 31 December, not repaired
+Random fights (a copy of `tests/blind.js` with one knickknack forced in, 1800 of them) found two old ones: with Dominoes against Newton the button promised one link of a chain and there were two (fight 112), and against Napoleon HOLD said 4 hearts and cost none (fight 681). Both are the same without the new knickknack.
