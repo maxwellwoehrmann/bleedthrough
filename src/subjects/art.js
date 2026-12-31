@@ -852,7 +852,7 @@
       if (p.load > 0.5 && !over) for (let i = 0; i < 2; i++) { const q = (t * 1.2 + i * 0.5) % 1; F.drop(g, gx - d * 178, gy + c * 178 + q * q * 190, 7 * Math.min(1, q * 5), Math.PI / 2, RED, C.ink); }
     } else if (p.cling > 0.6) round(F.hold.wrap, M.post[0], M.post[1], M.post[2], -z, z, [-46, 54], smooth(0.6, 0.95, p.cling), {});          // round the frame, from outside: her fingers on the gold, the thumb behind it
     // the hand on our right: from behind its thumb is on our right, with the palm to us it is on our left. m: mirrored or not
-    else { const m = p.back > 0.5 ? -1 : 1; at(g, x, y, p.wrist, m * z, () => F.hand(g, f, LILY, { long: 1.3, slim: 0.8, back: p.back > 0.5, shade: c0 > 0.35 && p.back < 0.5 }), z); if (p.back > 0.5) at(g, x, y, p.wrist, -z, () => sinews(g, f, 0.8, C.ink), z); }
+    else { const m = p.back > 0.5 ? -1 : 1; at(g, x, y, p.wrist, m * z, () => F.hand(g, f, LILY, { long: 1.3, slim: 0.8, back: p.back > 0.5, under: p.back > 0.5, shade: c0 > 0.35 && p.back < 0.5 }), z); if (p.back > 0.5) at(g, x, y, p.wrist, -z, () => sinews(g, f, 0.8, C.ink), z); }
     const c = Math.cos(ha), d = Math.sin(ha), n = z / 1.14; tube(g, [[p.elbow[0] + lerp(130, 200, p.low), p.elbow[1] + lerp(210, 26, p.low), 104 * n], [p.elbow[0] + lerp(30, 50, p.low), p.elbow[1] + lerp(70, 4, p.low), 96 * n], [p.elbow[0], p.elbow[1], 92 * n], [lerp(p.elbow[0], hx, 0.5) + 6, lerp(p.elbow[1], hy, 0.5) + 2, 81 * n], [hx - d * 22 * n, hy + c * 22 * n, 64 * n]], C.hot, { w: [2.4, 8], round: 1, blunt: 0.12, ink: C.ink, per: [26, 9, 13, 12], inside: (q, u, N) => { pleat(q, u, N); lee(q, u, N, 0.24); } });
     cuff(g, hx - d * 14 * n, hy + c * 14 * n, ha, 37 * n);
   }

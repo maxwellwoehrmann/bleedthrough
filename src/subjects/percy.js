@@ -414,7 +414,7 @@
   /* 0 on the corner of your page .. 1 up here */
   const away = (M, s) => 1 - clamp(M.p.page) * (1 - smooth(0, 1, s.lift));
   function fruit(g, t, s, M) {
-    const { p } = M, u = away(M, s), q = rest(81, 2), side = Stage.view.side, DX = q.x + (side ? 87 : 108), DY = q.y - (side ? 20 : 21), dz = side ? 0.56 : 0.62; if (u < 0.5) { dot(g, DX + 7, DY - 1, 35, 33, C.ink); at(g, DX, DY, 0, dz, () => apple(g, M, 0.12)); return; }          // on the desk, behind your page
+    const { p } = M, u = away(M, s), q = rest(81, 2), side = Stage.view.side, DX = q.x + (side ? 87 : 108), DY = side ? Stage.view.b - 28 : q.y - 21, dz = side ? 0.56 : 0.62; if (u < 0.5) { dot(g, DX + 7, DY - 1, 35, 33, C.ink); at(g, DX, DY, 0, dz, () => apple(g, M, 0.12)); return; }          // on the desk, behind your page. Across there is no page below it: it stands on the edge itself, or it would hang in the air
     const k = Math.pow(1 - clamp((u - 0.5) / 0.5), 2), X = lerp(p.ap[0], DX, k), Y = lerp(p.ap[1], DY, k), Z = lerp(p.ap[3], dz, k);
     if (p.bite < 0.5 && p.grip < 1.5) { const r = M.idle && !(M.load > 0.4) ? Math.sin(t * 9) * (t % 3.3 < 1.9 ? 1 : 0.06) : 0; if (p.rub > 0.5) rub(g, M, X, Y - M.breath, p.ap[2], Z); else hold(g, t, M, X + r * 1.4, Y - M.breath + r * 3, p.ap[2] + r * 0.04, Z); return; }
     // nothing in it for the moment

@@ -368,7 +368,7 @@
   function bare(g, p) {
     const [x, y] = p.cuff, a = Math.atan2(y - p.elbow[1], x - p.elbow[0]) + Math.PI / 2, b = p.wrist - a, d = p.back > 0.5 ? -1 : 1, X = d * Math.sin(b), Y = Math.cos(b), skin = tint(SKIN, PAPER, C.accent);
     at(g, x, y, a, 1, () => cuffed(g, () => at(g, 0, -WRIST, b, 1.04 * d, () => {
-      F.hand(g, p.grip, { fill: skin, ink: INK, hi: skin, nails: true }, { back: p.back > 0.5, slim: 1.08 });
+      F.hand(g, p.grip, { fill: skin, ink: INK, hi: skin, nails: true }, { back: p.back > 0.5, under: p.back > 0.5, slim: 1.08 });
       tube(g, [[0, -10, 37], [X * 6, 10, 33], [X * 26, 4 + Y * 24, 33], [X * 46, Y * 46, 36]], skin, { w: [1.3, 4.2], root: 20, inside: (q, r, N) => combed(q, r, N, 0.16, INK, 7) }); line(g, [[7, -9.6 - X * 0.5, 2], [13, -9.6 - X, 6], [23, -9.6 - X * 2, 6]], INK);      // no seam in the shadow
     }, 1.04)));
   }

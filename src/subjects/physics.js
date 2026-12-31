@@ -149,7 +149,7 @@
        hair   0 hanging .. 1 all directions      swing how far he swings      steps how fast his fingers drum on the page
        drop   he comes off the ceiling      sweat, tear, press, over, lead: as for any other face
        lick   0..1 his tongue has fallen out of his mouth, and there is only one way things fall      dizzy 0..1 */
-  const HANGS = { curl: [0.38, 0.78, 0.9, 0.98], spread: 0.15, thumb: 0.2, tuck: 0.15, lean: 0 }, REST = (mt) => [188, -37 - 28 * Math.abs(Math.cos(mt * 9)) * Math.exp(-4 * mt)];       // the stem of the apple is between his finger and his thumb. REST: he has let go of it, and it hops on the edge of the page and stays there. He always has it or it lies where he can see it: it never leaves the picture, except when he throws it
+  const HANGS = { curl: [0.38, 0.78, 0.9, 0.98], spread: 0.15, thumb: 0.2, tuck: 0.15, lean: 0 }, LIES = () => (Stage.view.side ? [170, Stage.view.b - 36] : [188, -37]), REST = (mt) => { const [x, y] = LIES(); return [x, y - 28 * Math.abs(Math.cos(mt * 9)) * Math.exp(-4 * mt)]; };       // the stem of the apple is between his finger and his thumb. REST: he has let go of it, and it hops on the edge of the page and stays there. LIES: across there is no page below him, so it is the edge of the window. He always has it or it lies where he can see it: it never leaves the picture, except when he throws it
   const KID = {
     idle: {
       x: 0, y: 0, turn: 0.07, size: 1, lid: [0.4, 0.26], low: [0.14, 0.2], slant: 0.1, pupil: 0.44, specs: [0, 0, 0], brow: [[0, 0.3], [13, -0.2]],
@@ -163,7 +163,7 @@
     /* the finger goes to the chin, which from here is up. The apple stays where he let go of it: things do, in here */
     think: (mt, t) => ({
       x: 6, turn: 0.15, lid: [0.02, 0.24], low: [0, 0.26], slant: 0.05, lead: [0.5, 0.95, 0.9], brow: [[18, -0.2], [-2, 0.55]], mouth: { w: 20, l: 2, r: -3, top: 2, open: 2, skew: 0.8, tooth: 0, low: 0, lip: 8 },
-      hand: [152 + Math.sin(t * 2.2) * 3, -236 + Math.sin(t * 2.2) * 4], wrist: 4.86, fingers: { curl: [0.14, 0.9, 1, 1], spread: 0.1, thumb: 0.3, tuck: 0.2, lean: -0.1 }, elbow: [262, -230], hold: 0, free: [190 + Math.sin(t * 1.4) * 4, -68 + Math.cos(t * 1.9) * 5], steps: 2, still: 0,
+      hand: [152 + Math.sin(t * 2.2) * 3, -236 + Math.sin(t * 2.2) * 4], wrist: 4.86, fingers: { curl: [0.14, 0.9, 1, 1], spread: 0.1, thumb: 0.3, tuck: 0.2, lean: -0.1 }, elbow: [262, -230], hold: 0, free: Stage.view.side ? REST(mt) : [190 + Math.sin(t * 1.4) * 4, -68 + Math.cos(t * 1.9) * 5], steps: 2, still: 0,
     }),
     /* his glasses fall off, and so does the apple. It does not get far */
     rattled: (mt, t) => ({
@@ -192,10 +192,10 @@
         hand: [180 + Math.sin(t * 44) * 1.8 * j, -226 + Math.sin(t * 40) * 1.8 * j], wrist: 3.12, hold: 1, hair: 0.3, swing: 0.25, steps: 0, press: 1, still: 0,
       };
     },
-    attack: (mt) => { const v = Stage.view, u = v.side ? v.b + 11 : 0, far = v.side ? 1 : 0; return {      // across there is no page below him: he slams the apple on the edge of the window
+    attack: (mt) => { const v = Stage.view, u = v.side ? v.b + 11 : 0, far = v.side ? 1 : 0, [lx, ly] = LIES(); return {      // across there is no page below him: he slams the apple on the edge of the window
       x: track(mt, [[0, 6], [0.24, 14], [0.33, -10, 1], [1, 0]]), y: track(mt, [[0, 8], [0.24, -24], [0.33, 26, 1], [1, 0]]), size: track(mt, [[0, 1.08], [0.24, 0.98], [0.33, 1.2, 1], [1, 1.02]]), turn: track(mt, [[0, -0.07], [0.24, -0.18], [0.33, 0.12, 1], [1, 0.07]]),
       lid: [0, 0], low: [0, 0], slant: 0.6, pupil: 0.16, brow: [[2, 0.8], [2, 0.8]], gloom: track(mt, [[0.2, 1], [0.34, 0]]), hair: 0.7, press: 1, steps: 0, still: 0, mouth: { w: 44, l: -4, r: -8, top: -4, open: track(mt, [[0, 23], [0.24, 34], [0.33, 50, 1], [1, 26]]), tooth: 12, low: 7, tongue: 1, lip: 7 },
-      hand: track(mt, [[0, [180, -226]], [0.24, [176, -266]], [0.33, [108, -88 - 32 * far + u], 1], [0.72, [108, -84 - 32 * far + u]], [1.05, [176, -190]]]), wrist: track(mt, [[0, 3.12], [0.24, 2.8], [0.33, 3.3, 1], [1.05, 3.12]]), hold: mt < 0.3 ? 1 : 0, free: [track(mt, [[0.58, 104], [0.86, 188]]), track(mt, far ? [[0.3, -90 + u], [0.36, -30 + u, 1], [0.58, -24 + u], [0.74, -96], [0.94, -37, 1]] : [[0.3, -40], [0.36, 30, 1], [0.58, 60], [0.74, -96], [0.94, -37, 1]])], over: mt > 0.3 && mt < 0.85 ? 1 : 0, elbow: track(mt, [[0, [250, -424]], [0.24, [258, -410]], [0.33, [262, -286], 1], [0.72, [262, -290]], [1.05, [250, -424]]]),
+      hand: track(mt, [[0, [180, -226]], [0.24, [176, -266]], [0.33, [108, -88 - 32 * far + u], 1], [0.72, [108, -84 - 32 * far + u]], [1.05, [176, -190]]]), wrist: track(mt, [[0, 3.12], [0.24, 2.8], [0.33, 3.3, 1], [1.05, 3.12]]), hold: mt < 0.3 ? 1 : 0, free: [track(mt, [[0.58, 104], [0.86, lx]]), track(mt, far ? [[0.3, -90 + u], [0.36, -30 + u, 1], [0.58, -24 + u], [0.74, -96], [0.94, ly, 1]] : [[0.3, -40], [0.36, 30, 1], [0.58, 60], [0.74, -96], [0.94, -37, 1]])], over: mt > 0.3 && mt < 0.85 ? 1 : 0, elbow: track(mt, [[0, [250, -424]], [0.24, [258, -410]], [0.33, [262, -286], 1], [0.72, [262, -290]], [1.05, [250, -424]]]),
     }; },
     /* laughing upside down. the tears go into his hair */
     roar: (mt, t) => ({

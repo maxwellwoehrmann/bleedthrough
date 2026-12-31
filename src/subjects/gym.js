@@ -385,7 +385,7 @@
     if (p.ball > 0.5) wash(g, TRIM, INKBALL, BALLS[0], (c) => rubber(g, x - 40, y - 30, 70, 0.5 + 0.05 * Math.sin(t * 15), c, { edge: 11 }));       // his arm goes round it
     limb(g, [[S[0], S[1], 39], [mid[0], mid[1], 36], [E[0], E[1], 32]], [[E[0], E[1], 32], [lerp(E[0], W[0], 0.4) + 3, lerp(E[1], W[1], 0.4) + 2, 36 * (1 + 0.2 * near)], [W[0], W[1], 27 * (1 + 0.5 * near)]], skin.fill, INK, { sleeve: () => strap(g, f, 1) });
     if (fat) { const q = p.flex, bump = 9 * q, X = mid[0] + nx * (15 + bump * 0.4), Y = mid[1] + ny * (15 + bump * 0.4); dot(g, X, Y, 14 + bump * 0.6, 7 + bump, INK, Math.atan2(up[1], up[0])); dot(g, X - nx * 3.4, Y - ny * 3.4, 12.4 + bump * 0.6, 6 + bump, skin.fill, Math.atan2(up[1], up[0])); }      // look closer
-    if (p.ball > 0.5) hug(g, skin, x, y, w, x - 40, y - 30, 70); band(g, W[0] - dx * 13, W[1] - dy * 13, w, 17.5 * (1 + 0.5 * near)); if (p.ball > 0.5) return;
+    if (p.ball > 0.5) hug(g, skin, x, y, w, x - 40, y - 30, 70); cuff(g, E, W, w, 17.5 * (1 + 0.5 * near)); if (p.ball > 0.5) return;
     at(g, x, y, w, k, () => fingers(g, p.fingers, skin, Math.cos(w) > 0.35), k);
   }
   /* something thin between the tips of his left thumb and first finger, at 0,0, and we see the BACK of that hand: the thumb is behind the thing, only its tip looks out, and the other three fingers are folded away from us.
@@ -422,6 +422,8 @@
     const ink = skin.ink; if (Math.min(...q.curl) < 0.93 || q.thumb < 0.5 || o.prop) return F.hand(g, q, skin, { long: o.long || 1.04, slim: o.slim || 0.94, shade: lit, back: o.back, prop: o.prop });
     if (o.fat) g.scale(o.fat, o.fat); D.fist.draw(g, skin.fill, ink); D.fist.within(g, () => { D.fistSh.fill(g, ink); }); D.fistLn.fill(g, ink); tube(g, [[-13, 6, 17], [-9, -17, 18], [12, -23, 15]], skin.fill, { w: [1.8, 5], ink, blunt: 1.15, shade: 1, root: 20 });
   }
+  /* the sweatband sits on his forearm, so it lies the way the forearm does and only gives a little towards the hand. Turned like the hand it stood beside the arm as soon as the wrist was bent */
+  function cuff(g, E, W, w, z) { const l = Math.hypot(W[0] - E[0], W[1] - E[1]) || 1, u = (W[0] - E[0]) / l, v = (W[1] - E[1]) / l; let d = Math.atan2(u, -v) - w; d = Math.atan2(Math.sin(d), Math.cos(d)); band(g, W[0] - u * 10, W[1] - v * 10, w + d * 0.75, z); }
   const band = (g, x, y, a, w) => wash(g, TRIM, INK, C.deep, (c) => wrap(g, x, y, a, w, PAPER, c, INK));
 
   /* the arm that is on your page: shoulder, an elbow that sticks out, and a hand that was told to lie still. gone 0..1 it is taken away: up, and down
