@@ -115,7 +115,7 @@ Agreed ("I agree with all the points you mentioned"):
 - "on the map in the basement leading to the corruption, the preview should look like a regular shop to trick the player into thinking its safe. Once they enter, slow down the animation so that it's clear to the player what happened and they can see him scared before he gets corrupted"
 - Eddie's stick "hang[s] out of his mouth right above his bottom teeth", in the shop and everywhere else
 - a voice says "Tic Tac GO!" on the title screen and in the KO animations: male, "bit-crushed and low in the mix. Like in an old retro video game". After the first takes: "Each word needs to be shorter and punchier. The go! Is way too long, they each need to be the same length and almost sound like sound effects rather than words. Needs slightly more bitcrushing"
-- arm wrestling: the player uses the right arm, both hands hold each other as two right hands do ("look at POV reference images"), and whoever loses may try again
+- arm wrestling: the player uses the right arm, both hands hold each other as two right hands do ("look at POV reference images"), and whoever loses may try again. The owner chose the stand out of four designs: a small girl behind a counter with an awning, who also sells the ice. No line of people behind her ("why would there be a line behind her and not in front?") and no shapes nobody can name
 - when it is done: a private test version (its own artifact) where one chooses five knickknacks and two contraband, all at B or A at random, with three random special marks
 
 After the first time playing it, 28 December. Word for word:

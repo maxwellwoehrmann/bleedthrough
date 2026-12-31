@@ -8,7 +8,7 @@ No tests from tests/ have been run for either commit. Do that first (films, scen
 Eddie out of the pipe (seen at 1440x820, 896x350, 414x794), fire drill, gum, trench coat and time capsule in narrow boxes (six shapes). tests films, scenes, wide, door: fine.
 
 ## Found, not repaired
-1. zoom(w, h) in vignettes-a.js takes h / 374 in a tall upright box (after a choice at 414x794 it is 414x560), so only 138 units to each side are in view instead of the promised 170. Still cut there: armwrestle (gift and last candy, right), trenchcoat 'deal' (your hand and ruler, left), swap (third raccoon), closet (hand with pencils, candies). Changing the zoom would leave black above and below: a decision of taste. Or move single things in with q.half (needs the stash). Pictures vig/shB-armwrestle.jpg, vig/shB-swap.jpg, vig/shC-*.jpg.
+1. zoom(w, h) in vignettes-a.js takes h / 374 in a tall upright box (after a choice at 414x794 it is 414x560), so only 138 units to each side are in view instead of the promised 170. Still cut there: trenchcoat 'deal' (your hand and ruler, left), swap (third raccoon), closet (hand with pencils, candies). Changing the zoom would leave black above and below: a decision of taste. Or move single things in with q.half (needs the stash). Pictures vig/shB-swap.jpg, vig/shC-*.jpg.
 
 ## Looked at, contact sheets, 1440x820, found right (crops at full size only where named)
 - Principal: office, three phases, all moods, KO, attack, morph (also office, attack, morph at 414x794). Full size: smug.
@@ -24,7 +24,7 @@ Eddie out of the pipe (seen at 1440x820, 896x350, 414x794), fire drill, gum, tre
 - The principal's end in the real game after the KO (bossDown, lastCut); the other bosses' bossDown. Dizzy; press and hold, for Grout, Eddie, The Corruption and the principal.
 - Title, taping the key, the bell on its own, the stall below that turns, walking into a stop, time's up, summer school, basement won, page folding and turning, at phone sizes.
 - Calm mode, skipped with a tap, away in the middle: nothing of cine or the last enemies.
-- Event pictures: calm, following the finger, armwrestle's second try, turned or away in the middle. Event screens in the real game: only vending, photo, nurse at 390x664 and 414x794.
+- Event pictures: calm, following the finger, turned or away in the middle (armwrestle: looked at, second try too). Event screens in the real game: only vending, photo, nurse at 390x664 and 414x794, and armwrestle at 390x664, 414x896, 896x414 and 1440x900.
 
 ## Ready to run (each behind ../slot, from the films copy)
 - cine.mjs jobs2.json (upright, turned, away, tapped), jobs3.json (calm), jobs4.json (dark, dawn, lair: the map below), jobs5.json (map: calm, turned, tapped). Third word: names, separated by commas; three or four at a time stay under a minute.
