@@ -414,7 +414,7 @@
   const VOID = {
     idle: {
       x: 0, y: 0, size: 0.96, wob: 0, tilt: -0.17, flat: 0.25, wide: 1, bend: 0, press: 0, eye: HALF, eye2: HALF, pupil: 0.62, ouch: 0, lean: -0.34, lead: [0, 0, 0], lamp: 1, kick: 0, jaw: 0, bite: 0, jet: 0, grip: 0,
-      hand: [198, -120], elbow: [250, -44], turn: -0.12, curl: [0.02, 0.62, 0.78, 0.9], spread: 0.5, thumb: -0.7, big: 0.95, planet: [196, -290, 1], held: 1, cross: 0, zip: 0, bead: 0, sign: 0, say: 0, gulp: 0, burp: 0,
+      hand: [198, -120], elbow: [250, -44], turn: -0.12, curl: [0.02, 0.72, 0.82, 0.92], spread: 0.5, thumb: -0.8, big: 0.95, planet: [196, -290, 1], held: 1, cross: 0, zip: 0, bead: 0, sign: 0, say: 0, gulp: 0, burp: 0,
     },
     /* somebody else's moons, eaten like grapes. they go round once, and down */
     smug: (mt, t) => {
@@ -518,7 +518,7 @@
   /* her hand with nothing in it. returns the tip of the first finger */
   function reach(g, t, p, rim) {
     const [x, y, a] = wrist(t, p), k = 1.24 * Math.max(0.95, p.big), c = Math.cos(a), d = Math.sin(a);
-    at(g, x, y, a, k, () => F.hand(g, { curl: p.curl, spread: p.spread, thumb: p.thumb, tuck: lerp(0.3, 1.05, smooth(0.1, 0.6, p.thumb)), lean: 0 }, GLOW, { long: 1.14, slim: 0.92, shade: c > 0.3 }));
+    at(g, x, y, a, k, () => F.hand(g, { curl: p.curl, spread: p.spread, thumb: p.thumb, tuck: lerp(0.3, 1.05, smooth(0.1, 0.6, p.thumb)), lean: 0 }, GLOW, { long: 1.14, slim: 0.92, shade: c > 0.3, low: 12 * (1 - smooth(-0.5, 0.1, p.thumb)) }));
     sleeve(g, t, p, rim, x, y, a);
     const u = clamp(p.curl[0]), b = -0.294 * p.spread, l = 1.14 * (28 * Math.cos(u * 1.38) + 23 * Math.cos(u * 3.1)), tx = (-20 + Math.sin(b) * l) * k, ty = (-64 - Math.cos(b) * l) * k; return [x + tx * c - ty * d, y + tx * d + ty * c];
   }

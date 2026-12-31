@@ -175,7 +175,7 @@
         spread 0..1 fan, thumb: angle (-.9 out to the side .. +.7 across the palm), tuck: bend of its tip, lean: all fingers sideways
         pinch 0..1: index finger and thumb meet beside the hand (at hand.TIP) and hold something thin there, the other three do what curl says
      o: back true when we see the back of the hand; under: the thumb is behind the hand, and what it holds is between the two (a card, a palette); away: with back, folded fingers go away from us: a knuckle is all there is of them, and a fist is a fist; prop(g) drawn inside the grip, between palm and fingers;
-        long: finger length; shade: true for an ink half; slim: finger thickness */
+        long: finger length; shade: true for an ink half; slim: finger thickness; low: a thumb that stands off begins so much further down, then the ball of it runs straight into the sleeve and the wrist stays slim */
   function hand(g, p, skin, o = {}) {
     const ink = skin.ink || INK, nail = skin.nail || ink, long = o.long || 1, slim = o.slim || 1, back = !!o.back, c = { w: [1.3, 4.2], ink }, pin = p.pinch || 0;
     const a = p.thumb === undefined ? -0.9 : p.thumb, ball = 1 - smooth(0, 0.4, a);         // the crease round the ball of the thumb is gone once the thumb lies on it
@@ -191,7 +191,7 @@
       return { u, w, a, mx, my, x: mx + dx * l2, y: my + dy * l2, bx: clamp(k[0] - dx * 9, w * 0.5 - 27, 27 - w * 0.5), by: k[1] - dy * 9, dx, dy };       // a thick finger also begins inside the outline of the palm
     });
     const tip = (f) => { if (!skin.nails || (o.away && f.u >= 0.5)) return;               // the nail shows on a back-of-hand, and again once a finger folds over
-      const k = back ? 1 - smooth(0.4, 0.7, f.u) : smooth(0.55, 0.8, f.u); if (k < 0.3) return;
+      const k = back ? 1 - smooth(0.4, 0.7, f.u) : smooth(0.46, 0.7, f.u); if (k < 0.3) return;
       const s = f.u > 0.5 ? -1 : 1;
       at(g, f.x + f.dx * s * f.w * 0.16, f.y + f.dy * s * f.w * 0.16, f.a + (s < 0 ? Math.PI : 0), k, () => {
         dot(g, 0, 0, f.w * 0.33, f.w * 0.5, ink); if (nail !== ink) dot(g, 0, 0.4, f.w * 0.33 - 1.8, f.w * 0.5 - 1.9, nail); else dot(g, -f.w * 0.1, -f.w * 0.1, 1.1, f.w * 0.2, skin.hi || skin.fill, 0.2);
@@ -213,9 +213,9 @@
     if (o.prop && !o.under && pin >= 0.5) o.prop(g);
     if (!o.under) thumb();
     function thumb() {
-      const b = p.tuck || 0; let jx = -19 + Math.sin(a) * 27, jy = -17 - Math.cos(a) * 27, tx = jx + Math.sin(a + b) * 22 * long, ty = jy - Math.cos(a + b) * 22 * long, e = a + b;
+      const b = p.tuck || 0, low = o.low || 0; let jx = -19 + Math.sin(a) * 27, jy = low - 17 - Math.cos(a) * 27, tx = jx + Math.sin(a + b) * 22 * long, ty = jy - Math.cos(a + b) * 22 * long, e = a + b;
       if (pin) { jx = lerp(jx, -41, pin); jy = lerp(jy, -38, pin); tx = lerp(tx, hand.TIP[0] + 2, pin); ty = lerp(ty, hand.TIP[1] + 5, pin); e = Math.atan2(tx - jx, jy - ty); }
-      tube(g, [[-13, -8, 21 * slim], [jx, jy, 18.5 * slim], [tx, ty, 13.5 * slim]], skin.fill, { ...c, blunt: 1.25, root: 16 });
+      tube(g, [[-13, low - 8, 21 * slim], [jx, jy, 18.5 * slim], [tx, ty, 13.5 * slim]], skin.fill, { ...c, blunt: 1.25, root: 16 });
       line(g, [[jx - 5, jy + 1, 0.4], [jx, jy + 3, 1.6], [jx + 5, jy + 1.5, 0.4]], ink);
       if (skin.nails && !o.under && (back || a > -0.1)) at(g, tx + Math.sin(e) * 2, ty - Math.cos(e) * 2, e, 1, () => { dot(g, 0, 0, 4.6 * slim, 6.6 * slim, ink); if (nail !== ink) dot(g, 0, 0.3, 3, 5, nail); else dot(g, -1.4, -1.4, 0.9, 2.8, skin.hi || skin.fill, 0.2); });
     }
