@@ -203,6 +203,8 @@
   // ---------------------------------------------------------------- what survives a day
   /* kits         what you can bring besides the backpack, in the order it came: whatever hangs on a star you have (hung), and what an older version has given away
      shown        what has had its moment (UI.bring)      fresh   what is marked as new until a day has begun
+     news         [{ id, foe }]: knickknacks a boss has just given back to the school (R.TUNING.locks) and nobody has told you yet. It is written down in the same breath as the win, and crossed out when its moment has been seen
+                  (UI.opened), so it is lost with no day and comes with none twice. What was open before anybody counted is simply open: only a win puts something in here
      lost         the best thing you had on you when you were last expelled, { id, grade }. It is in the Lost and Found now
      capsule      what you buried, { id, grade } as you buried it, on a day of your own or in homework that counts. The next day of your own digs it up (UI.meta.start)
      deeper       what lies below it, if you have buried something twice before you came back with a shovel: the day after digs that up
@@ -212,8 +214,8 @@
      unread       who has written in the yearbook since you last looked       crossed   whom you have seen with the cross on already
      best         { hit: the best GO, page: what it looked like (run.best), hold: how often you have held on one page, chain: how often one GO! went off, fights: people in one day }
      last         what you brought and how hard you wanted it, for Again. early: it was over in the first period, so tomorrow they go easy on you, once
-     book         how much of the current day is already in `past`: { seed, n, wrote } */
-  const FRESH = { v: 5, kits: [], lost: null, capsule: null, deeper: [], feats: [], honors: 0, wins: 0, runs: 0, coached: false, seenTrinkets: [], seenPockets: [], seenMarks: [], seenFoes: [], beatenFoes: [], best: { hit: 0, hearts: 0, page: null, hold: 0, chain: 0, fights: 0 }, daily: {}, history: [], last: { kit: 'backpack', honors: 0, early: false }, past: {}, patches: {}, unread: [], book: null, shown: [], fresh: [] };
+     book         how much of the current day is already in `past`: { seed, n, wrote, opened } */
+  const FRESH = { v: 5, kits: [], lost: null, capsule: null, deeper: [], feats: [], honors: 0, wins: 0, runs: 0, coached: false, seenTrinkets: [], seenPockets: [], seenMarks: [], seenFoes: [], beatenFoes: [], best: { hit: 0, hearts: 0, page: null, hold: 0, chain: 0, fights: 0 }, daily: {}, history: [], last: { kit: 'backpack', honors: 0, early: false }, past: {}, patches: {}, unread: [], book: null, shown: [], fresh: [], news: [] };
   const WRITES = [1, 3, 5];                                                  // the wins after which they pick up a pen
   const own = (run) => !run.daily && !run.dare && !run.practice;             // a day of your own: not one that everybody gets
   const counts = (run) => !!run.daily && !run.practice, same = (a, b) => !!a && !!b && a.id === b.id && a.grade === b.grade;      // homework, and the one try that is handed in
@@ -260,6 +262,10 @@
     line(m) { m = m || UI.meta.get(); const all = allKits(), have = m.kits.filter((id) => all.includes(id)); return ['backpack'].concat(have, all.filter((id) => !have.includes(id))); },
     /* what you can bring by now and have never been shown */
     unseen(m) { m = m || UI.meta.get(); const all = allKits(); return m.kits.filter((id) => all.includes(id) && !m.shown.includes(id)); },
+    /* what a boss has left behind for the whole school, and you have not been told: the first one first. What has gone from the list since, or hangs on somebody else now, is no news */
+    news(m) { m = m || UI.meta.get(); const shut = BT.Rules.shutFor(m); return m.news.filter((q) => q && BT.Rules.TRINKETS[q.id] && !shut.includes(q.id)); },
+    /* its moment has been seen to its end. You have read its card, so it is in the Glossary now */
+    heard(ids) { const m = UI.meta.get(); UI.meta.set({ news: m.news.filter((q) => !ids.includes(q.id)), seenTrinkets: union(m.seenTrinkets, ids) }); },
     /* the stars that somebody has earned long ago and nobody has given out, because they are new or because the save comes from another phone. What hangs on them comes along */
     late() { const m = UI.meta.get(), F = BT.Rules.FEATS, L = Object.keys(F).filter((id) => F[id].life && !m.feats.includes(id) && F[id].life(m)); if (L.length) UI.meta.set({ feats: union(m.feats, L) }); return L; },
     /* does a day of your own begin in Kindergarten? For whoever is new, and for whoever only knows the school from before there was one */
@@ -293,9 +299,11 @@
     star(id) { const m = UI.meta.get(); if (!BT.Rules.FEATS[id] || m.feats.includes(id)) return false; UI.meta.set({ feats: union(m.feats, [id]) }); return true; },
     /* call after every stop and everything you take: things and people met, stars, and what has been earned. Returns stars never seen before */
     see(run, offered = []) {
-      const m = UI.meta.get(), F = BT.Rules.FEATS, beat = wins(run), known = m.book && m.book.seed === run.seed && m.book.n <= beat.length ? m.book : { seed: run.seed, n: 0, wrote: [] }, wrote = beat.slice(known.n).filter((q) => UI.meta.met(q.foe, true, 0, q.kind === 'boss')).map((q) => q.foe), n = UI.meta.get();
+      const m = UI.meta.get(), F = BT.Rules.FEATS, beat = wins(run), known = m.book && m.book.seed === run.seed && m.book.n <= beat.length ? m.book : { seed: run.seed, n: 0, wrote: [] }, shut = BT.Rules.shutFor(m), wrote = beat.slice(known.n).filter((q) => UI.meta.met(q.foe, true, 0, q.kind === 'boss')).map((q) => q.foe), n = UI.meta.get();
+      /* The first win over a boss, wherever it was: homework counts as well, and there the rules have nothing to open (run.shut) and nothing to say. So it is the save that is asked, before and after */
+      const still = BT.Rules.shutFor(n), open = shut.filter((id) => !still.includes(id)).map((id) => ({ id, foe: BT.Rules.TUNING.locks[id] }));
       const life = Object.keys(F).filter((id) => F[id].life && !n.feats.includes(id) && F[id].life(n)), fresh = (run.feats || []).filter((id) => !n.feats.includes(id)).concat(life), hid = own(run) || counts(run) ? thing(run.buried) : null;
-      UI.meta.set({ seenTrinkets: union(n.seenTrinkets, run.trinkets.concat(offered.filter((id) => BT.Rules.TRINKETS[id]))), seenPockets: union(n.seenPockets, run.pockets), seenMarks: union(n.seenMarks, run.marks.filter((k) => k !== 'x' && BT.Rules.MARKS[k] && BT.Rules.MARKS[k].rarity !== 'plain')), seenFoes: union(n.seenFoes, wayOf(run).map((q) => q.foe).filter(Boolean)), feats: union(n.feats, fresh), capsule: hid || n.capsule, deeper: hid && n.capsule && !same(hid, n.capsule) ? [n.capsule].concat(n.deeper) : n.deeper, book: { seed: run.seed, n: beat.length, wrote: known.wrote.concat(wrote) } });
+      UI.meta.set({ seenTrinkets: union(n.seenTrinkets, run.trinkets.concat(offered.filter((id) => BT.Rules.TRINKETS[id]))), seenPockets: union(n.seenPockets, run.pockets), seenMarks: union(n.seenMarks, run.marks.filter((k) => k !== 'x' && BT.Rules.MARKS[k] && BT.Rules.MARKS[k].rarity !== 'plain')), seenFoes: union(n.seenFoes, wayOf(run).map((q) => q.foe).filter(Boolean)), feats: union(n.feats, fresh), capsule: hid || n.capsule, deeper: hid && n.capsule && !same(hid, n.capsule) ? [n.capsule].concat(n.deeper) : n.deeper, news: n.news.concat(open), book: { seed: run.seed, n: beat.length, wrote: known.wrote.concat(wrote), opened: (known.opened || []).concat(open.map((q) => q.id)) } });
       return fresh;
     },
     /* call when the day is over, with R.summary(run), today's date as yyyy-mm-dd. A day that ends a second time, after
@@ -304,7 +312,7 @@
          fresh    stars never seen before          records  which bests were beaten: hit hold chain fights
          kits     what you can bring from now on and have not been shown yet: whatever hangs on the stars of this day, or nothing
          honors   the level that has just been opened, or 0         patch  sewn on today: {kit, level} or null
-         wrote    who wrote in the yearbook today
+         wrote    who wrote in the yearbook today        opened   ids of the knickknacks that a boss has given back to the school today
          day      { foe: {id, name, boss, hp, max, top, rounds: of theirs that were yours, short: hearts you needed more, fatal: the lines that did it} or null, where: the kind of stop it ended on, practice, dare, capsule: what was dug up that morning, first, rough }         */
     finish(run, sum, date) {
       const same = !!run.filed, fresh = UI.meta.see(run), D = run.duel, lost = run.over === 'over' || run.over === 'summer', d = run.death || {}, st = run.stats;
@@ -320,7 +328,7 @@
       const honors = sum.won ? Math.max(m.honors, Math.min(8, run.honors + 1)) : m.honors, rank = { common: 0, uncommon: 1, rare: 2, mythical: 3 }, best = lost && own(run) ? run.trinkets.filter((id) => BT.Rules.TRINKETS[id] && !BT.Rules.TRINKETS[id].free && !BT.Rules.isForbidden(id)).map((id, i) => ({ id, grade: (run.grades || {})[id] || 0, w: ((run.grades || {})[id] || 0) * 100 + (rank[BT.Rules.TRINKETS[id].rarity] || 0) * 10 - i / 10 })).sort((a, c) => c.w - a.w)[0] : null;
       UI.meta.set({ best: b, runs: m.runs + (same ? 0 : 1), wins: m.wins + (sum.won && (!same || (over && !old.won)) ? 1 : 0), honors, daily, history: [row].concat(over ? m.history.slice(1) : m.history).slice(0, 12), patches: patch ? Object.assign({}, m.patches, { [patch.kit]: patch.level }) : m.patches,
         lost: best ? { id: best.id, grade: best.grade } : m.lost, last: Object.assign({}, m.last, kits.length ? { kit: kits[kits.length - 1] } : null, own(run) && !same ? { early: run.over === 'over' && (d.period || run.period) === 1 } : null) });
-      return { fresh, records, kits, honors: honors > m.honors ? honors : 0, patch, wrote: (m.book || { wrote: [] }).wrote, day: { foe, where: d.kind || (foe ? (foe.boss ? 'boss' : 'class') : null), practice: !!run.practice, dare: run.dare || null, capsule: thing(run.capsule), first: !!run.first, rough: !!run.rough } };
+      return { fresh, records, kits, honors: honors > m.honors ? honors : 0, patch, wrote: (m.book || { wrote: [] }).wrote, opened: (m.book || {}).opened || [], day: { foe, where: d.kind || (foe ? (foe.boss ? 'boss' : 'class') : null), practice: !!run.practice, dare: run.dare || null, capsule: thing(run.capsule), first: !!run.first, rough: !!run.rough } };
     },
   };
 

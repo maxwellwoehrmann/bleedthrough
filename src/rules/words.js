@@ -12,6 +12,7 @@
      diff                   R.WORDS.diff(old sentence, new sentence): both in one, as somebody corrects it with a red pen: {text, was: [the words that go], now: [the words that are new]}
      help                   "how you play", five lines
      hud calls fight tips   the few words of a fight: in the panel under the page, in the big moments, beside a finger, on the strip that explains something
+     opened                 what a boss has given back to the school
      bring                  what do you bring? (the things themselves are in kits.js, and so is what fits in a pocket)
      stops pays map margins people         the note in your hand: where you can go, what it pays, how big the pages are, what somebody has written in the margin, who sits there
      events why             the hallway: every choice and every way it can end
@@ -220,7 +221,13 @@
   W.synergy = { name: 'Synergy', found: 'New synergy!', again: 'Synergy', none: 'They have nothing in common. Both still work.', yes: 'Got it', book: 'Synergies', locked: 'Tape two knickknacks together that share this word.', unknown: 'Not found yet', about: 'Both are about', count: '{n} of {all} found', kept: 'It is in your Glossary now.',
     words: { candy: 'candy', hearts: 'hearts', soak: 'soaked', lit: 'light', extra: 'extra X', hold: 'HOLD', theirs: "O's", ink: 'INK', press: 'PRESS', line: 'line', go: 'GO!' } };
   /* everything you have had in your hands, and what came of it */
-  W.glossaryBook = { title: 'Glossary', things: 'Things', synergies: 'Synergies', words: 'Words', not: 'Not yet', where: 'It is in somebody\'s desk. Nobody is saying whose.', sort: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', mythical: 'Taken from bosses', forbidden: 'Forbidden' }, drawer: 'It is locked away in this school. You would have to be somewhere you should not be.', pens: 'The marker on a name says how rare it is.', boss: 'From a boss', marks: 'Marks', bags: 'Contraband' };
+  W.glossaryBook = { title: 'Glossary', things: 'Things', synergies: 'Synergies', words: 'Words', not: 'Not yet', where: 'It is in somebody\'s desk. Nobody is saying whose.', sort: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', mythical: 'Taken from bosses', forbidden: 'Forbidden' }, drawer: 'It is locked away in this school. You would have to be somewhere you should not be.', pens: 'The marker on a name says how rare it is.', boss: 'From a boss', marks: 'Marks', bags: 'Contraband',
+    /* what turns up nowhere before somebody has been beaten (R.TUNING.locks). blind: you have never seen what comes out of that class, and nobody tells you here */
+    shut: 'Beat {who} and it can turn up.', blind: 'Beat the boss in {in} and it can turn up.' };
+  /* A boss has been beaten for the first time, and what was locked away with them is in the school from now on (UI.opened). from: where it turns up, and it has to be true (run.js, draw and drawTrophies): what is taken from bosses lies on their desks as well */
+  W.opened = { title: 'New in school', lots: '{n} new things in school', had: '{who} had it.', from: "From now on it can turn up at Eddie's, in Detention and in the hallway.", mythical: "From now on it can turn up at Eddie's, in Detention and on the desk of a boss.", all: 'From now on all of it can turn up. The Glossary knows what it does.', yes: 'Got it', card: 'New in school today: {what}.' };
+  /* a boss in the middle of a sentence */
+  W.bossOf = (id) => { const s = (R.SUBJECTS || {})[id]; return !s ? 'Somebody' : id === 'principal' ? 'the principal' : s.boss || s.student; };
 
   /* ============================================================ what do you bring? The things themselves are in kits.js (R.KITS), and so is contraband (R.CONTRABAND): their words come from there, also into R.WORDS.kits and R.WORDS.contraband */
   W.bring = {
