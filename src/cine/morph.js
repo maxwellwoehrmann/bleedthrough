@@ -169,9 +169,7 @@
           splat: merge(blot(rays.join(' '), { rough: 1.6 }), spatter(0, 0, -1.57, 5.5, 270, 40, 14, 5)),
           slash: brush('-270,14,26 -210,2,96 -60,-6,132 90,-4,126 210,4,104 290,-6,70 380,-16,40', { rough: 2.6, dry: 0.26, bristle: 3 }),
         }; return [() => { void art.splat.p; }, () => { void art.slash.p; }];
-      }, () => {                                                       // ink the letters before they are needed, one at a time
-        const c = canvas(4, 4).getContext('2d'), out = [], one = (str, size, col) => new Set(str).forEach((ch) => out.push(() => { BT.Type.text(c, ch, 0, 0, size, col); })); type = lettering(); type.lines.forEach((l, j) => one(l, type.size[j], P.accent)); if (small) one(small, type.small, P.pale); return out;
-      });
+      }, () => { type = lettering(); return []; });
     }
     const running = (later) => { const v = Stage.view, q = Stage.pageToScreen(0, 0); return inkFront({ x: q.x, y: q.y, hw: 160 * v.p, hh: 150 * v.p, climb: 1, seed: 71, bands: [[BLUE, 0], [DARK, 0.4], [P.ink, 0.46]], open: ALL, hide: opts.page || v.side ? null : [v.desk - 1, v.stripY + 20], later }); };
     const shutEyes = () => { const c = her.getContext('2d'); Stage.scene(c); wear.off(() => kidAs(c, 0.9, 0.9)); inked(her, BLUE); };
