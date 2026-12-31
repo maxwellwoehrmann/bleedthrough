@@ -39,9 +39,9 @@ The owner and the playtesters find the game slightly easy. Four ideas of the own
 | no healing after bosses and Detention | 26% | 39% | 4 / 18 / 14 / 23 | 13 / 15 / 17 |
 | they notice more (A: `wit+0.05@1 sees+0.1@1 wit+0.25@2 sees+0.3@2 wit+0.1@3 sees+0.15@3 sees+0.1@4`) | 27% | 43% | 5 / 14 / 14 / 22 | 16 / 18 / 20 |
 | nobody sees the red pencil (the bot reckons with how often they notice) | 24% | 43% | 7 / 8 / 16 / 24 | 17 / 18 / 20 |
-| no rare and no mythical things but the boss's own | 30% | 52% | 4 / 7 / 18 / 17 | 17 / 18 / 21 |
+| no rare and no mythical things but the boss's own (143 days) | 30% | 52% | 4 / 7 / 18 / 17 | 17 / 18 / 21 |
 | **a quarter + A** (suggested) | 20% | 35% | 6 / 21 / 18 / 18 | 14 / 16 / 17 |
 | no healing + A | 13% | 26% | 7 / 26 / 21 / 17 | 12 / 13 / 15 |
 | a quarter + A + no red pencil | 16% | 27% | 8 / 26 / 19 / 18 | 13 / 15 / 16 |
 
-The careful bot (about 50 days each): 48% as it is, 41% with the suggestion, 32% with no healing + A. `sees` in period 2 (0.35 to 0.4) is lower than in period 1 (0.45 to 0.55): that is where they miss what everybody else sees.
+The careful bot (60 to 70 days each): 50% as it is, 40% with the suggestion, 32% with no healing + A. `sees` in period 2 (0.35 to 0.4) is lower than in period 1 (0.45 to 0.55): that is where they miss what everybody else sees.
