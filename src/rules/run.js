@@ -540,7 +540,7 @@
     if (run.deep) return below(run, S, node, had);
     /* half a key falls out of him, and it is yours, whatever you carry. Before the last bell rings it lies on the desk once (take): there it can be mended */
     if (p === K.periods) { over(run, 'won'); run.passed = true; keyed(run, S); run.desk = [{ kind: 'key', why: 'boss' }]; return; }
-    const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * K.hearts.boss), 'boss'), picks = run.desk.filter((q) => q.kind === 'pick'), rest = run.desk.filter((q) => q.kind !== 'pick');
+    const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * (run.first ? K.hearts.gentle : K.hearts.boss)), 'boss'), picks = run.desk.filter((q) => q.kind === 'pick'), rest = run.desk.filter((q) => q.kind !== 'pick');
     run.desk = rest; bag(run, had, 'boss');
     if (got) rest.push({ kind: 'hearts', n: got, why: 'boss' });
     const box = kit(run).bossDown && kit(run).bossDown(S, R.luck(run, 'box', p)); if (box) rest.push(box);      // before the tape: nobody tapes something that has just become something else
@@ -557,7 +557,7 @@
   function descend(run) {
     if (!canMend(run)) return [];
     const S = R.step(run), K = T(); gainTape(S, -K.key.tape, 'key'); swapIn(run, 'brokenKey', 'skeletonKey', grade(run, 'brokenKey')); run.shards = []; S.emit({ t: 'trinket', id: 'skeletonKey', got: 'new', grade: grade(run, 'skeletonKey') });
-    run.deep = true; run.opened = false; run.desk = []; const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * K.hearts.boss), 'boss'); if (got) run.desk.push({ kind: 'hearts', n: got, why: 'boss' });
+    run.deep = true; run.opened = false; run.desk = []; const got = heal(S, Math.ceil((run.heartsMax - run.hearts) * (run.first ? K.hearts.gentle : K.hearts.boss)), 'boss'); if (got) run.desk.push({ kind: 'hearts', n: got, why: 'boss' });
     run.usedPeriod = {}; run.flawless = true; run.excuses = 0; R.unfold(run); S.fire('periodStart');
     const ev = S.close(); ev.feats = checkFeats(run); return ev;
   }

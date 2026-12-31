@@ -32,9 +32,9 @@
     cap: 1e60,
     /* ---------- you ---------- */
     marks: 8,                                   // how many marks are in your pencil case
-    /* rest: the share of all of them that a sleep in Study Hall gives back. boss, detention: the share of the MISSING ones that beating one gives back. first: on somebody's first day ever.
+    /* rest: the share of all of them that a sleep in Study Hall gives back. boss, detention: the share of the MISSING ones that beating one gives back. first: on somebody's first day ever, and gentle: what a boss gives back on that day.
        clean: a clean bill of health, in Study Hall or from the nurse: so many more for good, for whoever has not lost one in a fight on this floor (R.bruises). Once a floor */
-    hearts: { start: 25, rest: 0.3, boss: 0.25, detention: 0.1, first: 28, clean: 5 },
+    hearts: { start: 25, rest: 0.3, boss: 0.25, gentle: 0.5, detention: 0.1, first: 28, clean: 5 },
     /* what a fight usually costs, by period, as a share of all hearts: the map says so (pageSpec.usual) */
     usual: { class: [0.13, 0.14, 0.17, 0.18], detention: [0.2, 0.25, 0.28, 0.3], boss: [0.3, 0.36, 0.38, 0.4, 0.5] },
     candy: 10,                                  // in your pocket in the morning
