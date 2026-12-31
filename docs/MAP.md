@@ -89,10 +89,10 @@ Needs trinkets.js and knacks-cross.js at load; page.js and the verbs of the Step
 Know before changing: the Glow Stick lights lines of two through `shapes` (o.min) and is out after a HOLD, after the GO! and at your next turn; a chain is always about three. What grows with the lines and with something else at the same time runs away (120 times the bare strength with Extra Credit and Straightedge at A+), so String Lights count lines and not HOLDs, and Bright Idea (synergy.js) gives the same INK however many X's there are. `tests/knacks-lit.js`.
 
 ### src/rules/knacks-them.js
-Knickknacks about their O's, hearts and candy: Pink Eraser, Firecracker, Chalk Dust, Trick Pencil, Love Letter, Boxing Glove, Dinosaur Band-Aid, Whoopee Cushion, Participation Ribbon, Last Straw, Nurse's Note, Loose Change, Tooth Fairy, Piggy Bank, Vending Key, Pencil Sharpener, Crayon Box, Apple.
+Knickknacks about their O's, hearts and candy: Pink Eraser, Cootie Catcher, Firecracker, Chalk Dust, Trick Pencil, Love Letter, Boxing Glove, Dinosaur Band-Aid, Whoopee Cushion, Participation Ribbon, Last Straw, Nurse's Note, Loose Change, Tooth Fairy, Piggy Bank, Vending Key, Pencil Sharpener, Crayon Box, Apple.
 Puts on BT: entries in `R.TRINKETS`, names in `R.EASY`, and hangs R.EASY into `R.TUNING.easy.knacks` (tuning.js has to be loaded before this file for that).
 Needs trinkets.js at load; fight.js, `R.MARKS`, `R.TUNING.markWeights`, `R.heal` at play time.
-Know before changing: Loose Change and the Magnet show themselves only through a sign with `by` in S.D.signs; whoever replaces the signs has to keep those. Chalk Dust counts O's by their id, so whatever removes an O must go through S.rub, S.flip or the stroke.
+Know before changing: Loose Change and the Magnet show themselves only through a sign with `by` in S.D.signs; whoever replaces the signs has to keep those. Chalk Dust counts O's by their id, so whatever removes an O must go through S.rub, S.flip or the stroke. The Cootie Catcher is asked by the hook `stopped` (your hand has written on a red pencil) and makes them dizzy with `S.spin(id)`, not with `S.daze()`: that one is for blows and remembers them (D.reeled).
 
 ### src/rules/forbidden.js
 The six forbidden knickknacks (rarity `forbidden`, red): Red Button, Shaken Soda, Grudge Book, Cheat Sheet, Superglue, Stray Raccoon. Puts R.isForbidden, R.grudge (hearts never come back) and R.BUTS (every drawback sentence there is, so that whoever prints a card can print it red).
@@ -464,7 +464,7 @@ Item pictures for the soaking and quick-player sets; only adds to BT.Things.
 Needs BT.Things, BT.Cut and BT.Ink. Pictures stay within -46..46 round 0,0.
 
 ### src/gfx/things-4.js
-Drawings of one drawer of items (firecracker ... apple). Adds functions to `BT.Things`.
+Drawings of one drawer of items (firecracker ... apple, cootieCatcher). Adds functions to `BT.Things`. `T.cootieCatcher.snaps(g, 0..2)` is the same thing shut, half open and wide open, for its show.
 Needs `BT.Things` and the knives in `BT.Cut` (things-0.js) loaded first.
 
 ### src/gfx/things-5.js
@@ -484,7 +484,7 @@ Needs BT.Things, BT.Cut.
 The four of knacks-lit.js: Magnifying Glass, String Lights, Glow Stick, Disco Ball. Adds to BT.Things. Needs BT.Cut.
 
 ### src/gfx/feats.js
-What a boss's knickknack does on the page: sixteen shows, one each, and four small ones for what is lit (knacks-lit.js). Puts BT.Feats (begin, loop, mask, stand, sweep, ids).
+What a boss's knickknack does on the page: sixteen shows, one each, four small ones for what is lit (knacks-lit.js), and one for a red pencil that has been stopped (Cootie Catcher). Puts BT.Feats (begin, loop, mask, stand, sweep, ids).
 Needs BT.Cut and BT.Things (so it is loaded after them, late), BT.Signs.tools, BT.Look, BT.Hud.spot. The rules say `{ t: 'feat', id, cells, ... }` before anything that comes of it (src/rules/trophies.js); board.js (PLAY.feat) asks `begin` and gets when it is out of the way (hold), when it gets to which square (due), how an O leaves (out), noises and jolts (beats), and what the page itself does (film: globe, swirl, drawn in board.js). Whatever is told with the same src meanwhile lands at that moment, everybody else waits, a film as well (`Board.shown`). The second time in a fight it runs faster. With reduced motion one still picture (`still`), and nobody waits.
 Two of them are not there: the Infinity Sign is part of the GO! film (go.js, L.laps, calls `loop`), and the Inkblot is the older fold in board.js. What is under the lid of the Mystery Meat stays off the shelf until it is served (`Hud.promise`, `Hud.serve`). tests/feats.js paints all of them.
 

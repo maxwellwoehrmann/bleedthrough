@@ -4,6 +4,7 @@
      a stalk up the page (beanstalk) · an arm that swings (metronome) · apples (Newton) · a flask that tips over (flask) · a cut that lies down as an eight (infinity: src/gfx/go.js asks for `loop`) · a tray with a lid (meat)
      the page is a globe and turns once (Pangaea) · the page goes round the plughole (void) · a raven with a pen (quill) · a padlock and its chains (key)
      and four who are not from a boss, for what is lit: the sun through a glass (magnifier) · bulbs along every line (string lights) · a stick that cracks (glow stick) · a ball from the ceiling (disco ball)
+     and one for a red pencil that has been stopped: folded paper that snaps at it, twice (Cootie Catcher)
 
    The rules say it with { t: 'feat', id, ... } before they say what comes of it (src/rules/trophies.js). The board (PLAY.feat) asks here, draws it on top of everything, and everything the feat brings lands when it says so.
      Feats.begin(e, B, nth) -> a feat, or null     B: what the board lets one see (the head of signs.js). nth: how often in this fight. The first time it takes its time, after that it hurries
@@ -304,8 +305,19 @@
       } };
   };
 
+  // ================================================================ a red pencil has been stopped: out of the bag, wide open over that square, snap, snap, and they do not know any more which way is up
+  FEAT.cootieCatcher = (e, B) => {
+    const p = spots(e, B)[0], z = B.z, S = clamp(z * 1.6, 96, 190), h = S * 0.5, x = clamp(p.x, B.left + h, max(B.left + h, B.right - h)), y = clamp(p.y - z * 0.06, B.top + h, max(B.top + h, B.bottom - h)), T0 = 0.13, S1 = 0.21, S2 = 0.36, OFF = 0.5, bag = BT.Hud && BT.Hud.spot && BT.Hud.spot('cootieCatcher'), from = bag ? { x: bag.x, y: bag.y, k: clamp(bag.w / S, 0.2, 1) } : { x, y: B.bottom + S, k: 0.4 }, HUE = [C.red, C.yellow, C.blue];
+    return { hold: S2 + 0.08, lasts: OFF + 0.2, still: S2, due: when([[p.i, S2]]), beats: [[S1, { sfx: 'paper_snap', o: { vol: 0.8 }, y: 40 }], [S2, { sfx: 'paper_snap', o: { pitch: 3 }, shake: 0.12, y: 90 }]],
+      draw(g, s) {
+        const T = tools(), come = outCubic(span(s, 0, T0)), go = inCubic(span(s, OFF, OFF + 0.18)), q = [S1, S2].find((t) => s < t + 0.075) || 9, shut = s >= q - 0.012, wide = !shut && s > T0 * 0.6 && s < S2, jolt = shut ? 1 - span(s, q, q + 0.075) : 0, side = q === S1 ? -1 : 1, k = lerp(from.k, 1, come) * (1 - go) * (1 + 0.16 * jolt + (wide ? 0.08 : 0));
+        if (s >= S2) { T.pow(g, x, y, S * 0.74, s - S2, C.red, 0.2); HUE.forEach((c, i) => T.bits(g, x, y, S * (0.8 + 0.12 * i), s - S2, c, 0.32, 5, 0.4 + i * 0.42)); }
+        if (k <= 0.02) return; const n = shut ? 0 : wide ? 2 : 1, tilt = s < T0 ? 0.9 * (1 - come) : side * (shut ? 0.16 : 0.05) + 0.7 * go; lay(g, 'catcher' + n, lerp(from.x, x, come), lerp(from.y, y, come) - sin(come * PI) * S * 0.3 - S * 0.5 * go, S, (c) => BT.Things.cootieCatcher.snaps(c, n), { a: tilt, k, room: 1.06 });
+      } };
+  };
+
   // ================================================================
-  const NEEDS = new Set(['mastersBrush', 'ctrlV', 'beanstalk', 'magnifier']);      // no square, no show
+  const NEEDS = new Set(['mastersBrush', 'ctrlV', 'beanstalk', 'magnifier', 'cootieCatcher']);      // no square, no show
   /* The phone is turned while something runs across the page: it goes on where the page lies now, as large as the page is now. It has worked out its way on the page it began on, so that is the page it is still told of */
   function moved(put, B0) {
     return (g, s, B) => {

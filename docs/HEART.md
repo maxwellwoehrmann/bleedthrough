@@ -23,7 +23,7 @@ At the start of your turn, if something is still lit, you may also press GO! fir
  - the X's of the lines leave the page (they are the attack)
  - the stroke runs along the whole row, column or diagonal: every O on it is washed off, and every square on it soaks, one layer for every stroke, two at most (damp, soaked right through)
  - whatever knickknacks bring back or write now may be three in a row again. Then it goes off again by itself, and again: every link of the chain has 1 PRESS more than the last. Nobody writes in between.
-After a GO! they are reeling: they do not write in this turn, and a red pencil that was still open does not come. Somebody who has just lost a turn like that shakes the next one off: he only drops the red pencil, but he writes.
+After a GO! they are reeling: they do not write in this turn, and a red pencil that was still open does not come. Somebody who has just lost a turn like that shakes the next one off: he only drops the red pencil, but he writes. (That is about blows. A Cootie Catcher is none: it may do it right after a GO!, and the next GO! still makes them reel. Nobody is ever worse off for having it.)
 
 **HOLD.** Nothing goes off, and it is their turn. Then it is yours again on the same page, with everything still lit. Nobody ever writes over your X's. The price is that turn, and that they pay attention now: they block the square you need, or, if a red pencil is still open, they hit you before you strike. So count your ways: if there are two squares that would make it bigger, they can only block one. HOLD is an extra, and never the answer by itself: on every size of page somebody who always GOes at once, at two lines, at three, or only to kill loses about as many hearts. Whoever looks at the page loses fewer.
 

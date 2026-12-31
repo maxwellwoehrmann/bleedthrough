@@ -448,7 +448,7 @@
 
   // ---------------------------------------------------------------- touch
   /* they have lost the turn before this one: then nobody loses this one as well (daze in fight.js) */
-  const shakes = () => { const D = theRun && theRun.duel, n = D && D.reeled !== undefined ? D.turn - D.reeled : 0; return n > 0 && n <= R().TUNING.reel; };
+  const shakes = () => { const D = theRun && theRun.duel, n = D && D.reeled !== undefined && D.away !== D.turn ? D.turn - D.reeled : 0; return n > 0 && n <= R().TUNING.reel; };
   /* what a button is about to do, in whole sentences */
   function tell(what) {
     if (what === 'hold' && !asks()) what = 'write'; const T = SAY.tell, w = S.worth, all = (...l) => l.filter(Boolean).join(' ');

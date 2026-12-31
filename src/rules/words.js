@@ -58,7 +58,7 @@
     go: { name: 'GO!', key: 'go', words: ['GO'], say: 'Everything lit goes off at once: INK × PRESS. They are too dizzy to write in that turn. It never costs you your X.' },
     chain: { name: 'Chain', words: ['chain', 'chains'], say: 'What comes back and is three in a row goes off again by itself. Every time with 1 PRESS more.' },
     stroke: { name: 'Stroke', words: ['stroke', 'strokes'], say: "GO! runs along the whole row, from edge to edge. It washes their O's away, and it soaks every square." },
-    dizzy: { name: 'Dizzy', words: ['dizzy', 'reeling'], say: 'Whoever you hit writes nothing in that turn. Never twice in a row: the second time only the red pencil falls.' },
+    dizzy: { name: 'Dizzy', words: ['dizzy', 'reeling'], say: 'They write nothing in that turn. A GO! does it, but never twice in a row: the second time only the red pencil falls.' },
     red: { name: 'Red pencil', words: ['red pencil', 'red pencils'], say: 'Here they make it three in a row next. Write there first, or GO! If there is no red pencil, nobody hits you.' },
     theirs: { name: "Three O's", unlisted: true, key: 'theirs', words: ["three o's"], say: "Three O's in a row hit you, and that costs hearts. A red pencil shows you the square a turn before." },
     os: { name: 'O', unlisted: true, key: 'theirs', words: ['o', "o's"], say: "Theirs. Three in a row hit you. The stroke of a GO! washes away every O in its way." },
@@ -108,7 +108,7 @@
       /* what is lit */
       magnifier: 'Hold a line right next to where they like to write.', stringLights: 'Two lines that cross are two lines.', glowStick: "Crack it when the page is full of X's.", discoBall: 'Two small lines will do. Then it is about the crowd.',
       /* thief, sore, sweet, and what goes with everything */
-      eraser: "Two O's in a row? One of them is enough.", firecracker: "Build right next to their O's.", chalkDust: 'The three that have just hit you count as well.', trickPencil: "When it says NOW, leave two X's in a row open. They write the third.",
+      eraser: "Two O's in a row? One of them is enough.", cootieCatcher: 'Two red pencils? Block one, and hope for the other.', firecracker: "Build right next to their O's.", chalkDust: 'The three that have just hit you count as well.', trickPencil: "When it says NOW, leave two X's in a row open. They write the third.",
       loveLetter: 'Leave the middle open. They cannot help themselves.', boxingGlove: "Look for two O's next to each other.", bandaid: "A red pencil is an offer: some hearts for X's in a good place.", whoopee: 'The more health they have, the louder it is.',
       ribbon: 'Have something lit when it happens. It stays lit.', lastStraw: 'So do not feel better too soon.', nurseNote: 'The GO! that wins the fight counts, too.', looseChange: 'If they write on it first, it is gone.',
       toothFairy: 'A heart is worth more. But candy is candy.', piggyBank: 'Everything you buy makes it thinner.', vendingKey: 'The later in the day, the stranger what falls out.', sharpener: 'The more PRESS you have, the more it does.', crayonBox: "Fill the case. It helps your plain X's just as much.", apple: 'Detention is a fight. So is a boss.',

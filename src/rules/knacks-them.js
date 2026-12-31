@@ -1,5 +1,5 @@
 /* TIC TAC GO — knickknacks: their O's, hearts, candy, and what belongs to no style. How one is written: the head of trinkets.js.
-     thief   there is one thing to want: their O's. Rubbed out, punched away, blown up, between your X's, or written with the wrong pencil. Chalk Dust lives on every one that leaves
+     thief   there is one thing to want: their O's. Rubbed out, punched away, blown up, between your X's, written with the wrong pencil, or not at all because they are too dizzy. Chalk Dust lives on every one that leaves
      sore    three O's hit you, and now it is your turn. A red pencil you leave open is a price, not a mistake: Band-Aid, Whoopee Cushion, Ribbon and Nurse's Note pay some of it back, each in its own way
      sweet   candy: lying on the page (Loose Change), under your pillow (Tooth Fairy), and good for something in a fight (Piggy Bank keeps it, Vending Key spends it)
    What one of them has to remember lies under its own name: S.D.mem for a fight, S.run.mem for the day. */
@@ -11,6 +11,11 @@
   /* ============================================================ THIEF */
   common({ id: 'eraser', name: 'Pink Eraser', styles: ['thief'], target: 'o', values: { uses: up(1, 2, 3, 3), wide: up(0, 0, 0, 1) }, text: (v) => `${R.often(v.uses)}: rub out an O${v.wide ? ' and every O next to it' : ''}.`, flavor: 'It mostly smears. Mostly is enough.',
     aim: (S) => theirs(S).map(at), use(S, t, q) { const c = S.at(q); S.rub([c].concat(t.v.wide ? near(S, c).filter(isO) : []), t.id); } });
+
+  /* You write on the red pencil, and it snaps at their nose. Only what your own hand writes (stopped): an extra X takes the red pencil away as well, but nobody has asked it for a number. Nothing to roll for if they are too dizzy anyway.
+     If it says no it says so on the square, so that one knows it has been asked. In a look into the future it always says no (the dice of a look, fight.js): so the button promises nothing, and nobody can read the answer off it */
+  common({ id: 'cootieCatcher', name: 'Cootie Catcher', styles: ['thief'], values: { p: up(35, 45, 55, 70) }, text: (v) => `Write on a red pencil: ${v.p}% chance they are too dizzy to write an O.`, flavor: 'Pick a color. Pick a number. Lose a turn.',
+    stopped(S, t, c) { if (S.D.over || S.D.away === S.D.turn) return; if (S.rng() * 100 >= t.v.p) { S.pop(t.id, 'nope', at(c)); return; } S.pop(t.id, 'gotcha'); S.emit({ t: 'feat', id: t.id, cells: [at(c)] }); S.spin(t.id); } });
 
   /* how much this O is in your way: what they could still make of it, and what of yours it stops */
   const sting = (S, c) => S.G.thru[c.i].reduce((n, l) => { let x = 0, o = 0; for (const j of l) if (j !== c.i) { const m = S.D.cells[j].m; if (m === 'X') x++; else if (m === 'O') o++; } return n + (o && !x ? 3 * o : x && !o ? 2 * x : 0); }, 0);
@@ -86,7 +91,7 @@
     tag: (run, v) => (special(run) ? '+' + special(run) * v.n : null), going(S) { S.D.mem.crayonBox = special(S.run); }, ink: (S, t) => (S.blowing ? S.D.mem.crayonBox : special(S.run)) * t.v.n });
   common({ id: 'apple', name: 'Apple for the Teacher', styles: [], values: { n: up(2, 3, 4, 5) }, text: (v) => `Win a fight: ${s(v.n, 'heart')} back.`, flavor: 'She never eats it.', fightWon(S, t) { R.heal(S, t.v.n, t.id); } });
 
-  R.EASY.push('eraser', 'firecracker', 'whoopee', 'looseChange', 'sharpener', 'apple');
+  R.EASY.push('eraser', 'cootieCatcher', 'firecracker', 'whoopee', 'looseChange', 'sharpener', 'apple');
   /* the four files with knickknacks have all pushed theirs now: whoever asks tuning.js for the easy ones gets the same list */
   if (R.TUNING && R.TUNING.easy) R.TUNING.easy.knacks = R.EASY;
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));
