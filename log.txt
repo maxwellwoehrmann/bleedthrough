@@ -1,0 +1,43 @@
+== node tools/safari/probe.mjs
+read 16x16: 255,0,0,255  (12.0 ms)
+read 16x16 frequently: 255,0,0,255  (1.0 ms)
+read 100x100: 255,0,0,255  (7.0 ms)
+read 100x100 frequently: 255,0,0,255  (1.0 ms)
+read 512x512: 255,0,0,255  (6.0 ms)
+read 512x512 frequently: 255,0,0,255  (1.0 ms)
+read 2048x1024: 255,0,0,255  (42.0 ms)
+read 2048x1024 frequently: 255,0,0,255  (5.0 ms)
+read 1280x700: 255,0,0,255  (24.0 ms)
+read 1280x700 frequently: 255,0,0,255  (8.0 ms)
+read outside: 6400  (8.0 ms)
+read after drawImage: 255,0,0,255  (12.0 ms)
+put and read: 200,200,200,200  (16.0 ms)
+toDataURL: 410  (25.0 ms)
+a thousand canvases of 400 x 400, each read: 1000   (5991.0 ms)
+and after that: 255,0,0,255  (4.0 ms)
+composite: 0,0,0,0  (19.0 ms)
+ink of a word: canvas off the page: 2611  (42.0 ms)
+on the page, as it is: 2611  (9.0 ms)
+on the page, antialiased: 2611  (3.0 ms)
+on the page only while it is given its font: 2611  (1.0 ms)
+a thousand fonts, off the page:   (5.0 ms)
+a thousand fonts, with that moment on it:   (10.0 ms)
+webgl WebGL 1.0
+== node tools/safari/letters.mjs --secs 60
+the page begins at [ 0, 96, 828, 1792 ] and is { width: 414, height: 750 } 2
+{
+ "words": 10962,
+ "letters": 90909,
+ "missing": 0,
+ "gone": {},
+ "list": []
+}
+== node tools/safari/letters.mjs --secs 60 --words 14
+the page begins at [ 0, 96, 828, 1792 ] and is { width: 414, height: 750 } 2
+{
+ "words": 7154,
+ "letters": 59334,
+ "missing": 0,
+ "gone": {},
+ "list": []
+}
