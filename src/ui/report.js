@@ -170,8 +170,9 @@
   `);
   UI.report = (s, o = {}) => { let turned = null; return ask({ full: true, label: 'Report card', cls: 'rep', turn: () => turned && turned(), lost: () => turned && turned(true) }, (p, done) => {
     const live = BT.Game && BT.Game.run, m = UI.meta.get(), day = Object.assign({}, o.day || UI.dayOf(live)), hw = !!s.daily, won = s.won && !s.summer, gone = !s.won && !s.death, dare = day.dare, rec = (o.records || []).includes('hit');
-    /* ---- one sentence: what you can do better, or what has just been opened */
-    const sent = dare ? UI.dared(s, day) : !won && !gone && live ? UI.remark(live, s) : o.honors ? `${R.HONORS[o.honors - 1].name} is open. ${R.HONORS[o.honors - 1].text}` : '', word = sent ? h('p.pen1' + (won || dare ? '.good' : ''), curly(sent)) : null, box = h('div.day1');
+    /* ---- one sentence: what you can do better, or what has just been opened. If there is nothing else to say: what a boss has given back to the school today */
+    const back = (o.opened || []).filter((id) => R.TRINKETS[id]), gave = back.length ? R.WORDS.put(R.WORDS.opened.card, { what: back.length < 3 ? back.map((id) => R.TRINKETS[id].name).join(' and ') : back.length + ' things' }) : '';
+    const said = dare ? UI.dared(s, day) : !won && !gone && live ? UI.remark(live, s) : o.honors ? `${R.HONORS[o.honors - 1].name} is open. ${R.HONORS[o.honors - 1].text}` : '', sent = said || gave, word = sent ? h('p.pen1' + (won || dare || !said ? '.good' : ''), curly(sent)) : null, box = h('div.day1');
     /* ---- what now. A new day asks first what you bring, and whatever is new to bring has its moment then (UI.bring). Whoever turns round there is back here. UI.next is the day that begins */
     const go = (next) => { UI.next = next; done('again'); }, choose = async () => { const v = await UI.bring(); if (v) go(v); };
     const same = () => go({ seed: hw ? 'daily-' + s.daily : s.seed, daily: s.daily || null, kit: s.kit, honors: s.honors || 0, practice: hw, capsule: day.capsule || null, first: !!day.first, rough: !!day.rough, dare }), rematch = dare && !s.won && UI.behind(s, day), share = shareButton(s, day), news = UI.meta.unseen(m).length > 0; UI.next = null;
