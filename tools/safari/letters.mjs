@@ -1,4 +1,4 @@
-/* TIC TAC GO: does every letter arrive? BT.Type keeps one picture of every letter on a few sheets and throws the oldest sheets away. This writes words in ever new sizes and colors, a few in every frame, onto
+/* TIC TAC GO: does every letter arrive? Two players saw words with one letter missing. This writes words in ever new sizes and colors, a few in every frame, onto
    pictures that are painted once and kept, the way buttons and names are, and looks for letters that are not there.
      node tools/safari/letters.mjs [--secs 25] [--view 1280x800] [--words 6]      in any browser, like all.mjs */
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
@@ -15,6 +15,6 @@ const out = await page.evaluate(async ([secs, words]) => {
     await raf(); if (wait.length < 40) continue;
     for (const q of wait.splice(0, 20)) { e.clearRect(0, 0, eye.width, eye.height); e.drawImage(q.cv, 0, 0, eye.width, eye.height); const d = e.getImageData(0, 0, eye.width, eye.height).data; let x = 6; for (const ch of q.s) { const w = T.width(ch, q.size); if (ch.trim() && ch !== '.') { letters++; let a = 0; const x0 = Math.max(0, Math.round((x + w * 0.12) * D / 4)), x1 = Math.min(eye.width, Math.round((x + w * 0.88) * D / 4) + 1); for (let y = 0; y < eye.height; y++) for (let i = x0; i < x1; i++) a += d[(y * eye.width + i) * 4 + 3]; if (a < 120) { gone[ch] = (gone[ch] || 0) + 1; if (list.length < 12) list.push(`${q.s} without ${ch} at ${q.size}, word ${q.at}`); } } x += w; } q.cv.width = 0; }
   }
-  return { words: n, letters, missing: Object.values(gone).reduce((a, b) => a + b, 0), gone, list, held: T.held };
+  return { words: n, letters, missing: Object.values(gone).reduce((a, b) => a + b, 0), gone, list };
 }, [+opt('secs', 25), +opt('words', 6)]);
 console.log(JSON.stringify(out, null, 1)); await browser.close(); server.close(); process.exit(0);
