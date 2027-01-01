@@ -20,7 +20,7 @@
   /* Across they sit at one side and the page lies beside them, and the glass is as wide as three phones. Upright a film is measured by the width of the phone. Here it is measured by them: K, how much larger they are than on a phone held upright (1 upright, whatever
      it is), so a stroke, a push and a number are to their face what they are there, and BIG is as wide as that phone would be. What goes over all of the glass (light, needles, close-ups) takes the glass itself. J: how far the glass itself is pushed about */
   const K = () => { const v = V(); return v.side ? v.s / 0.65 : 1; }, BIG = () => { const v = V(); return v.side ? 390 * K() : v.W; }, J = () => clamp(K(), 1, 2), FAR_OFF = () => { const v = V(); return v.side ? v.W + v.H : 1900; };
-  const MORE = () => (V().side ? Math.ceil(44 * clamp(K(), 1, 2.5)) : 44); let films = [], owe = 0, painted = false, sofar = 0;
+  const MORE = () => (V().side ? Math.ceil(44 * clamp(K(), 1, 2.5)) : 44); let films = [], owe = 0, painted = false, mine0 = false, sofar = 0;      // mine0: in this frame nobody but us has painted anything
   /* two sheets every GO! needs, one for them and one for the moment of contact. They are made while nothing happens and stay as long as the page is in sight */
   const own = {}, sheetOf = (name, W, H) => { let c = own[name]; if (!c || c.width !== W || c.height !== H) { Ink.drop(c); c = own[name] = canvas(W, H); } return c; }, px = (n) => Math.ceil(n * V().dpr);
 
@@ -234,10 +234,10 @@
   }
   /* The X's lie down and are one stroke. It fills up with ink until it can hardly hold it, trembles, and is gone */
   function lines(g, F, L, u) {
-    if (L.flick || u < L.join || u >= L.leave) return; const z0 = L.cells.length ? L.cells[0].size : 60, j = clamp((u - L.join) / 0.05), still = calm();
+    if (L.flick || u < L.join || u >= L.leave + 0.07) return; const gone = clamp((u - L.leave) / 0.06), z0 = L.cells.length ? L.cells[0].size : 60, j = clamp((u - L.join) / 0.05), still = calm();
     if (j < 1 && !still) for (const c of L.cells) { g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.scale(1 + j * 0.5, 1 - j * 0.86); g.rotate(-c.a); if (L.i) Epic.cross(g, 0, 0, z0, c.r * 3 + c.c); else token(g, 'X', z0, BT.Look.v(c.id)); g.restore(); }
     const o = still ? 1 : outBack(clamp((u - L.join) / 0.07)), k = ease(L.dark, L.leave, u), trem = still ? 0 : k * k * 2.4;
-    for (const s of L.paths) for (const [a, b] of s.page) { const l = Math.hypot(b.x - a.x, b.y - a.y), [x, y] = l ? [b.x - a.x, b.y - a.y] : SIGN[s.dir], z = a.size; Epic.brush(g, { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, a: Math.atan2(y, x), back: l / 2 + z * 0.5, ahead: l / 2 + z * 0.5, w: z * (0.4 + 0.03 * s.n), seed: 1 + s.n % 5 }, { sy: o * (1 + 0.34 * k), sx: 1 + 0.03 * k, dx: Math.sin(u * 97) * trem, dy: Math.cos(u * 83) * trem, dry: 0.35, blunt: true }); }
+    for (const s of L.paths) for (const [a, b] of s.page) { const l = Math.hypot(b.x - a.x, b.y - a.y), [x, y] = l ? [b.x - a.x, b.y - a.y] : SIGN[s.dir], z = a.size; Epic.brush(g, { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, a: Math.atan2(y, x), back: l / 2 + z * 0.5, ahead: l / 2 + z * 0.5, w: z * (0.4 + 0.03 * s.n), seed: 1 + s.n % 5 }, { sy: o * (1 + 0.34 * k), sx: 1 + 0.03 * k, dx: Math.sin(u * 97) * trem, dy: Math.cos(u * 83) * trem, from: gone && (still ? 1 : 0.2 + 0.8 * gone), dry: 0.35, blunt: true }); }
   }
   const tail = (s) => (/,/.test(s) ? 1 : 0);      // a comma hangs lower than the figures, and across the edge of the glass is close
   const worthOf = (L) => { const v = V(), s = whole(L.go.damage), z = 100 + 6 * L.tier; return [s, v.short ? Math.min(z * v.z, Math.max(room1(v, 0.86) / wide(s, 1), Math.min(74 * v.z, v.W * 0.46 / wide(s, 1)))) : v.side ? Math.min(z * 1.5 * v.z, (v.W - 50) / wide(s, 1), (v.strip - v.safe.bottom) * (tail(s) ? 0.98 : 1.1)) : Math.min(z * v.z, (v.W - 50) / wide(s, 1), (v.strip - v.safe.bottom) * 0.72)]; };
@@ -277,9 +277,9 @@
   }
   const corner = (P, i, s, z) => ({ x: P.x + Math.max(wide(s, z) / 2, z * 0.9) + z * 0.7, y: P.y + z * (0.75 + 1.06 * i) });
   function tally(g, F, u) {
-    const P = sheetAt(), N = F.numbers, v = V(), still = calm(), L = last(F.links), small = clamp(P.h * 0.085, 20, 40 * (v.z || 1)); let i = -1; while (i + 1 < N.length && u >= N[i + 1].slam) i++; if (i < 0 || u >= L.away + FLY) return;
-    if (u < L.burst) for (let j = Math.max(0, i - 4); j < i; j++) { const q = N[j], s = u - N[j + 1].slam, a = seat(F, q.b), row = j - Math.max(0, i - 4), to = corner(P, row, a.s, small), e = still ? 1 : ease(0.03, 0.17, s), z = lerp(a.z, small, e); Epic.slip(g, a.s, lerp(a.x, to.x, e), lerp(a.y, to.y, e) - Math.sin(e * PI) * 20 * K(), z, j + 2, still ? 1 : clamp((s + 0.03) / 0.05)); }
-    const q = N[i], a = seat(F, q.b), s = u - q.slam, hit = last(F.blows.filter((b) => b.again && u >= b.u)), k = (still ? 1 : lerp(1.75, 1, outCubic(clamp(s / 0.07)))) * (1 + (hit && !still ? 0.14 * Math.exp(-(u - hit.u) * 16) : 0)), off = still ? (u >= L.away ? 1 : 0) : ease(0, 1, (u - L.away) / FLY);
+    const P = sheetAt(), N = F.numbers, v = V(), still = calm(), L = last(F.links), small = clamp(P.h * 0.085, 20, 40 * (v.z || 1)); let i = -1; while (i + 1 < N.length && u >= N[i + 1].b.u) i++; if (i < 0 || u >= L.away + FLY) return;
+    if (u < L.burst) for (let j = Math.max(0, i - 4); j < i; j++) { const q = N[j], s = u - N[j + 1].b.u, a = seat(F, q.b), row = j - Math.max(0, i - 4), to = corner(P, row, a.s, small), e = still ? 1 : ease(0.04, 0.17, s), z = lerp(a.z, small, e); Epic.slip(g, a.s, lerp(a.x, to.x, e), lerp(a.y, to.y, e) - Math.sin(e * PI) * 20 * K(), z, j + 2, still ? 1 : clamp(0.3 + s / 0.05)); }
+    const q = N[i]; if (u < q.slam) return; const a = seat(F, q.b), s = u - q.slam, hit = last(F.blows.filter((b) => b.again && u >= b.u)), k = (still ? 1 : lerp(1.75, 1, outCubic(clamp(s / 0.07)))) * (1 + (hit && !still ? 0.14 * Math.exp(-(u - hit.u) * 16) : 0)), off = still ? (u >= L.away ? 1 : 0) : ease(0, 1, (u - L.away) / FLY);
     /* (and at the end it goes to their health, and that is when it falls) */
     if (off > 0) { const h = (H().spot && soft(() => H().spot('hp'))) || { x: v.cx, y: v.top / 2 }; if (still) return; Epic.number(g, a.s, lerp(a.x, h.x, off), lerp(a.y, h.y, off * off), lerp(a.z, 18, off), { rot: -0.03 - 0.3 * off }); return; }
     Epic.number(g, a.s, a.x, a.y, a.z, { rot: -0.03, kx: k, ky: k, pop: still ? null : (j, n) => outBack(clamp((s - j * 0.016) / 0.05)) });
@@ -292,17 +292,19 @@
   // ---------------------------------------------------------------- the pictures that hang there
   /* From the moment the light goes out until the world comes back nothing on the glass is alive but your ink. What hangs there is one picture, painted once for every blow (Epic): ink on paper while it holds its breath. CONTACT: the page is turned over, and the whole glass, the
      bar with their name and all, is cut in two along the stroke. Then one more flat colour over everything for every blow. A small one by itself stays ink on paper, and bursts */
-  const cutOf = (b) => { const l = b.L.cuts, c = l[Math.min(b.i, l.length - 1)]; return c.near || c; }, blowAt = (F, u) => { let b = null; for (const q of F.blows) if (u >= q.u) b = q; return b; }, skin = (F) => { const D = (F.stage.run || {}).duel, c = F.cast; return { pal: F.pal, boss: c && c.boss && D ? D.foe.subject : null }; };
+  const cutOf = (b) => { const l = b.L.cuts, c = l[Math.min(b.i, l.length - 1)]; return c.near || c; }, blowAt = (F, u) => { let b = null; for (const q of F.blows) if (u >= q.u) b = q; return b; }, skin = (F) => { const D = (F.stage.run || {}).duel, c = F.cast; return { pal: F.pal, boss: c && c.boss && D ? D.foe.subject : null, turned: health() }; },
+    /* (what is left of their health is red with a light name on it, and so would be all ink. In these pictures it is the other way round: paper with a dark name) */
+    health = () => { const q = H().spot && soft(() => H().spot('hp')); if (!q || !(q.w > 7)) return null; const x = q.x - q.w / 2, y = q.y - q.h / 2, b = q.h * 0.16; return [[x, y], [x + q.w + b, y], [x + q.w - b, y + q.h], [x, y + q.h]]; };
   const probe = canvas(8, 8).getContext('2d'), air = canvas(1, 1).getContext('2d');
   /* the living picture, for a sheet: first the room and them, then what lies in front of them. cam: from close by, and then there is no page, only the edge of the desk */
   function them(g, F, m, t, cam) {
     const full = cam && cam.full, all = () => { g.save(); if (full) { g.translate(cam.x, cam.y); g.scale(cam.z, cam.z); g.translate(-cam.fx, -cam.fy); } else frame(g); part(g, F, 'room', t); g.restore(); g.save(); if (!full) frame(g); pose(g, m, cam); part(g, F, 'who', t); if (full) part(g, F, 'near', t); g.restore(); }; if (full) all(); else behind(g, all);
   }
-  function front(g, F, m, t, cam) { const v = V(); if (cam && cam.full) { const edge = cam.y + (v.desk - cam.fy) * cam.z - 30 * K(); slab(g, edge); over(g, edge, (q) => { q.save(); pose(q, m, cam); part(q, F, 'tips', t); q.restore(); }); } else page(g, F, t, 0, true); top(g, F, t, true); }
+  function front(g, F, m, t, cam) { const v = V(); if (cam && cam.full) { const edge = cam.y + (v.desk - cam.fy) * cam.z - 30 * K(); slab(g, edge); over(g, edge, (q) => { q.save(); pose(q, m, cam); part(q, F, 'tips', t); q.restore(); }); } else { page(g, F, t, 0, true); if (!v.side) { g.fillStyle = C.ink; g.beginPath(); [[-3, -2], [v.W * 0.3, -5], [v.W * 0.62, -1.5], [v.W + 3, -6]].forEach(([x, y]) => g.lineTo(x, v.stripY + y)); g.lineTo(v.W + 3, v.H + 3); g.lineTo(-3, v.H + 3); g.closePath(); g.fill(); } } top(g, F, t, true); }
   /* Everything a blow needs is made while the one before it still hangs there, a bit in every frame: where their face will be, them, the page, the colour. So none of these frames has much to do, and the one of contact has nothing to do at all */
   const LEAD = [0.085, 0.068, 0.045, 0.022], STEPS = [
-    (F, b, t) => { const L = b.L, v = V(); if (!L.cuts) { aches(F, L, 0.15, 1); probe.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); probing = true; fresh = false; part(probe, F, 'who', t); probing = false; aim(L, F.rest, faceOf(fresh ? seen : null)); fresh = false; } choose(F, b); },
-    (F, b, t) => { aches(F, b.L, 0.12 + 0.1 * (b.n % 4), 1); them(Epic.take(), F, stance(b), t, b.L.cam); },
+    (F, b, t) => { const L = b.L, v = V(); if (!L.cuts) { aches(F, L, 0.24 + 0.1 * (b.n % 4), 1); probe.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); probing = true; fresh = false; part(probe, F, 'who', t); probing = false; aim(L, F.rest, faceOf(fresh ? seen : null)); fresh = false; } choose(F, b); },
+    (F, b, t) => { aches(F, b.L, 0.24 + 0.1 * (b.n % 4), 1); them(Epic.take(), F, stance(b), t, b.L.cam); },
     (F, b, t) => { front(Epic.sheet('tone'), F, stance(b), t, b.L.cam); Epic.drain(Object.assign({ close: b.L.cam.full }, skin(F))); },
     (F, b, t) => { Epic.hang(b.id, b.tint, b.tint === 'neg' && !V().side ? (q) => part(q, F, 'hand', t) : null); F.on[b.id] = b; }];
   /* which colour it brings. No more than four of them in a second, whoever is in a hurry: then two blows share one */
@@ -316,11 +318,11 @@
   }
   /* the strokes that are just passing: in three frames across the glass, there they stand, and the end of them runs after its beginning */
   function strikes(g, F, u) {
+    if (!calm()) for (const b of F.blows) if (b.L.cuts && u >= b.u && u < b.u + 0.8) { const c = cutOf(b), full = b.L.cam.full, k = K() * (full ? 1.3 : 1), n = Math.round((7 + 2 * b.L.tier) * (b.lap || b.again ? 0.7 : 1)); if (!b.again && !b.lap) Epic.drops(g, c.cx + c.x * c.ahead * 0.7, c.cy + c.y * c.ahead * 0.7, u - b.u, n, b.n + 1, { a: c.a, wide: 1.5, v: 820, r: 9 + b.L.tier, k }); Epic.drops(g, c.cx, c.cy, u - b.u, n, b.n + 9, { v: 700, r: 8 + b.L.tier, k }); }
     for (const b of F.blows) {
       if (b.again || b.lap || !b.L.cuts) continue; const s = u - b.u, stay = b.n ? 0.09 : FREEZE[b.L.tier] + 0.02, c = cutOf(b), fat = calm() ? 1 : 1 + 0.2 * Math.exp(-Math.max(0, s) * 38); if (s < -COMES || s > stay + 0.11) continue; if (calm()) { if (s >= 0 && s < stay) Epic.brush(g, c); continue; }
       if (s < 0) Epic.brush(g, c, { to: 0.16 + 0.84 * clamp((s + COMES) / COMES), sy: 0.72 }); else { const k = clamp((s - stay) / 0.1); Epic.brush(g, c, { from: k * k * 0.98, sy: fat * (1 - 0.3 * k) }); }
     }
-    if (!calm()) for (const b of F.blows) if (b.L.cuts && u >= b.u && u < b.u + 0.8) { const c = cutOf(b), full = b.L.cam.full, k = K() * (full ? 1.3 : 1), n = Math.round((7 + 2 * b.L.tier) * (b.lap || b.again ? 0.7 : 1)); if (!b.again && !b.lap) Epic.drops(g, c.cx + c.x * c.ahead * 0.7, c.cy + c.y * c.ahead * 0.7, u - b.u, n, b.n + 1, { a: c.a, wide: 1.5, v: 820, r: 9 + b.L.tier, k }); Epic.drops(g, c.cx, c.cy, u - b.u, n, b.n + 9, { v: 700, r: 8 + b.L.tier, k }); }
   }
   const eight = (g, F, L, u) => { const v = V(); if (L.laps > 0 && L.f && u >= L.free && BT.Feats) BT.Feats.loop(g, calm() ? (u > L.round ? 0.98 : 0) : Math.min(L.laps, (u - L.round) / L.lap), v.side ? { x: v.cx, y: clamp(L.f.y, v.top + BIG() * 0.24, v.foot - BIG() * 0.16), w: Math.min(BIG(), v.hero[2]) * 0.92 } : { x: v.W / 2, y: clamp(L.f.y, v.top + v.W * 0.24, v.desk - v.W * 0.16), w: v.W * 0.92 }, F.hold ? 1 : 1 - ease(L.end - 0.2, L.end - 0.04, u)); };
   function held(g, F, L, u, t) {
@@ -328,7 +330,7 @@
     if (B().draw) soft(() => B().draw(air, t, owe)); owe = 0; ready(F, u, tt); const b = blowAt(F, u), p = b && b.pic;
     if (!p) Epic.show(g, 'a'); else {
       const v = u - b.u, s = u - p.u, fz = FREEZE[p.L.tier], c = cutOf(p), cut = !still && p === first && s < fz, e = still || cut ? 0 : b === first ? 0.8 * Math.exp(-(v - fz) * 21) : (b === p || b.again ? 1 : 0.7) * Math.exp(-v * 21);
-      if (cut) { black(g); parted(g, c, (12 + 5 * p.L.tier) * K(), Math.min(c.w * 0.24, (6 + 2 * p.L.tier) * K()), V().H, (q) => Epic.show(q, p.id), 0.6); } else { const o = p.old, run = !still && o && s < WAVE && F.on[o.id] === o; if (run) Epic.flood(o.id, c.cx, c.cy, s / WAVE, p.n); Epic.show(g, p.id, e, p.n); if (run) Epic.show(g, o.id, e, p.n); }
+      if (cut) { black(g); parted(g, c, (20 + 8 * p.L.tier) * K(), Math.min(c.w * 0.3, (8 + 3 * p.L.tier) * K()), V().H, (q) => Epic.show(q, p.id), 0.6); } else { const o = p.old, run = !still && o && s < WAVE && F.on[o.id] === o; if (run) Epic.flood(o.id, c.cx, c.cy, s / WAVE, p.n); Epic.show(g, p.id, e, p.n); if (run) Epic.show(g, o.id, e, p.n); }
       g.save(); if (e > 0.004) { const q = Epic.sway(e, p.n); g.translate(q.x, q.y); g.scale(q.z, q.z); } if (!cut) { g.save(); if (!p.L.cam.full) frame(g); pose(g, stance(p), p.L.cam); wet(g, F, u); g.restore(); } g.restore();
     }
     stamps(g, F, L, u); lines(g, F, L, u); counts(g, F, L, u); product(g, F, L, u); strikes(g, F, u); eight(g, F, last(F.links), u); tally(g, F, u); if (b && !calm() && b !== first) { const e = 5 * J() * Math.exp(-(u - b.u) * 16); if (e > 0.3) jolt(Math.sin(u * 91) * e, Math.cos(u * 77) * e); }
@@ -395,20 +397,30 @@
   const HOLE = 0.19;      // how wide the hole of an O is (half of it)
   const theirs = film('theirs', (F, events, stage) => {
     const his = events.find((e) => e.t === 'his') || { lines: [], hearts: 0 }, gone = events.find((e) => e.t === 'clear' && e.who === 'O'), seenAt = new Set(), all = ((gone && gone.cells) || [].concat(...(his.lines || []).map((l) => (l && l.cells) || []))).filter((c) => { if (!c) return false; const k = c.r + ',' + c.c, n = !seenAt.has(k); seenAt.add(k); return n; }).map((c) => Object.assign({ r: c.r, c: c.c, id: c.id, v: BT.Look.v(c.id || 0) }, cell(F, c.r, c.c)));
-    if (!all.length) { F.settle(); return F.done; } let v = V(); const n = all.length, step = Math.min(0.06, 0.24 / n), run = 0.05 + n * step + 0.06, one = run + 0.09, up = one + 0.07, hit = up + 0.1, off = hit + 0.1, home = off + 0.14; let size, mid, zoom;
+    if (!all.length) { F.settle(); return F.done; } let v = V(); const n = all.length, step = Math.min(0.06, 0.24 / n), run = 0.05 + n * step + 0.06, one = run + 0.09, up = one + 0.07, hit = up + 0.1, off = hit + (calm() ? 0.3 : 0.17), home = off + 0.14, lost = '−' + (his.hearts || (events.find((e) => e.t === 'hurt') || {}).hearts || ''); let size, mid, zoom;
     const place = () => { v = V(); const z = BIG() / 390; size = all[0].size; mid = { x: all.reduce((a, c) => a + c.x / n, 0), y: all.reduce((a, c) => a + c.y / n, 0) }; zoom = Math.min(2.2 * BIG(), 116 * z / HOLE); }, heart = () => { const q = H().spot && soft(() => H().spot('hearts')); return q ? { x: q.x, y: q.y, w: q.w || 50 } : { x: 36 * v.z, y: v.stripY + 104 * v.z, w: 50 }; };
     lamp('theirs'); F.at(0, () => F.tell(his)).at(0.03, () => { if (B().hide) B().hide(all); }); all.forEach((c, i) => F.sound(0.05 + i * step, 'go_o', { step: i, of: n })); F.sound(up, 'go_fly', { tier: 2 }).sound(hit, 'go_glass').at(hit, () => { if (stage.buzz) stage.buzz(40); });
-    F.at(one, () => { if (gone) F.tell(gone); }); let w = home + 0.02; events.forEach((e) => { if (e === his || e === gone) return; if (e.t === 'hurt') F.at(home, () => F.tell(e)); else F.at((w += 0.02), () => F.tell(e)); }); F.open = Math.max(home + 0.2, w + 0.04); F.covers = () => false;
+    F.at(one, () => { if (gone) F.tell(gone); }); let w = home + 0.02; events.forEach((e) => { if (e === his || e === gone) return; if (e.t === 'hurt') F.at(home, () => F.tell(e)); else F.at((w += 0.02), () => F.tell(e)); }); F.open = Math.max(home + 0.2, w + 0.04); F.covers = (u) => u >= hit && u < off; F.pal = BT.Cine && BT.Cine.kit && F.cast ? soft(BT.Cine.kit.palette, (((stage.run || {}).duel || {}).foe || {}).subject) : null; Epic.spell(lost, 100, true).forEach((f, i) => F.at(0.04 + i * 0.02, f, true));
+    /* Everything that is on the glass, them and the page and the panel, in black and in their red, and once more in ink on paper, for what is seen through the hole. Made while it is on its way */
+    const shots = [(t) => them(Epic.take(), F, REST, t), (t) => { const q = Epic.sheet('tone'); page(q, F, t, 0, true); top(q, F, t, false); Epic.drain(skin(F)); }, () => { Epic.hang('a', C.red); Epic.hang('b', 'bone'); }]; let shot = 0; F.again = () => { shot = 0; };
     /* the big one is painted once, as large as it will be */
     const big = (s) => { const d = Math.min(v.dpr, 1.6), px = Math.ceil(s * 1.2 * d); if (!F.big) { F.big = canvas(px, px); (F.trash = F.trash || []).push(F.big); const q = F.big.getContext('2d'); q.translate(px / 2, px / 2); q.scale(s * d / 100, s * d / 100); BT.Look.art.O(q, { v: all[0].v, k: 1, px: s }); } return F.big; }, ring = (g, x, y, s, sx = 1, sy = 1) => { const c = big(zoom), k = s * 1.2; g.save(); g.translate(x, y); g.scale(sx, sy); g.drawImage(c, -k / 2, -k / 2, k, k); g.restore(); };
-    place(); F.turn = () => { all.forEach((c) => Object.assign(c, cell(F, c.r, c.c))); place(); F.big = null; big(zoom); };
-    big(zoom); F.paint = (g, F, u) => {
-      if (u < 0.03 || u >= home) return; const f = faceOf(seen), X = v.side ? v.cx + (f.x - v.cx) * 0.6 : v.W / 2 + (f.x - v.W / 2) * 0.6, Y = f.y + f.h * 0.06, still = calm();
+    place(); F.turn = () => { all.forEach((c) => Object.assign(c, cell(F, c.r, c.c))); place(); F.big = null; F.again(); big(zoom); };
+    /* what it has cost: theirs, in red, with a heart. It lands with the O and stays until the hearts in the panel have gone */
+    const cost = (g, u, X, Y) => { const s = u - hit - 0.03, end = F.open + 0.26; if (s < 0 || !(lost.length > 1)) return; const P = sheetAt(), z = Math.min(P.w * 0.3, P.h * 0.36), w = Epic.wide(lost, z), k = calm() ? 1 : lerp(2, 1, outCubic(clamp(s / 0.07))) * (1 - inCubic(clamp((u - end + 0.1) / 0.1))); g.save(); g.translate(P.x + P.w * 0.54, P.y + P.h * 0.7); g.rotate(-0.07); g.scale(k, k); Epic.number(g, lost, -z * 0.5, 0, z, { red: true }); Epic.heart(g, w / 2 + z * 0.08, z * 0.02, z * 0.84 * (calm() ? 1 : 1 + 0.16 * Math.exp(-Math.max(0, s - 0.1) * 9) * Math.cos(s * 30))); g.restore(); };
+    big(zoom); F.paint = (g, F, u, t) => {
+      if (u < 0.03) return; const f = faceOf(seen), X = v.side ? v.cx + (f.x - v.cx) * 0.6 : v.W / 2 + (f.x - v.W / 2) * 0.6, Y = f.y + f.h * 0.06, still = calm();
+      if (u >= up && u < off) { if (shot < 3) shots[shot++](t); if (u >= hit) { while (shot < 3) shots[shot++](t); } }
       if (u < one) { for (let i = 0; i < n; i++) { const c = all[i], a = u - 0.05 - i * step, h = a < 0 ? 0 : Math.sin(clamp(a / 0.13) * PI), e = Math.pow(clamp((u - run) / (one - run)), 2.4), x = lerp(c.x, mid.x, e), y = lerp(c.y, mid.y, e) - h * size * 0.16; g.save(); g.translate(x, y); g.scale(1 + 0.16 * h, 1 + 0.16 * h); token(g, 'O', size, c.v); g.restore(); } return; }
       if (u < up) { const k = clamp((u - one) / (up - one)), s = size * lerp(1.42, 1.16, k); ring(g, mid.x, mid.y + size * 0.05 * k, s, 1 + 0.16 * k, 1 - 0.16 * k); return; }
       if (u < hit) { const k = clamp((u - up) / (hit - up)), e = Math.pow(k, 2.6); if (still) return ring(g, mid.x, mid.y, size * 1.2); ring(g, lerp(mid.x, X, k * k), lerp(mid.y, Y, k), lerp(size * 1.3, zoom, e)); return; }
-      if (u < off) { if (still) return ring(g, mid.x, mid.y, size * 1.2); const r = zoom * 0.33; g.fillStyle = C.ink; g.beginPath(); g.rect(-60, -60, v.W + 120, v.H + 120); g.ellipse(X, Y, r, r, 0, 0, TAU, true); g.fill(); g.fillRect(-60, -60, v.W + 120, v.top + 60 + (v.short ? 40 : 22) * v.z); if (v.side) g.fillRect(-60, v.hero[3], v.W + 120, v.H); needles(g, X, Y, 40, zoom * 0.34, 5, C.red, v.side ? 2.2 : 1.6); ring(g, X, Y, zoom); return; }
-      const k = clamp((u - off) / (home - off)), e = Math.pow(k, 1.7), h = heart(); ring(g, lerp(still ? mid.x : X, h.x, e), lerp(still ? mid.y : Y, h.y, Math.pow(k, 2.2)), lerp(still ? size * 1.2 : zoom, h.w * 0.9, Math.pow(k, 0.55)));
+      /* it is at the glass: all of it is red and black, and only in the hole of the O are they still to be seen as they are */
+      const s = u - hit, blown = still ? 0 : Math.exp(-s * 15), r = zoom * 0.33;
+      if (u < off) { painted = true; Epic.show(g, 'a', blown, 3); needles(g, X, Y, 46, r * (1.5 + 0.5 * blown), 5, C.ink, v.side ? 2.2 : 1.7); needles(g, X, Y, 15, r * (1.9 + 0.6 * blown), 12, C.cream, v.side ? 1 : 0.7); g.save(); g.beginPath(); g.ellipse(X, Y, r, r, 0, 0, TAU); g.clip(); Epic.show(g, 'b', blown, 3); g.restore(); ring(g, X, Y, zoom * (1 + 0.07 * blown)); Epic.drops(g, X, Y + r, s, 16, 5, { col: C.red, v: 900, r: 13, k: K() }); cost(g, u); return; }
+      /* and the world comes back out of that hole, with the red still running off to all sides */
+      if (mine0) { painted = true; g.save(); frame(g); part(g, F, 'room', t); part(g, F, 'who', t); g.restore(); page(g, F, t, 0, true); top(g, F, t); }
+      const k = clamp((u - off) / (home - off)), e = Math.pow(k, 1.7), h = heart(), w = clamp((u - off) / WAVE); if (!still && w < 1 && shot > 2) { Epic.flood('a', X, Y, w, 2, Epic.edges(Epic.C.rim, Epic.C.blood, C.red)); Epic.show(g, 'a'); }
+      if (!still && u < home + 0.3) needles(g, X, Y, 26, r * lerp(1.6, 4, outCubic((u - off) / (home + 0.3 - off))), 9, C.red, v.side ? 1.6 : 1.2); if (k < 1) ring(g, lerp(still ? mid.x : X, h.x, e), lerp(still ? mid.y : Y, h.y, Math.pow(k, 2.2)), lerp(still ? size * 1.2 : zoom, h.w * 0.9, Math.pow(k, 0.55))); cost(g, u);
     };
     F.after = (u) => { const t = u - hit, s = u - home; if (!calm()) { if (t >= 0.1 && t < 0.3) jolt(Math.sin(t * 90) * 9 * J() * Math.exp(-(t - 0.1) * 16), Math.cos(t * 80) * 13 * J() * Math.exp(-(t - 0.1) * 16)); else if (s >= 0 && s < 0.25) jolt(0, Math.cos(s * 80) * 7 * J() * Math.exp(-s * 18)); } }; return F.roll();
   });
@@ -510,7 +522,7 @@
     if (seen) seen = { eyes: seen.eyes.map((e) => Object.assign(at(e), { r: e.r * k })), mouth: at(seen.mouth), chin: at(seen.chin), brow: at(seen.brow) }; films.forEach((f) => { if (f.turn) soft(f.turn, move); });
   }
   function draw(g, t, dt) {
-    follow(); const F = films[0], mine = !!F && Go.covers; owe = mine ? dt : 0; painted = false; if (!F) { fresh = false; glass(); return; } F.step(dt); const f = films[0]; Stage.screen(g);
+    follow(); const F = films[0], mine = (mine0 = !!F && Go.covers); owe = mine ? dt : 0; painted = false; if (!F) { fresh = false; glass(); return; } F.step(dt); const f = films[0]; Stage.screen(g);
     if (f) { g.save(); try { f.paint(g, f, f.t, t); f.bad = 0; } catch (e) { painted = false; if (!f.bad++) console.error('BT.Go.' + f.how, e); for (let i = 0; i < 9; i++) g.restore(); } g.restore(); Stage.screen(g); if (f.after) soft(() => f.after(f.t)); if (f.bad > 5) f.end(); }      // (a picture that cannot be painted: them and the page, as they are, instead. Six of them and the film is over)
     /* the last picture of a film: they are in it, and the page, and nobody else has painted them */
     if (mine && !painted) { const c = f || F; g.save(); frame(g); part(g, c, 'room', t); part(g, c, 'who', t); g.restore(); page(g, c, t, 0, null, true); top(g, c, t); } if (f && f.told && !(f.covers && f.covers(f.t)) && !f.cues.length && f.t > f.open + 0.3) { f.free(); films = films.filter((q) => q !== f); } if (H().late) soft(() => H().draw(air, t, 0)); fresh = false; glass();

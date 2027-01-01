@@ -5,7 +5,7 @@
    THE PICTURES. A living picture (the room, them, the page, the bar with their name) is painted once per blow, on a sheet. Three fills take its colour out and pull what is left apart into black and white: that is the
    `tone`. Out of it comes what is hung up: bone and ink, the same with the page turned over, or one flat dye with its black left black. A held picture is one drawImage
      Epic.take()               -> g, as large as the glass, black: paint the living picture on it, in as many frames as you like
-     Epic.drain({ pal, boss }) and now it is black and white. pal: the palette of whoever sits there (their skin is always paper, whatever colour it is)        boss: their id, if it is the grown-up
+     Epic.drain({ pal, boss }) and now it is black and white. pal: the palette of whoever sits there (their skin is always paper, whatever colour it is)        boss: their id, if it is the grown-up        turned: a place that is to be the other way round
      Epic.hang(id, tint, hand) makes the sheet 'a' or 'b' out of it. tint: 'bone', 'neg' (the page is black and its lines are bone; they are left alone: nobody gets a face turned inside out), or a colour.   hand(g): their hand, which lies on the page and does not belong to it
      Epic.show(g, id, hit)     hit 1..0: how hard it has just been struck        Epic.sway(hit)  the same push, for what lies on it
    HOW ONE BECOMES THE NEXT. Both eat a hole into the sheet on top, with a wet blue edge that runs ahead of it, and what is under it shows
@@ -19,7 +19,7 @@
 (function (BT) {
   'use strict';
   const Ink = BT.Ink, Stage = BT.Stage, { TAU, clamp, lerp, outCubic, rnd, noise1, canvas } = Ink, PI = Math.PI, V = () => Stage.view;
-  const INK = '#14100f', BONE = '#f3ecdc', BLUE = '#1729b4', DEEP = '#0b1470', GLEAM = '#4058ea', RIM = '#fffaf0', C = { ink: INK, bone: BONE, blue: BLUE, deep: DEEP, gleam: GLEAM, rim: RIM };
+  const INK = '#14100f', BONE = '#f3ecdc', BLUE = '#1729b4', DEEP = '#0b1470', GLEAM = '#4058ea', RIM = '#fffaf0', RED = '#d3231b', BLOOD = '#8d0f10', C = { red: RED, blood: BLOOD, ink: INK, bone: BONE, blue: BLUE, deep: DEEP, gleam: GLEAM, rim: RIM };
   const soft = (f, ...a) => { try { return f && f(...a); } catch (e) { console.error('BT.Epic', e); return undefined; } };
 
   // ================================================================ three sheets
@@ -49,21 +49,21 @@
 
   // ---------------------------------------------------------------- the picture
   /* The page has few colours: paper, pale washes, red and ink. So it has a border of its own, right above the red. Its edge, a hair wider than it is: turned over that hair is the one line that still says where the page ends */
-  const PAGE = [0.37, 0.45], leaf = (more = 0) => { const S = BT.Board && BT.Board.state, v = V(); return S && S.right > S.left ? [S.left - more, S.top - more, S.right - S.left + more * 2, Math.min(S.bottom, v.H) - S.top + more * 2] : null; };
+  const PAGE = [0.37, 0.45], ROOM = 26, leaf = (more = 0) => { const S = BT.Board && BT.Board.state, v = V(); return S && S.right > S.left ? [S.left - more, S.top - more, S.right - S.left + more * 2, (v.side ? Math.min(S.bottom + ROOM, v.H) : v.stripY - 3) - S.top + more * 2] : null; };      // (the paper goes on under the panel: ROOM, as in board.js)
   function take() { const g = sheet('tone'); wash(g, 'source-over', INK); return css(g); }
   function drain(o = {}) {
     const g = css(sheet('tone')), B = border(o.pal, o.boss), L = o.close ? null : leaf(), v = V(), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); if (L) g.rect(...L); g.fill('evenodd'); if (L) { g.fillStyle = on; g.fillRect(...L); } };
-    both('saturation', '#808080', '#808080'); both('color-burn', grey(1 - B[0]), grey(1 - PAGE[0])); both('color-dodge', lift(B), lift(PAGE)); g.globalCompositeOperation = 'source-over';
+    both('saturation', '#808080', '#808080'); both('color-burn', grey(1 - B[0]), grey(1 - PAGE[0])); both('color-dodge', lift(B), lift(PAGE)); if (o.turned) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.beginPath(); o.turned.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); } g.globalCompositeOperation = 'source-over';
   }
   function hang(id, tint, hand) {
     const g = sheet(id), c = bank.tone; if (!c) return; g.globalCompositeOperation = 'copy'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over'; const L = tint === 'neg' && leaf(1.6);
     if (L) { css(g); g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.fillRect(...L); g.globalCompositeOperation = 'source-over'; if (hand) onTop(g, hand); }
     wash(g, 'multiply', tint === 'neg' || tint === 'bone' ? BONE : tint); wash(g, 'lighten', INK); css(g);
   }
-  /* their hand lies on the page: it is cut out of the black and white picture along its own outline, and laid on the page that has been turned over */
+  /* their hand lies on the page: it is cut out of the black and white picture along its own outline, and laid on the page that has been turned over, with a hair of bone round it, or dark nails would be gone on dark paper */
   function onTop(g, hand) {
     const v = V(), d = v.dpr, y = Math.floor((v.desk - 20) * d), W = bank.tone.width, H = Math.ceil(150 * (v.z || 1) * d); if (!hand0 || hand0.width !== W || hand0.height !== H) { Ink.drop(hand0); hand0 = canvas(W, H); }
-    const q = hand0.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); q.save(); q.setTransform(d, 0, 0, d, 0, -y); soft(hand, q); for (let i = 0; i < 6; i++) q.restore(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-in'; q.drawImage(bank.tone, 0, -y); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(hand0, 0, y); css(g);
+    const q = hand0.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); q.save(); q.setTransform(d, 0, 0, d, 0, -y); soft(hand, q); for (let i = 0; i < 6; i++) q.restore(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-in'; q.fillStyle = '#ffffff'; q.fillRect(0, 0, W, H); g.setTransform(1, 0, 0, 1, 0, 0); const e = Math.round(1.4 * d); for (const [i, j] of [[-e, 0], [e, 0], [0, e], [-e, e], [e, e]]) g.drawImage(hand0, i, y + j); q.drawImage(bank.tone, 0, -y); g.drawImage(hand0, 0, y); css(g);
   }
   const sway = (e, n = 0) => { const v = V(), z = 1 + 0.085 * e, t = e * 9 + n; return { z, x: v.W / 2 * (1 - z) + noise1(t, 3) * e * 11, y: v.H / 2 * (1 - z) + noise1(t, 8) * e * 13 }; };
   function show(g, id, e = 0, n = 0) { const c = bank[id]; if (!c || !c.width) return; const d = V().dpr, W = c.width / d, H = c.height / d; if (e < 0.004) { g.drawImage(c, 0, 0, W, H); return; } const s = sway(e, n); g.drawImage(c, s.x, s.y, W * s.z, H * s.z); }
@@ -100,7 +100,8 @@
     const c = bank[id]; if (!c || !c.width) return; const q = css(c.getContext('2d')); q.globalCompositeOperation = 'source-atop'; for (const [w, col] of rims) { q.fillStyle = col; q.beginPath(); path(q, w); q.fill(); }
     q.globalCompositeOperation = 'destination-out'; q.fillStyle = '#000'; q.beginPath(); path(q, 0); q.fill(); q.globalCompositeOperation = 'source-over';
   }
-  const wet = () => { const k = clamp(Math.min(V().W, V().H) / 390, 1, 1.9); return [[25 * k, RIM], [22 * k, DEEP], [18 * k, BLUE]]; };
+  /* how wide the wet edge is, and what it is made of, from the outside to the inside */
+  const edges = (...cols) => { const k = clamp(Math.min(V().W, V().H) / 390, 1, 1.9); return cols.map((c, i) => [[25, 22, 18][i] * k, c]); }, wet = () => edges(RIM, DEEP, BLUE);
   function flood(id, x, y, u, seed = 0, rims = wet()) { const v = V(), far = Math.hypot(Math.max(x, v.W - x), Math.max(y, v.H - y)) / 0.76, r = far * (0.05 + 0.95 * (1 - Math.pow(1 - clamp(u), 1.7))); eat(id, rims, (q, k) => front(q, x, y, r, seed, k)); }
   function burst(id, cuts, u, rims = wet()) { const v = V(), far = Math.hypot(v.W, v.H), h = lerp(20, far * 0.62, Math.pow(clamp(u), 2.1)); eat(id, rims, (q, k) => cuts.forEach((c, i) => band(q, [c.cx - c.x * c.back, c.cy - c.y * c.back], [c.cx + c.x * c.ahead, c.cy + c.y * c.ahead], h + k, 7 + i))); }
 
@@ -132,8 +133,8 @@
       for (let i = a; i <= b + 1; i++) { const p = i <= b ? q[i] : null, on = p && p.s >= s0 && p.s <= s1 && noise1(p.s * 0.0105 / k + h * 5.3, seed2 + 9) * 0.55 + 0.78 > p.dry * (0.82 + 0.3 * Math.abs(u)); if (on && i0 < 0) i0 = i; if (!on && i0 >= 0) { if (i - 1 - i0 > 1) hairs.push([u, h, i0, i - 1]); i0 = -1; } }
     }
     const trace = (x) => {
-      const g = P(); let i0 = -1; for (let i = a; i <= b + 1; i++) { const on = i <= b && damp(q[i]) > 0.12; if (on && i0 < 0) i0 = i; if (!on && i0 >= 0) { const s = i0, e = i - 1; if (e - s > 1) { const sa = q[s].s, sb = q[e].s, open = s > a, shut = e < b; ribbon(g, q, s, e, (p) => { const z = Math.min(open ? clamp((p.s - sa) / (W * 1.2)) : 1, shut ? clamp((sb - p.s) / (W * 1.2)) : 1); return (p.w * 0.5 * damp(p) + rough(p, 0) * 0.5) * near(p) * z + x; }, null, !shut, s === a ? lean : null); } i0 = -1; } }
-      for (const [u, h, s, e] of hairs) { const sa = q[s].s, sb = q[e].s, m = Math.max(1, sb - sa); ribbon(g, q, s, e, (p) => { const z = clamp(Math.min((p.s - sa) * 1.3, (sb - p.s) * 0.6) / Math.min(W, m / 2)); return p.w / HAIRS * lerp(0.95, 0.42, p.dry) * near(p) * (0.12 + 0.88 * z) * (1 + 0.45 * noise1(p.s * 0.07 / k, h + seed2)) + x; }, (p) => u * p.w * 0.5 * near(p), false, null, hop); } return g;
+      const g = P(); let i0 = -1; for (let i = a; i <= b + 1; i++) { const on = i <= b && damp(q[i]) > 0.12; if (on && i0 < 0) i0 = i; if (!on && i0 >= 0) { const s = i0, e = i - 1; if (e - s > 1) { const sa = q[s].s, sb = q[e].s, open = s > a, shut = e < b; ribbon(g, q, s, e, (p) => { const z = Math.min(open ? clamp((p.s - sa) / (W * 1.2)) : 1, shut ? clamp((sb - p.s) / (W * 1.2)) : 1); return (p.w * 0.5 * damp(p) + rough(p, 0) * 0.5) * near(p) * z + x * (0.3 + 0.7 * z); }, null, !shut, s === a ? lean : null); } i0 = -1; } }
+      for (const [u, h, s, e] of hairs) { const sa = q[s].s, sb = q[e].s, m = Math.max(1, sb - sa); ribbon(g, q, s, e, (p) => { const z = clamp(Math.min((p.s - sa) * 1.3, (sb - p.s) * 0.6) / Math.min(W, m / 2)); return p.w / HAIRS * lerp(0.95, 0.42, p.dry) * near(p) * (0.12 + 0.88 * z) * (1 + 0.45 * noise1(p.s * 0.07 / k, h + seed2)) + x * (0.2 + 0.8 * z); }, (p) => u * p.w * 0.5 * near(p), false, null, hop); } return g;
     };
     const rim = trace(edge), dark = trace(0.5 * k), body = trace(-1.5 * k), light = P(), gleam = P(), m = Math.round(short / (46 * k));
     /* paper that was never touched: long thin slivers where the hand was quick */
@@ -163,32 +164,36 @@
     for (const [col, z] of [[RIM, 1.8 * m], [o.col || BLUE, 0]]) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < list.length; i += 6) { const X = list[i], Y = list[i + 1], r = list[i + 2] + z, l = list[i + 3] + z * 1.6, dx = list[i + 4], dy = list[i + 5]; g.moveTo(X - dx * l, Y - dy * l); g.quadraticCurveTo(X - dy * r * 1.3, Y + dx * r * 1.3, X + dx * r, Y + dy * r); g.quadraticCurveTo(X + dy * r * 1.3, Y - dx * r * 1.3, X - dx * l, Y - dy * l); } g.fill(); }
   }
 
+  const HEART = 'M0 46L-18 30Q-34 18 -42 4Q-50 -14 -40 -30Q-28 -44 -14 -38Q-4 -33 0 -23Q6 -36 17 -40Q33 -42 43 -28Q51 -12 41 6Q33 18 20 29Z'; let hearts = null;
+  /* a heart, as large as a figure of that size: ink, a rim of bare paper, red */
+  function heart(g, x, y, size) { hearts = hearts || new Path2D(HEART); const k = size / 112; g.save(); g.translate(x, y); g.scale(k, k); g.lineJoin = 'round'; for (const [w, col] of [[34, INK], [17, RIM]]) { g.strokeStyle = col; g.lineWidth = w; g.stroke(hearts); } g.fillStyle = RED; g.fill(hearts); g.fillStyle = BLOOD; g.beginPath(); g.moveTo(-30, 18); g.quadraticCurveTo(2, 22, 40, -4); g.quadraticCurveTo(34, 18, 20, 29); g.lineTo(0, 46); g.lineTo(-18, 30); g.closePath(); g.fill(); g.fillStyle = '#ff9c8a'; g.beginPath(); g.ellipse(-24, -20, 10, 5, -0.7, 0, TAU); g.fill(); g.restore(); }
+
   // ================================================================ numbers in your ink
   /* A figure is two pictures: what lies under it (ink, and on that a rim of bare paper) and its face, where the brush has run dry here and there. First everything that lies under, then all the faces, so that they stand close together like letters somebody has written */
   const LET = Ink.shelf(5e6); let ruler = null; const wide = (s, size = 1) => { ruler = ruler || canvas(1, 1).getContext('2d'); ruler.font = '100px Thick'; return ruler.measureText(String(s)).width * size / 100; };
-  function letter(ch, big, kind) {
-    const z = big ? 220 : 120, k = ch + z + kind, d = Math.min(2, V().dpr) * (big ? 0.7 : 1), old = LET.get(k); if (old && old.d >= d) return old; const w = wide(ch, z), pad = z * 0.2, h = z * 1.3, c = canvas((w + pad * 2) * d, h * d), g = c.getContext('2d'), R = rnd(ch.charCodeAt(0) * 7 + 5), x = -w / 2, y = z * 0.355;
+  function letter(ch, big, kind, red) {
+    const z = big ? 220 : 120, k = ch + z + kind + (red && kind === 'f' ? 'red' : ''), d = Math.min(2, V().dpr) * (big ? 0.7 : 1), old = LET.get(k); if (old && old.d >= d) return old; const w = wide(ch, z), pad = z * 0.2, h = z * 1.3, c = canvas((w + pad * 2) * d, h * d), g = c.getContext('2d'), R = rnd(ch.charCodeAt(0) * 7 + 5), x = -w / 2, y = z * 0.355;
     g.scale(d, d); g.font = `${z}px Thick`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.translate(pad + w / 2, h / 2);
     if (kind === 'b') { g.strokeStyle = INK; g.lineWidth = z * 0.25; g.strokeText(ch, x, y); g.strokeText(ch, x + z * 0.025, y + z * 0.045); g.strokeStyle = g.fillStyle = RIM; g.lineWidth = z * 0.125; g.strokeText(ch, x, y); g.fillText(ch, x, y); }
-    else { g.fillStyle = g.strokeStyle = BLUE; g.lineWidth = z * 0.016; g.strokeText(ch, x, y); g.fillText(ch, x, y); g.globalCompositeOperation = 'source-atop'; g.fillStyle = DEEP; g.beginPath(); g.ellipse(w * 0.16, z * 0.3, w * 0.66, z * 0.17, -0.1, 0, TAU); g.fill(); g.fillStyle = GLEAM; for (let i = 0; i < 3; i++) { const X = R.range(-w * 0.4, w * 0.05), Y = R.range(-z * 0.36, -z * 0.1), l = R.range(z * 0.16, z * 0.34); g.save(); g.translate(X, Y); g.rotate(-0.5); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.5, -z * 0.03, l, 0); g.quadraticCurveTo(l * 0.5, z * 0.012, 0, 0); g.fill(); g.restore(); } }
+    else { g.fillStyle = g.strokeStyle = red ? RED : BLUE; g.lineWidth = z * 0.016; g.strokeText(ch, x, y); g.fillText(ch, x, y); g.globalCompositeOperation = 'source-atop'; g.fillStyle = red ? BLOOD : DEEP; g.beginPath(); g.ellipse(w * 0.16, z * 0.3, w * 0.66, z * 0.17, -0.1, 0, TAU); g.fill(); g.fillStyle = red ? '#ff7a62' : GLEAM; for (let i = 0; i < 3; i++) { const X = R.range(-w * 0.4, w * 0.05), Y = R.range(-z * 0.36, -z * 0.1), l = R.range(z * 0.16, z * 0.34); g.save(); g.translate(X, Y); g.rotate(-0.5); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.5, -z * 0.03, l, 0); g.quadraticCurveTo(l * 0.5, z * 0.012, 0, 0); g.fill(); g.restore(); } }
     return LET.put(k, { cv: c, d, w, pad, h, z });
   }
-  /* x, y: its middle. o: rot, kx, ky, pop(i, n): how large that figure is just now */
+  /* x, y: its middle. o: rot, kx, ky, pop(i, n): how large that figure is just now, red: it is theirs */
   function number(g, str, x, y, size, o = {}) {
     str = String(str); if (size < 2) return; const big = size > 170, at = [], n = str.length, all = wide(str, size), kx = o.kx === undefined ? 1 : o.kx, ky = o.ky === undefined ? 1 : o.ky; if (kx <= 0.01 || ky <= 0.01) return; for (let i = 0; i < n; i++) if (str[i] !== ' ') at.push([str[i], wide(str.slice(0, i + 1), size) - wide(str[i], size) / 2 - all / 2, i]);
-    g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); if (kx !== 1 || ky !== 1) g.scale(kx, ky); for (const kind of o.bare ? ['f'] : ['b', 'f']) for (const [ch, X, i] of at) { const p = o.pop ? o.pop(i, n) : 1; if (p <= 0.02) continue; const s = letter(ch, big, kind), k = size / s.z * p, hop = ((i * 37) % 5 - 2) * size * 0.008; g.drawImage(s.cv, X - (s.w / 2 + s.pad) * k, hop - s.h / 2 * k, (s.w + s.pad * 2) * k, s.h * k); } g.restore();
+    g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); if (kx !== 1 || ky !== 1) g.scale(kx, ky); for (const kind of o.bare ? ['f'] : ['b', 'f']) for (const [ch, X, i] of at) { const p = o.pop ? o.pop(i, n) : 1; if (p <= 0.02) continue; const s = letter(ch, big, kind, o.red), k = size / s.z * p, hop = ((i * 37) % 5 - 2) * size * 0.008; g.drawImage(s.cv, X - (s.w / 2 + s.pad) * k, hop - s.h / 2 * k, (s.w + s.pad * 2) * k, s.h * k); } g.restore();
   }
   /* struck out: u 0..1 how far the stroke through it has come */
   function slip(g, str, x, y, size, seed, u = 1, k = 1) { const w = wide(str, size) * k; number(g, str, x, y, size * k); if (u > 0) brush(g, { cx: x, cy: y, a: -0.1 + 0.05 * (seed % 3), back: w / 2 + size * 0.24 * k, ahead: w / 2 + size * 0.3 * k, w: Math.max(4, size * 0.13 * k), seed: 1 + seed % 5 }, { to: u, dry: 0.7 }); }
 
   /* the figures of a number, one job for every picture that is not there yet: whoever knows what will be written has them made while there is time */
-  const spell = (s, size = 100) => [...new Set(String(s).replace(/\s/g, ''))].flatMap((c) => ['b', 'f'].map((k) => () => { letter(c, size > 170, k); }));
+  const spell = (s, size = 100, red) => [...new Set(String(s).replace(/\s/g, ''))].flatMap((c) => ['b', 'f'].map((k) => () => { letter(c, size > 170, k, red); }));
   /* How much of their colour has come into the black and white room, when they have lost that share of their health. None, for a long time. When they are nearly finished one first colour comes in, quietly. All of it comes with the last blow, and that is not said here */
   const colour = (gone) => 0.3 * ease(0.75, 0.97, gone);
 
   // ================================================================ before and after
   const bare = () => { for (const k in bank) { Ink.drop(bank[k]); delete bank[k]; } Ink.drop(hand0); hand0 = null; }; Ink.onWiped(() => { bare(); ruler = null; });
-  BT.Epic = { C, take, drain, hang, show, sway, flood, burst, eat, front, band, crown, brush, cross, splat, drops, number, slip, spell, wide, dyes, colour, lum, swallows, free() { bare(); }, clear() { pulled.clear(); LET.sweep(); },
+  BT.Epic = { C, take, drain, hang, show, sway, flood, burst, eat, front, band, crown, edges, brush, cross, splat, drops, heart, number, slip, spell, wide, dyes, colour, lum, swallows, free() { bare(); }, clear() { pulled.clear(); LET.sweep(); },
     has: (id) => !!(bank[id] && bank[id].width), sheet: (id) => css(sheet(id)),
     ahead: () => ['tone', 'a', 'b'].map((id) => () => { const g = sheet(id); g.fillStyle = INK; g.fillRect(0, 0, 1, 1); }).concat([...'0123456789,'].flatMap((c) => ['b', 'f'].map((k) => () => { letter(c, false, k); }))) };
 })(window.BT = window.BT || {});
