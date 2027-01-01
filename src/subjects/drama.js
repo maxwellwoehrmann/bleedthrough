@@ -1251,6 +1251,7 @@
       g.lineJoin = 'round'; g.lineWidth = z * 0.07; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.deep; g.fill();
       for (const [e, col] of [[z * 0.024, C.ink], [0, C.accent]]) for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 3 - 1, x = X(a, 1), y = Y(a, 1), l = z * (0.095 + 0.05 * whip), h = z * 0.03 + e, f = z * 0.052 + e, q = z * 0.008 * Math.sin(u * 30 + i); poly(g, [[x - h, y - e], [x + h, y - e], [x + f + q, y + l + e], [x - f + q, y + l + e]], col); }
       for (let i = 0; i < 5; i++) { const a = (i + 0.66) / 2.5 - 1, f = (v) => 0.03 + 0.075 * v; g.beginPath(); for (const v of V) g.lineTo(X(a - f(v), v), Y(a - f(v), v)); for (let j = 5; j >= 0; j--) g.lineTo(X(a + f(V[j]), V[j]), Y(a + f(V[j]), V[j])); g.closePath(); g.fillStyle = C.ink; g.fill(); if (i % 2 === 0) line(g, [[X(a - 0.25, 0.06), Y(a, 0.06), 0.6], [X(a - 0.25, 0.5), Y(a, 0.5), z * 0.026], [X(a - 0.25, 0.92), Y(a, 0.92), 0.6]], C.hot); }
+      if (down > 0.5) comb(g, (q) => [X(q * 1.96 - 0.98, 0.04), Y(q * 1.96 - 0.98, 0.04)], [0, H * 0.4], 11, C.ink, 7);        // dark at the top, like the big one
       g.fillStyle = C.ink; g.fillRect(-z * 0.5, top - z * 0.03, z, z * 0.055);                 // what it hangs on
     });
   }
