@@ -447,7 +447,7 @@ See the one it was written down with, above.
 ### src/cine/endings.js
 Boss defeat (with a special last cut for the principal), expulsion, and the victory picture.
 Puts BT.Cine.bossDown, expelled, victory. Writes run.wore. Needs BT.Ink(.knife), Stage, Cine.kit, BT.Scenes, BT.Rules (SUBJECTS, TRINKETS, line), BT.UI (deathLine, tutor), BT.Icons, BT.Type, BT.Figure, BT.Hero, BT.Board, BT.Fx, BT.Game (run, face), BT.Audio.
-Before changing: the pictures of you and of the class are painted ahead, one a frame (album.jobs), and none while you turn round. game.js swaps music in bossDown's onRoom, which only fires if the scene gets that far (a skip misses it). Victory reads run.beaten and run.wore and stays up until tapped.
+Before changing: the pictures of you and of the class are painted ahead, one a frame (album.jobs), and none while you turn round. The strokes of the sky, the hills and the road on the won day are kept in B.air, one set for a size (strokes()). game.js swaps music in bossDown's onRoom, which only fires if the scene gets that far (a skip misses it). Victory reads run.beaten and run.wore and stays up until tapped.
 
 ## src/gfx
 
@@ -644,10 +644,10 @@ Needs: BT.Ink, BT.Figure (mix, hand, grip, corner, mouth, brow), BT.Stage, BT.Do
 Before changing: every pose key needs an entry in KID_PART/BLUE_PART (else treated as 'head'); colour washes in one of six parts at thresholds WASH; red layer and brick sprites are prepared lazily in world(); `leaving` holds the boss dying mood at 1.39 s; WALL and OFF are indexed by monitor number (i===6, i===9 are special).
 
 ### src/subjects/principal.js
-Principal art: one shared head, Mr. Payne at his desk with the fish deputy, the suit/clock tower boss on the street, the NO/YES stamp, telegraph, attack and morph.
+Principal art: one shared head, Mr. Payne at his desk with the fish deputy, and Principal Payne in his office at night in three rounds: blinds, cabinets and a clock like a moon; the drawers open and today's beaten look out; the clock is his face and the office falls apart in red light. The NO/YES stamp, telegraph, attack, morph, and `border` for src/gfx/epic.js.
 Puts `BT.Scenes.principal` (same shape as geography).
 Needs BT.Ink, BT.Figure (incl. grip), BT.Stage, optional BT.Doodles; reads BT.Game.run.duel to decide whether the stamp turns to YES.
-Before changing: attack.draw uses this.dur (call it as attack.draw) and needs a.cells and a.from; it sets T.busy so the tower's arm is not drawn twice. P.cuffAt is set before each reach(). MR_SPEED.hurt is deliberately mutated by steady(). Later-phase sky/suit/clock are painted ahead of time in world(). `print` here is a local drawing function, not window.print.
+Before changing: attack.draw uses this.dur (call it as attack.draw) and needs a.cells and a.from; it sets T.busy so his arm is not drawn twice. P.cuffAt is set before each reach(). MR_SPEED.hurt is deliberately mutated by steady(). The rooms of the later rounds, suit and clock are painted ahead of time in world(), a piece a frame. Everything behind the desk goes through behind(g), a clip on whole pixels (a soft one costs a lot). The room has to go on below the page: press and hold shows it. `print` here is a local drawing function, not window.print.
 
 ### src/subjects/brick.js
 Detention subject: Brick, classroom only (`solo: true`, no world or boss), standing up as s.enraged rises; desk, milk, candy, hands.
