@@ -41,9 +41,11 @@
      where they belong now. Without it the CSS has to do (.side, .short on <html>, --ui-w and --ui-h)
      o.lost(panel, layer): every picture has come back empty (src/gfx/stage.js). Whatever hangs in the document has painted itself again by then (K.stay, K.attach), so only a screen that keeps pictures anywhere else wants to hear of it
      Upright a sheet comes up from below. Across it stands in the middle, and with `drawer` in cls it is pulled out of the side where the thumb is and is as high as the glass
-     o: full (covers the stage), cls, label (for screen readers), back (value when dismissed; leave out to forbid), hatch:false, tall
+     o: full (covers the stage), night: on black boards with scratches in them (UI.dusk), room(w, h) where there is place for the scratches, cls, label (for screen readers), back (value when dismissed; leave out to forbid), hatch:false, tall
      again: a second tap on the same spot while it is still rising, so a double tap can mean something
    build(panel, done, layer) fills it. Resolves with whatever done() was given */
+  /* where nobody has written anything on any sheet: to the right of its heading, and across in a drawer under it */
+  const beside = (cls) => (w, h) => (!BT.Stage.view.side ? [[w * 0.56, 14, w * 0.44 - 66, 46, true]] : /drawer/.test(cls) ? [[32, h * 0.32, w * 0.25, h * 0.26, true]] : []);
   let tapped = { x: -99, y: -99 };
   document.addEventListener('pointerdown', (e) => { tapped = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
   function ask(o, build) {
@@ -60,7 +62,7 @@
         if (from && from.isConnected && from !== document.body && from.focus) from.focus({ preventScroll: true });
         resolve(v);
       };
-      const fill = () => { if (canBack && !o.full) slideAway(panel, me.back); if (!o.full) K.desk(panel, { seed: o.label }); build(panel, done, layer); };
+      const fill = () => { if (canBack && !o.full) slideAway(panel, me.back); if (!o.full) K.desk(panel, { seed: o.label, room: o.room || (o.cls && o.cls.includes('small') ? null : beside(o.cls)) }); else if (o.night && UI.bench) { UI.bench(panel, { night: true, seed: o.label, room: o.room }); panel.classList.add('wood'); } build(panel, done, layer); };
       const me = { layer, back: canBack ? () => { sfx('tap'); done(o.back); } : null, turn: !o.turn ? null : typeof o.turn === 'function' ? () => o.turn(panel, layer) : () => {
         if (over) return; const old = panel, at = [...old.querySelectorAll('.scroll')].map((q) => q.scrollTop); panel = blank(); old.replaceWith(panel); fill(); [...panel.querySelectorAll('.scroll')].forEach((q, i) => { q.scrollTop = at[i] || 0; });
         if (layer.getAnimations) layer.getAnimations({ subtree: true }).forEach((a) => { try { a.finish(); } catch (e) { /* it never ends */ } }); (panel.querySelector('[data-first]') || panel).focus({ preventScroll: true });      // it lies there already: nothing rises a second time

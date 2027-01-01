@@ -258,7 +258,7 @@
     const w = kid(id); if (!q || !(q.won + q.lost)) return `You have not beaten ${w} yet.`; const he = id === 'principal' ? 'he' : w;
     return `You ${q.won}, ${w} ${q.lost}. ` + (q.last === 'lost' ? `Last time ${he} had ${share(q.left)} left.` : q.won === 1 && !q.lost ? 'Undefeated. For now.' : 'You won the last one.');
   }
-  UI.yearbook = ({ meta, tab = 'foes', who: whom } = {}) => { let open = null; return ask({ full: true, label: 'Yearbook', back: null, cls: 'yb', turn: true }, (p, done) => {      // open: whose page it is, for when the book is turned
+  UI.yearbook = ({ meta, tab = 'foes', who: whom } = {}) => { let open = null; return ask({ full: true, night: true, label: 'Yearbook', back: null, cls: 'yb', turn: true }, (p, done) => {      // open: whose page it is, for when the book is turned
     const m = meta || UI.meta.get(), body = h('div', { style: 'display:contents' }), news = (m.unread || []).slice(), S = R.SUBJECTS;
     const foes = () => {
       const all = Object.keys(S).filter((id) => !S[id].deep || m.seenFoes.includes(id) || id === whom), as = (id) => id === 'principal' || !!S[id].deep, seen1 = (id) => m.seenFoes.includes(id) || id === whom, beat = (id) => m.beatenFoes.includes(id), past = (id) => (m.past || {})[id] || null, wins = (id) => (past(id) || {}).won || 0, detail = h('div.note1.leaf'), cells = {}, late = meta ? [] : all.filter((id) => beat(id) && !(m.crossed || []).includes(id)), slow = late.length < 4 ? late : [];      // whoever you have beaten since you last looked gets the cross while you watch
