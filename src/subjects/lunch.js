@@ -1,9 +1,10 @@
 /* TIC TAC GO: Lunch. Patty across the tray, and the Lunch Lady, keeper of the ladle.
 
      TOOLS    slop, sausages, a sporkful of anything
-     ROOM     the serving hatch
+     ROOM     the canteen after closing time: one bright hatch, chairs on the tables, somebody still cooking
+     COLOUR   the oven glows first, and with the last blow everything does
      PATTY    poses, then parts, then draw
-     KITCHEN  red, and a pot that has been on since 1974
+     KITCHEN  a furnace, lit from below, and a pot that has been on since 1974. In round two it boils over
      LADY     poses, then parts, then draw. MEATLOAF: phase two, and nobody asked for it
      CLEAN PLATE   telegraph and attack, in page space
    The echo: hairnet, curler, mole, spork (now a ladle), chewing, eyelids like roller shutters,
@@ -515,7 +516,7 @@
     const body = (up, wide) => { for (const d of [-1, 1]) at(g, d * 15, 2 - up, d * (0.13 + 0.16 * fear) + tw(d) * (s.calm ? 0.3 : 1), 0.8, () => W.ear.draw(g), 0.8 * (1 - 0.3 * fear)); if (up > 14) { at(g, 0, 14 - up + 10, 0, 1, () => W.bun.draw(g)); at(g, 0, 20 - up, 0, 1, () => { peepers(g, s, x, y, 12, 8.4, F.blink(t, 3.9) > 0.5 ? 0.12 : 1); dot(g, 0, 11, 4, 3, C.hot); }); } };
     if (S.side && e > 0.5) return; at(g, x, y, 0, k, () => { W.pan.draw(g); if (out < 1) { g.save(); g.beginPath(); g.rect(-80, -140, 160, 146); g.clip(); g.translate(0, 70 * dip * 1.4); body(6 + 30 * look); g.restore(); W.brim.draw(g); } });
     if (out > 0 && S.wide) at(g, S.tins[0] - 50 - 5 * (1 - fear), -108 + 130 * (1 - out), 0, 1, () => { W.sit.draw(g); body(44); });
-    if (out > 0) at(g, S.wide ? S.tins[0] - 14 : S.side ? 150 : S.r - 62, Math.max(Stage.view.t - 10, -372) + 84 - 160 * (1 - out), 0.08 + Math.sin(t * 2.1) * 0.06 * (s.calm ? 0.4 : 1), S.wide ? 0.94 : 0.8, () => W.closed.draw(g));       // and that is that
+    if (out > 0 && S.wide) at(g, S.tins[0] - 14, Math.max(Stage.view.t - 10, -372) + 84 - 160 * (1 - out), 0.08 + Math.sin(t * 2.1) * 0.06 * (s.calm ? 0.4 : 1), 0.94, () => W.closed.draw(g));       // and that is that. On a narrow glass the ladle hangs there
   }
   function pot(g, t, s, e) {
     const k = Math.min(1, e * 1.6), boil = Math.max(0, Math.sin(t * 9)) * (1.4 + e * 14), up = k * 46 + boil + (e > 0.2 ? (e - 0.2) * 900 : 0), lid = e < 0.62 && Q.pose(s, t).lid < 0.5 && !(BT.Light && BT.Light.room >= 1), peek = lid && e < 0.05 ? F.beat(t, 7.3, 2.6, 0.14, 0.1, 2) : 0; at(g, POT.x, POT.y, 0, 1, () => {

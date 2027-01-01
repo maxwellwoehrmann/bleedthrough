@@ -1,10 +1,10 @@
 /* TIC TAC GO: Gym. Dash across the desk (for now), and Coach Carnage, undefeated at dodgeball.
 
      MOVING   how anybody here gets from one pose into the next, arms with two bones, things that hang on other things
-     COLOUR   the classroom takes on the colours of the gym, blow by blow
-     HALL     the classroom: a burst of light and a hoop with a dodgeball stuck in it
+     COLOUR   the dodgeball in the hoop glows first, and with the last blow everything takes on the colours of the gym
+     HALL     the classroom: the gym at night, one floodlight, a hoop with a dodgeball stuck in it, and somebody up a rope since September
      DASH     poses, then parts, then draw
-     ARENA    the world: a poster that shouts
+     ARENA    the world: a stadium at night, black stands full of people and one mast of floodlights. In round two all but one lamp are out
      COACH    poses, then parts, then draw
      LINE UP  telegraph and attack, in page space
    The echo: sweatband with two stripes, plaster across the nose, the missing tooth, the whistle, a body that cannot
