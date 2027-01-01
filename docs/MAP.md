@@ -13,9 +13,9 @@ Before changing: line 75 knows R.EDITION by heart (tests/run.js compares them). 
 ## css
 
 ### css/fonts.css
-Fourteen @font-face rules and nothing else: Pencil (sentences), Thick (names, buttons, numbers), Hand (other people's writing), and eleven Key... faces, one for each word a knickknack can be about (ink, press, hold, go, soak, line, extra, theirs, candy, hearts, lit).
+Fifteen @font-face rules and nothing else: Pencil (sentences), Thick (names, buttons, numbers), Hand (other people's writing), Display (the wide brush of the old game, Potta One: names and numbers that hit you, never a sentence), and eleven Key... faces, one for each word a knickknack can be about (ink, press, hold, go, soak, line, extra, theirs, candy, hearts, lit).
 Puts nothing on BT. The files are relative URLs into assets/fonts, so a page made of one file has to carry them inside itself. All are font-display: block: text stays invisible for a moment while they load.
-Before changing: canvas code asks for these family names as well (Hud, Type, found.js), so a renamed family breaks drawings, not only the page. The key faces belong to BT.Type.KEYS and tools/keys.py. Schoolbell is Apache 2.0, Mansalva is OFL, and the licence texts lie beside the font files, not in here.
+Before changing: canvas code asks for these family names as well (Hud, Type, found.js), so a renamed family breaks drawings, not only the page. The key faces belong to BT.Type.KEYS and tools/keys.py. Schoolbell is Apache 2.0, Mansalva and Potta One are OFL, and the licence texts lie beside the font files, not in here.
 
 ### css/game.css
 Places everything BT.UI lays over the canvas. Colours and the two springy curves are variables on :root; papers and buttons are painted by src/ui/skin.js, never here. Parts in order: stage box, sheets and full screens, buttons, pick cards, settings, toasts, left hand, short, tall and narrow phones, calm, then report, desk, rooms, and the words that explain themselves.
@@ -205,8 +205,8 @@ So whoever keeps a canvas for longer than a frame makes it with `Ink.canvas` and
 A picture that breaks in the middle leaves its window (clip) open, and everything that is drawn after it is cut off, for ever: the board under Kyle was gone that way once. So game.js draws the room, whoever sits in it and their hand each through `Stage.part(g, fn, broken)`, which takes everything down again and goes on with the rest of the frame, and every frame begins with `Stage.unwind(g)`. Whoever adds a big part to the frame does the same.
 
 ### src/gfx/type.js
-Canvas lettering: display type letter by letter, plain text, and the styled keywords of knickknacks.
-Puts BT.Type (KEYS, under, text, width, small, load). Needs BT.Ink, BT.Stage (optional) and the loaded fonts (Thick, Pencil, Hand, Key*).
+Canvas lettering: display type letter by letter, the wide brush for names and numbers (big), plain text, and the styled keywords of knickknacks.
+Puts BT.Type (KEYS, under, text, width, big, bigWidth, small, load). Needs BT.Ink, BT.Stage (optional) and the loaded fonts (Thick, Pencil, Hand, Display, Key*). big is for what is painted once and kept, not for every frame.
 Before changing: every letter is written afresh every time and no picture of one is kept. There used to be one picture per letter on shared sheets, and where a browser lost a single stroke that letter was missing from then on in every word of that size (AKE I on a button that said TAKE IT). A size that moves goes in steps of 1/64, so a browser can keep its own shapes. load() must be awaited before the first frame. `tests/letters.js`, and `tools/safari/letters.mjs` for any real browser.
 
 ### src/gfx/light.js
@@ -217,6 +217,7 @@ Before changing: the director calls step(dt) every frame. shade() is white for a
 ### src/gfx/icons.js
 Paints every thing's picture once and keeps it as a sprite at the exact size (about 20 MB cap, oldest evicted).
 BT.Icons (draw, boxed, img, url, has, ids, sheet, order, ready, warm, clear), and creates BT.Things (new drawings) and BT.IconArt (old ones, inheriting from Things). Needs BT.Ink, BT.Cut.C.
+The option `bone` draws the same picture as a pen drawing in bone white with hatched halftones, for things that rest on the black desk (Hud).
 Never replace BT.Things or BT.IconArt, only write into them. A missing id draws a "?" tag and warns.
 
 ### src/gfx/figure.js
@@ -295,10 +296,10 @@ See the one it was written down with, above.
 ## src/ui
 
 ### src/ui/hud.js
-The head (name, health bar, rounds to come, the trick, what is announced) and the panel (INK x PRESS, GO!, HOLD, the mark in your hand, heart, slots, pockets), the candy under the menu, and the button for the map next to the menu, all drawn on the stage canvas. It also draws the speech bubble and the announcement strip, runs the counting animation, and turns a finger into an action.
-Puts BT.Hud there: sync, play, count, draw, press, drag, release, cancel, spot, zones, say, band, tell, wrong, weigh, nudge, thump, hush, clear, used, paintCandy, and the switches ask, armed, speed, lefty, sound, focus, resting, busy, state.
+The head (name, health bar, rounds to come, the trick, what is announced) and the panel (INK x PRESS, GO!, HOLD, the mark in your hand, heart, slots, pockets), the candy under the menu, and the button for the map next to the menu, all drawn on the stage canvas. It also draws what they say (every line on a torn strip of its own), the announcement strip, and the scratched wood of the desk, which goes on round the page (desk, asked for by Board.draw), runs the counting animation, and turns a finger into an action.
+Puts BT.Hud there: sync, play, count, draw, desk, press, drag, release, cancel, spot, zones, say, band, tell, wrong, weigh, nudge, thump, hush, clear, used, paintCandy, and the switches ask, armed, speed, lefty, sound, focus, resting, busy, state.
 Needs BT.Ink, BT.Stage (view, epoch, calm, screen), BT.Look, BT.Rules (worth, risk, spots, tag, bondOf, synergies, WORDS.hud, TUNING), BT.Icons and BT.IconArt, BT.Board.glyph and at, BT.Paper.spark, BT.Type.KEYS, BT.Audio, BT.util.fmt.
-Before changing: S is what it was last told, not the run. play(event) moves it on, sync(run) snaps it to the truth, and wrong() lists every place where the two differ. Its clock only runs while draw is called, so a promise from play, say or band waits for frames. Whatever does not move is kept as a picture under a text key in keep(): a new thing that changes the look must go into that key. place() is the only layout, in stage units, and bar() in desk.js repeats its proportions by hand.
+Before changing: S is what it was last told, not the run. play(event) moves it on, sync(run) snaps it to the truth, and wrong() lists every place where the two differ. Its clock only runs while draw is called, so a promise from play, say or band waits for frames. Whatever does not move is kept as a picture under a text key in keep(): a new thing that changes the look must go into that key. Single pieces (slabs, slips, the blot of GO!) are stamp()s on a shelf, painted once at the size they rest at (rest) and stretched while they move: a stamp without `rest` whose size changes is painted again in every frame. ahead() paints what will light up while the panel is still dark. place() is the only layout, in stage units, and bar() in desk.js repeats its proportions by hand.
 
 ### src/ui/skin.js
 The inked look of everything that is HTML: paper, brush slabs, lettering, stamps and signs, painted on a canvas behind an element at its exact size and painted again by a ResizeObserver when the size changes. Also the glossary words in a text that can be touched, and the note that explains them.

@@ -16,7 +16,7 @@
      Hud.resting                  what the finger is on          Hud.tell(what) -> {name, text}     what that is about to do, in whole sentences.
      Hud.say(line, {mouth}) -> Promise       a small bubble beside their head. null: they stop            Hud.band(small, big) -> Promise       an announcement across the picture
      Hud.spot(what) -> {x, y, w, h}          x, y is the middle, in stage pixels. go hold mark ink press sum hearts hp bite foe menu chart, or the name of a thing            Hud.under(x, y) -> the zone a mouse is on, or null      Hud.zones()   everything one can touch, with a name for whoever listens
-     Hud.draw(g, t, dt)           with dt 0 nothing moves
+     Hud.draw(g, t, dt)           with dt 0 nothing moves          Hud.desk(g, S)   the wood round the page (S: where that lies). Board.draw asks for it before it lays the paper down
    Everything is drawn in units of the stage (Stage.view.z): 1 on every phone. The noises of its own it makes itself: every heart that goes, the bar that breaks. All others are the director's and BT.Go's. */
 (function (BT) {
   'use strict';
@@ -37,17 +37,8 @@
   const spring = (x = 1, k = 900, c = 30) => ({ x, v: 0, to: x, set(q) { this.x = this.to = q; this.v = 0; return this; }, kick(v) { if (!calm()) this.v = max(this.v, v); }, step(dt) { if (calm()) { this.x = this.to; this.v = 0; } else for (let h = dt; h > 0; h -= 0.006) { const q = min(h, 0.006); this.v += ((this.to - this.x) * k - this.v * c) * q; this.x += this.v * q; } if (abs(this.x - this.to) < 0.0015 && abs(this.v) < 0.02) { this.x = this.to; this.v = 0; } return this.x; } });
   const walk = (x, to, step) => (x < to ? min(to, x + step) : max(to, x - step)), sfx = (id, o) => { if (Hud.sound && BT.Audio && BT.Audio.sfx) BT.Audio.sfx(id, o); };
 
-  // ---------------------------------------------------------------- the knife
+  // ---------------------------------------------------------------- shapes
   const trace = (g, P) => { g.beginPath(); for (const p of P) g.lineTo(p[0], p[1]); g.closePath(); }, area = (g, P, col) => { trace(g, P); g.fillStyle = col; g.fill(); };
-  /* the ink round something with straight sides: thin towards the light, thick away from it (what Ink.form does for whatever is round) */
-  function rim(P, thin, thick) {
-    const n = P.length, E = P.map((a, i) => { const b = P[(i + 1) % n], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[1] - a[1]) / l, y = (a[0] - b[0]) / l; return [x, y, lerp(thin, thick, Math.pow(clamp((x * 0.454 + y * 0.891) * 0.5 + 0.5), 1.5))]; });
-    return P.map((p, i) => { const [ax, ay, aw] = E[(i + n - 1) % n], [bx, by, bw] = E[i], c = ax * by - ay * bx; return abs(c) < 0.05 ? [p[0] + ax * (aw + bw) / 2, p[1] + ay * (aw + bw) / 2] : [p[0] + (aw * by - bw * ay) / c, p[1] + (bw * ax - aw * bx) / c]; });
-  }
-  const card = (g, P, col, thin = 1.4, thick = 5, ink = C.ink) => { area(g, rim(P, thin, thick), ink); area(g, P, col); };
-  /* a box cut by hand: no side is quite straight, no two are parallel. k: which cut */
-  const CUT = [[0, 2, 1, -1, -1, 1, 2, -1], [1, -1, -1, 2, 1, -1, -1, 1], [1, 0, 0, 1, -1, 0, 0, 1], [0, 1, 0, 0, -1, 0, 1, 0], [0, 0, 1, 1, 0, -1, -1, 0]];
-  const cut = (b, k) => { const d = CUT[k], x = b.x, y = b.y, w = b.w, h = b.h; return [[x + d[0], y + d[1]], [x + w * 0.52, y + (d[1] + d[3]) / 2 - 0.8], [x + w + d[2], y + d[3]], [x + w + d[4], y + h + d[5]], [x + w * 0.45, y + h + (d[5] + d[7]) / 2 + 0.8], [x + d[6], y + h + d[7]]]; };
   const mixed = (a, b, u) => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), w: lerp(a.w, b.w, u), h: lerp(a.h, b.h, u) }), mid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w, h: b.h });
 
   let art = null;
@@ -109,7 +100,7 @@
     for (let i = 0; i < n; i++) { const a = i / n * TAU, off = abs(((a - from + PI * 3) % TAU) - PI), dry1 = off < 0.62 ? (i % 2 ? -0.085 : 0.02) * (1 - off / 0.62) * Z.range(0.3, 1) : 0; let k = 0.935 + 0.017 * noise1(a * 2.3, sd) + 0.011 * noise1(a * 9, sd + 1) + dry1; for (const [b, l, w] of spikes) { const d = abs(((a - b + PI * 3) % TAU) - PI); if (d < w) k += l * (1 - d / w); } P.push([cos(a) * r * k, sin(a) * r * k]); }
     if (o.rim) line1(g, P, o.rim[1], o.rim[0]); area(g, P, cols[0]); g.save(); trace(g, P); g.clip(); g.lineCap = 'butt';
     const arcs = (m, col, lo, hi, a0, a1) => { g.strokeStyle = col; for (; m > 0; m--) { const q = r * Z.range(lo, hi), a = Z.range(a0, a1), l = Z.range(0.25, 1.1); g.lineWidth = Z.range(0.5, r * 0.022 + 0.4); g.beginPath(); g.ellipse(Z.range(-1, 1), Z.range(-1, 1), q, q, 0, a, a + l); g.stroke(); } };
-    arcs(r * 0.55, cols[1], 0.3, 0.95, -0.6, 3.4); arcs(r * 0.16, cols[2], 0.55, 0.9, 3.1, 5); arcs(9, o.gap || C.ink, 0.74, 0.96, 0.2, 0.9); g.restore();
+    arcs(r * 0.55, cols[1], 0.3, 0.95, -0.6, 3.4); arcs(r * 0.16, cols[2], 0.55, 0.9, 3.1, 5); arcs(9, o.gap || C.ink, 0.83, 0.97, 0.5, 1.1); g.restore();
     if (o.drops !== 0) { g.fillStyle = cols[0]; for (let i = 0; i < 7; i++) { const a = Z() * TAU, d = r * Z.range(1.02, 1.1), q = r * Z.range(0.008, 0.028); g.beginPath(); g.ellipse(cos(a) * d, sin(a) * d, q * 1.6, q, a, 0, TAU); g.fill(); } }
   }
   /* The desk: black wood and its grain, two knots, where it has cracked, and what the points of compasses have left in it. All of it belongs to the glass, so the lines go on from one piece of it to the next, whoever paints that. Nothing of it is as light as anything one has to read */
@@ -119,6 +110,7 @@
     for (let y = 4; y < H + 10; y += Z.range(5, 15)) { let x = -20 - Z() * 90; while (x < W) { const l = Z.range(40, 190), R1 = []; for (let t = 0; t <= l; t += 9) { let Y = y + 2.4 * noise1((x + t) * 0.012, 3) + 1.1 * noise1((x + t) * 0.03 + y, 5); for (const [kx, ky, r] of knots) { const d = Y - ky, e = exp(-((x + t - kx) ** 2) / (7 * r * r)) * exp(-abs(d) / (r * 2)); Y += (d < 0 ? -1 : 1) * r * 1.2 * e; } R1.push([x + t, Y]); } grain.push([R1, Z.range(0.35, 1.05)]); x += l + Z.range(14, 120); } }
     const grow1 = (x, y, a, n, w, deep) => { const P = [[x, y]]; for (let i = 0; i < n; i++) { a += Z.range(-0.75, 0.75); const l = Z.range(11, 34); x += cos(a) * l; y += sin(a) * l; P.push([x, y]); if (deep && Z() < 0.3) grow1(x, y, a + (Z() < 0.5 ? -1 : 1) * Z.range(0.6, 1.2), 1 + Z() * 3 | 0, w * 0.7, 0); } cracks.push([P, w]); };
     for (let i = round(W * H / 30000) + 4; i > 0; i--) grow1(Z() * W, Z() * H, Z() * TAU, 3 + Z() * 5 | 0, Z.range(0.8, 1.5), 1); for (let i = 0; i < 4; i++) grow1(W * (0.12 + 0.25 * i) + Z.range(-14, 14), L.py + Z.range(-4, 30), 1.57 + Z.range(-0.5, 0.5), 5, 1.35, 1);      // out from under the page, where it has been hit most
+    for (let i = round(W * H / 21000); i > 0; i--) { let x = Z() * W, y = Z() * H, a = Z.range(-1.5, 1.5); const P = [[x, y]]; for (let n = 1 + (Z() < 0.6 ? 1 : 0); n >= 0; n--) { const l = Z.range(26, 74); x += cos(a) * l; y += sin(a) * l; P.push([x, y]); a += Z.range(-0.5, 0.5); } cracks.push([P, Z.range(0.5, 0.95), 1]); }      // long ones, somebody with a pair of compasses and a whole school year. They have no depth
     for (let i = round(W * H / 5200); i > 0; i--) { const x = Z() * W, y = Z() * H, a = Z() < 0.7 ? Z.range(-0.9, -0.4) : Z() * TAU, l = Z.range(3, 15); nicks.push([x, y, x + cos(a) * l, y + sin(a) * l, Z.range(0.25, 0.6)]); }
     return (wood = { key, grain, cracks, nicks, knots });
   }
@@ -131,7 +123,7 @@
     const q = grown1(L), near = (P, m = 20) => P.some(([x, y]) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m); g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip(); g.fillStyle = C.ink; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.lineCap = 'round'; g.lineJoin = 'round';
     const ribbon = (P, w) => { const n = P.length - 1, side = (i, s) => { const a = P[max(0, i - 1)], b = P[min(n, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, k = w * s * min(1, i / 1.4 + 0.15, (n - i) / 1.4 + 0.1); return [P[i][0] + (b[1] - a[1]) / l * k, P[i][1] - (b[0] - a[0]) / l * k]; }; for (let i = 0; i <= n; i++) { const [x, y] = side(i, 1); i ? g.lineTo(x, y) : g.moveTo(x, y); } for (let i = n; i >= 0; i--) { const [x, y] = side(i, -1); g.lineTo(x, y); } g.closePath(); };
     g.fillStyle = '#29211c'; g.beginPath(); q.grain.forEach(([P, w]) => { if (near(P)) ribbon(P, w); }); g.fill(); g.strokeStyle = '#29211c'; q.knots.forEach(([x, y, r]) => { if (near([[x, y]], r * 3)) for (const z of [1.2, 0.75, 0.3]) { g.lineWidth = 1.3; g.beginPath(); g.ellipse(x, y, r * z * 1.6, r * z, 0.1, 0, TAU); g.stroke(); } });
-    const cracks = whole ? q.cracks.filter(([P]) => P.every(([, y]) => y > y0 + 4)) : q.cracks; g.fillStyle = '#080605'; g.beginPath(); cracks.forEach(([P, w]) => { if (near(P)) ribbon(P.map(([x, y]) => [x + 0.9, y + 1.3]), w * 1.2); }); g.fill(); g.fillStyle = '#4f453b'; g.beginPath(); cracks.forEach(([P, w]) => { if (near(P)) ribbon(P, w * 0.62); }); g.fill();
+    const cracks = whole ? q.cracks.filter(([P]) => P.every(([, y]) => y > y0 + 4)) : q.cracks; g.fillStyle = '#080605'; g.beginPath(); cracks.forEach(([P, w, thin]) => { if (!thin && near(P)) ribbon(P.map(([x, y]) => [x + 0.9, y + 1.3]), w * 1.2); }); g.fill(); g.fillStyle = '#62574b'; g.beginPath(); cracks.forEach(([P, w]) => { if (near(P)) ribbon(P, w * 0.62); }); g.fill();
     g.fillStyle = '#6a5e50'; g.beginPath(); q.nicks.forEach(([a, b, c, d, w]) => { if (near([[a, b]])) ribbon([[a, b], [(a + c) / 2, (b + d) / 2 + 0.2], [c, d]], w); }); g.fill(); g.restore();
   }
 
@@ -174,17 +166,17 @@
      the buttons in a column at the edge, with GO! where the thumb is. While a GO! is counted INK and PRESS lie one above the other there (stack), so that the numbers get as large as anywhere else.
      Everything is laid out for a right thumb and mirrored for a left one. zone: what a finger hits, talk: from where to where a bubble may reach, room: the same for the line under their name */
   function beside() {
-    const v = Stage.view, z = v.z, W = v.W / z, H = v.H / z, flip = v.flip, short = v.short, end = H - v.safe.bottom / z, st = v.safe.top / z, a = (flip ? v.safe.right : v.safe.left) / z, e = (flip ? v.safe.left : v.safe.right) / z, py = v.stripY / z, them = v.hero[2] / z, X = (x) => (flip ? W - x : x), box = (x, y, w, h) => ({ x: flip ? W - x - w : x, y, w, h }), two = (x, w1, gap, w2, y, h) => { const l = flip ? W - x - w1 - gap - w2 : x; return [{ x: l, y, w: w1, h }, { x: l + w1 + gap, y, w: w2, h }]; }, poly = (P) => { const Q = P.map(([x, y]) => [X(x), y]); return flip ? Q.reverse() : Q; };
+    const v = Stage.view, z = v.z, W = v.W / z, H = v.H / z, flip = v.flip, short = v.short, end = H - v.safe.bottom / z, st = v.safe.top / z, a = (flip ? v.safe.right : v.safe.left) / z, e = (flip ? v.safe.left : v.safe.right) / z, py = v.stripY / z, them = v.hero[2] / z, X = (x) => (flip ? W - x : x), box = (x, y, w, h) => ({ x: flip ? W - x - w : x, y, w, h }), two = (x, w1, gap, w2, y, h) => { const l = flip ? W - x - w1 - gap - w2 : x; return [{ x: l, y, w: w1, h }, { x: l + w1 + gap, y, w: w2, h }]; };
     const n = max(1, S.slots.length), p = S.pockets.length, top = v.top / z, L = { W, H, z, py, end, tall: !short, flip, short, across: true, top, safe: st, desk: v.foot / z, key: [v.W, v.H, flip].join(), at: [], pocket: [], talk: flip ? [W - them + 4, W - a * 0.6] : [a * 0.6, them - 4], room: them - a, a }, row = (x, x1, y, h, most) => { const w = min(most, (x1 - x - (n - 1) * 5) / n); for (let i = 0; i < n; i++) L.at.push(box(x + i * (w + 5), y, w, h)); };
     if (short) {
       const R = W - e - 6, C1 = R - 140, r = 69, gy = end - r - 3, y1 = st + 52, room = gy - r - y1 - 14, h1 = min(74, room * 0.56), hy = y1 + h1 + 8, wi = 75, wp = 47; Object.assign(L, { r, gx: X(R - r), gy, hold: box(C1, hy, 140, min(58, room - h1)), stack: true, z0: 32, z1: 74, bar: box(a + 6, st + 6, them - a - 14, 28), menu: { x: X(R - 20), y: st + 22 }, map: { x: X(R - 66), y: st + 22 } });
       [L.ink, L.press] = two(C1, wi, 140 - wi - wp, wp, y1, h1); const h2 = (end - y1 - 26) / 2; L.INK = box(C1, y1, 140, h2); L.PRESS = box(C1, y1 + h2 + 22, 140, h2); L.heart = box(a + 6, py + 1, 52, 52); const x1 = them - 10; for (let i = 0; i < p; i++) L.pocket.push(box(x1 - (p - i) * 32 + 4, py + 6, 28, 42)); row(a + 6, x1, py + 55, min(50, end - py - 60), 60); L.purse = { x: x1 - p * 32 - (p ? 8 : 0), y: py + 14 };
-      L.ground = poly([[C1 - 6, y1 - 7], [R - 40, y1 - 4], [W + 4, y1 - 8], [W + 4, H + 4], [C1 - 9, H + 4]]); L.gy0 = y1 - 10; L.gl = C1 - 10; const low = gy - r - 4;
+      L.gy0 = y1 - 10; L.gl = C1 - 10; const low = gy - r - 4;
       L.zone = { go: box(C1 - 8, low, W - C1 + 8, H - low), sum: box(C1 - 8, y1 - 6, W - C1 + 8, h1 + 9), hold: box(C1 - 8, hy - 3, W - C1 + 8, low - hy + 3), hearts: box(0, py - 4, a + 62, 53), foe: box(0, 0, them, top + 26), chart: box(R - 92, 0, 48, st + 44), menu: box(R - 44, 0, W - R + 44, st + 44) };
     } else {
       const more = end - py - 108, k = clamp((W - a - e) / 1024, 0.86, 1), r = 72 + more * 0.25, R = W - e, gx = R - r - 1, wh = 128 * k, wp = 94 * k, wi = 126 * k, h1 = 77 + more * 0.5, y1 = py + (end - py - h1) / 2 + 3, xh = gx - r - 5 - wh, xp = xh - 11 - wp, xi = xp - 30 - wi, left = xi - 11, hh = 54 + more * 0.3; Object.assign(L, { r, gx: X(gx), gy: end - r - 3, hold: box(xh, y1 + (h1 - hh) / 2, wh, hh), z0: 54, z1: 72, bar: box(a + 11, st + 10, R - a - 104, 35), menu: { x: X(R - 27), y: st + 26 }, map: { x: X(R - 68), y: st + 26 } });
       const big = R - 14 - xi - 36, w2 = round(big * 0.41); [L.ink, L.press] = two(xi, wi, 30, wp, y1, h1); [L.INK, L.PRESS] = two(xi, big - w2, 36, w2, py + 11, end - py - 20); L.heart = box(a + 6, py + 11 + more * 0.3, 83, 83); const hs = 54 + more * 0.6, ys = end - hs - 13, x1 = left - 14; for (let i = 0; i < p; i++) L.pocket.push(box(x1 - (p - i) * 38 + 4, ys, 34, hs)); row(a + 104, x1 - p * 38 - (p ? 8 : 0), ys, hs, hs + 8); L.purse = { x: x1, y: py + 8 };
-      L.ground = poly([[left + 1, py + 1], [lerp(left, W, 0.45), py + 4], [W + 4, py - 2], [W + 4, H + 4], [left - 10, H + 4]]); L.gy0 = py - 8; L.gl = left - 14;
+      L.gy0 = py - 8; L.gl = left - 14;
       L.zone = { go: box(gx - r - 2, L.gy - r, W, H), disc: py, sum: box(left, py, xh - 3 - left, H - py), hold: box(xh - 3, py, wh + 6, H - py), hearts: box(0, py, a + 98, H - py), foe: box(0, 0, R - 92, top + 26), chart: box(R - 90, 0, 44, top), menu: box(R - 46, 0, W - R + 46, top) };
     }
     if (flip) { L.at.reverse(); L.pocket.reverse(); } L.gr = flip ? W - L.gl : W + 4; L.gl = flip ? -4 : L.gl; L.c = L.at[0].y; L.right = L.side = 0; return L;
@@ -226,7 +218,7 @@
     });
     /* what has just been torn off: the paper under it is white for a moment, and then it falls */
     bar.bits = bar.bits.filter((s) => (s.t += dt) < 0.56); bar.bits.forEach((s) => {
-      const white = s.t < 0.1, f = max(0, s.t - 0.1) / 0.46, w1 = max1 * (s.b - s.a), x = b.x + max1 * (s.a + s.b) / 2, k = 1 - f * f; if (w1 < 3) return; if (!s.P) { s.P = sash(b, max1, s.a, s.b).map(([X, Y]) => [X - x, Y - b.y - b.h / 2]); } g.save(); g.translate(x + 14 * f * s.turn, b.y + b.h / 2 + (white ? 0 : 6 + 96 * f * f)); g.rotate(s.turn * f * min(0.7, 22 / w1)); g.scale(k, k * (white ? 1.16 : 1)); line1(g, s.P, white ? 7 : 4, C.ink); area(g, s.P, white ? C.card : s.col); g.restore();
+      const white = s.t < 0.1, f = max(0, s.t - 0.1) / 0.46, w1 = max1 * (s.b - s.a), x = b.x + max1 * (s.a + s.b) / 2, k = 1 - f * f; if (w1 < 3) return; if (!s.P) { s.P = sash(b, max1, s.a, s.b).map(([X, Y]) => [X - x, Y - b.y - b.h / 2]); } g.save(); g.translate(x + 14 * f * s.turn, b.y + b.h / 2 + (white ? 0 : 6 + 96 * f * f)); g.rotate(s.turn * f * min(0.7, 22 / w1)); g.scale(k, k * (white ? 1.16 : 1)); line1(g, s.P, white ? 7 : 4, C.ink); area(g, s.P, white ? C.card : s.col); if (!white) { const h = b.h / 2 - 3; hairs(g, 6 + w1 / 9, rnd(29), (Z) => { const x = Z.range(-0.44, 0.3) * w1, y = Z.range(-h, h); return [x, y, min(w1 * 0.45, x + Z.range(14, 60)), y + Z.range(-1, 1), Z.range(0.5, 1.2)]; }, s.col === C.red ? RED[1] : C.ochre); } g.restore();
     });
   }
   const RED = [C.red, '#a3150e', '#f0584a'];
@@ -278,29 +270,31 @@
     const on = awake(), few = low(); if (on) { shut = null; open = calm() ? 1 : walk(open, 1, dt / 0.17); } else if (open > 0) { if (!shut) shut = { crash: !!crash }; open = calm() ? 0 : walk(open, 0, dt / (shut.crash ? 0.11 : 0.15)); } if (C0 || tail) grow = calm() ? 1 : walk(grow, 1, dt / 0.09); else if (lit()) grow = calm() ? 0 : walk(grow, 0, dt / 0.12); else if (open <= 0) grow = 0; shake *= exp(-dt * 16);
     for (const k of ['ink', 'press', 'go']) { const q = num[k]; q.x = C0 || abs(q.to - q.x) <= 1 || calm() ? q.to : lerp(q.x, q.to, 1 - exp(-dt * 34)); q.pop.step(dt); q.y.step(dt); q.turned = max(0, q.turned - dt); } go.breath = lerp(asks() && !few && !calm() ? 0.5 - 0.5 * cos(now * TAU * 1.1) : 0.3, go.breath, exp(-dt * 12)); go.size.step(dt); go.sent = max(0, go.sent - dt); go.push.to = pressed('go') || S.flying || go.sent > 0 ? 1 : 0; go.push.step(dt); slip.push.to = pressed('hold') ? 1 : 0; slip.push.step(dt); slip.size.step(dt);
     const y0 = L.across ? min(L.gy0, L.gy - L.r - 6) : L.py + 1, gl = 0, gw = L.W, ground = (q) => { if (!L.across) desk(q, L, 0, y0, L.W, L.H); };      // across the wood is there already (Hud.desk): their hand lies on it, and the page
-    if (open < 1) keep(g, 'night', [L.flip, L.tall].join(), y0, L.H - y0, (q) => {
+    /* while it lights up or goes dark there is a slanting edge between the two: on the one side everything is awake, on the other everything is asleep, and nothing shines through */
+    const e = open * open * (3 - 2 * open), k = 22, l = L.across ? L.gl : 0, r = L.across ? L.gr : L.W; let edges = null, band1 = null;
+    if (open > 0 && open < 1) { const q = seam(L), A = shut && shut.crash ? lerp(q.x, l - k * 2, e) : shut ? lerp(r + k * 2, l - k * 2, e) : l - k * 2, B = shut && shut.crash ? lerp(q.x, r + k * 2, e) : shut ? r + k * 3 : lerp(l - k, r + k * 2, e); edges = shut && !shut.crash ? [A] : shut ? [] : [B]; band1 = [[A + k, y0 - 4], [B + k, y0 - 4], [B - k, L.H + 4], [A - k, L.H + 4]]; }
+    if (open < 1) { g.save(); if (band1) { g.beginPath(); g.rect(-9, y0 - 9, L.W + 18, L.H - y0 + 18); band1.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.clip('evenodd'); } keep(g, 'night', [L.flip, L.tall].join(), y0, L.H - y0, (q) => {
       ground(q); const z = L.tall ? 17 : 15, word = (b, sd, s, f, n = 1) => { const m = mid(b); stamp(q, 'night' + sd, b, 5, (c, w, h) => asleep(c, w, h, sd)); text(q, s, m.x, m.y, fit(s, z * n, b.w - 8, f), C.dream, 'center', f); };      // the three words have the same letters here as on every card (BT.Type.KEYS)
       word(L.ink, 11, SAY.ink, 'KeyInk', 1.12); word(L.press, 12, SAY.press, 'KeyPress', 0.92); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, L.stack ? 0.5 : 0.85, C.edge); word(L.hold, 13, SAY.write, 'Thick', 1.04); disc(q, L, 'off', L.gx, L.gy, L.r, 1);
-    }, gl, gw);
+    }, gl, gw); g.restore(); }
     if (open === 0) ahead(L); else {
-      g.save(); const e = open * open * (3 - 2 * open), k = 22, l = L.across ? L.gl : 0, r = L.across ? L.gr : L.W; let edges = null;
-      if (open < 1) { const q = seam(L), A = shut && shut.crash ? lerp(q.x, l - k * 2, e) : shut ? lerp(r + k * 2, l - k * 2, e) : l - k * 2, B = shut && shut.crash ? lerp(q.x, r + k * 2, e) : shut ? r + k * 3 : lerp(l - k, r + k * 2, e); edges = shut && !shut.crash ? [A] : shut ? [] : [B]; trace(g, [[A + k, y0 - 4], [B + k, y0 - 4], [B - k, L.H + 4], [A - k, L.H + 4]]); g.clip(); }
+      g.save(); if (band1) { trace(g, band1); g.clip(); }
       /* nothing moves on it but GO!: the rest is a picture */
       const flat = open >= 1 && grow <= 0 && !crash && !shut && !(shake > 0.05) && !C0 && slip.push.x === 0 && slip.size.x === 1 && ['ink', 'press'].every((k) => { const q = num[k]; return q.x === q.to && q.pop.x === 1 && q.y.x === 0 && q.turned <= 0; });
       if (flat) { keep(g, 'day', [L.flip, L.tall, num.ink.to, num.ink.any, num.press.to, num.press.any, tail, lit(), asks(), !!S.tent, S.hand.join(), S.next, S.hearts, S.risk ? JSON.stringify(S.risk) : ''].join('~'), y0, L.H - y0, (q) => { ground(q); drawHold(q, L); counter(q, L); }, gl, gw); drawGo(g, L); }
       else { if (!L.across) keep(g, 'desk', String(L.tall), y0, L.H - y0, ground, gl, gw); if (shake > 0.05 && !calm()) g.translate(noise1(now * 60, 1) * shake, noise1(now * 60, 2) * shake);
       if (!crash && !(shut && shut.crash)) { if (grow < 0.6) drawHold(g, L); if (grow < 1) drawGo(g, L); counter(g, L); } } g.restore();
       /* the brush that wakes it all up, and the same one when it goes dark again */
-      if (edges && !calm()) edges.forEach((X) => { g.save(); g.beginPath(); g.rect(l, y0, r - l, L.H - y0); g.clip(); stamp(g, 'sweep', { x: X - 64, y: y0 - 6, w: 84, h: L.H - y0 + 12 }, 2, (c, w, h) => { c.transform(1, 0, -2 * k / h, 1, k, 0); hairs(c, 64, rnd(17), (Z) => { const y = Z() * h, x = w - 26 - Z() * 16; return [x, y, x - Z.range(14, 46), y + Z.range(-2, 2), Z.range(0.8, 2.6)]; }, shut ? C.edge : C.yellow); }); g.restore(); });
+      if (edges && !calm()) edges.forEach((X) => { g.save(); g.beginPath(); g.rect(l, y0, r - l, L.H - y0); g.clip(); stamp(g, 'sweep', { x: X - 40, y: y0 - 6, w: 84, h: L.H - y0 + 12 }, 2, (c, w, h) => { c.transform(1, 0, -2 * k / h, 1, k, 0); hairs(c, 110, rnd(17), (Z) => { const y = Z() * h, x = w - 26 - Z() * 14; return [x, y, x - Z.range(14, 50), y + Z.range(-2, 2), Z.range(0.9, 2.8)]; }, shut ? C.edge : C.yellow); }); g.restore(); });
     }
     drawCrash(g, L, dt);
   }
   /* pop: a number hops when something is added, but one that fills its box already does not hop out of it. Hop on hop it would grow over the edge of the screen just when it is big */
   function counter(g, L) {
-    const [A, B] = boxes(L), u = grow, z0 = L.z0 || (L.tall ? 47 : 37), z1 = L.z1 || (L.tall ? 92 : 74), count = !!C0 || tail || !lit();
+    const [A, B] = boxes(L), u = grow, z0 = L.z0 || (L.tall ? 46 : 36), z1 = L.z1 || (L.tall ? 92 : 74), count = !!C0 || tail || !lit();
     const one = (b, kind, word, q, f, n) => {
       const white = q.turned > 0, over = white ? C.ink : C.card, m = mid(b), p = 1 + (q.pop.x - 1) * lerp(0.35, 0.22, u), s = count && !q.any ? '' : brief(abs(q.to - q.x) < 1 ? q.to : round(q.x)), rest = (u > 0.5 ? (kind === 'ink' ? L.INK : L.PRESS) : kind === 'ink' ? L.ink : L.press); g.save(); g.translate(m.x, m.y + q.y.x); g.scale(p, p); g.translate(-m.x, -m.y); slab(g, white ? 'white' : kind, b, rest); const zw = lerp(L.tall ? 13 : 11.5, L.tall ? 19 : 16, u) * n, in1 = L.stack ? lerp(6, 11, u) : lerp(9, 12, u); text(g, word, b.x + in1, b.y + lerp(L.tall ? 12.5 : 10.5, L.tall ? 17 : 14.5, u), L.stack ? fit(word, zw, b.w - in1 * 2, f) : zw, over, 'left', f);
-      if (s) { const z = fit(broad(q.to), lerp(z0, z1, u), b.w - lerp(16, 22, u), 'Display'), w = wide(s, z, 'Display'), x = lerp(b.x + b.w - 9 - w / 2, m.x, u), y = b.y + b.h - lerp(z * 0.355 + (L.tall ? 7 : 5), (b.h - 18) / 2 + 2, u); const pop = min(q.pop.x, max(1, min((b.w - 4) / w, u > 0.5 ? (b.h / 2 - 7) / (z * 0.36) : 9))); g.translate(x, y); g.scale(pop, pop); big(g, s, 0, 0, z, over, 'center', white ? null : kind === 'ink' ? C.blueD : null); } g.restore();
+      if (s) { const z = fit(broad(q.to), lerp(z0, z1, u), b.w - lerp(16, 22, u), 'Display'), w = wide(s, z, 'Display'), x = lerp(b.x + b.w - 9 - w / 2, m.x, u), y = b.y + b.h - lerp(z * 0.355 + (L.tall ? 5.5 : 4), (b.h - 18) / 2 - 2, u); const pop = min(q.pop.x, max(1, min((b.w - 4) / w, u > 0.5 ? (b.h / 2 - 11) / (z * 0.36) : 9))); g.translate(x, y); g.scale(pop, pop); big(g, s, 0, 0, z, over, 'center', white ? null : kind === 'ink' ? C.blueD : null); } g.restore();
     };
     one(A, 'ink', SAY.ink, num.ink, 'KeyInk', 1.2); one(B, 'press', SAY.press, num.press, 'KeyPress', 0.92); if (L.stack) { const p = L.ink, q = L.INK; times(g, lerp((p.x + p.w + L.press.x) / 2 + 1, q.x + q.w / 2, u), lerp(p.y + p.h / 2, (q.y + q.h + L.PRESS.y) / 2, u), lerp(0.56, 0.9, u), C.card); } else times(g, (A.x + A.w + B.x) / 2 + lerp(1, 2, u), mid(A).y + 1, lerp(0.95, 1.4, u), C.card);
   }
@@ -401,8 +395,8 @@
   function heartMade() {
     const q = Ink.sample(Ink.pts(HEARTED), true, 2.5), x = [], y = [], inside = (x, y) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c; };
     for (let a = -40; a <= 40; a += 2) for (let b = -36; b <= 40; b += 2) if (inside(a, b)) { x.push(a); y.push(b); }
-    const p = new Path2D(), o = new Path2D(), e = new Path2D(), n = q.length; q.forEach((c, i) => { const a = q[(i + n - 1) % n], b = q[(i + 1) % n], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = (a[0] - b[0]) / l, s = c[0] * nx + (c[1] - 2) * ny < 0 ? -1 : 1, r = 0.8 * noise1(i * 0.5, 4) + 0.5 * noise1(i * 1.7, 6), X = c[0] + nx * s * r, Y = c[1] + ny * s * r, go1 = (P, d) => P[i ? 'lineTo' : 'moveTo'](X + nx * s * d, Y + ny * s * d); go1(p, 0); go1(o, 3.4 + 0.9 * noise1(i * 0.6, 8)); go1(e, 4.6); }); [p, o, e].forEach((P) => P.closePath());
-    return { p, o, e, x: Float32Array.from(x), y: Float32Array.from(y), d: new Float32Array(x.length), shine: Ink.brush('-27,-6,1.6 -29,-18,6.4 -18,-25.6,1.8', { rough: 0.5 }), wet: Ink.brush('-6,31,1 13,20,4.4 28,4,1.4', { rough: 0.5 }) };
+    const p = new Path2D(), o = new Path2D(), e = new Path2D(), n = q.length, edge = []; q.forEach((c, i) => { const a = q[(i + n - 1) % n], b = q[(i + 1) % n], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = (a[0] - b[0]) / l, s = c[0] * nx + (c[1] - 2) * ny < 0 ? -1 : 1, r = 0.8 * noise1(i * 0.5, 4) + 0.5 * noise1(i * 1.7, 6), X = c[0] + nx * s * r, Y = c[1] + ny * s * r, go1 = (P, d) => P[i ? 'lineTo' : 'moveTo'](X + nx * s * d, Y + ny * s * d); go1(p, 0); go1(o, 3.4 + 0.9 * noise1(i * 0.6, 8)); go1(e, 4.6); edge.push([X + nx * s * 2.6, Y + ny * s * 2.6]); }); [p, o, e].forEach((P) => P.closePath());
+    return { p, o, e, edge, x: Float32Array.from(x), y: Float32Array.from(y), d: new Float32Array(x.length), shine: Ink.brush('-27,-6,1.6 -29,-18,6.4 -18,-25.6,1.8', { rough: 0.5 }), wet: Ink.brush('-6,31,1 13,20,4.4 28,4,1.4', { rough: 0.5 }) };
   }
   /* where the next one goes, and how wide the mouth opens for n hearts. They come from the right, and a bit from everywhere */
   function biteOf(list, n, of) {
@@ -420,7 +414,8 @@
   /* what is left of it, with a rim of paper that follows every tooth. Where something is missing the ink is dry */
   function flesh(g, fill, bites, only) {
     const H = art.life; g.save(); if (only) g.clip(only.p); g.save(); g.clip(H.e); g.fillStyle = C.card; g.fill(H.o); g.fillStyle = fill; g.fill(H.p); if (fill === C.red) { H.wet.fill(g, '#9c130e'); H.shine.fill(g, C.rose); g.save(); g.clip(H.p); hairs(g, 13, rnd(91), (Z) => { const a = Z.range(-34, 20), b = Z.range(-26, 24); return [a, b, a + Z.range(9, 26), b + Z.range(4, 15), Z.range(0.5, 1.3)]; }, '#b31a13'); g.restore(); }
-    g.strokeStyle = C.card; g.lineWidth = 5; g.lineJoin = 'round'; bites.forEach((b) => g.stroke(b.p)); if (only) g.stroke(only.p); g.fillStyle = C.ink; bites.forEach((b) => g.fill(b.p)); g.restore(); g.clip(H.o); g.fillStyle = low() ? '#6b1712' : C.dry; bites.forEach((b) => g.fill(b.p)); g.restore();
+    g.strokeStyle = C.card; g.lineWidth = 5; g.lineJoin = 'round'; bites.forEach((b) => g.stroke(b.p)); if (only) g.stroke(only.p); g.fillStyle = C.ink; bites.forEach((b) => g.fill(b.p)); g.restore(); g.clip(H.o); g.fillStyle = low() ? '#5a120d' : C.dry; bites.forEach((b) => g.fill(b.p)); { const U = new Path2D(); bites.forEach((b) => U.addPath(b.p)); g.clip(U); const Z = rnd(57); hairs(g, 24, { range: Z.range, x: -52 }, (o) => { const x = (o.x += 4.6); return [x + 9, -36 + Z.range(0, 6), x - 9 + Z.range(-2, 2), 40 - Z.range(0, 8), Z.range(0.8, 1.6)]; }, low() ? '#a81f16' : '#7a1a14'); } g.restore();
+    if (low() && !only) line1(g, H.edge, 1.9, C.card);      // hardly anything is left of it: then one has to see at least what it was
   }
   function lose(n, left) {
     const of = max(1, S.heartsMax); if (n <= 0) { S.hearts = left; life.gain = 0; chewed(left, of); return; } if (!life.mouth) chewed(min(of, left + n), of);
