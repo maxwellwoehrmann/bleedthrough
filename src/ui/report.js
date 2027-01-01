@@ -82,7 +82,7 @@
       });
       if (done || (here && ended)) add(x, y1, sq + 16, sq + 16, at, done ? 'pen' : 'slam', (g) => { g.translate(0, 0); mark(g, done ? 'x' : 'O', S(sq), { v: p % 5 }); }, 1).snd = done ? ['draw_x', { pitch: p }] : ['draw_o', {}];
     }
-    if (s.summer) { const n = Math.max(1, (s.period || 6) - PERIODS); add((Q ? Q.x : 18) + 4 * step + sq - 3, y1 + sq * 0.4, 52, 40, t, 'pop', (g) => { g.rotate(-0.08); const a = S(17), c = S(12); blot(`${-a},${-c}! ${a},${-c}! ${a},${c}! ${-a},${c}!`, { seed: 8250, rough: S(0.4), step: 4 }).fill(g, INK); T.text(g, '+' + n, 0, S(1), S(18), CREAM, { align: 'center' }); }, 2); }      // so many periods of July
+    if (s.summer) { const n = Math.max(1, (s.period || 6) - PERIODS); add((Q ? Q.x : 18) + 4 * step + sq - 3, y1 + sq * 0.4, 52, 40, t, 'pop', (g) => { g.rotate(-0.08); const a = S(17), c = S(12); blot(`${-a},${-c}! ${a},${-c}! ${a},${c}! ${-a},${c}!`, { seed: 8250, rough: S(0.4), step: 4 }).fill(g, '#ffc914'); T.text(g, '+' + n, 0, S(1), S(18), INK, { align: 'center' }); }, 2); }      // so many periods of July. Yellow, because a black tag has no edges on black boards
 
     /* one floor below all of them. Only whoever has been there knows that it can be on a card like this */
     if (s.deep && !s.summer) { t += V * 0.16; add((Q ? Q.x : 18) + 4 * step + sq - 3, y1 + sq * 0.42, 52, 44, t, 'pop', (g) => { g.rotate(-0.08); const a = S(16), c = S(15); blot(`${-a},${-c}! ${a},${-c}! ${a},${c}! ${-a},${c}!`, { seed: 8251, rough: S(0.4), step: 4 }).fill(g, '#16c3b0'); mark(g, s.cleaned ? 'x' : 'O', S(26), { v: 2 }); }, 2).snd = s.cleaned ? ['draw_x', { pitch: 6 }] : ['draw_o', {}]; }
