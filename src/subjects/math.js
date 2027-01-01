@@ -313,7 +313,7 @@
   }
   function classroom(g, t, s) {
     colour = false; const hp = s.hp === undefined ? 1 : s.hp, f = smooth(0.02, 0.15, s.flood || 0);
-    for (const k of ['dusk', 'hue']) if (L[k].dirty && (f > 0 || hp < 0.34) && g.canvas.width > 16) { L[k].paint(); break; }       // painted while nobody is looking, before anybody needs them, one at a time
+    for (const k of soaked(s) < 1 ? ['dusk', 'hue'] : ['hue']) if (L[k].dirty && (f > 0 || hp < 0.34) && g.canvas.width > 16) { L[k].paint(); break; }       // painted while nobody is looking, before anybody needs them, one at a time
     twice(g, s, () => {
       if (pot === 'full') lay(g, L.hue); else if (f >= 1) lay(g, L.dusk); else { lay(g, L.room); if (f > 0) { g.save(); sweep(g, -128, -262, 190, f * 0.55, 21); g.clip(); lay(g, L.dusk); g.restore(); } }          // the moon is gold, from its middle outwards
       awake(g, t, s, f >= 1 ? C.accent : P.moon);

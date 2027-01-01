@@ -217,7 +217,7 @@
   function buildLab() { L.lab = Stage.layer((g, v) => dyed('bare', () => paintLab(g, v))); L.dusk = Stage.layer((g, v) => dyed('dusk', () => paintLab(g, v))); L.loud = Stage.layer((g, v) => dyed('full', () => paintLab(g, v))); }
   function classroom(g, t, s) {
     const hp = s.hp === undefined ? 1 : s.hp, f = smooth(0.02, 0.15, s.flood || 0);
-    for (const k of ['dusk', 'loud']) if (L[k].dirty && (f > 0 || hp < 0.34) && g.canvas.width > 16) { L[k].paint(); break; }       // painted in a quiet moment before anybody needs them, one at a time
+    for (const k of soaked(s) < 1 ? ['dusk', 'loud'] : ['loud']) if (L[k].dirty && (f > 0 || hp < 0.34) && g.canvas.width > 16) { L[k].paint(); break; }       // painted in a quiet moment before anybody needs them, one at a time
     twice(g, s, () => {
       if (loud) lay(g, L.loud); else if (f >= 1) lay(g, L.dusk); else { lay(g, L.lab); if (f > 0) { const n = 20, q = f * (n + 5); g.save(); g.beginPath(); for (let i = 0; i < n; i++) { const w = clamp((q - i) / 5); if (w > 0) g.rect(-420, -430 + i * 18, 840 * Math.ceil(w * 12) / 12, 18.6); } g.clip(); lay(g, L.dusk); g.restore(); } }          // the picture is built up again, line by line, and this time it is blue
       lives(g, t, s);

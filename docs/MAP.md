@@ -583,9 +583,9 @@ Needs BT.Ink.knife, BT.Figure, BT.Stage (crisp layers, calm, view, coordinate tr
 Before changing: build() must run before any draw and free() drops everything; module state is time-based (springs, `wet` colour wash, `once()` for dying), so calls assume advancing `t`.
 
 ### src/subjects/math.js
-Math: Cal, Count Calculus (two phases), room and castle, ZERO telegraph/attack, morph. Sets `BT.Scenes.math` {classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat, build, free, palette, moods}.
+Math: Cal in his room by night (ink until the last blow; the moon is the first thing that is gold), Count Calculus in a castle hall with a smaller Count on every step, and in round two over a well full of eyes; ZERO telegraph/attack, morph. Sets `BT.Scenes.math` {classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat, build, free, palette, moods}.
 Needs BT.Ink.knife, BT.Ink (sample, normals, pts, area), BT.Figure, BT.Stage, fonts 'Hand'/'Thick', optionally BT.Doodles.
-Before changing: poses go through `rig/chase/arrive`, so a new pose field needs a REST/SEAT default and an entry in WHOSE/LORDS. Layers `night`/`hue` are painted lazily; `R.later` sprites are freed but not pre-baked. Module vars Q (tint) and W (world) are global within the file.
+Before changing: poses go through `rig/chase/arrive`, so a new pose field needs a REST/SEAT default and an entry in WHOSE/LORDS. Cal's room is one painting (`paintRoom`) in three pots of colour (`POT`, `dyed`): layers `room`, `dusk`, `hue`; `dusk`, `hue` and the boss' `night` are painted lazily, one at a time. `stair(i)` and `round(q)` say where a step is, for the painting and for whoever stands on it (`QUEUE`, `EYES`). Module vars P, Q (pot, tint) and W (world) are global within the file.
 
 ### src/subjects/art.js
 Art class: Dot across the desk (classroom, student, studentHand) and the boss Mona Leer (world, boss, bossHand), plus telegraph, attack ("STROKE", page space) and morphBeat. All drawn on canvas.
@@ -638,10 +638,10 @@ Needs: BT.Ink (knife, area), BT.Figure, BT.Stage, BT.Doodles (optional), fonts '
 Before changing: build() must run before any draw, state lives in module variables (R T W P L S0); play()/perform() are shared by body and hand and are keyed on t; L.late and L.color are painted lazily; a mood/pose key needs matching entries in the CUE and TEMPO tables. The masks on sticks are ball masks without eyes or mouths. Nobody in the game ever has a second mouth (the owner saw two).
 
 ### src/subjects/computers.js
-Computers subject: Chip (classroom, page hand, can pyramid) and Blue Screen (wall of monitors, phase two brick skull), plus the Ctrl+Z telegraph and attack.
-Puts on BT: `Scenes.computers` = { moods, palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat }.
+Computers subject: Chip in the computer room after hours (ink until the last blow; the projector is the first thing that is blue) and Blue Screen in a hall of screens (phase two: red light, four of them come loose, brick skull), plus the Ctrl+Z telegraph and attack.
+Puts on BT: `Scenes.computers` = { moods, palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat, border }.
 Needs: BT.Ink, BT.Figure (mix, hand, grip, corner, mouth, brow), BT.Stage, BT.Doodles (optional), font 'Thick'.
-Before changing: every pose key needs an entry in KID_PART/BLUE_PART (else treated as 'head'); colour washes in one of six parts at thresholds WASH; red layer and brick sprites are prepared lazily in world(); `leaving` holds the boss dying mood at 1.39 s; WALL and OFF are indexed by monitor number (i===6, i===9 are special).
+Before changing: every pose key needs an entry in KID_PART/BLUE_PART (else treated as 'head'); the lab is one painting (`paintLab`) in three pots of colour (`POT`, `dyed`), the hall another (`paintNet`) in two (`net`, `alarm`); `dusk`, `loud`, the red layer and the brick sprites are prepared lazily, one at a time; `border` tells epic.js where black ends, and it is another place in round two; `leaving` holds the boss dying mood at 1.39 s; WALL and OFF are indexed by monitor number (i===6, i===9 are special).
 
 ### src/subjects/principal.js
 Principal art: one shared head, Mr. Payne at his desk with the fish deputy, the suit/clock tower boss on the street, the NO/YES stamp, telegraph, attack and morph.
