@@ -246,7 +246,7 @@
   const DUTCH = 0.055;
   const tilted = (g, fn) => { g.save(); g.translate(0, -180); g.rotate(DUTCH); g.translate(0, 180); fn(); g.restore(); };
   const ARCH = '-256,-90! -256,-262 -236,-330 -184,-392 -86,-452! 12,-392 64,-330 84,-262 84,-90!', SLAT = 25;
-  const clockX = (v) => -Math.min(338, v.r - 2), clockY = (v) => Math.max(0, v.t + 340), clocked = (v) => v.r > 250, boardX = 256, lightsX = (v) => Math.min(300, v.r - 34);
+  const clockX = (v) => -Math.min(338, v.r - 2), clockY = (v) => Math.max(0, v.t + 340), clocked = (v) => v.r > 250, boardX = 250, lightsX = (v) => Math.min(300, v.r - 34);
   function paintRoom(g, v) {
     seed(51000); g.fillStyle = INK; g.fillRect(-520, -700, 1040, 780); const wide = v.r > 300;
     tilted(g, () => {
@@ -256,7 +256,7 @@
       // the window, and the night in it
       const hole = blot(ARCH, { rough: 1, step: 8 }); hole.fill(g, INK); g.save(); hole.clip(g);
       dot(g, -132, -262, 122, 122, P.moon); blot('-170,-330 -148,-342 -136,-326 -150,-314 -168,-318', { rough: 1 }).fill(g, INK); blot('-74,-214 -58,-226 -44,-212 -56,-200', { rough: 1 }).fill(g, INK); blot('-212,-214 -198,-222 -190,-208 -204,-202', { rough: 1 }).fill(g, INK); feather('-44,-360 -4,-290 2,-240 -30,-180', { n: 26, len: [8, 44], w: 9, dir: Math.PI, flat: 1 }).fill(g, INK);      // it is not quite full. He minds
-      for (const [x, top, w, r] of [[24, -196, 34, 34], [58, -164, 26, 0], [-228, -142, 30, 26], [-6, -148, 22, 0]]) { const l = x - w / 2; blot(`${l},0! ${l},${top}! ${l - 4},${top}! ${l - 4},${top - 9}! ${l + w * 0.3},${top - 9}! ${l + w * 0.3},${top - 3}! ${l + w * 0.7},${top - 3}! ${l + w * 0.7},${top - 9}! ${l + w + 4},${top - 9}! ${l + w + 4},${top}! ${l + w},${top}! ${l + w},0!`, { rough: 0.6 }).fill(g, x < 0 ? INK : P.wall); if (r) blot(`${l - 7},${top - 8}! ${x},${top - 8 - r}! ${l + w + 7},${top - 8}!`, { rough: 0.6 }).fill(g, x < 0 ? INK : P.wall); g.fillStyle = P.moon; g.fillRect(x - 3, top + 16, 5, 9); if (w > 30) g.fillRect(x + 5, top + 40, 5, 9); }
+      for (const [x, top, w, r] of [[24, -196, 34, 34], [58, -164, 26, 0], [-228, -142, 30, 26], [-6, -148, 22, 0]]) { const l = x - w / 2; blot(`${l},0! ${l},${top}! ${l - 4},${top}! ${l - 4},${top - 9}! ${l + w * 0.3},${top - 9}! ${l + w * 0.3},${top - 3}! ${l + w * 0.7},${top - 3}! ${l + w * 0.7},${top - 9}! ${l + w + 4},${top - 9}! ${l + w + 4},${top}! ${l + w},${top}! ${l + w},0!`, { rough: 0.6 }).fill(g, x < 0 ? INK : P.wall); if (r) blot(`${l - 7},${top - 8}! ${x},${top - 8 - r}! ${l + w + 7},${top - 8}!`, { rough: 0.6 }).fill(g, x < 0 ? INK : P.wall); if (x < -200) continue; g.fillStyle = P.moon; g.fillRect(x - 3, top + 16, 5, 9); if (w > 30) g.fillRect(x + 5, top + 40, 5, 9); }          // nobody is at home in the one behind his sleeve: it was a lost speck
       for (const [x, y] of [[40, -300], [62, -244], [20, -250], [52, -352]]) brush(`${x - 5},${y},.4 ${x},${y},2.6 ${x + 5},${y},.4`, { rough: 0.3 }).fill(g, P.moon);
       // blinds. one of them has given up, and the lowest hangs by one string
       for (let i = 0; i < 12; i++) { const y = -440 + i * SLAT, k = i === 8 ? 1 : 0, sag = i > 10 ? (i - 10) * 7 : F.hash(i * 7) * 1.4; brush(k ? `-262,${y},6 -120,${y + 2},6 -104,${y + 17},6 -84,${y + 1},6 90,${y},6` : `-262,${y - sag},${5.6 + F.hash(i)} -80,${y},${6.4 + F.hash(i * 3)} 90,${y + sag},${6 + F.hash(i * 5)}`, { rough: 0.9 }).fill(g, INK); if (i > 1) brush(`0,${y + 5.4},.6 38,${y + 5.6 + sag * 0.5},${i % 3 ? 1.6 : 2.6} 84,${y + 6 + sag},.6`, { rough: 0.6, dry: 0.2 }).fill(g, P.far); }
