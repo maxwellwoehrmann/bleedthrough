@@ -80,10 +80,16 @@
 
   // ================================================================ letters
   const word = (g, s, x, y, z, col) => { g.font = z + 'px Thick'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, wide = (g, s, z) => { g.font = z + 'px Thick'; return g.measureText(s).width; };
-  /* a word on a piece of torn paper, a number on one pull of the brush (BT.Hud.scrap) */
+  /* a word on a dab of paint: one short flat pull of a brush, with a lively edge, and split where it ends. A thin line round it, paper round dark paint and ink round light, so that it can be read at once wherever it hops off. For a letter of size 1 */
+  const DABS = new Map(), light = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 > 140; };
+  function dab(w, v) {
+    const key = Math.round(w * 5) + '/' + v; let p = DABS.get(key); if (p) return p; const R = Ink.rnd(v * 71 + 9), a = Math.round(w * 5) / 10, b = 0.62, m = Math.max(3, Math.round(a * 2 / 0.3)), P = []; for (let i = 0; i <= m; i++) P.push([-a + a * 2 * i / m, -b + R.range(-0.05, 0.05) - 0.04 * Math.sin(i / m * 3.1)]);
+    [[0.2, -0.44], [0.05, -0.3], [0.38, -0.12], [0.1, 0.06], [0.28, 0.2], [0.04, 0.38], [0.14, 0.5]].forEach(([x, y]) => P.push([a + x * R.range(0.7, 1.25), y + R.range(-0.04, 0.04)])); for (let i = m; i >= 0; i--) P.push([-a + a * 2 * i / m, b + R.range(-0.05, 0.05)]); [[0.09, 0.34], [0.02, 0.1], [0.12, -0.14], [0.05, -0.38]].forEach(([x, y]) => P.push([-a - x * R.range(0.6, 1.3), y]));
+    p = new Path2D(); P.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); DABS.set(key, p); return p;
+  }
   function tag(g, s, x, y, z, back, col, k = 1) {
-    s = String(s); const w = wide(g, s, z) + z * 0.8, h = z * 1.36, a = w / 2, m = a + z * 0.14 + 3; if (k <= 0.02) return; g.save(); const x1 = clamp(x, S.ox + m, S.ox + S.W - m); g.translate(x1, y); if (x - S.ox < a) g.translate(x - x1, 0); g.scale(k, k);
-    BT.Hud.scrap(g, w, h, back, 3 + s.length); word(g, s, 0, 0, z, col); g.restore();
+    s = String(s); const w = wide(g, s, z) + z * 0.36, v = (s.length * 3 + s.charCodeAt(s.length - 1)) % 5, a = w / 2, m = a + z * 0.5; if (k <= 0.02) return; g.save(); const x1 = clamp(x, S.ox + m, S.ox + S.W - m); g.translate(x1, y); if (x - S.ox < a) g.translate(x - x1, 0); g.scale(k, k); g.rotate((v - 2) * 0.018);
+    g.save(); g.scale(z, z); const p = dab(w / z, v); g.lineJoin = 'round'; g.lineWidth = 0.2; g.strokeStyle = light(back) ? C.ink : C.cream; g.stroke(p); g.fillStyle = back; g.fill(p); g.restore(); word(g, s, 0, 0, z, col); g.restore();
   }
 
   // ================================================================ how things move
