@@ -1,16 +1,18 @@
-/* TIC TAC GO: what lies between two fights. A desk at night, a lamp over it, and in its light the things you may take. Nothing else.
+/* TIC TAC GO: what lies between two fights. An old teal school desk that everybody has scratched something into, a lamp over it, and torn pieces of paper with the things you may take.
 
      UI.desk(run, {on})      after a fight: candy and hearts come by themselves, then the picks, one after the other, until nothing lies there any more. Does the taking itself;
                              on(events) after every change, with the list the rules gave
      UI.desk.ahead(run)      a list of small jobs that paint the next desk before anybody looks at it
      UI.tiny(kind)           what a special mark does, on a page of three by three, played by the real rules: {secs, draw(g, size, t)}. null for a plain one
+     UI.bench(el, {seed, room, x, y, quiet})   the same desk behind a page made of elements     UI.carved(text, o)   the scratched yellow heading as an element
      UI.night                what the other quiet screens borrow (src/ui/shop.js, src/ui/rooms.js):
        open(panel, run, on, o)   a table with the strip below it          screen(o, make)   the layer it lives in
        bar                       the strip: what it is in a fight it is here. Your hearts and your candy on the left, what you say no with where HOLD is, what you say yes with where GO is, what you carry below
        scrap card pic look fly   a piece of paper with something on it, and what it can do
 
    One canvas (BT.Paper.table) and real buttons over it, for thumbs, keys and screen readers. data-id: the id of the thing, or ok pass leave sell tape out:<id> mine:<id>.
-   The ladder of docs/ART.md holds here too: what you may choose is lit, and as soon as you hold one of them the others are night. Yellow is the one button that does it.
+   The ladder of docs/ART.md holds here too: what you may choose is lit, and as soon as you take up one of them it comes towards you, with yellow paint all the way round its torn edge, and the others sink into the teal shade of the desk. Yellow is that edge, the strip that says what it is good for, and the one button that does it.
+   Speed: the wood is one picture, every paper is one (P.lay: its shadows, the sheet and the thing on it), and growing is only a transform.
    Nothing is remembered here: close the page in the middle of it and it opens again from `run` alone. */
 (function (BT) {
   'use strict';
