@@ -4,7 +4,7 @@
 (function (BT) {
   'use strict';
   const { form, blot, brush, merge, canvas, drop, inkEdge, rnd, noise1, lerp, TAU } = BT.Ink;
-  const C = { ink: '#14100f', paper: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#14837a', blue: '#1729b4', red: '#d3231b', soot: '#3a3444', dim: '#b4acbd' };
+  const C = { ink: '#14100f', paper: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#14837a', blue: '#1729b4', red: '#d3231b', soot: '#2e3a3d', dim: '#b4acbd' };
   const dpr = () => (BT.Stage && BT.Stage.grain ? BT.Stage.grain() : Math.min(2, window.devicePixelRatio || 1));
   /* where something is and where a finger is, in the units of #ui: when the phone lies across all of it is drawn larger (BT.Stage.ui), and the browser answers in pixels of the glass */
   const large = () => (BT.Stage && BT.Stage.ui && BT.Stage.ui.scale) || 1, rect = (el) => { const r = el.getBoundingClientRect(), z = seen(); return z === 1 ? r : { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z }; }, spot = (e) => ({ x: e.clientX / large(), y: e.clientY / large() });
@@ -70,11 +70,15 @@
     if (o.lines) f.within(g, (q) => { q.fillStyle = '#c9d3d6'; for (let y = o.lines; y < h; y += 26) q.fillRect(0, y + noise1(y, s) * 0.8, w, 1.1); q.fillStyle = '#e2a79c'; q.fillRect(26, 0, 1.3, h); });
     if (o.over) f.within(g, (q) => o.over(q, w, h, s));
   }, o);
-  /* a button: one piece of paper, wider at the bottom on one side */
+  /* a button: one strip of coloured paper, torn off at both ends and wider at the bottom on one side (src/gfx/paper.js, strip), with its own thickness under it. What is small has no room for fibres: that is only cut */
+  const darker = (c, k = 0.62) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  function ripped(g, w, h, color, seed, o = {}) { const P = BT.Paper, s = P.strip(color, w, h, { seed: seed % 9973, side: o.side, core: o.core, tip: o.tip, D: dpr() }); if (o.edge) { g.save(); g.translate(w / 2 + (o.edge[2] || 0), h / 2 + o.edge[1]); g.fillStyle = o.edge[0]; g.fill(s.path); g.restore(); } s.draw(g, w / 2, h / 2, { shadow: false }); s.free(); }
+  /* any sheet of plain coloured paper with torn edges behind an element: o {fill, seed, side, core, edge: [its thickness: colour, how far down, how far to the side]} */
+  const tear = (el, o = {}) => attach(el, (g, w, h, s) => (BT.Paper ? ripped(g, w, h, o.fill || C.paper, s, Object.assign({ side: ['torn', 'nick', 'torn', 'nick'] }, o)) : pull(g, w, h, o.fill || C.paper, s)), o);
   function pull(g, w, h, color, seed) {
     const q = rnd(seed), r = (a) => q.range(0, a), k = Math.min(5, 1.5 + h * 0.06); g.beginPath(); [[r(k), r(k)], [w - r(k), r(k) * 0.6], [w - r(k) * 0.5, h - r(k)], [r(k) * 0.6, h - r(k) * 0.4]].forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fillStyle = color; g.fill();
   }
-  const slab = (el, color, o = {}) => attach(el, (g, w, h, s) => { if (o.under) { g.save(); g.translate(2.5, 4); pull(g, w, h, o.under, s); g.restore(); } pull(g, w, h, color, s); }, Object.assign({}, o, { frames: 1 }));
+  const slab = (el, color, o = {}) => attach(el, (g, w, h, s) => { if (BT.Paper && h > 30 && w > 60 && /^#[0-9a-f]{6}$/i.test(color)) { const bright = color === C.accent; ripped(g, w, h, color, s, { edge: o.under ? [o.under, 4, 2.5] : [bright ? '#a87a00' : darker(color), 4], tip: bright ? '#b8890088' : null, core: bright ? '#fff3b8' : null }); return; } if (o.under) { g.save(); g.translate(2.5, 4); pull(g, w, h, o.under, s); g.restore(); } pull(g, w, h, color, s); }, Object.assign({}, o, { frames: 1 }));
   /* the black desk comes up over whatever was there: its far edge is one slanted cut with a step in it. Across one can see more of its edges: it stands in the middle and comes up from below, or (.small) it lies there all by itself, or (.drawer) it is
      pulled out of the side where the thumb is, and that one cut runs from top to bottom */
   const lying = (el, w, h, q) => {
@@ -233,5 +237,5 @@
 
   /* a mark out of your pencil case, the way it is written on the page */
   function mark(id, size, o) { const D = dpr(), c = canvas(size * D, size * D); stay(c, (g) => { g.scale(D, D); BT.Board.glyph(g, id, size / 2, size / 2, size * 0.94, o || {}); }); c.className = 'sketch'; c.style.width = c.style.height = size + 'px'; c.setAttribute('aria-hidden', 'true'); return c; }
-  BT.Skin = { stay, off, over, pace, mark, gloss, letters: listen, tell, hush, C, RARE, rare, swipe, inked, ear, attach, paper, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr, large, seen, rect, spot };
+  BT.Skin = { stay, off, over, pace, mark, gloss, letters: listen, tell, hush, C, RARE, rare, swipe, inked, ear, attach, paper, tear, slab, desk, splash, rule, word, words, stamp, sign, pic, candy, pull, cut, measure, dpr, large, seen, rect, spot };
 })(window.BT = window.BT || {});

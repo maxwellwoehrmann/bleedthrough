@@ -281,6 +281,12 @@
     if (o.give) return [() => { const { cv, S } = bare(false); return [...(amp ? Ink.edgeJobs(cv, amp) : []), () => { write(cv, S, false); s.front = cv; o.give(done()); }]; }];
     s.front = side(false); return done();
   }
+  /* A strip ripped off a pad of coloured paper, for whatever a finger presses: cut along the top and the bottom, torn at both ends, and wider at one of them. core: the inside of the paper, where it is torn. tip: a darker shade of the same colour that runs down from its glued edge. Whoever asks for one keeps it or throws it away */
+  const pale = (c, k = 0.66) => '#' + [1, 3, 5].map((i, j) => Math.round(lerp(parseInt(c.substr(i, 2), 16), [255, 250, 232][j], k)).toString(16).padStart(2, '0')).join('');
+  function strip(color, w, h, o = {}) {
+    w = Math.round(w); h = Math.round(h); const q = rnd(o.seed || 1), j = Math.min(5, h * 0.08), flip = o.seed % 2 && !o.corners, lean = o.corners || (flip ? [[0, q.range(0, 1.5)], [w - j, -1], [w, h], [j * 0.6, h - q.range(0, 2)]] : [[j, q.range(0, 1.5)], [w - 1, -1], [w - j, h], [0, h - q.range(0, 2)]]);
+    return make('poster', w, h, { seed: o.seed || 1, corners: lean, side: o.side || ['soft', 'nick', 'soft', 'nick'], wild: 1, fill: color, core: o.core || pale(color), w: [0.1, 0.1], ink: C.ink, now: true, bare: true, D: o.D, paint: o.tip ? (g) => { g.save(); g.globalAlpha = 0.5; Ink.feather(`3,1 ${w * 0.3},0 ${w * 0.7},1 ${w - 3},0`, { n: Math.round(w / 13), len: [4, 12], w: 3, dir: Math.PI / 2, seed: w }).fill(g, o.tip); g.restore(); } : null });
+  }
   /* the same sheet in small steps */
   const order = (kind, w, h, o, give) => make(kind, w, h, Object.assign({}, o, { give }));
   /* how far away the shadow is. Lifted things throw it further, and it is always where the light wants it, whichever way the sheet is turned */
@@ -659,7 +665,7 @@
   if (BT.Stage && BT.Stage.onTurn) BT.Stage.onTurn((v, was, lost) => { if (lost) stir(); });      // every table has come back empty
   Ink.onWiped(() => { ruler = null; });
   BT.Paper = { C, dpr, SIDE, KIND, TIME, pose, act, clock,
-    paint, skin, make, order, pad, build, outline, contour, rule, crease, poly, print, scrawl, punch, line, shape, at, oval,
+    paint, skin, make, strip, order, pad, build, outline, contour, rule, crease, poly, print, scrawl, punch, line, shape, at, oval,
     tape, STRAPS, spark, clip: clipOn, staple, ring: ringOf, doodle, DOODLE, pair, stamp, stamper, slap, bit, TAPE,
     sweep: () => shelf.sweep(), hand, handWidth, flow, ruler: () => { ruler = ruler || canvas(1, 1).getContext('2d'); return ruler; }, carve, carveWidth, WRITER, wood, planks, TEAL, drawRim, cast, table };
 })(window.BT = window.BT || {});
