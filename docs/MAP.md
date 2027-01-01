@@ -565,10 +565,10 @@ Needs BT.Ink (knife, queue, sample via shapes), BT.Figure, BT.Stage (crisp layer
 Before changing: every pose key needs an entry in KID_OF/GOD_OF and PARTS; attack timing is shared between pose tracks, BOLT and STAB constants; new baked layers/sprites must be registered so free() releases them. It is the template other subjects copy.
 
 ### src/subjects/biology.js
-Biology class (Bea) and boss Mother Nature: greenhouse, magnifying glass that redraws her face, garden sky, flower/fly-trap head, mouse stampede attack.
+Biology class (Bea) and boss Mother Nature: greenhouse at night with jars that look back, magnifying glass that redraws her face, night jungle (round two: thorns and jaws), flower/fly-trap head, mouse stampede attack.
 Puts BT.Scenes.biology (same hooks as myth, moods ['crossed']).
 Needs BT.Ink (knife, sample, normals), BT.Figure, BT.Stage, BT.Doodles (ring() is called at load time for TREE, so doodles.js must load first), font 'Thick'.
-Before changing: its pose system (mover/player, WAY/PART/TEMPO) differs from myth's; JUMP constants tie the paw to the mice; fangs and jaw sprites are baked late in world().
+Before changing: its pose system (mover/player, WAY/PART/TEMPO) differs from myth's; JUMP constants tie the paw to the mice; fangs and jaw sprites are baked late in world(). Where things stand in the greenhouse is decided by `stand(v)`, who looks out of the jungle by `watchers(v)`, both by the room there is beside the head. The rooms are kept pictures (L.*), only eyes, pollen, the lime in the jars (s.flood up to 0.3) and the round-two `jaws` are painted live.
 
 ### src/subjects/physics.js
 Physics subject: Newt hanging upside down, and the Isaac Newton boss (profile; phase two turned over, front view, negative colours), with the apple telegraph and attack.
@@ -620,10 +620,10 @@ Needs BT.Ink (knife, sample, queue), BT.Figure, BT.Stage (calm, view, crisp), op
 Before changing: state is module-wide (R K W A L, wet/born), build() and free() must pair. A mood key with "2" is round two (s.enraged > 0.5); keys absent from poses.rest are dropped by F.mix. Color pictures (K.late) are baked only once the flood starts and freed by world(). In round two he holds the world as a ball in one hand; it has no face.
 
 ### src/subjects/astronomy.js
-Art and animation for Astronomy: the room, pupil Luna, the swirl world, boss The Event Horizon, its pull attack (telegraph, attack) and morphBeat.
+Art and animation for Astronomy: the school's observatory (open dome, one moon, a model of the planets with one missing), pupil Luna, the swirl world that has the classroom going round in it, boss The Event Horizon, its pull attack (telegraph, attack) and morphBeat.
 Puts `BT.Scenes.astronomy` {moods, palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat}.
 Needs `BT.Ink` (knife, boil), `BT.Figure`, `BT.Stage`, optional `BT.Doodles`; reads scene state s (mood, moodT, hurt, load, flood, enraged, hp, lift, calm, talk, beat, morph, glow).
-Know: it has its own spring-based poser `mover`, and every pose key needs an entry in KIDPART/VOIDPART (or defaults to 'head'). `world` sets the spin `S.rot` that `boss` uses; phase-two sprites (E.late) are baked lazily; 'dying' is held at 1.5 s for the boss by `once`.
+Know: it has its own spring-based poser `mover`, and every pose key needs an entry in KIDPART/VOIDPART (or defaults to 'head'). `world` sets the spin `S.rot` that `boss` uses; phase-two sprites (E.late) are baked lazily; 'dying' is held at 1.5 s for the boss by `once`. At s.flood up to 0.3 the one thing that changes is an eclipse. What drifts round the boss are LOOT sprites on the ORBIT; in round two `maw` puts teeth round the window and the stars go out. Luna's pose key `back` (1 in smug, dread, crossed) turns her hand so that it shows its back: it is on her own face there.
 
 ### src/subjects/literature.js
 Art and animation for Literature: library room with a crow, pupil Paige, the night world, boss The Raven (second round: his head from the front with the beak open, and Paige in it), crows as page attack and morphBeat.
