@@ -10,9 +10,10 @@
 (function (BT) {
   'use strict';
   const I = BT.Ink.knife, F = BT.Figure, { TAU, clamp, lerp, smooth, outBack, outCubic, inCubic, noise1, form, blot, brush, merge } = I, { at, dot, line, combed, stripes, mix, track, blink, hash } = F;
-  const { NIGHT, TEAL, HOT, SUN, BONE, HIGH, all, bake, scene, tube, quad, pen, cut, part, spring, quake, lids, peep, sweet, bang, blot2, thing, love, drip, shade, dark, glow, join } = BT.VignetteKit;
+  const { NIGHT, TEAL, HOT, SUN, BONE, HIGH, all, bake, scene, tube, quad, pen, cut, part, spring, quake, lids, peep, sweet, bang, blot2, thing, love, drip, shade, dark, glow, join, fall, GLOOM, GLOOM2 } = BT.VignetteKit;
   const S = { l: -236, r: 236, t: -26, b: HIGH };                     // how far the paint goes
   /* your hands: bone, like everything of yours in here */
+  const ring1 = (g, x, y, r, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
   const MINE = { fill: BONE, ink: NIGHT, nail: BONE, hi: BONE }, BLUE = '#1729b4';
 
 
@@ -23,9 +24,14 @@
     make(Q) {
       Q.back = bake((g) => {
         g.fillStyle = NIGHT; g.fillRect(S.l - 20, S.t - 20, 700, 500);
+        // the end of the hallway: two doors with a round window in each, a floor that shines a little, and lamps that are off
+        for (let i = 0; i < 6; i++) { const y = 240 + i * i * 3.4 + i * 6; quad(g, [-250, y, 250, y, 250, y + 1.4 + i * 0.3, -250, y + 1.4 + i * 0.3], GLOOM); } for (const [a, b] of [[-60, -230], [-22, -84], [22, 84], [60, 230], [94, 400], [-94, -400]]) quad(g, [a - 0.8, 240, a + 0.8, 240, b + 2, 364, b - 2, 364], GLOOM);
+        // it stands in front of them, and one sees by them where its black side ends
+        quad(g, [-128, 8, 152, 8, 152, 244, -128, 244], '#0b2a2e'); for (const x of [-120, 16]) { quad(g, [x, 34, x + 128, 34, x + 128, 244, x, 244], NIGHT); quad(g, [x + 4, 38, x + 124, 38, x + 124, 244, x + 4, 244], '#0e3f45'); } for (const x of [-66, 92]) { dot(g, x, 84, 22, 22, NIGHT); dot(g, x, 84, 17, 17, '#16737a'); quad(g, [x - 1.6, 66, x + 1.6, 66, x + 1.6, 102, x - 1.6, 102], NIGHT); quad(g, [x - 18, 82.6, x + 18, 82.6, x + 18, 85.6, x - 18, 85.6], NIGHT); } quad(g, [110, 150, 138, 150, 138, 156, 110, 156], GLOOM);
+        for (const [y, w] of [[14, 74], [24, 50]]) quad(g, [16 - w, y, 16 + w, y, 16 + w - 6, y + 4, 16 - w + 6, y + 4], '#16737a');
         // lockers down both sides, and what gets to them of the light
         for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const X = (k) => s * (262 - k * 48 + k * k * 2.2), a = X(i) - s * 2, b = X(i + 1), m = lerp(a, b, 0.42), ty = (x) => 26 + (250 - Math.abs(x)) * 0.16, by = (x) => 300 - (250 - Math.abs(x)) * 0.22; quad(g, [m, ty(m), b, ty(b), b, by(b), m, by(m)], TEAL); quad(g, [b + s * 4, ty(b), b, ty(b), b, by(b), b + s * 4, by(b)], GLOW); const e = m - s * 4; dark(g, [m - s * 20, -30, e, -30, e - s * 2, 90, e, 190, e - s * 2, 340, m - s * 20, 340], { len: [3, 10], w: 7 }); }
-        dark(g, [-260, -60, 260, -60, 260, 22, 120, 38, 0, 30, -130, 40, -260, 22], { len: [6, 22], w: 9 });
+        fall(g, -44, 150, 150, 130, [[1, 0.24], [1.4, 0.4]]); dark(g, [-260, -60, 260, -60, 260, 12, 120, 20, 0, 12, -130, 40, -260, 22], { len: [6, 22], w: 9 });
         // it has done this to other people
         for (const [x, y, a, k] of [[-146, 78, -0.09, 0], [-152, 152, 0.1, 1]]) at(g, x, y, a, 1, () => { quad(g, [-24, -29, 25, -30, 26, 31, -23, 32], NIGHT); quad(g, [-21, -26, 22, -27, 22.6, 27.6, -20, 28.6], BONE); g.save(); g.beginPath(); g.rect(-21, -26, 43, 54); g.clip(); // a face that was in there when the light went by
           dot(g, k * 6 - 1, 4, 19, 24, NIGHT); blot2(g, [-13, -6, -6, -15, 6, -14, 15, -5, 14, 10, 6, 21, -6, 21, -14, 10], BONE); if (k) { for (const s of [-1, 1]) line(g, [[1 + s * 8 - 5, -5, 1.4], [1 + s * 8, -1.6, 3.4], [1 + s * 8 + 5, -5, 1.4]], NIGHT); dot(g, 3, 6, 6, 7, NIGHT); dot(g, 3, 6, 4, 5, BONE); line(g, [[-9, 15, 1], [0, 17, 4], [12, 13, 1]], NIGHT); } else { dot(g, -7, -4, 4, 5, NIGHT); dot(g, 9, -3, 4, 5, NIGHT); dot(g, 1, 11, 9, 7, NIGHT); quad(g, [-5, 5.6, 7, 5.6, 6, 9.4, -4, 9.4], BONE); } g.restore(); quad(g, [-8, -33, 9, -35, 10, -25, -7, -23], SUN); });
@@ -113,6 +119,7 @@
         // the hallway: lockers, and the shadow the awning throws on them
         g.fillStyle = NIGHT; g.fillRect(-270, -60, 540, 440);
         for (let i = -6; i < 6; i++) { const x = i * 46 + 23; quad(g, [x - 21, -50, x + 21, -50, x + 21, 292, x - 21, 292], TEAL); if (Math.abs(x) > 130) { for (const y of [96, 106, 116]) quad(g, [x - 12, y, x + 12, y, x + 12, y + 4, x - 12, y + 4], NIGHT); dot(g, x + 13, 190, 3.6, 3.6, NIGHT); } }
+        fall(g, -60, 150, 150, 140, [[1, 0.34], [1.4, 0.42]]);
         quad(g, [-250, 302, 250, 300, 250, 307, -250, 309], BONE); dark(g, [-150, 30, 160, 30, 154, 80, 60, 72, -40, 80, -140, 68], { len: [6, 22], w: 8 }); dark(g, [120, 30, 260, 30, 260, 296, 176, 296, 166, 220, 146, 130], { len: [6, 24], w: 9 }); dark(g, [-260, -60, -218, -60, -222, 120, -214, 200, -224, 302, -260, 302], { len: [5, 18], w: 8 });
         // two posts, from somebody's fence
         for (const s of [-1, 1]) at(g, s * 109, 0, 0, 1, () => { form('-8,30! 8,30! 9,250! -8,250!', { w: [2.4, 6.4] }).draw(g, BONE, NIGHT); if (s > 0) quad(g, [2, 20, 9, 20, 9, 260, 0, 260], NIGHT); line(g, [[-2, 120, 1], [-3, 150, 3.4], [-1, 176, 1]], NIGHT); });
@@ -290,7 +297,9 @@
     make(Q) {
       Q.back = bake((g) => {
         g.fillStyle = BLUSH; g.fillRect(S.l - 20, S.t - 20, 700, 500);
-        // as much light as comes in through the door, and you are standing in it
+        // pipes, a hook with a hose on it, and the wall that has not been painted since he came. As much light as comes in through the door, and you are standing in it
+        { const D = '#c95f48'; for (const x of [112, 130]) { quad(g, [x, -60, x + 9, -60, x + 9, 300, x, 300], D); quad(g, [x - 3, 60, x + 12, 60, x + 12, 68, x - 3, 68], D); } for (const r of [30, 23, 16]) ring1(g, 84, 176, r, 3.4, D); line(g, [[84, 206, 3.4], [80, 240, 3.4], [92, 268, 3]], D); for (const [x, y] of [[-96, 196], [-70, 232], [-112, 250], [40, 262]]) line(g, [[x, y, 1], [x + 12, y + 3, 2.6], [x + 22, y - 2, 1]], D); }
+        fall(g, -22, 176, 112, 132, [[1, 0.24], [1.42, 0.36], [1.86, 0.46]]);
         dark(g, [-10, -60, 260, -60, 260, 66, 190, 40, 120, 34, 60, 6], { len: [8, 30], w: 9 }); dark(g, [-260, -60, -170, -60, -178, 110, -172, 190, -186, 300, -260, 300], { len: [6, 26], w: 9 }); dark(g, [190, -60, 260, -60, 260, 300, 182, 300, 190, 200, 180, 120], { len: [6, 24], w: 9 }); dark(g, [-250, -60, 30, -60, 20, 2, -90, 8, -250, 2], { len: [5, 20], w: 9 });
         quad(g, [-250, 292, 250, 290, 250, 360, -250, 360], TEAL); quad(g, [-250, 290, 250, 288, 250, 293, -250, 295], NIGHT); for (const [a, b] of [[-120, -190], [-40, -66], [44, 62], [120, 182]]) quad(g, [a - 1.6, 292, a + 1.6, 292, b + 2.6, 352, b - 2.6, 352], NIGHT);
         // the shelf nobody is meant to reach
@@ -308,6 +317,8 @@
       }, all());
       // what stands in front of the pens, and has a warning on it
       const J = form('-21,0! -25,-10 -25,-30 -18,-44 -9,-49! -9,-58! 9,-58! 10,-50! 21,-41 25,-28 25,-9 21,0!', { w: [2.4, 6.4] });
+      // the same wall, when he sits in front of it himself: bare, with the edge of every shelf he has ever taken down
+      Q.bare = bake((g) => { g.fillStyle = BLUSH; g.fillRect(S.l - 20, S.t - 20, 700, 500); for (const [x, y, w] of [[-226, 60, 150], [-210, 132, 120], [-40, 34, 130]]) { quad(g, [x, y, x + w, y - 2, x + w, y + 4, x, y + 6], '#c95f48'); for (const d of [14, w - 20]) dot(g, x + d, y + 16, 2.6, 2.6, '#c95f48'); } fall(g, -36, 190, 112, 128, [[1, 0.2], [1.42, 0.32], [1.86, 0.44]]); dark(g, [-260, -60, 260, -60, 260, 4, 60, 10, -90, 0, -260, 8], { len: [6, 24], w: 9 }); dark(g, [150, -60, 270, -60, 270, 360, 116, 360], { len: [8, 30], w: 10 }); }, all());
       Q.jug = bake((g) => { form('-11,-57! -11,-68! 11,-68! 11,-57!', { w: [2, 4.6] }).draw(g, HOT, NIGHT); cut(g, J, BONE, (g) => { quad(g, [-30, -30, 40, -31, 40, -9, -30, -8], TEAL); quad(g, [16, -70, 40, -70, 40, 10, 16, 10], NIGHT); pen(g, 'BLEACH', -5, -19.4, 9.4, -0.02, BONE, 'Thick'); }); }, [-32, -74, 32, 8]);
       Q.chair = bake((g) => {
         const leg = (a, b, c, d, w) => { quad(g, [a - w, b, a + w, b, c + w * 0.9, d, c - w * 0.9, d], NIGHT); quad(g, [a - w + 3, b, a + w - 4, b, c + w * 0.9 - 4, d - 3, c - w * 0.9 + 3, d - 3], SUN); }; leg(118, 250, 112, 306, 7); leg(168, 250, 177, 304, 7);
@@ -417,8 +428,7 @@
   const DAMP = '#8fd0c7';                                              // the same skin he has in Detention: thirty-one years under a sink
   /* thirty-one years, and somebody finally helped */
   function weeping(g, t, u, q, Q) {
-    const k = part(u, 0, 0.34), X = S.l - 9, in2 = outCubic(part(u, 0.12, 0.5)), sob = Math.max(0, Math.sin(t * 2.2)) * 2.4; g.fillStyle = BLUSH; g.fillRect(X, S.t - 9, 500, 460);
-    quad(g, [150, -60, 270, -60, 270, 360, 116, 360], NIGHT);
+    const k = part(u, 0, 0.34), in2 = outCubic(part(u, 0.12, 0.5)), sob = Math.max(0, Math.sin(t * 2.2)) * 2.4; Q.bare.draw(g);
     // him
     at(g, lerp(330, 62, in2), 140 + sob, 0.03 + Math.sin(t * 2.2) * 0.012, 1.02, () => {
       cut(g, Q.coat, TEAL, (g) => { blot2(g, [60, 40, 190, 60, 190, 270, 30, 270, 66, 190, 40, 120], NIGHT); }); line(g, [[-20, 92, 2], [-34, 150, 4], [-30, 250, 2]], NIGHT); quad(g, [-128, 148, -72, 142, -68, 170, -126, 177], NIGHT); quad(g, [-124, 152, -76, 146, -72, 167, -122, 173], BONE); pen(g, 'GROUT', -98, 159.6, 12.4, -0.1, NIGHT, 'Thick');
@@ -449,7 +459,10 @@
     picks: ['sign', 'leave'], dur: [2, 1.7], eye: () => 158, up: 6,
     make(Q) {
       Q.back = bake((g) => {
-        g.fillStyle = ORCHID; g.fillRect(S.l - 20, S.t - 20, 700, 500); dark(g, [-260, -60, 260, -60, 260, 10, 60, 16, -60, 8, -260, 24], { len: [6, 24], w: 9 }); dark(g, [-260, -60, -196, -60, -206, 60, -196, 130, -210, 260, -260, 260], { len: [6, 24], w: 9 });
+        g.fillStyle = ORCHID; g.fillRect(S.l - 20, S.t - 20, 700, 500);
+        // behind her: what has been filed since the school was built, up to the ceiling
+        for (let c = 0; c < 9; c++) for (let r = 0; r < 4; r++) { const x = -234 + c * 54, y = 26 + r * 54; quad(g, [x, y, x + 50, y, x + 50, y + 50, x, y + 50], (c + r) % 3 ? '#a13cc0' : '#b048d0'); quad(g, [x + 17, y + 14, x + 33, y + 14, x + 33, y + 22, x + 17, y + 22], '#7c2a97'); quad(g, [x + 14, y + 32, x + 36, y + 32, x + 36, y + 36, x + 14, y + 36], '#7c2a97'); }
+        fall(g, -52, 112, 88, 104, [[1, 0.22], [1.44, 0.34], [1.9, 0.46]]); dark(g, [-260, -60, 260, -60, 260, 10, 60, 16, -60, 8, -260, 24], { len: [6, 24], w: 9 }); dark(g, [-260, -60, -196, -60, -206, 60, -196, 130, -210, 260, -260, 260], { len: [6, 24], w: 9 });
         // the shadow she throws is bigger than she is
         dark(g, [100, -60, 260, -60, 260, 320, 36, 320, 62, 210, 70, 110, 92, 40], { len: [8, 34], w: 11 });
         // the ones who tried before you
