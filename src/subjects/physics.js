@@ -524,8 +524,9 @@
     const ball = blot(ring(mx, my, mr, Math.PI, TAU, 60) + ' 600,800! -620,800!', { rough: 1.3, step: 8 }); ball.fill(g, SHADE.dusk); g.save(); ball.clip(g);
     for (const [x, y, r] of [[-306, -46, 34], [300, -50, 40], [-226, -92, 15], [232, -104, 13], [-380, 20, 30], [392, -2, 26], [-120, -100, 30], [110, -90, 24], [-470, 90, 40], [500, 100, 40], [352, -96, 8]]) { dot(g, x, y, r, r * 0.46, C.ink, x * 0.0016); brush(ring(x, y, r + 2, 0.4, 2.8, 8, 0.46, x * 0.0016).split(' ').map((q, i) => q + ',' + (0.8 + 3.4 * Math.sin(i / 8 * Math.PI))).join(' '), { rough: 0.6 }).fill(g, C.deep); }
     for (const q of ['-250,-158,1 -262,-110,6 -240,-76,4 -268,-30,7 -250,20,3', '262,-150,1 250,-112,5 276,-80,4 262,-40,6 290,10,3', '-356,-80,1 -344,-40,5 -360,-10,2']) brush(q, { rough: 1.4, step: 5 }).fill(g, C.ink);
+    blot(ring(mx, my, mr - 186, Math.PI, TAU, 50, 1, 0, 0.006) + ' 420,900! -440,900!', { rough: 2, step: 9 }).fill(g, C.ink); feather(ring(mx, my, mr - 189, Math.PI, TAU, 50), { n: 150, len: [14, 70], w: 12, flat: 1 }).fill(g, C.ink);       // and the rest of it is in the dark
     g.restore(); brush(ring(mx, my, mr - 2, Math.PI + 0.3, TAU - 0.3, 60).split(' ').map((q, i) => q + ',' + (1 + 4.4 * Math.sin(i / 60 * Math.PI))).join(' '), { rough: 1.1, dry: 0.1 }).fill(g, C.hot);
-    g.save(); g.translate(0, MIRROR); g.scale(1, -1); orchard(g, v, 1); g.fillStyle = C.ink; g.fillRect(-960, 20, 1920, 700); g.restore();
+    g.fillStyle = C.ink; g.fillRect(-960, 620, 1920, 900); g.save(); g.translate(0, MIRROR); g.scale(1, -1); orchard(g, v, 1); g.fillStyle = C.ink; g.fillRect(-960, 20, 1920, 700); g.restore();
   }
   /* things that were in the room when the floor stopped being in charge. All of them have been up there since */
   function buildOrchard() {
@@ -549,7 +550,7 @@
     W.lamp = [0, 1].map((o) => bit([-148, -286, 152, 22], (g) => { seed(33800 + o); lamp(g, 0, 0, 1, o); }));
     W.hill = blot(HILL, { rough: 2, step: 12 }); W.edge = brush('-960,0,10 -400,3,14 0,-2,11 420,4,15 960,0,10', { rough: 2.4, step: 9 });
     // [what, where, its own time, seconds for the way, how it tumbles]
-    W.fall = [['calc', -264, 0.05, 12, 0.9], ['shoe', 300, 0.66, 11, -1.3], ['box', -264, 0.55, 12, 0.3], ['cone', 346, 0.16, 11, 1.1], ['calc', 560, 0.5, 9, 1], ['box', -480, 0.8, 12, 0.3], ['shoe', -700, 0.3, 11, 1], ['cone', 700, 0.9, 10, -1]];
+    W.fall = [['calc', -264, 0.05, 12, 0.9], ['shoe', 262, 0.66, 11, -1.3], ['box', -264, 0.55, 12, 0.3], ['cone', 366, 0.16, 11, 1.1], ['calc', 560, 0.5, 9, 1], ['box', -480, 0.8, 12, 0.3], ['shoe', -700, 0.3, 11, 1], ['cone', 700, 0.9, 10, -1]];
     L.sky = Stage.layer(paintSky); L.over = Stage.layer(paintOver);
   }
   const shine = (g, o) => { const [x, k] = wood(Stage.view); at(g, x, -44, 0, k, () => W.lamp[o ? 1 : 0].draw(g), k); };
@@ -558,7 +559,7 @@
     const v = Stage.view, L0 = -v.cx / v.s, R0 = (v.W - v.cx) / v.s, near = v.r > 330 ? 1 : v.r / 385;
     for (const [what, x0, u0, time, spin] of W.fall) {
       const u = (T / time * (over ? 1.7 : 1) + u0) % 1, x = (Math.abs(x0) < 400 ? x0 * near : x0) + Math.sin(u * 7) * 6, y0 = lerp(-470, 10, Math.pow(u, 1.5)), y = over ? MIRROR - y0 : y0; if (x < L0 - 60 || x > R0 + 60) continue;
-      at(g, x, y, (over ? Math.PI : 0) + spin * (u * 5 - 2), 0.84, () => {
+      at(g, x, y, (over ? Math.PI : 0) + spin * (u * 5 - 2), 0.8, () => {
         if (what !== 'box') return W[what].draw(g);
         const open = smooth(0.34, 0.42, u) * smooth(0.74, 0.66, u); if (open < 0.05) return W.box.draw(g);
         W.boxOpen.draw(g); g.save(); g.beginPath(); g.rect(-40, -90, 80, 76); g.clip(); at(g, 0, 12 - open * 32, Math.sin(t * 2) * 0.05, 1, () => W.cat[Math.floor(T / time + u0) % 2].draw(g)); g.restore();
@@ -585,7 +586,7 @@
   function world(g, t, s) {
     const e = s.enraged, T = tick(t, s); inWorld = true;
     if (L.over.dirty && (e > 0 || s.hp < 0.7)) L.over.paint();             // the other world is painted in a quiet moment before it is needed
-    const scene = (o) => { lay(g, o ? L.over : L.sky); proofs(g, T, o); works(g, T, o); g.save(); if (o) { g.translate(0, MIRROR); g.scale(1, -1); } shine(g, o); g.restore(); falling(g, T, t, o); g.save(); if (o) { g.translate(0, MIRROR); g.scale(1, -1); } g.translate(0, 16); W.hill.fill(g, C.ink); g.restore(); };
+    const scene = (o) => { lay(g, o ? L.over : L.sky); proofs(g, T, o); works(g, T, o); falling(g, T, t, o); g.save(); if (o) { g.translate(0, MIRROR); g.scale(1, -1); } g.save(); g.translate(0, 16); W.hill.fill(g, C.ink); g.restore(); shine(g, o); g.restore(); };            // behind the tree. In front of it they looked as if they had got caught in it
     if (e <= 0 || e >= 1) scene(e >= 1);
     else { scene(false); const h = 480 * smooth(0, 0.8, e); g.save(); g.beginPath(); g.rect(-960, -430, 1920, h); g.clip(); scene(true); g.restore(); at(g, 0, -430 + h, 0, 1, () => W.edge.fill(g, C.pale)); }      // the new gravity comes down from the ceiling
   }

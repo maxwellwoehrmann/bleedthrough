@@ -571,16 +571,16 @@ Needs BT.Ink (knife, sample, normals), BT.Figure, BT.Stage, BT.Doodles (ring() i
 Before changing: its pose system (mover/player, WAY/PART/TEMPO) differs from myth's; JUMP constants tie the paw to the mice; fangs and jaw sprites are baked late in world().
 
 ### src/subjects/physics.js
-Physics subject: Newt hanging upside down, and the Isaac Newton boss (profile; phase two turned over, front view, negative colours), with the apple telegraph and attack.
-Puts `BT.Scenes.physics` (same set of members as history).
-Needs BT.Ink.knife, BT.Figure, BT.Stage (crisp, view, sceneToScreen, screenToPage, calm), optional BT.Doodles.
-Before changing: every pose key needs an entry in KID_PART / LAW_PART (its spring). boss and bossHand share the clock and the held dying pose (leaving()). N.at and N.neg, set while drawing the arm, are read by the attack and telegraph.
+Physics subject: Newt hanging upside down in a dark room lit through a hole in the ceiling, and the Isaac Newton boss (profile; phase two turned over, front view, negative colours) in a night of falling things, with the apple telegraph and attack.
+Puts `BT.Scenes.physics` (same set of members as history, and `border()`: in phase two his red skin is paper under GO!).
+Needs BT.Ink.knife, BT.Figure, BT.Stage (layer, view, sceneToScreen, screenToPage, calm), optional BT.Doodles.
+Before changing: every pose key needs an entry in KID_PART / LAW_PART (its spring). boss and bossHand share the clock and the held dying pose (leaving()). N.at and N.neg, set while drawing the arm, are read by the attack and telegraph (N.neg by border() as well). `back` in a pose: 1 we see the back of that hand. LAB: accent things are holes in the ink layer, their colour lies beneath (`ripe`, `tint`); L.loud and L.over are painted late, in a quiet moment. ORCHARD: phase two paints the same orchard mirrored about MIRROR; lit tree and falling things are sprites in W.
 
 ### src/subjects/chemistry.js
-The art and animation for the Chemistry fight: Molly (student), Dr. Meltdown (boss, a face in a flask), their hands, the room and lab, the acid attack and the phase change. Canvas drawing only.
+The art and animation for the Chemistry fight: Molly (student), Dr. Meltdown (boss, a face in a flask), their hands, Molly's laboratory at night, the cellar of boilers (ROW: where they stand and what they are called; paintSky round one, paintFire round two), the acid attack and the phase change. Canvas drawing only.
 Puts `BT.Scenes.chemistry` = {moods:['crossed'], palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack{dur,hit,draw}, morphBeat}.
-Needs BT.Ink.knife, BT.Figure, BT.Stage (crisp layers, calm, view, coordinate transforms) and optionally BT.Doodles; fonts 'Thick'; a state `s` (mood, moodT, hurt, load, flood, lift, enraged, hp, beat, talk, calm, morph, glow).
-Before changing: build() must run before any draw and free() drops everything; module state is time-based (springs, `wet` colour wash, `once()` for dying), so calls assume advancing `t`.
+Needs BT.Ink.knife, BT.Figure, BT.Stage (layers, calm, view, coordinate transforms) and optionally BT.Doodles; fonts 'Thick'; a state `s` (mood, moodT, hurt, load, flood, lift, enraged, hp, beat, talk, calm, morph, glow).
+Before changing: build() must run before any draw and free() drops everything; module state is time-based (springs, `wet` colour wash, `once()` for dying), so calls assume advancing `t`. A glove shows its back (three lines, D.behind) or its palm (none): `back` in the pose.
 
 ### src/subjects/math.js
 Math: Cal, Count Calculus (two phases), room and castle, ZERO telegraph/attack, morph. Sets `BT.Scenes.math` {classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat, build, free, palette, moods}.
