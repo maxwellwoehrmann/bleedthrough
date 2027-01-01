@@ -589,9 +589,9 @@
 
   /* The top of a school desk, seen from above: boards that do not lie quite straight, black gaps between them, grain, knots, and whatever forty years of pupils have scratched into it with a compass.
      It is drawn, not photographed: flat colour and black lines. Where the lamp stands the boards are a shade lighter, and that is one flat shape with a ragged edge as well
-     o: seed     lamp [x, y, rx, ry] the bright spot     tones {lit, half, shine, ink}     carved [[text, x, y, size, rot, more], ...]     hole [x, y, r] the ink well     size 1 how wide the boards are
-        quiet 0..1 how much of the grain is missing     jobs: a list, for somebody who paints it a little at a time */
-  const TEAL = { lit: '#17727b', half: '#115d66', shine: '#3fa3a0', ink: '#0b0d10' };
+     o: seed     lamp [x, y, rx, ry] the bright spot     tones {lit, half, shine, ink, cut, cutlit: what is scratched, in the dark and under the lamp}     carved [[text, x, y, size, rot, more], ...]     hole [x, y, r] the ink well     size 1 how wide the boards are
+        quiet 0..1 how much of the grain is missing     rings [[k, colour], ...] what the boards are like so many times as far from the lamp as its light reaches, from the inside out: for a desk at night     jobs: a list, for somebody who paints it a little at a time */
+  const TEAL = { lit: '#17727b', half: '#115d66', shine: '#3fa3a0', ink: '#0b0d10', cut: '#1a7178', cutlit: '#c4e2da' };
   function planks(g, w, h, o = {}) {
     const sd = hash(o.seed === undefined ? 'desk' : o.seed), R = rnd(sd), K = Object.assign({}, TEAL, o.tones), a = R.range(0.045, 0.065) * (sd % 2 ? 1 : -1), z = o.size || 1, [lx, ly, rx, ry] = o.lamp || [w * 0.5, h * 0.42, w * 0.62, h * 0.4], boards = [], reach = Math.abs(a) * w + 30;
     const turned = (fn) => { g.save(); g.translate(w / 2, h / 2); g.rotate(a); g.translate(-w / 2, -h / 2); fn(g); g.restore(); }, all = (c) => { g.fillStyle = c; g.beginPath(); boards.forEach((b) => trace(g, b.q)); g.fill(); };
@@ -601,7 +601,8 @@
       let y = -reach - 20; for (let i = 0; y < h + reach; i++) { const t = R.range(76, 124) * z, slant = R.range(-0.28, -0.1); let x = -40 - R.range(0, 260) * z; while (x < w + 40) { const l = R.range(230, 520) * z, x1 = x + l, gap = R.range(3, 6.5); if (x1 > -40) boards.push({ i, x, x1, y, y1: y + t, tone: R(), q: outline([[x - slant * t / 2, y], [x1 - gap - slant * t / 2, y + R.range(-1, 1)], [x1 - gap + slant * t / 2, y + t + R.range(-1, 1)], [x + slant * t / 2, y + t]], ['soft', 'soft', 'soft', 'soft'], sd + boards.length * 13).q }); x = x1; } y += t + R.range(3.4, 6.5) * z; }
       boards.forEach((b) => { const t = b.y1 - b.y; b.knots = R() < 0.42 ? [[R.range(Math.max(b.x, 0) + 30, Math.min(b.x1, w) - 30), b.y + t * R.range(0.3, 0.7), R.range(8, 14) * z]] : []; });
       g.fillStyle = K.ink; g.fillRect(-20, -20, w + 40, h + 40); turned(() => { all(K.half); }); },
-    () => { clip(g, pool(1.3, sd + 9), () => turned(() => all(K.lit))); }];
+    () => { clip(g, pool(1.3, sd + 9), () => turned(() => all(K.lit))); },
+    () => { (o.rings || []).forEach(([k, c], i) => { g.save(); g.beginPath(); g.rect(-40, -40, w + 80, h + 80); trace(g, pool(k, sd + 23 + i * 7).reverse()); g.clip('evenodd'); turned(() => all(c)); g.restore(); }); }];
     /* the grain of each board is its own: black lines that swell and thin out and make way for the knots */
     const grain = (from, to) => () => turned(() => { const dark = new Path2D(); boards.slice(from, to).forEach((b, bi) => {
       const s0 = sd + (from + bi) * 71, Q = rnd(s0), x0 = Math.max(b.x + 3, -50), x1 = Math.min(b.x1 - 6, w + 50); if (x1 - x0 < 24) return; let y = b.y + 2;
@@ -610,7 +611,7 @@
       b.knots.forEach(([kx, ky, r]) => { for (const v of [1.15, 0.78, 0.4]) { const ring = (m) => Array.from({ length: 22 }, (_, j) => { const t = j / 22 * TAU, q = r * (v + m) * (1 + 0.16 * noise1(j * 0.6 + v * 9, s0)); return [kx + Math.cos(t) * q * 1.5, ky + Math.sin(t) * q]; }); trace(dark, ring(0.07)); trace(dark, ring(-0.05).reverse()); } trace(dark, Array.from({ length: 10 }, (_, j) => [kx + Math.cos(j / 10 * TAU) * r * 0.3, ky + Math.sin(j / 10 * TAU) * r * 0.16])); });
     }); g.fillStyle = K.ink; g.fill(dark); });
     steps.push(() => { const n = boards.length, m = Math.ceil(n / 4); return [0, 1, 2, 3].map((i) => grain(i * m, (i + 1) * m)); });
-    (o.carved || []).forEach(([str, x, y, size, rot, more]) => steps.push(() => { const q = Object.assign({ rot: rot || 0 }, more); g.save(); carve(g, str, x, y, size, Object.assign({}, q, { color: '#1a7178', dark: K.ink, edge: K.ink })); g.restore(); clip(g, pool(1.1, sd + 9), (g) => carve(g, str, x, y, size, Object.assign({}, q, { color: '#c4e2da', dark: K.ink, edge: K.ink }))); }));
+    (o.carved || []).forEach(([str, x, y, size, rot, more]) => steps.push(() => { const q = Object.assign({ rot: rot || 0 }, more); g.save(); carve(g, str, x, y, size, Object.assign({}, q, { color: K.cut, dark: K.ink, edge: K.ink })); g.restore(); clip(g, pool(1.1, sd + 9), (g) => carve(g, str, x, y, size, Object.assign({}, q, { color: K.cutlit, dark: K.ink, edge: K.ink }))); }));
     if (o.hole) steps.push(() => { const [x, y, r = 19] = o.hole; oval(g, x + 1.6, y + 2.4, r + 4, r * 0.95 + 4, K.shine); oval(g, x - 0.6, y - 0.4, r + 3.6, r * 0.95 + 3.8, K.ink); oval(g, x + 1.4, y + 3, r * 0.82, r * 0.72, C.blue); oval(g, x - 1.6, y - 1.4, r * 0.82, r * 0.68, K.ink); });
     if (o.jobs) o.jobs.push(...steps); else for (let l = steps; l.length;) { const m = l.shift()(); if (Array.isArray(m)) l.unshift(...m); }
   }

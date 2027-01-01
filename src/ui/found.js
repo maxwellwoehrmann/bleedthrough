@@ -56,7 +56,7 @@
   const HIT = 0.42, TAPE = 0.62, WORD = 1.12, TELL = 1.62;
   function show(run, q) {
     const Y = SY[q.id], key = KEYS()[q.id], [a, b] = q.pair, col = key.tape, word = (S.words || {})[q.id] || q.id;
-    return ask({ full: true, label: S.found, cls: 'found', turn: (p) => p.again(), lost: (p) => p.again() }, (p, done, layer) => {
+    return ask({ full: true, night: true, label: S.found, cls: 'found', turn: (p) => p.again(), lost: (p) => p.again() }, (p, done, layer) => {
       /* wd: how wide the half is in which the two of them meet. Upright that is all of it, and the scrap lies below. Across the scrap lies on the side of the thumb, and they have the rest */
       let V, D, low, cx, cy, size, wd, zt; const cv = BT.Ink.canvas(8, 8), g = cv.getContext('2d'), clock = K.pace(); let t0 = 0; cv.className = 'show1'; cv.setAttribute('aria-hidden', 'true');
       const lay = () => {
@@ -89,7 +89,7 @@
   }
 
   // ================================================================ the glossary
-  UI.glossary = ({ tab = 'things' } = {}) => ask({ full: true, label: B.title, back: null, cls: 'yb gbook', turn: (p) => p.again() }, (p, done) => {
+  UI.glossary = ({ tab = 'things' } = {}) => ask({ full: true, night: true, label: B.title, back: null, cls: 'yb gbook', turn: (p) => p.again() }, (p, done) => {
     const m = UI.meta.get(), body = h('div', { style: 'display:contents' }), T = R.TRINKETS, M = R.MARKS, Q = R.CONTRABAND || {}, fresh = m.newSyn || [], got = m.synergies || [];
     /* a knickknack, *contraband, or +a mark: everything there is, and what of it you have had in your hands */
     const bare = (id) => id.slice(1), isBag = (id) => id[0] === '*', isMark = (id) => id[0] === '+', def = (id) => (isBag(id) ? Q[bare(id)] : isMark(id) ? M[bare(id)] : T[id]), met = (id) => (isBag(id) ? m.seenPockets.includes(bare(id)) : isMark(id) ? (m.seenMarks || []).includes(bare(id)) : m.seenTrinkets.includes(id)), pic = (id, z) => (isMark(id) ? K.mark(bare(id), z, met(id) ? undefined : { col: '#332c27' }) : isBag(id) && !art('pocket_' + bare(id)) ? UI.el.kit(bare(id), z, !met(id)) : K.pic(isBag(id) ? 'pocket_' + bare(id) : id, z, met(id) ? {} : { solid: '#332c27' }));

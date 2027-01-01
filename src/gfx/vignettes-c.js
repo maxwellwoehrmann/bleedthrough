@@ -3,7 +3,7 @@
 (function (BT) {
   'use strict';
   const I = BT.Ink.knife, F = BT.Figure, { TAU, clamp, lerp, smooth, outCubic, inCubic, form, blot, brush, merge } = I, { at, dot, line, blink, hash } = F;
-  const { NIGHT, TEAL, HOT, SUN, BONE, all, bake, scene, tube, quad, pen, ring, cut, part, spring, quake, lids, peep, sweet, bang, blot2, thing, love, orb, drip, mite, shade, dark, glow, join } = BT.VignetteKit;
+  const { NIGHT, TEAL, HOT, SUN, BONE, all, bake, scene, tube, quad, pen, ring, cut, part, spring, quake, lids, peep, sweet, bang, blot2, thing, love, orb, drip, mite, shade, dark, glow, join, fall, GLOOM, GLOOM2 } = BT.VignetteKit;
   /* the way a thing goes that has been thrown: 0 at both ends, 1 in the middle */
   const hop = (k) => 4 * k * (1 - k);
   const YOU = { fill: BONE, ink: NIGHT, nail: BONE, hi: BONE };
@@ -47,7 +47,7 @@
         g.fillStyle = NIGHT; g.fillRect(-260, -50, 520, 420);
         // lockers, and as much light as gets through the blinds
         for (let i = 0; i < 3; i++) { const x = -244 + i * 40; quad(g, [x, -60, x + 16, -60, x + 16, 296, x, 296], TEAL); }
-        g.save(); g.beginPath(); for (const [x, y] of [[-122, -60], [260, -60], [260, 296], [-92, 296]]) g.lineTo(x, y); g.closePath(); g.clip(); g.fillStyle = HOT; g.fillRect(-260, -60, 520, 356); for (let i = 0; i < 4; i++) quad(g, [-250, 30 + i * 21, 250, 2 + i * 21, 250, 9 + i * 21, -250, 37 + i * 21], NIGHT); g.restore();
+        g.save(); g.beginPath(); for (const [x, y] of [[-122, -60], [260, -60], [260, 296], [-92, 296]]) g.lineTo(x, y); g.closePath(); g.clip(); g.fillStyle = HOT; g.fillRect(-260, -60, 520, 356); for (let i = 0; i < 4; i++) quad(g, [-250, 30 + i * 21, 250, 2 + i * 21, 250, 9 + i * 21, -250, 37 + i * 21], NIGHT); fall(g, -6, 168, 118, 122, [[1, 0.24], [1.4, 0.36], [1.84, 0.46]], [-140, -60, 262, 296]); g.restore();
         for (let i = 0; i < 3; i++) { const x = -244 + i * 40; dark(g, [x - 20, -70, x + 2, -70, x + 4, 80, x + 1, 180, x + 4, 300, x - 20, 300], { len: [2, 9], w: 7 }); } dark(g, [-136, -70, -122, -70, -112, 60, -106, 170, -91, 300, -120, 300], { len: [6, 26], w: 9 }); dark(g, [-130, -70, 260, -70, 260, -2, 150, 8, 60, 0, -130, 10], { len: [5, 22], w: 9 });
       }, all());
       Q.face = form('0,-42 -28,-36 -41,-12 -38,16 -24,36 0,43 24,36 38,16 41,-12 28,-36', { w: [2.6, 6.6] }); Q.faceSh = shade('31,-60! 70,-60! 70,60! 19,60!');
@@ -172,7 +172,9 @@
         // the stairs, and the other stairs. A light somewhere on the left
         for (let i = 1; i < 6; i++) { const y = 36 + i * 50, x = -74 + i * 2, X = -58 + i * 2, z = 128 - i * 10; quad(g, [-250, y + 4, x - 18 - i * 7, y + 4, x - 10 - i * 7, y + 36, -250, y + 36], TEAL); dark(g, [x - 30 - i * 7, y + 4, x + 20, y + 4, x + 20, y + 36, x - 22 - i * 7, y + 36], { len: [4, 15], w: 7 }); quad(g, [-250, y - 11, x, y - 11, x, y + 2, -250, y + 2], BONE);
           quad(g, [X, y + 4, z + 12, y + 4, z + 22, y + 36, X, y + 36], TEAL); dark(g, [z + 2, y + 4, 260, y + 4, 260, y + 36, z + 12, y + 36], { len: [4, 15], w: 7 }); if (i > 1) quad(g, [X, y - 11, z - 3, y - 11, z, y + 2, X, y + 2], BONE); quad(g, i > 1 ? [z + 3, y - 11, 250, y - 11, 250, y + 2, z + 6, y + 2] : [X, y - 11, 250, y - 11, 250, y + 2, X, y + 2], TEAL); }
-        quad(g, [-58, 34, 250, 34, 250, 72, -56, 72], TEAL); dark(g, [138, 30, 260, 30, 260, 78, 148, 78, 136, 56], { len: [6, 24], w: 7 }); dark(g, [-260, -60, 260, -60, 260, 26, 120, 40, -20, 32, -140, 42, -260, 34], { len: [6, 22], w: 9 });
+        quad(g, [-58, 34, 250, 34, 250, 72, -56, 72], TEAL); dark(g, [138, 30, 260, 30, 260, 78, 148, 78, 136, 56], { len: [6, 24], w: 7 }); fall(g, -24, 170, 150, 138, [[1, 0.28], [1.34, 0.4]]);
+        // the floor above: a rail, and the lamp that is meant to hang over the stairs
+        for (let i = 0; i < 9; i++) quad(g, [-214 + i * 52, -24, -210 + i * 52, -24, -210 + i * 52, 22, -214 + i * 52, 22], GLOOM); quad(g, [-250, -2, 250, -8, 250, -2, -250, 4], GLOOM); dark(g, [-260, -60, 260, -60, 260, 26, 120, 40, -20, 32, -140, 42, -260, 34], { len: [6, 22], w: 9 });
         // the rail between here and there
         cut(g, form('-86,34! -62,34! -56,350! -92,350!', { w: [2.4, 6] }), HOT, (g) => quad(g, [-70, 20, -40, 20, -40, 360, -72, 360], NIGHT)); orb(g, -74, 19, 17, HOT, 5); dot(g, -80, 12, 4, 3, BONE, -0.6);
         // lunch. It went down one step at a time
@@ -259,13 +261,17 @@
     picks: ['bury', 'dig'], dur: [1.6, 1.5], eye: (q) => (q.pick < 0 ? 172 : lerp(172, q.pick ? 150 : 178, smooth(0.3, 0.7, q.u))),
     make(Q) {
       Q.back = bake((g) => {
-        g.fillStyle = MINT; g.fillRect(-260, -50, 520, 420); dot(g, -120, 46, 40, 40, BONE); for (const [x, y, r] of [[-134, 34, 7], [-108, 58, 9], [-126, 68, 4]]) { dot(g, x, y, r, r * 0.8, NIGHT); dot(g, x + 1.6, y + 1.6, r * 0.9, r * 0.7, BONE); }
+        g.fillStyle = MINT; g.fillRect(-260, -50, 520, 420);
+        // trees far behind, without a leaf, and the night that comes down on the lawn from the side where the moon is not
+        { const D = '#4fa48c'; for (const [x, h, z] of [[-22, 112, 1], [40, 96, 0.84], [-210, 104, 1]]) { line(g, [[x, 180, 9 * z], [x + 2, 180 - h * 0.55, 6 * z], [x - 1, 180 - h, 1.4]], D); for (const [a, b, c, d] of [[0.4, 26, 0.72, 1], [0.5, -24, 0.86, 1], [0.66, 20, 0.94, 0.8], [0.74, -16, 1.04, 0.8]]) line(g, [[x + 1, 180 - h * a, 4.4 * d * z], [x + b * 0.6, 180 - h * (a * 0.5 + c * 0.5), 3 * d * z], [x + b, 180 - h * c, 1]], D); } }
+        fall(g, -112, 56, 128, 112, [[1, 0.24], [1.5, 0.36], [2.1, 0.46]]); for (const [x, y, r] of [[-28, 36, 4], [22, 62, 3], [66, 34, 4.6], [-196, 84, 3], [190, 52, 4]]) bang(g, x, y, r, 3, BONE, null, 4);
+        dot(g, -120, 46, 40, 40, BONE); for (const [x, y, r] of [[-134, 34, 7], [-108, 58, 9], [-126, 68, 4]]) { dot(g, x, y, r, r * 0.8, NIGHT); dot(g, x + 1.6, y + 1.6, r * 0.9, r * 0.7, BONE); }
         dark(g, [-260, -60, 260, -60, 260, 16, 140, 8, 20, 12, -90, 0, -260, 6], { len: [6, 26], w: 9 });
         // the school, with one light on
         quad(g, [86, 200, 86, 96, 104, 96, 104, 74, 127, 54, 150, 74, 150, 96, 260, 96, 260, 200], NIGHT); for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) if ((r * 5 + c * 3) % 4) quad(g, [100 + c * 26, 110 + r * 30, 114 + c * 26, 110 + r * 30, 114 + c * 26, 126 + r * 30, 100 + c * 26, 126 + r * 30], r === 0 && c === 2 ? SUN : TEAL); dot(g, 127, 79, 10.4, 10.4, BONE); quad(g, [125.6, 72, 128.4, 72, 128.4, 80.4, 125.6, 80.4], NIGHT); quad(g, [125.6, 77.6, 133, 77.6, 133, 80.4, 125.6, 80.4], NIGHT);
         blot('-250,160! -190,150 -170,166 -150,146 -120,160 -96,170 -60,164 0,176 250,168! 250,220! -250,220!').fill(g, NIGHT);
         // the lawn, and the hole in it
-        cut(g, form('-250,186! -120,176 0,180 120,175 250,184! 250,360! -250,360!', { w: [4, 5] }), TEAL, (g) => { quad(g, [214, 150, 270, 150, 270, 370, 190, 370], NIGHT); for (const [x, y] of [[-222, 214], [-186, 296], [-126, 204], [-64, 206], [140, 316]]) for (const [d, h] of [[-7, 13], [0, 18], [7, 13]]) quad(g, [x + d * 0.4 - 2.4, y, x + d * 0.4 + 2.4, y, x + d * 1.5, y - h], NIGHT); });
+        cut(g, form('-250,186! -120,176 0,180 120,175 250,184! 250,360! -250,360!', { w: [4, 5] }), TEAL, (g) => { quad(g, [214, 150, 270, 150, 270, 370, 190, 370], NIGHT); for (const [x, y] of [[-222, 214], [-186, 296], [-126, 204], [-64, 206], [140, 316]]) for (const [d, h] of [[-7, 13], [0, 18], [7, 13]]) quad(g, [x + d * 0.4 - 2.4, y, x + d * 0.4 + 2.4, y, x + d * 1.5, y - h], NIGHT); fall(g, -30, 232, 158, 64, [[1, 0.34], [1.4, 0.42]]); });
         blot('-104,262 -96,236 -50,224 10,222 70,226 104,240 110,264 96,300! -92,300!').fill(g, NIGHT); for (const [x, y, r] of [[-112, 268, 17], [-128, 280, 13], [-96, 282, 12], [104, 284, 13]]) at(g, x, y, 0, 1, () => orb(g, 0, 0, r, HOT, 4), 0.74);
       }, all());
       // DO NOT OPEN UNTIL
@@ -332,9 +338,9 @@
     picks: ['one', 'two', 'shut'], dur: [1.5, 1.5, 1.15], eye: (q) => (q.pick < 0 ? ((q.h || 340) < 160 ? 152 : 120) : lerp(120, 156, smooth(0, 0.4, q.u))),
     make(Q) {
       Q.back = bake((g) => {
-        g.fillStyle = ALARM; g.fillRect(-260, -60, 520, 420); for (let i = 0; i < 17; i++) { const a = Math.PI * (1 + (i + 0.5) / 17), w = 0.044, P = (b) => [Math.cos(b) * 520, 226 + Math.sin(b) * 520]; quad(g, [0, 226, ...P(a - w), ...P(a + w)], NIGHT); }
+        g.fillStyle = ALARM; g.fillRect(-260, -60, 520, 420); for (let i = 0; i < 17; i++) { const a = Math.PI * (1 + (i + 0.5) / 17), w = 0.044, P = (b) => [Math.cos(b) * 520, 226 + Math.sin(b) * 520]; quad(g, [0, 226, ...P(a - w), ...P(a + w)], NIGHT); } fall(g, 0, 150, 120, 118, [[1, 0.26], [1.4, 0.36], [1.84, 0.46]]);
         // files on everybody, up to the ceiling
-        for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s * 214, y = 4 + i * 38; quad(g, [x - 52, y - 18, x + 52, y - 18, x + 52, y + 20, x - 52, y + 20], NIGHT); quad(g, [x - 47, y - 14, x + 47, y - 14, x + 47, y + 16, x - 47, y + 16], TEAL); quad(g, [x - s * 30 - 12, y - 7, x - s * 30 + 12, y - 7, x - s * 30 + 12, y + 3, x - s * 30 - 12, y + 3], BONE); quad(g, [x - s * 30 - 9, y + 8, x - s * 30 + 9, y + 8, x - s * 30 + 9, y + 12, x - s * 30 - 9, y + 12], NIGHT); }
+        for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s * 214, y = 4 + i * 38; quad(g, [x - 52, y - 18, x + 52, y - 18, x + 52, y + 20, x - 52, y + 20], NIGHT); quad(g, [x - 47, y - 14, x + 47, y - 14, x + 47, y + 16, x - 47, y + 16], TEAL); quad(g, [x - s * 30 - 12, y - 7, x - s * 30 + 12, y - 7, x - s * 30 + 12, y + 3, x - s * 30 - 12, y + 3], BONE); quad(g, [x - s * 30 - 9, y + 8, x - s * 30 + 9, y + 8, x - s * 30 + 9, y + 12, x - s * 30 - 9, y + 12], NIGHT); } fall(g, 0, 150, 190, 120, [[1, 0.36]], [-262, -60, 262, 146]);
         // the desk
         quad(g, [-216, 146, 216, 146, 226, 172, -226, 172], NIGHT); quad(g, [-210, 150, 210, 150, 218, 166, -218, 166], SUN); quad(g, [-206, 172, 206, 172, 206, 350, -206, 350], NIGHT); quad(g, [-198, 176, -136, 176, -136, 350, -198, 350], '#b9791f'); quad(g, [136, 176, 198, 176, 198, 350, 136, 350], '#b9791f'); quad(g, [176, 176, 198, 176, 198, 350, 168, 350], NIGHT);
         for (const x of [-186, -160, 150]) line(g, [[x, 186, 1], [x + 4, 240, 3], [x - 2, 300, 1]], NIGHT); quad(g, [-128, 178, 128, 178, 128, 196, -128, 196], '#b9791f'); dot(g, 0, 187, 13, 4.4, NIGHT); quad(g, [-132, 200, 132, 200, 132, 350, -132, 350], NIGHT);

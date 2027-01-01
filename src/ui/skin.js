@@ -87,9 +87,10 @@
     const a = w * q.range(0.24, 0.4), low = at.contains('small'), top = [[e() - 3, e()], [a, q.range(-6, -2)], [a + 16, q.range(1, 5)], [w * q.range(0.6, 0.8), q.range(-5, -1)], [w + 3 + e(), e()]]; return top.concat(low ? [[w + 1 + e(), h + e()], [w * 0.5, h + e() + 2], [e() - 1, h + e()]] : [[w + 8, h + 30], [-8, h + 30]]);
   };
   const desk = (el, o = {}) => attach(el, (g, w, h, s) => {
-    if (BT.Stage && BT.Stage.view && BT.Stage.view.side) { const P = lying(el, w, h, rnd(s)), draw = (c) => { g.beginPath(); P.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fillStyle = g.strokeStyle = c; }; g.lineJoin = 'miter'; g.miterLimit = 3; draw(o.rim || C.paper); g.lineWidth = 9; g.stroke(); draw(o.fill || C.ink); g.fill(); return; }
+    const wood = () => { if (o.fill || !BT.UI || !BT.UI.dusk) return; g.save(); g.clip(); BT.UI.dusk(g, w, h, { seed: o.seed, y: 0.2, room: o.room }); g.restore(); };      // black boards with scratches in them (src/ui/desk.js), as soon as that file is there
+    if (BT.Stage && BT.Stage.view && BT.Stage.view.side) { const P = lying(el, w, h, rnd(s)), draw = (c) => { g.beginPath(); P.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fillStyle = g.strokeStyle = c; }; g.lineJoin = 'miter'; g.miterLimit = 3; draw(o.rim || C.paper); g.lineWidth = 9; g.stroke(); draw(o.fill || C.ink); g.fill(); wood(); return; }
     const q = rnd(s), a = w * q.range(0.24, 0.4), b = w * q.range(0.6, 0.8), y = [q.range(-2, 3), q.range(-6, -2), q.range(1, 5), q.range(-5, -1), q.range(0, 4)], top = [[-14, y[0]], [a, y[1]], [a + 16, y[2]], [b, y[3]], [w + 14, y[4]]];
-    for (const [dy, c] of [[-4.5, o.rim || C.paper], [0, o.fill || C.ink]]) { g.beginPath(); top.forEach(([x, v], i) => g.lineTo(x, v + dy * (1 + 0.35 * (i % 2)))); g.lineTo(w + 14, h + 30); g.lineTo(-14, h + 30); g.closePath(); g.fillStyle = c; g.fill(); }
+    for (const [dy, c] of [[-4.5, o.rim || C.paper], [0, o.fill || C.ink]]) { g.beginPath(); top.forEach(([x, v], i) => g.lineTo(x, v + dy * (1 + 0.35 * (i % 2)))); g.lineTo(w + 14, h + 30); g.lineTo(-14, h + 30); g.closePath(); g.fillStyle = c; g.fill(); } wood();
   }, Object.assign({ bleed: 14, turns: true }, o));
   /* flat splash of colour, for behind icons */
   const splash = (el, color, o = {}) => attach(el, (g, w, h, s) => {
@@ -209,7 +210,7 @@
     return attach(el, (g, w, h, seed) => { paint(g, w, h, seed); if (!s) return; const f = getComputedStyle(s), z = parseFloat(f.fontSize); g.font = `${z}px ${f.fontFamily}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = color; const m = g.measureText(s.textContent), up = m.fontBoundingBoxAscent || z * 0.8, low = m.fontBoundingBoxDescent || z * 0.2; g.fillText(s.textContent, s.offsetLeft + (s.offsetWidth - m.width) / 2, s.offsetTop + (s.offsetHeight - up - low) / 2 + up); }, o);
   }
   /* one of the tabs on top of a book */
-  function ear(el, on) { el.setAttribute('aria-selected', on); return inked(el, on ? C.ink : C.paper, (g, w, h, s) => form(cut(w, h, s, 3), { w: [0.6, 1.4], shade: 0.9, rough: 0.7, step: 6, seed: s }).draw(g, on ? C.paper : '#2b2533', C.ink), { seed: 'ear' + el.dataset.id }); }
+  function ear(el, on) { el.setAttribute('aria-selected', on); return inked(el, on ? C.ink : C.paper, (g, w, h, s) => form(cut(w, h, s, 3), { w: [0.6, 1.4], shade: 0.9, rough: 0.7, step: 6, seed: s }).draw(g, on ? C.paper : '#2a2420', C.ink), { seed: 'ear' + el.dataset.id }); }
 
   // ---------------------------------------------------------------- how rare a knickknack is: a swipe of highlighter behind its name
   /* Four markers, and the red one that means: not allowed here. They differ in lightness as well as in hue, so whoever does not see red and green well tells them apart too, and none of them is the yellow of a line or the pale blue of soaked paper (BT.Type.KEYS). The lettering on them is always ink */
