@@ -238,11 +238,11 @@
   const BASE = {
     x: 0, y: 0, turn: 0.05, size: 1, jog: 1, shuffle: 0, still: 0, lean: 0, eye: [1, 0.94], iris: 1, ang: 0, wince: [0, 0], sleep: 0, lead: [0, 0, 0], cross: 0, brow: [[4, -0.1], [10, -0.2]], mouth: { w: 43, top: 40, open: 25, slide: 1, grit: 0.4, smile: 13 },
     puff: 0, kiss: 0, print: 0, gloom: 0, squish: 0, band: 0, hand: [168, -112], elbow: [212, -34], wrist: 0.08, fingers: FIST, reach: 0, over: 0, flex: 0, ball: 0, plant: 0, whistle: [6, 142, 0], blow: 0, hair: 0, sweat: 0, shoulders: 0, sink: 0,
-    paw: { jog: 1, roll: 0, tap: 0, grip: 0, splay: 0, up: 0 }, away: 0, close: 0,
+    paw: { jog: 1, roll: 0, tap: 0, grip: 0, splay: 0, up: 0 }, away: 0, close: 0, back: 0,
   };
   const PART = {
     x: 'head', y: 'head', turn: 'head', size: 'head', jog: 'soft', shuffle: 'soft', still: 'soft', lean: 'body', eye: 'eyes', iris: 'eyes', ang: 'eyes', wince: 'cut', sleep: 'eyes', lead: 'eyes', cross: 'eyes', brow: 'face', mouth: 'face', puff: 'face', kiss: 'eyes', print: 'cut', gloom: 'soft', squish: 'face',
-    band: 'cut', hand: 'hand', elbow: 'elbow', wrist: 'wrist', fingers: 'fingers', reach: 'soft', over: 'cut', flex: 'soft', ball: 'cut', plant: 'cut', whistle: 'loose', blow: 'cut', hair: 'loose', sweat: 'soft', shoulders: 'body', sink: 'soft', paw: 'soft', away: 'far', close: 'far',
+    band: 'cut', hand: 'hand', elbow: 'elbow', wrist: 'wrist', fingers: 'fingers', reach: 'soft', over: 'cut', flex: 'soft', ball: 'cut', plant: 'cut', whistle: 'loose', blow: 'cut', hair: 'loose', sweat: 'soft', shoulders: 'body', sink: 'soft', paw: 'soft', away: 'far', close: 'far', back: 'cut',
   };
   const TEMPO = { hurt: [3.4, 0, 1.6], crossed: [4, 0, 1.5], dread: [1.8, 0.3, 1.2, { hand: [2.6, 1.5], elbow: [2, 1.4] }], rattled: [1.7, 0.3, 1], attack: [2.6, 0, 1.4], dying: [1.8, 0.4, 1.3], roar: [1.2, 1, 1.1, { whistle: [2, 4] }], windup: [1.1, 1, 1.1], lap: [1.3, 1, 1.2], idle: [0.92, 0.5, 1.15] };
   const pulse = (u, a, b, c, d) => smooth(a, b, u) * (1 - smooth(c, d, u));       // up between a and b, down between c and d
@@ -266,7 +266,7 @@
       return { x: 6 + 58 * k, y: -4 + 36 * k, turn: 0.13 - 0.66 * k, kiss: k * (0.6 + 0.4 * kiss), jog: 0.35 * (1 - k), eye: [0, peek * 0.95], iris: 0.9, lead: [0, 0.3, peek], brow: [[10, -0.2], [12 + 8 * peek, -0.2]], mouth: { w: lerp(36, 8, k) * (1 + 0.5 * kiss), top: lerp(38, 43, k), open: lerp(18, 10, k) + 4 * kiss, slide: 0, grit: 1 - k, smile: lerp(14, 0, k) }, hand: [150, -176 + Math.sin(t * 6) * 3], elbow: [210, -84], wrist: -0.32, flex: 1 + 0.9 * kiss, paw: { jog: 0, roll: k > 0.5 ? 0 : 1, tap: 0, grip: 0, splay: 0, up: 0 } };
     },
     /* two fingers on the neck, counting. the number is worrying */
-    think: (mt, t) => ({ x: -8, y: -8, turn: -0.13, jog: 0.16, eye: [0.86, 0.94], iris: 0.86, lead: [0.55, -0.95, 0.95], brow: [[14, -0.25], [0, 0.3]], mouth: { w: 17, top: 43, open: 6 + 5 * Math.abs(Math.sin(t * 8)), slide: 0.3, grit: 0, smile: -2 }, hand: [116, -50], wrist: -1.08, fingers: { curl: [0.03, 0.05, 1, 1], spread: 0.05, thumb: 0.35, tuck: 0.5, lean: 0 }, elbow: [204, 6], paw: { jog: 0, roll: 0, tap: 1, grip: 0, splay: 0, up: 0 } }),
+    think: (mt, t) => ({ x: -8, y: -8, turn: -0.13, jog: 0.16, eye: [0.86, 0.94], iris: 0.86, lead: [0.55, -0.95, 0.95], brow: [[14, -0.25], [0, 0.3]], mouth: { w: 17, top: 43, open: 6 + 5 * Math.abs(Math.sin(t * 8)), slide: 0.3, grit: 0, smile: -2 }, hand: [114, -32], wrist: -1.08, back: 1, fingers: { curl: [0.03, 0.05, 1, 1], spread: 0.05, thumb: -0.62, tuck: 0.35, lean: 0 }, elbow: [206, 16], paw: { jog: 0, roll: 0, tap: 1, grip: 0, splay: 0, up: 0 } }),
     rattled: (mt, t) => { const j = Stage.calm ? 0 : Math.exp(-mt * 1.6), w = Math.exp(-mt * 5); return { x: -14 + Math.sin(t * 40) * 2.4 * j, y: -18 - 10 * w, turn: -0.11 + 0.02 * Math.sin(t * 9) * (1 - w), jog: 0, still: 0.4, eye: [1.3, 1.22], iris: 0.46, brow: [[21, -0.5], [23, -0.5]], mouth: { w: 34, top: 44, open: 17 + Math.sin(t * 31) * 3 * j, slide: 0, grit: 1, smile: -11 }, hand: [172 + Math.sin(t * 36) * 2 * j, -188 - 10 * w], wrist: -0.06, fingers: OPEN, elbow: [214, -86], whistle: [track(mt, [[0, 10], [0.16, 58], [0.6, 22]]), track(mt, [[0, 130], [0.16, 34], [0.55, 128]]), 1.6 * w + 0.2], hair: 1, sweat: 1, shoulders: -14, paw: { jog: 0, roll: 0, tap: 0, grip: 0, splay: 1, up: 0 } }; },
     /* got it. the ball stays in the cheek for a third of a second, and the face goes round it */
     hurt: (mt, t, s) => {
@@ -330,7 +330,8 @@
     seed(80700); D.paw = { x: [-47, -20, 7, 33], w: [24.5, 26.5, 26.5, 23.5], root: [-27, -32, -32, -26], tip: [25, 32, 32, 26], thumb: [[-4, -36, 30], [46, -28, 28], [66, -8, 24], [64, 24, 20]], w0: [1.8, 5.2], dip: 9, edge: 5, back: form('-60,-2 -67,-24 -65,-46 -55,-62 -36,-69 -12,-68 12,-61 30,-49 42,-32 45,-14 42,-2 -10,2', { w: [2, 5.4], shade: 1.1, rough: 0.5 }), dark: blot('70,-76! 10,-76! 28,-56 38,-40 40,-22! 46,10! 70,10!', { rough: 0.5 }) };
     D.soon = [D.lit, D.vestSh, D.vestFe];
     // and a fist with the thumb where it belongs
-    D.fist = form('-19,8 -25,-8 -27,-30! -26,-47 -18,-54 -12,-52! -7,-58 2,-59 7,-54! 13,-57 21,-54 24,-47! 29,-45 31,-34 28,-14 19,8!', { w: [1.9, 5.2], rough: 0.4 }); D.fistSh = blot('40,-52! 23,-44 20,-22 10,-14 -2,-10! 10,-4 14,14! 40,14!', { rough: 0.6 }); D.fistLn = all(['-12,-52,1 -13.5,-40,3.6 -12,-27,.8', '7,-54,1 5.5,-42,3.8 6,-28,.8', '24,-47,1 21,-38,3.4 21,-27,.8'], brush, { rough: 0.3 });
+    D.fist = form('-19,8 -25,-8 -27,-30! -26,-47 -18,-54 -12,-52! -7,-58 2,-59 7,-54! 13,-57 21,-54 24,-47! 29,-45 31,-34 28,-14 19,8!', { w: [1.9, 5.2], rough: 0.4 }); D.fistSh = blot('40,-28! 30,-27 25,-17 12,-12 -2,-9! 10,-3 14,14! 40,14!', { rough: 0.6 });      // below the four fingers: in the dark one that is black is one that is missing
+    D.fistLn = all(['-12,-52,1 -13.5,-40,3.6 -12,-27,.8', '7,-54,1 5.5,-42,3.8 6,-28,.8', '24,-47,1 21,-38,3.4 21,-27,.8'], brush, { rough: 0.3 });
   }
 
   /* wide awake since four. the lids have resigned */
@@ -441,7 +442,7 @@
   function wrap(g, x, y, a, w, fill, stripe, ink) { at(g, x, y, a, 1, () => { for (const [e, c] of [[3.6, ink], [0, fill]]) { g.beginPath(); g.moveTo(-w - e, -10 - e); g.quadraticCurveTo(0, -16 - e, w + e, -10 - e); g.lineTo(w + 1 + e, 14 + e); g.quadraticCurveTo(0, 8 + e, -w - 1 - e, 14 + e); g.closePath(); g.fillStyle = c; g.fill(); } g.clip(); for (const y of [-5, 4]) line(g, [[-w - 5, y + 1.6, 4], [0, y - 4, 4], [w + 5, y + 1.6, 4]], stripe); }); }
   /* 171. 176. 181. it only ever goes up */
   /* what the two fingers on his neck feel: three short lines at their tips, and they jump much too fast. (Nothing else is drawn there meanwhile, not even his collarbones) */
-  function throb(g, t, p, u) { const b = Stage.calm ? 0.5 : Math.exp(-((u * 3.6) % 1) * 3.4), k = outBack(clamp((u - 0.3) / 0.12)); if (k <= 0) return; const c = Math.cos(p.wrist), d = Math.sin(p.wrist), x = p.hand[0] + 118 * d - 26 * c, y = p.hand[1] - 118 * c - 26 * d; for (const [e, z] of [[7, PAPER], [0, INK]]) for (const a of [1.78, 2.4, 3.02]) { const r = 13 + 5 * b, l = (13 + 15 * b) * k, q = Math.cos(a), v = Math.sin(a); line(g, [[x + q * (r - e * 0.4), y + v * (r - e * 0.4), 2.6 + e], [x + q * (r + l + e * 0.4), y + v * (r + l + e * 0.4), 7.4 + e]], z); } }
+  function throb(g, t, p, u) { const b = Stage.calm ? 0.5 : Math.exp(-((u * 3.6) % 1) * 3.4), k = outBack(clamp((u - 0.3) / 0.12)); if (k <= 0) return; const c = Math.cos(p.wrist), d = Math.sin(p.wrist), x = p.hand[0] + 118 * d + 12 * c, y = p.hand[1] - 118 * c + 12 * d; for (const [e, z] of [[7, PAPER], [0, INK]]) for (const a of [1.78, 2.4, 3.02]) { const r = 13 + 5 * b, l = (13 + 15 * b) * k, q = Math.cos(a), v = Math.sin(a); line(g, [[x + q * (r - e * 0.4), y + v * (r - e * 0.4), 2.6 + e], [x + q * (r + l + e * 0.4), y + v * (r + l + e * 0.4), 7.4 + e]], z); } }
 
   /* the arm that acts: shoulder, elbow, hand. It pumps while he runs */
   function arm(g, t, f, skin, what) {
@@ -453,7 +454,7 @@
     limb(g, [[S[0], S[1], 39], [mid[0], mid[1], 36], [E[0], E[1], 32]], [[E[0], E[1], 32], [lerp(E[0], W[0], 0.4) + 3, lerp(E[1], W[1], 0.4) + 2, 36 * (1 + 0.2 * near)], [W[0], W[1], 27 * (1 + 0.5 * near)]], skin.fill, INK, { sleeve: () => strap(g, f, 1), under: dusky });
     if (fat) { const q = p.flex, bump = 9 * q, X = mid[0] + nx * (15 + bump * 0.4), Y = mid[1] + ny * (15 + bump * 0.4); dot(g, X, Y, 14 + bump * 0.6, 7 + bump, INK, Math.atan2(up[1], up[0])); dot(g, X - nx * 3.4, Y - ny * 3.4, 12.4 + bump * 0.6, 6 + bump, skin.fill, Math.atan2(up[1], up[0])); }      // look closer
     if (p.ball > 0.5) hug(g, skin, x, y, w, x - 40, y - 30, 70); cuff(g, E, W, w, 17.5 * (1 + 0.5 * near)); if (p.ball > 0.5) return;
-    at(g, x, y, w, k, () => fingers(g, p.fingers, skin, Math.cos(w) > 0.35), k);
+    at(g, x, y, w, k, () => { if (p.back > 0.5) g.scale(-1, 1); fingers(g, p.fingers, skin, false, { back: p.back > 0.5 }); }, k);      // on his own neck we see the back of it: the thumb on top, and the two that are folded go away from us
   }
   /* something thin between the tips of his left thumb and first finger, at 0,0, and we see the BACK of that hand: the thumb is behind the thing, only its tip looks out, and the other three fingers are folded away from us.
      (With the thumb in front and the three folded behind, as hold.pinch has it, it was a right hand on a left arm.) Asked like hold.pinch */
@@ -486,7 +487,7 @@
   function strap(g, f, side) { g.save(); if (side < 0) g.scale(-1, 1); g.translate(f.bx, f.by + 80); g.rotate(f.p.lean + f.bx * 0.003); g.translate(0, -80); if (side) { g.scale(-1, 1); D.strap.fill(g, INK); } else wash(INK, C.deep, (c) => D.strap.fill(g, c)); (side > 0 ? D.sideLn : D.strapLn).fill(g, PAPER); g.restore(); }
   /* any hand, and as soon as it is shut a fist of its own: four fingers and a thumb across them */
   function fingers(g, q, skin, lit, o = {}) {
-    const ink = skin.ink; if (Math.min(...q.curl) < 0.93 || q.thumb < 0.5 || o.prop) return F.hand(g, q, skin, { long: o.long || 1.04, slim: o.slim || 0.94, shade: lit, back: o.back, prop: o.prop });
+    const ink = skin.ink; if (Math.min(...q.curl) < 0.93 || q.thumb < 0.5 || o.prop) return F.hand(g, q, skin, { long: o.long || 1.04, slim: o.slim || 0.94, shade: lit, back: o.back, away: o.back, under: o.back, prop: o.prop });
     if (o.fat) g.scale(o.fat, o.fat); D.fist.draw(g, skin.fill, ink); D.fist.within(g, () => { D.fistSh.fill(g, ink); }); D.fistLn.fill(g, ink); tube(g, [[-13, 6, 17], [-9, -17, 18], [12, -23, 15]], skin.fill, { w: [1.8, 5], ink, blunt: 1.15, shade: 1, root: 20 });
   }
   /* the sweatband sits on his forearm, so it lies the way the forearm does and only gives a little towards the hand. Turned like the hand it stood beside the arm as soon as the wrist was bent */
