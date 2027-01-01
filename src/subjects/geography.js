@@ -3,7 +3,7 @@
    The parts, in order:
      MOVING   how anybody in here gets from one pose to the next
      WET      how the color comes into the classroom
-     ROOM     a wall map, and nothing else on it
+     ROOM     a wall map and his shadow on it, three clocks, and behind him the way out
      RHODES   poses, then parts, then draw
      EDGE     the world: an old chart with a sea on it, and everything leans when he does
      ATLAS    poses, then parts, then draw. In round two he has taken it off his neck, and holds it in one hand
@@ -13,7 +13,7 @@
    the sunburn that stops at a line, and the flag. */
 (function (BT) {
   'use strict';
-  const { TAU, INK, PAPER, clamp, lerp, smooth, noise1, seed, merge, form, blot, brush } = BT.Ink.knife;
+  const { TAU, INK, PAPER, clamp, lerp, smooth, noise1, seed, merge, form, blot, brush, feather, hatch, bristles } = BT.Ink.knife;
   const F = BT.Figure, { at, dot, line, tube, track, lay, corner, sill, hash, mix } = F, Stage = BT.Stage;
   /* his flag goes into your page. Across the page lies beside them, and it goes into the lower edge of their window: so much higher */
   const rise = () => (Stage.view.side ? 11 - Stage.view.b : 0);
@@ -79,6 +79,17 @@
   /* idle surprises: one every `every` seconds, a different one each time. which(t) -> [number, seconds into it] */
   const turns = (every, n, off = 0) => (t) => { const u = (t + off) / every, i = Math.floor(u); return [((i % n) + n) % n, (u - i) * every]; };
 
+  /* the fly. x, y are scene offsets from where it likes to be */
+  function flyAt(t) { const u = (t + 3.4) % 11.2, home = smooth(5.2, 6.2, u) * (1 - smooth(9, 9.5, u)), a = t * 2.1; return { x: (Math.cos(a) * 150 + Math.sin(t * 5.3) * 34) * (1 - home * 0.5), y: (-30 + Math.sin(a * 1.37) * 62 + Math.cos(t * 6.1) * 22) * (1 - home * 0.5) }; }
+  /* rim: a light edge, so that it can be seen on black as well. It never goes across his face, but over the top of his hat */
+  function fly(g, t, x, y, k, ink, wing, rim) {
+    at(g, x, y, Math.sin(t * 7) * 0.5, k, () => {
+      const b = Math.floor(t * 28) % 2 ? 1.25 : 0.55, wings = (r, c) => { for (const d of [-1, 1]) dot(g, d * 7.4, -5.4, 10 + r, 4.8 + r * 0.8, c, d * b - Math.PI / 2 + d * 0.4); };
+      if (rim) { wings(2.8, rim); dot(g, 0, 0.6, 8.4, 11.4, rim); dot(g, 0, 8.6, 8, 7.2, rim); }
+      wings(0, ink); for (const d of [-1, 1]) dot(g, d * 7.4, -5.4, 7.4, 2.6, wing, d * b - Math.PI / 2 + d * 0.4);
+      dot(g, 0, 0, 5.6, 8.4, ink); dot(g, 0, 8.4, 5, 4.2, ink); for (const d of [-1, 1]) { line(g, [[d * 3, 2, 1.6], [d * 8, 6, 1.8], [d * 9, 11, 0.8]], ink); dot(g, d * 2.4, 9.4, 1.5, 1.7, wing); }
+    });
+  }
   /* now and then his nose itches. Both his hands are busy */
   const itchAt = (t) => { const u = (t + 3.4) % 11.2; return smooth(5.6, 6.2, u) * (1 - smooth(8.6, 9, u)); };
   /* A round eye. The ring swells on the shadow side, the lids are skin, and the pupil stays where it can be seen: nobody was ever looked at from behind a lid.
@@ -121,14 +132,16 @@
   function bead(g, t, k, fill, ink, x, y, far) { if (k < 0.05) return; const T = 2.3, u = ((t + 0.4) % T) / T, grow = smooth(0, 0.3, u), go = smooth(0.36, 0.95, u); F.drop(g, x + Math.sin(go * 5) * 3, y + go * far, 10.5 * k * grow * (1 - smooth(0.93, 1, u)), Math.PI / 2, fill, ink); }
 
   /* ================================================================ WET
-     Every blow bleeds a little of the subject into the room. It comes in whole shapes, the loudest first, and each of them runs in like wet ink in a fifth of a second:
-       1 the sea on the wall   2 the land in it   3 what he wears, and he has been wearing that sun since the holidays   4 the map in his hand, and everything that hangs there   5 the small things   6 last of all him
+     s.flood 0 is ink on paper, and that is how it stays for most of a fight. In the last quarter of his health (up to about 0.3) one thing changes: the tide comes in on the map behind him, and it takes its time.
+     All the rest waits for the last blow (flood 1) and comes at once then, one wave on the heels of the other:
+       1 the sea on the wall   2 the whole room   3 what he wears, and he has been wearing that sun since the holidays   4 the map in his hand   5 the small things   6 last of all him
      wet[k] is how far step k has come, 0 ink on paper .. 1 color. A moment nothing led up to is simply as wet as it should be */
-  const STEPS = 6, wet = new Array(STEPS + 1).fill(0), born = []; let soaked = 0, dried = -9;
+  const STEPS = 6, AT = [0, 0.03, 0.5, 0.52, 0.54, 0.56, 0.58], wet = new Array(STEPS + 1).fill(0), born = []; let soaked = 0, dried = -9;
   function soak(s, t) {
-    const n = Math.max(0, Math.ceil(clamp(s.flood || 0) * STEPS - 0.04)), dt = t - dried, cut = !(dt >= 0 && dt < 0.25) || (dt === 0 && n !== soaked);
-    if (cut) for (let i = 1; i <= n; i++) born[i] = -9; else for (let i = soaked + 1; i <= n; i++) born[i] = Math.max(t, i > 1 ? born[i - 1] + 0.15 : t);
-    soaked = n; dried = t; for (let i = 1; i <= STEPS; i++) wet[i] = i <= n ? clamp((t - born[i]) / (Stage.calm ? 0.01 : 0.2)) : 0;
+    const f = clamp(s.flood || 0), dt = t - dried; let n = 0; while (n < STEPS && f >= AT[n + 1]) n++; const cut = !(dt >= 0 && dt < 0.25) || (dt === 0 && n !== soaked);
+    if (cut) for (let i = 1; i <= n; i++) born[i] = -9; else for (let i = soaked + 1; i <= n; i++) born[i] = Math.max(t, i > 2 ? born[i - 1] + 0.06 : t);
+    if (!cut && L) for (let i = 1; i <= n; i++) if (born[i] + 1 > t && (i === 1 ? L.tint : L.loud).dirty) born[i] = Math.max(born[i], t + (i > 1 ? i * 0.06 : 0));      // nothing runs into a picture that is not painted yet
+    soaked = n; dried = t; for (let i = 1; i <= STEPS; i++) wet[i] = i <= n ? clamp((t - born[i]) / (Stage.calm ? 0.01 : i === 1 && n === 1 ? 1.5 : 0.24)) : 0;
   }
   /* the wet edge on its way up through a box: it starts where the page is, and it does not run evenly */
   function tide(g, u, box) {
@@ -146,40 +159,102 @@
   function dipped(g, k, a, b, box) { const u = wet[k]; if (u < 1) a.draw(g); if (u <= 0) return; if (u >= 1) { b.draw(g); return; } g.save(); tide(g, u, box); g.clip(); b.draw(g); g.restore(); }
 
   /* ================================================================ ROOM
-     A wall map. L.room is only the ink, with holes in it. What shows in the holes is painted live underneath, so that it can take color. */
-  const DUTCH = -0.05;
+     The last lesson of a winter day. From the back to the front:
+       the corridor     lockers, and at the end of it a door with daylight behind it. EXIT, it says, and it has said so all the time. He is not lost
+       the wall         the world, pulled down from a roller and lit from the left. Three clocks, three opinions. Somebody has been looking for him
+       in front of it   his shadow on the sea, a globe that turns (the wrong way when he is upset), and a dotted line that shows how he got to this desk
+     Painted three times per size and kept: L.room ink on paper, L.tint with the sea, L.loud with everything. Nothing under the edge of the desk is in those pictures. Where things hang depends on how much of the wall this glass shows (hung) */
+  const DUTCH = -0.05, TIDE = '#0e6b8f', DUSK = '#40372e';       // DUSK: what stands furthest back. One finds it at the second look, and the negative of a blow swallows it. TIDE: the sea before the last blow, a little deeper
   const tilted = (g, fn) => { g.save(); g.translate(0, -180); g.rotate(DUTCH); g.translate(0, 180); fn(); g.restore(); };
-  const SHEET = '-430,-342! 430,-340! 430,-31! -430,-34!';
-  /* South America, North America, Africa, everything else, and Australia. Where they belong, for once. Madagascar fell off */
-  const LAND = ['-300,-230! -254,-236! -222,-206! -178,-172! -194,-134! -226,-98! -258,-38! -278,-104! -314,-180!',
-    '-430,-362! -190,-362! -196,-318! -236,-256! -264,-276! -296,-238! -346,-296! -430,-306!',
-    '124,-240! 206,-240! 228,-194! 258,-184! 224,-112! 180,-48! 164,-108! 156,-146! 114,-150! 96,-178!',
-    '118,-264! 124,-290! 154,-294! 168,-330! 204,-362! 440,-362! 440,-236! 396,-186! 364,-236! 336,-168! 302,-238! 258,-196! 238,-264! 176,-270!',
-    '338,-114! 360,-144! 386,-132! 404,-150! 416,-112! 390,-84! 352,-94!'];
-
-  function paintRoom(g, v) {
-    const hole = (sh) => { g.globalCompositeOperation = 'destination-out'; sh.fill(g, '#000'); g.globalCompositeOperation = 'source-over'; };
-    g.fillStyle = INK; g.fillRect(-500, -520, 1000, 1500);
+  /* South America, North America, Africa, and Europe with what hangs on it. All of them the right way up, for once, and the Atlantic is exactly as wide as he is. Australia fell off. [shape, and where its middle is: see hung] */
+  const LAND = ['-54,-93! -8,-99! 24,-69! 68,-35! 52,3! 20,39! -12,99! -32,33! -68,-43!', '-120,-43! 120,-43! 114,1! 74,63! 46,43! 14,81! -36,23! -120,13!', '-47,-96! 35,-96! 57,-50! 87,-40! 53,32! 9,96! -7,36! -15,-2! -57,-6! -75,-34!', '-161,49! -155,23! -125,19! -111,-17! -75,-49! 161,-49! 161,77! 117,127! 85,77! 57,145! 23,75! -21,117! -41,49! -103,43!'];
+  function hung(v) {
+    const r = Math.min(v.r, 392), l = Math.max(v.l, -392), top = v.t + (v.side ? 24 : 22) / v.s;      // top: where the rule under his name ends
+    if (r > 320) return { r, l, top, sheet: [-262, 200], land: [[-202, -146, 0.62], [-226, top + 6, 0.62], [146, -140, 0.6], [196, top - 6, 0.6]], way: [214, r + 20, 300, -112], exit: [300, -148, 0.92], clocks: [[238, top + 40, 0.7, 'LUNCH'], [304, top + 38, 0.7, 'HERE'], [370, top + 42, 0.7, 'THERE']], lost: [-328, -160, 0.94], globe: [352, -74, 0.7] };
+    if (r > 260) return { r, l, top, sheet: [-l > 300 ? -262 : l - 20, 188], land: [[-214, -140, 0.66], [-196, -276, 0.6], [146, -140, 0.6], [150, -290, 0.6]], way: [202, r + 20, 250, -122], exit: [245, -170, 0.84], clocks: [[192, top + 39, 0.84, 'LUNCH'], [r - 29, top + 45, 0.72, 'HERE']], lost: [l + 36, -276, 0.6], globe: [r - 32, -80, 0.58] };
+    return { r, l, top, sheet: [l - 20, 132], land: [[-184, -138, 0.56], [-150, top - 10, 0.6], [110, -140, 0.5], [90, top - 20, 0.6]], way: [142, r + 20, r - 36, -106], exit: [r - 38, -157, 0.8], clocks: [[r - 40, top + 40, 0.84, 'LUNCH']], lost: null, globe: [l + 46, top + 32, 0.56] };
+  }
+  /* X, Y are measured from the middle of the corridor, z is how far away: 1 where we stand, 5 the door at its end */
+  function paintWay(g, [x0, x1, vx, vy], c) {
+    const P = (X, Y, z) => [vx + X / z, vy + Y / z], W2 = 150, T = -250, fl = -vy, far = 5, Z = [1, 1.22, 1.5, 1.86, 2.34, 3, 3.9, far], quad = (q, color) => { g.beginPath(); for (const p of q) g.lineTo(p[0], p[1]); g.closePath(); g.fillStyle = color; g.fill(); }, rim = c ? c.accent : PAPER, dusk = c ? '#0c4a5f' : DUSK;
+    g.save(); g.beginPath(); g.rect(x0, -440, x1 - x0, 452); g.clip(); g.fillStyle = INK; g.fillRect(x0, -440, x1 - x0, 452);
+    quad([P(-W2, T, far), P(W2, T, far), P(W2, fl, far), P(-W2, fl, far)], dusk);
+    for (const s of [-1, 1]) for (let i = 0; i < Z.length - 1; i++) {      // lockers. Most of them are only known to be there
+      const a = Z[i] * 1.02, b = Z[i + 1] * 0.99, h = -150, m = Math.sqrt(a * b); quad([P(s * W2, h, a), P(s * W2, h, b), P(s * W2, fl, b), P(s * W2, fl, a)], i % 3 === 1 ? dusk : INK);
+      const p = P(s * W2, h, a), q = P(s * W2, fl, a), u = P(s * W2, h, b); brush(`${p[0]},${p[1]},${3 / a} ${(p[0] + q[0]) / 2},${(p[1] + q[1]) / 2},${5.4 / a} ${q[0]},${q[1]},${3 / a}`, { rough: 0.3 }).fill(g, i < 4 ? rim : dusk); brush(`${p[0]},${p[1]},${4 / a} ${u[0]},${u[1]},${4 / b}`, { rough: 0.2 }).fill(g, i < 4 ? rim : dusk);
+      for (const y of [-112, -98, -84]) { const e = P(s * W2, y, lerp(a, m, 0.5)), f = P(s * W2, y, lerp(m, b, 0.5)); line(g, [[e[0], e[1], 2.4 / a], [f[0], f[1], 2.4 / b]], i % 3 === 1 ? INK : rim, 2.4 / a); }
+    }
+    for (const s of [-1, 1]) { const a = P(s * W2, fl, 0.9), b = P(s * W2, fl, far); brush(`${a[0]},${a[1]},4 ${(a[0] + b[0]) / 2},${(a[1] + b[1]) / 2},2.4 ${b[0]},${b[1]},1`, { rough: 0.4 }).fill(g, rim); }
+    for (const s of [-1, 1]) { quad([P(s * 6, -130, far), P(s * 96, -130, far), P(s * 96, fl, far), P(s * 6, fl, far)], INK); quad([P(s * 24, -104, far), P(s * 78, -104, far), P(s * 78, 20, far), P(s * 24, 20, far)], c ? '#fff7e6' : PAPER); }      // a door with two windows. It is still light outside
+    for (let i = 0; i < 9; i++) { const z = 4.7 - i * 0.42, a = P(-lerp(92, 60, i / 9) * F.hash(i * 3 + 1) * 0.3 - lerp(70, 34, i / 9), fl, z), b = P(lerp(70, 34, i / 9) + 20 * F.hash(i * 5), fl, z), w = 5.4 / z; brush(`${a[0]},${a[1]},.3 ${vx},${a[1]},${w} ${b[0]},${b[1]},.3`, { rough: 0.5 }).fill(g, c ? c.pale : PAPER); }      // and on the floor that somebody has just polished
+    g.restore(); brush(`${x0},-440,8 ${x0 + 1},-200,6 ${x0 - 1},10,8`, { rough: 0.8 }).fill(g, INK);
+  }
+  const DIAL = 28.6;
+  function paintClock(g, [x, y, k, name], c) {
+    at(g, x, y, 0, k, () => {
+      dot(g, 2, 3, 43, 43, INK); dot(g, 0, 0, 38, 38, c ? c.hot : PAPER); dot(g, 1, 1, 34, 34, INK); dot(g, 0, 0, DIAL, DIAL, c ? c.pale : PAPER);
+      for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * TAU); g.fillStyle = INK; g.fillRect(i % 3 ? -1.1 : -1.9, -27, i % 3 ? 2.2 : 3.8, i % 3 ? 3.6 : 7); g.restore(); }
+      const z = name.length * 13 + 14; at(g, 0, 52, hash(x) * 0.05, 1, () => { blot(`${-z / 2 - 3},-15! ${z / 2 + 4},-15! ${z / 2 + 5},17! ${-z / 2 - 2},17!`, { rough: 0.6 }).fill(g, INK); form(`${-z / 2},-12! ${z / 2},-13! ${z / 2},13! ${-z / 2},12!`, { w: [1.4, 3], rough: 0.6 }).draw(g, c ? c.pale : PAPER, INK); say(g, name, 0, 1, 19, 0, INK, 'Thick'); });
+    });
+  }
+  /* c: null, ink on paper; C, the same room after the last blow. sea: only the water has come in */
+  function paintRoom(g, v, c, sea) {
+    const H = hung(v), lit = (q) => (c ? q : PAPER), [s0, s1] = H.sheet, dusk = c ? '#0a3543' : DUSK, keep = BT.Ink.boil; BT.Ink.boil = 0;
+    seed(111000); g.save(); g.beginPath(); g.rect(-560, -620, 1120, 632); g.clip(); g.fillStyle = INK; g.fillRect(-560, -620, 1120, 640);
     tilted(g, () => {
-      const m = blot(SHEET); hole(m); g.save(); m.clip(g);
-      // the land lies under this. Here is its coast, and the side of it that is in the dark. The very same coast as in buildRoom, line for line
-      for (const q of LAND) { const f = form(q, COAST); f.out.fill(g, INK); f.within(g, () => { g.translate(-15, -13); hole(f.inn); }); }
-      g.restore();
+      hatch(`-440,-440! ${s0},-440! ${s0},10! -440,10!`, { a: -0.95, s: 11, w: 3.2, dash: 60, fray: 20 }).fill(g, dusk);
+      seed(111040); paintWay(g, H.way, c);
+      // the world. The lamp is on the left, and it does not get far
+      seed(111100); const m = blot(`${s0},-440! ${s1},-440! ${s1 + 2},-36! ${(s0 + s1) / 2},-30! ${s0 - 3},-34!`, { rough: 1.4 }); m.fill(g, c ? C.deep : sea ? TIDE : PAPER); g.save(); m.clip(g);
+      for (const y of [-314, -250, -186, -122, -58]) brush(`${s0 - 10},${y},1.4 ${(s0 + s1) / 2},${y - 5},2.2 ${s1 + 10},${y + 2},1.4`, { rough: 0.6, step: 9 }).fill(g, INK); for (let x = -270; x < s1; x += 72) brush(`${x},-450,1.4 ${x - 4},-220,2.2 ${x},-20,1.4`, { rough: 0.6, step: 9 }).fill(g, INK);
+      LAND.forEach((q, i) => { const [x, y, k] = H.land[i]; seed(111200 + i * 20); at(g, x, y, 0, k, () => {
+        const f = form(q, { w: [6, 11], rough: 2.4 }); f.out.fill(g, INK); if (c) { f.within(g, () => { g.translate(-15, -13); f.inn.fill(g, c.accent); }); } else f.within(g, () => hatch(q, { a: -0.7, s: 13, w: 3.4, dash: 26, fray: 16 }).fill(g, DUSK));       // mountains, probably
+        feather(q.replace(/!/g, ''), { n: 20, len: [8, 30], w: 8, dir: 0.5, flat: 1 }).fill(g, INK);
+      }); });
+      seed(111300); feather(`${s1 + 6},-440 ${s1 + 8},-220 ${s1 + 8},-30`, { n: 30, len: [24, 84], w: 20, dir: Math.PI - 0.2, flat: 1 }).fill(g, INK); feather(`${s0 - 6},-24 ${(s0 + s1) / 2},-20 ${s1 + 6},-24`, { n: 26, len: [10, 40], w: 16, dir: -Math.PI / 2 + 0.3, flat: 1 }).fill(g, INK); feather(`${s0 - 6},${H.top - 8} 0,${H.top - 14} ${s1 + 6},${H.top - 10}`, { n: 24, len: [14, 54], w: 17, dir: Math.PI / 2 + 0.25, flat: 1 }).fill(g, INK);
+      hatch(`${s1 - 52},-440! ${s1 + 8},-440! ${s1 + 8},-20! ${s1 - 40},-20!`, { a: 2.1, s: 9, w: 2.4, fray: 24, dens: (x) => (x - s1 + 64) / 70 }).fill(g, INK); g.restore();
+      if (s0 > H.l) { seed(111400); feather(`${s0 - 1},-440 ${s0 - 3},-200 ${s0 - 2},-30`, { n: 15, len: [8, 30], w: 17, dir: Math.PI - 0.15, flat: 1 }).fill(g, c ? c.deep : PAPER); }
+      // somebody has been looking for him
+      if (H.lost) { seed(111440); at(g, H.lost[0], H.lost[1], -0.07, H.lost[2], () => { blot('-48,-62! 58,-66! 62,72! -44,74!', { rough: 1 }).fill(g, INK); form('-52,-66! 50,-70! 54,64! -50,68!', { w: [1.6, 5], rough: 0.8 }).draw(g, c ? c.pale : PAPER, INK); say(g, 'LOST', 0, -44, 36, -0.03, c ? c.hot : INK, 'Thick'); blot('-40,2! -22,-8 -20,-24 0,-31 20,-24 22,-8 40,0! 20,6 -20,8', { rough: 0.5 }).fill(g, INK); blot('-20,8! 20,6! 18,24 0,34 -18,24', { rough: 0.5 }).fill(g, INK); dot(g, -7, 14, 4, 4.4, c ? c.pale : PAPER); dot(g, 8, 13, 4, 4.4, c ? c.pale : PAPER); say(g, "says he isn't", 1, 49, 19, -0.03, INK); dot(g, 0, -62, 4, 4, INK); feather('54,-60 56,0 54,60', { n: 9, len: [5, 15], w: 6, dir: Math.PI, flat: 1 }).fill(g, INK); }); }
+      // it is not far
+      seed(111600); at(g, H.exit[0], H.exit[1], -DUTCH * 0.4, H.exit[2], () => { for (const x of [-30, 30]) brush(`${x},-16,2.2 ${x},-90,2.2`, { rough: 0.3 }).fill(g, lit(C.pale)); blot('-47,-22! 49,-23! 50,24! -46,23!', { rough: 0.5 }).fill(g, INK); form('-42,-17! 42,-18! 43,18! -42,17!', { w: [1.6, 3.4], rough: 0.5 }).draw(g, c ? c.accent : PAPER, INK); say(g, 'EXIT', 0, 1.5, 32, 0, INK, 'Thick'); });
+      H.clocks.forEach((q, i) => { seed(111500 + i * 20); paintClock(g, q, c); });
+      // what the globe stands on
+      const [gx, gy, gk] = H.globe, y = gy + 82 * gk, w = 56 * gk; seed(111660); if (v.side) { brush(`${gx - w - 22},${y + 2},5 ${gx + w + 10},${y + 2},6`, { rough: 0.5 }).fill(g, lit(C.pale)); brush(`${gx - w - 20},${y + 7},5 ${gx + w + 8},${y + 7},6`, { rough: 0.6 }).fill(g, INK); } else { g.fillStyle = INK; g.fillRect(gx - w, y, w * 2, 60); brush(`${gx - w},${y + 1},4 ${gx + w},${y + 1},5`, { rough: 0.4 }).fill(g, lit(C.pale)); for (const d of [-1, 1]) brush(`${gx + d * w},${y},3 ${gx + d * w},8,3`, { rough: 0.4 }).fill(g, d < 0 ? lit(C.pale) : dusk); }
     });
-    g.fillStyle = INK; g.fillRect(-500, 0, 1000, v.b + 20);
+    if (!v.side) { seed(111700); g.fillStyle = INK; g.fillRect(-560, 2, 1120, 20); brush('-480,3,4 -240,2,5 -60,3,3 180,2,5 480,3,4', { rough: 1.2 }).fill(g, lit(C.hot)); }      // the edge of the desk. Across, the window ends in the middle of it
+    g.restore(); BT.Ink.boil = keep;
   }
-  const COAST = { w: [3, 6] };
+  /* there is a door four steps away */
+  const ROUTE = [[-276, -66], [-236, -58], [-172, -70], [-150, -112], [-164, -158], [-232, -190], [-212, -222], [-150, -262], [-60, -300], [60, -290], [130, -236], [112, -196], [150, -182], [176, -214], [188, -176], [126, -84], [176, -96]];
   function buildRoom() {
-    R = { sprites: [], land: LAND.map((s) => form(s, COAST).out), box: [[-320, -240, -170, -30], [-440, -370, -180, -230], [90, -250, 266, -40], [110, -370, 450, -160], [330, -156, 420, -80]] };
-    L.room = Stage.crisp(paintRoom);
+    seed(110990); const q = BT.Ink.sample(ROUTE.map(([x, y]) => ({ x, y, w: 0 })), false, 12.5);
+    R = { route: q.filter((_, i) => i % 2 === 0), sprites: [], spin: 0, last: 0 };
+    R.stand = F.sprite((g) => { const a = '-22,-44,2 -52,-16,6 -52,30,7 -22,62,5 0,68,3', b = brush(a, { rough: 0.4 }); g.save(); g.translate(-2.6, -1); brush(a, { rough: 0.4, seed: 110995 }).fill(g, PAPER); g.restore(); b.fill(g, INK); brush('-2,54,9 0,66,10 0,74,9', { rough: 0.4 }).fill(g, INK); form('-30,72! 30,72! 38,84! -38,84!', { w: [2, 4] }).draw(g, INK, PAPER); }, [-72, -56, 60, 90], { still: true }); R.sprites.push(R.stand);
+    L.room = Stage.layer((g, v) => paintRoom(g, v, null, false), 0.5); L.tint = Stage.layer((g, v) => paintRoom(g, v, null, true), 0.5); L.loud = Stage.layer((g, v) => paintRoom(g, v, C, true), 0.5);
   }
+  const ALL = [-400, -370, 400, 0];
   function classroom(g, t, s) {
-    soak(s, t);
-    tilted(g, () => {                                                // what shows through the holes
-      g.fillStyle = wet[1] >= 1 ? C.deep : PAPER; g.fillRect(-440, -420, 900, 420); if (wet[1] > 0 && wet[1] < 1) { tide(g, wet[1], [-300, -350, 440, -10]); g.fillStyle = C.deep; g.fill(); }
-      R.land.forEach((f, i) => dip(g, f, 2, INK, C.accent, INK, R.box[i]));
+    soak(s, t); const f = s.flood || 0, lazy = (l, from) => { if (!l.dirty || !(f >= from || (s.mood === 'idle' && s.moodT > 1.2))) return false; l.paint(); return true; }; if (!lazy(L.tint, AT[1] - 0.02)) lazy(L.loud, AT[2] - 0.06);      // one after the other, and while he is only sitting there
+    const a = wet[1], b = wet[2], H = hung(Stage.view), odd = s.mood === 'rattled' || s.mood === 'hurt' || s.mood === 'crossed' || s.morph, lean = kidLean(t, s), up = b > 0.5;
+    if (a <= 0) lay(g, L.room); else if (b < 1) { if (a < 1) { lay(g, L.room); g.save(); tide(g, a, ALL); g.clip(); } lay(g, L.tint); if (a < 1) g.restore(); }      // the tide comes in
+    if (b > 0) { g.save(); if (b < 1) { tide(g, b, ALL); g.clip(); } lay(g, L.loud); g.restore(); }
+    const r = K.r; if (r && Math.abs(t - K.met) < 0.15 && r.p.sink < 40 && !s.morph) { g.save(); g.beginPath(); g.rect(H.sheet[0], -440, H.sheet[1] - H.sheet[0] + 2, 440); g.clip(); g.translate(r.hx + 20, r.hy + 46); g.rotate(r.turn); g.scale(r.size, r.size); K.cast.draw(g); g.restore(); }      // his shadow
+    g.fillStyle = INK; g.fillRect(-560, 9, 1120, Stage.view.b + 60);
+    tilted(g, () => {
+      // the dotted line wanders on, and starts again
+      const n = R.route.length, u = (t * 7) % (n + 34), from = Math.max(0, u - n - 16) * 3, c0 = up ? C.pale : PAPER, seen = ([x, y]) => x > H.sheet[0] + 6 && x < H.sheet[1] - 8 && y > H.top && (x < -128 || x > 84 || y < -262);      // not behind his head
+      for (let i = Math.floor(from); i < Math.min(n, u); i++) { const q = R.route[i]; if (!seen(q)) continue; dot(g, q[0], q[1], 5.2, 5.2, c0); dot(g, q[0], q[1], 3.4, 3.4, INK); }
+      const z = R.route[Math.min(n - 1, Math.floor(u))]; if (u < n + 16 && seen(z)) for (const [w, c] of [[11, c0], [5.6, up ? C.hot : INK]]) for (const d of [-1, 1]) line(g, [[z[0] - 9, z[1] - 9 * d, w * 0.7], [z[0], z[1], w], [z[0] + 9, z[1] + 9 * d, w * 0.7]], c);
+      // lunch is not up for discussion
+      H.clocks.forEach(([x, y, k], i) => at(g, x, y, 0, k, () => { const h = i === 0 ? 0 : t * (i === 1 ? 0.5 : -1.9) + i, m = i === 0 ? Math.sin(t * 9) * 0.05 : h * 6; for (const [an, l, w] of [[h, 15, 6.4], [m, 23, 4]]) line(g, [[-Math.sin(an) * 4, Math.cos(an) * 4, w * 0.6], [0, 0, w], [Math.sin(an) * l, -Math.cos(an) * l, w * 0.6]], INK); dot(g, 0, 0, 3.8, 3.8, INK); }));
+      const buzz = (t + 3) % 8.3; if (!s.calm && (buzz < 0.07 || (buzz > 0.2 && buzz < 0.26))) { g.fillStyle = INK; g.fillRect(H.exit[0] - 44 * H.exit[2], H.exit[1] - 19 * H.exit[2], 88 * H.exit[2], 38 * H.exit[2]); }      // the lamp in the sign is not well
+      at(g, H.globe[0], H.globe[1], 0.16, H.globe[2], () => {
+        dot(g, 0, 8, 48, 48, INK); dot(g, 0, 8, 44, 44, up ? C.deep : PAPER); g.save(); g.beginPath(); g.arc(0, 8, 43, 0, TAU); g.clip(); const w = 150; R.spin += clamp(t - R.last, 0, 0.1) * (odd ? -230 : 26 * (1 - lean)); R.last = t; const o = (R.spin % w + w) % w; g.fillStyle = up ? C.accent : INK;
+        for (let k = -1; k < 2; k++) { const x = o + k * w - 60; g.beginPath(); g.moveTo(x, -24); g.bezierCurveTo(x + 30, -44, x + 46, -12, x + 30, 0); g.bezierCurveTo(x + 52, 10, x + 20, 34, x + 14, 52); g.bezierCurveTo(x, 26, x - 18, 10, x - 6, -4); g.closePath(); g.fill(); g.beginPath(); g.ellipse(x + 78, 12, 18, 25, 0.4, 0, TAU); g.fill(); }
+        g.fillStyle = INK; g.beginPath(); g.moveTo(24, -40); g.quadraticCurveTo(44, 8, 14, 54); g.lineTo(60, 60); g.lineTo(60, -50); g.fill(); g.restore(); R.stand.draw(g);
+      });
     });
-    lay(g, L.room);
   }
 
   /* ================================================================ RHODES
@@ -270,14 +345,16 @@
   const kidLean = (t, s) => (s.mood === 'idle' && !s.morph && !s.calm ? F.beat(t, 10.6, 3.2, 0.26, 0.1, 5.7) * (1 - clamp(s.hurt * 2)) : 0);
 
   const PALE = { fill: PAPER, ink: INK, nail: PAPER, hi: PAPER }, LIT = { fill: C.pale, ink: INK, nail: PAPER, hi: PAPER };
-  const HEAD = [-112, -84, 112, 112];
+  const HEAD = [-112, -84, 112, 112], pull = (q) => { const [a, n] = q.split('|'); return bristles(a, { n: +n, w: 2.1 }); };
   function buildRhodes() {
-    seed(110100); K = { pose: acting(KID, KID_HOW, KID_LATE, KID_ARMS), look: F.gaze(230), sprites: [], late: [], yaw: swing(150, 21), hatY: swing(330, 13), hatA: swing(230, 11), mapY: swing(300, 15), mapA: swing(190, 8), flip: swing(210, 27), nerve: swing(60, 15), eerie: swing(90, 19), limp: swing(80, 9), strap: swing(140, 7) };
+    seed(110100); K = { pose: acting(KID, KID_HOW, KID_LATE, KID_ARMS), look: F.gaze(230), sprites: [], late: [], yaw: swing(150, 21), hatY: swing(330, 13), hatA: swing(230, 11), mapY: swing(300, 15), mapA: swing(190, 8), flip: swing(210, 27), nerve: swing(60, 15), eerie: swing(90, 19), limp: swing(80, 9), strap: swing(140, 7), corkX: swing(80, 3.4) };
     const bake = (draw, box, o) => { const q = F.sprite(draw, box, o); K.sprites.push(q); return q; };
     /* the second picture of something, for when the color has come. Nobody paints it before that */
     const later = (draw, box, o) => { const keep = BT.Ink.queue, born = keep && keep.born; if (born) keep.born = null; const q = F.sprite(draw, box, o); if (born) keep.born = born; K.late.push(q); return q; };
     K.face = form('-102,-60! -108,-20 -104,14 -98,44 -78,72 -44,92 -6,98 36,94 74,76 98,46 106,14 108,-22 102,-60! 0,-80', { w: [1.6, 5.4], shade: 0.7 });
     K.shade = blot('108,-70! 86,-42! 69,-29! 90,-12 94,18 86,50! 61,65! 69,78! 34,110! 140,120! 140,-70!');       // a corner at the temple and one at the jaw
+    K.shadeFe = merge(feather('84,-42 69,-29 89,-12 94,18 86,48 62,65', { n: 19, len: [7, 24], w: 5.5, dir: Math.PI + 0.18, flat: 1 }), feather('67,80 50,96 36,108', { n: 5, len: [6, 15], w: 5, dir: Math.PI + 0.5, flat: 1 }));
+    K.underFe = feather('-112,-28 -60,-38 0,-41 60,-39 112,-31', { n: 26, len: [5, 15], w: 5, dir: 1.72, flat: 1 });
     K.under = blot('-130,-90! 130,-90! 118,-30! 60,-37 0,-39 -60,-36 -118,-26!');       // the shadow of the brim
     K.gloom = blot('-130,-90! 130,-90! 118,4! 70,14 14,36! -14,36! -70,14 -118,0!');       // and what it does when he means it: it comes down over his eyes and frowns for him
     // he fell asleep on the bus with his sunglasses on. Everything under them stayed the way it was: what the sun got has a clean edge, and that edge is a pair of glasses
@@ -286,39 +363,45 @@
     K.nose = form('-13,2 -24,20 -26,36 -12,46 2,44 16,46 28,34 24,18 13,2 0,-6', { w: [1.6, 5], shade: 0.7, rough: 0.6 }); K.noseSh = blot('17,24! 20,36 8,52! 44,56! 44,18!');
     K.zinc = form('-37,15! -14,7 14,7 37,15! 35,29 12,25 -12,25 -37,31!', { w: [2, 4] });
     K.hair = all(['-96,-56! -132,-52 -146,-34! -126,-36 -142,-14! -118,-20 -126,4! -100,-6!', '96,-56! 132,-54 148,-38! 128,-38 144,-18! 120,-22 128,2! 100,-6!'], blot, { rough: 0.8 });
+    K.hairLn = all(['-108,-46,.6 -122,-38,3 -134,-30,.6', '-108,-30,.6 -120,-22,2.8 -130,-14,.6', '110,-48,.6 124,-42,3 136,-36,.6', '110,-32,.6 122,-26,2.8 132,-20,.6'], brush, { rough: 0.4 });
     K.ear = form('0,-26 20,-34 36,-18 32,10 16,26 0,26! -6,4', { w: [1.8, 4.6], shade: 0.6 }); K.earLn = brush('6,-14,1 22,-18,3.4 20,4,3.4 8,10,1', { rough: 0.4 });
     // the hat
     K.brim = form('-186,20! -150,-16 -90,-38 0,-46 90,-40 152,-18 192,16! 130,24 66,12 0,16 -66,12 -130,26', { w: [2.4, 5.6], shade: 1.4, rough: 0.8 });
-    K.brimSh = blot('-196,24! -130,6 -60,-2 0,-4 70,-4 140,2 204,16! 150,44! -150,44!');
+    K.brimLn = merge(...['-158,-3,5 -108,-21,14 -56,-28,5|7', '76,-27,5 122,-17,11 162,3,4|5', '-30,-30,3 10,-32,7 56,-30,3|3'].map(pull)); K.brimSh = merge(blot('-196,24! -130,6 -60,-2 0,-4 70,-4 140,2 204,16! 150,44! -150,44!', { rough: 0.9 }), feather('-150,12 -60,-1 0,-3 70,-3 160,8', { n: 26, len: [6, 18], w: 7, dir: -Math.PI / 2 - 0.3, flat: 1 }));
     K.crown = form('-108,-30! -120,-90 -104,-150 -66,-178 -30,-182! 2,-166 36,-184! 74,-176 110,-146 122,-88 108,-30! 0,-44', { w: [2.4, 4], shade: 1.2, rough: 0.8, step: 6 });
-    K.crownSh = blot('46,-196! 64,-110 52,-20! 140,-20! 140,-196!');
+    K.crownLn = merge(...['-98,-66,5 -103,-112,14 -82,-154,5|8', '-44,-166,4 -58,-130,9 -50,-98,4|4', '4,-150,4 -4,-120,10 2,-94,4|5', '84,-150,4 102,-116,9 99,-78,4|4'].map(pull)); K.crownSh = merge(blot('46,-196! 64,-110 52,-20! 140,-20! 140,-196!', { rough: 1 }), feather('48,-190 62,-110 53,-26', { n: 18, len: [10, 32], w: 9, dir: Math.PI + 0.1, flat: 1 }));
     K.band = form('-110,-66! 0,-82 111,-64! 109,-22! 0,-38 -109,-24!', { w: [1.8, 3.6], rough: 0.6 }); K.bandSh = blot('60,-90! 66,-20! 130,-20! 130,-90!');
+    // he was told they keep the flies away. Corks, on strings. It works with all of them but one
+    const cork = (c) => (g) => { form('-8,0! 8,0! 10,20! -10,20!', { w: [1.8, 4], rough: 0.5, seed: 110300 }).draw(g, c, INK); for (const [x, y] of [[-3, 6], [4, 10], [-2, 15]]) dot(g, x, y, 1.4, 1.4, INK); g.fillStyle = INK; g.fillRect(3.4, 2, 6, 17); };
+    K.cork = bake(cork(PAPER), [-15, -4, 16, 26], { still: true }); K.corkC = later(cork(C.hot), [-15, -4, 16, 26], { still: true }); K.corks = [[-182, 16, 24], [-153, 20, 44], [157, 18, 44], [187, 12, 24]];
     K.badge = bake((g) => { dot(g, 1, 1.4, 27, 27.4, INK); dot(g, 0, 0, 21.8, 21.8, PAPER); for (const [x, y] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) line(g, [[x * 20, y * 20, 4.4], [x * 14.5, y * 14.5, 4.4]], INK); }, [-28, -28, 30, 31], { still: true });
-    K.torso = form('-184,60! -174,0 -140,-46 -86,-66 0,-72 86,-66 144,-46 180,0 194,60!', { w: [2, 3] }); K.torsoSh = blot('30,-90! 46,-10 36,70! 220,70! 220,-90!'); K.neck = blot('-54,-120! -58,-60! 62,-60! 58,-120!');
-    K.scarf = form('-74,-74! -30,-60 30,-60 78,-76! 84,-46 40,-28 20,-26! 34,14! 4,2! -14,20! -14,-26! -46,-30 -80,-46', { w: [2, 5.4], shade: 1, rough: 0.8 });
+    K.torso = form('-184,60! -174,0 -140,-46 -86,-66 0,-72 86,-66 144,-46 180,0 194,60!', { w: [2, 3] }); K.torsoSh = merge(blot('30,-90! 46,-10 36,70! 220,70! 220,-90!', { rough: 1 }), feather('34,-84 46,-10 38,66', { n: 15, len: [10, 30], w: 9, dir: Math.PI + 0.1, flat: 1 })); K.torsoLn = merge(all(['-140,-14,1 -118,-9,3 -94,-11,2', '-140,-14,1 -141,10,3 -138,40,2', '-94,-11,1 -94,14,3 -92,40,2', '-144,2,1 -118,8,3 -91,3,1', '-172,0,1 -178,24,3.4 -180,56,1'], brush, { rough: 0.5 }), bristles('-96,-58,4 -60,-62,8 -30,-60,3', { n: 4, w: 1.7 }), bristles('100,-56,4 140,-38,9 170,-6,4', { n: 5, w: 1.8 })); K.neck = blot('-54,-120! -58,-60! 62,-60! 58,-120!');       // the shirt has more pockets than he has things
+    K.scarf = form('-74,-74! -30,-60 30,-60 78,-76! 84,-46 40,-28 20,-26! 34,14! 4,2! -14,20! -14,-26! -46,-30 -80,-46', { w: [2, 5.4], shade: 1, rough: 0.8 }); K.scarfLn = merge(all(['-60,-60,.6 -26,-44,3.4 0,-36,1', '64,-62,.6 34,-46,3.4 8,-38,1', '4,-30,1 10,-14,3.4 16,2,.6', '-56,-50,.6 -30,-36,2.4 -12,-32,.6'], brush, { rough: 0.4 }), feather('82,-72 80,-48 44,-30 26,-22 32,10', { n: 13, len: [6, 18], w: 5, dir: Math.PI + 0.3, flat: 1 }));
     // the map. One road, one X. He is sure about the X
     const trail = (g, q, r) => BT.Ink.sample(q.map(([x, y]) => ({ x, y, w: 0 })), false, r * 1.7).forEach((z, i) => { if (i % 2) dot(g, z[0], z[1], r, r, INK); });
     const spot = (g, x, y, k, w, c) => { for (const d of [-1, 1]) line(g, [[x - 40 * k * d, y - 43 * k, w * 0.8], [x, y, w], [x + 42 * k * d, y + 45 * k, w * 0.72]], c); };
     const folded = (top, yy, h, w) => form(top.map((x, i) => `${x},${yy[i] - h}!`).join(' ') + ' ' + top.slice().reverse().map((x, i) => `${x},${yy[yy.length - 1 - i] + h}!`).join(' '), { w, rough: 0.8, shade: 1.1 });
     const map = (sheet, mark) => (g) => {
       seed(110450); const f = folded([-168, -100, -34, 34, 102, 168], [-6, 12, -8, 12, -8, 6], 68, [2.4, 6.6]); f.draw(g, sheet, INK);
-      f.within(g, () => { for (const x of [-100, -34, 34, 102]) brush(`${x},-90,2 ${x + 1},0,3.4 ${x},90,2`, { rough: 0.6 }).fill(g, INK); trail(g, [[-152, 30], [-134, -16], [-92, -36], [-62, -2], [-24, 4], [2, -28], [34, -34]], 5.4); });
+      f.within(g, () => { for (const x of [-100, -34, 34, 102]) brush(`${x},-90,2 ${x + 1},0,3.4 ${x},90,2`, { rough: 0.6 }).fill(g, INK); for (const x of [-100, 34, 102]) feather(`${x + 2},-76 ${x + 2},0 ${x + 2},80`, { n: 17, len: [6, 22], w: 6, dir: 0.08, flat: 1 }).fill(g, INK); say(g, 'MAP', 10, 13, 24, Math.PI + 0.06, INK, 'Thick'); trail(g, [[-152, 30], [-134, -16], [-92, -36], [-62, -2], [-24, 4], [2, -28], [34, -34]], 5.4); });
       spot(g, 76, -20, 0.5, 11, mark);
     };
     K.map = bake(map(PAPER, INK), [-184, -92, 188, 98]); K.mapC = later(map(C.pale, C.hot), [-184, -92, 188, 98]);
     const here = (sheet) => (g) => {                                 // the other side: he is the X
       seed(110700); const f = folded([-104, -36, 36, 104], [-4, 10, -6, 6], 74, [2.8, 7]); f.draw(g, sheet, INK);
-      f.within(g, () => { for (const x of [-36, 36]) brush(`${x},-90,1.6 ${x + 1},0,3 ${x},90,1.6`, { rough: 0.6 }).fill(g, INK); trail(g, [[-100, 62], [-88, 24], [-62, 34], [-46, 16]], 6); });
+      f.within(g, () => { for (const x of [-36, 36]) { brush(`${x},-90,1.6 ${x + 1},0,3 ${x},90,1.6`, { rough: 0.6 }).fill(g, INK); feather(`${x + 2},-76 ${x + 2},0 ${x + 2},80`, { n: 15, len: [5, 18], w: 6, dir: 0.08, flat: 1 }).fill(g, INK); } trail(g, [[-100, 62], [-88, 24], [-62, 34], [-46, 16]], 6); });
       spot(g, 18, 0, 1.06, 32, sheet); spot(g, 18, 0, 1, 21, '#1729b4');
     };
     K.here = bake(here(PAPER), [-116, -90, 116, 92], { still: true }); K.hereC = later(here(C.pale), [-116, -90, 116, 92], { still: true });
     K.back = form('-168,-56! -132,-70 -92,-82 -48,-84 -4,-76 36,-58 62,-34 74,-6 66,18! 20,14! -40,14! -96,16! -134,22 -168,24!', { w: [2.6, 7.4], shade: 0.8, step: 6 });
     K.palm = form('-27,4 -31,-26 -28,-54! -10,-64 10,-63 27,-52! 30,-28 25,4 12,14 -12,14', { w: [1.6, 5], shade: 0.9, rough: 0.5 });
     const both = cel(K.sprites, [0, 1], (g, on) => {
-      const rim = on ? INK : PAPER; K.crown.draw(g, on ? C.pale : INK, rim); if (on) shade(g, K.crown, () => K.crownSh.fill(g, INK));
-      K.band.draw(g, on ? C.hot : PAPER, INK); shade(g, K.band, () => K.bandSh.fill(g, INK)); K.brim.draw(g, on ? C.pale : INK, rim); if (on) shade(g, K.brim, () => K.brimSh.fill(g, INK));
+      const rim = on ? INK : PAPER; K.crown.draw(g, on ? C.pale : INK, rim); if (on) shade(g, K.crown, () => K.crownSh.fill(g, INK)); else K.crownLn.fill(g, PAPER);
+      K.band.draw(g, on ? C.hot : PAPER, INK); shade(g, K.band, () => K.bandSh.fill(g, INK)); K.brim.draw(g, on ? C.pale : INK, rim); if (on) shade(g, K.brim, () => K.brimSh.fill(g, INK)); else K.brimLn.fill(g, PAPER);
     }, [-200, -200, 206, 40]); K.hats = both;
     K.noses = cel(K.sprites, [0, 1], (g, on) => { K.nose.draw(g, on ? C.hot : PAPER, INK); shade(g, K.nose, () => K.noseSh.fill(g, INK)); K.zinc.draw(g, PAPER, INK); dot(g, -11, 39, 3.4, 2.6, INK); dot(g, 9, 39, 3.4, 2.6, INK); }, [-40, -20, 43, 58]);
+    seed(110800); const head = merge(blot('-102,-60! -108,-20 -104,14 -98,44 -78,72 -44,92 -6,98 36,94 74,76 98,46 106,14 108,-22 102,-60!'), blot('-186,-42! -150,-78 -106,-94! -120,-152 -104,-212 -66,-240 -30,-244! 2,-228 36,-246! 74,-238 110,-208 122,-150 110,-94! 152,-80 192,-46! 130,-38! -130,-36!'), blot('-60,60! 60,60! 110,112 190,150 210,240! -210,240! -190,150 -110,112!')), comb = merge(feather('110,-60 110,-20 106,14 98,46 74,78', { n: 12, len: [12, 34], w: 13, dir: -0.3, flat: 1 }), feather('192,-46 150,-80 112,-96 122,-150 110,-206', { n: 10, len: [8, 26], w: 12, dir: -0.5, flat: 1 }));
+    K.cast = bake((g) => { head.fill(g, INK); comb.fill(g, INK); }, [-216, -252, 236, 246], { still: true, zoom: 0.8 });
     for (const q of [K.hats[1], K.noses[1]]) { K.sprites.splice(K.sprites.indexOf(q), 1); K.late.push(q); }          // these are for after the flood
   }
 
@@ -337,6 +420,7 @@
     const hx = -26 + p.x + sway * 4 - 24 * l3 + noise1(t * 26, 5) * 1.6 * shiver, hy = -192 + p.y - breath * 1.8 + lean * 6 - s.beat * 3 + p.sink + 7 * l3, sq = p.squash + hit * 0.1, size = 1.05 * p.size * (1 + lean * 0.07 - blow * 0.04 - 0.035 * l3), turn = p.turn * open + sway * 0.022 + lean * 0.05 - 0.13 * l3 + 0.03 * l2;
     const lagY = clamp(K.hatY(hy, t, cut) - hy, -30, 12) * (1 - p.crush) * (1 - clamp(p.sink / 60)), lagA = clamp(K.hatA(turn, t, cut) - turn, -0.3, 0.3);
     const up = -62 + p.hat[1] + lagY + hit * 40, c = Math.cos(turn), d = Math.sin(turn), stay = Math.max(0, p.sink - 176), hat = { x: hx + (c * (p.hat[0] + yaw * 3) - d * up) * size, y: hy + (d * p.hat[0] + c * up) * size - stay, a: turn + p.hat[2] + lagA };       // when he goes, it stops at the edge of the desk
+    const rimX = hat.x + hat.a * 90, cork = clamp((rimX - K.corkX(rimX, t, cut)) * 0.03, -1, 1);
     /* the map. held, it goes where the hand goes; let go of, it drops onto the desk and rocks */
     const held = clamp(p.held), hide = l3 * held, ty = p.map[1] + Math.sin(t * 1.6 + 0.7) * 1.8 * held + p.sink * 0.4 - 66 * hide + noise1(t * 31, 9) * 1.4 * shiver, my = lerp(K.mapY(ty, t, cut), ty, 0.55 * held), mx = p.map[0] - 16 * hide, ma = K.mapA(p.map[2] + Math.sin(t * 0.9) * 0.012 + 0.03 * hide, t, cut) + clamp((ty - my) * 0.004, -0.12, 0.12);
     const over2 = clamp(K.flip(p.here, t, cut)), other = over2 > 0.5, wide = Math.max(0.22, Math.abs(Math.cos(over2 * Math.PI))), half = other ? 104 : 146, ga = Math.cos(ma), gb = Math.sin(ma), grab = [mx + ga * half * wide + gb * 6, my + gb * half * wide - ga * 6], limp = K.limp(Math.max(l2 * 0.4 + l3 * 0.6, s.mood === 'dying' ? 1 : 0), t, cut);
@@ -345,7 +429,7 @@
     const put = s.mood === 'smug' || s.mood === 'windup' || s.mood === 'attack' || s.mood === 'dying' ? 0 : Math.sin(clamp(p.flag) * Math.PI), has = held > 0.8 && p.flag < 0.5; hand.y += put * 130;
     /* turning his mind to something, he blinks */
     const since = K.pose.since, nap = K.pose.own && !cut && since < 0.16 ? Math.sin(since / 0.16 * Math.PI) : 0;
-    return (K.r = { p, cut, calm, lit, open, blow, hit, lean, load, l1, l2, l3, peek, breath, look, yaw, pitch, hx, hy, sq, size, turn, hat, held, has, map: { x: mx, y: my, a: ma, wide, side: other ? 1 : 0 }, hand, limp, nap, strap: clamp((hx - K.strap(hx, t, cut)) * 0.8 + (turn - 0.05) * -30, -16, 16) });
+    return (K.r = { p, cut, calm, lit, open, blow, hit, lean, load, l1, l2, l3, peek, breath, look, yaw, pitch, hx, hy, sq, size, turn, hat, cork, held, has, map: { x: mx, y: my, a: ma, wide, side: other ? 1 : 0 }, hand, limp, nap, strap: clamp((hx - K.strap(hx, t, cut)) * 0.8 + (turn - 0.05) * -30, -16, 16) });
   }
 
   /* how high a brow goes under a hat: it stops at the brim as long as it can, and then it is gone altogether. Half a brow is a splinter */
@@ -359,16 +443,16 @@
   }
 
   function student(g, t, s) {
-    soak(s, t); if (soaked > 1 && K.late.length && !K.asked) { K.asked = true; K.late.forEach((q) => q.bake()); } K.met = t;
+    soak(s, t); if (soaked > 0 && K.late.length && !K.asked) { K.asked = true; K.late.forEach((q) => q.bake()); } K.met = t;
     const r = rig(s, t), { p, calm, lit, open, blow, lean, yaw, pitch, look } = r, skin = [6, PAPER, C.pale];
     g.save(); g.beginPath(); g.rect(-560, -620, 1120, 630); g.clip(); g.translate(noise1(t * 40, 6) * 10 * blow * calm, -7 * blow + r.hit * 16);
     // ---- body
     g.save(); g.translate(-8 * r.l3, r.breath * -1.6 + p.shoulders + p.sink - 8 * r.l3);
     tube(g, [[-120, -6, 72], [-200, 6, 70], [-260, 50, 64]], dye(3, INK, C.accent), { w: [1.6, 2.6], ink: PAPER, inside: wet[3] > 0.5 ? (q, u, n) => F.combed(q, u, n, 0.05, INK, 12) : null });
-    dip(g, K.torso, 3, INK, C.accent, dye(3, PAPER, INK), [-190, -80, 200, 60]); if (wet[3] > 0.5) shade(g, K.torso, () => K.torsoSh.fill(g, INK)); K.neck.fill(g, INK); const behind = !r.map.side && p.sink < 30, tail = (x, y, o) => { const k = smooth(-34, 14, y); o[0] = x + r.strap * 0.9 * k; o[1] = y - Math.abs(r.strap) * 0.12 * k; }; if (!behind) dip(g, K.scarf, 5, PAPER, C.hot, INK, [-84, -78, 88, 24], tail); g.restore();
+    dip(g, K.torso, 3, INK, C.accent, dye(3, PAPER, INK), [-190, -80, 200, 60]); if (wet[3] > 0.5) shade(g, K.torso, () => K.torsoSh.fill(g, INK)); K.torsoLn.fill(g, dye(3, PAPER, INK)); K.neck.fill(g, INK); const behind = !r.map.side && p.sink < 30, tail = (x, y, o) => { const k = smooth(-34, 14, y); o[0] = x + r.strap * 0.9 * k; o[1] = y - Math.abs(r.strap) * 0.12 * k; }; if (!behind) { dip(g, K.scarf, 5, PAPER, C.hot, INK, [-84, -78, 88, 24], tail); K.scarfLn.fill(g, INK, tail); } g.restore();
     // ---- head
     at(g, r.hx, r.hy, r.turn, r.size * (1 + r.sq * 0.5), () => {
-      K.hair.fill(g, INK); for (const d of [-1, 1]) at(g, d * 104 - yaw * 5, -4 - pitch * 2, d * (0.1 + 0.05 * Math.sin(t * 2.1) * r.l3), d, () => { dip(g, K.ear, 6, PAPER, C.pale, INK, [-8, -36, 40, 28]); K.earLn.fill(g, INK); }, 1);
+      K.hair.fill(g, INK); K.hairLn.fill(g, PAPER); for (const d of [-1, 1]) at(g, d * 104 - yaw * 5, -4 - pitch * 2, d * (0.1 + 0.05 * Math.sin(t * 2.1) * r.l3), d, () => { dip(g, K.ear, 6, PAPER, C.pale, INK, [-8, -36, 40, 28]); K.earLn.fill(g, INK); }, 1);
       const drop = Math.max(0, p.mouth.open + s.talk * 8 - 14) * 0.8, puff = p.puff * (1 + 0.1 * Math.sin(t * 3)), jaw = (x, y, o) => { const k = smooth(34, 96, y), q = puff * Math.exp(-((y - 58) * (y - 58)) / 900); o[0] = x * (1 + 0.1 * q) + yaw * 3 * k; o[1] = y + drop * k; };
       const m = { ...p.mouth }; m.open += s.talk * 16 * Math.abs(Math.sin(t * 12)) + lit * 8; if (lean) { m.w += 14 * lean; m.l -= 12 * lean; m.r -= 4 * lean; m.open += 6 * lean; m.skew *= 1 - lean; }
       if (r.l2 > 0.01) { const k = r.l2; m.grit = lerp(m.grit, 1, k); m.skew *= 1 - k; m.l = lerp(m.l, -1, k); m.r = lerp(m.r, -3, k); m.w = lerp(m.w, 44, k); m.open = lerp(m.open, 15, k) + Math.sin(t * 31) * 0.9 * k; m.tooth = lerp(m.tooth, 12, k); }
@@ -376,7 +460,7 @@
       K.face.within(g, () => {
         g.translate(yaw * 5, pitch * 2); if (wet[3] >= 1) { K.red.fill(g, C.hot); return; } K.red.clip(g); if (p.crush < 0.3) rows(m, yaw, pitch, p.puff).forEach((b) => b.bar.fill(g, INK)); if (wet[3] > 0) { tide(g, wet[3], HEAD); g.fillStyle = C.hot; g.fill(); }
       }, jaw);
-      shade(g, K.face, () => { K.shade.fill(g, INK, jaw); K.under.fill(g, INK); if (lit > 0.02) at(g, 0, (lit - 1) * 90 - 36, 0, 1, () => K.gloom.fill(g, INK)); }, jaw);
+      shade(g, K.face, () => { K.shade.fill(g, INK, jaw); K.shadeFe.fill(g, INK, jaw); K.under.fill(g, INK); K.underFe.fill(g, INK); if (lit > 0.02) at(g, 0, (lit - 1) * 90 - 36, 0, 1, () => K.gloom.fill(g, INK)); }, jaw);
       const eyes = { fill: lit > 0.3 ? s.glow || PAPER : dye(6, PAPER, '#fff7e6'), hi: PAPER, ink: INK, skin: dye(6, PAPER, C.pale), lash: INK };
       g.save(); g.translate(yaw * 6, pitch * 4);
       const shut = lit > 0 || lean > 0.1 || p.glad || p.cross || s.mood === 'hurt' || s.mood === 'dying' || p.here > 0.1 ? 0 : Math.max(F.blink(t, 3.7), blow > 0.5 ? 1 : 0, r.nap), stiff = r.l2 * 0.1;
@@ -396,19 +480,21 @@
     }, r.size * (1 - r.sq));
     hat(g, t, s, r);
     if (BT.Doodles) at(g, r.hx, r.hy, r.turn, r.size * (1 + r.sq * 0.5), () => BT.Doodles.draw(g, t, { eyes: [[-38 + yaw * 6, -2 + pitch * 4, 27], [37 + yaw * 6, pitch * 4, 28]], mouth: [yaw * 8, 60 + pitch * 5, clamp(p.mouth.w, 26, 44)], chin: [yaw * 3, 98 + Math.max(0, p.mouth.open - 14) * 0.8], brow: [2, -72 + p.hat[1], 50], top: [0, -226 + p.hat[1] + 60 * p.crush, 90, 44], k: 1 }), r.size * (1 - r.sq));
+    if (!s.morph) { const f = flyAt(t * 0.8 + 3); fly(g, t, -20 + f.x * 1.35, -214 + f.y - 84 * Math.exp(-f.x * f.x / 9000), 0.9, INK, PAPER, PAPER); }        // it has been round eleven countries with him
     if (p.slip > 0.5) pageHand(g, t, s, r, true); reach(g, t, s, r);
     g.restore();
   }
   /* 1 while something the size of the world is sitting on him. p of the metamorphosis */
   const slam = (p) => (p > 0.232 && p < 0.38 ? (p < 0.242 ? (p - 0.232) / 0.01 : p < 0.3 ? 1 : 1 - (p - 0.3) / 0.08) : 0);
   function hat(g, t, s, r) {
-    const { p, lean, size, hat: h } = r, rim = dye(3, PAPER, INK);
+    const { p, lean, size, calm, hat: h } = r, rim = dye(3, PAPER, INK), jig = s.hurt * s.hurt;
     at(g, h.x, h.y, h.a, size, () => {
+      K.corks.forEach(([cx, cy, l], i) => { const a = lerp(Math.sin(t * 2.3 + i * 0.9) * 0.1 + r.cork * (0.85 + 0.12 * (i % 3)) + 0.05 * Math.sin(t * 23 + i) * r.l3 * calm, 0.72, lean) - Math.sign(cx) * jig * 1.2 - h.a; at(g, cx, cy, a, 1, () => { line(g, [[0, -4, 5.4], [1, l * 0.5, 5], [0, l, 5.4]], dye(3, PAPER, C.pale)); line(g, [[0, -4, 2.4], [1, l * 0.5, 2.2], [0, l, 2.4]], INK); g.translate(0, l); dipped(g, 5, K.cork, K.corkC, [-12, -2, 12, 24]); }); });      // when he stands still like that, they all hang the same wrong way
       const cr = p.crush, W2 = cr < 0.02 ? undefined : (x, y, o) => { const q = -36 - y; o[0] = x * (1 + 0.12 * cr) + (q > 0 ? Math.sign(x) * Math.abs(Math.sin(q * 0.085)) * 17 * cr : 0); o[1] = q > 0 ? -36 - q * (1 - 0.34 * cr) : y; };          // a hat, folded twice
       const done = wet[3] <= 0 ? 0 : wet[3] >= 1 ? 1 : -1; if (!W2 && done >= 0) K.hats[done].draw(g); else {
-      dip(g, K.crown, 3, INK, C.pale, rim, [-124, -190, 126, -28], W2); if (wet[3] > 0.5) shade(g, K.crown, () => K.crownSh.fill(g, INK, W2), W2);
+      dip(g, K.crown, 3, INK, C.pale, rim, [-124, -190, 126, -28], W2); if (wet[3] > 0.5) shade(g, K.crown, () => K.crownSh.fill(g, INK, W2), W2); else K.crownLn.fill(g, PAPER, W2);
       if (cr > 0.02) for (const q of [44, 80]) line(g, [[-124, -36 - q * (1 - 0.34 * cr), 1], [0, -48 - q * (1 - 0.34 * cr), 4.8], [124, -36 - q * (1 - 0.34 * cr), 1]], rim);
-      dip(g, K.band, 3, PAPER, C.hot, INK, [-112, -84, 112, -32]); shade(g, K.band, () => K.bandSh.fill(g, INK)); dip(g, K.brim, 3, INK, C.pale, rim, [-190, -48, 196, 28]); if (wet[3] > 0.5) shade(g, K.brim, () => K.brimSh.fill(g, INK)); }
+      dip(g, K.band, 3, PAPER, C.hot, INK, [-112, -84, 112, -32]); shade(g, K.band, () => K.bandSh.fill(g, INK)); dip(g, K.brim, 3, INK, C.pale, rim, [-190, -48, 196, 28]); if (wet[3] > 0.5) shade(g, K.brim, () => K.brimSh.fill(g, INK)); else K.brimLn.fill(g, PAPER); }
       at(g, r.yaw * 9, -62 + 6 * cr, 0, 1.06 + 0.95 * cr, () => {
         K.badge.draw(g); const w = cr > 0.1 || s.mood === 'rattled' ? t * 31 : s.mood === 'crossed' ? 2.36 + Math.sin(t * 24) * 0.05 : lerp(t * 0.9 + Math.sin(t * 3.1) * 1.4 + Math.sin(t * 7.3) * 0.3, Math.PI, lean > 0.25 ? 1 : 0), q = lean > 0.25 ? Math.PI + Math.sin(t * 30) * 0.03 : w;
         at(g, 0, 0, q, 1, () => { g.fillStyle = dye(3, INK, C.hot); g.beginPath(); g.moveTo(-6, 0); g.lineTo(0, -19); g.lineTo(6, 0); g.closePath(); g.fill(); g.fillStyle = INK; g.beginPath(); g.moveTo(-6, 0); g.lineTo(0, 19); g.lineTo(6, 0); g.closePath(); g.fill(); g.fillStyle = PAPER; g.beginPath(); g.moveTo(-3, 2); g.lineTo(0, 12.6); g.lineTo(3, 2); g.closePath(); g.fill(); });
@@ -963,7 +1049,7 @@
 
   function build() {
     L = {}; soaked = 0; dried = -9; born.length = 0; wet.fill(0); buildRoom(); buildRhodes(); buildEdge(); buildAtlas(); buildIsle();
-    for (const k in L) if (k !== 'flood') L[k].paint();
+    for (const k in L) if (k !== 'flood' && k !== 'tint' && k !== 'loud') L[k].paint();
     [...R.sprites, ...K.sprites, ...A.sprites].forEach((s) => s.bake());
   }
   function free() { if (!L) return; for (const k in L) L[k].free(); [...R.sprites, ...K.sprites, ...K.late, ...A.sprites].forEach((s) => s.free()); R = K = W = A = L = null; }
