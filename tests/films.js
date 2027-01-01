@@ -10,7 +10,7 @@ require(path.join(__dirname, '../src/gfx/ink.js')); BT.Look = { X: nothing, O: n
 BT.Board = { at: (r, c) => ({ x: 95 + c * 100, y: 350 + r * 100, size: 100 }), draw: nothing, over: nothing, hide: nothing, count: nothing }; BT.Hud = { draw: nothing, count: nothing, spot: () => ({ x: 30, y: 640, w: 40 }) };
 BT.Doodles = { draw: nothing, list: null }; const who = (g2, t, s) => { if (throws) throw new Error('nobody can paint this'); BT.Doodles.draw(g2, t, { eyes: [[-50, -150, 30], [50, -150, 30]], mouth: [0, -90, 50], chin: [0, -60], brow: [0, -200, 60], top: [0, -230, 90, 60] }); };
 BT.Scenes = { math: { world: nothing, classroom: nothing, boss: who, student: who, bossHand: nothing, studentHand: nothing } };
-require(path.join(__dirname, '../src/gfx/go.js')); const Go = BT.Go, answers = [], error = console.error;
+require(path.join(__dirname, '../src/gfx/epic.js')); require(path.join(__dirname, '../src/gfx/go.js')); const Go = BT.Go, answers = [], error = console.error;
 
 const line = (k = 0, more = {}) => Object.assign({ t: 'go', k, ink: 30, press: 2, damage: 60, lines: [{ dir: 'h', len: 3, cells: [X(1, 0), X(1, 1), X(1, 2)] }], parts: [{ line: 0, r: 1, c: 0, ink: 10 }, { line: 0, r: 1, c: 1, ink: 10 }, { line: 0, r: 1, c: 2, ink: 10 }, { line: 0, press: 2 }] }, more);
 const blow = () => [line(), { t: 'clear', who: 'X', cells: [X(1, 0), X(1, 1), X(1, 2)], soaks: [] }, { t: 'hit', damage: 60, tier: 3, hp: 40 }], rounds = (n = 2) => [{ t: 'phase', n }, { t: 'say' }], theirs = () => [{ t: 'his', hearts: 3, lines: [{ cells: [X(0, 0), X(0, 1), X(0, 2)] }] }, { t: 'clear', who: 'O', cells: [X(0, 0), X(0, 1), X(0, 2)] }, { t: 'hurt', hearts: 3 }], won = () => [{ t: 'win' }];

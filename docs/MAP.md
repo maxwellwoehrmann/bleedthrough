@@ -273,9 +273,14 @@ The faces on the map as finished pictures (WebP in a data: URL, so that a canvas
 Puts BT.Faces[184 or 380][id] = { of, mouth, src }; src/cine/map.js hangs them up (`hang`, `framed`).
 Before changing: never by hand. Whoever changes a person in src/subjects, one of the brushes (ink, looks, look-1, figure, light) or the way the map cuts a face out has to run `node tools/faces.mjs` afterwards (a quarter of a minute); `tests/faces.js` says so.
 
+### src/gfx/epic.js
+What a blow does to the whole glass: the living picture drained to black and white, turned over, or under one flat colour; how one becomes the next; brush, splats, drops, hearts and numbers in ink.
+Puts BT.Epic (take, drain, hang, show, flood, burst, brush, cross, splat, drops, heart, number, slip, spell, dyes, colour, ahead, free, clear). Needs Ink, Stage; Board.state for where the page lies.
+Before changing: three sheets as large as the glass ('tone', 'a', 'b'), made once per blow with composite operations, never per frame, and no canvas filter (Safari has none). Where black ends and paper begins is a border per person (OWN) and one for the page; whoever changes a palette looks at their held pictures. `colour` is the rule for s.flood: src/game.js and go.js ask it.
+
 ### src/gfx/go.js
 The big moments as films on one clock: GO! counted and landing, chains, their three O's, a boss rising, the final blow.
-Puts BT.Go (play, theirs, down, out, draw, letters, wide, rush, clear, free, covers, hand, busy). Needs Ink, Stage, Board, Hud, Look, Light, Scenes, Doodles, Rules.WORDS, util.
+Puts BT.Go (play, theirs, down, out, draw, letters, wide, rush, clear, free, covers, hand, busy). Needs Ink, Stage, Epic (when it loads), Board, Hud, Look, Light, Scenes, Doodles, Rules.WORDS, util.
 Before changing: it wraps BT.Doodles.draw to learn where their face is, and shakes by moving the canvas element (style.transform). Game events are told from cues inside the film (in the final blow, 'win' from paint). See docs/STAGE.md. A film that throws ends itself: every event it owes is told once and its promise resolves. tests/films.js holds that.
 
 ## src/cine
