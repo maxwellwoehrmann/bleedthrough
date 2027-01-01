@@ -60,7 +60,7 @@
     jobs.push(() => { wet = canvas(w, h); wg = wet.getContext('2d'); wi = wg.createImageData(w, h); A = new Uint32Array(wi.data.buffer); });
     if (!o.later) while (jobs.length) jobs.shift()();
     const behind = () => { if (!dry) { dry = canvas(w, h); dg = dry.getContext('2d'); di = dg.createImageData(w, h); B = new Uint32Array(di.data.buffer); } };      // where the new picture shows. Only a front that shows both at once needs it
-    const bands = (o.bands || [['#120e18', 0]]).map(([c, lag]) => [rgba(c), lag]), open = o.open === undefined ? 0.3 : o.open, total = 1 + open, n = bands.length;
+    const bands = (o.bands || [['#14100f', 0]]).map(([c, lag]) => [rgba(c), lag]), open = o.open === undefined ? 0.3 : o.open, total = 1 + open, n = bands.length;
     const reach = (p, lag) => { const k = p * total - lag; return k <= 0 ? -1e9 : lerp(-20, far + 12, k); };
     let off = null;
     function cut(p, both) {
@@ -255,7 +255,7 @@
     function across(g, t, dt, u) {
       const v = Stage.view, calm = Stage.calm ? 0 : 1, out = u >= BEAT.burst[0], landed = u - BEAT.land, kid = kidAt(u), boss = bossAt(u), all = (c, col) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = col; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); };
       if (!out) {
-        const flood = ALL * span(BEAT.flood, u) / (1 + ALL), room = (c) => { all(c, '#120e18'); Side.pane(c, () => { Stage.scene(c); S.classroom(c, t, kid); }); Side.panel(c, t, dt); }, night = (c) => all(c || g, P.ink);
+        const flood = ALL * span(BEAT.flood, u) / (1 + ALL), room = (c) => { all(c, '#14100f'); Side.pane(c, () => { Stage.scene(c); S.classroom(c, t, kid); }); Side.panel(c, t, dt); }, night = (c) => all(c || g, P.ink);
         if (u >= BEAT.soak[1]) night(g); else { if (flood <= 0) room(g); else front.paint(g, flood, room, night); }
         Side.pane(g, () => {
           Stage.scene(g); if (u < BEAT.soak[0]) { S.student(g, t, kid); extra(g, t, u); } else if (u < BEAT.soak[1]) soaking(g, t, u);
@@ -268,7 +268,7 @@
         once('burst', () => { sfx('transform_burst'); Stage.shake(0.6); }); once('color', () => { if (opts.onBoss) opts.onBoss(); });
         const star1 = () => star(g, 0, -180, far * Math.pow(open, 1.5), calm ? u + 1 : 1), lid = () => g.rect(-v.cx / v.s - 90, -v.desk / v.s - 90, v.W / v.s + 180, v.H / v.s + 180);
         if (open > 0) {
-          all(g, '#120e18'); Side.pane(g, () => {
+          all(g, '#14100f'); Side.pane(g, () => {
             S.world(Stage.scene(g), t, boss); Stage.scene(g); g.save(); if (rise < 1 && calm) { const z = 1 + 0.16 * Math.sin(Math.PI * Math.sqrt(rise)); g.translate(0, 110 * (1 - outBack(rise))); g.scale(z, z); } S.boss(g, t, boss); g.restore();
           }); Side.hand(g, () => {
             Stage.scene(g); if (landed >= 0 && landed < 0.5) F.at(g, -112, 6, -0.1, outCubic(landed / 0.07) * (1 - smooth(0.2, 0.5, landed)) * 0.9, () => art.splat.fill(g, P.ink));

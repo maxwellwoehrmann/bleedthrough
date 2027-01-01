@@ -23,8 +23,8 @@
   /* ---- the page */
   UI.css(`
     .pickt .now1 { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; font: 20px/1.1 Thick; color: #fffaf0; padding: 2px 4px 10px; } .pickt .now1 b { color: #ffc914; } .pickt .now1 small { font: 17px/1.15 Pencil; color: #cfc4d6; flex: 1 0 100%; }
-    .pickt .tile { border: 0; background: none; } .pickt .tile.on1::before { content: ''; position: absolute; inset: -3px 2px; background: #ffc914; transform: rotate(-1.6deg); } .pickt .tile > * { position: relative; } .pickt .tile.on1 { color: #120e18; }
-    .pickt .from1 { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; } .pickt .from1 button { position: relative; font: 18px/1 Pencil; padding: 9px 13px 10px; color: #fffaf0; background: #2b2533; } .pickt .from1 button[aria-checked=true] { background: #ffc914; color: #120e18; font-family: Thick; font-size: 17px; }
+    .pickt .tile { border: 0; background: none; } .pickt .tile.on1::before { content: ''; position: absolute; inset: -3px 2px; background: #ffc914; transform: rotate(-1.6deg); } .pickt .tile > * { position: relative; } .pickt .tile.on1 { color: #14100f; }
+    .pickt .from1 { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; } .pickt .from1 button { position: relative; font: 18px/1 Pencil; padding: 9px 13px 10px; color: #fffaf0; background: #2b2533; } .pickt .from1 button[aria-checked=true] { background: #ffc914; color: #14100f; font-family: Thick; font-size: 17px; }
     .pickt .foot { padding-top: 10px; } .side .pickt .foot { grid-column: 1 / -1; } .side .pickt.full .panel { grid-template-rows: auto minmax(0, 1fr) auto; } .side .pickt .now1 { justify-self: end; align-self: center; padding: 0; justify-content: flex-end; }
     .side.short .pickt .now1 { flex-wrap: nowrap; white-space: nowrap; font-size: 18px; } .side.short .pickt .now1 small { display: none; }
   `);

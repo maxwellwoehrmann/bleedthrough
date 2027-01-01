@@ -8,7 +8,7 @@
 (function (BT) {
   'use strict';
   const Cine = BT.Cine, Stage = BT.Stage, F = BT.Figure, { clamp, lerp, smooth, outCubic, inCubic, outBack, rnd, TAU } = BT.Ink, { track, line, at, dot } = F, { sin, cos, max, min, abs, PI } = Math;
-  const INK = '#0c1216', NIGHT = '#120e18', STEEL = '#35606e', TILES = '#1e3a45', LIT = '#8fd0c7', PALE = '#e9efe6', BRASS = '#ffc914', V = ['#1a1230', '#2d2166', '#5238b0', '#9a82f5'], RED = '#d3231b';
+  const INK = '#0c1216', NIGHT = '#14100f', STEEL = '#35606e', TILES = '#1e3a45', LIT = '#8fd0c7', PALE = '#e9efe6', BRASS = '#ffc914', V = ['#1a1230', '#2d2166', '#5238b0', '#9a82f5'], RED = '#d3231b';
   /* in     the door, shut, and what presses out round it. Then closer          key hang look   the key comes, hangs there, and there is a light in its eyes, and one in the keyhole          aim shoot home   it takes a run and is in
      stick  it does not want to          hold   a moment in which nothing happens          turn   and then it does, slowly, and one strip of tape comes loose at one end          snap clunk   round, and back go the bolts
      back   a step back          open   by itself, and the key stays where it is          go   over the threshold          end */

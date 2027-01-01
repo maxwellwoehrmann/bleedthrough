@@ -14,7 +14,7 @@
   const I = BT.Ink, { TAU, clamp, lerp, smooth, outBack, outCubic, inCubic, noise1, rnd, seed, merge, form, blot, brush } = I.knife;
   const F = BT.Figure, { at, dot, line, tube, lay } = F, Stage = BT.Stage;
 
-  const C = { ink: '#120e18', deep: '#0d6a72', hot: '#df3d1c', accent: '#b4e61e', pale: '#f9ebd0', wall: '#7a5cc9', wall2: '#4b348f', iron: '#cdc3ec', pink: '#ff4f9e', violet: '#7a3ff2', sun: '#ffc914' };
+  const C = { ink: '#14100f', deep: '#0d6a72', hot: '#df3d1c', accent: '#b4e61e', pale: '#f9ebd0', wall: '#7a5cc9', wall2: '#4b348f', iron: '#cdc3ec', pink: '#ff4f9e', violet: '#7a3ff2', sun: '#ffc914' };
   let look = (new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('v') || 'A').toUpperCase();
   let E = null, L = null, S = null;                       // his parts, the layers, the baked pictures
 

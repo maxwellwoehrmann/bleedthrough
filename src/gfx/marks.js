@@ -14,8 +14,8 @@
 (function (BT) {
   'use strict';
   const Ink = BT.Ink, { TAU, INK, clamp, lerp, noise1, rnd, form, blot, brush, sample, normals, canvas, inkEdge } = Ink;
-  const C = { ink: INK, blue: '#1729b4', blueDeep: '#0b1470', blueLight: '#4058ea', red: '#d3231b', redDeep: '#8d0f10', redLight: '#ff5a41', sheet: '#f7f1e3', cream: '#fffaf0', night: '#120e18', stain: '#a9b4e6', rose: '#ee9a80', grey: '#8f8598' };
-  const N0 = '#120e18', BOX = 144, VX = 5, VO = 4, SHELF = Ink.shelf(5.5e6), lines = new Map(), KIND = {}, PIECE = { ears: { x: (g, M) => M.ears() } }, WAY = {};
+  const C = { ink: INK, blue: '#1729b4', blueDeep: '#0b1470', blueLight: '#4058ea', red: '#d3231b', redDeep: '#8d0f10', redLight: '#ff5a41', sheet: '#f7f1e3', cream: '#fffaf0', night: '#14100f', stain: '#a9b4e6', rose: '#ee9a80', grey: '#8f8598' };
+  const N0 = '#14100f', BOX = 144, VX = 5, VO = 4, SHELF = Ink.shelf(5.5e6), lines = new Map(), KIND = {}, PIECE = { ears: { x: (g, M) => M.ears() } }, WAY = {};
   const hash = (n) => Math.abs(Math.imul((n | 0) + 11, 2654435761) >>> 5), hand = (seed) => hash(seed) % VX;
 
   // ---------------------------------------------------------------- strokes

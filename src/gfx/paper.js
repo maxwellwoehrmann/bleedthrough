@@ -19,7 +19,7 @@
   const Ink = BT.Ink, { blot, brush, feather, canvas, drop, inkEdge, rnd, noise1, noise2, clamp, lerp, smooth, outBack, outCubic, TAU } = Ink;
 
   /* the five colors of the school at night, and the few that only exist as paper */
-  const C = { ink: '#120e18', pale: '#f7f1e3', core: '#fffdf6', deep: '#14837a', hot: '#d3231b', sun: '#ffc914', blue: '#1729b4', red: '#d3231b', kraft: '#e58a3c', mist: '#aebcf5', blush: '#f0a08a', amber: '#eda400' };
+  const C = { ink: '#14100f', pale: '#f7f1e3', core: '#fffdf6', deep: '#14837a', hot: '#d3231b', sun: '#ffc914', blue: '#1729b4', red: '#d3231b', kraft: '#e58a3c', mist: '#aebcf5', blush: '#f0a08a', amber: '#eda400' };
   const dpr = () => (BT.Stage && BT.Stage.grain ? BT.Stage.grain() : Math.min(2, window.devicePixelRatio || 1)), calm = () => !!(BT.Stage && BT.Stage.calm);
   const hash = (s) => (typeof s === 'number' ? Math.abs(s | 0) : BT.util.hash(String(s)) % 900000) + 7;
 

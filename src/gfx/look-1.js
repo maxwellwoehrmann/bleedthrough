@@ -10,7 +10,7 @@
 (function (BT) {
   'use strict';
   const { TAU, clamp, lerp, smooth, noise1, rnd, sample, normals } = BT.Ink.knife, line = BT.Figure.line;
-  const C = { ink: '#120e18', blue: '#1729b4', red: '#d3231b', yellow: '#ffc914', paper: '#f7f1e3', cream: '#fffaf0', wet: ['#cbd2f1', '#a8b4ea', '#7c8bde'], blush: '#f8c9ba', faded: '#aab5e8', fadedInk: '#6471bf' };
+  const C = { ink: '#14100f', blue: '#1729b4', red: '#d3231b', yellow: '#ffc914', paper: '#f7f1e3', cream: '#fffaf0', wet: ['#cbd2f1', '#a8b4ea', '#7c8bde'], blush: '#f8c9ba', faded: '#aab5e8', fadedInk: '#6471bf' };
   const SHADE = 1.12, SX = Math.cos(SHADE), SY = Math.sin(SHADE);      // the light comes from the upper left, a little from above: then both strokes of an X have a dark side
   const FIT = 0.9;      // so much of its square a mark takes
 

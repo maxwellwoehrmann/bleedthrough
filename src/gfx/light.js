@@ -9,7 +9,7 @@
    Light.C              the colours that mean something. Yellow is GO! and nothing else, blue is you and INK, red is them */
 (function (BT) {
   'use strict';
-  const L = (BT.Look && BT.Look.C) || {}, C = { ink: L.ink || '#120e18', cream: L.cream || '#fffaf0', paper: L.paper || '#f7f1e3', yellow: L.yellow || '#ffc914', red: L.red || '#d3231b', redDeep: '#8d0f10', blue: L.blue || '#1729b4', blueDeep: L.deep || '#0b1470', dusk: L.dusk || '#cdc4e4' };
+  const L = (BT.Look && BT.Look.C) || {}, C = { ink: L.ink || '#14100f', cream: L.cream || '#fffaf0', paper: L.paper || '#f7f1e3', yellow: L.yellow || '#ffc914', red: L.red || '#d3231b', redDeep: '#8d0f10', blue: L.blue || '#1729b4', blueDeep: L.deep || '#0b1470', dusk: L.dusk || '#cdc4e4' };
   const EVENING = { flat: 0, write: null, them: null, choose: 1, go: 1, hit: 1, theirs: 1, boss: 1 }, INTO = 0.14, OUT = 0.2;      // null: only if something is lit
   const Light = (BT.Light = { C, moment: 'flat', since: 0, still: true, lit: false, page: 0, marks: 0, room: 0, foe: 0 }), goal = () => { const e = EVENING[Light.moment]; return e === null ? (Light.lit ? 1 : 0) : e; }, calm = () => !!(BT.Stage && BT.Stage.calm);
   Light.set = (moment) => { if (moment in EVENING && moment !== Light.moment) { Light.moment = moment; Light.since = 0; if (calm()) Light.snap(); } return Light; };

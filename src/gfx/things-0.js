@@ -37,7 +37,7 @@
 (function (BT) {
   'use strict';
   const { knife, sample } = BT.Ink, T = BT.Things, W = [3, 7], LIGHT = 1;
-  const C = { ink: '#120e18', cream: '#fffaf0', paper: '#f7f1e3', blue: '#1729b4', carbon: '#2a3a9e', light: '#aebcf5', red: '#d3231b', yellow: '#ffc914', wood: '#e58a3c', pink: '#ff7fae', teal: '#1f9d8b', green: '#3fa34d', violet: '#7a4bd0', steel: '#c3cfe0', skin: '#f0c9a0' };
+  const C = { ink: '#14100f', cream: '#fffaf0', paper: '#f7f1e3', blue: '#1729b4', carbon: '#2a3a9e', light: '#aebcf5', red: '#d3231b', yellow: '#ffc914', wood: '#e58a3c', pink: '#ff7fae', teal: '#1f9d8b', green: '#3fa34d', violet: '#7a4bd0', steel: '#c3cfe0', skin: '#f0c9a0' };
 
   // ---------------------------------------------------------------- the knives
   const kept = new Map(), keep = (key, make) => { let v = kept.get(key); if (!v) kept.set(key, (v = make())); return v; }, r2 = (v) => Math.round(v * 100) / 100;

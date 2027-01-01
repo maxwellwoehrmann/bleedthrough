@@ -26,7 +26,7 @@
 (function (BT) {
   'use strict';
   const Marks = BT.Marks; if (!Marks) return; const Ink = BT.Ink, { TAU, clamp, lerp, outCubic, inCubic, outBack, noise1, rnd, form, blot, brush } = Ink, { cos, sin, PI, max, min, abs, hypot, atan2, round } = Math;
-  const C = { ink: '#120e18', cream: '#fffaf0', paper: '#f7f1e3', blue: '#1729b4', carbon: '#2a3a9e', pale: '#aebcf5', red: '#d3231b', wood: '#e58a3c', pink: '#ff7fae', teal: '#1f9d8b', green: '#3fa34d', violet: '#7a4bd0', steel: '#c3cfe0', blush: '#ffc9bb', sky: '#d9e0fb', air: '#ded5ea' }, N = C.ink;
+  const C = { ink: '#14100f', cream: '#fffaf0', paper: '#f7f1e3', blue: '#1729b4', carbon: '#2a3a9e', pale: '#aebcf5', red: '#d3231b', wood: '#e58a3c', pink: '#ff7fae', teal: '#1f9d8b', green: '#3fa34d', violet: '#7a4bd0', steel: '#c3cfe0', blush: '#ffc9bb', sky: '#d9e0fb', air: '#ded5ea' }, N = C.ink;
 
   // ================================================================ the knife. As in look/a/things.js: flat colour, a contour that is thin towards the light and fat away from it, one hard black, one small gleam
   const F = (s, w) => form(s, { w: w || [3, 7], shade: 1, step: 3 }), flat = (g, s, col) => blot(s, { step: 3 }).fill(g, col), line = (g, col, ...L) => { for (const s of L) brush(s, { step: 3 }).fill(g, col); };

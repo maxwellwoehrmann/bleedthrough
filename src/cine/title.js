@@ -13,7 +13,7 @@
      Cine.title.print(g, x, y, z)          the name as a mark, for paper: the crossing, and the disc beside it. x, y its middle, z how high it is. -> how wide it is */
 (function (BT) {
   'use strict';
-  const Stage = BT.Stage, Cine = BT.Cine, P = BT.poster, S = P && P.S, NIGHT = '#120e18', INKS = ['#d3231b', '#1729b4', NIGHT, '#ffc914'], { PI, min, max, sqrt, abs, cos, sin } = Math, TAU = PI * 2;
+  const Stage = BT.Stage, Cine = BT.Cine, P = BT.poster, S = P && P.S, NIGHT = '#14100f', INKS = ['#d3231b', '#1729b4', NIGHT, '#ffc914'], { PI, min, max, sqrt, abs, cos, sin } = Math, TAU = PI * 2;
   const sfx = (id, o) => { if (BT.Audio && BT.Audio.sfx) BT.Audio.sfx(id, o); }, calm = () => !!Stage.calm, el = P && P.el, late = () => BT.late || { here: true };
   /* up: it is there. way: 'out' the black is growing, 'night' it has grown, 'back' it is drawing back */
   let up = !!P, way = '', through = null, gone = false, waited = 0, busy = false, turn = 0, told = null;

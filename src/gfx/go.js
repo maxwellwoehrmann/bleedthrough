@@ -14,7 +14,7 @@
 (function (BT) {
   'use strict';
   const Ink = BT.Ink, Knife = Ink.knife, Stage = BT.Stage, { TAU, clamp, lerp, outBack, outCubic, inCubic, rnd, canvas } = Ink, PI = Math.PI, ease = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
-  const C = { ink: '#120e18', cream: '#fffaf0', yellow: '#ffc914', blue: '#1729b4', deep: '#0b1470', red: '#d3231b', dim: '#4d4562' };
+  const C = { ink: '#14100f', cream: '#fffaf0', yellow: '#ffc914', blue: '#1729b4', deep: '#0b1470', red: '#d3231b', dim: '#4d4562' };
   const V = () => Stage.view, B = () => BT.Board || {}, H = () => BT.Hud || {}, calm = () => !!Stage.calm, soft = (f, ...a) => { try { return f && f(...a); } catch (e) { console.error('BT.Go', e); return undefined; } };
   const whole = (n) => BT.util.whole(n), calls = (k) => ((BT.Rules || {}).WORDS || {}).calls[k], ground = () => (calm() ? C.dim : C.yellow), lamp = (m) => { if (BT.Light) BT.Light.set(m); };      // less motion: nothing flashes, slips or shakes
   /* Across they sit at one side and the page lies beside them, and the glass is as wide as three phones. Upright a film is measured by the width of the phone. Here it is measured by them: K, how much larger they are than on a phone held upright (1 upright, whatever

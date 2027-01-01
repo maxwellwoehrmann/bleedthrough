@@ -11,7 +11,7 @@
   'use strict';
   const UI = BT.UI, K = BT.Skin, C = K.C, R = BT.Rules, { h, ask } = UI, { button } = UI.el, { sfx, calm, sleep } = UI.fx, { plain, esc } = UI.words;
   const { form, blot, brush, canvas, drop, rnd, noise1, clamp, lerp, outBack, TAU } = BT.Ink;
-  const NIGHT = '#120e18', TEAL = '#0d6a72', HOT = '#df3d1c', SUN = '#ffc914', BONE = '#f9ebd0', WHITE = '#fffaf0';
+  const NIGHT = '#14100f', TEAL = '#0d6a72', HOT = '#df3d1c', SUN = '#ffc914', BONE = '#f9ebd0', WHITE = '#fffaf0';
   const has = (id) => !!(BT.IconArt && BT.IconArt[id]), view = () => BT.Stage.ui, dpr = K.dpr, G = R.GRADES || ['C', 'B', 'A', 'A+'], W = R.WORDS || {}, buzz = (ms) => { if (navigator.vibrate && !calm()) navigator.vibrate(ms); };
   const say = (o, key, v) => (!o || !o[key] ? '' : W.fill ? W.curly(W.fill(o, key, v)) : o[key]), curl = (s) => (W.curly ? W.curly(s || '') : s || ''), one = (run, slot, all, or = '') => (!all || !all.length ? or : R.fresh && run.said ? R.fresh(run.said, slot, all, Math.random) : all[Math.floor(Math.random() * all.length)]);
 
@@ -165,7 +165,7 @@
   };
   /* A second try and a day that is somebody else's do not count. What is buried there stays there (UI.meta.see), so nobody promises that it comes back */
   const keeps = (run) => !run.practice && !!(run.daily || !run.dare), honest = (run, v) => (!v || v.id !== 'capsule' || keeps(run) ? v : Object.assign({}, v, { choices: v.choices.map((q) => (q.key !== 'bury' ? q : Object.assign({}, q, { gives: list(q.gives).map((e) => Object.assign({}, e, { text: 'It stays there. Today does not count' })) }))), after: v.after && Object.assign({}, v.after, { text: String(v.after.text || '').replace(/It is you\.$/, 'It is not you.') }) }));
-  UI.css(`.event.full { background: #120e18; } .event .panel { padding: 0; animation: none; overflow: hidden; } .event .panel > .ptable { position: absolute !important; margin: 0 !important; z-index: 6; } .event .panel > .pbtn { position: absolute !important; margin: 0 !important; }
+  UI.css(`.event.full { background: #14100f; } .event .panel { padding: 0; animation: none; overflow: hidden; } .event .panel > .ptable { position: absolute !important; margin: 0 !important; z-index: 6; } .event .panel > .pbtn { position: absolute !important; margin: 0 !important; }
     .event .stagebox { min-height: 96px; } .event .story { margin-top: 20px; } .event .scrap { animation: deal .2s var(--pull) calc(var(--i) * 45ms) backwards; transition: transform .14s var(--slap), filter .14s; } .event .some .scrap[aria-pressed=false] { opacity: 1; filter: brightness(.41) sepia(1) hue-rotate(250deg) saturate(.45); } .event .scrap[aria-pressed=true] { transform: rotate(0) scale(1.02); }
     .event .came { margin-bottom: 4px; } .event .row2 .tile { min-height: 60px; } .event .scrap { justify-items: start; justify-content: stretch; grid-template-columns: 100%; }
     .event .story :is(.tx, .tx :not(.key, .key *)), .event .nametag { color: #fffaf0 !important; } .event .row2 .badge { color: #a398ab !important; }
@@ -193,7 +193,7 @@
     .side.short .event .snugger .leaf .story .tx { font-size: 16px; line-height: 1.1; } .side.short .event .snugger .leaf .lb { font-size: 19px; } .side.short .event .snugger .leaf .ln { font-size: 16px; line-height: 1.05; min-height: 19px; } .side.short .event .snugger .leaf .scrap { padding-block: 4px 6px; min-height: 46px; }`);
   /* the map in the upper corner of the picture: what comes after this is worth knowing before you decide (UI.chart in src/game.js) */
   function charted(run, still = () => false) {
-    if (!UI.chart || !run.map || run.toy) return null; const D = window.devicePixelRatio > 2 ? 3 : 2, cv = BT.Ink.canvas(62 * D, 48 * D); K.stay(cv, (g) => { g.scale(D, D); g.fillStyle = '#120e18'; g.beginPath(); [[5, 0], [62, 0], [62, 47], [12, 44.6]].forEach(([x, y]) => g.lineTo(view().side && view().flip ? 62 - x : x, y)); g.fill(); BT.Hud.paintMap(g, 37, 22, 1.16); });
+    if (!UI.chart || !run.map || run.toy) return null; const D = window.devicePixelRatio > 2 ? 3 : 2, cv = BT.Ink.canvas(62 * D, 48 * D); K.stay(cv, (g) => { g.scale(D, D); g.fillStyle = '#14100f'; g.beginPath(); [[5, 0], [62, 0], [62, 47], [12, 44.6]].forEach(([x, y]) => g.lineTo(view().side && view().flip ? 62 - x : x, y)); g.fill(); BT.Hud.paintMap(g, 37, 22, 1.16); });
     return h('button.charted', { 'data-id': 'chart', 'aria-label': (R.WORDS.map || {}).open || 'The map', onclick: (e) => { e.stopPropagation(); if (!still()) UI.chart(); } }, cv);
   }
   UI.event = (run, { on } = {}) => (!R.event.view(run) ? Promise.resolve(false) : UI.night.screen({ label: 'Something happens', cls: 'room event' }, (p, done, lay) => {
@@ -293,7 +293,7 @@
     return E;
   }
   /* Sleep, learn, or have it in writing that you are fine. Three scraps in the light, your own desk, and in front of you the man who should be watching. One knickknack a grade better, or a second copy of one of your marks: touch it, and it says what it will be */
-  UI.css('.study.desk.full { background: #120e18; } .study .seen { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; } .study .seen .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }');
+  UI.css('.study.desk.full { background: #14100f; } .study .seen { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; } .study .seen .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }');
   UI.study = (run, { on } = {}) => {
     if (!R.study.view(run)) return Promise.resolve(false); const Q = UI.night, { N } = Q, S = W.study || {}, V = R.study.view(run), names = { rest: S.rest || {}, learn: S.learn || {}, clean: S.clean || {} }; let end = null, now = null;
     const why = V.rest.can === false ? names.rest[V.rest.why] || 'You are not tired.' : null, gain = V.rest.hearts || 0, had = run.hearts, A = (x) => { if (BT.Audio && BT.Audio.intensity) BT.Audio.intensity(x); }, tell = (ev) => { if (on && ev && ev.length) on(ev); };

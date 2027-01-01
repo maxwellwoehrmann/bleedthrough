@@ -9,8 +9,8 @@
      Icons.has(id)                       is there a picture?                           Icons.ids()              all there are
      Icons.order(id, px, o)              a list of jobs that paint one ahead of time, px device pixels wide.   Icons.ready(id, px, o)   is it there?   Icons.warm([ids], px, o)   paint them now
      Icons.sheet({ ids, size, bg, cols, label })   a canvas with many of them
-       o.asleep    it does nothing just now: dark and quiet, and still to be recognized on #120e18. (o.spent: the same)
-       o.solid     '#120e18': nothing but its silhouette, contour and all, in that color
+       o.asleep    it does nothing just now: dark and quiet, and still to be recognized on #14100f. (o.spent: the same)
+       o.solid     '#14100f': nothing but its silhouette, contour and all, in that color
        o.palette   { ink, deep, hot, accent, pale }: every color becomes the one of these five that is as light as it is. If the lightest of them is a dark one, that is asleep as well. 'color', or nothing: as it was drawn
        o.most      never more device pixels than this, for things a camera flies into
        o.grown     1.02: g is stretched so much just now, because the thing breathes. It keeps the picture it has when it stands still
@@ -29,7 +29,7 @@
   const BOX = 64, SPAN = 96;                        // a thing from edge to edge, and the sprite around it (BT.Acts counts in these)
   const REACH = 92;                                 // the same box in the units a thing is drawn in: -46 .. 46
   const LIMIT = 5e6;                                // so many pixels are kept, about 20 MB
-  const NEW = (BT.Things = Object.assign(Object.create(null), BT.Things)), OLD = (BT.IconArt = Object.assign(Object.create(NEW), BT.IconArt)), INK = '#120e18';
+  const NEW = (BT.Things = Object.assign(Object.create(null), BT.Things)), OLD = (BT.IconArt = Object.assign(Object.create(NEW), BT.IconArt)), INK = '#14100f';
   /* what the old pictures are painted with, and BT.Acts when it adds something to one of them */
   const color = { light: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#1f9d8b', ink: INK, tone: '#d3231b', mono: false }, PALETTES = { color, ink: Object.assign({}, color, { light: '#a398ab', hot: '#6f6577', accent: '#8d8194', deep: '#352e3d', tone: '#6f6577' }) };
   const has = (id) => !!OLD[id], ids = () => [...new Set(Object.keys(NEW).concat(Object.keys(OLD)))], hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };

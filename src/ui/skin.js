@@ -4,7 +4,7 @@
 (function (BT) {
   'use strict';
   const { form, blot, brush, merge, canvas, drop, inkEdge, rnd, noise1, lerp, TAU } = BT.Ink;
-  const C = { ink: '#120e18', paper: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#14837a', blue: '#1729b4', red: '#d3231b', soot: '#3a3444', dim: '#b4acbd' };
+  const C = { ink: '#14100f', paper: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#14837a', blue: '#1729b4', red: '#d3231b', soot: '#3a3444', dim: '#b4acbd' };
   const dpr = () => (BT.Stage && BT.Stage.grain ? BT.Stage.grain() : Math.min(2, window.devicePixelRatio || 1));
   /* where something is and where a finger is, in the units of #ui: when the phone lies across all of it is drawn larger (BT.Stage.ui), and the browser answers in pixels of the glass */
   const large = () => (BT.Stage && BT.Stage.ui && BT.Stage.ui.scale) || 1, rect = (el) => { const r = el.getBoundingClientRect(), z = seen(); return z === 1 ? r : { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z }; }, spot = (e) => ({ x: e.clientX / large(), y: e.clientY / large() });

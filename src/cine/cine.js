@@ -187,7 +187,7 @@
     }
     const rgb = (c) => { const n = parseInt(c.slice(1), 16); return ((n & 255) << 16) | (n & 0xff00) | (n >> 16); };
     const inkC = canvas(w, h), colC = canvas(w, h), ig = inkC.getContext('2d'), cg = colC.getContext('2d'), a = ig.createImageData(w, h), b = cg.createImageData(w, h);
-    const A = new Uint32Array(a.data.buffer), E = new Uint32Array(b.data.buffer), IK = rgb(o.ink || '#120e18'), HOT = (0xff000000 | rgb(o.hot || '#ffc914')) >>> 0;
+    const A = new Uint32Array(a.data.buffer), E = new Uint32Array(b.data.buffer), IK = rgb(o.ink || '#14100f'), HOT = (0xff000000 | rgb(o.hot || '#ffc914')) >>> 0;
     /* Stretching the cut over the whole stage is the dear part, and it only matters along the front. So the stage is looked at in tiles:
        1 dry, 2 all through, 4 the front itself, and their sums where they meet */
     const T = 16, tw = Math.ceil(w / T), th = Math.ceil(h / T), tile = new Uint8Array(tw * th); let off = null;
@@ -261,7 +261,7 @@
 
   /* the subject's five colors, from its scene file when that is loaded */
   const PAL = {
-    myth: '#120e18 #0d6a72 #df3d1c #ffc914 #f9ebd0', history: '#101426 #1f3fa8 #c8102e #f2b632 #f6ead2', biology: '#0d1410 #1f7a3a #ff4f8b #c7e02b #f3f0d0', physics: '#0f0d1c #3a2c9e #e5261f #7fe0b5 #f1efe6',
+    myth: '#14100f #0d6a72 #df3d1c #ffc914 #f9ebd0', history: '#101426 #1f3fa8 #c8102e #f2b632 #f6ead2', biology: '#0d1410 #1f7a3a #ff4f8b #c7e02b #f3f0d0', physics: '#0f0d1c #3a2c9e #e5261f #7fe0b5 #f1efe6',
     chemistry: '#0e1210 #6a2bb0 #ff7a1a #8be01f #eef7cf', math: '#150a10 #7d0f22 #b79ae8 #f7d774 #f3ead8', art: '#16100a #1f55d6 #e0288a #d9a520 #f5e6c4', music: '#120b1c #4d1f6b #e8322e #e3a21a #f7efdc',
     gym: '#17100c #1668c9 #f26a1b #ffd91f #fdf3e1', lunch: '#1a0f0c #3f7f6b #cc2a1a #e8b21a #f4ecd0', geography: '#0b1418 #0f7fa8 #d4652f #5fa845 #f3e2b8', astronomy: '#07060f #5a2fd0 #ff3fa0 #ffe28a #dff3ff',
     literature: '#0d0d12 #2c2f78 #b3122c #ff9a2b #efe6d0', drama: '#140609 #a50f2d #ff8fa0 #d8f24a #faf3e3', computers: '#05070f #0a3cff #ff2f6a #35f28a #eef4ff', principal: '#0c0c0c #5d6f68 #d3231b #e7c58a #f0eee2',
@@ -271,5 +271,5 @@
   if (typeof document !== 'undefined' && document.fonts) document.fonts.load('italic 20px Pencil');     // Eddie whispers in it
 
   Cine.kit = { palette, get colors() { const { principal, ...rest } = PAL; return rest; }, sfx, beat, tube, tubeShade, dline, quad, oval, wrap, layer, cutout, hinge, bleed, paper, smooth, wear,
-    NIGHT: '#120e18', TEAL: '#0d6a72', HOT: '#df3d1c', SUN: '#ffc914', BONE: '#f9ebd0', BLUE: '#1729b4', BLUED: '#0b1470', RED: '#d3231b' };
+    NIGHT: '#14100f', TEAL: '#0d6a72', HOT: '#df3d1c', SUN: '#ffc914', BONE: '#f9ebd0', BLUE: '#1729b4', BLUED: '#0b1470', RED: '#d3231b' };
 })(window.BT = window.BT || {});

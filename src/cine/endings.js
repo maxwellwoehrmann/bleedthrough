@@ -132,7 +132,7 @@
   const trumpets = () => { if (BT.Audio && BT.Audio.stinger) BT.Audio.stinger('win'); };
   /* upright the paper goes on under the panel (ROOM in board.js), and in these films there is no panel: light on the page has to reach the paper's real edge */
   /* and a room that is painted further down than the paper ends would look out below it */
-  const floor = (g) => { const v = Stage.view; Stage.screen(g); g.fillStyle = '#120e18'; g.fillRect(0, v.stripY, v.W, v.H - v.stripY); };
+  const floor = (g) => { const v = Stage.view; Stage.screen(g); g.fillStyle = '#14100f'; g.fillRect(0, v.stripY, v.W, v.H - v.stripY); };
   const brim = (v) => (v.side ? 0 : 24 / v.p);
   Cine.bossDown = function (S, o = {}) {
     const P = S.palette, sub = BT.Rules && BT.Rules.SUBJECTS && BT.Rules.SUBJECTS[o.subject], gift = o.trinket || (sub && sub.signature), item = gift && BT.Rules.TRINKETS && BT.Rules.TRINKETS[gift], wear = K.wear;

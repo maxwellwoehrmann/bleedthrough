@@ -12,7 +12,7 @@
 (function (BT) {
   'use strict';
   const UI = BT.UI, K = BT.Skin, C = K.C, R = BT.Rules, U = BT.util, { h, ask } = UI, { button, head, slots } = UI.el, { sfx, calm } = UI.fx, { plain } = UI.words, { form, blot, brush, canvas, rnd, clamp, lerp, outBack, drop } = BT.Ink, fmt = U.fmt;
-  const W = R.WORDS || {}, INK = '#120e18', NIGHT = '#17121c', CREAM = '#fffaf0', QUIET = '#a398ab', ASLEEP = '#3b3444', YELLOW = '#ffc914', BLUE = '#1729b4', RED = '#d3231b', BITE = '#ff5a48', SLIP = '#e9dfe6', PERIODS = 5;
+  const W = R.WORDS || {}, INK = '#14100f', NIGHT = '#17121c', CREAM = '#fffaf0', QUIET = '#a398ab', ASLEEP = '#3b3444', YELLOW = '#ffc914', BLUE = '#1729b4', RED = '#d3231b', BITE = '#ff5a48', SLIP = '#e9dfe6', PERIODS = 5;
   const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`, art = (id) => !!(BT.IconArt && BT.IconArt[id]), low = () => BT.Stage.ui.H < 720, curly = (s) => (W.curly ? W.curly(s) : s), whole = (n) => (n < 1e7 ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : fmt(n));      // every figure of it, as long as there is room
   const SAY = Object.assign({ best: 'Best GO!', ever: 'Best GO! ever', on: ', on {who}', none: 'Not one GO! all day.', you: 'You got out', left: 'You left', early: 'early', hall: 'The hallway', got: 'got you', short: '{n} short', still: '{n} left', spare: '{n} left', down: 'The basement', yours: 'got you. The day is still yours', under: 'and nothing is left down there', turn: 'Your turn.', hold: 'Longest hold', row: 'Longest chain', days: 'Days', bosses: 'Bosses', stars: 'Stars', lately: 'Lately', records: 'Records', blank: 'Nothing yet. That is what today is for.' }, W.report), put = (s, v) => (W.put ? W.put(s, v) : s);
 

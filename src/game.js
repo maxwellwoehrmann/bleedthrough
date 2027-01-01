@@ -467,7 +467,7 @@
     if (door) atDoor(); if (tent) { if (!run || tent.of !== run.duel || tent.of.over) tent = null; else if (!tent.q && tent.seen && ready()) ponder(); else tent.seen = true; }
     try {
       if ((!covered || wiped) && !Cine.frame(g, t, dt)) {
-        if (mode === 'title') Cine.title(g, t, dt); else if (mode === 'stall') Cine.stall.draw(g, t, dt); else if (mode === 'page' && !(door && !door.shown)) drawPage(g, t, dt); else { Stage.screen(g); g.fillStyle = '#120e18'; g.fillRect(0, 0, Stage.view.W, Stage.view.H); }
+        if (mode === 'title') Cine.title(g, t, dt); else if (mode === 'stall') Cine.stall.draw(g, t, dt); else if (mode === 'page' && !(door && !door.shown)) drawPage(g, t, dt); else { Stage.screen(g); g.fillStyle = '#14100f'; g.fillRect(0, 0, Stage.view.W, Stage.view.H); }
       }
       Cine.over(g, t, dt); wiped = false;
     } catch (e) { const s = 'drawing ' + (Cine.active ? 'a cinematic' : mode) + ' ' + (Scenes.id || ''); if (!trouble.some((x) => x.startsWith(s))) oops(s, e); Stage.unwind(g); }

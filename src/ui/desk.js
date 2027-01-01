@@ -16,7 +16,7 @@
   'use strict';
   const UI = BT.UI, P = BT.Paper, Ink = BT.Ink, R = BT.Rules, { ask } = UI, { calm } = UI.fx, Type = BT.Type;
   const { clamp, lerp, smooth, outBack, outCubic, inCubic, blot, brush, form, rnd, canvas, drop, TAU } = Ink, W = () => R.WORDS || {};
-  const N = { ink: '#120e18', dark: '#241f2a', wood: '#2a2536', asleep: '#3b3444', grey: '#6f6577', quiet: '#a398ab', slip: '#e9dfe6', paper: '#f7f1e3', cream: '#fffaf0', yellow: '#ffc914', side: '#9a6f04', red: '#d3231b', blue: '#1729b4' };
+  const N = { ink: '#14100f', dark: '#241f2a', wood: '#2a2536', asleep: '#3b3444', grey: '#6f6577', quiet: '#a398ab', slip: '#e9dfe6', paper: '#f7f1e3', cream: '#fffaf0', yellow: '#ffc914', side: '#9a6f04', red: '#d3231b', blue: '#1729b4' };
   /* a picture that sleeps, and a small one that somebody has only sketched in the corner of a scrap */
   const SLEEP = { ink: '#0d0a0f', deep: '#352e3d', hot: '#6f6577', accent: '#8d8194', pale: '#a398ab' }, FAINT = { ink: '#7b7083', deep: '#b3a7b4', hot: '#a194a6', accent: '#cbbfc7', pale: '#efe6de' };
   let back1 = null;      // the desk that is only being laid out again, because the phone was turned: that makes no sound
@@ -40,7 +40,7 @@
   }
   /* as big as it can be in a box, whatever its shape */
   function fit(g, id, x, y, w, h, o) { const E = extent(id), z = Math.min(w / E.w, h / E.h); icon(g, id, x - (E.l + E.r) / 2 * z, y - (E.t + E.b) / 2 * z, z, Object.assign({ palette: 'color' }, o)); return z; }
-  const SWEET = { pale: '#f9ebd0', hot: '#df3d1c', ink: '#120e18' };
+  const SWEET = { pale: '#f9ebd0', hot: '#df3d1c', ink: '#14100f' };
   /* one wrapped candy, `size` from one twist of paper to the other */
   function sweet(g, x, y, size, rot = 0, asleep) { P.bit(asleep ? 'candy0' : 'candy1', [96, 60], (q) => { for (let i = 0; i < 10; i++) { q.save(); q.translate(Math.cos(i / 10 * TAU) * 2.4 + 1, Math.sin(i / 10 * TAU) * 2.4 + 1.4); BT.Hud.paintCandy(q, { pale: N.ink, hot: N.ink, ink: N.ink }); q.restore(); } BT.Hud.paintCandy(q, asleep ? { pale: N.quiet, hot: N.grey, ink: N.ink } : SWEET); }, 0.5)(g, x, y, rot, size / 78); }
   const HEART = '0,38 -24,18 -39,-2 -38,-22 -22,-34 -6,-30 0,-18! 7,-31 24,-34 39,-21 39,0 24,19', HURT = {};

@@ -11,7 +11,7 @@
 (function (BT) {
 'use strict';
 const TAU = Math.PI * 2;
-const INK = '#120e18', PAPER = '#f3ecdc';
+const INK = '#14100f', PAPER = '#f3ecdc';
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
@@ -449,8 +449,9 @@ function speckle(w, h, light, dark, seed) {
 
 /* The scalpel. People are cut, not brushed ("sharp and edgy, just cleaner, like the new cover"): the same shapes with knife-sharp edges, one line of one weight, and nothing hairy. Whatever a drawing asks for that is only
    texture (feather, hatch, bristles) comes back empty, unless it says { keep: true }: then it is there because it makes that person, and it is drawn like everything else */
-const NONE = () => new Shape([[]]), cut = (f) => (str, o) => f(str, Object.assign({}, o, { clean: true })), kept = (f) => (str, o) => (o && o.keep ? f(str, o) : NONE());
-const knife = { form: cut(form), blot: cut(blot), brush: cut(brush), feather: kept(feather), hatch: kept(hatch), bristles: kept(bristles) };
+/* THE OLD LOOK (branch old-look, a try-out). On December 25 everything was cut with a scalpel: clean edges, one line of one weight, nothing hairy, and no wet edge on any picture. The owner misses what went with it: "more real, dramatic, impactful".
+   So the knife is the brush again. Edges tremble in three inkings, lines swell, blacks are combed into the light (feather, hatch, bristles), and whatever is painted ahead gets its edge eaten by the paper (inkEdge) */
+const knife = { form, blot, brush, feather, hatch, bristles };
 
 BT.Ink = {
   knife,
@@ -476,6 +477,5 @@ BT.Ink = {
   get later() { return later; }, set later(list) { later = list; },
 };
 /* And since the owner has said that the people's ink is the one he wants everywhere ("the same ink art style as the characters we face"), whoever asks for a brush gets the knife as well: icons, paper, rooms, the strip */
-{ Object.assign(BT.Ink, { form: knife.form, blot: knife.blot, brush: knife.brush, feather: knife.feather, hatch: knife.hatch, bristles: knife.bristles, inkEdge: (cv) => cv, inkCut: (cv) => crop(cv), edgeJobs: () => [] }); }
 Object.setPrototypeOf(knife, BT.Ink);      // everything else is the brush
 })(window.BT = window.BT || {});
