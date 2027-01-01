@@ -5,7 +5,7 @@
    THE PICTURES. A living picture (the room, them, the page, the bar with their name) is painted once per blow, on a sheet. Three fills take its colour out and pull what is left apart into black and white: that is the
    `tone`. Out of it comes what is hung up: bone and ink, the same with the page turned over, or one flat dye with its black left black. A held picture is one drawImage
      Epic.take()               -> g, as large as the glass, black: paint the living picture on it, in as many frames as you like
-     Epic.drain({ pal, boss }) and now it is black and white. pal: the palette of whoever sits there (their skin is always paper, whatever colour it is)        boss: their id, if it is the grown-up        turned: a place that is to be the other way round
+     Epic.drain({ pal, boss }) and now it is black and white. pal: the palette of whoever sits there (their skin is always paper, whatever colour it is)        boss: their id, if it is the grown-up        close: there is no page in it        head: false, there is no bar with their name either        turned: a place on that bar that is to be the other way round
      Epic.hang(id, tint, hand) makes the sheet 'a' or 'b' out of it. tint: 'bone', 'neg' (the page is black and its lines are bone; they are left alone: nobody gets a face turned inside out), or a colour.   hand(g): their hand, which lies on the page and does not belong to it
      Epic.show(g, id, hit)     hit 1..0: how hard it has just been struck        Epic.sway(hit)  the same push, for what lies on it
    HOW ONE BECOMES THE NEXT. Both eat a hole into the sheet on top, with a wet blue edge that runs ahead of it, and what is under it shows
@@ -48,12 +48,12 @@
   }
 
   // ---------------------------------------------------------------- the picture
-  /* The page has few colours: paper, pale washes, red and ink. So it has a border of its own, right above the red. Its edge, a hair wider than it is: turned over that hair is the one line that still says where the page ends */
+  /* The page has few colours: paper, pale washes, red and ink. So it has a border of its own, right above the red, and so has the bar with their name. Its edge, a hair wider than it is: turned over that hair is the one line that still says where the page ends */
   const PAGE = [0.37, 0.45], ROOM = 26, leaf = (more = 0) => { const S = BT.Board && BT.Board.state, v = V(); return S && S.right > S.left ? [S.left - more, S.top - more, S.right - S.left + more * 2, (v.side ? Math.min(S.bottom + ROOM, v.H) : v.stripY - 3) - S.top + more * 2] : null; };      // (the paper goes on under the panel: ROOM, as in board.js)
   function take() { const g = sheet('tone'); wash(g, 'source-over', INK); return css(g); }
   function drain(o = {}) {
-    const g = css(sheet('tone')), B = border(o.pal, o.boss), L = o.close ? null : leaf(), v = V(), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); if (L) g.rect(...L); g.fill('evenodd'); if (L) { g.fillStyle = on; g.fillRect(...L); } };
-    both('saturation', '#808080', '#808080'); both('color-burn', grey(1 - B[0]), grey(1 - PAGE[0])); both('color-dodge', lift(B), lift(PAGE)); if (o.turned) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.beginPath(); o.turned.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); } g.globalCompositeOperation = 'source-over';
+    const g = css(sheet('tone')), B = border(o.pal, o.boss), v = V(), L = [o.close ? null : leaf(), o.head === false ? null : [0, 0, v.W + 1, v.top - 3]].filter(Boolean), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); L.forEach((q) => g.rect(...q)); g.fill('evenodd'); g.fillStyle = on; L.forEach((q) => g.fillRect(...q)); };
+    both('saturation', '#808080', '#808080'); both('color-burn', grey(1 - B[0]), grey(1 - PAGE[0])); both('color-dodge', lift(B), lift(PAGE)); if (o.turned && o.head !== false) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.beginPath(); o.turned.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); } g.globalCompositeOperation = 'source-over';
   }
   function hang(id, tint, hand) {
     const g = sheet(id), c = bank.tone; if (!c) return; g.globalCompositeOperation = 'copy'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over'; const L = tint === 'neg' && leaf(1.6);
@@ -189,7 +189,7 @@
   /* the figures of a number, one job for every picture that is not there yet: whoever knows what will be written has them made while there is time */
   const spell = (s, size = 100, red) => [...new Set(String(s).replace(/\s/g, ''))].flatMap((c) => ['b', 'f'].map((k) => () => { letter(c, size > 170, k, red); }));
   /* How much of their colour has come into the black and white room, when they have lost that share of their health. None, for a long time. When they are nearly finished one first colour comes in, quietly. All of it comes with the last blow, and that is not said here */
-  const colour = (gone) => 0.3 * ease(0.75, 0.97, gone);
+  const colour = (gone) => (gone >= 0.75 ? 0.16 : 0);      // (0.16: every one of them has one shape that turns below it, and the next one above)
 
   // ================================================================ before and after
   const bare = () => { for (const k in bank) { Ink.drop(bank[k]); delete bank[k]; } Ink.drop(hand0); hand0 = null; }; Ink.onWiped(() => { bare(); ruler = null; });
