@@ -57,7 +57,7 @@
   }
 
   /* what the papers lie on, upright: the floor in front of the picture, and on it a little of the light that comes out of there, in its own colour. Painted once, kept, and dark enough for white writing */
-  const SPILL = { vending: '#b8f01c', lostfound: '#f0208c', firedrill: '#ff8a14', photo: '#8a3ff0', swap: '#2b7cff', nurse: '#36c653', gum: '#ff7ec2', closet: '#ff9c80', armwrestle: '#ff5f8a', answers: '#1fe8c4', forge: '#e05cf0', capsule: '#88f0c8', trenchcoat: HOT, secondgrader: '#41d6f0', study: '#a890ff' };
+  const SPILL = { vending: '#b8f01c', lostfound: '#f0208c', firedrill: '#ff8a14', swap: '#2b7cff', nurse: '#36c653', gum: '#ff7ec2', closet: '#ff9c80', armwrestle: '#ff5f8a', answers: '#1fe8c4', capsule: '#88f0c8', trenchcoat: HOT, secondgrader: '#41d6f0', study: '#ffc46a' };
   const mixed = (c, k) => '#' + [1, 3, 5].map((i) => Math.round(lerp(parseInt(NIGHT.slice(i, i + 2), 16), parseInt(c.slice(i, i + 2), 16), k)).toString(16).padStart(2, '0')).join('');
   const keep1 = {}; function kept(name, key, w, hh, d, paint) { const q = keep1[name]; if (q && q.key === key) return q.cv; if (q) drop(q.cv); const cv = canvas(w * d, hh * d); K.stay(cv, (g) => { g.scale(d, d); paint(g); }); keep1[name] = { key, cv }; return cv; }
   /* floor: from y down, and dark again from low on. In the hallway it hangs under the picture (an element), and goes down with it when the picture gets the room of the papers. sill: where your own things begin, the dark comes up in teeth */
@@ -88,12 +88,22 @@
   // ================================================================ paper
   /* a scrap behind an element. It remembers what it is made of, because it may be crumpled up later */
   function paper(el, kind, o = {}) { const P = BT.Paper; if (!P || !P.skin) return K.paper(el, { seed: o.seed, fill: o.fill && !/^#(f9|14|12)/.test(o.fill) ? o.fill : undefined }); el.paper = [kind, o]; return P.skin(el, kind, o); }
+  /* What happens to scraps that are elements as soon as one of them is taken up, the way it is on the desk (src/ui/desk.js): yellow paint comes out all round the torn edge of that one, and the others sink into the teal shade. Both are cut out along the very edge the paper has (the same
+     seed tears the same paper), and made when somebody takes up one of them for the first time. .aura: nothing that is printed on it, so it does not get crumpled up with it */
+  const AURA = 56; function auras(el) {
+    const P = BT.Paper; if (!P || !P.rim || !el.paper || el.querySelector(':scope > .aura')) return; const [kind, o] = el.paper, edge = (w, h) => { const S = P.build(kind, w, h, Object.assign({ words: true }, o)), W = o.w || S.K.w; return { S, ink: P.contour(S.q, W[0], W[1], S.seed).map(([x, y]) => [x - w / 2, y - h / 2]) }; };
+    const rim = h('span.aura.rim9', { 'aria-hidden': 'true' }), dark = h('span.aura.dark9', { 'aria-hidden': 'true' }); el.prepend(rim); el.append(dark);
+    K.attach(rim, (g, w, h1) => { const { S, ink } = edge(w, h1), path = new Path2D(), s = { D: dpr(), w, h: h1, S, ink, path, front: true, o: { deep: true } }; ink.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath(); P.cast(g, s, w / 2, h1 / 2, { lift: 0.12, more: 9 }); P.drawRim(g, s, w / 2, h1 / 2, {}); drop(s.rim, s.air); }, { bleed: AURA, seed: 1 });
+    K.attach(dark, (g, w, h1) => { g.translate(w / 2, h1 / 2); g.fillStyle = UI.night.NIGHT; g.beginPath(); edge(w, h1).ink.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); }, { bleed: 14, seed: 1 });
+  }
+  UI.css(`.room .scrap > .aura { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .14s, transform .18s var(--slap); } .room .scrap > .rim9 { transform: scale(.95, .86); } .room .scrap > .dark9 { mix-blend-mode: multiply; }
+    .room .some .scrap[aria-pressed=true] > .rim9 { opacity: 1; transform: none; } .room .some .scrap[aria-pressed=false] > .dark9 { opacity: 1; }`);
   /* everything that is printed on it, ready to be painted on a canvas: text word by word, pictures where they stand */
   function photograph(el) {
     el.getAnimations().forEach((a) => a.finish()); const s = el.style, keep = [s.transform, s.transition], bits = []; s.transition = s.transform = 'none'; const Z = K.seen(), o = el.getBoundingClientRect(), r = document.createRange(), at = (b) => [(b.left - o.left) / Z, (b.top - o.top) / Z, b.width / Z, b.height / Z];
     (function walk(n) {
       if (n.nodeType === 3) { const css = getComputedStyle(n.parentElement); for (const m of n.data.matchAll(/\S+/g)) { r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const q = at(r.getBoundingClientRect()); if (q[2]) bits.push([m[0], q, `${css.fontStyle} ${css.fontSize} ${css.fontFamily}`, css.color]); } return; }
-      if (/^(CANVAS|IMG)$/.test(n.tagName)) { const q = at(n.getBoundingClientRect()); if (q[2]) bits.push([n, q, 1]); return; } if (!n.classList || n.classList.contains('vh')) return;
+      if (/^(CANVAS|IMG)$/.test(n.tagName)) { const q = at(n.getBoundingClientRect()); if (q[2]) bits.push([n, q, 1]); return; } if (!n.classList || n.classList.contains('vh') || n.classList.contains('aura')) return;
       if (n.classList.contains('skin')) { if (n.parentElement !== el) bits.push([n.firstChild, at(n.getBoundingClientRect()), n.classList.contains('boil') ? 3 : 1]); return; }
       if (n.classList.contains('swiped')) bits.push([null, at(n.getBoundingClientRect()), n.className.replace('swiped', '').trim()]); n.childNodes.forEach(walk);
     })(el);
@@ -177,10 +187,10 @@
   /* A second try and a day that is somebody else's do not count. What is buried there stays there (UI.meta.see), so nobody promises that it comes back */
   const keeps = (run) => !run.practice && !!(run.daily || !run.dare), honest = (run, v) => (!v || v.id !== 'capsule' || keeps(run) ? v : Object.assign({}, v, { choices: v.choices.map((q) => (q.key !== 'bury' ? q : Object.assign({}, q, { gives: list(q.gives).map((e) => Object.assign({}, e, { text: 'It stays there. Today does not count' })) }))), after: v.after && Object.assign({}, v.after, { text: String(v.after.text || '').replace(/It is you\.$/, 'It is not you.') }) }));
   UI.css(`.event.full { background: #14100f; } .event .panel { padding: 0; animation: none; overflow: hidden; } .event .panel > .ptable { position: absolute !important; margin: 0 !important; z-index: 6; } .event .panel > .pbtn { position: absolute !important; margin: 0 !important; }
-    .event .stagebox { min-height: 96px; } .event .story { margin-top: 20px; } .event .scrap { animation: deal .2s var(--pull) calc(var(--i) * 45ms) backwards; transition: transform .14s var(--slap), filter .14s; } .event .some .scrap[aria-pressed=false] { opacity: 1; filter: brightness(.41) sepia(1) hue-rotate(250deg) saturate(.45); } .event .scrap[aria-pressed=true] { transform: rotate(0) scale(1.02); }
+    .event .stagebox { min-height: 96px; } .event .story { margin-top: 20px; } .event .scrap { animation: deal .2s var(--pull) calc(var(--i) * 45ms) backwards; transition: transform .18s var(--slap); } .event .some .scrap[aria-pressed=false] { opacity: 1; transform: rotate(calc(var(--r) * 1.4)) scale(.915); } .event .scrap[aria-pressed=true] { transform: rotate(0) scale(1.02); } .event .some .scrap { transition: transform .18s var(--slap), translate .18s var(--slap); } .event .some .scrap[aria-pressed=false] { translate: 0 -4px; } .event .some .scrap[aria-pressed=true] ~ .scrap { translate: 0 5px; } .event .some .scrap[aria-pressed=true]:last-child { translate: 0 -5px; } .side .event .some .scrap[aria-pressed=true] { transform: rotate(0) scale(.975); } .side.short .event .some .scrap[aria-pressed=true] { translate: 0 -5px; } .side.short .event .some .scrap[aria-pressed=true] ~ .scrap { translate: 0 6px; }
     .event .came { margin-bottom: 4px; } .event .row2 .tile { min-height: 60px; } .event .scrap { justify-items: start; justify-content: stretch; grid-template-columns: 100%; }
-    .event .story :is(.tx, .tx :not(.key, .key *)), .event .nametag { color: #fffaf0 !important; } .event .row2 .badge { color: #a398ab !important; }
-    .event .row2 .tile[data-mark] { align-self: start; } .event .row2 .tile[data-mark] .pic::before { content: ''; position: absolute; inset: -1px; background: #cdbfd6; clip-path: polygon(3% 6%, 96% 0, 100% 95%, 0 100%); } .event .row2 .tile[data-mark][aria-selected=true] .pic::before { background: #fffaf0; }
+    .event .story :is(.tx, .tx :not(.key, .key *)), .event .nametag { color: #fffaf0 !important; } .event .row2 .badge { color: #b9ae9d !important; }
+    .event .row2 .tile[data-mark] { align-self: start; } .event .row2 .tile[data-mark] .pic::before { content: ''; position: absolute; inset: -1px; background: #d3c7b0; clip-path: polygon(3% 6%, 96% 0, 100% 95%, 0 100%); } .event .row2 .tile[data-mark][aria-selected=true] .pic::before { background: #fffaf0; }
     .event .story .tx .but, .event .story .tx .but :not(.key, .key *) { color: #ff9087 !important; }
     /* long papers on a small telephone: first the picture gives way, then everything moves together. The button is never under a paper */
     .event .panel.snug .stagebox { min-height: 48px; } .event .snug .story { margin-top: 8px; } .event .panel.snugger .stagebox { min-height: 40px; } .event .snugger .story .tx { font-size: 16px; line-height: 1.12; } .event .snugger .scraps { gap: 6px; margin-top: 6px; } .event .snugger .scrap { padding-block: 6px 8px; gap: 2px; }
@@ -209,10 +219,10 @@
   }
   UI.event = (run, { on } = {}) => (!R.event.view(run) ? Promise.resolve(false) : UI.night.screen({ label: 'Something happens', cls: 'room event' }, (p, done, lay) => {
     [...p.children].forEach((c) => c.remove()); p.classList.remove('snug', 'snugger'); const D = lay(run, null, { alpha: true, window: true, back(g) { if (view().side || !D || !D.B) return; const y = D.B.y0 - 12; g.drawImage(sill(D.T), 0, y, D.T.W, 24); g.fillStyle = NIGHT; g.fillRect(0, y + 20, D.T.W, D.T.H); } }), { T, B, mem: M } = D, side = !!D.win, was = { at: M.at, extra: M.extra }, low = view().H - B.y0; B.sync('case'); p.style.paddingBottom = side ? 0 : low + 9 + 'px';
-    /* M is what outlives a turn of the phone: the picture, which goes on where it was, the lamp, and what had been touched. laid: this lies there already and does not come in again */
-    if (M.left) { gone(); return; } let lamp = M.lamp || 0, turns = 0; M.dusk = lamp; const laid = (e) => { if (D.turned && e) e.classList.add('laid'); return e; }, swing = (to, wait = 0) => { const n = ++turns; return T.wait(wait).then(() => { if (n !== turns || lamp === to) return; lamp = M.lamp = to; const a = M.dusk; return T.play(to ? 140 : 200, (q) => { if (n === turns) M.dusk = lerp(a, to, q); }); }); };      // only the last word counts: whoever chose before the light had gone down was left with a dark picture
+    /* M is what outlives a turn of the phone: the picture, which goes on where it was, and what had been touched. laid: this lies there already and does not come in again */
+    if (M.left) { gone(); return; } const laid = (e) => { if (D.turned && e) e.classList.add('laid'); return e; };      /* (the picture stays as it is while they choose: nobody turns the light down on it) */
     let scraps = h('div.scraps'), v = honest(run, R.event.view(run)), at = null, extra = null, busy = false; const tell = (ev) => { if (on && ev && ev.length) on(ev); return ev || []; }, name = (q) => q.key || q.id || null, fly = aloft(p);
-    const pic = M.pic || (M.pic = vignette(v.id, (g, t, w, hh) => { const dusk = M.dusk; if (dusk >= 0.01) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lerp(255, 112, dusk) | 0},${lerp(255, 102, dusk) | 0},${lerp(255, 134, dusk) | 0})`; g.fillRect(0, 0, w, hh); g.restore(); } slit(g, w, hh); }, (held({ got: v.choices.flatMap((q) => list(q.gives)) }) || {}).id, v.choices.flatMap((q) => list(q.gives)).filter((e) => e.bare).map((e) => e.id)).watch(p)), told = curl(v.text), story = h('div.story.dusk', h('p.tx', told)), tall = side ? !D.low : view().H > 760, yes = (s, fn, id) => B.yes(s, fn ? { tap: fn, id: id || 'ok' } : { on: false, asleep: s !== 'DO IT', tap: () => { sfx('tap'); if (at === null && !calm()) cards.forEach((c, i) => c.animate([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], { duration: 200, delay: i * 40 })); } });
+    const pic = M.pic || (M.pic = vignette(v.id, (g, t, w, hh) => slit(g, w, hh), (held({ got: v.choices.flatMap((q) => list(q.gives)) }) || {}).id, v.choices.flatMap((q) => list(q.gives)).filter((e) => e.bare).map((e) => e.id)).watch(p)), told = curl(v.text), story = h('div.story.dusk', h('p.tx', told)), tall = side ? !D.low : view().H > 760, yes = (s, fn, id) => B.yes(s, fn ? { tap: fn, id: id || 'ok' } : { on: false, asleep: s !== 'DO IT', tap: () => { sfx('tap'); if (at === null && !calm()) cards.forEach((c, i) => c.animate([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], { duration: 200, delay: i * 40 })); } });
     /* across the picture has one side of the glass and the words the other: a leaf of its own, which scrolls if there is more on it than it can hold */
     const A0 = D.area, lw = Math.min(A0.w, 600), leaf = side ? h('div.leaf', { style: `left:${D.mid - lw / 2 - 10}px;top:${A0.y - 6}px;width:${lw + 20}px;height:${A0.h + 6}px` }) : p; if (side && D.low) D.say(v.title);
     /* on a phone on its side more than five of your things stand in one row all the same: it goes on below the name of the place, which steps aside for that long, and so does the black of the column, which would lie on top of them */
@@ -226,7 +236,7 @@
     function pick(i, again) {
       if (busy) return; const q = v.choices[i], b = cards[i]; if (q.can === false) { sfx('deny'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } if (at === i) { if (!q.needs || extra !== null) act(); return; }
       /* the words may get fewer, the picture stays as it is */
-      if (at === null) story.style.minHeight = story.offsetHeight + 'px'; at = M.at = i; extra = M.extra = null; if (!again) sfx('paper_lift', { pitch: 3 }); cards.forEach((c, j) => c.setAttribute('aria-pressed', j === i)); scraps.classList.add('some'); swing(1);
+      if (at === null) story.style.minHeight = story.offsetHeight + 'px'; at = M.at = i; extra = M.extra = null; if (!again) sfx('paper_lift', { pitch: 3 }); cards.forEach((c, j) => { auras(c); c.setAttribute('aria-pressed', j === i); }); scraps.classList.add('some');
       if (q.needs && q.needs.ids && q.needs.ids.length) { which(q.needs); yes('WHICH ONE?'); } else { broad(false); const g = list(q.gives).find((e) => known(e) && !e.bare); if (g) { story.replaceChildren(h('p.tx.about', { html: `<b>${esc(known(g).name)}.</b> ${plain(rule(run, g))}` })); K.gloss(story.firstChild); story.dataset.ask = 1; } else if (story.dataset.ask) { story.replaceChildren(h('p.tx', told)); delete story.dataset.ask; } yes('DO IT', act); }
       snug();
     }
@@ -236,7 +246,7 @@
       broad(many); story.replaceChildren(row, words); story.dataset.ask = 1;
     }
     async function act() {
-      if (busy || at === null) return; busy = true; story.style.minHeight = ''; const q = v.choices[at], id = name(q); yes(null); B.no(null); swing(0);
+      if (busy || at === null) return; busy = true; story.style.minHeight = ''; const q = v.choices[at], id = name(q); yes(null); B.no(null);
       const ev = tell(R.event.choose(run, at, extra === null ? undefined : extra)); v = honest(run, R.event.view(run)) || v; const A = v.after || {}, won = how(q, A), N = (NOISE[v.id] || {})[id] || (NOISE[v.id] || {})[id + (won === false ? '-' : '+')] || []; void ev;
       N.forEach(([s, t]) => setTimeout(() => sfx(s), t * 1000)); const first = held(A), lot = (run.desk || []).find((d) => d.kind === 'pick' && /trinket|trophy/.test(d.of)), mineWas = extra !== null && q.needs && q.needs.what === 'trinket' ? extra : undefined, seen = pic.show(at, won, { item: (first && first.id) || mineWas, give: mineWas, items: lot && lot.ids });
       cards.forEach((c, j) => { if (j !== at) toss(fly, c, j % 2 ? 1 : -1, 70 * j); }); const flown = pocket(fly, cards[at], 60); setTimeout(() => room(scraps, -1), calm() ? 0 : 90); await flown; await seen; if (!D.over) result();
@@ -271,14 +281,14 @@
     }
     /* the scraps are there, and nobody has touched one */
     function ready() {
-      if (!D.turned || v.tries) cards.forEach((c, i) => setTimeout(() => sfx('paper_land', { pitch: i, vol: 0.7 }), 45 * i + 120)); yes('DO IT'); swing(1, 1300); const can = v.choices.filter((q) => q.can !== false).length;
+      if (!D.turned || v.tries) cards.forEach((c, i) => setTimeout(() => sfx('paper_land', { pitch: i, vol: 0.7 }), 45 * i + 120)); yes('DO IT'); const can = v.choices.filter((q) => q.can !== false).length;
       if (!can) yes('WALK ON', walk, 'leave'); else if (can < 2 || v.tries) B.no('WALK ON', { id: 'leave', tap: walk });      // nothing in here is for you today, or only one thing, or you have been at it before: then nobody has to
     }
     /* what it did to you, down where your hearts and your candy are */
     function count() { const from = { x: D.mid, y: B.y0 - 90 }, dH = run.hearts - B.hearts, dC = run.candy - B.candy; if (dH > 0) B.heal(dH, from); else if (dH < 0) { sfx('heart_bite', { step: -dH }); B.hearts = run.hearts; T.play(260, (q) => { B.hot.hearts = Math.sin(q * 9) * (1 - q); }); } if (dC > 0) B.sweets(dC, from); else if (dC < 0) B.pay(-dC, from); B.sync('case'); T.wake(); }
     const sf = view().safe, W1 = D.win, notch = side ? (view().flip ? sf.right : sf.left) : 0; if (side) p.append(leaf);
     p.append(h('div.stagebox', side ? { style: `left:${W1.x}px;width:${W1.w}px;height:${W1.h}px;--n:${notch}px` } : {}, side ? '' : floor(v.id, T, 0, T.H), pic, side && D.low ? h('h2.vh', v.title) : laid(banner(v.title, side ? 40 : tall ? 34 : 28, side ? W1.w - notch - 70 : 0)), charted(run, () => busy))); leaf.append(story, scraps); scraps.append(...cards); snug(); requestAnimationFrame(snug);
-    if (v.after) { if (!D.turned) pic.show(v.done || 0, v.after.won, { item: (held(v.after) || {}).id }); lamp = M.lamp = M.dusk = 0; result(D.turned); } else { ready();
+    if (v.after) { if (!D.turned) pic.show(v.done || 0, v.after.won, { item: (held(v.after) || {}).id }); result(D.turned); } else { ready();
       if (was.at !== undefined && was.at !== null) { pick(was.at, true); if (was.extra !== null && was.extra !== undefined && mine[was.extra]) mine[was.extra](); } }
   }));
 
@@ -313,7 +323,7 @@
     /* the clean bill of health: a slip with a heart on it, and a tick that has been pressed onto it. bad: nobody will sign that one */
     const C = V.clean || { can: false, hearts: 0 }, missed = C.can ? null : say(W.why, C.why, { n: C.lost }) || 'Not today.';
     const bill = (g, x, y, z, bad) => {
-      g.save(); g.translate(x, y); g.rotate(-0.07); g.scale(z / 90, z / 90); BILL.sheet = BILL.sheet || form('-31,-40! 20,-42! 33,-28! 32,40! 0,42 -32,40!', { w: [2.4, 5.4], seed: 71204, rough: 0.5 }); BILL.sheet.draw(g, bad ? '#d9d2dc' : '#ffffff', N.ink); BT.Paper.line(g, '19,-41,1.6 20,-28,2.6 32,-28,1.6', N.ink); BT.Paper.line(g, '-22,24,1.4 2,23,2.6 21,24,1.2', bad ? '#8d8494' : '#6b78c9'); BT.Paper.line(g, '-22,32,1.2 -4,31,2.4 8,32,1.2', bad ? '#8d8494' : '#6b78c9');
+      g.save(); g.translate(x, y); g.rotate(-0.07); g.scale(z / 90, z / 90); BILL.sheet = BILL.sheet || form('-31,-40! 20,-42! 33,-28! 32,40! 0,42 -32,40!', { w: [2.4, 5.4], seed: 71204, rough: 0.5 }); BILL.sheet.draw(g, bad ? '#d8cfbe' : '#ffffff', N.ink); BT.Paper.line(g, '19,-41,1.6 20,-28,2.6 32,-28,1.6', N.ink); BT.Paper.line(g, '-22,24,1.4 2,23,2.6 21,24,1.2', bad ? '#8f8573' : '#6b78c9'); BT.Paper.line(g, '-22,32,1.2 -4,31,2.4 8,32,1.2', bad ? '#8f8573' : '#6b78c9');
       Q.pic(g, 'hearts', 'hearts', -4, -6, 40); if (bad) BT.Paper.line(g, '-26,16,2 0,-8,6 24,-28,2', N.ink); else { BILL.tick = BILL.tick || brush('2,14,3 13,27,8.6 36,-12,3', { seed: 71205, rough: 0.8 }); g.save(); g.lineJoin = 'round'; BILL.tick.fill(g, N.blue); g.restore(); } g.restore();
     };
     /* a scrap with that picture on it, painted into the paper like the words */

@@ -424,34 +424,32 @@
     if (d.first === undefined) d.first = [Board, Hud]; if (d.first.length && mode === 'page') { try { d.first.shift().draw(Stage.g, now, 0); } catch (e) { oops('behind the door', e); } return; }
     if (!d.shown++) return; door = null; d.ok();
   }
+  const PAD = '#f7f1e3';      // the paper of the pad on the desk
   function walkIn(P, boss, steps) {
     /* it is torn off: long waves, short ones and teeth, and below it the white inside of the paper, here more of it and there less */
     const n = 64, edge = Array.from({ length: n + 1 }, (_, i) => Ink.noise1(i * 0.28, 77) * 13 + Ink.noise1(i * 0.93, 31) * 6 + Ink.noise1(i * 2.7, 12) * 4), white = edge.map((_, i) => 6.5 + 7 * Math.abs(Ink.noise1(i * 0.37, 55)) + 3 * Ink.noise1(i * 1.9, 9)), dark = white.map((q, i) => q + 9 + 3 * Ink.noise1(i * 0.8, 90)); if (walked) { stats.doors.push(Math.round(performance.now() - walked)); walked = 0; }
     const from = performance.now(); let ruled = 0; const wipe = { dur: 0.42, draw(g, t, p) {
       const shut = !!door; if (shut) { wipe.u = p = 0; ruled = (performance.now() - from) / 1000; } if (Stage.calm) { g.save(); g.globalAlpha = 1 - p; g.fillStyle = INK; g.fillRect(0, 0, Stage.view.W, Stage.view.H); g.restore(); return; }      // less motion: no sheet of white paper, the dark simply lets go
-      const v = Stage.view; if (shut) { g.fillStyle = Light.C.cream; g.fillRect(0, 0, v.W, v.H); return rules(g, v, ruled); }
+      const v = Stage.view; if (shut) { g.fillStyle = PAD; g.fillRect(0, 0, v.W, v.H); return rules(g, v, ruled); }
       /* the sheet without a knife: the paper down to its edge, the lines a little further, and the white and the dark along the edge hide where they end */
       const y = v.H * (1 - p * p * p * 1.25), Y = (i) => y + edge[i] + (i / n - 0.5) * 90 * (1 - p) - 60 * Math.sin(p * Math.PI) * Math.sin(i / n * Math.PI), E = []; for (let i = 0; i <= n; i++) E.push([i / n * v.W + (i === n ? 4 : i === 0 ? -4 : 0), Y(i)]);
       const sheet = () => { g.beginPath(); g.moveTo(-4, -4); g.lineTo(v.W + 4, -4); for (let i = n; i >= 0; i--) g.lineTo(E[i][0], E[i][1]); g.closePath(); }, along = (a, b, col) => { g.beginPath(); E.forEach(([x, q]) => g.lineTo(x, q + a)); for (let i = n; i >= 0; i--) g.lineTo(E[i][0], E[i][1] + (b[i] || b)); g.closePath(); g.fillStyle = col; g.fill(); };
-      sheet(); g.fillStyle = Light.C.cream; g.fill(); rules(g, v, ruled + p * 0.42, { E, sheet }); along(5, dark, P.ink); along(0, white, '#fffdf6'); along(0, 1.2, '#d9c79c');
+      sheet(); g.fillStyle = PAD; g.fill(); rules(g, v, ruled + p * 0.42, E); along(5, dark, P.ink); along(0, white, '#fffdf6'); along(0, 1.2, '#d9c79c');
     } }; const open = steps ? new Promise((ok, bad) => { door = { steps, list: null, from, shown: 0, ok, bad }; }) : null; Cine.wipe(wipe); return open;
   }
-  /* the light behind the door turns out to be the page: its lines shoot across, one after the other, while it is already being torn away. s: seconds since. torn: the edge it has now, [[x, y], ...], and the sheet as a path */
-  function rules(g, v, s, torn) {
-    const n = run && run.duel ? run.duel.size.rows : 3, w = 13 * v.W / 390 * Math.min(1, 4 / n), shoot = (i) => { const u = clamp((s + 0.05 - i * 0.045) / 0.14); return 1 - (1 - u) * (1 - u) * (1 - u); }; g.fillStyle = INK;
-    const E = torn && torn.E, low = E ? Math.min(...E.map((q) => q[1])) : 1e9, high = E ? Math.max(...E.map((q) => q[1])) : 1e9, at = (x) => { let i = 1; while (i < E.length - 1 && E[i][0] < x) i++; const [a, b] = [E[i - 1], E[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
-    const stroke = (pts) => { g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill(); };
-    /* a line down the page ends just under the edge, as wide as it is there */
-    const down = (x, a) => {
-      const H = v.H * a, R = [[x + 1, -6], [x + w * 0.55, H * 0.5], [x, H + 6]], L = [[x - 1, -6], [x - w * 0.45, H * 0.5], [x, H + 6]], cut = E ? at(x) + 6 : 1e9; if (cut < -6) return; if (cut >= H + 6) return stroke([L[0], R[0], R[1], R[2], L[1]]);
-      const side = (q) => { const i = q[1][1] < cut ? 1 : 0, [a, b] = [q[i], q[i + 1]]; return [...q.slice(0, i + 1), [a[0] + (b[0] - a[0]) * (cut - a[1]) / (b[1] - a[1]), cut]]; }; stroke([...side(R), ...side(L).reverse()]);
+  /* the light behind the door turns out to be the page, and this is the pad it is on: cream, faint rules, three holes on the left, and the black lines of the game, brushed. They shoot across one after the other, while the sheet is already being torn away. s: seconds since. E: the edge it has now, [[x, y], ...].
+     Nothing is cut out with a clip: whatever lies on the sheet ends a little below the edge, and the white and the dark along it hide where */
+  function rules(g, v, s, E) {
+    const n = run && run.duel ? run.duel.size.rows : 3, side = v.W > v.H, k = side ? v.H / 480 : v.W / 400, w = 8.5 * k * Math.min(1, 4 / n), shoot = (i) => { const u = clamp((s + 0.05 - i * 0.045) / 0.14); return 1 - (1 - u) * (1 - u) * (1 - u); };
+    const x0 = 42 * k, x1 = v.W - 12 * k, y0 = 20 * k, y1 = v.H - 16 * k, M = 64, at = (x) => { const q = clamp(x / v.W) * (E.length - 1), i = Math.min(E.length - 2, Math.floor(q)); return E[i][1] + (E[i + 1][1] - E[i][1]) * (q - i); }, there = (x, y) => !E || at(x) + 4 > y, low = E ? Math.min(...E.map((q) => q[1])) : 1e9;
+    g.fillStyle = 'rgba(20,16,15,.17)'; g.beginPath(); for (let y = 24 * k; y < v.H; y += 22 * k) { if (y < low) { g.rect(0, y, v.W, k); continue; } let from = -1; for (let i = 0; i <= M; i++) { const on = i < M && there((i + 0.5) / M * v.W, y); if (on && from < 0) from = i; else if (!on && from >= 0) { g.rect(from / M * v.W, y, (i - from) / M * v.W, k); from = -1; } } } g.fill();
+    g.fillStyle = INK; for (const q of [0.2, 0.5, 0.8]) { const y = v.H * q; if (!E || at(20 * k) > y + 4 * k) { g.beginPath(); g.arc(20 * k, y, 7 * k, 0, 7); g.fill(); } }
+    /* a line of the brush: it begins thin, never runs quite straight, is never equally wide, and gets dry and thin at its end. down: y along, x across */
+    const line = (id, across, from, to, a, down) => {
+      if (a <= 0) return; let A = [], B = []; const flush = () => { if (A.length > 1) { g.beginPath(); A.concat(B.reverse()).forEach(([p, q]) => (down ? g.lineTo(q, p) : g.lineTo(p, q))); g.closePath(); g.fill(); } A = []; B = []; };
+      for (let i = 0; i <= 40; i++) { const t = i / 40 * a, p = from + (to - from) * t, c = across + Ink.noise1(t * 3 + id * 5.3, 41) * w * 0.35, h = w * 0.5 * Math.min(1, 0.4 + t * 2.6, 0.12 + (a - t) * 5) * (1 + 0.3 * Ink.noise1(t * 11 + id * 3.1, 42)), e = Ink.noise1(t * 23 + id, 43) * w * 0.09; if (!(down ? there(c, p - 6) : there(p, c))) { flush(); continue; } A.push([p, c - h + e]); B.push([p, c + h + e]); } flush();
     };
-    /* and one across it is only cut where the edge really runs through it */
-    const over = (y, b) => {
-      if (E && y - w > high) return; const line = [[-6, y - 1], [v.W * 0.5 * b, y - w * 0.45], [v.W * b + 6, y], [v.W * 0.5 * b, y + w * 0.55], [-6, y + 1]]; if (!E || y + w < low) return stroke(line);
-      g.save(); torn.sheet(); g.clip(); stroke(line); g.restore();
-    };
-    for (let i = 1, k = 0; i < n; i++) { const a = shoot(k++), b = shoot(k++); if (a > 0) down(v.W * i / n, a); if (b > 0) over(v.H * i / n, b); }
+    for (let i = 1, q = 0; i < n; i++) { line(i, x0 + (x1 - x0) * i / n, y0, y1, shoot(q++), true); line(i + 9, y0 + (y1 - y0) * i / n, x0 - 8 * k, x1, shoot(q++), false); }
   }
   Cine.pageWipe = walkIn;
 

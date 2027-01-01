@@ -374,6 +374,16 @@
   /* what of his head never moves. The eyes, the brows and the mouth lie between these */
   const NEAR = 1.03 * 0.84;                                     // he comes closer now and then: a little finer than he is most of the time
   const PART = {
+    /* (only as wide as he is: across, the wall beside him keeps the lamp) */
+    gloom: () => { const w = L.half + 4, t = L.top - 4, b = (L.B - L.st) / L.S + 16, O = L.O; return [[[-w, t, w, b]], (g) => {
+      I.seed(73300); const pen = (q, a, s1, w1) => { const S1 = I.hatch(q, { a, s: s1, w: w1, bow: 1.6, fray: 16, seed: 73301 + Math.round(s1 * 7 + a * 90 + w1) }); S1.fill(g, NIGHT); };
+      for (const s of [-1, 1]) {
+        const x = (v) => s * v, q = (...v) => v.map((n, i) => (i % 2 ? n : x(n))), edge = (v, o) => dark(g, q(...v), Object.assign({ see: [-w + 5, t + 5, w - 5, b + 30], len: [9, 30], w: 7 }, o));
+        edge([w, t, 40, t, 92, t + 16, O * 0.72, t + 34, O - 22, 84, O - 8, 128, w, 134]); edge([w, 262, O - 2, 268, O - 10, 400, O - 13, 540, w, 560], { len: [7, 24], w: 6 });
+        const c = (...v) => v.map(([X, Y]) => `${x(X)},${Y}!`).join(' '), up = s < 0 ? -0.95 : 0.95 - Math.PI; pen(c([O, 262], [O - 4, b], [66, b], [84, 452], [O * 0.62, 392], [O * 0.8, 300]), up, 9.5, 2.3); pen(c([O, 372], [O - 4, b], [O * 0.56, b], [O * 0.74, 448]), up + 0.62, 9, 2);
+      }
+      dark(g, [-w, b + 4, w, b + 4, w, b - 46, w * 0.55, b - 30, 0, b - 22, -w * 0.5, b - 31, -w, b - 48], { see: [-w, t, w, b - 8], len: [12, 46], w: 8 });
+    }]; },
     pen: () => [[Q.pen, Q.penTop, Q.penTip], (g) => { Q.pen.draw(g, HOT, NIGHT); Q.penTop.fill(g, NIGHT); Q.penTip.fill(g, NIGHT); dline(g, [[-1.4, -12, 0.4], [-1.6, 2, 1.8], [-1.2, 14, 0.4]], BONE); }, 1.1],
     skull: () => [[Q.hair, Q.earL, Q.earR, Q.earIn, Q.earLn, Q.face, Q.socket, Q.bags, Q.bagR, [-79, 20, -61, 38]], (g) => {
       Q.hair.fill(g, NIGHT);
@@ -536,11 +546,11 @@
   const cloth = (s, t) => { const c = lerp(0.3, 1, S.coat), k = S.sag[s]; return (x, y, p) => { const d = clamp((y - 240) / 460), u = clamp((s * x - 50) / (L.X - 50)); p[0] = s * 22 + (x - s * 22) * c + (Math.sin(t * 1.2 + y * 0.012 + s) * 5 + (S.shake ? Math.sin(t * 40 + y * 0.05) * 9 * S.shake : 0)) * d - s * k * u * 9 * (1 - d); p[1] = y + (1 - S.coat) * u * 34 + k * u * 13 * (1 - d); }; };
   const pinAt = (i, warp, p) => { const q = L.pins[i]; warp(q[0], q[1], p); return p; };
   /* what is still on his coat on one side. The one they are looking at comes last, on a burst of its own */
-  /* lit: only what they can pay for, once more, on top of the night */
+  /* lit: the counter is up, and all of it hangs on top of the strokes of the dark (gloom). What they can not pay for has a black label */
   function wares(g, s, t, warp, lit) {
     const c = clamp(S.coat * 1.6 - 0.6), p = [0, 0], big = L.z * L.S / 54, list = !s ? [7] : s < 0 ? [0, 1, 2, 8] : [3, 4, 5, 6]; if (c < 0.03) return; list.sort((a, b) => (a === S.sel) - (b === S.sel));
     for (const i of list) {
-      const w = hangs(i); if (!w || !!(S.night && ((w.can && !w.sold) || i === S.sel)) !== !!lit) continue; pinAt(i, warp, p); const on = w.up, z = L.z, how = w.sold ? 'sold' : i === S.sel ? 'on' : w.can ? '' : 'dear';
+      const w = hangs(i); if (!w || !!S.night !== !!lit) continue; pinAt(i, warp, p); const on = w.up, z = L.z, how = w.sold ? 'sold' : i === S.sel ? 'on' : w.can ? '' : 'dear';
       g.save(); g.translate(p[0], p[1]); g.rotate(w.a); const k = w.k * c; g.scale(k, k);
       if (i > 6) {
         const q = slip(w.price, how, big, i === 8), f = 1 / L.S * (1 + on * 0.1), deep = clamp((L.B - L.st) / L.S - L.pins[i][1] - 8 - z * 0.36 - q.h / 2 / L.S - 4, 0, Math.max(0, 78 - L.S * 100)); g.translate(0, 8 + z * 0.36 + deep); g.rotate(-0.05); g.drawImage(q.c, -q.w / 2 * f, -q.h / 2 * f, q.w * f, q.h * f); if (i === 8) redPen(g, q.w * 0.5 * f - 12, 20 * L.z / 66, 0.62, 0.84 * L.z / 66); g.translate(0, -q.h / 2 * f + 9); stamp(g, 'pin');
@@ -662,14 +672,13 @@
     g.save(); g.translate(0, 6 + lampAt()); g.rotate(Math.sin(t * 0.9) * 0.02); stamp(g, dark ? 'tube0' : 'tube'); g.restore(); if (!dark && !Stage.calm && fl > 3.9 && fl < 5.2) for (let i = 0; i < 4; i++) { const q = rnd(Math.floor(t * 14) * 7 + i * 13 + 5), a = 0.5 + i * 0.62 + q.range(-0.2, 0.2), r = q.range(12, 30), x = -84 + Math.cos(a) * r * 0.55, y = 17 + Math.sin(a) * r * 0.55; g.save(); g.translate(0, lampAt()); dline(g, [[-84, 17, 2.6], [x + q.range(-4, 4), y, 2.4, 1], [-84 + Math.cos(a + q.range(-0.3, 0.3)) * r, 17 + Math.sin(a) * r, 0.6]], SUN); g.restore(); }
     if (S.swirl > 0) flushed(g, t, O); else body(g, t, O);
     if (S.thrown && S.thrown.u <= 0.7) flying(g); moth(g, t); drip(g, t);
-    if (S.night) dusk(g, t, O); eddie(g); mutter(g); if (o.words !== false) words(g, t); Stage.screen(g);
+    if (S.night) dusk(g, t); eddie(g); mutter(g); if (o.words !== false) words(g, t); Stage.screen(g);
   }
   /* across the picture begins a little lower than upright, and the tube hangs as low as that */
   const lampAt = () => Math.max(0, L.top - 10);
-  /* While they choose there is one lamp in here. It stands on what they can pay for, and a slit of it on his eyes. Everything else is multiplied with the night, so that ink stays ink */
-  function dusk(g, t, o) {
-    const w = L.W, y = L.st + (HEAD - 5 + o.hy) * L.S, r = 13 * L.S, cx = L.cx + o.hx * L.S; Stage.screen(g); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#5f5677'; g.beginPath(); g.rect(-20, -20, w + 40, L.B + (S.under > 1 ? 32 : 60)); g.moveTo(cx - 62 * L.S, y - r + 5); g.lineTo(cx - 60 * L.S, y + r + 6); g.lineTo(cx + 62 * L.S, y + r - 6); g.lineTo(cx + 60 * L.S, y - r - 5); g.closePath(); g.fill('evenodd'); g.restore();
-    eddie(g); for (const s of [-1, 1]) { g.save(); g.translate(0, -Math.sin(t * 1.5)); wares(g, s, t, cloth(s, t), true); g.restore(); } g.save(); g.translate(0, Math.sin(t * 1.5) * -1.6); wares(g, 0, t, flat, true); g.restore();
+  /* While they choose, the dark comes in from all sides, combed: down from the corners, up from the counter, and with the pen over his coat. Nobody turns the light down on him, and no stroke goes through anything he sells */
+  function dusk(g, t) {
+    Stage.screen(g); eddie(g); stamp(g, 'gloom'); for (const s of [-1, 1]) { g.save(); g.translate(0, -Math.sin(t * 1.5)); wares(g, s, t, cloth(s, t), true); g.restore(); } g.save(); g.translate(0, Math.sin(t * 1.5) * -1.6); wares(g, 0, t, flat, true); g.restore();
   }
   /* his neighbour is having a different kind of day, and lately things fall on him */
   function neighbour(g, t) {
@@ -744,7 +753,7 @@
       });
       hinges(g, HOT); latchPlate(g, -lock()); latch(g, -lock(), s < 0 ? 0 : 1); g.restore();
     }
-    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#7d7296'; g.fillRect(-half, -H, half - 196, H + 10); g.fillRect(196, -H, half - 196, H + 10); g.restore();      // they sleep. His is the only one with somebody behind it
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#8a7f6c'; g.fillRect(-half, -H, half - 196, H + 10); g.fillRect(196, -H, half - 196, H + 10); g.restore();      // they sleep. His is the only one with somebody behind it
     const f = foot(); for (const s of [-1, 1]) { const x0 = s < 0 ? -half : 196, x1 = s < 0 ? -196 : half; g.save(); g.beginPath(); g.rect(x0, -f, x1 - x0, f + 12); g.clip(); floor(g, x0, x1); for (let n = 1; n * NEXT - 196 < half; n++) stands(g, s * n * NEXT, n > 1 ? '' : s < 0 ? 'two' : 'free'); g.restore(); }
     for (const s of [-1, 1]) for (let n = 0; n * NEXT + 200 < half; n++) { const x = s * (n * NEXT + NEXT / 2); quad(g, [x - 22, -H - 4, x + 22, -H - 4, x + 22, -f + 50, x - 22, -f + 50], NIGHT); brush(`${x - 9},${-H + 8},5 ${x - 8},${-H * 0.6},8 ${x - 10},${-H * 0.3},6 ${x - 9},${-f + 34},7`, { rough: 0.8 }).fill(g, n ? '#3d4459' : BONE); quad(g, [x - 25, -f + 38, x + 25, -f + 38, x + 27, -f + 56, x - 27, -f + 56], NIGHT); quad(g, [x - 21, -f + 41, x + 21, -f + 41, x + 22, -f + 52, x - 22, -f + 52], n ? '#3d4459' : BONE); }      // the posts between them stand on the floor. The doors do not
   }
@@ -835,7 +844,7 @@
     get sheetTop() { return plan(Stage.view).B; },
     /* where he stands, and across: window, the part of the glass that is his, paper: where the one about a thing may hang, talk: where his words are. [x, y, w, h] in stage pixels */
     get at() { const l = now(); return { x: l.cx, y: l.B * 0.62, window: l.window, paper: l.paper, talk: l.talk }; },
-    /* the counter is up: night, but for what they can pay for */
+    /* the counter is up */
     get night() { return !!S.night; }, set night(v) { S.night = !!v; },
     leave() {
       ready(); S.todo = []; S.coatTo = 0; S.line = ''; clearDesk(); S.sel = null; S.quiet = true; let hit = 0; const at = (k, u, t, f) => { if (u > t && !(hit & k)) { hit |= k; f(); } };

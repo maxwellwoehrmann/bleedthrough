@@ -109,13 +109,16 @@ page.on('console', (m) => {
   if (/AudioContext|willReadFrequently|GPU stall/.test(s)) return; (m.type() === 'error' ? errors : notes).push(m.type() + ': ' + s + ' ' + src);
 });
 
+/* Somebody looks. The desk (BT.Paper.table) paints only when something on it has moved, and with --fast that one time was left out: an opaque canvas nobody has painted on is black, and it stayed black. So every table is asked to paint once more */
+const LOOK = () => { window.__see = window.__hold = true; (window.__tables || []).forEach((T) => { if (!T.dead) T.wake(); }); };
+const keepTables = async () => { if (QUICK) await page.evaluate(() => { const P = window.BT && BT.Paper, make = P && P.table; if (make) P.table = (...a) => { const T = make(...a); (window.__tables = (window.__tables || []).filter((q) => !q.dead)).push(T); return T; }; }); };
 let n = 0; const seen = new Set();
 async function shot(name) {
   if (flag('blind') || flag('trace')) return null; const f = path.join(OUT, String(++n).padStart(3, '0') + '-' + name.replace(/[^a-z0-9-]+/gi, '_') + '.png');
-  if (QUICK) { await page.evaluate(() => { window.__see = window.__hold = true; }); await new Promise((ok) => setTimeout(ok, 420)); }      // three frames of the same moment, and time for whatever the style sheet moves
+  if (QUICK) { await page.evaluate(LOOK); await new Promise((ok) => setTimeout(ok, 420)); }      // three frames of the same moment, and time for whatever the style sheet moves
   await page.screenshot({ path: f }); shots.push(f);
   if (flag('wipe')) { if (QUICK) await page.evaluate(() => { window.__see = true; window.__hold = false; }); await page.evaluate(() => __wipe());      // everything is painted while it recovers (__see): what comes to rest in that time is painted once, and never again for the picture
-    await sleep(1600); if (QUICK) { await page.evaluate(() => { window.__see = window.__hold = true; }); await new Promise((ok) => setTimeout(ok, 420)); } const f2 = f.replace('.png', '-wiped.png'); await page.screenshot({ path: f2 }); shots.push(f2); }
+    await sleep(1600); if (QUICK) { await page.evaluate(LOOK); await new Promise((ok) => setTimeout(ok, 420)); } const f2 = f.replace('.png', '-wiped.png'); await page.screenshot({ path: f2 }); shots.push(f2); }
   if (QUICK) await page.evaluate(() => { window.__see = window.__hold = false; }); return f;
 }
 const tap = (x, y) => page.touchscreen.tap(Math.max(1, Math.min(W - 1, x)), Math.max(1, Math.min(H - 1, y)));
@@ -187,7 +190,7 @@ const wasStuck = (s) => { const k = JSON.stringify([s.mode, s.phase, s.ready, s.
 /* close the game and open it again. Whatever was true has to be true afterwards */
 async function reopen(where) {
   const pick = () => page.evaluate((box) => { const r = BT.Game.run || JSON.parse(localStorage.getItem(box + 'run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); }, DRAWER);
-  const was = await pick(); await page.reload(); reloads++; await page.waitForFunction(() => window.BT && BT.Game, null, { timeout: 60000 }); const now = await page.evaluate((box) => { const k = JSON.parse(localStorage.getItem(box + 'kinder') || 'null'), r = k ? k.run : JSON.parse(localStorage.getItem(box + 'run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); }, DRAWER);
+  const was = await pick(); await page.reload(); reloads++; await page.waitForFunction(() => window.BT && BT.Game, null, { timeout: 60000 }); await page.waitForFunction(() => BT.Paper && BT.Paper.table, null, { timeout: 60000 }); await keepTables(); const now = await page.evaluate((box) => { const k = JSON.parse(localStorage.getItem(box + 'kinder') || 'null'), r = k ? k.run : JSON.parse(localStorage.getItem(box + 'run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); }, DRAWER);
   if (was !== now) { let i = 0; while (was && now && was[i] === now[i]) i++; problems.push(`closed at ${where}, and something was lost: ${String(was).slice(Math.max(0, i - 60), i + 60)} | ${String(now).slice(Math.max(0, i - 60), i + 60)}`); } await sleep(300);
 }
 const generic = async (s) => { const b = thing(s, 'ok', 'leave', 'pass') || button(s, /Fine|Back to it|Close|Good|Go on|So it goes/) || s.buttons.find((q) => /\bx\b/.test(q.cls)) || s.buttons.find((q) => !q.off); if (b) await press(b); else { await tap(W / 2, H * 0.4); await sleep(200); } };
@@ -307,6 +310,7 @@ const pace = flag('trace') ? setInterval(() => page.evaluate(() => { let x = 1; 
 const t0 = Date.now(); await page.goto(URL0); let firstPaint = 0; for (let i = 0; i < 300; i++) { const s = await look(); if (!s.boot && !s.loading) { firstPaint = Date.now() - t0; break; } await sleep(30); }
 R1 = await page.evaluate(() => Object.fromEntries(Object.entries(BT.Rules.TRINKETS).map(([k, t]) => [k, t.name])));
 if (opt('speed')) await page.evaluate((v) => BT.UI.setPref('speed', v), +opt('speed'));
+await keepTables();
 if (!flag('first')) await page.evaluate((k) => BT.UI.meta.set(Object.assign({ coached: true, notes: ['all'] }, k && k !== 'backpack' ? { kits: [k], shown: [k] } : {})), opt('kit', ''));      // what it is told to bring, it has
 try { for (let d = 0; d < DAYS; d++) { const r = await day(d); console.log('day ' + (d + 1) + ': ' + r); if (r === 'stuck' || Date.now() > END) break; } } catch (e) { problems.push('the bot fell over: ' + (e.stack || e)); await shot('fell-over').catch(() => {}); }
 const trouble = await page.evaluate(() => BT.Game.trouble).catch(() => []), end = await page.evaluate(() => BT.Game.debug()).catch(() => ({ turns: {}, doors: [] })), kinds = end.turns;
