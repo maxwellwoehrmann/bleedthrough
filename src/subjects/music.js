@@ -357,9 +357,10 @@
     if (len < 0.08) return; const L = 218 * len, q = [[0, 8, 11.5], [0, -L * 0.26, 11]]; let x = 0, y = -L * 0.26, a = 0; for (let i = 0; i < 3; i++) { a -= bend * 0.86; x += Math.sin(a) * L * 0.247; y -= Math.cos(a) * L * 0.247; q.push([x, y, [10, 8.6, 6.4][i]]); }
     limb(g, q, c, { grow: 0, turn, w: [2, 4.4], blunt: 0.9, step: 6 }); limb(g, [[0, 4, 11], [0, 24, 19], [0, 44, 23], [0, 58, 17]], { ...c, fill: c.grip || c.fill }, { grow: 0, turn, w: [2, 4.8], step: 6 });
   }
-  /* pulls of a nearly dry brush, as one shape: 'x,y,w x,y,w ..|how many hairs'. A hair needs a third of its points, and there are many of them in every frame */
-  const thin = (q) => { const n = q.length >> 2, o = []; for (let h = 0; h < 2; h++) for (let i = 0; i < n; i++) if (i % 3 === 0 || i === n - 1) { const k = (h * n + i) * 2; o.push(q[k], q[k + 1]); } return new Float32Array(o); };
-  const pulls = (list, w) => { const q = merge(...list.map((s) => { const [p, n] = s.split('|'); return bristles(p, { n: +n, w }); })); return new BT.Ink.Shape(() => q.v.map((one) => one.map(thin))); };
+  /* pulls of a nearly dry brush, as one shape: 'x,y,w x,y,w ..|how many hairs'. A hair needs a sixth of its points, and there are many of them in every frame */
+  const thin = (every) => (q) => { const n = q.length >> 2, o = []; for (let h = 0; h < 2; h++) for (let i = 0; i < n; i++) if (i % every === 0 || i === n - 1) { const k = (h * n + i) * 2; o.push(q[k], q[k + 1]); } return new Float32Array(o); };
+  const lean = (q, every = 3) => new BT.Ink.Shape(() => q.v.map((one) => one.map(thin(every))));      // the same for a comb that is alive: a straight tooth needs no points along its sides
+  const pulls = (list, w) => lean(merge(...list.map((s) => { const [p, n] = s.split('|'); return bristles(p, { n: +n, w }); })), 6);
   function buildRoom() {
     seed(131900); R = { sprites: [], scare: slope(9, 1.5), zag: Array.from({ length: 21 }, (_, i) => 20 * F.hash(i * 7 + 3)), wet: blot(F.star(19, 78, 108, 31), { rough: 2 }) };
     // what does not move of the metronome. Its foot is at 0,0
@@ -376,7 +377,7 @@
     V.dry = pulls(['-268,-104,2 -200,-136,12 -112,-142,10 -50,-128,3|5', '-226,-42,2 -176,-72,9 -118,-82,7 -80,-88,3|4', '-178,4,2 -142,-28,8 -106,-44,4|4', '24,-140,3 58,-122,9 74,-82,4|4'], 2.2);      // and a brush that has run dry, along the way it is combed
     V.face = form('-56,-84 -64,-30 -65,14 -60,46 -38,76 -4,92 28,80 56,50 63,14 64,-28 56,-84 0,-108', { w: [1.6, 4.4], shade: 0.6 });
     V.dark = blot('40,-130! 60,-40! 55,8! 41,27! 52,40! 27,80! 14,120! 110,120! 110,-130!');       // one cut down the side of her face, and it turns on the cheekbone. She is all angles
-    V.darkFe = feather('46,-96 60,-40 55,8 42,26 51,40 28,79 16,112', { n: 22, len: [6, 21], w: 6.4, dir: Math.PI - 0.22, flat: 1 }); V.pen = merge(hatch('-64,38! -44,46! -30,80! -44,84! -62,58!', { a: 0.5, s: 5, w: 2, fray: 5 }), hatch('-60,-26! -50,-32! -56,16! -64,18!', { a: 0.5, s: 5.4, w: 1.8, fray: 3 }));
+    V.darkFe = lean(feather('46,-96 60,-40 55,8 42,26 51,40 28,79 16,112', { n: 22, len: [6, 21], w: 6.4, dir: Math.PI - 0.22, flat: 1 })); V.pen = merge(hatch('-64,38! -44,46! -30,80! -44,84! -62,58!', { a: 0.5, s: 5, w: 2, fray: 5 }), hatch('-60,-26! -50,-32! -56,16! -64,18!', { a: 0.5, s: 5.4, w: 1.8, fray: 3 }));
     V.gloom = blot('-110,-150! 110,-150! 108,-2! 64,-22 40,-14 16,-34 0,-18 -18,-34 -44,-14 -66,-22 -108,0!', { rough: 0.9 });
     V.nose = merge(brush('-15,29,.8 -12,37.6,4.4 -3,38.6,1'), brush('16,28,.8 13,37,4.4 4,38.4,1')); V.nostril = merge(blot('-8.4,33.6 -4.6,30.6 -1.6,34 -5,36.4', { step: 1.5 }), blot('9.6,33 5.8,30.2 2.8,33.6 6.2,36', { step: 1.5 }));
     // the fringe: three locks, and she cuts them herself
@@ -388,7 +389,7 @@
     // her grandfather's tailcoat
     V.coat = blot('-200,60! -178,-2 -138,-38 -84,-54 -40,-66! 40,-66! 84,-56 142,-44 206,-44! 240,60!'); V.coatLit = merge(blot('-132,-22! -98,-48 -56,-60! -76,-35! -64,-20! -84,-12! -52,60! -118,60!'), feather('-130,-22 -124,20 -116,58', { n: 9, len: [10, 34], w: 9, dir: Math.PI - 0.3, flat: 1 }), blot('74,-46! 92,-50! 104,-30 100,10 92,60! 72,60! 82,-10 86,-16! 72,-22!'), feather('96,-44 104,-20 98,20 92,58', { n: 10, len: [8, 30], w: 8, dir: 0.3, flat: 1 }));       // the side the light is on, and that is all of it
     V.coatLn = all(['-38,-62,1 -66,-34,4.2 -56,-20,3.6! -74,-14,4.2 -40,60,2', '40,-60,1 63,-36,4.2 54,-21,3.6! 68,-15,4.2 46,60,2'], brush);
-    V.sink = merge(blot('-160,76! -160,50! 160,50! 160,76!'), feather('-156,60 0,58 156,60', { n: 46, len: [12, 40], w: 9, dir: -Math.PI / 2, flat: 1 }));      // below the desk she goes off into the dark, for whoever holds the page aside to look
+    V.sink = merge(blot('-160,76! -160,50! 160,50! 160,76!'), lean(feather('-156,60 0,58 156,60', { n: 46, len: [12, 40], w: 9, dir: -Math.PI / 2, flat: 1 })));      // below the desk she goes off into the dark, for whoever holds the page aside to look
     V.lapel = all(['-40,-64! -70,-36! -58,-20! -76,-13! -42,60! -16,60! -26,-20!', '42,-64! 66,-38! 56,-21! 70,-15! 46,60! 22,60! 34,-20!'], blot);
     V.shirt = form('-30,-58! 32,-58! 32,-20 26,60! -20,60! -28,-20!', { w: [1.6, 3.4] }); V.shirtSh = blot('30,-66! 14,60! 60,60! 60,-66!'); V.tie = form('-5,-9! -34,-27 -43,0 -34,23 -5,8! 6,8! 36,25 45,2 36,-25 6,-10!', { w: [2, 5.4], shade: 0.9 }); V.tieLn = all(['-8,-2,.8 -22,-3,4 -36,-9,.8', '9,0,.8 24,2,4 37,9,.8'], brush);
   }
@@ -735,14 +736,14 @@
     G.wing = [form(wing, { w: [4, 11], step: 7 }), form(mir(wing), { w: [4, 11], step: 7 })];
     // their lining is red. The light comes from below and gets as far up as it can
     const lining = '-130,60! -128,-40 -150,-104! -230,-136 -330,-140 -420,-108! -428,-60 -462,0! -490,60!', rag = '-142,-100 -230,-132 -330,-136 -424,-104', pleats = ['-150,50,9 -152,-40,6 -166,-130,1', '-206,54,10 -214,-50,7 -236,-160,1', '-268,54,10 -286,-50,7 -320,-170,1', '-334,54,10 -362,-40,7 -408,-140,1'], glints = ['-176,50,1 -182,-30,3.6 -198,-110,.8', '-300,50,1 -322,-36,3.6 -352,-116,.8'];
-    G.lining = [1, 0].map((left) => { const m = left ? (q) => q : mir; return { red: merge(blot(m(lining), { step: 8 }), feather(m(rag), { n: 26, len: [10, 52], w: 13, dir: -Math.PI / 2, flat: 1, flip: !left })), fold: all(pleats.map(m), brush), lit: all(glints.map(m), brush) }; });
+    G.lining = [1, 0].map((left) => { const m = left ? (q) => q : mir; return { red: merge(blot(m(lining), { step: 10 }), lean(feather(m(rag), { n: 26, len: [10, 52], w: 13, dir: -Math.PI / 2, flat: 1, flip: !left }))), fold: all(pleats.map(m), brush, { step: 9 }), lit: all(glints.map(m), brush, { step: 9 }) }; });
     G.shirt = form('-28,-152! 32,-152! 52,-90 74,60! -74,60! -50,-90', { w: [2, 5] }); G.shirtSh = blot('26,-160! 38,-60 34,60! 90,60! 60,-160!');
     G.lapel = all(['-30,-154! -78,-120! -66,-96! -78,-88! -40,60! -96,60! -120,-60 -92,-150!', '34,-154! 82,-118! 70,-94! 82,-86! 44,60! 100,60! 124,-60 96,-148!'], blot); G.lapelLn = all(['-74,-119,1 -92,-122,5 -112,-108,1', '78,-117,1 96,-120,5 116,-106,1'], brush);
     G.tie = form('-6,-10! -40,-34 -55,-2 -42,28 -6,10! 7,10! 45,31 57,3 44,-33 7,-12!', { w: [2.4, 6.4], shade: 0.9 }); G.tieSh = all(['-10,-1,.8 -28,-4,5 -46,-12,.8', '11,1,.8 30,4,5 47,12,.8'], brush);
     // what can be seen of him from here
     G.face = form('-58,-74 -66,-30 -64,8 -46,38 -22,56 0,60 24,56 48,36 66,6 67,-32 58,-76 0,-100', { w: [2.4, 6.4] });
     G.faceSh = blot('-90,-120! 90,-120! 90,70! 24,70! 46,42 56,12! 48,-24! 30,-56! 0,-42 -30,-56! -40,-28 -60,-34! -90,-20!');
-    G.faceFe = merge(feather('46,68 47,42 55,14 47,-20', { n: 12, len: [5, 17], w: 6, dir: Math.PI + 0.25, flat: 1 }), hatch('-62,-22! -52,-26! -48,4! -52,30! -64,10!', { a: 0.5, s: 5.4, w: 2, fray: 5 }));
+    G.faceFe = merge(lean(feather('46,68 47,42 55,14 47,-20', { n: 12, len: [5, 17], w: 6, dir: Math.PI + 0.25, flat: 1 })), hatch('-62,-22! -52,-26! -48,4! -52,30! -64,10!', { a: 0.5, s: 5.4, w: 2, fray: 5 }));
     G.nose = form('-9,-62! -13,-43 -28,-32 -23,-17 0,-12 23,-17 28,-32 13,-43 9,-62!', { w: [1.6, 5] }); G.nostrils = merge(blot('-18,-25 -11,-31.5 -5,-27 -9,-20', { step: 2 }), blot('18,-25 11,-31.5 5,-27 9,-20', { step: 2 }));
     G.cheeks = all(['-61,-4,.8 -55,-18,4.6 -45,-26,.8', '-15,50,.8 0,45.6,4.6 15,50,.8'], brush);
     G.ear = form('62,-30! 74,-46 88,-40 88,-20 76,-2 64,-4!', { w: [1.8, 5] });

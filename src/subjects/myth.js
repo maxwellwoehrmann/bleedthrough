@@ -289,10 +289,10 @@
     wash = { k: 0, t: -9, f: 0, m: null, asked: false }; soak();
   }
   /* the sky, without what stands in front of it: everything that happens out there stays out there */
-  const PANE = [[-470, -331], [-14, -331], [-14, -84], [-470, -84]], BUST = [[-44, 6], [-44, -24], [-26, -40], [-58, -66], [-32, -110], [-56, -170], [-46, -208], [-37, -212], [-33, -290], [-38, -302], [-27, -316], [-14, -302], [-17, -288], [30, -226], [50, -206], [60, -158], [54, -116], [30, -102], [54, -72], [28, -34], [44, -22], [44, 6]];
+  const PANE = [[-470, -331], [-14, -331], [-14, -84], [-470, -84]], BUST = [[-55, -60], [-58, -66], [-32, -110], [-56, -170], [-46, -208], [-37, -212], [-33, -290], [-38, -302], [-27, -316], [-14, -302], [-17, -288], [30, -226], [50, -206], [60, -158], [54, -116], [30, -102], [54, -72], [46, -60]], PLINTH = [[46, 130], [-46, 130]];
   function glass(g) {
-    const [x, y, k] = PLACE(Stage.view).bust, m = g.getTransform(); g.beginPath(); g.rect(-520, -560, 1040, 600); g.translate(x, y); g.rotate(0.04); g.scale(k, k); BUST.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.setTransform(m); g.clip('evenodd');
-    g.beginPath(); g.translate(0, -180); g.rotate(DUTCH); g.translate(0, 180); PANE.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.clip();
+    const Q = PLACE(Stage.view), [x, y, k] = Q.bust, m = g.getTransform(), path = (P) => { P.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); }; g.beginPath(); g.translate(x, y); g.rotate(0.04); g.scale(k, k); path(Q.board ? BUST.concat(PLINTH) : BUST);
+    g.setTransform(m); g.translate(0, -180); g.rotate(DUTCH); g.translate(0, 180); path(PANE); g.clip('evenodd');
   }
   function classroom(g, t, s) {
     flood(g, t, s); const w = wash.k, v = Stage.view, Q = PLACE(v), dusk = smooth(0.02, 0.27, s.flood || 0), k = t % 6.3, hit = k < 0.08 || (k > 0.4 && k < 0.5), on = !s.calm && hit && w <= 0;
@@ -301,11 +301,11 @@
     if (on) { g.save(); g.globalCompositeOperation = 'color-dodge'; g.fillStyle = '#868e97'; g.fillRect(-520, -560, 1040, 600); g.restore(); }      // a strike, and for that moment everything that was hiding in here is seen. Black stays black, and a little more blue keeps the thinned ink from going brown
     if (w < 1) {
       // everything that happens behind the glass: the red that climbs up from the hills, and the rain
-      g.save(); if (w > 0) { g.beginPath(); g.rect(-520, -560, 1040, 600); } glass(g);
-      if (dusk > 0) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#d2371c'; const y = lerp(-90, -360, dusk); g.beginPath(); g.moveTo(-480, 20); for (let i = 0; i < 18; i++) { g.lineTo(-480 + i * 28, y + 20 * F.hash(i * 7 + 3)); g.lineTo(-452 + i * 28, y - 9 + 20 * F.hash(i * 7 + 3)); } g.lineTo(40, 20); g.fill(); g.globalCompositeOperation = 'source-over'; }
-      if (on) { const b = R.strikes[(t / 6.3 | 0) % 2]; g.fillStyle = PAPER; g.fillRect(-480, -420, 490, 340); g.fillStyle = INK; g.fillRect(-318, -340, 15, 260); g.fillRect(-210, -340, 8, 260); g.fillRect(-318, -214, 300, 6); b.fill(g, INK); }
+      g.save(); glass(g);
+      if (dusk > 0) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#d2371c'; const y = lerp(-90, -360, dusk); g.beginPath(); g.moveTo(-480, -87); for (let i = 0; i < 18; i++) { g.lineTo(-480 + i * 28, y + 20 * F.hash(i * 7 + 3)); g.lineTo(-452 + i * 28, y - 9 + 20 * F.hash(i * 7 + 3)); } g.lineTo(40, -87); g.fill(); g.globalCompositeOperation = 'source-over'; }
+      if (on) { const b = R.strikes[(t / 6.3 | 0) % 2]; g.fillStyle = PAPER; g.fillRect(-480, -420, 490, 333); g.fillStyle = INK; g.fillRect(-318, -340, 15, 260); g.fillRect(-210, -340, 8, 260); g.fillRect(-318, -214, 300, 6); b.fill(g, INK); }
       g.fillStyle = INK; g.beginPath();                               // straight, in rows, and every drop as long as the next
-      for (let i = 0; i < 24; i++) { const c = i % 8, y = ((t * 780 + c * 173 + (i / 8 | 0) * 150) % 450) - 440, x = c * 31 - 440 + (v.r > 330 ? 0 : 130) - (y + 200) * 0.18; if (y > -38) continue; g.moveTo(x, y); g.lineTo(x + 9.4, y - 52); g.lineTo(x + 13, y - 52); g.lineTo(x + 3.6, y); }
+      for (let i = 0; i < 24; i++) { const c = i % 8, y = ((t * 780 + c * 173 + (i / 8 | 0) * 150) % 450) - 440, x = c * 31 - 440 + (v.r > 330 ? 0 : 130) - (y + 200) * 0.18; if (y > -88) continue; g.moveTo(x, y); g.lineTo(x + 9.4, y - 52); g.lineTo(x + 13, y - 52); g.lineTo(x + 3.6, y); }
       g.fill(); g.restore();
     }
     if (Q.goat) { if (w < 1) nanny(g, t, s, Q.goat, 0); if (w > 0) { g.save(); if (w < 1) front(g, w); nanny(g, t, s, Q.goat, 1); g.restore(); } }
@@ -447,21 +447,22 @@
   for (const m of Object.keys(KID)) if (/^idle/.test(m)) for (const to of ['smug', 'think']) KID_CUES[m + '>' + to] = { via: [[{ hand: [156, -190], wrist: -0.7, held: 1, tuck: 0 }, 0.13]] };
   const KID_LOOSE = { x: [(p) => p.x, 14, 0.3], y: [(p) => p.y + p.shoulders * 0.3, 15, 0.3], turn: [(p) => p.turn, 13, 0.3], top: [(p) => p.y, 21, 0.34], topTurn: [(p) => p.turn, 18, 0.32], ear: [(p) => p.x * 0.02 + p.turn, 11, 0.14], cloth: [(p) => p.shoulders, 12, 0.32], charm: [(p) => (p.hand[0] + p.hand[1]) * 0.012 + p.wrist, 12, 0.13], cheek: [(p) => p.y, 26, 0.3] };
 
-  /* pulls of a nearly dry brush, as one shape: 'x,y,w x,y,w ..|how many hairs'. A hair needs a third of its points, and there are many of them in every frame */
-  const thin = (q) => { const n = q.length >> 2, o = []; for (let h = 0; h < 2; h++) for (let i = 0; i < n; i++) if (i % 3 === 0 || i === n - 1) { const k = (h * n + i) * 2; o.push(q[k], q[k + 1]); } return new Float32Array(o); };
-  const pulls = (list, w) => { const q = merge(...list.map((s) => { const [p, n] = s.split('|'); return bristles(p, { n: +n, w }); })); return new BT.Ink.Shape(() => q.v.map((one) => one.map(thin))); };
+  /* pulls of a nearly dry brush, as one shape: 'x,y,w x,y,w ..|how many hairs'. A hair needs a sixth of its points, and there are many of them in every frame */
+  const thin = (every) => (q) => { const n = q.length >> 2, o = []; for (let h = 0; h < 2; h++) for (let i = 0; i < n; i++) if (i % every === 0 || i === n - 1) { const k = (h * n + i) * 2; o.push(q[k], q[k + 1]); } return new Float32Array(o); };
+  const lean = (q, every = 3) => new BT.Ink.Shape(() => q.v.map((one) => one.map(thin(every))));      // the same for a comb that is alive: a straight tooth needs no points along its sides
+  const pulls = (list, w) => lean(merge(...list.map((s) => { const [p, n] = s.split('|'); return bristles(p, { n: +n, w }); })), 6);
   function buildZoe() {
     seed(100); Z = { sprites: [], pose: actor({ poses: KID, parts: KID_PARTS, of: KID_OF, cues: KID_CUES, arcs: { hand: 0.42 }, loose: KID_LOOSE, nerves: nervous, act: idler([['idle.stare', 3], ['idle.brows', 0.95], ['idle.twirl', 1.5], ['idle.owl', 2.1], ['idle.puff', 1.25], ['idle.tap', 1.9]], 3.1, 6) }), look: F.gaze(240), held: { t: -9, lift: 0 } };
     // a storm cloud that happens to be hair. Zeus gets the same outline in white
     Z.hair = blot('-92,100! -112,116 -138,104 -140,80 -126,66! -150,74 -176,58 -180,26 -160,8! -182,8 -202,-14 -196,-44 -172,-54! -192,-66 -200,-92 -184,-116 -160,-118! -170,-140 -160,-166 -132,-172 -116,-162! -118,-186 -92,-206 -62,-202 -52,-190! -40,-214 -6,-224 24,-214 32,-196! 50,-216 88,-212 106,-190 104,-172! 128,-186 158,-174 168,-146 156,-126! 178,-126 196,-106 192,-76 172,-64! 198,-56 208,-22 194,6 172,10! 188,28 182,60 160,72 142,66! 156,84 146,110 124,118 104,104! 40,130 -40,130', { rough: 1, step: 6 });
     Z.shine = all(['-140,18,1 -157,38,8 -140,57,1', '-162,-42,1 -178,-20,9 -156,0,1', '-154,-108,1 -174,-90,8 -166,-68,1'], brush);       // a storm cloud is lit from one side, one crescent a lump
-    Z.dry = pulls(['-112,-50,2 -140,-82,9 -138,-122,8 -116,-148,3|5', '-106,34,2 -128,8,7 -146,-22,7 -142,-54,3|4', '-104,92,2 -120,74,7 -122,48,5|4', '-104,-158,3 -66,-186,9 -26,-186,7 0,-170,3|5', '112,-44,2 146,-68,9 150,-108,8 132,-144,3|5', '120,-4,2 156,-10,7 178,-34,3|4', '36,-168,3 66,-188,9 92,-178,5|4'], 2);      // and where the brush ran dry on the way round a lump
+    Z.dry = pulls(['-112,-50,2 -140,-82,9 -138,-122,8 -116,-148,3|4', '-106,34,2 -128,8,7 -146,-22,7 -142,-54,3|3', '-104,92,2 -120,74,7 -122,48,5|3', '-104,-158,3 -66,-186,9 -26,-186,7 0,-170,3|4', '112,-44,2 146,-68,9 150,-108,8 132,-144,3|4', '120,-4,2 156,-10,7 178,-34,3|3', '36,-168,3 66,-188,9 92,-178,5|3'], 2);      // and where the brush ran dry on the way round a lump
     // the ends that will not lie down: one stroke of the brush each, fat at the root, gone at the tip
     Z.stray = ['-176,-40,11 -206,-34,8 -222,-48,4.6 -218,-62,2 -209,-60,.3', '-164,-140,11 -194,-150,8 -206,-168,4.4 -198,-181,1.8 -190,-176,.3', '168,-128,11 198,-140,8 206,-158,4.4 196,-170,1.8 189,-163,.3', '-30,-208,10 -44,-232,7 -34,-246,3.6 -22,-242,1.4 -24,-234,.3', '62,-206,10 78,-230,7 94,-230,3.6 96,-219,1.4 88,-217,.3'].map((s) => brush(s, { rough: 0.3 }));
     Z.face = form('-78,-60 -82,-12 -77,26 -62,58 -34,86 -4,102 24,94 54,70 76,42 84,8 80,-30 68,-66 0,-100', { w: [1.2, 3.4], shade: 0.4 });
     Z.fringe = blot('-98,60! -88,40 -88,8 -80,-20 -72,-40 -56,-56! -60,-44 -52,-40 -36,-50 -22,-68! -26,-50 -10,-46 6,-58 14,-74! 18,-50 40,-50 50,-70! 54,-46 70,-44 78,-24! 90,-6 82,34 92,66! 118,40 116,-60 80,-120 0,-140 -90,-110 -118,-30', { rough: 0.8 });
     Z.cheek = blot('96,-70! 78,-30! 66,4! 77,27! 46,74! 24,112! 42,112! 70,86! 90,46! 98,-20!');
-    Z.cheekFe = merge(feather('90,-66 82,-30 72,2 82,30', { n: 22, len: [8, 24], w: 5.4, dir: Math.PI - 0.16, flat: 1 }), feather('78,36 60,66 34,98', { n: 15, len: [7, 18], w: 5, dir: Math.PI + 0.3, flat: 1 })); Z.pen = merge(hatch('-76,-44! -60,-48! -64,4! -76,8!', { a: 0.5, s: 5.4, w: 1.8, fray: 4 }), hatch('-46,62! -28,70! -14,92! -30,84! -44,72!', { a: 0.5, s: 5, w: 1.9, fray: 5 }));      // her shadow side is combed into the light, and a few lines of pen on the other
+    Z.cheekFe = lean(merge(feather('90,-66 82,-30 72,2 82,30', { n: 22, len: [8, 24], w: 5.4, dir: Math.PI - 0.16, flat: 1 }), feather('78,36 60,66 34,98', { n: 15, len: [7, 18], w: 5, dir: Math.PI + 0.3, flat: 1 }))); Z.pen = merge(hatch('-76,-44! -60,-48! -64,4! -76,8!', { a: 0.5, s: 5.4, w: 1.8, fray: 4 }), hatch('-46,62! -28,70! -14,92! -30,84! -44,72!', { a: 0.5, s: 5, w: 1.9, fray: 5 }));      // her shadow side is combed into the light, and a few lines of pen on the other
     Z.flush = blot('92,-60! 60,-40 58,-10 40,14 48,34 38,58 24,80 4,108! 70,112 120,60 110,-40!', { rough: 1 });
     Z.gloom = blot('-120,-150! 120,-150! 120,32! 40,32! 26,24! 15,-6! 5,16 -2,20 -9,16! -18,-6! -29,24! -43,32! -120,32!');
     Z.nose = blot('8,2! 14,22 24,42 18,51 5,53! 11,44 5,26!', { rough: 0.4 }); Z.nostril = brush('-11,46,.8 -6,51,2.8 3,53,1.6 10,53,3 17,49,1');
@@ -475,7 +476,7 @@
     Z.toga = form('-30,-100! -80,-92 -126,-78 -156,-52 -170,-8 -178,60! 86,60! 52,14 16,-34 -8,-76!', { w: [2, 6], shade: 0.9, rough: 1 });
     Z.togaSh = all(['-24,-92! -16,-46 14,2 62,60! 92,60! 52,6 14,-42 -10,-88!', '-84,-46! -58,-14 -26,18 6,60! 34,60! 0,14 -34,-20 -78,-52!', '-100,-44! -96,-8 -78,24 -62,60! -34,60! -58,20 -80,-12 -92,-46!', '-118,-54! -140,-20 -146,20 -148,60! -122,60! -124,18 -122,-18 -110,-48!'], blot, { rough: 1.2 });
     Z.tag = form('-25,-19! 24,-20! 25,19! -24,20!', { w: [1.8, 4], rough: 0.6 });       // and it still says what it really is
-    Z.sink = merge(blot('-184,60! 178,60! 178,76! -184,76!'), feather('-180,68 0,66 176,68', { n: 42, len: [26, 64], w: 11, dir: -Math.PI / 2 + 0.12, flat: 1 }));      // without the page one sees how far down she goes: into the dark. No wider than she is, she is not always in front of a room
+    Z.sink = merge(blot('-184,60! 178,60! 178,76! -184,76!'), lean(feather('-180,68 0,66 176,68', { n: 42, len: [26, 64], w: 11, dir: -Math.PI / 2 + 0.12, flat: 1 })));      // without the page one sees how far down she goes: into the dark. No wider than she is, she is not always in front of a room
     // the same sheet, pulled up to the nose. Its upper edge is y 0
     Z.sheet = form('-92,16! -78,3 -62,-4 -34,5 0,9 34,4 62,-4 78,3 94,16! 128,54 172,86 204,130 214,240! -214,240! -204,130 -170,86 -126,54', { w: [2.4, 6], shade: 1, rough: 1 });
     Z.sheetSh = all(['-62,8! -58,60 -84,120 -116,240! -78,240! -58,140 -46,70 -54,8!', '-40,10! -18,50 -14,110 -30,240! 2,240! 6,120 -2,54 -30,9!', '30,9! 18,54 30,120 32,240! 64,240! 52,120 34,56 40,10!', '56,8! 62,60 92,128 118,240! 150,240! 116,130 76,62 64,8!', '-88,24! -108,58 -146,92 -176,132! -196,150! -166,92 -124,58!', '92,24! 112,58 150,92 178,132! 198,150! 168,92 126,58!'], blot, { rough: 1.2 });
@@ -742,7 +743,7 @@
     seed(3300); O = { sprites: [] };
     const bake = (draw, box, o) => { const s = F.sprite(draw, box, o); O.sprites.push(s); return s; };
     O.clouds = [[-470, -236, -326, 70, 11, 0.05], [196, 520, -340, 80, 12, -0.05], [-230, 130, -336, 80, 13, 0.08]]       // and the lowest storey moves. Its underside is combed out as well
-      .map((c) => ({ body: blot(cloud(...c), { rough: 1.6 }), fringe: feather(`${c[1] - 6},${c[2] - 6} ${lerp(c[0], c[1], 0.5)},${c[2] - 2} ${c[0] + 6},${c[2] - 6}`, { n: 26, len: [14, 46], w: 12, dir: 1.9, flat: 1 }), v: c[5] }));
+      .map((c) => ({ body: blot(cloud(...c), { rough: 1.6 }), fringe: lean(feather(`${c[1] - 6},${c[2] - 6} ${lerp(c[0], c[1], 0.5)},${c[2] - 2} ${c[0] + 6},${c[2] - 6}`, { n: 26, len: [14, 46], w: 12, dir: 1.9, flat: 1 })), v: c[5] }));
     O.far = [fork(4.4, [0, -84], [-12, -58], [-4, -54], [-18, -28], [-9, -25], [-20, 4]), fork(4.4, [0, -84], [10, -60], [2, -56], [14, -26], [6, -22], [12, 6])]; O.patch = blot(F.star(13, 74, 104, 12), { rough: 2 });
     O.tongue = ['-9,4! -14,-10 -8,-24 -10,-38! 0,-28 3,-46! 10,-26 8,-16 14,-22! 14,-6 9,4!', '-9,4! -13,-8 -12,-26! -4,-20 -3,-42! 6,-30 12,-34! 10,-18 14,-8 9,4!', '-9,4! -15,-14! -8,-16 -6,-34! 2,-24 8,-40! 11,-22 13,-6 9,4!'].map((q) => blot(q, { rough: 0.6 }));
     O.pillars = [-1, 1].map((d) => bake((g) => paintPillar(g, d), d < 0 ? [-452, -360, -286, 76] : [322, -222, 424, 76]));
