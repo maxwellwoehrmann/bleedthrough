@@ -448,13 +448,55 @@
   }
 
   /* ================================================================ SPACE
-     0,-196 is the middle of everything, and the only direction there is */
+     0,-196 is the middle of everything, and the only direction there is. It has not come alone: this was the observatory a minute ago. Three depths of it turn round the drain: dust (still), arms of light, and whatever was not
+     screwed down. The edge of the desk is on its way as well. In the second round all of that has been eaten, and one sees whose mouth it was */
   const MID = [0, -196], RAD = 126;
+  const swirl = (a0, r0, r1, turn, w) => { const o = [], n = 11; for (let i = 0; i <= n; i++) { const u = i / n, r = r0 * Math.pow(r1 / r0, u), a = a0 + turn * u; o.push(`${(Math.cos(a) * r).toFixed(0)},${(Math.sin(a) * r).toFixed(0)},${(w * Math.sin(Math.PI * Math.min(1, 0.1 + u * 0.95)) * (0.35 + r / 420)).toFixed(1)}`); } return o.join(' '); };
+  function paintFar(g, v) {
+    const boil = BT.Ink.boil; BT.Ink.boil = 0; seed(113700); const Z = rnd(77); g.save(); g.beginPath(); g.rect(-560, -620, 1120, 632); g.clip(); g.fillStyle = C.ink; g.fillRect(-560, -620, 1120, 640); g.translate(MID[0], MID[1]);
+    for (let i = 0; i < 7; i++) brush(swirl(i / 7 * TAU + Z.range(-0.2, 0.2), 160, 660, 1.9, 96 * Z.range(0.6, 1.2)), { rough: 3, step: 13, dry: 0.3, bristle: 7 }).fill(g, PLUM);
+    for (let i = 0; i < 9; i++) brush(swirl(i / 9 * TAU + Z.range(-0.3, 0.3), 190, 600, 1.5, 9), { rough: 1.4, step: 13, dry: 0.4, bristle: 3 }).fill(g, '#2c1a72');
+    for (let i = 0; i < 80; i++) { const a = Z() * TAU, r = Z.range(170, 470), q = 1 + 1.3 * Math.pow(Z(), 4); dot(g, Math.cos(a) * r, Math.sin(a) * r, q, q, i % 4 ? C.pale : C.accent); }
+    g.restore(); BT.Ink.boil = boil;
+  }
+  /* the desk is coming too: its corners stand up, and what lay on them is being drawn out like gum */
+  function paintGround(g, v) {
+    const boil = BT.Ink.boil; BT.Ink.boil = 0; seed(113800); g.fillStyle = C.ink; g.fillRect(-560, 0, 1120, 12);
+    for (const q of ['-560,14! -560,-40! -450,-34 -380,-52 -318,-96 -284,-150! -290,-96 -286,-52 -250,-34 -214,-50 -186,-84! -190,-44 -176,-16 -100,-4! 0,14!', '560,14! 560,-46! 450,-38 384,-58 330,-104 296,-164! 302,-104 300,-54 262,-32 226,-48 198,-80! 202,-42 188,-14 100,-4! 0,14!']) blot(q, { rough: 1.6 }).fill(g, C.ink);
+    for (const q of ['-440,-27,1 -372,-43,6 -312,-86,4 -287,-134,.8', '-262,-28,1 -222,-38,5 -194,-66,.8', '440,-30,1 376,-49,6 322,-94,4 299,-146,.8', '274,-24,1 232,-36,5 204,-62,.8']) brush(q, { rough: 1, dry: 0.2 }).fill(g, C.hot);
+    for (const k of [-1, 1]) gum(g, k, k < 0 ? 'ruler' : 'rail');
+    for (const q of ['-330,-52,2 -306,-80,7 -292,-120,2', '342,-60,2 316,-90,7 300,-134,2', '-214,-34,1 -198,-50,5 -189,-74,1', '228,-32,1 210,-48,5 201,-72,1']) brush(q, { rough: 1.2, dry: 0.4, bristle: 2.6 }).fill(g, C.deep);
+    BT.Ink.boil = boil;
+  }
+  /* k -1: a ruler that still stands on the desk, and its other end is in there already. 1: a rail of the dome, with its rivets */
+  function gum(g, k, what) {
+    const r0 = k < 0 ? 461 : 470, a0 = k < 0 ? 2.717 : -0.56, q = []; for (let i = 0; i <= 8; i++) { const u = i / 8, r = lerp(r0, 150, Math.pow(u, 0.9)), a = a0 + (k < 0 ? 1.05 : 0.8) * u * u; q.push([MID[0] + Math.cos(a) * r, MID[1] + Math.sin(a) * r, lerp(44, 3, Math.pow(u, 0.62))]); }
+    tube(g, q, what === 'ruler' ? C.pale : C.deep, { w: [2, 5], ink: C.ink, step: 9, blunt: 0.4, inside: (c, z, n) => {
+      const L = z.length, side = (i, u) => [z[i][0] + n[i][0] * z[i][2] * u, z[i][1] + n[i][1] * z[i][2] * u]; c.fillStyle = C.ink; c.beginPath(); for (let i = 0; i < L; i++) c.lineTo(...side(i, 0.18 + 0.05 * hash(i * 3))); for (let i = L - 1; i >= 0; i--) c.lineTo(...side(i, 0.6)); c.fill();
+      if (what === 'ruler') for (let i = 1; i < L - 6; i++) line(c, [[...side(i, -0.55), 2.4], [...side(i, i % 4 ? -0.26 : -0.05), 2]], C.ink, 2.4); else for (let i = 1; i < L - 3; i += 3) dot(c, ...side(i, -0.16), Math.max(1.4, z[i][2] * 0.1), Math.max(1.4, z[i][2] * 0.1), C.accent);
+    } });
+  }
+  /* what it has taken from the room. which: [draw, its box]. All of it about 100 across, lit from the middle of the picture */
+  const LOOT = {
+    exit: [(g) => { for (const q of ['-30,-20,2.4 -38,-44,2 -28,-60,.8', '28,-22,2.4 40,-42,2 36,-58,.8']) brush(q, { rough: 0.4 }).fill(g, C.pale); blot('-50,-24! 51,-26! 52,28! -49,28!', { rough: 0.8 }).fill(g, C.ink); form('-45,-20! 45,-22! 46,20! -45,22!', { w: [1.6, 3.6], rough: 0.7 }).draw(g, C.hot, C.ink); letters(g, 'EXIT', 0, 1, 34, 0, C.ink, 'Thick'); brush('-40,16,1 0,16,3 40,15,1', { rough: 0.4 }).fill(g, C.ink); }, [-56, -64, 58, 32]],
+    clock: [(g) => {                                                  // two minutes to three. It has been for some time
+      dot(g, 2, 3, 45, 45, C.ink); dot(g, 0, 0, 41, 41, C.hot); dot(g, 0, 0, 34, 34, C.ink); dot(g, 0, 0, 30, 30, C.pale); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = i % 3 ? 23 : 20; line(g, [[Math.cos(a) * 27, Math.sin(a) * 27, i % 3 ? 3 : 5.4], [Math.cos(a) * r, Math.sin(a) * r, i % 3 ? 2.4 : 4.4]], C.ink); }
+      line(g, [[-3, 0, 6], [15, -1.6, 5]], C.ink); line(g, [[0.4, 3, 5], [-3, -21, 3.4]], C.ink); dot(g, 0, 0, 4.4, 4.4, C.ink); brush(bow(37.5, 3.4, 4.7, 4, 0.5), { rough: 0.3 }).fill(g, C.pale); feather(Array.from({ length: 9 }, (_, i) => `${(Math.cos(-0.6 + i * 0.28) * 33).toFixed(1)},${(Math.sin(-0.6 + i * 0.28) * 33).toFixed(1)}`).join(' '), { n: 13, len: [5, 15], w: 5, dir: Math.PI + 0.9, flat: 1 }).fill(g, C.ink);
+    }, [-46, -46, 50, 51]],
+    bill: [(g) => { blot('-34,-44! 40,-46! 40,52! -32,50!', { rough: 1 }).fill(g, C.ink); form('-38,-48! 34,-50! 36,44! -36,46!', { w: [1.4, 4], rough: 1 }).draw(g, C.pale, C.ink); dot(g, 0, -20, 19, 19, C.ink); dot(g, 0, -20, 16, 16, C.hot); letters(g, 'MISSING', 0, 14, 16, 0, C.ink, 'Thick'); for (const y of [27, 36]) brush(`-22,${y},2 20,${y - 1},2`, { rough: 0.5 }).fill(g, C.ink); feather('36,-46 36,0 36,42', { n: 9, len: [6, 18], w: 7, dir: Math.PI, flat: 1 }).fill(g, C.ink); }, [-42, -54, 44, 56]],
+    world: [(g) => { brush('0,-32,2 6,-56,2 -4,-74,1.6 4,-92,.6', { rough: 0.3 }).fill(g, C.pale); globe(g, 32, 'big', C); }, [-40, -96, 40, 40]],
+    desk: [(g) => { for (const [w, c] of [[14, C.ink], [6.4, C.accent]]) { g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = c; g.beginPath(); for (const [a, b, x, y] of [[-34, 0, -44, 46], [34, 0, 44, 46], [-24, 4, -18, 38], [22, 4, 16, 38]]) { g.moveTo(a, b); g.lineTo(x, y); } g.stroke(); } form('-50,-12! 46,-14! 56,4! -56,6!', { w: [2, 4.4], rough: 0.7 }).draw(g, C.pale, C.ink); g.fillStyle = C.ink; g.fillRect(-52, 8, 104, 5); letters(g, 'x o', -8, -3, 17, 0, C.deep, 'Thick'); feather('50,-12 54,4', { n: 5, len: [14, 34], w: 5, dir: Math.PI, flat: 1 }).fill(g, C.ink); }, [-62, -20, 62, 56]],
+    pencil: [(g) => { const f = form('-62,-9! 34,-10! 62,0! 34,10! -62,9!', { w: [2, 4.4], rough: 0.6 }); f.draw(g, C.accent, C.ink); f.within(g, () => { g.fillStyle = C.pale; g.fillRect(34, -12, 30, 24); g.fillStyle = C.hot; g.fillRect(-64, -12, 15, 24); g.fillStyle = C.ink; g.fillRect(-50, -12, 4, 24); g.fillRect(-46, 2, 80, 12); dot(g, 62, 0, 11, 8, C.ink); }); }, [-70, -16, 70, 16]],
+  };
+  const ORBIT = [['clock', -1, 0.96], ['exit', 1, 0.9], ['desk', -1, 1.05], ['world', 1, 0.86], ['bill', -1, 0.9], ['pencil', 1, 0.94]];       // on which side of it they come in: above and below nobody would see them
   function buildSpace() {
-    seed(113200); S = { rot: 0, last: 0 };
-    // the great swirl: log spirals of solid ink. Later in the day it is the other way round
-    const arm = (a0, r0, r1, turn, w) => { const o = [], n = 11; for (let i = 0; i <= n; i++) { const u = i / n, r = r0 * Math.pow(r1 / r0, u), a = a0 + turn * u; o.push(`${(Math.cos(a) * r).toFixed(0)},${(Math.sin(a) * r).toFixed(0)},${(w * Math.sin(Math.PI * Math.min(1, 0.1 + u * 0.95)) * (0.35 + r / 420)).toFixed(1)}`); } return o.join(' '); };
-    const arms = (n, w, f = 0) => merge(...Array.from({ length: n }, (_, i) => brush(arm(i / n * TAU + f, 150, 640, 2.2, w), { step: 13 }))); S.arms = arms(5, 128); S.lit = arms(4, 62, 0.62);
+    seed(113200); S = { rot: 0, last: 0, sprites: [] };
+    // the great swirl: log spirals, drawn with a brush that is nearly dry
+    const Z = rnd(79), arms = (n, w, o, f = 0) => merge(...Array.from({ length: n }, (_, i) => brush(swirl(i / n * TAU + f + Z.range(-0.12, 0.12), 150 * Z.range(0.95, 1.2), 640, 2.2 * Z.range(0.85, 1.1), w * Z.range(0.7, 1.2)), o))); S.arms = arms(5, 34, { rough: 2.4, step: 13, dry: 0.4, bristle: 5 }); S.lit = arms(4, 11, { rough: 1.6, step: 13, dry: 0.3, bristle: 3.4 }, 0.5); S.thin = arms(3, 9, { rough: 1.2, step: 13, dry: 0.3, bristle: 3 }, 1.1);
+    for (const k in LOOT) { const q = F.sprite((g) => { const b = BT.Ink.boil; BT.Ink.boil = 0; seed(113300 + k.length * 7); LOOT[k][0](g); BT.Ink.boil = b; }, LOOT[k][1], { still: true }); S[k] = q; S.sprites.push(q); }
+    S.fangs = []; const e = Math.min(430, Math.max(190, Stage.view.r)), top = Stage.view.t, n = Math.max(4, Math.round(e / 62)), side = e > 250 ? 3 : 2, fang = (x, y, l, w) => { const a = Math.atan2(MID[1] - y, MID[0] - x); S.fangs.push([x, y, Math.cos(a), Math.sin(a), l, w]); };
+    for (let i = 0; i < n; i++) { const u = lerp(-1, 1, (i + 0.5) / n); if (Math.abs(u) > 0.24) fang(u * e, top - 4, 34 + 66 * Math.abs(u) * clamp(e / 380) + 8 * hash(i * 7), e * 1.7 / n); } for (const k of [-1, 1]) for (let i = 0; i < side; i++) fang(k * (e + 4), lerp(top + 118, -84, i / (side - 1)), clamp((e - 170) * 0.6, 34, 128) * (1 + 0.14 * hash(i * 5 + k)), 92);
+    L.far = Stage.layer(paintFar, 0.5); L.ground = Stage.crisp(paintGround);
   }
   /* seconds of turning, faster when it is angry. integrated, so a change of speed never jumps */
   function spin(t, s) {
@@ -462,13 +504,31 @@
     S.pace = S.pace === undefined || dt < 0 || dt > 0.5 ? fast : lerp(S.pace, fast, 1 - Math.exp(-dt * (s.mood === 'crossed' || s.mood === 'hurt' ? 22 : 3))); if (dt > 0 && dt < 0.5) S.rot += dt * S.pace * (1 + s.enraged * 0.7); else if (!S.rot) S.rot = t; return S.rot;
   }
   function world(g, t, s) {
-    const e = s.enraged, w = spin(t, s), night = e > 0.5;
-    g.fillStyle = night ? C.ink : C.deep; g.fillRect(-500, -520, 1000, 1400);
+    const e = s.enraged, w = spin(t, s), night = e > 0.5, peep = g.canvas.width < 16; if (!night || peep) lay(g, L.far);
     if (e > 0 || s.hp < 0.7) { const q = E.late.find((x) => !x.ready); if (q) { q.bake(); q.ready = true; } }        // the second ring is painted when it starts to look likely, one picture a frame
+    if (night) { g.fillStyle = C.ink; g.fillRect(-560, -620, 1120, 632); }
     at(g, MID[0], MID[1], 0, 1, () => {
-      g.save(); g.rotate(w * 0.1); if (night) S.lit.fill(g, C.deep); else S.arms.fill(g, C.ink); g.restore(); falling(g, w, e);
+      const arm = (q, v, a, c) => { g.save(); g.rotate(w * v + a); q.fill(g, c); g.restore(); }; arm(S.arms, 0.1, 0, night ? PLUM : C.deep); arm(S.lit, 0.13, 1, night ? C.deep : C.hot); arm(S.thin, 0.17, 2, night ? C.hot : C.accent);
+      if (!night || peep) loot(g, t, w, s); if (night) maw(g, t, s); falling(g, w, e);
     });
-    g.fillStyle = C.ink; g.fillRect(-500, 0, 1000, Stage.view.b);
+    lay(g, L.ground); g.fillStyle = C.ink; g.fillRect(-560, 9, 1120, Math.max(0, Stage.view.b) + 60);
+  }
+  /* everything that was not screwed down, one thing behind the other, on the same way in. The nearer it gets the faster, the smaller and the longer: it is pulled by the end that arrives first */
+  function loot(g, t, w, s) {
+    const V = Stage.view, e = Math.min(400, Math.max(V.r, -V.l)), far = Math.hypot(e + 66, 130), z0 = clamp(e / 330, 0.72, 1), n = ORBIT.length;
+    for (let i = 0; i < n; i++) {
+      const [what, side, k] = ORBIT[i], u = ((w * 0.024 + i / n + 40) % 1), r = lerp(far, 160, Math.pow(u, 0.86)), a = (side < 0 ? 2.72 : -0.5) + 1.05 * u, x = Math.cos(a) * r, y = Math.sin(a) * r, q = u * u * u, own = what === 'pencil' ? a + Math.PI : 0.3 * Math.sin(w * 0.23 + i * 2) + side * 0.12;
+      at(g, x, y, a, 1, () => { g.scale(1 + 1.7 * q, 1 - 0.5 * q); g.rotate(own - a); const z = k * z0 * lerp(1, 0.46, u); g.scale(z, z); S[what].draw(g); });
+    }
+  }
+  /* round two: there has never been a wall behind it. All round the window there are gums, and teeth as large as doors, and they have time. They stay in the dark, for the ones that matter now are in the ring */
+  const GUM = '#2e0b22';
+  function maw(g, t, s) {
+    const k = { windup: 1.12, attack: 1.3, roar: 1.2 }[s.mood] || 1, M = S.fangs.map(([x, y, c, d, l, w], i) => [x - MID[0], y - MID[1], c, d, l * (k + 0.05 * Math.sin(t * 0.9 + i * 1.3)), w * 0.5]);
+    /* a tooth from its root to its point, a little bent, and how much of it: from u to v across */
+    const tooth = (u, v, o) => { g.beginPath(); for (const [X, Y, c, d, l, w] of M) { const P = (z, q) => [X + c * z - d * q, Y + d * z + c * q], h = w + o, tip = l + o * 2.4; g.moveTo(...P(-30, u * h)); g.quadraticCurveTo(...P(l * 0.52, u * h * 0.98), ...P(tip, h * 0.16)); g.quadraticCurveTo(...P(l * 0.62, v * h * 0.66), ...P(-30, v * h)); g.closePath(); } };
+    tooth(-1, 1, 5); g.fillStyle = C.ink; g.fill(); tooth(-1, 1, 0); g.fillStyle = C.deep; g.fill(); tooth(-0.62, 1, 0.8); g.fillStyle = PLUM; g.fill();
+    for (const [o, c] of [[5, C.ink], [0, GUM]]) { g.beginPath(); for (const [X, Y, c, d, l, w] of M) { const r = w * 1.06 + o; g.moveTo(X + r * 1.1, Y); g.ellipse(X - c * w * 0.62, Y - d * w * 0.62, r * 1.1, r, Math.atan2(d, c), 0, TAU); } g.fillStyle = c; g.fill(); }
   }
   /* light on its way in */
   function falling(g, w, e) {
@@ -557,28 +617,32 @@
     seed(115000); E = { pose: mover(VOID.idle, VOID, VOIDPART, VOIDTEMPO), look: F.gaze(300), nerve: late(7, 1), arm: late(13, 1), at: [0, 0, 0], lamp: late(6.2, 0.09), swim: { from: 0, to: 0, t: -9, d: 1, mt: 9 }, planet: null, sprites: [] };
     const bake = (draw, box, o) => { const x = F.sprite(draw, box, { still: 1, ...o }); E.sprites.push(x); return x; };
     // the fire around it, seen from above: spun and flattened when drawn. two of them, before and after dinner. Clean rings, and a few dark streaks in them: without those nobody would see it turn
-    const disk = (rim, mid, core) => bake((g) => {
-      ring(g, 0, 0, 232, 84, C.ink); ring(g, 0, 0, 256, 30, rim); ring(g, 0, 0, 225, 26, mid); ring(g, 0, 0, 202, 15, core);
-      for (const [r, a0, a1] of [[256, 0.2, 2], [256, 2.5, 4], [256, 4.6, 5.8]]) brush(bow(r, a0, a1, 14)).fill(g, C.ink);
-    }, [-278, -278, 278, 278]);
+    const still = (n, fn) => (g) => { const b = BT.Ink.boil; BT.Ink.boil = 0; seed(n); fn(g); BT.Ink.boil = b; }, arcs = (g, list, color, o) => { for (const [r, a0, a1, w, fat] of list) brush(bow(r, a0, a1, w, fat), o).fill(g, color); }, drag = { rough: 1.4, step: 7, dry: 0.34, bristle: 3 }, wetly = { rough: 1.4, step: 7 };
+    const disk = (rim, mid, core) => bake(still(115100, (g) => {
+      ring(g, 0, 0, 232, 84, C.ink); ring(g, 0, 0, 255, 27, rim); ring(g, 0, 0, 225, 25, mid); ring(g, 0, 0, 202, 15, core);
+      arcs(g, [[256, 0.2, 2, 13], [255, 2.5, 4, 15], [256, 4.6, 5.8, 12], [229, 0.9, 2.3, 7, 0.3], [224, 3.3, 4.9, 8, 0.6], [231, 5.4, 6.7, 6], [203, 1.6, 2.7, 5], [201, 4, 5.2, 5]], C.ink, drag); arcs(g, [[212, 0.3, 1.5, 7], [213, 2.9, 4.1, 8], [212, 4.9, 6, 6]], core, drag); arcs(g, [[242, 1.2, 2.2, 7], [241, 4.1, 5, 7], [272, 0.1, 1.1, 6], [273, 2.1, 3.3, 7], [271, 4.2, 5.2, 6]], mid, drag);
+    }), [-284, -284, 284, 284]);
     // the light that got bent over the top: a ring of fire. The flames are few, and all of them lean the way it turns
-    const halo = (mid, core, glint) => bake((g) => {
+    const halo = (mid, core, glint) => bake(still(115200, (g) => {
       const n = 15, flames = (o, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * TAU, h = Math.PI / n * 0.86 + o * 0.004, R = 160, r = R + [30, 16, 24][i % 3] + o * 1.7, P = (q, b) => [Math.cos(q) * b, Math.sin(q) * b]; g.moveTo(...P(a - h, R - 6)); g.quadraticCurveTo(...P(a - h * 0.1, R + (r - R) * 0.42 + o), ...P(a + h * 1.5, r)); g.quadraticCurveTo(...P(a + h * 0.96, R + (r - R) * 0.3), ...P(a + h, R - 6)); g.closePath(); } g.fill(); };
-      flames(4, C.ink); ring(g, 0, 0, 148, 36, C.ink); flames(0, mid); ring(g, 0, 0, 157, 17, mid); ring(g, 0, 0, 143, 11, core); ring(g, 0, 0, 131, 7, glint);
-    }, [-210, -210, 210, 210]);
+      const round = Array.from({ length: 41 }, (_, i) => `${(Math.cos(i / 40 * TAU) * 160).toFixed(1)},${(Math.sin(i / 40 * TAU) * 160).toFixed(1)}`).join(' '); feather(round, { n: 50, len: [12, 46], w: 17, flat: 1, curve: 0.4 }).fill(g, C.ink);
+      flames(4, C.ink); ring(g, 0, 0, 148, 36, C.ink); feather(round, { n: 44, len: [8, 36], w: 9, flat: 1, curve: 0.4 }).fill(g, mid); flames(0, mid); ring(g, 0, 0, 157, 17, mid); ring(g, 0, 0, 143, 11, core); ring(g, 0, 0, 131, 7, glint);
+      arcs(g, [[164, 0.7, 2, 8, 0.4], [165, 3.5, 5, 9, 0.5], [168, 2.4, 3.2, 6], [167, 5.5, 6.4, 7], [143, 1.9, 3.1, 4], [144, 4.7, 5.9, 4.4]], C.ink, drag); arcs(g, [[152, 0.2, 1.5, 7], [151, 2.5, 3.9, 8], [153, 4.4, 5.4, 7]], core, drag); arcs(g, [[136, 1, 2.2, 5], [137, 3.6, 4.9, 5]], glint, wetly);
+    }), [-216, -216, 216, 216]);
     /* the way down. a spiral of this kind looks the same at every size, so turning it is falling into it: one set of strokes, drawn twice, one inside the other */
     seed(115400); const blade = (a0, w, r1, long, o) => brush(Array.from({ length: 10 }, (_, i) => { const u = i / 9, r = r1 * Math.pow(0.3, u), a = a0 - long * u; return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)},${(w * r / 126 * Math.min(1, 0.08 + i * 0.4, 0.2 + (9 - i) * 0.4)).toFixed(1)}`; }).join(' '), o), five = (n) => [0, 1, 2, 3, 4].filter((i) => i % 2 === n - 1).map((i) => i / 5 * TAU);
-    E.well = merge(...five(1).map((a) => blade(a + 0.6, 17, 119, 2.1, { rough: 0.9, step: 9 })));
+    E.well = merge(...five(1).map((a) => blade(a + 0.6, 21, 119, 2.1, { rough: 1.2, step: 7, dry: 0.3, bristle: 2.6 }))); E.murk = merge(...five(2).map((a) => blade(a + 0.3, 46, 124, 2.3, { rough: 1.6, step: 7, dry: 0.3, bristle: 4 }))); E.spark = merge(...five(2).map((a) => blade(a + 0.9, 7, 121, 1.7, { rough: 0.8, step: 7, dry: 0.3, bristle: 2 })));
     // the shoulders of it, and what is printed on them
     E.body = form('-470,90! -446,10 -384,-38 -292,-68 -200,-92 -120,-114 -60,-98! 0,-84 60,-98! 120,-114 200,-92 292,-68 384,-38 446,10 470,90!', { w: [3, 6], shade: -1.57, rough: 1.2, step: 8 });
     E.stars = [[-300, -34, 13], [-190, -36, 14], [-104, -20, 11], [128, -46, 11], [312, -30, 13]];
-    E.late = []; E.disk = [disk(C.deep, C.hot, C.accent), disk(C.deep, C.pale, C.accent)]; E.halo = [halo(C.hot, C.accent, C.pale), halo(C.deep, C.pale, C.accent)]; E.late.push(E.disk[1], E.halo[1]); E.sprites = E.sprites.filter((x) => !E.late.includes(x));
+    E.late = []; E.disk = [disk(C.deep, C.hot, C.accent), disk(C.deep, '#2c1a72', C.pale)]; E.halo = [halo(C.hot, C.accent, C.pale), halo(C.deep, '#2c1a72', C.pale)]; E.late.push(E.disk[1], E.halo[1]); E.sprites = E.sprites.filter((x) => !E.late.includes(x));
     E.planet = bake((g) => {                                            // Pluto. it never got over it, and now look
       const band = (a0, a1, w, c) => { g.beginPath(); g.ellipse(0, 0, 39, 11, 0, a0, a1); g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = c; g.stroke(); };
       band(0, TAU, 10, C.ink); band(0, TAU, 4.6, C.pale); dot(g, 0, 0, 29, 29, C.ink); dot(g, 0, 0, 25, 25, C.hot); g.save(); g.beginPath(); g.arc(0, 0, 25, 0, TAU); g.clip(); brush('-30,-9,8 0,-5,9 30,-11,7').fill(g, C.accent); dot(g, 34, 4, 26, 30, C.ink); g.restore(); ring(g, 0, 0, 27, 4.4, C.ink);
       band(0.12, Math.PI - 0.12, 10, C.ink); band(0.06, Math.PI - 0.06, 4.6, C.pale);
     }, [-50, -36, 50, 36]);
-    E.wide = Math.min(480, Math.max(280, Stage.view.r + 50)); E.gowns = cel(E.sprites, [C.hot, C.deep], (g, rim) => { E.body.draw(g, C.ink, rim); for (const [x, y, r] of E.stars) twinkle(g, x, y, r, C.accent, x); }, [-E.wide, -124, E.wide, 100], 1);          // only as wide as the glass
+    E.folds = merge(...['-262,-60,3 -236,-20,13 -226,34,6|6', '-150,-84,3 -128,-44,12 -122,10,5|5', '-380,-20,3 -352,16,12 -346,60,6|5', '262,-58,3 240,-20,12 232,34,6|5', '150,-82,3 132,-46,11 128,0,5|5', '384,-18,3 356,18,12 350,60,6|5'].map((q) => { const [a, n] = q.split('|'); return bristles(a, { n: +n, w: 2.6 }); })); E.comb = feather('-440,26 -378,-28 -290,-58 -200,-83 -122,-104', { n: 34, len: [6, 26], w: 6, dir: 1.2, flat: 1 }); E.comb2 = feather('122,-104 200,-83 290,-58 378,-28 440,26', { n: 34, len: [6, 26], w: 6, dir: 1.9, flat: 1 });
+    E.wide = Math.min(480, Math.max(280, Stage.view.r + 50)); E.gowns = cel(E.sprites, [C.hot, C.deep], (g, rim) => { E.body.draw(g, C.ink, rim); E.comb.fill(g, rim); E.comb2.fill(g, rim); E.folds.fill(g, rim === C.hot ? '#3a2290' : PLUM); for (const [x, y, r] of E.stars) twinkle(g, x, y, r, C.accent, x); }, [-E.wide, -124, E.wide, 100], 1);          // only as wide as the glass
   }
   /* a moon, R how big. the lid is its own shadow, so it wanes when it is bored and is new when it blinks. e, f 1 left / -1 right, k how far open, roll how far it has turned, hue the palette when it is not at home */
   const CRATERS = [[-0.62, 0.22, 0.17], [0.5, 0.6, 0.13], [0.6, -0.34, 0.14], [-0.16, -0.66, 0.12]];
@@ -636,7 +700,7 @@
   /* the inside: black, and a long way down. A thread that never stops falling, a few stars that will not make it, and the light at the end */
   function deep(g, t, w, i, vx, vy, p, lamp, dead, shut) {
     const r = 129 * (1 + 0.03 * p.gulp * Math.sin(t * 31)); dot(g, 0, 0, r, r, C.ink);
-    if (!shut) [1, 0.56].forEach((k, n) => at(g, vx * n * 0.6, vy * n * 0.6, w * (0.34 + 0.14 * n) + n, k * (1 + 0.5 * p.burp * n), () => E.well.fill(g, i ? C.hot : C.deep)));
+    if (!shut) { at(g, 0, 0, w * 0.26, 1, () => E.murk.fill(g, i ? '#571237' : '#2c1a72')); [1, 0.56].forEach((k, n) => at(g, vx * n * 0.6, vy * n * 0.6, w * (0.34 + 0.14 * n) + n, k * (1 + 0.5 * p.burp * n), () => { E.well.fill(g, i ? C.hot : C.deep); if (!n) E.spark.fill(g, i ? C.accent : C.hot); })); }
     if (!shut) for (let j = 0; j < 3; j++) { const u = (w * 0.17 + j * 0.618) % 1, r = 112 * Math.pow(0.4, u), a = j * 2.4 + 2.3 * u; twinkle(g, vx * u + Math.cos(a) * r, vy * u + Math.sin(a) * r, 11 * r / 112 + 1.5, C.pale, a); }
     at(g, vx, vy + 1, 0, 0.66, () => seat(g, t, p.lamp, lamp, dead));
   }
@@ -764,8 +828,8 @@
   };
 
   /* ================================================================ */
-  function build() { L = {}; wet.k.fill(0); wet.t = -1; wet.on = -1; buildRoom(); buildLuna(); buildSpace(); buildHorizon(); buildPull(); for (const k in L) if (k !== 'loud' && k !== 'tint') L[k].paint(); [...R.sprites, ...U.sprites, ...E.sprites].forEach((x) => x.bake()); }
-  function free() { if (!L) return; for (const k in L) L[k].free(); [...R.sprites, ...R.late, ...U.sprites, ...E.sprites, ...E.late].forEach((x) => x.free()); R = U = S = E = Q = L = null; }
+  function build() { L = {}; wet.k.fill(0); wet.t = -1; wet.on = -1; buildRoom(); buildLuna(); buildSpace(); buildHorizon(); buildPull(); for (const k in L) if (k !== 'loud' && k !== 'tint') L[k].paint(); [...R.sprites, ...S.sprites, ...U.sprites, ...E.sprites].forEach((x) => x.bake()); }
+  function free() { if (!L) return; for (const k in L) L[k].free(); [...R.sprites, ...R.late, ...S.sprites, ...U.sprites, ...E.sprites, ...E.late].forEach((x) => x.free()); R = U = S = E = Q = L = null; }
 
   BT.Scenes = BT.Scenes || {};
   BT.Scenes.astronomy = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
