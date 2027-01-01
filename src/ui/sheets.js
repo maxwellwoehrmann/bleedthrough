@@ -109,7 +109,7 @@
   function button(label, fn, o = {}) {
     const kind = o.kind || 'go', b = h('button.btn.' + kind + (o.cls ? '.' + o.cls : ''), { onclick: (e) => { if (b.getAttribute('aria-disabled') === 'true') { sfx('deny'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } sfx(o.sound || 'tap'); fn(e); }, 'data-first': o.first, 'data-id': o.id, 'aria-label': o.aria, 'aria-disabled': o.disabled ? 'true' : null }, h('span.t', o.icon || null, label), o.sub ? h('span.s', o.sub) : null);
     b.setOff = (off) => { b.setAttribute('aria-disabled', off ? 'true' : 'false'); paint(); };
-    const paint = () => { const off = b.getAttribute('aria-disabled') === 'true'; if (kind !== 'quiet') K.slab(b, off ? (kind === 'night' ? '#241f2a' : C.soot) : { go: C.accent, plain: C.paper, hot: '#d3231b', dark: C.ink, night: '#3b3444' }[kind], { seed: 'btn' + kind + (o.seed || label), under: o.under, dry: o.dry }); };
+    const paint = () => { const off = b.getAttribute('aria-disabled') === 'true'; if (kind !== 'quiet') K.slab(b, off ? (kind === 'night' ? '#2a2421' : C.soot) : { go: C.accent, plain: C.paper, hot: '#d3231b', dark: C.ink, night: '#3b332f' }[kind], { seed: 'btn' + kind + (o.seed || label), under: o.under, dry: o.dry }); };
     paint();
     return b;
   }

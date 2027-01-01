@@ -78,7 +78,8 @@
   function pull(g, w, h, color, seed) {
     const q = rnd(seed), r = (a) => q.range(0, a), k = Math.min(5, 1.5 + h * 0.06); g.beginPath(); [[r(k), r(k)], [w - r(k), r(k) * 0.6], [w - r(k) * 0.5, h - r(k)], [r(k) * 0.6, h - r(k) * 0.4]].forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fillStyle = color; g.fill();
   }
-  const slab = (el, color, o = {}) => attach(el, (g, w, h, s) => { if (BT.Paper && h > 30 && w > 60 && /^#[0-9a-f]{6}$/i.test(color)) { const bright = color === C.accent; ripped(g, w, h, color, s, { edge: o.under ? [o.under, 4, 2.5] : [bright ? '#a87a00' : darker(color), 4], tip: bright ? '#b8890088' : null, core: bright ? '#fff3b8' : null }); return; } if (o.under) { g.save(); g.translate(2.5, 4); pull(g, w, h, o.under, s); g.restore(); } pull(g, w, h, color, s); }, Object.assign({}, o, { frames: 1 }));
+  /* (black on a picture is the label a heading stands on, and its words begin right at the edge: that one is only cut) */
+  const slab = (el, color, o = {}) => attach(el, (g, w, h, s) => { if (BT.Paper && h > 30 && w > 60 && /^#[0-9a-f]{6}$/i.test(color)) { const bright = color === C.accent; ripped(g, w, h, color, s, { edge: o.under ? [o.under, 4, 2.5] : [bright ? '#a87a00' : darker(color), 4], tip: bright ? '#b8890088' : null, core: bright ? '#fff3b8' : null, side: color === C.ink ? ['soft', 'soft', 'soft', 'soft'] : null }); return; } if (o.under) { g.save(); g.translate(2.5, 4); pull(g, w, h, o.under, s); g.restore(); } pull(g, w, h, color, s); }, Object.assign({}, o, { frames: 1 }));
   /* the black desk comes up over whatever was there: its far edge is one slanted cut with a step in it. Across one can see more of its edges: it stands in the middle and comes up from below, or (.small) it lies there all by itself, or (.drawer) it is
      pulled out of the side where the thumb is, and that one cut runs from top to bottom */
   const lying = (el, w, h, q) => {
