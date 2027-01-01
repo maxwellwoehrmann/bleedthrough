@@ -270,14 +270,14 @@
     });
   }
   const LEFT = [['I will not', 'finish my', 'I will not', 'finish my'], ['I will not', 'finish', 'my']], RIGHT = [["sister's", 'sentences.', "sister's", 'sentences.'], ["sister's", 'senten-', 'ces.']];
-  /* back: as the mirror has it, and there it hangs crooked */
+  /* back: as the mirror has it, and there it hangs crooked. Nothing that matters is higher than 42 below the upper edge: the line with their rule lies there */
   function notes(g, v, paper, back) {
     const r = Math.min(v.r, 400), slim = r < 330 ? 1 : 0; if (r < 275) return;       // on a tall phone there is only a corner left for them, and across there is none
-    [-1, 1].forEach((d) => { const q = (back ? -d : d) < 0 ? LEFT[slim] : RIGHT[slim], a = (back ? -0.13 : 0.06) * d; if (slim) sheet(g, d * (r - 47), v.t + 42, 84, 66, a, q, 17, back ? -d : d, paper, back); else sheet(g, d * Math.min(302, r - 62), Math.max(-288, v.t + 56) + (back ? 10 * d : 0), 106, 94, a, q, 19.5, back ? -d : d, paper, back); });
+    [-1, 1].forEach((d) => { const q = (back ? -d : d) < 0 ? LEFT[slim] : RIGHT[slim], a = (back ? -0.13 : 0.06) * d; if (slim) sheet(g, d * (r - 47), v.t + 82, 84, 66, a, q, 17, back ? -d : d, paper, back); else sheet(g, d * Math.min(302, r - 62), Math.max(-248, v.t + 92) + (back ? 10 * d : 0), 106, 94, a, q, 19.5, back ? -d : d, paper, back); });
   }
   /* they were cut out of one piece of paper, and nobody took the trouble to cut between the two */
   function dolls(g, color) {
-    const n = 10, step = 84, sag = (x) => -132 - 60 * Math.pow(Math.abs(x) / 320, 1.6);
+    const n = 10, step = 84, sag = (x) => -116 - 40 * Math.pow(Math.abs(x) / 320, 1.5);
     for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * step, y = sag(x), up = (d) => sag(x + d * step / 2) - y + 27; at(g, x, y, 0, 1, () => {
       for (const d of [-1, 1]) {
         dot(g, d * 11.5, 1, 9.6, 10, color); line(g, [[d * 18, 4, 4], [d * 23, 9, 5], [d * 24.5, 15, 4]], color); line(g, [[d * 11.5, 8, 7], [d * 11.5, 20, 7]], color);
@@ -301,7 +301,7 @@
   function paintGlass(g, v) {
     seed(210960); const Q = rnd(44), n = 13, A = Array.from({ length: n }, (_, i) => (i + Q.range(-0.24, 0.24)) / n * TAU + 0.2), P = A.map((a) => { const q = [[MID[0], MID[1]]]; let b = a; for (let r = 130; r < 640; r += 92) { b = a + Q.range(-0.05, 0.05); q.push([MID[0] + Math.cos(b) * r, MID[1] + Math.sin(b) * r]); } return q; });
     // in every piece of it there is one of them, and she has been awake longer than you
-    for (const [x, y, z, lid, d] of [[v.r - 56, -176, 1, 0.42, -1], [56 - v.r, -128, 0.86, 0.56, 1]]) if (v.r > 330) at(g, x, y, 0.1 * d, z, () => { dot(g, 0, 0, 31, 30, C.ink); dot(g, 0, 0, 27, 26, C.peer); g.save(); g.beginPath(); g.ellipse(0, 0, 27, 26, 0, 0, TAU); g.clip(); dot(g, d * 9, 5, 8, 8, C.ink); g.fillStyle = C.ink; g.fillRect(-30, -30, 60, 4 + 52 * lid); g.fillStyle = C.ray; g.fillRect(-30, -30, 60, 52 * lid); g.restore(); line(g, [[-22, 33, 0.8], [-4, 38, 4], [18, 33, 0.8]], C.peer, 1); line(g, [[-30, -36, 2], [0, -45, 7], [28, -38, 2]], C.peer); });
+    for (const [x, y, z, lid, d] of [[v.r - 56, -142, 1, 0.42, -1], [56 - v.r, -116, 0.86, 0.56, 1]]) if (v.r > 330) at(g, x, y, 0.1 * d, z, () => { dot(g, 0, 0, 31, 30, C.ink); dot(g, 0, 0, 27, 26, C.peer); g.save(); g.beginPath(); g.ellipse(0, 0, 27, 26, 0, 0, TAU); g.clip(); dot(g, d * 9, 5, 8, 8, C.ink); g.fillStyle = C.ink; g.fillRect(-30, -30, 60, 4 + 52 * lid); g.fillStyle = C.ray; g.fillRect(-30, -30, 60, 52 * lid); g.restore(); line(g, [[-22, 33, 0.8], [-4, 38, 4], [18, 33, 0.8]], C.peer, 1); line(g, [[-30, -36, 2], [0, -45, 7], [28, -38, 2]], C.peer); });
     const crack = (q, w) => { line(g, q.map(([x, y], i) => [x, y, w + 4.4, 1]), C.ink); line(g, q.map(([x, y], i) => [x, y, Math.max(1.4, w - i * 0.3), 1]), C.crack, 1); };
     P.forEach((q, i) => { const z = P[(i + 1) % n], j = 2 + (i % 2); crack([q[j], [lerp(q[j][0], z[j][0], 0.45) * 0.95, lerp(q[j][1] - MID[1], z[j][1] - MID[1], 0.5) * 0.95 + MID[1]], z[j + (i % 3 === 0 ? 1 : 0)]], 2.6); }); P.forEach((q) => crack(q, 4.6)); notes(g, v, C.page, true);
     for (const d of [-1, 1]) feather(`${d * (v.r + 6)},-420 ${d * (v.r + 6)},10`, { n: 34, len: [24, 84], w: 13, dir: d > 0 ? Math.PI : 0, flat: 1 }).fill(g, C.ink);
@@ -431,9 +431,9 @@
   /* how far the glass has opened: the new world comes out of the middle, and its edge is broken */
   const broken = (g, w) => { g.beginPath(); for (const d of [1, -1]) for (let i = 0; i <= 22; i++) { const y = d > 0 ? -560 + i * 80 : 1200 - i * 80; g.lineTo(d * Math.max(0, w + (i % 2 ? 16 : -16) + 9 * F.hash(i + 3)), y); } g.closePath(); };
   function opened(g, w, fn) { g.save(); broken(g, w); g.clip(); fn(); broken(g, w); g.lineWidth = 9; g.lineJoin = 'miter'; g.strokeStyle = C.crack; g.stroke(); g.restore(); }
-  /* a bulb, and its wire spells what there is twice of */
+  /* a bulb, and its wire spells what there is twice of. It hangs as low as their chins: further up there is no room between them */
   function bulb(g, a, k) {
-    const T = Stage.view.t, y = Math.max(-318, T + 14), x = sway; line(g, [[x * 0.2, -600, 4], [x * 0.8, y - 80, 4], [x, y - 30, 4]], C.ink);
+    const y = -163, x = sway; line(g, [[x * 0.1, -600, 4.4], [x * 0.55, -380, 4.4], [x, y - 30, 4.4]], C.ink);
     at(g, x, y, -a * 0.8, 1, () => {
       if (k > 0.3) gather(g, C.bulb, () => { for (let i = 0; i < 12; i++) { const b = (i + 0.5) / 12 * TAU, r = 27, l = i % 2 ? 9 : 15; if (b > 4.2 && b < 5.3) continue; line(g, [[Math.cos(b) * r, Math.sin(b) * r + 2, 3.6], [Math.cos(b) * (r + l), Math.sin(b) * (r + l) + 2, 0.8]], C.bulb); } });
       g.fillStyle = C.ink; g.beginPath(); g.moveTo(-9, -34); g.lineTo(9, -34); g.lineTo(11, -14); g.lineTo(-11, -14); g.closePath(); g.fill(); dot(g, 0, 2, 20.5, 20.5, C.ink); dot(g, 0, 2, 17, 17, k > 0.3 ? C.bulb : C.ink); line(g, [[-8, -3, 2.6, 1], [-4.5, 8, 3.2, 1], [0, 0, 2.6, 1], [4.5, 8, 3.2, 1], [8, -3, 2.6, 1]], k > 0.3 ? C.ink : C.crack, 3.4);
@@ -445,7 +445,7 @@
     const e = s.enraged, a = lamp(t, s), w = clamp((e - 0.34) / 0.4), k = 1 - smooth(0.06, 0.36, e); sway = Math.sin(a) * 122; ahead(s);
     twice(g, s, () => {
       if (w < 1) {
-        lay(g, L[pot === 'full' ? 'darkFull' : 'dark']); g.save(); H.glow.clip(g, (x, y, o) => { const z = 0.3 + 0.7 * k; o[0] = x * z + sway * 1.3; o[1] = y * z - 236; }); one(g, s, (n) => lay(g, L['lit' + n])); g.translate(sway * 1.3, -236); if (k > 0.9) H.rip.fill(g, C.wall); g.restore(); bulb(g, a, k);
+        lay(g, L[pot === 'full' ? 'darkFull' : 'dark']); g.save(); H.glow.clip(g, (x, y, o) => { const z = 0.3 + 0.7 * k; o[0] = x * z + sway * 1.3; o[1] = y * z - 218; }); one(g, s, (n) => lay(g, L['lit' + n])); g.translate(sway * 1.3, -218); if (k > 0.9) H.rip.fill(g, C.wall); g.restore(); bulb(g, a, k);
       }
       if (w > 0) {
         const glass = () => { one(g, s, () => { g.fillStyle = C.ray; g.fillRect(-520, -560, 1040, 1700); }); g.save(); g.translate(MID[0], MID[1]); g.rotate(s.calm ? 0.12 : t * 0.07); H.rays.fill(g, C.ink); g.restore(); lay(g, L[pot === 'full' ? 'glassFull' : 'glass']); };

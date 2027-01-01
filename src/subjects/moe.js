@@ -196,7 +196,7 @@
     // the screen hangs in the dark, and only the middle of it is lit
     R.screen.fill(g, C.wall); for (const d of [-1, 1]) brush(`${d * 262},-560,2 ${d * 259},-240,3.6 ${d * 258},-20,2`, { rough: 1, dry: 0.2 }).fill(g, C.far);
     blot(round(x, y, r, r), { rough: 2 }).fill(g, C.lit); burn(g, x, y, r, r, C.wall, [10, 40]);
-    ROWS.forEach((q, i) => say(g, q, -178 + [6, 0, -4, 6][i], -306 + i * 31, 27, 0.012, C.note));
+    ROWS.forEach((q, i) => say(g, q, -178 + [6, 0, -4, 6][i], -287 + i * 30, 27, 0.012, C.note));
     if (v.r > 340) at(g, -330, -226, -0.05, 1, () => {       // the last page anybody has turned
       brush('-6,-86,3 0,-74,4', {}).fill(g, C.faint); form('-50,-72! 48,-74! 51,62! -48,66!', { w: [2, 5], rough: 0.7 }).draw(g, C.page, C.ink); blot('-32,-12 -40,-34 -27,-52 -5,-56 16,-54 34,-39 34,-14 20,0 0,2 -18,0', { rough: 0.8 }).fill(g, C.ink); brush('0,-54,7 4,-66,4', {}).fill(g, C.ink);
       for (const q of ['-24,-36! -9,-36! -16,-23!', '7,-36! 22,-38! 15,-24!', '-26,-17! -15,-11! -11,-16! 2,-10! 7,-16! 24,-19! 13,-5! -13,-4!']) blot(q, { rough: 0.3 }).fill(g, C.grin); say(g, 'OCT', 0, 34, 42, 0, C.ink, 'center', 'Thick');
@@ -246,7 +246,7 @@
   }
   function classroom(g, t, s) {
     const w = up(t, s), o = nods(t), f = o >= FALL ? o - FALL : fell(w, s), k = f >= 0 ? 1 - outCubic(clamp(f / 0.16)) : o >= 0 ? 1 : w < 0 ? 0 : s.calm ? (w > 0.3 ? 1 : 0) : inCubic(clamp((w - W.snap) / 0.16));      // how far the screen is up
-    const hp = s.hp === undefined ? 1 : s.hp; if (k > 0 || hp < 0.96) ahead(); for (const [n, due] of [['day', k > 0 || hp < 0.96], ['nightDusk', hp < 0.34], ['dayDusk', hp < 0.34], ['nightFull', hp < 0.3], ['dayFull', hp < 0.3]]) if (due && L[n].dirty) { L[n].paint(); break; }       // a picture nobody needs yet is painted in a quiet moment before that, and one at a time
+    const hp = s.hp === undefined ? 1 : s.hp; if (k > 0 || hp < 0.96) ahead(); for (const [n, due] of [['day', k > 0 || hp < 0.96], ['nightDusk', hp < 0.34], ['dayDusk', hp < 0.34], [k > 0.5 ? 'dayFull' : 'nightFull', hp < 0.3]]) if (due && L[n].dirty) { L[n].paint(); break; }       // a picture nobody needs yet is painted in a quiet moment before that, and one at a time
     twice(g, s, () => {
       if (k > 0) { const q = w - W.land, jump = q > 0 && q < 0.5 && !s.calm ? 9 * Math.exp(-q * 8) * Math.sin(q * 46) : 0; one(g, 'day', s, jump); }
       if (k < 1) { g.save(); const y = lerp(40, -500, k); if (k > 0) { g.beginPath(); g.rect(-540, -620, 1080, 620 + y); g.clip(); } one(g, 'night', s); g.restore(); if (k > 0) { g.fillStyle = C.ink; g.fillRect(-266, y - 24, 532, 14); g.fillStyle = C.pale; g.fillRect(-262, y - 20, 524, 5); } }

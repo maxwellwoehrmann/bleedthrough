@@ -659,7 +659,8 @@ Colours: `C` is the pot of paint in use (POT: bare = ink on bone, dusk = the sam
 ### src/subjects/twins.js
 Detention: the twins Ida and Ada, one rig drawn twice (mirrored), merging into one face at half health (s.enraged). One shared sweater; no boss of its own (`solo: true`).
 Puts `BT.Scenes.twins` = { moods, solo, palette, build, free, classroom, student, studentHand }.
-Needs `BT.Ink.knife`, `BT.Ink.sample/normals/Shape`, `BT.Figure` (poser, hand, grip, gaze, mix), `BT.Stage`, optional `BT.Doodles`, font "Thick".
+Needs `BT.Ink.knife`, `BT.Ink.sample/normals/Shape`, `BT.Figure` (poser, hand, grip, gaze, mix, star), `BT.Stage`, optional `BT.Doodles`, fonts "Thick" and "Hand".
+Colours work as in brick.js (POT, dyed, twice, one); what the two wear is in DAY and GLASS, which change with the pot. Up to s.flood 0.3 only the light turns pink. The room is two pictures, L.dark and L.lit, and the light is the shape (H.glow) one sees the second one through: it swings with the bulb, and its teeth go over the two sheets of paper, the cherries and the paper girls. Round two is L.glass (cracks, the sheets as the mirror has them, an eye in two of the pieces) over turning rays. Nothing that matters hangs in the top 42 units: the line with the rule lies there.
 Before changing: poses are written from Ida's side; Ada is mirrored, with her own list and lag (BEHIND, SPEED). student and studentHand share one cached frame (meet). steady() mutates the speed table handed to F.poser. Idle gags run on a 24 s clock, 25 s when merged.
 
 ### src/subjects/gwen.js
@@ -676,10 +677,11 @@ Needs BT.Ink, BT.Figure (mix, hand-pose numbers), BT.Stage (calm, page, pageToSc
 Before changing: K (dry/drowned paint) is set in frame(); module const W is the running swipe, but several functions use a local W for other things. twist(a) starts the swipe and working() overrides his mood with 'attack' while it runs. student and studentHand share the cached frame G.now. In the basement (`run.deep`) he stands in front of the door that he guards: below() asks, doorway() paints it (Cine.door.standing), and what he says there are the `deep..` lines of voices.js.
 
 ### src/subjects/kyle.js
-Detention substitute Kyle: chalk lettering, the rule written live on the board, seated rig with chair, arms, leg, shoe and idle antics.
+Detention substitute Kyle: chalk lettering, the rule written live on the board, seated rig with chair, arms, leg, shoe and idle antics. Round one is an empty classroom at night, round two a film with his own shadow in it.
 Puts BT.Scenes.kyle (solo, moods ['crossed'], build, free, classroom, student, studentHand; no boss/world).
 Needs BT.Ink, BT.Figure (poser, hand, fist, grip), BT.Stage, BT.Game.run.duel and BT.Board.state.signs (icon 'board', from rules/detention.js), BT.Doodles (optional).
-Before changing: chalk ABC has capitals, x, +, and the digit 2 only, so a new rule text needs its letters added; words are drawn by the classroom or by the student (flag `wall`), never both; act() caches one result per frame.
+Before changing: chalk ABC has capitals, x, +, and the digit 2 only, so a new rule text needs its letters added; words are drawn by the classroom or by the student (flag `wall`), never both; act() caches one result per frame. NEXT on the board has only a question mark after it, so that it never claims a rule.
+Colours work as in brick.js (POT, dyed, twice, one): up to s.flood 0.3 only the light turns yellow. The rooms are L.board and L.film, each also as Dusk and Full. His jacket is black in front of black: it lives from its ribs (`cord`) and its rim. paw() shows the back of a hand that lies on his own head (Lv, Rv).
 
 ### src/subjects/nibbles.js
 Detention: Mr. Nibbles the hamster (fur outlines, habits, spill, shrinks to a tiny hamster and shuts himself in the cage). No boss.
@@ -693,10 +695,11 @@ Needs BT.Ink.knife, BT.Figure (incl. hand, grip, limp, open), BT.Stage, optional
 Before changing: `studentHand` reuses `K.now` computed by `student`, so draw order matters; new pose fields need a default in ONE.idle and a WHEN entry if their timing differs.
 
 ### src/subjects/moe.js
-The Detention sleeper Moe: two figures (asleep mountain, awake), dream cloud, projector room, the wake-up and fall-back sequence on its own clock, and his hands.
+The Detention sleeper Moe: two figures (asleep mountain, awake), dream cloud, the spot of a forgotten projector with what he had to write, the wall behind the screen with the rest of it, eyes in the dark, the wake-up and fall-back sequence on its own clock, and his hands.
 Puts `BT.Scenes.moe` = {moods:['crossed'], solo:true, palette, build, free, classroom, student, studentHand} (no boss half).
 Needs BT.Ink (knife, queue), BT.Figure (incl. poser), BT.Stage, BT.Doodles, and reads BT.Game.run.duel (foe.subject, tw.up, foe.enraged) and BT.Board.state.signs (icon 'sleep').
 Before changing: whether he is up comes from the game rules during a duel and from s.enraged/s.hp elsewhere; the `W` timings drive room, figure and hand together.
+Colours work as in brick.js (POT, dyed, twice, one): up to s.flood 0.3 only the light turns green. The rooms are L.night and L.day, each also as Dusk and Full. The awake half of his face is black, and what is drawn on it is drawn in C.on.
 
 ## src/ui
 
