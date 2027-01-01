@@ -358,7 +358,7 @@
        chair  roll to the side, rock back (1) or forward (-1), spin in half turns, hide 1 he is behind it, tip 0..1 over it goes
        head   x y turn size         eyes  see bulb(). conv: how cross-eyed      glee 1 shut with joy      gloom his hair's shadow comes down
        brow   [up, ang] each        mouth see BT.Figure.mouth      blep tongue in the corner of the mouth
-       L R    where the hands are, Lb Rb 1 behind his head, Lk Rk which way the elbow bends, Lw Rw bend of the wrist, Lf Rf fingers, Rv 1 we see the back of it      sho  [half their width, height]
+       L R    where the hands are, Lb Rb 1 behind his head, Lk Rk which way the elbow bends, Lw Rw bend of the wrist, Lf Rf fingers, Lv Rv 1 we see the back of it (a hand on his own head always shows it)      sho  [half their width, height]
        over 1 that arm is in front of the page      foot 1 on your page, press how hard, tap      shades [x, y, turn] in head space, 0,0 is the bridge of his nose
        hair   0 as he slept .. 1 on end      sweat */
   const H = F.hand, WIDE = { curl: [0, 0.03, 0, 0.06], spread: 1.1, thumb: -1.05, tuck: 0.1, lean: 0 }, PINCH = { curl: [0.5, 0.62, 0.86, 0.94], spread: 0.1, thumb: 0.5, tuck: 0.5, lean: 0 }, SCRATCH = { curl: [0.42, 0.36, 0.38, 0.4], spread: 0.6, thumb: -0.6, tuck: 0.6, lean: 0 }, SHAKA = { curl: [1, 1, 1, 0], spread: 0.6, thumb: -1.25, tuck: -0.1, lean: 0.1 }, HORNS = { curl: [0, 1, 1, 0.02], spread: 0.45, thumb: 0.36, tuck: 0.55, lean: 0 }, PRESS = { curl: [0.12, 0.08, 0.1, 0.2], spread: 0.5, thumb: -0.5, tuck: 0.3, lean: 0 }, WRAP = { curl: [0.62, 0.66, 0.7, 0.76], spread: 0.1, thumb: -0.3, tuck: 0.5, lean: 0 }, FIRM = { curl: [0.84, 0.86, 0.88, 0.9], spread: 0, thumb: 0.35, tuck: 0.6, lean: 0 };
@@ -373,7 +373,7 @@
       x: 0, y: 0, turn: 0.05, size: 1, roll: 0, rock: 0, spin: 0, hide: 0, tip: 0, sho: [72, -84],
       open: [0.5, 0.64], ang: [-0.15, -0.3], sq: [0, 0], iris: 1, wince: [0, 0], conv: 0, dizzy: 0, glee: 0, gloom: 0, lead: [0, 0, 0], brow: [[-2, 0.1], [13, -0.15]],
       mouth: { w: 46, l: -3, r: -13, top: 0, open: 17, skew: 0.3, tooth: 11, low: 0, grit: 0.7, tongue: 0, lip: 6.5 }, blep: 0,
-      L: [-36, -256], Lb: 1, Lk: 1, Lw: 0, Lf: H.limp, R: [56, -256], Rb: 1, Rk: 1, Rw: 0, Rv: 0, Rf: H.limp, over: 0,
+      L: [-36, -256], Lb: 1, Lk: 1, Lw: 0, Lf: H.limp, R: [56, -256], Rb: 1, Rk: 1, Rw: 0, Rv: 0, Lv: 0, Rf: H.limp, over: 0,
       foot: 1, press: 0, tap: 1, shades: [2, -84, -0.06], hair: 0, sweat: 0, sink: 0, 
     },
     /* the shades come down by themselves. it took him a summer to learn that */
@@ -396,7 +396,7 @@
     hurt: (mt, t, s) => {
       const b = force(s), k = 1 - smooth(0.3, 0.8, mt) * 0.7, turnIt = b > 0.7 && !Stage.calm, a = smooth(0.36, 0.92, mt), sp = turnIt && mt < 0.92 ? 2 * a : 0, w = Stage.calm ? 0 : wave(t, 33, 1.6), dz = turnIt ? smooth(0.5, 0.56, mt) : 0;
       return { x: 12 + 24 * b * k + w, y: -4 + 6 * b * k, turn: 0.1 + 0.26 * b * k + (dz ? wave(t, 8, 0.1) : 0), size: 1.02 + 0.05 * b * k, roll: 22 * b * k, rock: 0.9 * k, spin: sp, open: [1.22 * dz, 1.32], ang: [0, 0], iris: 0.5, wince: [1.05 * (1 - dz), 0], dizzy: dz, brow: [[-9, 0.7], [20 + 8 * b, -0.7]], lead: [0.3, -0.2, 0.7],
-        mouth: { w: 44 + 6 * b, l: 14, r: 3, top: -7, open: 30 + 14 * b * k + w, skew: -0.4, tooth: 12, low: 9, grit: 1 - dz, tongue: dz, lip: 7 }, L: mix([-112 + 24 * b * k, -166 - 24 * b * k], [-146 + wave(t, 8, 9), -132 + wave(t, 8, 7, 1)], dz), Lb: 0, Lf: mix(PRESS, H.limp, dz), Lw: lerp(-0.3, -0.7, dz), R: mix([126 + 34 * b * k, -150 + 18 * b * k], [166 + wave(t, 8, 9, 2), -136 + wave(t, 8, 7, 3)], dz), Rb: 0, Rf: mix(PRESS, H.limp, dz), Rw: lerp(0.4, 0.7, dz),
+        mouth: { w: 44 + 6 * b, l: 14, r: 3, top: -7, open: 30 + 14 * b * k + w, skew: -0.4, tooth: 12, low: 9, grit: 1 - dz, tongue: dz, lip: 7 }, L: mix([-112 + 24 * b * k, -166 - 24 * b * k], [-146 + wave(t, 8, 9), -132 + wave(t, 8, 7, 1)], dz), Lb: 0, Lf: mix(PRESS, H.limp, dz), Lw: lerp(-0.3, -0.7, dz), R: mix([126 + 34 * b * k, -150 + 18 * b * k], [166 + wave(t, 8, 9, 2), -136 + wave(t, 8, 7, 3)], dz), Rb: 0, Rf: mix(PRESS, H.limp, dz), Rw: lerp(0.4, 0.7, dz), Lv: 1 - dz, Rv: 1 - dz,
         foot: 0, shades: [2 + 10 * b * k, -84 - 90 * b * Math.sin(clamp(mt / 0.55) * Math.PI), -0.06 + (mt < 0.55 ? TAU * smooth(0, 0.55, mt) : 0)], hair: 0.6 + 0.6 * b * k, sweat: 0.7};
     },
     /* nobody in this chair */
@@ -450,8 +450,8 @@
   function lean(g, p) { const q = corner(-46, -6); sleeve(g, [[X0 - p.sho[0], p.sho[1] + 8, 72], [lerp(X0 - p.sho[0], q.x, 0.55) - 14, lerp(p.sho[1], q.y, 0.4), 72], [q.x, q.y + 12, 70]], 0.14); }
   const HAND = 0.76, BACK = { back: true, under: true };
   /* From the back the thumb comes out behind the hand */
-  function paw(g, b, p, o = b.i && p.Rv > 0.5 ? BACK : {}) {
-    at(g, b.x, b.y, b.a + b.w, HAND * b.d * (o.back ? -1 : 1), () => F.hand(g, b.f, SKIN(), { shade: Math.cos(b.a + b.w) > 0.2, slim: 1.02, ...o }), HAND);
+  function paw(g, b, p, o = (b.i ? p.Rv : p.Lv) > 0.5 ? BACK : {}) {
+    at(g, b.x, b.y, b.a + b.w, HAND * b.d * (o.back ? -1 : 1), () => F.hand(g, b.f, SKIN(), { shade: Math.cos(b.a + b.w) > 0.2 && !(o.back && pot !== 'full'), slim: 1.02, ...o }), HAND);
   }
   function cuff(g, x, y, a, d) { at(g, x, y, a, d, () => { K.wrist.draw(g, C.cloth, C.ink); if (pot !== 'full') K.welt.fill(g, C.edge); }, 1); }
   const front = (g, b, p, bob, o) => { if (b.back) return; fore(g, b); if (b.i && p.handle > 0.5) return pour(g, b, p, bob);
