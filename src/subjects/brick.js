@@ -109,7 +109,7 @@
        tear: blot(F.star(15, 70, 112, 44), { rough: 1 }), wet: blot(F.star(19, 78, 108, 31), { rough: 2 }), shy: follow(7), zag: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => 46 * F.hash(i * 7 + 3)) };
     for (const [k, up] of [['sit', false], ['stand', true]]) { L[k] = Stage.layer((g, v) => dyed('bare', () => paintRoom(g, v, up))); L[k + 'Red'] = Stage.layer((g, v) => dyed('dusk', () => paintRoom(g, v, up))); L[k + 'Full'] = Stage.layer((g, v) => dyed('full', () => paintRoom(g, v, up))); }
   }
-  /* s.flood. Up to 0.3 (the last quarter of his health) one single thing in the room gets its colour back: the light. It runs along the bars, from the window on. After that nothing, until the last blow: then all the rest of it, his own
+  /* s.flood. Up to 0.3, and all of it by 0.15, because the game may stop there and nothing is to stay half red (the last quarter of his health) one single thing in the room gets its colour back: the light. It runs along the bars, from the window on. After that nothing, until the last blow: then all the rest of it, his own
      colours too, breaks out of his face and over everything. fn paints once with the pot it is given; only while it runs is anything painted twice */
   const soaked = (s) => clamp(((s.flood || 0) - 0.36) / 0.6);
   function twice(g, s, fn) {
@@ -117,7 +117,7 @@
     g.save(); g.translate(0, -190); R.wet.clip(g, (x, y, o) => { const z = 0.4 + 7 * k * (0.35 + 0.65 * k); o[0] = x * z; o[1] = y * z; }); g.translate(0, 190); dyed('full', fn); g.restore();
   }
   function one(g, k, s) {
-    const f = smooth(0.02, 0.3, s.flood || 0); if (pot === 'full') return lay(g, L[k + 'Full']); if (f >= 1) return lay(g, L[k + 'Red']); lay(g, L[k]); if (f <= 0) return;
+    const f = smooth(0.02, 0.15, s.flood || 0); if (pot === 'full') return lay(g, L[k + 'Full']); if (f >= 1) return lay(g, L[k + 'Red']); lay(g, L[k]); if (f <= 0) return;
     const X = lerp(-430, 500, f); g.save(); g.beginPath(); g.moveTo(-600, -720); R.zag.forEach((z, i) => { const y = -480 + i * 51; g.lineTo(X + z, y); g.lineTo(X + z + 9, y + 51); }); g.lineTo(-600, 80); g.closePath(); g.clip(); lay(g, L[k + 'Red']); g.restore();
   }
   function classroom(g, t, s) {

@@ -184,12 +184,12 @@
     // her desk, and where it begins
     g.fillStyle = ink; g.fillRect(-520, 0, 1040, 80); g.save(); g.beginPath(); g.rect(-520, 7, 1040, 15); g.clip(); for (let x = -540; x < 540; x += 34) cutout([[x + 12, 3], [x + 29, 3], [x + 15, 26], [x - 2, 26]], { step: 12 }).fill(g, C.tape); g.restore();
   }
-  /* s.flood. Up to 0.3 (the last quarter of her health) one single thing gets its color back: the light over the way out, and what it falls on, from the door towards us. After that nothing, until the last blow: then all the rest,
+  /* s.flood. Up to 0.3, and all of it by 0.15, because the game may stop there and nothing is to stay half red (the last quarter of her health) one single thing gets its color back: the light over the way out, and what it falls on, from the door towards us. After that nothing, until the last blow: then all the rest,
      her own colors too, breaks out of her face and over everything. fn paints once with the pot it is given; only while it runs is anything painted twice */
   const soaked = (s) => clamp(((s.flood || 0) - 0.36) / 0.6);
   function spread(g, h, z) { g.save(); g.translate(0, -190); h.clip(g, (x, y, o) => { o[0] = x * z; o[1] = y * z; }); g.translate(0, 190); }
   function twice(g, s, fn) { const k = soaked(s); if (k < 1) dyed('bare', fn); if (k <= 0) return; if (k >= 1) return dyed('full', fn); spread(g, G.wet, 0.4 + 7 * k * (0.35 + 0.65 * k)); dyed('full', fn); g.restore(); }
-  function one(g, k, s) { const f = smooth(0.02, 0.3, s.flood || 0); if (pot === 'full') return lay(g, L[k + 'Full']); if (f >= 1) return lay(g, L[k + 'Red']); lay(g, L[k]); if (f <= 0) return; spread(g, G.wet, 1 + 5.4 * f * f); lay(g, L[k + 'Red']); g.restore(); }
+  function one(g, k, s) { const f = smooth(0.02, 0.15, s.flood || 0); if (pot === 'full') return lay(g, L[k + 'Full']); if (f >= 1) return lay(g, L[k + 'Red']); lay(g, L[k]); if (f <= 0) return; spread(g, G.wet, 1 + 5.4 * f * f); lay(g, L[k + 'Red']); g.restore(); }
   /* the alarm comes on from where she stands */
   function classroom(g, t, s) {
     const e = s.enraged, k = clamp((e - 0.18) / 0.5), hp = s.hp === undefined ? 1 : s.hp;
