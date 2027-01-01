@@ -638,13 +638,17 @@
     for (const [w, c] of [[20, C.ink], [5.4, C.hot]]) for (const q of holes) { const f = form(q, { w: [w * 0.5, w * 1.2], shade: 1.6, rough: 2.4, step: 7 }); f.out.fill(g, c); }      // the light side of a burnt edge is the lower one
     for (const q of holes) { const f = form(q, { w: [0.3, 3.4], shade: 1.6, rough: 2.4, step: 7 }); f.out.fill(g, C.accent); } g.globalCompositeOperation = 'destination-out'; for (const q of holes) blot(q, { rough: 2.4, step: 7 }).fill(g, C.ink); g.globalCompositeOperation = 'source-over';
   }
-  /* The cloth is one picture, and it moves all the same: a dozen strips of it lean to and fro, each from where the last one ended, and the further down the more */
+  /* The cloth is one picture, and it moves all the same: it is laid down in strips, and every strip lies a pixel further to the side than the one above it. Whole pixels only: that is copying, and no chip has to think about it */
   function cloth(g, pic, t, live) {
-    const e = Math.min(430, Stage.view.r + 4), sx = (y) => live * smooth(-430, -130, y) * (Math.sin(y * 0.013 - t * 1.5) * 13 + Math.sin(y * 0.031 - t * 2.3) * 4.5), N = live ? 11 : 1, H = 372 / N;
-    for (let i = 0, y = TOP; i < N; i++, y += H) { const a = sx(y), k = (sx(y + H) - a) / H; g.save(); g.beginPath(); g.rect(-e, y, e * 2, H + (i < N - 1 ? 0.9 : 30)); g.clip(); g.transform(1, 0, k, 1, a - k * y, 0); pic.draw(g); g.restore(); }
+    let was = null; const m = g.getTransform(); pic.draw(live && !m.b && !m.c ? { drawImage: (...a) => { was = a; }, getTransform: () => m } : g); if (!was) return;
+    const [cv, x, y, w, h] = was, z = m.a * w / cv.width, X = Math.round(m.a * x + m.e), Y = Math.round(m.d * y + m.f), low = Stage.view.H * Stage.view.dpr, same = Math.abs(z - 1) < 1e-3, k = same ? 1 : z, more = same ? 0 : 1;
+    const lean = (q) => { const u = y + q / cv.height * h; return Math.round(smooth(-430, -130, u) * (Math.sin(u * 0.013 - t * 1.5) * 13 + Math.sin(u * 0.031 - t * 2.3) * 4.5) * m.a); };
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    for (let q = Math.max(0, Math.floor(-Y / k)), from = q, now = lean(q); q < cv.height; ) { q = Math.min(cv.height, q + 2); const next = q < cv.height ? lean(q) : now + 1; if (next === now) continue; if (Y + from * k > low) break; g.drawImage(cv, 0, from, cv.width, q - from, X + now, Y + from * k, cv.width * k, (q - from) * k + more); from = q; now = next; }      // a new strip wherever it has moved by one pixel: nobody sees a step
+    g.restore();
   }
   function onion(g, x, y, s, fill, lean = 0) {                                  // one tower of the Kremlin, about to be somebody's problem
-    at(g, x, y, lean, s, () => { blot('-15,0! -14,-46! -20,-48! -21,-60! -12,-62! -11,-72 -23,-86 -21,-104 -8,-118 0,-140! 8,-118 21,-104 23,-86 11,-72 12,-62! 21,-60! 20,-48! 14,-46! 15,0!', { rough: 0.8 }).fill(g, fill); brush('0,-134,3.4 0,-163,2.6', { rough: 0.2 }).fill(g, fill); brush('-8,-153,2.8 8,-153,2.8', { rough: 0.2 }).fill(g, fill); });
+    at(g, x, y, lean, s, () => { blot('-15,0! -14,-46! -20,-48! -21,-60! -12,-62! -11,-72 -23,-86 -21,-104 -8,-118 0,-140! 8,-118 21,-104 23,-86 11,-72 12,-62! 21,-60! 20,-48! 14,-46! 15,0!', { rough: 0.8 }).fill(g, fill); brush('0,-134,3.4 0,-163,2.6', { rough: 0.2 }).fill(g, fill); dot(g, 0, -150, 4.6, 4.6, fill); });
   }
   /* the morning of a battle: streaks of light low in the sky, and against them bayonets, tents, flags and a wood that has seen better days */
   function paintFar(g) {
@@ -1232,7 +1236,7 @@
   };
 
   /* ================================================================ */
-  function build() { L = {}; buildRoom(); buildNorm(); buildWar(); buildHorse(); buildNapoleon(); buildCharge(); for (const k in L) L[k].paint(); [...R.sprites, ...N.sprites, ...W.sprites, ...B.sprites, ...H.sprites].forEach((s) => { if (!H.late.includes(s) && s !== W.rag) s.bake(); }); }
+  function build() { L = {}; buildRoom(); buildNorm(); buildWar(); buildHorse(); buildNapoleon(); buildCharge(); for (const k in L) if (k !== 'night') L[k].paint(); [...R.sprites, ...N.sprites, ...W.sprites, ...B.sprites, ...H.sprites].forEach((s) => { if (!H.late.includes(s) && s !== W.rag) s.bake(); }); }
   function free() { if (!L) return; for (const k in L) L[k].free(); [...R.sprites, ...N.sprites, ...W.sprites, ...B.sprites, ...H.sprites].forEach((s) => s.free()); R = N = W = H = B = Q = L = null; }
 
   BT.Scenes = BT.Scenes || {};
