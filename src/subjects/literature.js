@@ -328,7 +328,7 @@
   }
   function classroom(g, t, s) {
     const p = P.pose(s, t); flooded(g, t, s, (K, k) => {
-      if (k > 5) lay(g, L.tint.dirty && g.canvas.width >= 16 ? L.room : L.tint); else { lay(g, L.room); dusk(g, s.flood || 0); }
+      lay(g, L.room); if (k > 5) { if (!L.tint.dirty || g.canvas.width < 16 || (s.flood || 0) >= 1) lay(g, L.tint); } else dusk(g, s.flood || 0);
       tilted(g, () => {
         cat(g, t, s, K); atWindow(g, t, s, p, K); g.fillStyle = INK; g.beginPath();                               // rain, slanting, on the far side of the glass
         for (let i = 0; i < 46; i++) { const speed = 640 + 200 * hash(i * 13), l = 22 + 12 * hash(i * 5), y = ((t * speed + i * 137) % 440) - 450, x = 140 + hash(i * 71) * 230 - (y + 200) * 0.3; if (x < 60 || x > 300 || y > -16 || y < -290) continue; g.moveTo(x, y); g.lineTo(x + l * 0.3 + 1.6, y - l); g.lineTo(x + 1.6, y + 1); }
