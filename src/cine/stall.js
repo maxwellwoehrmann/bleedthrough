@@ -753,7 +753,7 @@
       });
       hinges(g, HOT); latchPlate(g, -lock()); latch(g, -lock(), s < 0 ? 0 : 1); g.restore();
     }
-    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#7d7296'; g.fillRect(-half, -H, half - 196, H + 10); g.fillRect(196, -H, half - 196, H + 10); g.restore();      // they sleep. His is the only one with somebody behind it
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#8a7f6c'; g.fillRect(-half, -H, half - 196, H + 10); g.fillRect(196, -H, half - 196, H + 10); g.restore();      // they sleep. His is the only one with somebody behind it
     const f = foot(); for (const s of [-1, 1]) { const x0 = s < 0 ? -half : 196, x1 = s < 0 ? -196 : half; g.save(); g.beginPath(); g.rect(x0, -f, x1 - x0, f + 12); g.clip(); floor(g, x0, x1); for (let n = 1; n * NEXT - 196 < half; n++) stands(g, s * n * NEXT, n > 1 ? '' : s < 0 ? 'two' : 'free'); g.restore(); }
     for (const s of [-1, 1]) for (let n = 0; n * NEXT + 200 < half; n++) { const x = s * (n * NEXT + NEXT / 2); quad(g, [x - 22, -H - 4, x + 22, -H - 4, x + 22, -f + 50, x - 22, -f + 50], NIGHT); brush(`${x - 9},${-H + 8},5 ${x - 8},${-H * 0.6},8 ${x - 10},${-H * 0.3},6 ${x - 9},${-f + 34},7`, { rough: 0.8 }).fill(g, n ? '#3d4459' : BONE); quad(g, [x - 25, -f + 38, x + 25, -f + 38, x + 27, -f + 56, x - 27, -f + 56], NIGHT); quad(g, [x - 21, -f + 41, x + 21, -f + 41, x + 22, -f + 52, x - 22, -f + 52], n ? '#3d4459' : BONE); }      // the posts between them stand on the floor. The doors do not
   }

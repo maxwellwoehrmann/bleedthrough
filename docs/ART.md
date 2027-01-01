@@ -40,6 +40,7 @@ One bar and one circle, and every letter is made of them, the small ones too (sr
 No brush, no texture, no drip, no gloss, no shadow, no rough edge, no gradient, no other sign and no other lettering. Whoever adds paint has lost.
 Flat things move flat: bars shoot out and stop hard, circles roll, black appears where blue and red meet. Nothing fades and nothing eases in. When it stands only the two rims breathe, a hair, on the beat.
 Small, on paper or in a tab, it is the crossing: `Cine.title.print`, and the icon in index.html.
+In the demo with the old look the sheet is torn off all round and lies on the teal desk, with a strip of wood showing, and the words at the foot are scratched into that wood (`lie` in index.html). Nothing in the print changes for it.
 
 ## The hand
 Sumi brush and dip pen, then flat gouache. Five colors per world, no gradients, no glows, no
