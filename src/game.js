@@ -363,13 +363,26 @@
   const black = (g) => { Stage.screen(g); g.fillStyle = INK; g.fillRect(0, 0, Stage.view.W, Stage.view.H); };
   function drawBack(g, t) {
     const sc = Scenes.sc, v = Stage.view; black(g); if (!sc) return; anchors = null; heads = []; const cut = () => { g.beginPath(); g.rect(...v.hero); g.clip(); Stage.scene(g); };
-    part('the room of', g, () => { cut(); (act.boss ? sc.world : sc.classroom)(g, t, act.s); }); part('somebody:', g, () => { cut(); wobbly(() => { Stage.scene(g); (act.boss ? sc.boss : sc.student)(g, t, act.s); }); });
+    part('the room of', g, () => { cut(); if (!/bare/.test(window.__mode || '')) (act.boss ? sc.world : sc.classroom)(g, t, act.s); }); part('somebody:', g, () => { cut(); wobbly(() => { Stage.scene(g); (act.boss ? sc.boss : sc.student)(g, t, act.s); }); });
   }
-  function drawHand(g, t) { const sc = Scenes.sc, v = Stage.view; if (sc) part('the hand of', g, () => wobbly(() => { if (v.side) { Stage.screen(g); g.beginPath(); g.rect(...v.lip); g.clip(); } Stage.scene(g); (act.boss ? sc.bossHand : sc.studentHand)(g, t, act.s); })); }
-  /* on twos, on a phone that is out of breath: every other frame is the one we already have */
+  const BEAT = 1 / 12; let near = null, mood = null; window.__drawn = 0;
+  function handNow(g, t) { const sc = Scenes.sc, v = Stage.view; if (sc) part('the hand of', g, () => wobbly(() => { if (v.side) { Stage.screen(g); g.beginPath(); g.rect(...v.lip); g.clip(); } Stage.scene(g); (act.boss ? sc.bossHand : sc.studentHand)(g, t, act.s); })); }
+  const held = () => /twos/.test(window.__mode || '');
+  /* only the piece of glass it is on: [x, y, w, h] in pixels of the canvas */
+  const pieceOf = (r, m = 0) => { const c = Stage.canvas, k = c.width / Stage.view.W, x = Math.max(0, Math.floor(r[0] * k)), y = Math.max(0, Math.floor((r[1] - m) * k)), w = Math.min(c.width, Math.ceil((r[0] + r[2]) * k)) - x, h = Math.min(c.height, Math.ceil((r[1] + r[3]) * k)) - y; return [x, y, w, h]; };
+  const handBox = () => { const v = Stage.view; if (v.side) return pieceOf(v.lip); return pieceOf([0, v.hero[1], v.W, v.hero[3] + v.W * 0.3]); };
+  const copyBit = (g, from, [x, y, w, h]) => { if (w < 1 || h < 1) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(from, x, y, w, h, x, y, w, h); g.restore(); };
+  function drawHand(g, t) { if (!held() || !near) return handNow(g, t); copyBit(g, near, handBox()); }
+  let kept = 0, bit = 0, lastGo = 0, spareFar = null, spareNear = null;
+  const bits3 = [(g, t) => { const sc = Scenes.sc, v = Stage.view; black(g); if (!sc) return; const cut = () => { g.beginPath(); g.rect(...v.hero); g.clip(); Stage.scene(g); }; part('the room of', g, () => { cut(); if (!/bare/.test(window.__mode || '')) (act.boss ? sc.world : sc.classroom)(g, t, act.s); }); },
+    (g, t) => { const sc = Scenes.sc, v = Stage.view; if (!sc) return; Stage.screen(g); anchors = null; heads = []; const cut = () => { g.beginPath(); g.rect(...v.hero); g.clip(); Stage.scene(g); }; part('somebody:', g, () => { cut(); wobbly(() => { Stage.scene(g); (act.boss ? sc.boss : sc.student)(g, t, act.s); }); }); },
+    (g, t, n) => { const r = handBox(); n.setTransform(1, 0, 0, 1, 0, 0); n.clearRect(...r); n.save(); handNow(n, t); n.restore(); }];
   function drawFar(g, t) {
-    if (!Stage.extras.twos || boop.t < 0.6) { if (far) { Ink.drop(far); far = null; } return drawBack(g, t); } const c = Stage.canvas; if (!far || far.width !== c.width || far.height !== c.height) { if (far) Ink.drop(far); far = Ink.canvas(c.width, c.height); farAt = -9; }
-    if (t - farAt > 0.03 || t < farAt) { farAt = t; drawBack(far.getContext('2d'), t); } g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(far, 0, 0);
+    if (!held()) { window.__drawn++; return drawBack(g, t); }
+    const c = Stage.canvas; if (!far || far.width !== c.width || far.height !== c.height) { [far, near, spareFar, spareNear] = [0, 0, 0, 0].map(() => Ink.canvas(c.width, c.height)); farAt = -9; bit = 0; }
+    const doBit = () => { const G = spareFar.getContext('2d'); G.save(); bits3[bit](G, t, spareNear.getContext('2d')); G.restore(); if (++bit === 3) { bit = 0; window.__drawn++; [far, spareFar] = [spareFar, far]; [near, spareNear] = [spareNear, near]; } };
+    if (mood !== act.s.mood || t < farAt || farAt < 0) { mood = act.s.mood; farAt = t; bit = 0; do doBit(); while (bit); } else if (bit) doBit(); else if (t - farAt > BEAT - 0.004 && kept++ > 0) { kept = 0; farAt = t; doBit(); if (t - lastGo > 0.025) { while (bit) doBit(); } } lastGo = t;      // somebody who shows few frames anyway has no frames to spread it over
+    black(g); copyBit(g, far, pieceOf(Stage.view.hero));
   }
   /* When a film covers everything nobody else draws the room, them or the page */
   function drawPage(g, t, dt) {      // whoever explains something waits until they have finished talking (words)
