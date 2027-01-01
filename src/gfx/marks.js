@@ -244,7 +244,7 @@
   /* A white rim round whatever is there, and behind it: on wet paper and on the yellow nothing dark may touch the ground. It is the shape itself, laid down all round, in cream */
   function halo(g, r) {
     const cv = g.canvas, a = canvas(cv.width, cv.height), q = a.getContext('2d'); for (let i = 0; i < 16; i++) q.drawImage(cv, Math.cos(i / 16 * TAU) * r, Math.sin(i / 16 * TAU) * r); q.globalCompositeOperation = 'source-in'; q.fillStyle = C.cream; q.fillRect(0, 0, a.width, a.height);
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.drawImage(a, 0, 0); g.restore(); Ink.drop(a);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.drawImage(a, 0, 0); q.fillStyle = C.ink; q.fillRect(0, 0, a.width, a.height); g.globalAlpha = 0.6; g.drawImage(a, r * 0.3, r * 0.42); g.restore(); Ink.drop(a);      // and a thin shadow: on white paper a white rim is none without it
   }
   function compose(g, M, o) { const K = KIND[o.kind] || PIECE[o.kind] || {}; if (o.part !== 'on') { if (K.under) K.under(g, M); if (K.x) K.x(g, M); else M.x(); } if (o.part !== 'body' && K.on) K.on(g, M); }
   function paint(o, px) {
