@@ -6,7 +6,7 @@
   const UI = BT.UI, K = BT.Skin, R = BT.Rules, T = R.TUNING, U = BT.util, { h, ask } = UI, { button, head, leaf, further } = UI.el, { sfx } = UI.fx, { plain } = UI.words, W = R.WORDS, curly = (s) => W.curly(s || '');
   const KNACKS = 5, BAGS = 2, PENS = 3, HEARTS = 34, CANDY = 14, FROM = [['key', 'The broken key'], ['eddie', 'Straight to Eddie'], ['end', 'Straight to the end']], RANK = ['common', 'uncommon', 'rare', 'mythical', 'forbidden'], keep = U.store;
   let ready = null; const one = (L) => L[Math.floor(Math.random() * L.length)], mixed = (L) => { const a = L.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  UI.meta.set({ coached: true, notes: true });
+  UI.meta.set({ coached: true, notes: ['all'] });
 
   /* ---- the day this makes */
   function dress(run, pick) {

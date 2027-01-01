@@ -282,7 +282,7 @@ Before changing: it wraps BT.Doodles.draw to learn where their face is, and shak
 
 ### src/cine/cine.js
 Plays cinematic scenes (one at a time, plus overlay wipes), takes their taps and keys on window in capture phase, and holds the shared drawing helpers. Load before the other cine files.
-Puts BT.Cine: frame, over, wipe, play, skip, active, wiping, manual (read), kit (tube, dline, quad, oval, wrap, layer, cutout, hinge, bleed, paper, wear, palette, colors, beat, sfx, color constants). Needs BT.Ink, BT.Stage; optional BT.Audio, BT.Doodles, BT.Scenes.
+Puts BT.Cine: frame, over, wipe, play, skip, active, wiping, manual (read), kit (tube, dline, quad, oval, wrap, layer, cutout, hinge, bleed, paper, wear, palette, colors, beat, sfx, color constants, and the comb for everything dark: shade, dark, glow, join, teeth). Needs BT.Ink, BT.Stage; optional BT.Audio, BT.Doodles, BT.Scenes.
 Before changing: scenes are objects {dur, draw, begin, end, tapped, key...}; end() also runs on skip, so anything the game relies on must happen there too. kit.wear works by swapping BT.Doodles.draw/list for a moment.
 
 ### src/cine/title.js
@@ -532,7 +532,7 @@ Sprites are cached (store with a size cap) and cleared when the stage reports lo
 
 ### src/gfx/vignettes-a.js
 Hallway pictures 1 to 7 (vending, lostfound, firedrill, photo, swap, nurse, gum) and the Study Hall, with the shared stage (bake, scene, tools).
-Puts BT.Vignettes[id] (draw, build, free, picks, dur) and BT.VignetteKit for vignettes-b. Needs Ink.knife, BT.Figure, BT.Stage, optionally BT.Icons/IconArt.
+Puts BT.Vignettes[id] (draw, build, free, picks, dur) and BT.VignetteKit for vignettes-b. Needs Ink.knife, BT.Figure, BT.Stage, BT.Cine.kit (the comb), optionally BT.Icons/IconArt.
 Before changing: pick names are matched to R.EVENTS. Box is 340 high, x 0 in the middle. Baked layers go on Ink.queue when there is one.
 
 ### src/gfx/vignettes-b.js

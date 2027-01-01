@@ -31,7 +31,7 @@
   'use strict';
   const I = BT.Ink.knife, Stage = BT.Stage, Cine = BT.Cine, K = Cine.kit;
   const { TAU, clamp, lerp, smooth, outBack, outCubic, inCubic, rnd, noise1, form, blot, brush, merge } = I;
-  const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, dline, tube, quad, oval, sfx, wrap } = K;
+  const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, dline, tube, quad, oval, sfx, wrap, shade, dark, join } = K;
   const scrawl = (g, str, x, y, z, c, r = 0, font = 'Hand') => { g.save(); g.translate(x, y); g.rotate(r); g.font = `${z}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(str, 0, 0); g.restore(); };
   /* lines of one color in one go. All of them have to run the same way round (from left to right, or downwards), or one would cut a hole in the other */
   const strokes = (g, list, col) => { g.beginPath(); for (const q of list) { const s = I.sample(q.map((a) => ({ x: a[0], y: a[1], w: a[2], c: !!a[3] })), false, 3), N = I.normals(s, false), n = s.length; for (let i = 0; i < n; i++) { const h = s[i][2] * 0.5, x = s[i][0] + N[i][0] * h, y = s[i][1] + N[i][1] * h; i ? g.lineTo(x, y) : g.moveTo(x, y); } for (let i = n - 1; i >= 0; i--) g.lineTo(s[i][0] - N[i][0] * s[i][2] * 0.5, s[i][1] - N[i][1] * s[i][2] * 0.5); g.closePath(); } g.fillStyle = col; g.fill(); };
@@ -79,23 +79,25 @@
   /* what the tube over his head cuts out of the dark. A picture of its own, because the tube has its moments */
   function bakeLight(g, from = 0, to = 19) {
     I.seed(71300); const cone = blot('-98,92! 96,92! 97,196! 118,196! 152,330 182,700! -182,700! -152,330'); if (!from) cone.fill(g, SUN);      // a pipe stands in it. Behind that it is dark
-    g.save(); cone.clip(g); for (let r = from; r < to; r++) { brush(`-200,${101 + r * 33},2.2 0,${101.8 + r * 33},3.4 200,${101 + r * 33},2.2`, { rough: 0.8 }).fill(g, NIGHT); for (let c = -5; c < 6; c++) { const x = c * 41 + (r % 2) * 20 + 20.5; brush(`${x},${102 + r * 33},2.2 ${x},${134 + r * 33},3`, { rough: 0.6 }).fill(g, NIGHT); } } g.restore(); if (to > 18) pipe(g);
+    g.save(); cone.clip(g); for (let r = from; r < to; r++) { brush(`-200,${101 + r * 33},2.2 0,${101.8 + r * 33},3.4 200,${101 + r * 33},2.2`, { rough: 0.8 }).fill(g, NIGHT); for (let c = -5; c < 6; c++) { const x = c * 41 + (r % 2) * 20 + 20.5; brush(`${x},${102 + r * 33},2.2 ${x},${134 + r * 33},3`, { rough: 0.6 }).fill(g, NIGHT); } } if (to > 18) { const o = { see: [-96, 94, 95, 400], len: [5, 20], w: 8 }; dark(g, [-130, 80, 130, 80, 130, 95, 40, 99, -30, 94, -130, 100], o); dark(g, [-140, 80, -96, 80, -93, 130, -97, 210, -140, 210], o); dark(g, [95, 80, 140, 80, 140, 210, 97, 210, 92, 140], o); } g.restore(); if (to > 18) pipe(g);
   }
   /* partitions stand in front of the light and behind the coat */
   function bakeWalls(g) {
     I.seed(71500); if (L.side) return wideWalls(g);
     for (const s of [-1, 1]) {
       const p = form(`${s * 152},${96}! ${s * 420},${68}! ${s * 420},1500! ${s * 140},900!`, { w: [2, 6], shade: s < 0 ? 0.2 : 2.6 }); p.draw(g, NIGHT, NIGHT);
-      p.within(g, (g) => blot(s < 0 ? '-440,60! -163,60! -158,300 -166,520 -158,900! -158,1500! -440,1500!' : '440,122! 300,114 190,118 184,300 190,520 176,900! 176,1500! 440,1500!').fill(g, TEAL));
+      p.within(g, (g) => blot(s < 0 ? '-440,60! -163,60! -158,300 -166,520 -158,900! -158,1500! -440,1500!' : '440,122! 300,114 190,118 184,300 190,520 176,900! 176,1500! 440,1500!').fill(g, TEAL)); stained(g, p, s);
       brush(`${s * 152},95,5 ${s * 260},86,6 ${s * 420},71,5`, { rough: 0.8 }).fill(g, BONE);
     }
     for (const [s, x, y, z, c, r] of [['X>O', -184, 126, 19, BONE, -0.1], ['no u', -183, 149, 18, SUN, 0.06]]) scrawl(g, s, x, y, z, c, r);
   }
+  /* and the dark that has crept over them: from above, and from the side where the door is */
+  const stained = (g, p, s) => p.within(g, (g) => { const o = { see: [-430, 90, 430, 700], len: [5, 20], w: 9 }; dark(g, s < 0 ? [-440, 40, -150, 40, -150, 106, -230, 98, -330, 92, -440, 84] : [150, 40, 440, 40, 440, 126, 300, 120, 220, 128, 150, 122], o); dark(g, s < 0 ? [-166, 60, -140, 60, -140, 760, -164, 760, -170, 560, -163, 330] : [150, 60, 190, 60, 188, 300, 195, 520, 182, 760, 150, 760], o); });
   /* across there is more of them to be seen, and on the side where the paper is going to hang nearly nothing else */
   function wideWalls(g) {
     for (const s of [-1, 1]) {
       const far = (s < 0 ? -L.l : L.r) + 30, p = form(`${s * 152},96! ${s * 420},68! ${s * Math.max(far, 460)},64! ${s * Math.max(far, 460)},1500! ${s * 140},900!`, { w: [2, 6], shade: s < 0 ? 0.2 : 2.6 }), e = Math.max(far, 460) + 20; p.draw(g, NIGHT, NIGHT);
-      p.within(g, (g) => { const w = blot(s < 0 ? `-${e},60! -163,60! -158,300 -166,520 -160,676! -300,670 -${e},678!` : `${e},84! 440,90 300,106 190,118 184,300 190,520 178,672! 300,678 ${e},670!`); w.fill(g, TEAL); g.save(); w.clip(g); if (s === L.dir) scratched(g); else if (far > 330) for (let i = 0; i < 12; i++) scratch(g, s * 236 + (i % 6) * 15 - 38 + (i > 5 ? 7 : 0), 500 + (i > 5 ? 52 : 0), i % 6 > 4); g.restore(); });
+      p.within(g, (g) => { const w = blot(s < 0 ? `-${e},60! -163,60! -158,300 -166,520 -160,676! -300,670 -${e},678!` : `${e},84! 440,90 300,106 190,118 184,300 190,520 178,672! 300,678 ${e},670!`); w.fill(g, TEAL); g.save(); w.clip(g); stained(g, p, s); if (s === L.dir) scratched(g); else if (far > 330) for (let i = 0; i < 12; i++) scratch(g, s * 236 + (i % 6) * 15 - 38 + (i > 5 ? 7 : 0), 500 + (i > 5 ? 52 : 0), i % 6 > 4); g.restore(); });
       for (let x = 262; x < far - 46; x += 210) form(`${s * x - 8},668! ${s * x + 8},668! ${s * x + 9},716! ${s * x - 9},716!`, { w: [2, 4] }).draw(g, TEAL, NIGHT);
       brush(`${s * 152},95,5 ${s * 260},86,6 ${s * 420},71,6 ${s * e},66,6`, { rough: 0.8 }).fill(g, BONE);
     }
@@ -124,6 +126,15 @@
     for (const y of [14, 38, 70, 112, 166, 234]) quad(g, [x0, f + y, x1, f + y, x1, f + y + 2 + y * 0.014, x0, f + y + 2 + y * 0.014], NIGHT);
     for (let k = -24; k <= 24; k++) { const at = (y) => k * 58 * (y - far) / 300; quad(g, [at(f - 12) - 1, f - 12, at(f - 12) + 1, f - 12, at(12) + 2.4, 12, at(12) - 2.4, 12], NIGHT); } g.restore();
   }
+  /* the same tiles in front of him, where the paper lies that he has put down for you (src/ui/shop.js): w wide, and low is where the strip with your things begins. His tube reaches only as far as the middle of it.
+     The hallway and Study Hall have the same floor (src/ui/rooms.js). o: base, pool its two colours, up how far up the light lies */
+  function ground(g, w, h, low, o1 = {}) {
+    I.seed(72500); g.fillStyle = NIGHT; g.fillRect(0, 0, w, h); const e = low + 6, z = w / 414, far = -230 * z, o = { see: [0, 0, w, e], len: [6, 26], w: 9 }; g.save(); g.beginPath(); g.rect(0, 0, w, e); g.clip(); const up = (o1.up || 0) * e; g.fillStyle = o1.base || '#062a31'; g.fillRect(0, 0, w, e);
+    blot([[0.5, -0.2], [0.9, 0.02], [1.02, 0.42], [0.84, 0.84], [0.5, 0.97], [0.16, 0.84], [-0.02, 0.42], [0.1, 0.02]].map(([x, y]) => `${w * x},${e * y - up}`).join(' '), { rough: 1.6 }).fill(g, o1.pool || '#0a434c');
+    for (let y = 16 * z, d = 30 * z; y < e; y += d, d *= 1.16) quad(g, [0, y, w, y - 1, w, y + 1.2 + y * 0.004, 0, y + 1.8 + y * 0.004], NIGHT);
+    for (let k = -14; k <= 14; k++) { const at = (y) => w / 2 + (k + 0.3) * 62 * z * (y - far) / (e * 0.55 - far); quad(g, [at(0) - 0.8, 0, at(0) + 0.8, 0, at(e) + 2, e, at(e) - 2, e], NIGHT); } g.restore();
+    dark(g, [-20, -20, w + 20, -20, w + 20, 3, w * 0.6, 8, w * 0.3, 2, -20, 7], o); dark(g, [-20, low - 4, w * 0.3, low + 1, w * 0.66, low - 5, w + 20, low, w + 20, h + 20, -20, h + 20], o);
+  }
   function stands(g, x, what) {                              // what one sees of a stall from outside, under its door
     const f = -foot(); I.seed(72700 + x); g.save(); g.translate(x, f);
     form('-34,-14! 34,-14! 33,2 44,20 46,32! -46,32! -44,20 -33,2!', { w: [2, 5] }).draw(g, BONE, NIGHT); blot('10,-16! 40,-16! 40,4 50,34! 22,34! 24,14').fill(g, NIGHT);
@@ -135,7 +146,7 @@
   }
   function leaf(g, col) {                                    // a door, its shadow and its upper edge
     const H = L.hU, f = -foot(), d = form(`-196,${f}! -196,${-H}! 196,${-H}! 196,${f}!`, { w: [0, 0], rough: 0.6 }); d.draw(g, col, NIGHT); const e = f - (H + f) * 0.33;
-    d.within(g, (g) => { blot(`120,${-H - 4}! 210,${-H - 4}! 210,${f + 10}! 146,${f + 10}! 136,${e} 150,${lerp(e, -H, 0.4)} 134,${lerp(e, -H, 0.8)}`, { rough: 2.4 }).fill(g, NIGHT); blot(`-210,${-H - 4}! 210,${-H - 4}! 210,${-H + 22} 60,${-H + 14} -90,${-H + 24} -210,${-H + 16}!`, { rough: 1.6 }).fill(g, NIGHT); brush(`-184,${f - 20},2 -186,${(f - H) / 2},4 -184,${-H + 40},1.4`).fill(g, BONE); quad(g, [-200, f - 9, 200, f - 7, 200, f + 4, -200, f + 4], NIGHT); });
+    d.within(g, (g) => { shade(`120,${-H - 4}! 210,${-H - 4}! 210,${f + 10}! 146,${f + 10}! 136,${e} 150,${lerp(e, -H, 0.4)} 134,${lerp(e, -H, 0.8)}`, { len: [8, 34], w: 10 }).fill(g, NIGHT); dark(g, [-210, -H - 4, 210, -H - 4, 210, -H + 22, 60, -H + 14, -90, -H + 24, -210, -H + 16], { len: [2, 8], w: 7, see: [-196, -H, 196, f] }); brush(`-184,${f - 20},2 -186,${(f - H) / 2},4 -184,${-H + 40},1.4`).fill(g, BONE); quad(g, [-200, f - 9, 200, f - 7, 200, f + 4, -200, f + 4], NIGHT); });
     return d;
   }
   const hinges = (g, c) => { const H = L.hU, f = foot(); for (const y of [-H + (H - f) * 0.2, -f - (H - f) * 0.14]) { form(`-196,${y - 26}! -158,${y - 26}! -150,${y - 12}! -150,${y + 12}! -158,${y + 26}! -196,${y + 26}!`, { w: [2, 5] }).draw(g, c, NIGHT); for (const d2 of [-14, 14]) oval(g, -168, y + d2, 4, 4, NIGHT); } };
@@ -207,24 +218,24 @@
     const Q = {}; I.seed(73000);
     // ---- head, origin between the eyes
     Q.face = form('-47,-44 -52,0 -49,34 -40,70 -22,98 0,108 24,98 41,70 48,34 51,0 47,-44 0,-64', { w: [1.8, 6], shade: 0.6, rough: 0.8 });
-    Q.faceSh = blot('26,-70! 30,-34 20,-8 14,20 18,46! 30,56 35,70 20,88 15,112! 60,112! 70,-70!'); Q.hollow = blot('-46,42! -30,50 -20,64 -25,80! -34,74 -44,62');
+    Q.faceSh = shade('26,-70! 30,-34 20,-8 14,20 18,46! 30,56 35,70 20,88 15,112! 60,112! 70,-70!'); Q.hollow = blot('-46,42! -30,50 -20,64 -25,80! -34,74 -44,62');
     Q.earL = form('-46,-8! -66,-22 -76,-2 -68,24 -50,30!', { w: [1.6, 4], shade: 2.4 }); Q.earR = form('46,-8! 66,-22 77,-2 68,24 50,30!', { w: [1.6, 5], shade: 0.8 }); Q.earIn = merge(blot('-52,-2! -62,-10 -68,2 -62,16 -54,18!'), blot('52,-2! 62,-10 68,2 62,16 54,18!')); Q.earLn = merge(brush('-52,-2,1 -64,-8,3 -66,8,2.4 -58,18,.6'), brush('52,-2,1 64,-8,3 66,8,2.4 58,18,.6'));
     Q.socket = merge(blot('-44,-8! -30,-18 -12,-14 -5,2! -8,20 -22,27 -38,23 -45,8!', { rough: 0.8 }), blot('44,-8! 30,-18 12,-14 5,2! 8,20 22,27 38,23 45,8!', { rough: 0.8 }));
     Q.bags = merge(brush('-43,25,.8 -29,36,5 -12,31,.8'), brush('-39,38,.8 -28,46,3.6 -15,42,.8')); Q.bagR = merge(brush('45,24,.8 31,36,5 16,31,.8'), brush('41,37,.8 31,45,3.4 20,42,.8'));      // he has seen things. Mostly from below
     Q.nose = form('-7,-6 -10,12 -17,30 -23,44 -17,58 -4,63 8,62 20,56 24,42 17,28 11,12 8,-6', { w: [1.6, 5], shade: 0.7, rough: 0.6 }); Q.noseSh = blot('12,-12! 8,20 20,40 12,54 14,68! 36,68! 36,-12!', { rough: 0.8 }); Q.noseTip = brush('-15,30,.8 -18.6,42,5 -14,54,.8'); Q.nostr = merge(brush('-13,57,1 -8,54,3.6 -3,58,1'), brush('7,57,1 12,53,3.6 17,55,1'));
     Q.stub = [[-25, 78], [-19, 86], [-10, 88], [-1, 88.5], [8, 87.5], [17, 84], [-14.5, 95], [-5.5, 96.5], [3.5, 96], [12, 93], [-9, 103], [0, 103.5]];      // three days, always
-    Q.hat = form('-56,-26! -60,-62 -44,-104 -8,-126 34,-122 66,-106 92,-82 104,-56 96,-40 80,-44 70,-60! 62,-48 56,-26! 0,-20', { w: [2.4, 8], shade: 0.7, rough: 1 }); Q.hatSh = blot('8,-130! 38,-104 54,-82 60,-56 58,-20! 120,-20! 120,-130!'); Q.hatTip = brush('62,-98,1 84,-78,5.4 94,-60,1');
+    Q.hat = form('-56,-26! -60,-62 -44,-104 -8,-126 34,-122 66,-106 92,-82 104,-56 96,-40 80,-44 70,-60! 62,-48 56,-26! 0,-20', { w: [2.4, 8], shade: 0.7, rough: 1 }); Q.hatSh = shade('8,-130! 38,-104 54,-82 60,-56 58,-20! 120,-20! 120,-130!'); Q.hatTip = brush('62,-98,1 84,-78,5.4 94,-60,1');
     Q.hatLn = merge(...['-40,-46,1 -42,-78,3.6 -26,-108,1', '-20,-46,1 -18,-82,3.6 -6,-116,1', '4,-46,1 8,-80,3.2 14,-110,.8'].map((s) => brush(s, { rough: 0.8 }))); Q.hatHi = brush('-51,-56,.8 -47,-86,7 -30,-108,.8');
     Q.brim = form('-60,-18! -62,-48! -30,-54 0,-55 32,-54 61,-48! 60,-18! 0,-12', { w: [2, 6], shade: 0.9 }); Q.brimLn = merge(...[-48, -34, -20, -6, 8, 22, 36, 49].map((x) => brush(`${x},-50,1.4 ${x + 1},-34,3.6 ${x},-17,1.4`, { rough: 0.5 }))); Q.pom = blot(Array.from({ length: 18 }, (_, i) => { const a = i / 18 * TAU, r = i % 2 ? 19 : 12; return `${(104 + Math.cos(a) * r).toFixed(1)},${(-44 + Math.sin(a) * r).toFixed(1)}${i % 2 ? '!' : ''}`; }).join(' '));
     Q.hair = merge(...['-50,-26! -66,4 -60,40 -72,66! -56,58 -54,82! -46,54 -44,10!', '-40,-24! -44,-4 -34,8! -32,-10 -24,-22!', '46,-26! 62,6 58,44 70,72! 54,62 50,88! 42,56 42,8!', '28,-22! 40,-8 36,8! 24,-8 14,-20!', '-12,-20! -10,-4 0,6! 2,-8 8,-20!'].map((s) => blot(s, { rough: 0.8 })));
     /* the red pen he borrowed from the staff room for ever. 58 long, the point down */
     Q.pen = form('-3.6,-29! 3.6,-29! 3.8,17! 0,29! -3.8,17!', { w: [1.4, 3], rough: 0.3, step: 2 }); Q.penTop = blot('-4,-30! 4,-30! 4,-17! -4,-17!', { rough: 0.3 }); Q.penTip = blot('-1.9,23! 1.9,23! 0,30!', { rough: 0.2 });
     // ---- the porcelain, only seen once he is on his way through it
-    Q.tank = form('-86,400! 86,400! 82,520! -82,520!', { w: [3, 8] }); Q.lid = form('-94,384! 94,384! 92,404! -92,404!', { w: [2, 6] }); Q.tankSh = blot('44,380! 100,380! 100,530! 50,530! 58,470 48,430');
-    Q.bowl = form('-112,556 -84,528 0,518 84,528 112,556 96,598 62,640 46,668 50,730! -50,730! -46,668 -62,640 -96,598', { w: [3, 9] }); Q.bowlSh = blot('30,500! 130,500! 130,740! 20,740! 26,680 44,640 72,600 84,566');
+    Q.tank = form('-86,400! 86,400! 82,520! -82,520!', { w: [3, 8] }); Q.lid = form('-94,384! 94,384! 92,404! -92,404!', { w: [2, 6] }); Q.tankSh = shade('44,380! 100,380! 100,530! 50,530! 58,470 48,430');
+    Q.bowl = form('-112,556 -84,528 0,518 84,528 112,556 96,598 62,640 46,668 50,730! -50,730! -46,668 -62,640 -96,598', { w: [3, 9] }); Q.bowlSh = shade('30,500! 130,500! 130,740! 20,740! 26,680 44,640 72,600 84,566');
     // ---- neck, shirt, pass
-    Q.neck = form('-20,70! -22,120 -34,150! 38,150! 26,120 24,70!', { w: [1.6, 5] }); Q.neckSh = blot('-26,96! 30,84! 44,160! 6,160! 10,124 -6,112'); Q.apple = brush('-8,118,.8 -2,126,5 -9,136,.8');
-    Q.shirt = form('-60,138! -30,140 0,166! 34,140 66,138! 78,420! 74,640! -74,640! -76,420!', { w: [2, 5] }); Q.shirtSh = blot('24,130! 90,130! 90,650! 30,650! 40,500 24,380 36,260'); Q.stripes = merge(...Array.from({ length: 10 }, (_, i) => brush(`-92,${186 + i * 44},12 0,${195 + i * 44},15 92,${186 + i * 44},12`, { rough: 0.9 })));
+    Q.neck = form('-20,70! -22,120 -34,150! 38,150! 26,120 24,70!', { w: [1.6, 5] }); Q.neckSh = shade('-26,96! 30,84! 44,160! 6,160! 10,124 -6,112'); Q.apple = brush('-8,118,.8 -2,126,5 -9,136,.8');
+    Q.shirt = form('-60,138! -30,140 0,166! 34,140 66,138! 78,420! 74,640! -74,640! -76,420!', { w: [2, 5] }); Q.shirtSh = shade('24,130! 90,130! 90,650! 30,650! 40,500 24,380 36,260'); Q.stripes = merge(...Array.from({ length: 10 }, (_, i) => brush(`-92,${186 + i * 44},12 0,${195 + i * 44},15 92,${186 + i * 44},12`, { rough: 0.9 })));
     Q.pass = form('-28,1! 29,0! 31,39! -28,40!', { w: [1.6, 4.4], rough: 0.5 });
     // ---- the coat, shut
     Q.shut = form('-30,150! -84,136 -112,168 -120,260 -126,430 -146,706! -60,722 0,712 60,722 146,706! 128,430 122,260 114,168 86,136 30,150! 0,176', { w: [3, 9], shade: 0.8, rough: 1.4 }); Q.shutLn = merge(brush('4,176,3 10,340,5 2,520,4 12,706,3'), brush('-60,180,1 -72,320,6 -70,520,1'), brush('66,190,1 78,320,5 76,480,1')); Q.shutHi = brush('-104,170,1 -115,290,8 -118,430,1');
@@ -244,7 +255,7 @@
       const p = (list) => list.map(([x, y, c]) => `${(s * x).toFixed(1)},${y}${c ? '!' : ''}`).join(' '), b = (list) => list.map(([x, y, w]) => `${(s * x).toFixed(1)},${y},${w}`).join(' ');
       W[s] = { out: form(p([[24, 206, 1], [60, 190], [X * 0.6, 180], [X - 2, 182], [X + 16, 194, 1], [O + 5, 262], [O + 12, 360], [O + 9, 480], [O + 24, 722, 1], [96, 716, 1], [66, 560], [46, 400], [32, 280, 1]]), { w: [2, 7], shade: s < 0 ? 2.4 : 0.8, rough: 1.2 }),
         lin: blot(p([[42, 236, 1], [64, 216], [X * 0.6, 205], [X - 4, 204, 1], [X + 7, 250], [O - 4, 310], [O - 1, 400], [O - 5, 500], [O + 8, 702, 1], [106, 696, 1], [80, 560], [60, 400], [50, 300, 1]]), { rough: 1 }),
-        sh: merge(brush(b([[mid - 4, 196, 3], [mid + 3, 290, 7], [mid - 2, 400, 9], [mid + 8, 560, 12], [mid + 16, 720, 14]])), brush(b([[X - 12, 214, 6], [X - 30, 236, 4.4], [X - 58, 252, 1]]))),
+        sh: join(I.feather(b([[O + 4, 232, 1], [O - 2, 330, 1], [O, 440, 1], [O + 8, 690, 1]]).replace(/,1(?= |$)/g, ''), { n: 30, len: [6, 19], w: 8, dir: s < 0 ? 0.1 : Math.PI - 0.1, flat: 1 }), brush(b([[mid - 4, 196, 3], [mid + 3, 290, 7], [mid - 2, 400, 9], [mid + 8, 560, 12], [mid + 16, 720, 14]])), brush(b([[X - 12, 214, 6], [X - 30, 236, 4.4], [X - 58, 252, 1]]))),
         fold: brush(b([[44, 222, 14], [49, 330, 18], [63, 470, 24], [89, 720, 34]])) };
     }
     return W;
@@ -820,6 +831,7 @@
     spots() { const l = now(), w = Math.min(l.side && !l.short ? 108 * l.unit : 74 * (l.unit || 1), (Math.abs(l.pins[1][0]) - Math.abs(l.pins[0][0])) * l.S), h = 110 * l.S; return l.pins.map(([x, y], i) => ({ x: Math.round(l.cx + x * l.S - w / 2), y: Math.round(l.st + (y - 3) * l.S), w: Math.round(w), h: Math.round(Math.min(h, l.B - l.st - (y - 3) * l.S + (i > 4 ? 4 : 0))) })); },
     /* he only stands there and breathes: no hand on its way, nothing in the air, nothing being said */
     get still() { return !!S.on && !S.quiet && !S.jobs[-1] && !S.jobs[1] && !S.thrown && !S.face && !S.todo.length && S.shake < 0.01 && S.ow.t > 2 && S.said > Math.max(S.sayFor + 2.4, 3.4); },
+    ground,
     get sheetTop() { return plan(Stage.view).B; },
     /* where he stands, and across: window, the part of the glass that is his, paper: where the one about a thing may hang, talk: where his words are. [x, y, w, h] in stage pixels */
     get at() { const l = now(); return { x: l.cx, y: l.B * 0.62, window: l.window, paper: l.paper, talk: l.talk }; },

@@ -33,6 +33,7 @@
                         Here everything is drawn and nothing arrives on the glass, so that what is left is what the processor has to do
      --trace FILE       writes down what the browser did, for tools/speed.mjs, which says where a frame came late and whose fault it was. No pictures then
      --swap src/gfx/board.js=/some/other.js   another file in the place of one of ours, as often as you like
+     --root DIR         plays a copy of the game that lies somewhere else: what tools/testdrive.js has built          --hash boss   what stands behind the # in the address (tools/testdrive/look.js)
      --out DIR          where the pictures go (default: a folder in the system's temporary directory)      --file   index.html from disk
 
    How it finds its way: every button that stands for a thing carries data-id, the map has spot(node id), and R.bots says what it wants.
@@ -48,8 +49,9 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url); let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = createRequire('/')('playwright')); }
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), argv = process.argv.slice(2);
+const argv = process.argv.slice(2);
 const flag = (k) => argv.includes('--' + k), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
+const ROOT = opt('root') ? path.resolve(opt('root')) : path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), DRAWER = (/getItem\('(\w+\.)settings'\)/.exec(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) || [0, 'bleedthrough.'])[1];      // a copy keeps its save in a drawer of its own
 let [W, H] = opt('view', '390x844').split('x').map(Number), turned = 0, turns1 = 0; const DAYS = +opt('days', 1), BOT = opt('bot', 'careful'), OUT = opt('out', fs.mkdtempSync(path.join(os.tmpdir(), 'ttg-')));
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -61,7 +63,7 @@ const server = http.createServer((q, a) => {
 });
 const STATE = opt('state'), PORT = STATE ? 21000 + [...STATE].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 38000, 7) : 0;      // what is stored belongs to an address, and the port is part of it
 await new Promise((ok) => server.listen(PORT, '127.0.0.1', ok));
-const URL0 = flag('file') ? 'file://' + path.join(ROOT, 'index.html') : `http://127.0.0.1:${server.address().port}/`;
+const URL0 = flag('file') ? 'file://' + path.join(ROOT, 'index.html') : `http://127.0.0.1:${server.address().port}/` + (opt('hash') ? '#' + opt('hash') : '');
 
 const browser = await chromium.launch({ args: [...(flag('leaks') ? ['--js-flags=--expose-gc'] : []), ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)] }), errors = [], shots = [], notes = [], going = STATE && fs.existsSync(STATE);
 const context = await browser.newContext({ ...(going ? { storageState: STATE } : {}), viewport: { width: W, height: H }, deviceScaleFactor: +opt('dpr', 2), hasTouch: true, isMobile: true, reducedMotion: flag('calm') ? 'reduce' : 'no-preference' });
@@ -184,8 +186,8 @@ const END = Date.now() + 60000 * opt('minutes', 600), problems = [], days = []; 
 const wasStuck = (s) => { const k = JSON.stringify([s.mode, s.phase, s.ready, s.layer, s.layers, s.cine, s.playing, s.run && [s.run.period, s.run.at, s.run.turn, s.run.hearts, s.run.candy, s.run.trinkets, s.run.hp, s.run.desk], s.buttons && s.buttons.map((b) => b.id + b.text + b.off).join()]); if (k !== stamp) { stamp = k; since = Date.now(); frames0 = (s.frames || {}).n || 0; return false; } const ago = Date.now() - since, drawn = ((s.frames || {}).n || 0) - frames0; return ago > 25000 && (drawn > 700 || ago > 150000); };      // on a busy machine 25 seconds may be no more than a moment of the game
 /* close the game and open it again. Whatever was true has to be true afterwards */
 async function reopen(where) {
-  const pick = () => page.evaluate(() => { const r = BT.Game.run || JSON.parse(localStorage.getItem('bleedthrough.run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); });
-  const was = await pick(); await page.reload(); reloads++; await page.waitForFunction(() => window.BT && BT.Game, null, { timeout: 60000 }); const now = await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('bleedthrough.kinder') || 'null'), r = k ? k.run : JSON.parse(localStorage.getItem('bleedthrough.run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); });
+  const pick = () => page.evaluate((box) => { const r = BT.Game.run || JSON.parse(localStorage.getItem(box + 'run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); }, DRAWER);
+  const was = await pick(); await page.reload(); reloads++; await page.waitForFunction(() => window.BT && BT.Game, null, { timeout: 60000 }); const now = await page.evaluate((box) => { const k = JSON.parse(localStorage.getItem(box + 'kinder') || 'null'), r = k ? k.run : JSON.parse(localStorage.getItem(box + 'run') || 'null'); if (!r) return null; const { said, past, doodles, show, kinder, hummed, wore, ...q } = r; return JSON.stringify(q); }, DRAWER);
   if (was !== now) { let i = 0; while (was && now && was[i] === now[i]) i++; problems.push(`closed at ${where}, and something was lost: ${String(was).slice(Math.max(0, i - 60), i + 60)} | ${String(now).slice(Math.max(0, i - 60), i + 60)}`); } await sleep(300);
 }
 const generic = async (s) => { const b = thing(s, 'ok', 'leave', 'pass') || button(s, /Fine|Back to it|Close|Good|Go on|So it goes/) || s.buttons.find((q) => /\bx\b/.test(q.cls)) || s.buttons.find((q) => !q.off); if (b) await press(b); else { await tap(W / 2, H * 0.4); await sleep(200); } };
@@ -251,7 +253,7 @@ async function day(d) {
       else if (/\bbag\b/.test(L) && (s.layers > 1 || /pairing/.test(L)) && thing(s, 'no', 'leave')) { await press(thing(s, 'no', 'leave')); await sleep(300); }      // the phone was turned between two taps, one of them missed, and the bag is still open: put it away and begin again
       else if (/unlocked/.test(L)) { await sleep(500); await tap(W / 2, H * 0.4); await sleep(200); }      // new to bring: it goes on by itself, and a tap hurries it
       else if (/bring/.test(L)) { await rig(d); const id = opt('kit', 'backpack'); if (!(await choose([id]))) await press(button(s, /Take|Bring|Go/) || s.buttons[s.buttons.length - 1]); await sleep(300); }
-      else if (/report|\brep\b/.test(L)) { await sleep(900); await shot('report-' + (s.run ? s.run.over : '')); result = (s.run && s.run.over) || 'left'; daySeed = await page.evaluate(() => BT.Game.run && BT.Game.run.seed); if (flag('summer') && button(s, /Summer/)) { await press(button(s, /Summer/)); result = null; await sleep(500); } else await press(button(s, /Go home/) || s.buttons[s.buttons.length - 1]); await sleep(500); }
+      else if (/report|\brep\b|lastpage/.test(L)) { await sleep(900); await shot('report-' + (s.run ? s.run.over : '')); result = (s.run && s.run.over) || 'left'; daySeed = await page.evaluate(() => BT.Game.run && BT.Game.run.seed); if (flag('summer') && button(s, /Summer/)) { await press(button(s, /Summer/)); result = null; await sleep(500); } else await press(button(s, /Go home/) || s.buttons[s.buttons.length - 1]); await sleep(500); }
       else if (s.phase === 'duel' || s.phase === 'finish') { await page.keyboard.press('Escape'); await sleep(250); const t = await look(); if (t.layer === s.layer) await generic(t); }      // something opened after we had stopped waiting for it
       else {
         if (!s.run) { const w = 'a sheet and no day: ' + s.layer + ' ' + s.buttons.map((b) => b.text).join(' / ').slice(0, 120); if (!notes.includes(w)) { notes.push(w); await shot('no-day'); } await generic(s); await sleep(300); continue; }

@@ -15,7 +15,7 @@
   'use strict';
   const I = BT.Ink, Stage = BT.Stage, Cine = BT.Cine, K = Cine.kit, Art = {};
   const { TAU, clamp, lerp, smooth, outBack, outCubic, rnd, noise1, canvas } = I, { form, blot, brush, merge } = I.knife;      // I itself is the real one: whoever paints ahead looks for his list there
-  const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, BLUED, RED, dline, tube, quad, oval, sfx } = K, Hero = BT.Hero;
+  const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, BLUED, RED, dline, tube, quad, oval, sfx, shade } = K, comb = K.dark, Hero = BT.Hero;
   const cue = () => { let hit = {}; return (k, u, at, fn) => { if (u > at && !hit[k]) { hit[k] = 1; fn(); } }; };
   const rays = (g, x, y, r0, r1, n, w, rot, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < n; i++) { const a = rot + i / n * TAU; g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a - w) * r1, y + Math.sin(a - w) * r1); g.lineTo(x + Math.cos(a + w) * r1, y + Math.sin(a + w) * r1); g.closePath(); } g.fill(); };
   /* What has one color and lies side by side is one shape: a phone takes nearly as long for a fill of four points as for one of four hundred */
@@ -393,7 +393,7 @@
   let F = null;
   function faceArt() {
     if (F) return F; F = {};
-    F.face = form('-128,-60 -150,0 -156,56 -120,112 -50,136 10,130 70,138 130,108 158,50 148,-8 126,-64 60,-100 0,-106 -64,-98', { w: [3, 10], shade: 0.8 }); F.sh = blot('112,-130! 200,-130! 200,160! 84,160! 124,50');
+    F.face = form('-128,-60 -150,0 -156,56 -120,112 -50,136 10,130 70,138 130,108 158,50 148,-8 126,-64 60,-100 0,-106 -64,-98', { w: [3, 10], shade: 0.8 }); F.sh = shade('112,-130! 200,-130! 200,160! 84,160! 124,50', { len: [9, 30], w: 9 });
     F.cheeks = merge(brush('-46,20,1 -34,40,5 -38,72,6 -64,92,5 -96,90,1'), brush('46,18,1 35,40,5 38,70,6 62,90,5 94,88,1'));
     F.nose = form('-26,24 -30,40 -14,54 10,56 28,44 26,26 2,16', { w: [2.4, 5] });
     return F;
@@ -422,8 +422,11 @@
     wide(1.8, 1.24, 0, Hero.fringe); wide(1.74, 1.02, -22, Hero.paper, 0.05); lines(g, [[[-150, -92, 1], [-120, -80, 4], [-128, -66, 1]], [[-20, -84, 1], [6, -74, 5], [2, -62, 1]], [[-62, -132, 1], [-40, -122, 4], [-44, -110, 1]]], NIGHT);
   }
   let boot = null;
-  function bootArt() { if (boot) return boot; boot = { leg: form('-40,-210! 44,-210! 38,-60! -34,-60!', { w: [3, 7] }), foot: form('-40,-70! 40,-70! 44,-10 60,24 122,34 150,60 152,86! -46,86! -48,20', { w: [3, 9], shade: 0.8 }), sole: blot('-52,80! 158,80! 156,104! 40,104! 36,96! 4,96! 0,106! -50,106!'), sh: blot('10,-80! 60,-80! 60,10 90,40 160,50! 160,90! -20,90! 20,60 26,10'), hi: brush('-30,-54,2 -37,0,9 -30,54,2') }; return boot; }
+  function bootArt() { if (boot) return boot; boot = { leg: form('-40,-210! 44,-210! 38,-60! -34,-60!', { w: [3, 7] }), foot: form('-40,-70! 40,-70! 44,-10 60,24 122,34 150,60 152,86! -46,86! -48,20', { w: [3, 9], shade: 0.8 }), sole: blot('-52,80! 158,80! 156,104! 40,104! 36,96! 4,96! 0,106! -50,106!'), sh: shade('10,-80! 60,-80! 60,10 90,40 160,50! 160,90! -20,90! 20,60 26,10'), hi: brush('-30,-54,2 -37,0,9 -30,54,2') }; return boot; }
 
+  /* the evening behind the school: the dark comes down from above, and the grass grows over both edges of the road */
+  const dusk = (c, l, r, h) => { const w = r - l, o = { see: [l, 0, r, h], len: [16, h * 0.11], w: 13 }, x = (k) => l + w * k; comb(c, [l - 20, -20, r + 20, -20, r + 20, h * 0.13, x(0.86), h * 0.085, x(0.62), h * 0.05, x(0.4), h * 0.058, x(0.17), h * 0.1, l - 20, h * 0.17], o); };
+  const grass = (c, a, b) => [[a, -1], [b, 1]].forEach(([[x0, y0, x1, y1], s]) => { const at = (k, d = 0) => [lerp(x0, x1, k) + s * d, lerp(y0, y1, k)], q = [...at(0.03, 1), ...at(0.3, -1), ...at(0.62, 2), ...at(1, -2), ...at(1, 60), ...at(0.03, 60)]; comb(c, q, { see: [Math.min(x0, x1) - 8, y0, Math.max(x0, x1) + 8, y1 - 2], len: [3, 20], w: 7 }); });
   Cine.expelled = function (run) {
     const at = cue(), dur = 4.2; let bg, bits, foe = null, L, soon = []; const jobs = () => { const k = unit() * Stage.view.dpr; FLAT.era = Stage.epoch; return [() => FLAT.fly(L.k), bootArt, ...[0, 1, 2].map((i) => () => FLAT.job(i, k * L.fs))]; }; const land = 1.02, stamp = 2.0;
     if (run && run.duel && run.duel.foe) foe = run.duel.foe; const R = BT.Rules, sub = foe && R && R.SUBJECTS && R.SUBJECTS[foe.subject];
@@ -440,8 +443,8 @@
       dur,
       begin() {
         L = plan(); const k = unit() * Stage.view.dpr; bits = print(sheets(20, 91, 0, 0, 620), k); soon = jobs();      // one a frame, while there is hardly anything to see yet
-        bg = plate((c) => { L = plan(); if (Stage.view.side) return yard(c); units(c); c.fillStyle = HOT; c.fillRect(-300, 0, 600, L.h); const G = L.G; oval(c, 96, G - 190, 120, 120, SUN); bar(c, -260, -20, G - 262, 18, NIGHT); bar(c, -110, 40, G - 244, 18, NIGHT); bar(c, 138, 260, G - 142, 16, BONE); bar(c, 170, 300, G - 158, 16, BONE);
-          c.fillStyle = NIGHT; c.fillRect(-300, G, 600, L.h); quad(c, [-46, G + 10, 46, G + 10, 200, L.h + 20, -200, L.h + 20], SUN); for (let i = 1; i < 6; i++) { const y = G + 26 + i * i * 9.6, w = 30 + i * 17; dline(c, [[-w, y, 2], [0, y + 2, 4 + i * 1.4], [w, y, 2]], NIGHT); }
+        bg = plate((c) => { L = plan(); if (Stage.view.side) return yard(c); units(c); c.fillStyle = HOT; c.fillRect(-300, 0, 600, L.h); const G = L.G; oval(c, 96, G - 190, 120, 120, SUN); bar(c, -260, -20, G - 262, 18, NIGHT); bar(c, -110, 40, G - 244, 18, NIGHT); bar(c, 138, 260, G - 142, 16, BONE); bar(c, 170, 300, G - 158, 16, BONE); dusk(c, -200, 200, L.h);
+          c.fillStyle = NIGHT; c.fillRect(-300, G, 600, L.h); quad(c, [-46, G + 10, 46, G + 10, 200, L.h + 20, -200, L.h + 20], SUN); for (let i = 1; i < 6; i++) { const y = G + 26 + i * i * 9.6, w = 30 + i * 17; dline(c, [[-w, y, 2], [0, y + 2, 4 + i * 1.4], [w, y, 2]], NIGHT); } grass(c, [-46, G + 10, -200, L.h + 20], [46, G + 10, 200, L.h + 20]);
           c.save(); c.translate(0, G); c.scale(L.z, L.z); Art.school.bake(c); c.restore(); for (const s of [-1, 1]) for (const [x, y, r] of [[92, 14, 32], [140, 10, 40], [196, 16, 46]]) oval(c, s * x, G + y, r, r, NIGHT); });
         sfx('phase_roar', { vol: 0.4 });
       },
@@ -479,10 +482,10 @@
     });
     /* the same evening for a wide glass: the school on the left, the sun behind the place where you are going to land, and the road from the door comes all the way down to there */
     function yard(c) {
-      const { h, G, X, z, sx, fx } = L; units(c); c.fillStyle = HOT; c.fillRect(-X - 4, 0, X * 2 + 8, h); oval(c, fx + 20, G - 150, h * 0.34, h * 0.34, SUN); bar(c, -X - 40, sx - 60, G - 246 * z, 18, NIGHT); bar(c, fx - 190, fx - 40, G - 226, 18, NIGHT); bar(c, fx + 90, X + 60, G - 196, 16, BONE); bar(c, fx + 130, X + 90, G - 180, 16, BONE);
+      const { h, G, X, z, sx, fx } = L; units(c); c.fillStyle = HOT; c.fillRect(-X - 4, 0, X * 2 + 8, h); oval(c, fx + 20, G - 150, h * 0.34, h * 0.34, SUN); bar(c, -X - 40, sx - 60, G - 246 * z, 18, NIGHT); bar(c, fx - 190, fx - 40, G - 226, 18, NIGHT); bar(c, fx + 90, X + 60, G - 196, 16, BONE); bar(c, fx + 130, X + 90, G - 180, 16, BONE); dusk(c, -X, X, h);
       for (let i = 0, x = sx + 205 * z; x < X + 60; i++) { const w = 34 + 22 * Math.abs(noise1(i * 1.7, 5)); oval(c, x, G + 14, w, w * 0.92, NIGHT); x += w * 1.25; } c.fillStyle = NIGHT; c.fillRect(-X - 4, G, X * 2 + 8, h);
       const a = [sx - 46 * z, sx + 46 * z], b = [-X * 0.94, fx + X * 0.24], y0 = G + 14 * z, at = (k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; quad(c, [a[0], y0, a[1], y0, b[1], h + 4, b[0], h + 4], SUN);
-      for (let i = 1; i < 6; i++) { const k = 0.05 + i * i * 0.035, [l, r] = at(k), y = lerp(y0, h + 4, k), e = (r - l) * 0.13; dline(c, [[l + e, y, 1.6], [(l + r) / 2, y + 1.6, 3 + i * 1.1], [r - e, y, 1.6]], NIGHT); }
+      for (let i = 1; i < 6; i++) { const k = 0.05 + i * i * 0.035, [l, r] = at(k), y = lerp(y0, h + 4, k), e = (r - l) * 0.13; dline(c, [[l + e, y, 1.6], [(l + r) / 2, y + 1.6, 3 + i * 1.1], [r - e, y, 1.6]], NIGHT); } grass(c, [a[0], y0, b[0], h + 4], [a[1], y0, b[1], h + 4]);
       c.save(); c.translate(sx, G); c.scale(z, z); Art.school.bake(c); c.restore(); for (const s of [-1, 1]) for (const [x, y, r] of [[92, 14, 26], [140, 10, 34], [196, 16, 40]]) oval(c, sx + s * x * z, G + y, r, r * 0.9, NIGHT);
     }
   };
@@ -491,7 +494,7 @@
   let B = null;
   function bellArt() {
     if (B) return B; B = {}; B.box = form('-30,120! 34,120! 40,196! -36,196!', { w: [3, 8] });
-    const leaf = () => (g) => { g.translate(0, 230); cut(g, form('-98,0! -98,-460! 98,-460! 98,0!', { w: [3, 7], shade: 0.7 }), TEAL, (g) => { quad(g, [70, -470, 110, -470, 110, 10, 62, 10], NIGHT); quad(g, [-90, -470, -84, -470, -84, 10, -90, 10], BONE); }); for (const [y, h] of [[-400, 160], [-150, 100]]) form(`-58,${y}! 58,${y}! 58,${y + h}! -58,${y + h}!`, { w: [3, 7] }).draw(g, y < -300 ? SUN : TEAL, NIGHT); quad(g, [-4, -400, 4, -400, 4, -240, -4, -240], NIGHT); quad(g, [-58, -324, 58, -324, 58, -317, -58, -317], NIGHT); form('-84,-206! 84,-206! 84,-188! -84,-188!', { w: [2, 6] }).draw(g, BONE, NIGHT); };
+    const leaf = () => (g) => { g.translate(0, 230); cut(g, form('-98,0! -98,-460! 98,-460! 98,0!', { w: [3, 7], shade: 0.7 }), TEAL, (g) => { shade('66,-470! 110,-470! 110,10! 58,10! 70,-230', { len: [8, 28], w: 9 }).fill(g, NIGHT); quad(g, [-90, -470, -84, -470, -84, 10, -90, 10], BONE); }); for (const [y, h] of [[-400, 160], [-150, 100]]) form(`-58,${y}! 58,${y}! 58,${y + h}! -58,${y + h}!`, { w: [3, 7] }).draw(g, y < -300 ? SUN : TEAL, NIGHT); quad(g, [-4, -400, 4, -400, 4, -240, -4, -240], NIGHT); quad(g, [-58, -324, 58, -324, 58, -317, -58, -317], NIGHT); form('-84,-206! 84,-206! 84,-188! -84,-188!', { w: [2, 6] }).draw(g, BONE, NIGHT); };
     B.door = [0, 1].map((i) => K.cutout(210, 470, leaf(i), 2 * (Stage.view.side ? unit() * 0.8 : Stage.view.W / 390) * Math.min(1.4, Stage.view.dpr) / 1.4, 1));
     return B;
   }

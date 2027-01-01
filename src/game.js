@@ -425,14 +425,15 @@
     if (!d.shown++) return; door = null; d.ok();
   }
   function walkIn(P, boss, steps) {
-    const edge = Array.from({ length: 15 }, (_, i) => Ink.noise1(i * 1.3, 77) * 12), n = 14; if (walked) { stats.doors.push(Math.round(performance.now() - walked)); walked = 0; }
+    /* it is torn off: long waves, short ones and teeth, and below it the white inside of the paper, here more of it and there less */
+    const n = 64, edge = Array.from({ length: n + 1 }, (_, i) => Ink.noise1(i * 0.28, 77) * 13 + Ink.noise1(i * 0.93, 31) * 6 + Ink.noise1(i * 2.7, 12) * 4), white = edge.map((_, i) => 6.5 + 7 * Math.abs(Ink.noise1(i * 0.37, 55)) + 3 * Ink.noise1(i * 1.9, 9)), dark = white.map((q, i) => q + 9 + 3 * Ink.noise1(i * 0.8, 90)); if (walked) { stats.doors.push(Math.round(performance.now() - walked)); walked = 0; }
     const from = performance.now(); let ruled = 0; const wipe = { dur: 0.42, draw(g, t, p) {
       const shut = !!door; if (shut) { wipe.u = p = 0; ruled = (performance.now() - from) / 1000; } if (Stage.calm) { g.save(); g.globalAlpha = 1 - p; g.fillStyle = INK; g.fillRect(0, 0, Stage.view.W, Stage.view.H); g.restore(); return; }      // less motion: no sheet of white paper, the dark simply lets go
       const v = Stage.view; if (shut) { g.fillStyle = Light.C.cream; g.fillRect(0, 0, v.W, v.H); return rules(g, v, ruled); }
-      /* the sheet without a knife: the paper down to its edge, the lines a little further, and the yellow and the dark along the edge hide where they end */
+      /* the sheet without a knife: the paper down to its edge, the lines a little further, and the white and the dark along the edge hide where they end */
       const y = v.H * (1 - p * p * p * 1.25), Y = (i) => y + edge[i] + (i / n - 0.5) * 90 * (1 - p) - 60 * Math.sin(p * Math.PI) * Math.sin(i / n * Math.PI), E = []; for (let i = 0; i <= n; i++) E.push([i / n * v.W + (i === n ? 4 : i === 0 ? -4 : 0), Y(i)]);
-      const sheet = () => { g.beginPath(); g.moveTo(-4, -4); g.lineTo(v.W + 4, -4); for (let i = n; i >= 0; i--) g.lineTo(E[i][0], E[i][1]); g.closePath(); }, along = (a, b, col) => { g.beginPath(); E.forEach(([x, q]) => g.lineTo(x, q + a)); for (let i = n; i >= 0; i--) g.lineTo(E[i][0], E[i][1] + b); g.closePath(); g.fillStyle = col; g.fill(); };
-      sheet(); g.fillStyle = Light.C.cream; g.fill(); rules(g, v, ruled + p * 0.42, { E, sheet }); along(5, 16, P.ink); along(0, 6, Light.C.yellow);
+      const sheet = () => { g.beginPath(); g.moveTo(-4, -4); g.lineTo(v.W + 4, -4); for (let i = n; i >= 0; i--) g.lineTo(E[i][0], E[i][1]); g.closePath(); }, along = (a, b, col) => { g.beginPath(); E.forEach(([x, q]) => g.lineTo(x, q + a)); for (let i = n; i >= 0; i--) g.lineTo(E[i][0], E[i][1] + (b[i] || b)); g.closePath(); g.fillStyle = col; g.fill(); };
+      sheet(); g.fillStyle = Light.C.cream; g.fill(); rules(g, v, ruled + p * 0.42, { E, sheet }); along(5, dark, P.ink); along(0, white, '#fffdf6'); along(0, 1.2, '#d9c79c');
     } }; const open = steps ? new Promise((ok, bad) => { door = { steps, list: null, from, shown: 0, ok, bad }; }) : null; Cine.wipe(wipe); return open;
   }
   /* the light behind the door turns out to be the page: its lines shoot across, one after the other, while it is already being torn away. s: seconds since. torn: the edge it has now, [[x, y], ...], and the sheet as a path */

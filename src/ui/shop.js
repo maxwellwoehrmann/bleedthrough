@@ -37,13 +37,18 @@
   const wall = () => { const low = BT.Stage.ui.short, q = here(BT.Cine.stall.at.paper), p = low ? 5 : 18; return { x: q.x + q.w / 2, y: q.y + (low ? 0 : 4), w: Math.min(q.w - 2 * p, low ? 290 : Math.max(420, Math.min(500, q.w * 0.78))), h: q.h - (low ? 5 : 22), low, all: q.w - 2 * p }; };
   const hang = (s, A) => { let m; for (const [ps, size, nz] of HANG[A.low ? 'low' : 'desk']) { m = UI.night.plan(s, A.w, { ps: Math.min(ps, A.w - 26), size, nz, tall: true }); if (m.need <= A.h) break; } return m; };
 
+  /* what the paper lies on: the tiles in front of his stall. Painted once for a glass of this size, and never again while it stays like that */
+  let under = null; function grounds(w, h, low, d) {
+    const key = [w, h, low, d].map(Math.round).join(); if (under && under.key === key) return under.cv; if (under) BT.Ink.drop(under.cv); const cv = BT.Ink.canvas(w * d, h * d); BT.Skin.stay(cv, (g) => { g.scale(d, d); BT.Cine.stall.ground(g, w, h, low); }); under = { key, cv }; return cv;
+  }
+
   // ================================================================ the counter
   UI.stall = (run, o = {}) => {
     const Q = UI.night, V = voice(run), S = BT.Cine.stall, { N } = Q, on = (kind, id, events) => { if (o.on) o.on({ kind, id, events: events || [] }); }; let deals = 0, look = null, seen = {}, told = false, anew = null, out = null, sure = false, came = false, quiet = 0;      // out: which of yours goes. sure: he asks whether you mean it. came: he has held something out to you already. quiet: until then his coat is shut and shaken. anew: from the bag to the counter that stands there now. The phone may have been turned in the meantime
     /* what he would hold out to you: of everything you can pay for, what goes with what you have, and then what is rare */
     const best = (v) => { let top = null, most = -1; v.wares.forEach((w, i) => { if (!w || w.sold || !w.can || w.room === 'full') return; const n = (R.fits ? R.fits(run, w.id, w.kind).score * 6 : 0) + w.price + (w.kind === 'contraband' ? -4 : 0); if (n > most) { most = n; top = i; } }); return top; };
     return Q.screen({ full: false, hatch: false, label: "Eddie's stall", cls: 'stall' }, (p, done, lay) => {
-      const D = lay(run, () => {}, { alpha: true, airy: true, room: () => { const A = wall(); return { x: A.x - A.w / 2, y: A.y, w: A.w, h: A.h }; }, back(g) { if (lies()) return; const t = S.sheetTop; g.fillStyle = N.ink; g.fillRect(0, t, D ? D.T.W : 9999, 9999); } }), { T, B } = D, layer = p.closest('.layer') || p; const born = performance.now(); let v = R.stall.view(run), card = null, busy = false, gone = false, asked = 0, idle = 0; D.on = null; D.own = '';
+      const D = lay(run, () => {}, { alpha: true, airy: true, room: () => { const A = wall(); return { x: A.x - A.w / 2, y: A.y, w: A.w, h: A.h }; }, back(g) { if (lies()) return; const t = S.sheetTop; g.fillStyle = N.ink; g.fillRect(0, t, D ? D.T.W : 9999, 9999); if (D && D.B) g.drawImage(grounds(D.T.W, D.T.H - t, D.B.y0 - t, D.T.D), 0, t, D.T.W, D.T.H - t); } }), { T, B } = D, layer = p.closest('.layer') || p; const born = performance.now(); let v = R.stall.view(run), card = null, busy = false, gone = false, asked = 0, idle = 0; D.on = null; D.own = '';
       const hooks = Array.from({ length: 9 }, () => T.add({ x: 0, y: 0, z: 20, draw() {} })), tiles = Array.from({ length: 12 }, () => T.add({ x: 0, y: 0, z: 30, draw() {} })), priceOf = (id) => (v.sells.find((q) => q.ids.includes(id)) || {}).price;
       let laid = false; const net = (ev) => ev.filter((e) => e.t === 'candy').reduce((n, e) => n + e.delta, 0);
 
