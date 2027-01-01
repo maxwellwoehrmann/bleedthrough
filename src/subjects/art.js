@@ -134,7 +134,7 @@
     const r = Math.min(v.r, 392), l = Math.max(v.l, -392), top = v.t + (v.side ? 24 : 22) / v.s;      // top: where the rule under her name ends
     if (r > 320) return { r, l, top, lamp: [l + 46, top + 40, 0.94], bowls: [[l + 124, -206, 0.05, 0.8], [l + 46, -142, -0.05, 0.84], [l + 126, -112, -0.03, 0.8]], eaten: [3, 2, 0], hall: [192, r - 112, 240, -158], label: [214, -236, 0.94], rule: [r - 57, top + 62, 0.86], bust: [r - 62, -82, 1.16] };
     if (r > 260) return { r, l, top, lamp: [l + 26, top + 24, 0.7], bowls: [[l + 34, -216, -0.05, 0.68], [l + 31, -150, 0.05, 0.68], [l + 36, -86, -0.03, 0.66]], eaten: [3, 2, 0], hall: [192, r + 30, 242, -158], label: [239, -248, 1.12], rule: null, bust: [r - 36, -58, 0.98] };
-    return { r, l, top, lamp: null, bowls: [[l + 20, -262, -0.05, 0.62]], eaten: [2], hall: [192, r + 30, r - 2, -186], label: [188, -232, 1.1], rule: null, bust: null };
+    return { r, l, top, lamp: null, bowls: [[l + 20, -262, -0.05, 0.62]], eaten: [2], hall: [192, r + 30, r - 12, -142], label: [184, -236, 1.02], rule: null, bust: null };
   }
   /* the next room. X, Y are measured from the middle of it, z is how far away: 1 where we stand, 4.4 the wall at its end */
   function paintHall(g, [x0, x1, vx, vy], c) {
@@ -167,7 +167,7 @@
   }
   /* c: null, ink on paper; C, the same room after the last blow. ochre: only the canvas has turned */
   function paintRoom(g, v, c, ochre) {
-    const lit = (i) => (c ? [c.hot, c.deep, c.accent, c.hot, c.pale][i % 5] : PAPER), H = hung(v), cloth = ochre ? C.accent : PAPER;
+    const lit = (i) => (c ? [c.hot, c.deep, c.accent, c.hot, c.pale][i % 5] : PAPER), H = hung(v), cloth = ochre ? C.accent : PAPER, keep = BT.Ink.boil; BT.Ink.boil = 0;
     seed(61000); g.save(); g.beginPath(); g.rect(-560, -620, 1120, 632); g.clip(); g.fillStyle = INK; g.fillRect(-560, -620, 1120, 640);
     tilted(g, () => {
       // the wall. Plaster in the dark, and where the lamp gets to it the light has claws
@@ -193,7 +193,7 @@
       seed(61240); at(g, H.label[0], H.label[1], 0.05, H.label[2], () => { blot('-29,-23! 37,-25! 38,33! -28,34!', { rough: 0.8 }).fill(g, INK); form('-32,-27! 32,-29! 33,27! -32,28!', { w: [1.4, 4.5], rough: 0.6 }).draw(g, PAPER, INK); say(g, 'Untitled', 0, -15, 15.5, -0.03, INK); say(g, '(you, losing)', 0, 0, 10.4, -0.03, INK); say(g, '$11', 1, 15, 21, -0.05, INK, 'Thick'); });
     });
     if (!v.side) { seed(61400); g.fillStyle = INK; g.fillRect(-560, 2, 1120, 20); brush('-480,3,4 -240,2,5 -60,3,3 180,2,5 480,3,4', { rough: 1.2 }).fill(g, lit(4)); }      // the edge of the desk. Across, the window ends in the middle of it: a sliver of it left over there looks like a mistake
-    g.restore();
+    g.restore(); BT.Ink.boil = keep;
   }
   function buildRoom() {
     seed(60900); R = {};
@@ -207,7 +207,7 @@
   /* her shadow on the canvas. It is there as long as she is: whoever has just been knocked out of the picture leaves none behind */
   function cast(g, t) { const q = D.at; if (!q || Math.abs(t - q.t) > 0.15 || q.fall > 0.5) return; g.save(); tilted(g, () => trace(g, SHEET)); g.clip(); g.translate(q.x + 22, q.y + 52); g.rotate(q.turn); g.scale(q.size * 1.05, q.size * 1.05); D.shadow.draw(g); g.restore(); }
   function classroom(g, t, s) {
-    inWorld = false; seep(g, t, s); const f = s.flood || 0, wall = (l) => lay(g, l), lazy = (l, at0) => { if (!l.dirty || !(f >= at0 || (s.mood === 'idle' && s.moodT > 1.2))) return false; l.paint(); return true; }; if (!lazy(L.tint, WASH[0] - 0.02)) lazy(L.loud, WASH[1] - 0.06);
+    inWorld = false; seep(g, t, s); const f = s.flood || 0, wall = (l) => lay(g, l), lazy = (l, at0) => { if (!l.dirty || !(f >= at0 || (s.mood === 'idle' && s.moodT > 1.2))) return false; l.paint(); return true; }; if (!lazy(L.tint, WASH[0] - 0.02)) lazy(L.loud, WASH[1] - 0.06); if (f >= WASH[0] && !D.asked) { D.asked = true; D.late.forEach((q) => q.bake()); }      // her things in color, in good time
     const a = wet.k[CANVAS], b = wet.k[ROOM], H = hung(Stage.view);
     if (a <= 0) wall(L.room); else if (b < 1) { if (a < 1) { wall(L.room); g.save(); front(g, CANVAS, 0); g.clip(); } wall(L.tint); if (a < 1) g.restore(); }      // (the stain has no rim: it is only damp)
     if (b > 0) { g.save(); if (b < 1) { front(g, ROOM, 0); g.lineWidth = 9; g.strokeStyle = INK; g.stroke(); front(g, ROOM, 0); g.clip(); } wall(L.loud); g.restore(); }
