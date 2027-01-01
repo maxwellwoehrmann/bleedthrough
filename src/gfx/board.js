@@ -346,7 +346,7 @@
     let n = 0; for (const s of S.signs) {
       if (S.spent === S.signs && !s.by) continue; const v = calm() ? 1 : clamp((t - S.signT - 0.1 * n++) / 0.16), z = S.z, good = s.tone === 'good'; if (v <= 0) continue; const own = Signs() && Signs().under(g, s, seen(t, v)); if (own === true) continue;
       if (s.kind === 'band') { const col = s.row === undefined, x = col ? S.x0 + s.col * z : S.x0, y = col ? S.y0 : S.y0 + s.row * z, w = col ? z : z * S.cols, h = col ? z * S.rows : z; if (!own) { g.fillStyle = BACK[good ? 'good' : 'bad']; g.fillRect(x, y, w * (col ? 1 : outCubic(v)), h * (col ? outCubic(v) : 1)); } }
-      else if (s.kind === 'cells') (s.cells || NONE).forEach((c) => at(g, id(c), (h) => { const q = z * v; h.fillStyle = BACK[good ? 'good' : 'bad']; h.fillRect(-q / 2, -q / 2, q, q); if (s.icon && !OVER.has(s.icon) && !S.on[id(c)] && !S.shut.has(id(c))) Marks.sign(h, s.icon, z * 0.6, '#8b7f92'); }));
+      else if (s.kind === 'cells') (s.cells || NONE).forEach((c) => at(g, id(c), (h) => { const q = z * v; h.fillStyle = BACK[good ? 'good' : 'bad']; h.fillRect(-q / 2, -q / 2, q, q); if (s.icon && !OVER.has(s.icon) && !S.on[id(c)] && !S.shut.has(id(c))) Marks.sign(h, s.icon, z * 0.6, '#8d8270'); }));
     }
   }
   /* and what has to stand above the marks: arrows, frames, words in the margin */
@@ -358,9 +358,9 @@
       if (s.kind === 'edge' && (s.text || s.icon)) { const m = { left: [S.x0 + 10 * S.u, 0.5], right: [S.right - 12 * S.u, 0.5], top: [lerp(S.left, S.right, 0.66), 0], bottom: [lerp(S.left, S.right, 0.66), 0] }[s.side] || [S.right, 0.5]; label(g, s.text, m[0], lerp(S.top + 12 * S.u, S.bottom - 8 * S.u, m[1]), 15 * S.u, s.tone === 'bad' ? C.red : back, C.cream, s.icon); }
     }
   }
-  function arrow(g, a, b, col, u = 1) { const z = S.z, an = Math.atan2(b.y - a.y, b.x - a.x), L = Math.hypot(b.x - a.x, b.y - a.y), x0 = z * 0.3, x1 = lerp(x0 + 8, Math.max(x0 + 12, L - z * 0.28), outCubic(u)), w = z * 0.05, h = z * 0.15; g.save(); g.translate(a.x, a.y); g.rotate(an); for (const [c, o] of [[C.cream, z * 0.045], [col, 0]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x0 - o, -w * 0.4 - o); g.lineTo(x1 - h, -w - o); g.lineTo(x1 - h * 1.25, -h - o * 1.6); g.lineTo(x1 + h * 0.5 + o * 2, 0); g.lineTo(x1 - h * 1.25, h + o * 1.6); g.lineTo(x1 - h, w + o); g.lineTo(x0 - o, w * 0.4 + o); g.closePath(); g.fill(); } g.restore(); }
-  /* four corners cut out of card: this square is meant */
-  function corners(g, x, y, w, h, col, o = 0, m = 1) { const u = S.u, k = S.z * 0.27 * m, d = clamp(S.z * 0.075, 4 * u, 8 * u) * m, a = w / 2 - 3 * u + o, b = h / 2 - 3 * u + o; for (const [c, e] of [[C.ink, 1.7 * u], [col, 0]]) { g.fillStyle = c; g.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) [[a + e, b + e], [a - k - e, b + e], [a - k + d * 0.5 - e, b - d - e], [a - d - e, b - d - e], [a - d - e, b - k + d * 0.5 - e], [a + e, b - k - e]].forEach(([p, q], n) => (n ? g.lineTo(x + i * p, y + j * q) : g.moveTo(x + i * p, y + j * q))); g.fill(); } }
+  const arrow = (g, a, b, col, u = 1) => { const z = S.z, L = Math.hypot(b.x - a.x, b.y - a.y); g.save(); g.translate(a.x, a.y); g.rotate(Math.atan2(b.y - a.y, b.x - a.x)); g.translate(z * 0.3, 0); BT.Marx.arrow(g, lerp(8, Math.max(12, L - z * 0.58), outCubic(u)), col, z); g.restore(); };
+  /* four corners, by brush: this square is meant */
+  const corners = (g, x, y, w, h, col, o = 0, m = 1) => BT.Marx.corners(g, x, y, w / 2 - 1.5 * S.u + o, h / 2 - 1.5 * S.u + o, col, S.z, m);
   /* what a boss has announced stands there until it hits. src/gfx/signs.js draws it, below the marks and above them; somebody it does not know gets four corners and an arrow */
   function omen(g, t, above) {
     const o = S.omen; if (!o || t < o.t0) return; const u = up(o.t0, 0.2); if (Signs() && Signs().omen(g, o, Object.assign(seen(t, u), { now: o.now !== undefined && t >= o.now }), above)) return; if (!above) return;
