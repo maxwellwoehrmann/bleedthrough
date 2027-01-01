@@ -56,6 +56,17 @@
     g.fillStyle = TEAL; g.beginPath(); g.moveTo(x - 60, y - 22); g.lineTo(x + 60, y - 22); g.lineTo(w + 60, -20); g.lineTo(-60, -20); g.fill(); g.fillStyle = NIGHT; g.fillRect(x - 24, y - 26, 48, 9);
   }
 
+  /* what the papers lie on, upright: the floor in front of the picture, and on it a little of the light that comes out of there, in its own colour. Painted once, kept, and dark enough for white writing */
+  const SPILL = { vending: '#b8f01c', lostfound: '#f0208c', firedrill: '#ff8a14', photo: '#8a3ff0', swap: '#2b7cff', nurse: '#36c653', gum: '#ff7ec2', closet: '#ff9c80', armwrestle: '#ff5f8a', answers: '#1fe8c4', forge: '#e05cf0', capsule: '#88f0c8', trenchcoat: HOT, secondgrader: '#41d6f0', study: '#a890ff' };
+  const mixed = (c, k) => '#' + [1, 3, 5].map((i) => Math.round(lerp(parseInt(NIGHT.slice(i, i + 2), 16), parseInt(c.slice(i, i + 2), 16), k)).toString(16).padStart(2, '0')).join('');
+  const keep1 = {}; function kept(name, key, w, hh, d, paint) { const q = keep1[name]; if (q && q.key === key) return q.cv; if (q) drop(q.cv); const cv = canvas(w * d, hh * d); K.stay(cv, (g) => { g.scale(d, d); paint(g); }); keep1[name] = { key, cv }; return cv; }
+  /* floor: from y down, and dark again from low on. In the hallway it hangs under the picture (an element), and goes down with it when the picture gets the room of the papers. sill: where your own things begin, the dark comes up in teeth */
+  function floor(id, T, y, low) {
+    const w = T.W, hh = Math.max(40, T.H - y), c = SPILL[id] || TEAL, cv = kept('floor', [id, w, hh, low, T.D].map((v) => (typeof v === 'number' ? Math.round(v) : v)).join(), w, hh, T.D, (g) => BT.Cine.stall.ground(g, w, hh, low, { base: mixed(c, 0.055), pool: mixed(c, 0.15), up: 0.3 })); cv.className = 'lino'; Object.assign(cv.style, { width: w + 'px', height: hh + 'px' }); return cv;
+  }
+  const sill = (T) => kept('sill', [T.W, T.D].join(), T.W, 24, T.D, (g) => BT.Cine.kit.dark(g, [-20, 13, T.W * 0.3, 15, T.W * 0.7, 12, T.W + 20, 14, T.W + 20, 40, -20, 40], { see: [0, 0, T.W, 24], len: [3, 11], w: 7 }));
+  UI.css('.room.event .panel { isolation: isolate; } .event .stagebox > .lino { position: absolute; left: 0; top: calc(100% - 9px); z-index: -1; pointer-events: none; }');
+
   // ================================================================ small drawings
   const still = (w, hh, cls, fn) => { const D = dpr(), cv = canvas(w * D, hh * D), keep = BT.Ink.boil; BT.Ink.boil = 0; K.stay(cv, (g) => { g.scale(D, D); fn(g, w, hh); }); BT.Ink.boil = keep; cv.className = cls; cv.style.width = w + 'px'; cv.style.height = hh + 'px'; cv.setAttribute('aria-hidden', 'true'); return cv; };
   /* a heart that somebody has drawn too often. 44 units */
@@ -197,7 +208,7 @@
     return h('button.charted', { 'data-id': 'chart', 'aria-label': (R.WORDS.map || {}).open || 'The map', onclick: (e) => { e.stopPropagation(); if (!still()) UI.chart(); } }, cv);
   }
   UI.event = (run, { on } = {}) => (!R.event.view(run) ? Promise.resolve(false) : UI.night.screen({ label: 'Something happens', cls: 'room event' }, (p, done, lay) => {
-    [...p.children].forEach((c) => c.remove()); p.classList.remove('snug', 'snugger'); const D = lay(run, null, { alpha: true, window: true }), { T, B, mem: M } = D, side = !!D.win, was = { at: M.at, extra: M.extra }, low = view().H - B.y0; B.sync('case'); p.style.paddingBottom = side ? 0 : low + 9 + 'px';
+    [...p.children].forEach((c) => c.remove()); p.classList.remove('snug', 'snugger'); const D = lay(run, null, { alpha: true, window: true, back(g) { if (view().side || !D || !D.B) return; const y = D.B.y0 - 12; g.drawImage(sill(D.T), 0, y, D.T.W, 24); g.fillStyle = NIGHT; g.fillRect(0, y + 20, D.T.W, D.T.H); } }), { T, B, mem: M } = D, side = !!D.win, was = { at: M.at, extra: M.extra }, low = view().H - B.y0; B.sync('case'); p.style.paddingBottom = side ? 0 : low + 9 + 'px';
     /* M is what outlives a turn of the phone: the picture, which goes on where it was, the lamp, and what had been touched. laid: this lies there already and does not come in again */
     if (M.left) { gone(); return; } let lamp = M.lamp || 0, turns = 0; M.dusk = lamp; const laid = (e) => { if (D.turned && e) e.classList.add('laid'); return e; }, swing = (to, wait = 0) => { const n = ++turns; return T.wait(wait).then(() => { if (n !== turns || lamp === to) return; lamp = M.lamp = to; const a = M.dusk; return T.play(to ? 140 : 200, (q) => { if (n === turns) M.dusk = lerp(a, to, q); }); }); };      // only the last word counts: whoever chose before the light had gone down was left with a dark picture
     let scraps = h('div.scraps'), v = honest(run, R.event.view(run)), at = null, extra = null, busy = false; const tell = (ev) => { if (on && ev && ev.length) on(ev); return ev || []; }, name = (q) => q.key || q.id || null, fly = aloft(p);
@@ -266,7 +277,7 @@
     /* what it did to you, down where your hearts and your candy are */
     function count() { const from = { x: D.mid, y: B.y0 - 90 }, dH = run.hearts - B.hearts, dC = run.candy - B.candy; if (dH > 0) B.heal(dH, from); else if (dH < 0) { sfx('heart_bite', { step: -dH }); B.hearts = run.hearts; T.play(260, (q) => { B.hot.hearts = Math.sin(q * 9) * (1 - q); }); } if (dC > 0) B.sweets(dC, from); else if (dC < 0) B.pay(-dC, from); B.sync('case'); T.wake(); }
     const sf = view().safe, W1 = D.win, notch = side ? (view().flip ? sf.right : sf.left) : 0; if (side) p.append(leaf);
-    p.append(h('div.stagebox', side ? { style: `left:${W1.x}px;width:${W1.w}px;height:${W1.h}px;--n:${notch}px` } : {}, pic, side && D.low ? h('h2.vh', v.title) : laid(banner(v.title, side ? 40 : tall ? 34 : 28, side ? W1.w - notch - 70 : 0)), charted(run, () => busy))); leaf.append(story, scraps); scraps.append(...cards); snug(); requestAnimationFrame(snug);
+    p.append(h('div.stagebox', side ? { style: `left:${W1.x}px;width:${W1.w}px;height:${W1.h}px;--n:${notch}px` } : {}, side ? '' : floor(v.id, T, 0, T.H), pic, side && D.low ? h('h2.vh', v.title) : laid(banner(v.title, side ? 40 : tall ? 34 : 28, side ? W1.w - notch - 70 : 0)), charted(run, () => busy))); leaf.append(story, scraps); scraps.append(...cards); snug(); requestAnimationFrame(snug);
     if (v.after) { if (!D.turned) pic.show(v.done || 0, v.after.won, { item: (held(v.after) || {}).id }); lamp = M.lamp = M.dusk = 0; result(D.turned); } else { ready();
       if (was.at !== undefined && was.at !== null) { pick(was.at, true); if (was.extra !== null && was.extra !== undefined && mine[was.extra]) mine[was.extra](); } }
   }));
@@ -318,7 +329,7 @@
       });
     };
     return Q.screen({ label: S.title || 'Study Hall', cls: 'desk study' }, (p, done, lay) => {
-      const D = lay(run, null, { alpha: true, window: true, back(g) { if (view().side) return; const y = high - 6; g.save(); g.translate(0, y); g.scale(D ? D.T.W / 400 : 1, 1); edge().fill(g, N.ink); g.restore(); g.fillStyle = N.ink; g.fillRect(0, y + 10, 9999, 9999); } }), { T, B, mem: M } = D, lids = M.lids = M.lids || eyelids(), side = !!D.win, wide = side && D.low, A0 = wide ? corner(D) : D.area, was = now,
+      const D = lay(run, null, { alpha: true, window: true, back(g) { if (view().side) return; const y = high - 6; g.save(); g.translate(0, y); g.scale(D ? D.T.W / 400 : 1, 1); edge().fill(g, N.ink); g.restore(); g.fillStyle = N.ink; g.fillRect(0, y + 10, 9999, 9999); if (D && D.B) g.drawImage(floor('study', D.T, y + 10, D.B.y0 - y - 10), 0, y + 10, D.T.W, D.T.H - y - 10); } }), { T, B, mem: M } = D, lids = M.lids = M.lids || eyelids(), side = !!D.win, wide = side && D.low, A0 = wide ? corner(D) : D.area, was = now,
       /* the picture gives way: with a full bag there is more to read below it. Across it has its own side of the glass, and the three scraps the other. Turned: it is still the same picture, and goes on */
       w = side ? Math.min(A0.w, 560) : Math.min(T.W - 26, 440), x = wide ? A0.x + w / 2 : D.mid, most1 = wide ? Math.min(10, Math.floor((w - 24) / Math.max(44, 40 / view().scale))) : Math.floor((w - 16) / 44), per = side ? things.length <= most1 ? Math.max(5, things.length) : clamp(Math.ceil(things.length / 2), Math.min(8, most1), most1) : Math.max(5, Math.min(6, things.length)), gap = D.low ? side ? 6 : 7 : 11, wish = Math.min(D.low ? 48 : 60, (w - 32) / per); let rows = Math.ceil(things.length / per); const high = Math.round(clamp(B.y0 - (D.low ? 290 + rows * 52 : 364 + rows * 64), T.H * (D.low ? 0.19 : 0.22), T.H * (D.low ? 0.27 : 0.34))), pic = M.pic || (M.pic = vignette('study', (g, t, w, hh) => { lids.draw(g, t, w, hh); slit(g, w, hh); }).watch(p)); p.querySelectorAll('.seen').forEach((q) => q.remove()); p.prepend(h('div.seen', { style: side ? `left:${D.win.x}px;right:auto;width:${D.win.w}px;height:${D.win.h}px` : `height:${high}px` }, pic)); B.sync('case'); D.title = S.title || 'Study Hall'; let busy = false;
       const walk = () => { A(0.2); tell(R.study.leave(run)); done(true); };

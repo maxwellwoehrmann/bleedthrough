@@ -126,10 +126,11 @@
     for (const y of [14, 38, 70, 112, 166, 234]) quad(g, [x0, f + y, x1, f + y, x1, f + y + 2 + y * 0.014, x0, f + y + 2 + y * 0.014], NIGHT);
     for (let k = -24; k <= 24; k++) { const at = (y) => k * 58 * (y - far) / 300; quad(g, [at(f - 12) - 1, f - 12, at(f - 12) + 1, f - 12, at(12) + 2.4, 12, at(12) - 2.4, 12], NIGHT); } g.restore();
   }
-  /* the same tiles in front of him, where the paper lies that he has put down for you (src/ui/shop.js): w wide, and low is where the strip with your things begins. His tube reaches only as far as the middle of it */
-  function ground(g, w, h, low) {
-    I.seed(72500); g.fillStyle = NIGHT; g.fillRect(0, 0, w, h); const e = low + 6, z = w / 414, far = -230 * z, o = { see: [0, 0, w, e], len: [6, 26], w: 9 }; g.save(); g.beginPath(); g.rect(0, 0, w, e); g.clip(); g.fillStyle = '#062a31'; g.fillRect(0, 0, w, e);
-    blot(`${w * 0.5},${-e * 0.2} ${w * 0.9},${e * 0.02} ${w * 1.02},${e * 0.42} ${w * 0.84},${e * 0.84} ${w * 0.5},${e * 0.97} ${w * 0.16},${e * 0.84} ${w * -0.02},${e * 0.42} ${w * 0.1},${e * 0.02}`, { rough: 1.6 }).fill(g, '#0a434c');
+  /* the same tiles in front of him, where the paper lies that he has put down for you (src/ui/shop.js): w wide, and low is where the strip with your things begins. His tube reaches only as far as the middle of it.
+     The hallway and Study Hall have the same floor (src/ui/rooms.js). o: base, pool its two colours, up how far up the light lies */
+  function ground(g, w, h, low, o1 = {}) {
+    I.seed(72500); g.fillStyle = NIGHT; g.fillRect(0, 0, w, h); const e = low + 6, z = w / 414, far = -230 * z, o = { see: [0, 0, w, e], len: [6, 26], w: 9 }; g.save(); g.beginPath(); g.rect(0, 0, w, e); g.clip(); const up = (o1.up || 0) * e; g.fillStyle = o1.base || '#062a31'; g.fillRect(0, 0, w, e);
+    blot([[0.5, -0.2], [0.9, 0.02], [1.02, 0.42], [0.84, 0.84], [0.5, 0.97], [0.16, 0.84], [-0.02, 0.42], [0.1, 0.02]].map(([x, y]) => `${w * x},${e * y - up}`).join(' '), { rough: 1.6 }).fill(g, o1.pool || '#0a434c');
     for (let y = 16 * z, d = 30 * z; y < e; y += d, d *= 1.16) quad(g, [0, y, w, y - 1, w, y + 1.2 + y * 0.004, 0, y + 1.8 + y * 0.004], NIGHT);
     for (let k = -14; k <= 14; k++) { const at = (y) => w / 2 + (k + 0.3) * 62 * z * (y - far) / (e * 0.55 - far); quad(g, [at(0) - 0.8, 0, at(0) + 0.8, 0, at(e) + 2, e, at(e) - 2, e], NIGHT); } g.restore();
     dark(g, [-20, -20, w + 20, -20, w + 20, 3, w * 0.6, 8, w * 0.3, 2, -20, 7], o); dark(g, [-20, low - 4, w * 0.3, low + 1, w * 0.66, low - 5, w + 20, low, w + 20, h + 20, -20, h + 20], o);
