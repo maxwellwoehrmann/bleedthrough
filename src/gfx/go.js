@@ -6,10 +6,9 @@
      Go.hand     true: their hand is in the film            Go.letters(g, str, x, y, size, color)  Go.wide(str, size)   the letters of the cover, cut out, for whoever needs a number that carries
      stage: { run, act: { s, must(mood, secs) }, boss, then, sfx(id, o), buzz(ms), hurry() -> bool, play(event) }      play: "this happens now": the page, the panel, their health, their face
 
-   ONE CUT.  count (on the page and in the panel, everybody who adds something has his moment) · both boxes crash into one number, the light goes out: only their face, the line, the number · the X's are one stroke. It draws back
-             and holds its breath · three frames of nothing but a hair of light · CONTACT on one frame: yellow falls out of the cut, the picture has slipped along it, squashed, and stands still · then what follows: the head flies,
-             the ink flies on, the number, their health, nothing. No fades: whatever goes, closes like a cut. Big ones are a close-up, that is what grows: the camera, not the noise
-   A CHAIN   goes on in the dark: what comes back is written, counted, and there is the next cut, in half the time, while the head is still flying. The number under their face climbs
+   ONE BLOW.  count (on the page and in the panel, everybody who adds something has his moment) · both boxes crash into one number, the light goes out: from here on nothing on the glass is alive but your ink, everything else is one held picture, ink on paper (src/gfx/epic.js) ·
+             the X's are one stroke. It fills up and holds its breath · CONTACT: the picture is cut along the stroke, the page is black and its lines are bone · then the world comes back out of the stroke, the head flies, the number goes to their health. No fades: whatever goes, closes like a cut
+   MORE OF THEM   every further line, link of a chain or time round washes one more flat colour over all of it, them included: dark, hot, bright. What comes back is written and counted over the picture that hangs there. The number on the page is struck out, goes up into the corner, and the next one is larger
    A film is one clock and pictures that are functions of it: so nothing waits for something that never comes, a tap only makes the clock faster, and nothing has to be cleaned up */
 (function (BT) {
   'use strict';
