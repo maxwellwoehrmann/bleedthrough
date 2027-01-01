@@ -292,10 +292,23 @@
     g.save(); g.translate(hx, hy); g.rotate(Math.sin(t * 0.9) * 0.05 - 0.03); g.scale(1.08 / sq, 1.25 * sq); face(g, t, { taken: 2, wide: 1, look: { x: 0, y: 0 }, grin: 1, brow: 0.2, talk: s.talk || 0, up: 13 }); g.restore();
   }
 
-  /* ================================================================ the basement, only as far as one needs it here */
+  /* ================================================================ the basement
+     One lamp over his shop, and it does not reach far: in the middle the wall is as violet as it always was, outside of that there is what has been standing down here for years (BT.Basement). Everything in it is for sale.
+     late: the lamp has gone out. What light there is comes off the thing that stands behind him, and everything has been sold */
+  const NIGHT = { far: '#1b1330', dim: '#2b1e58', wall: '#4b348f', lit: '#7a5cc9' }, DARK = { ink: C.ink, body: '#251a47', rim: '#6a50b4', pale: '#8f7fc9', word: C.ink, glow: '#c2331a' }, GONE = { ink: C.ink, body: '#1b1330', rim: '#5a2fc0', pale: '#8f7fc9', word: C.ink, glow: '#9cc81c' };
+  const inner = (v) => clamp((-v.l - 215) * 0.4, 6, 66), shop = (v) => ({ pipe: [v.l + inner(v), -236], boiler: [Math.max(v.r - 72, 232), 0], sign: [v.l + 62, -104] });
   function paintRoom(g, v, late) {
-    const W = late ? C.wall2 : C.wall, W2 = late ? C.ink : C.wall2; seed(910000); g.fillStyle = W; g.fillRect(-900, -520, 1800, 1500);
-    const R = rnd(77); for (let r = 0; r < 12; r++) for (let i = -14; i < 14; i++) { const x = i * 62 + (r % 2) * 31, y = -40 - r * 31, k = R(); if (k < 0.17) blot(`${x + 3},${y + 3}! ${x + 58},${y + 2}! ${x + 59},${y + 28}! ${x + 2},${y + 28}!`, { rough: 1 }).fill(g, W2); else if (k < 0.3) form(`${x + 3},${y + 3}! ${x + 58},${y + 2}! ${x + 59},${y + 28}! ${x + 2},${y + 28}!`, { w: [1.4, 3], rough: 0.8 }).draw(g, W, W2); }
+    seed(910000); const D = BT.Basement, N = NIGHT, T = late ? GONE : DARK; if (!D) { g.fillStyle = late ? N.dim : N.wall; g.fillRect(-900, -520, 1800, 1500); g.fillStyle = C.ink; g.fillRect(-900, 2, 1800, v.b + 30); return; }
+    const top = v.t - 40, B = D.masonry(rnd(77), -560, 560, top, -9);
+    if (!late) D.lit(g, [[null, C.ink, N.far], [D.beam([-300, 210], [-430, 430], top, 40, 84), N.far, N.dim], [D.beam([-196, 120], [-338, 338], top, 40, 70), N.dim, C.ink], [D.beam([-134, 62], [-268, 268], top, 40, 54), N.wall, N.dim], [D.pool(-16, -214, 168, 140, 46, 60), N.lit, N.wall]], B);
+    else D.lit(g, [[null, C.ink, N.far], [D.pool(0, -150, 330, 236, 110, 96), N.far, C.ink], [D.pool(0, -150, 268, 232, 60, 90), N.dim, C.ink]], B);
+    const X = shop(v); D.across(g, -560, 560, v.t + 15, 9, T, [-300, -96, 96, 300].filter((x) => Math.abs(x) < v.r + 40));
+    D.put(g, 'boiler', X.boiler[0], X.boiler[1], 0.98, T, -1); D.upright(g, X.boiler[0] - 92, v.t, -40, 7, T, -1, [-232]); D.put(g, 'wheel', X.boiler[0] - 92, -262, 0.82, T, -1);
+    /* the pipe he has come out of. It was lilac when somebody looked at it */
+    const iron = C.iron, pale = C.pale, hole = C.wall2; Object.assign(C, late ? { iron: '#3b2b70', pale: '#5a2fc0', wall2: N.far } : { iron: '#54459a', pale: '#8f7fc9', wall2: N.dim }); try { at(g, X.pipe[0], X.pipe[1], 0.04, 1, () => pipe(g, 66, 420)); } finally { Object.assign(C, { iron, pale, wall2: hole }); }
+    if (v.l < -330) { const [x, y] = X.sign; at(g, x, y, late ? 0.34 : -0.05, 0.86, () => { for (const q of [-34, 34]) line(g, [[q, 18, 4], [q * 0.94, 36, 4]], C.ink); at(g, 0, 49, 0.03, 1, () => form('-40,-12! 40,-13! 41,12! -40,13!', { w: [1.6, 4], rough: 0.5 }).draw(g, '#0a3f45', C.ink)); S.sign.draw(g, T.pale, C.ink); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '30px Thick'; g.fillStyle = late ? C.ink : '#8a2413'; g.fillText('STALL 3', 0, 2); g.font = '20px Thick'; g.fillStyle = T.pale; g.fillText(late ? 'SOLD' : 'OPEN', 0, 50.5); }); }
+    /* what it costs */
+    D.put(g, 'tag', X.boiler[0] - 54, -236, 0.86, Object.assign({}, T, { says: late ? 'SOLD' : '9.99' }));
     g.fillStyle = C.ink; g.fillRect(-900, 2, 1800, v.b + 30);
   }
   /* the ceiling is not a ceiling any more */
@@ -367,13 +380,13 @@
     let k = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9; for (let u = 0; u <= T.end * 2; u += 0.05) { const c = u <= T.end ? cam(u) : cam2(u - T.end); k = Math.max(k, c.k); x0 = Math.min(x0, -c.x / c.k); x1 = Math.max(x1, (v.W - c.x) / c.k); y0 = Math.min(y0, -c.y / c.k); } x0 -= 12; x1 += 12; y0 -= 12; k *= v.dpr;
     const cv = I.canvas(Math.ceil((x1 - x0) * k), Math.ceil((8 - y0) * k)), g = cv.getContext('2d'); g.scale(k, k); g.translate(-x0, -y0); paintWall(g, x0, x1, y0); return (wall = { key, cv, x0, y0, w: cv.width / k, h: cv.height / k });
   }
+  /* His shop is as large as what the lamp reaches. Round it the same cellar as in the fight, only that one sees more of it */
   function paintWall(g, x0, x1, y0) {
-    g.fillStyle = C.wall; g.fillRect(x0, y0, x1 - x0, 20 - y0); seed(913000); const R = rnd(41);
-    for (let r = -1; r < 34; r++) for (let i = -11; i < 10; i++) { const x = i * 62 + ((r + 40) % 2) * 31, y = -40 - r * 31, k = R(); if (y < y0 - 30 || x > x1 || x < x0 - 62) continue; if (k < 0.15) blot(`${x + 3},${y + 3}! ${x + 58},${y + 2}! ${x + 59},${y + 28}! ${x + 2},${y + 28}!`, { rough: 1 }).fill(g, C.wall2); else if (k < 0.27) form(`${x + 3},${y + 3}! ${x + 58},${y + 2}! ${x + 59},${y + 28}! ${x + 2},${y + 28}!`, { w: [1.4, 3], rough: 0.8 }).draw(g, C.wall, C.wall2); }
-    // what is not in the light
-    blot('-860,-1200! -372,-1200! -404,-330 -372,-150 -400,60! -860,60!', { rough: 1.6 }).fill(g, C.ink); blot('860,-1200! 330,-1200! 342,-330 360,-190 336,-60 346,60! 860,60!', { rough: 1.6 }).fill(g, C.ink);
-    // a pipe that still works
-    tube(g, [[330, -1200, 34], [327, -200, 36], [332, 80, 34]], C.iron, { w: [3, 6], ink: C.ink, inside: (q, n, N) => F.combed(q, n, N, 0.1, C.ink, 5) }); for (const y of [-640, -300, -96]) form(`302,${y}! 356,${y - 2}! 356,${y + 20}! 302,${y + 22}!`, { w: [2, 5] }).draw(g, C.iron, C.ink);
+    seed(913000); const D = BT.Basement, N = NIGHT, T = DARK, up = tall(), hi = up ? -960 : -560, L = up ? -62 : -20; if (!D) { g.fillStyle = N.wall; g.fillRect(x0, y0, x1 - x0, 20 - y0); return; }
+    D.lit(g, [[null, C.ink, N.far], [D.beam([L - 120, L + 120], [L - 440, L + 400], hi, 40, 110, 64), N.far, N.dim], [D.beam([L - 74, L + 74], [L - 340, L + 300], hi, 40, 90, 64), N.dim, C.ink], [D.beam([L - 40, L + 40], [L - 250, L + 212], hi, 40, 66, 60), N.wall, N.dim], [up ? D.beam([L - 12, L + 12], [L - 160, L + 130], hi, 40, 46, 60) : D.pool(L + 20, -210, 200, 150, 60, 70), N.lit, N.wall]], D.masonry(rnd(41), x0, x1, y0, -9));
+    D.across(g, x0 - 20, x1 + 20, up ? -806 : -386, 11, T, [-420, -180, 150, 330]);
+    D.put(g, 'boiler', 352, 2, 1.12, T, -1); D.upright(g, 250, y0 - 20, -40, 8, T, -1, [-420, -250]); D.put(g, 'wheel', 250, -292, 0.9, T, -1); D.put(g, 'tag', 300, -266, 0.9, Object.assign({}, T, { says: '9.99' }));
+    D.put(g, 'chairs', -430, 2, 1.1, T, 1); if (up) D.put(g, 'portrait', 190, -640, 0.9, T, -1);
   }
   const pool = (t, k) => { const q = []; for (let i = 0; i <= 22; i++) { const x = lerp(-660, 560, i / 22); q.push([x, -17 + Math.sin(x * 0.021 + t * 1.5) * 4 + Math.sin(x * 0.05 - t * 1.1) * 2 - k * 16 * Math.exp(-Math.pow((Math.abs(x) - 190) / 60, 2))]); } q.push([600, 900], [-700, 900]); return smoothed(q, 9); };
   /* drops that fly off something: n of them from x, y, p 0..1 */
