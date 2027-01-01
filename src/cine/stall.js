@@ -146,7 +146,7 @@
   }
   function leaf(g, col) {                                    // a door, its shadow and its upper edge
     const H = L.hU, f = -foot(), d = form(`-196,${f}! -196,${-H}! 196,${-H}! 196,${f}!`, { w: [0, 0], rough: 0.6 }); d.draw(g, col, NIGHT); const e = f - (H + f) * 0.33;
-    d.within(g, (g) => { shade(`120,${-H - 4}! 210,${-H - 4}! 210,${f + 10}! 146,${f + 10}! 136,${e} 150,${lerp(e, -H, 0.4)} 134,${lerp(e, -H, 0.8)}`, { len: [8, 34], w: 10 }).fill(g, NIGHT); dark(g, [-210, -H - 4, 210, -H - 4, 210, -H + 22, 60, -H + 14, -90, -H + 24, -210, -H + 16], { len: [2, 8], w: 7, see: [-196, -H, 196, f] }); brush(`-184,${f - 20},2 -186,${(f - H) / 2},4 -184,${-H + 40},1.4`).fill(g, BONE); quad(g, [-200, f - 9, 200, f - 7, 200, f + 4, -200, f + 4], NIGHT); });
+    d.within(g, (g) => { K.fall(g, -72, lerp(-H, f, 0.24), 178, (H + f) * 0.42, [[1, 0.2], [1.36, 0.32], [1.8, 0.42]], [-206, -H - 4, 206, f + 6]); shade(`120,${-H - 4}! 210,${-H - 4}! 210,${f + 10}! 146,${f + 10}! 136,${e} 150,${lerp(e, -H, 0.4)} 134,${lerp(e, -H, 0.8)}`, { len: [8, 34], w: 10 }).fill(g, NIGHT); dark(g, [-210, -H - 4, 210, -H - 4, 210, -H + 22, 60, -H + 14, -90, -H + 24, -210, -H + 16], { len: [2, 8], w: 7, see: [-196, -H, 196, f] }); brush(`-184,${f - 20},2 -186,${(f - H) / 2},4 -184,${-H + 40},1.4`).fill(g, BONE); quad(g, [-200, f - 9, 200, f - 7, 200, f + 4, -200, f + 4], NIGHT); });
     return d;
   }
   const hinges = (g, c) => { const H = L.hU, f = foot(); for (const y of [-H + (H - f) * 0.2, -f - (H - f) * 0.14]) { form(`-196,${y - 26}! -158,${y - 26}! -150,${y - 12}! -150,${y + 12}! -158,${y + 26}! -196,${y + 26}!`, { w: [2, 5] }).draw(g, c, NIGHT); for (const d2 of [-14, 14]) oval(g, -168, y + d2, 4, 4, NIGHT); } };
@@ -771,6 +771,12 @@
     if (end > -196) { g.save(); g.beginPath(); g.rect(-196, -foot() - 12, end + 196, foot() + 24); g.clip(); floor(g, -196, 196); stands(g, 0, o.gone ? '' : 'his'); g.restore(); if (end < 190) quad(g, [end - 1, -foot() - 12, end + 7, -foot() - 12, end + 7, 14, end - 1, 14], NIGHT); }
     K.hinge(g, D, 392, H, -1, a, true); if (c < 0.02) return; g.translate(x(u), -H / 2 - (1 - k(u)) * H * 0.06 + (H / 2 - m) * k(u)); g.scale(c * k(u) * k(u), k(u)); g.translate(-138, m); latch(g, -m, o.latch || 0);
   }
+  /* upright one sees a bit of the room over his door: a pipe under the ceiling, and the cisterns of the stalls to the left and to the right. Nobody has changed the bulb. Across there is a whole row of doors instead (bakeHall) */
+  function above(g) {
+    const v = Stage.view, D = '#2c231d', E = '#453528'; Stage.screen(g); g.translate(v.W / 2, 0); g.scale(L.U, L.U); const t = L.st / L.U;
+    quad(g, [-240, t + 8, 240, t + 4, 240, t + 18, -240, t + 22], D); quad(g, [-240, t + 8, 240, t + 4, 240, t + 8, -240, t + 12], E); for (const x of [-148, 30, 176]) quad(g, [x - 8, t + 2, x + 8, t + 2, x + 8, t + 24, x - 8, t + 24], D);
+    for (const s of [-1, 1]) { quad(g, [s * 118, t + 54, s * 240, t + 50, s * 240, t + 118, s * 124, t + 118], D); quad(g, [s * 114, t + 48, s * 240, t + 44, s * 240, t + 52, s * 114, t + 56], E); quad(g, [s * 142, t + 20, s * 150, t + 20, s * 150, t + 50, s * 142, t + 50], D); dline(g, [[s * 176, t + 118, 2], [s * 177, t + 150, 2]], E); oval(g, s * 177, t + 158, 5, 9, E); }
+  }
   /* before the latch turns he looks over the door: left, right, and then at you. For that we look a little higher: LOW is how much lower the door stands meanwhile. front: what of him hangs over it on our side. The door has a dark upper edge, about 16 wide (bakeDoor): he comes up right behind the red */
   const LOW = () => (L.side ? Stage.view.safe.top / L.U + 128 : L.st / L.U + 124), risen = (u) => Math.min(outBack(clamp((u - 0.4) / 0.2)), 1.1) * (1 - smooth(1.16, 1.28, u));
   function peeker(g, u, y, front) {
@@ -814,7 +820,7 @@
         if (S.todo.length) I.toil(S.todo, u < 1.27 ? 5 : Infinity); const step = clamp((u - 1.42) / 0.62); if (L.side) walk(step); else still();
         at(1, u, 0.16, () => { sfx('tap', { pitch: -9 }); Stage.shake(0.12); }); at(2, u, 0.34, () => { sfx('tap', { pitch: -9 }); Stage.shake(0.12); }); at(4, u, 0.72, () => { sfx('eddie_psst'); }); at(8, u, 1.3, () => sfx('door_open')); at(16, u, 1.92, () => { S.coatTo = 1; S.shake = 0.6; sfx('coat_open'); });
         const kn = (a) => (u > a && u < a + 0.14 ? Math.sin((u - a) / 0.14 * Math.PI) * 5 : 0), a = (u < 1.77 ? smooth(1.32, 1.77, u) * 1.6 : 1.52 + 0.08 * Math.cos((u - 1.77) * 14) * Math.max(0, 1 - (u - 1.77) * 4));
-        ensureDoor(); const low = LOW() * (1 - smooth(1.14, 1.32, u)), shut = u < 1.32; if (shut) { Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H); } else paint(g, t, dt, { words: false });
+        ensureDoor(); const low = LOW() * (1 - smooth(1.14, 1.32, u)), shut = u < 1.32; if (shut) { Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H); if (!L.side) above(g); } else paint(g, t, dt, { words: false });
         if (u < 2.07) drawDoor(g, shut ? 0 : a, { x: kn(0.16) + kn(0.34), y: low * L.U, latch: outCubic(clamp((u - 1.08) / 0.18)), step });
         if (shut) { g.save(); peeker(g, u, low); g.restore(); peeker(g, u, low, true); } if (u < 0.12) { Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, Stage.view.W, Stage.view.H * (1 - u / 0.12)); }
       }, end() { still(); S.quiet = false; S.coatTo = 1; if (S.coat < 0.6) S.coat = 0.6; } });
