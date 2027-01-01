@@ -210,6 +210,8 @@
     g.fillRect(x0, y - u * 1.8, x1 - x0, u); g.fillRect(x0, y + h + u * 0.9, x1 - x0, u);
     for (let x = x0; x < x1; x += u * 7) for (const r of [[0, 0, 1, 5], [0, 0, 5, 1], [4, 0, 1, 4], [2, 3, 3, 1], [2, 2, 1, 2], [0, 4, 7, 1]]) g.fillRect(x + r[0] * u, y + r[1] * u, r[2] * u + 0.4, r[3] * u + 0.4);
   }
+  /* a stroke of lightning: thick at the cloud, nothing at the ground */
+  const fork = (w, ...q) => blot([...q.map(([x, y], i) => [x - w * (1 - i / q.length), y]), ...q.map(([x, y], i) => [x + w * (1 - i / q.length), y + w * 0.5]).reverse()].map(([x, y]) => `${x},${y}!`).join(' '));
   const inks = (g, list, color, o) => { for (const q of list) brush(q, Object.assign({ rough: 0.7, step: 6 }, o)).fill(g, color); };
   const say = (g, str, x, y, size, turn, color, font = 'Hand') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
   function column(g, x, top, bot, w, K) {                             // plaster, school budget. The light comes from her side of it
@@ -281,7 +283,6 @@
   }
   function buildRoom() {
     seed(990); R = { sprites: [], pane: blot('-520,-540! 180,-540! 190,-300 176,-160 186,-10! -520,-10!', { rough: 2 }), wet: blot(F.star(19, 78, 108, 31), { rough: 2 }), noise: 0, at: null };
-    const fork = (w, ...q) => blot([...q.map(([x, y], i) => [x - w * (1 - i / q.length), y]), ...q.map(([x, y], i) => [x + w * (1 - i / q.length), y + w * 0.5]).reverse()].map(([x, y]) => `${x},${y}!`).join(' '));      // thick at the cloud, nothing at the ground
     R.strikes = [merge(fork(7, [-226, -350], [-248, -300], [-234, -290], [-262, -232], [-246, -224], [-272, -150], [-258, -142], [-276, -96]), fork(4, [-234, -290], [-216, -250], [-226, -240], [-210, -196])), merge(fork(7, [-352, -350], [-366, -296], [-350, -286], [-374, -226], [-360, -216], [-384, -130]), fork(4, [-362, -262], [-346, -230], [-354, -220], [-342, -180]), fork(5, [-252, -350], [-238, -300], [-250, -290], [-230, -232], [-240, -222], [-226, -170]))];
     R.goat = [BARE, FULL].map((K) => print(R.sprites, (g) => { seed(1300); goat(g, K); }, [-66, -84, 72, 76]));
     L.room = Stage.layer((g, v) => paintRoom(g, v, BARE), 0.7); L.tint = Stage.layer((g, v) => paintRoom(g, v, FULL), 0.7);
@@ -673,7 +674,8 @@
   }
 
   /* ================================================================ OLYMPUS
-     five gouache colors, no gradients. ink does all the shading */
+     The mountain at night, seen from where he sits: a pillar at his shoulder, storm in layers over it, and far out, on the last peak against what is left of the light, the temple. Five gouache colors, a few of them thinned into the dark, no gradients. Ink does all the shading.
+     Round one is nearly all night. A strike far out shows for a moment that there are more mountains than one had thought, a near one turns all of it inside out. In round two Olympus burns: the light comes from behind everything, and the temple is in it */
 
   /* scalloped storm cloud with a flat streaming underside */
   function cloud(x0, x1, y, h, sd) {
@@ -706,36 +708,51 @@
     for (const d of [-1, 1]) { const vx = x + d * w * 0.66, vy = y + 4, r = w * 0.24; part(`${vx - r},${vy} ${vx},${vy - r} ${vx + r},${vy} ${vx},${vy + r}`); brush(`${vx - d * r},${vy - r * 0.7},2 ${vx + d * r * 0.5},${vy - r * 0.5},4 ${vx + d * r * 0.4},${vy + r * 0.5},4 ${vx - d * r * 0.4},${vy + r * 0.3},3 ${vx},${vy - r * 0.15},1.6`, { rough: 0.5 }).fill(g, C.ink); }
     blot(`${x + w * 0.2},${y - 26}! ${x + w * 0.82},${y - 26}! ${x + w * 0.7},${y - 8}! ${x + w * 0.5},${y + 14}! ${x + w * 0.1},${y + 16}!`).fill(g, C.ink);
   }
-  /* mode 0 the day it happens, 1 the frame lightning strikes, 2 round two: the sky has caught fire, and there is a black sun behind his head */
+  /* where the temple stands: [x, y, size]. On a narrow glass his arm is where it would be, so it stands on the other side */
+  const SHRINE = () => (Stage.view.r > 330 ? [322, -222, 1] : [-258, -222, 0.74]);
+  function temple(g, [x, y, k], color, floor) { at(g, x, y, 0, k, () => {
+    blot('-46,8! -46,-2! -40,-2! -40,-6! 40,-6! 40,-2! 46,-2! 46,8!', { rough: 0.6 }).fill(g, color); g.fillStyle = color; for (let i = 0; i < 6; i++) g.fillRect(-36 + i * 13.2, -34, 6, 30);
+    blot('-42,-42! 42,-42! 42,-33! -42,-33!', { rough: 0.6 }).fill(g, color); blot('-46,-43! 0,-64! 46,-43!', { rough: 0.6 }).fill(g, color); brush('-37,-46,1 0,-60,2.6 38,-46,1', { rough: 0.3 }).fill(g, floor);
+  }); }
+  /* mode 0 the night it happens, 1 the frame lightning strikes, 2 round two: it burns, and there is a black sun behind his head.
+     low: the last of the light, over the mountains. mid: the far clouds, back: the far mountains, edge: light along the near ones */
+  const SKIES = [{ low: '#0c5a63', mid: '#0a373f', back: '#0a2c33', edge: C.deep }, { low: C.pale, mid: C.accent, back: C.deep, edge: C.pale }, { low: C.accent, mid: '#6d170d', back: '#4a100b', edge: C.hot }];
   function paintSky(g, mode) {
-    const back = [C.deep, C.accent, C.hot][mode], ink = C.ink;
-    seed(3000 + mode); g.fillStyle = back; g.fillRect(-500, -520, 1000, 1400);
-    if (mode === 0) brush('-600,-86,10 -300,-110,34 200,-96,22 600,-120,12', { rough: 3 }).fill(g, ink);
-    if (mode === 2) {
-      g.save(); g.translate(0, -215); blot(F.star(19, 232, 520, 34, 1, 0.92), { rough: 3 }).fill(g, ink);
-      for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + 0.3, r = 286 + (i % 3) * 30, q = (k, d) => `${Math.cos(a + k) * (r + d)},${Math.sin(a + k) * (r + d) * 0.86}`; brush(`${q(0, 0)},1 ${q(0.14, 12)},8 ${q(0.3, 18)},5 ${q(0.44, 36)},.6`, { rough: 1.4, dry: 0.3 }).fill(g, i % 3 ? C.deep : C.accent); }
-      g.restore();
+    const K = SKIES[mode], ink = C.ink, T = SHRINE(), [tx, ty, tk] = T, right = tx > 0; seed(3000);
+    g.fillStyle = K.low; g.fillRect(-500, -520, 1000, 1400);
+    if (mode === 1) blot('-520,-150! -470,-236 -430,-250! -380,-200 -330,-262! -292,-284! -250,-226 -200,-246! -120,-190 120,-196 206,-252! 236,-262! 268,-216 300,-238! 372,-292! 392,-300! 440,-236 520,-250! 520,0! -520,0!', { rough: 1.4 }).fill(g, C.accent);       // mountains behind the mountains
+    if (mode === 2) { blot('-520,-216 -380,-232 -240,-210 0,-226 220,-214 380,-236 520,-218! 520,0! -520,0!', { rough: 2 }).fill(g, C.hot); feather('-510,-220 -380,-230 -240,-212 0,-226 220,-216 380,-234 510,-218', { n: 84, len: [12, 46], w: 11, dir: -1.45, flat: 1 }).fill(g, C.hot); }
+    // ---- two storeys of storm, combed down into the light
+    blot('-520,-540! 520,-540! 520,-316 440,-302 380,-322 300,-300 236,-318 120,-296 0,-312 -120,-296 -226,-316 -300,-300 -380,-322 -440,-302 -520,-316!', { rough: 2.4 }).fill(g, K.mid); feather('510,-318 440,-304 380,-324 300,-302 236,-320 120,-298 0,-314 -120,-298 -226,-318 -300,-302 -380,-324 -440,-304 -510,-318', { n: 104, len: [14, 62], w: 11, dir: 1.86, flat: 1 }).fill(g, K.mid);
+    blot('-520,-540! 520,-540! 520,-356 420,-340 340,-360 270,-338 180,-352 60,-336 -80,-350 -190,-336 -270,-354 -350,-338 -430,-358 -520,-342!', { rough: 2.4 }).fill(g, ink); feather('510,-358 420,-342 340,-362 270,-340 180,-354 60,-338 -80,-352 -190,-338 -270,-356 -350,-340 -430,-360 -510,-344', { n: 96, len: [12, 54], w: 11, dir: 1.86, flat: 1 }).fill(g, ink);
+    // ---- far mountains, and the near one with the temple on it
+    blot('-520,-120! -460,-214! -436,-222! -392,-170 -344,-236! -326,-246! -290,-196 -250,-222! -196,-160 0,-130 190,-168 232,-214! 250,-222! 286,-176 340,-224! 430,-204! 470,-238! 520,-190! 520,0! -520,0!', { rough: 1.6 }).fill(g, K.back);
+    const near = right ? '170,0! 214,-92 250,-132! 268,-180 284,-218! 360,-218! 376,-182 398,-164! 420,-116 520,-60! 520,0!' : '-520,0! -520,-130! -360,-160 -306,-190! -292,-218! -224,-218! -208,-176 -180,-150! -150,-70 -90,0!'; blot(near, { rough: 2 }).fill(g, ink);
+    blot(right ? '-520,0! -520,-150! -440,-128 -396,-172! -378,-180! -340,-120 -290,-150! -270,-156! -230,-96 -160,0!' : '170,0! 220,-110 262,-170! 280,-178! 320,-110 380,-150! 520,-70! 520,0!', { rough: 2 }).fill(g, ink);
+    temple(g, [tx, ty, tk], ink, K.edge); const d = right ? 1 : 0.74, L = (a) => a.split(' ').map((q) => { const [x, y, w] = q.split(',').map(Number); return `${tx + x * d},${ty + y * d},${w}`; }).join(' ');
+    for (const q of ['-34,10,1 -44,42,6 -62,74,3 -66,108,.6', '30,12,1 38,44,5 58,62,2 66,96,.6', '-4,16,.6 -14,46,4 -10,84,.6']) brush(L(q), { rough: 1.3 }).fill(g, mode === 1 ? C.accent : K.edge);
+    if (mode === 2) {                                                // the black sun. Its rays go out into the fire
+      g.save(); g.translate(0, -215); blot(F.star(23, 226, 330, 34, 1, 0.92), { rough: 2.4 }).fill(g, ink); g.restore();
     }
-    blot('238,-10! 262,-70 280,-84! 292,-140 308,-150! 320,-206 334,-214! 350,-170 366,-160! 382,-110 412,-96! 430,-150 450,-158! 470,-110 520,-84! 540,-10!', { rough: 2 }).fill(g, ink);
-    for (const s of ['334,-208,.6 322,-150,8 308,-100,3 300,-60,.6', '450,-150,.6 440,-110,7 420,-70,.6', '280,-80,.6 272,-50,4 260,-20,.5']) brush(s, { rough: 1.3 }).fill(g, mode === 1 ? ink : mode ? C.deep : C.pale);
   }
-  function paintGround(g, v) {                                        // black cloud sea under the page
-    seed(3700); g.fillStyle = C.ink; g.fillRect(-500, 0, 1000, v.b + 20);
-    pillar(g, -372, -318, 70, 92, false); capital(g, -372, -328, 92); pillar(g, 372, -206, 70, 84, true);
-  }
+  /* what is nearest to us, one hard light from behind him: two pillars, one of them no longer quite */
+  function paintPillar(g, side) { seed(3700 + side); if (side < 0) { pillar(g, -372, -318, 70, 92, false); capital(g, -372, -328, 92); } else pillar(g, 372, -206, 70, 84, true); }
   function buildOlympus() {
     seed(3300); O = { sprites: [] };
     const bake = (draw, box, o) => { const s = F.sprite(draw, box, o); O.sprites.push(s); return s; };
-    O.clouds = [[-420, -150, -300, 104, 11, 0.05], [170, 520, -262, 150, 12, -0.05], [-230, 130, -332, 80, 13, 0.08], [-520, -300, -90, 70, 14, 0.1], [270, 520, -60, 90, 15, -0.08]]
-      .map((c) => ({ body: blot(cloud(...c), { rough: 1.6 }), tail: brush(`${c[0] + 30},${c[2] + 8},10 ${lerp(c[0], c[1], 0.5)},${c[2] + 24},15 ${c[1] + 50},${c[2] + 18},4`, { rough: 1.6, dry: 0.5 }), v: c[5] }));
+    O.clouds = [[-470, -236, -326, 70, 11, 0.05], [196, 520, -340, 80, 12, -0.05], [-230, 130, -336, 80, 13, 0.08]]       // and the lowest storey moves. Its underside is combed out as well
+      .map((c) => ({ body: blot(cloud(...c), { rough: 1.6 }), fringe: feather(`${c[1] - 6},${c[2] - 6} ${lerp(c[0], c[1], 0.5)},${c[2] - 2} ${c[0] + 6},${c[2] - 6}`, { n: 26, len: [14, 46], w: 12, dir: 1.9, flat: 1 }), v: c[5] }));
+    O.far = [fork(4.4, [0, -84], [-12, -58], [-4, -54], [-18, -28], [-9, -25], [-20, 4]), fork(4.4, [0, -84], [10, -60], [2, -56], [14, -26], [6, -22], [12, 6])]; O.patch = blot(F.star(13, 74, 104, 12), { rough: 2 });
+    O.tongue = ['-9,4! -14,-10 -8,-24 -10,-38! 0,-28 3,-46! 10,-26 8,-16 14,-22! 14,-6 9,4!', '-9,4! -13,-8 -12,-26! -4,-20 -3,-42! 6,-30 12,-34! 10,-18 14,-8 9,4!', '-9,4! -15,-14! -8,-16 -6,-34! 2,-24 8,-40! 11,-22 13,-6 9,4!'].map((q) => blot(q, { rough: 0.6 }));
+    O.pillars = [-1, 1].map((d) => bake((g) => paintPillar(g, d), d < 0 ? [-452, -360, -286, 76] : [322, -222, 424, 76]));
     const lump = ['-90,40! -104,8 -84,-20 -58,-18! -50,-52 -10,-66 22,-46! 50,-56 84,-34 78,-6! 104,2 108,30 92,44! 0,60', '-80,44! -98,20 -88,-8 -62,-14! -64,-44 -30,-62 2,-50! 24,-64 66,-52 72,-20! 100,-18 112,16 92,42! 0,62'].map((s, i) => puff(s, 700 + i * 9));
-    O.bank = lump.map((l) => [[C.deep, C.ink], [C.pale, C.deep]].map(([lit, cool]) => bake((g) => l.lump(g, lit, cool, C.ink, 1), [-118, -78, 124, 76])));
+    O.bank = lump.map((l) => [['#0b4a52', C.ink], ['#0c5a63', '#0a2c33']].map(([lit, cool]) => bake((g) => l.lump(g, lit, cool, C.ink, 1), [-118, -78, 124, 76])));
     // x, y, scale, which lump, row
     O.banks = [[-392, 26, 1.2, 0, 0], [-282, 42, 0.95, 1, 0], [404, 30, 1.2, 1, 0], [298, 46, 1, 0, 0], [-440, 72, 1.05, 1, 1], [-338, 80, 0.9, 0, 1], [232, 72, 0.86, 1, 1], [352, 82, 1.05, 0, 1], [460, 84, 0.9, 1, 1]];
     O.seam = blot('-520,72! -430,60 -330,76 -240,60 -120,74 0,64 120,72 230,62 330,78 430,64 520,74! 520,190! -520,190!', { rough: 2 });
     O.tear = blot(F.star(15, 70, 112, 44), { rough: 1 });
     O.bolts = ['-196,-376! -226,-300! -204,-298! -248,-212! -226,-212! -276,-120! -214,-226! -236,-228! -186,-314! -208,-318! -172,-376!', '300,-376! 268,-296! 292,-290! 246,-190! 270,-188! 228,-96! 296,-204! 272,-208! 320,-304! 296,-310! 330,-376!'].map((s) => blot(s));
-    L.sky = Stage.crisp((g) => paintSky(g, 0)); L.flash = Stage.crisp((g) => paintSky(g, 1), 0); L.night = Stage.crisp((g) => paintSky(g, 2)); L.ground = Stage.crisp(paintGround, 0);
+    L.sky = Stage.crisp((g) => paintSky(g, 0)); L.flash = Stage.crisp((g) => paintSky(g, 1)); L.night = Stage.crisp((g) => paintSky(g, 2));
   }
   /* 1 on the frame it strikes, .4 as it dies. at most two strikes in half a second, none in calm mode */
   function flashAt(t, s) {
@@ -744,7 +761,7 @@
     return k < 0.07 || (k > 0.36 && k < 0.44) ? 1 : k < 0.6 ? 0.4 : 0;
   }
   function world(g, t, s) {
-    const f = flashAt(t, s), e = s.enraged, dark = e > 0.5;
+    const f = flashAt(t, s), e = s.enraged, dark = e > 0.5, k = t % 5.2, v = Stage.view;
     if (L.night.dirty && (e > 0 || s.hp < 0.7)) L.night.paint();         // a picture nobody needs until phase two is painted in a quiet moment before it
     if (f === 1) lay(g, L.flash);
     else if (e <= 0) lay(g, L.sky);
@@ -752,10 +769,25 @@
     else {                                                            // night tears open from behind his head
       lay(g, L.sky); g.save(); g.translate(0, -200); O.tear.clip(g, (x, y, o) => { const k = e * e * 6.2; o[0] = x * k; o[1] = y * k; }); g.translate(0, 200); lay(g, L.night); g.restore();
     }
+    if (e <= 0 && !s.calm && ((k > 2.7 && k < 2.78) || (k > 2.94 && k < 3.06))) {      // far out, behind the last mountains but one. Only that piece of the sky is lit, and there they are
+      const i = (t / 5.2 | 0) % 2, x = (i ? 1 : -1) * (v.r > 330 ? [284, 300] : [254, 246])[i]; g.save(); g.translate(x, -262); O.patch.clip(g); g.translate(-x, 262); lay(g, L.flash); g.restore(); at(g, x, -250, 0, 1, () => O.far[i].fill(g, C.ink));
+    }
     if (f > 0.02) { const b = (t / 3.7 | 0) % 2; O.bolts[b].fill(g, f > 0.5 ? C.pale : C.accent); if (dark) O.bolts[1 - b].fill(g, C.pale); }
-    for (const c of O.clouds) at(g, Math.sin(t * c.v * (1 + e) + c.v * 60) * 34, Math.sin(t * 0.3 + c.v * 90) * 4, 0, 1, () => { c.tail.fill(g, C.ink); c.body.fill(g, C.ink); });
-    rain(g, t, dark ? 70 : 40, dark ? C.deep : C.pale); if (dark) rain(g, t + 9, 26, C.pale);
-    lay(g, L.ground);
+    if (dark && f < 1) burning(g, t, s);
+    for (const c of O.clouds) at(g, Math.sin(t * c.v * (1 + e) + c.v * 60) * 34, Math.sin(t * 0.3 + c.v * 90) * 4, 0, 1, () => { c.body.fill(g, C.ink); c.fringe.fill(g, C.ink); });
+    rain(g, t, 40, dark ? C.ink : C.deep); if (dark) embers(g, t, 26); else rain(g, t + 9, 14, C.pale);
+    g.fillStyle = C.ink; g.fillRect(-500, 0, 1000, v.b + 20); if (v.r > 290) for (const p of O.pillars) p.draw(g);
+  }
+  const lick = (x, y, o) => { o[0] = x * 1.3; o[1] = y * 1.16 + 1; };
+  /* the temple, and who is going to tell them */
+  function burning(g, t, s) {
+    const [x, y, k] = SHRINE(), n = Math.floor(t * (s.calm ? 2 : 7)); for (let i = 0; i < 4; i++) at(g, x + [-32, -9, 14, 34][i] * k, y + [-40, -58, -54, -38][i] * k, 0, k * (0.9 + 0.35 * Math.abs(F.hash(i * 7 + n))), () => { const q = O.tongue[(n + i) % 3]; q.fill(g, C.ink, lick); q.fill(g, C.hot); g.scale(0.62, 0.62); q.fill(g, C.accent); });
+  }
+  /* what is left of it, on its way up */
+  function embers(g, t, n) {
+    const w = Math.min(420, Stage.view.r + 40); g.fillStyle = C.accent; g.beginPath();
+    for (let i = 0; i < n; i++) { const u = (t * (0.16 + 0.1 * Math.abs(F.hash(i * 3))) + Math.abs(F.hash(i * 17))) % 1, x = F.hash(i * 71) * w + Math.sin(t * 2 + i) * 9 * u, y = -60 - u * 320, r = (2 + 2.6 * Math.abs(F.hash(i * 5))) * (1 - u * 0.7); g.moveTo(x, y - r * 1.5); g.lineTo(x + r, y); g.lineTo(x, y + r * 1.5); g.lineTo(x - r, y); }
+    g.fill();
   }
   function rain(g, t, n, color) {
     const v = Stage.view, w = Math.min(420, v.r + 60);
@@ -775,6 +807,7 @@
        cup    1 the mug is in that fist, else it hangs from his moustache; held how near he brings it (its size)
        dig, fan, drum: the hand on the page     wild hair and beard blown about, spark crackle, rumble thunder in the beard, owl who lives there
        sweat, bead one single drop, laurel [x, y, turn], sink lowers the whole god, gap seconds since the gold tooth left, spill the mug tips */
+  const SMOKE = '#0b4750';      // round two: his hair and his beard go out like a candle, and what is left of them belongs to the night. Brows, moustache and teeth do not
   const GOD = {
     idle: {
       x: 0, y: 0, turn: 0, size: 1, shoulders: 0, top: [0.06, 0.04], bot: [0, 0], slant: 0.1, pupil: [0.18, 0.2], wince: [0, 0], lead: [0, 0, 0], cross: 0, stare: 0, brow: [[0, 0], [0, 0]],
@@ -912,7 +945,7 @@
     G.beardSh = all(['-100,20! -140,30 -176,60 -168,104 -150,116! -110,130 -70,150 0,160 70,150 112,130 150,116! 172,104 178,60 144,28 100,20! 100,0 0,40 -100,0', '-96,170! -112,196 -100,224 -128,246! -100,266 -60,254 -44,228! -20,262 30,258 48,226! 74,258 124,252 134,216! 166,240 206,226 210,190! 246,196 256,226 232,256! 160,300 40,296 -30,290 -120,288! -180,280 -210,250 -200,226! -160,226 -146,194 -156,160!', '-250,170! -222,172 -206,196 -218,226! -240,240 -262,236! -250,200'], blot, { rough: 1.6, step: 7 });
     // three lumps of weather in three moods: fair, struck by lightning, and phase two
     const lump = ['-52,20! -66,0 -54,-26 -32,-30! -20,-50 18,-52 34,-30! 58,-28 70,0 54,22! 0,40', '-60,18! -72,-8 -52,-34 -24,-32! -10,-54 32,-48 42,-22! 70,-16 72,14 50,28! 0,44', '-54,22! -70,2 -58,-26 -34,-30! -24,-52 16,-54 32,-32! 60,-28 70,2 52,24! 0,42'].map((s, i) => puff(s, 900 + i * 7));
-    G.puffs = lump.map((l) => [[C.pale, C.deep, C.ink], [C.pale, C.accent, C.ink], [C.deep, C.ink, C.ink]].map(([lit, cool, ink]) => { const s = F.sprite((g) => l.lump(g, lit, cool, ink, 1.15), [-84, -66, 86, 60]); G.sprites.push(s); return s; }));
+    G.puffs = lump.map((l) => [[C.pale, C.deep, C.ink], [C.pale, C.accent, C.ink], [SMOKE, C.ink, C.ink]].map(([lit, cool, ink]) => { const s = F.sprite((g) => l.lump(g, lit, cool, ink, 1.15), [-84, -66, 86, 60]); G.sprites.push(s); return s; }));
     G.lumps = [[0, -102, 176, 1], [1, 104, 172, 1.04], [1, 0, 186, 1.02], [2, -158, 226, 1.06], [1, 164, 220, 1.08], [2, -58, 240, 1], [1, 56, 242, 1.05]];
     G.leaf = form('0,0! 12,-12 32,-13 52,0! 32,11 12,10', { w: [1.4, 4], shade: 1.2, rough: 0.5 }); G.leafSh = blot('1,1! 30,-1 53,0! 33,14 11,13', { rough: 0.4 });
     G.sprig = sprig(G.sprites, G, [C.accent], C.ink);
@@ -925,6 +958,7 @@
     G.armSh = blot('-270,-50! -220,-68 -170,-60 -120,-28! -80,-40 -40,-32 -14,0! 0,-50 -10,-90 20,-100! 100,-60 80,100 -100,80 -270,20!', { rough: 1.6 });
     G.rimHand = brush('-104,-76,1 -64,-79,7.5 -18,-66,1');
     // a bedsheet, but make it eternal
+    G.armFe = merge(feather('-250,-58 -218,-72 -168,-64 -120,-32', { n: 17, len: [10, 34], w: 9, dir: -1.1, flat: 1 }), feather('-100,-36 -78,-44 -40,-36 -16,-6', { n: 11, len: [8, 30], w: 9, dir: -1.3, flat: 1 }), feather('0,-50 -10,-86', { n: 7, len: [10, 30], w: 9, dir: -2.6, flat: 1 }));      // the dark side of it is combed into the light
     G.robe = form('-196,-206! -250,-222 -318,-222 -366,-206! -400,-150 -416,-70 -426,60! -120,60! -140,-60 -164,-140!', { w: [3, 8], rough: 1.4, step: 7 });
     G.robeSh = all(['-214,-210! -226,-140 -210,-60 -226,60! -100,60! -120,-160!', '-268,-222! -286,-140 -272,-60 -290,60! -262,60! -248,-60 -254,-140 -246,-222!', '-330,-218! -352,-130 -346,-40 -366,60! -326,60! -318,-40 -322,-130 -312,-220!', '-372,-196! -396,-110 -404,-20 -412,60! -386,60! -380,-30 -374,-110!'], blot, { rough: 1.4, step: 8 });
     G.brooch = form('-306,-206 -286,-222 -262,-210 -258,-186 -278,-170 -302,-180', { w: [2.4, 6] }); G.pin = blot('-276,-214! -296,-190! -284,-190! -290,-174! -266,-198! -278,-198!');
@@ -938,9 +972,9 @@
     G.sprites.push(G.mug);
     // what never bends, painted once: chest, upper arm, brooch, face and forelock, nose, brows. Round two has its own
     G.chest = print(G.sprites, (g) => { G.torso.draw(g, C.hot, C.ink); G.torso.within(g, () => G.torsoSh.fill(g, C.ink)); G.torsoLn.fill(g, C.ink); }, [-512, -230, 530, 72]);
-    G.shoulder = print(G.sprites, (g) => { G.arm.draw(g, C.hot, C.ink); G.arm.within(g, () => G.armSh.fill(g, C.ink)); }, [-272, -186, 62, 62]); G.clasp = print(G.sprites, (g) => { G.brooch.draw(g, C.accent, C.ink); G.pin.fill(g, C.ink); }, [-316, -232, -248, -160]);
+    G.shoulder = print(G.sprites, (g) => { G.arm.draw(g, C.hot, C.ink); G.arm.within(g, () => { G.armSh.fill(g, C.ink); G.armFe.fill(g, C.ink); }); }, [-272, -186, 62, 62]); G.clasp = print(G.sprites, (g) => { G.brooch.draw(g, C.accent, C.ink); G.pin.fill(g, C.ink); }, [-316, -232, -248, -160]);
     const skin = (g) => { G.face.draw(g, C.hot, C.ink); G.face.within(g, () => G.faceSh.fill(g, C.ink)); G.wrinkles.fill(g, C.ink); }, fore = (g, cloth) => { G.fore.draw(g, cloth, C.ink); G.foreLn.fill(g, C.ink); }, NEAR = 1.12;
-    G.mask = print(G.sprites, (g) => { skin(g); fore(g, C.pale); }, [-154, -240, 154, 102], NEAR); G.mask2 = print(G.sprites, (g) => { skin(g); G.cracks.fill(g, C.accent); }, [-134, -136, 134, 102], NEAR); G.fringe2 = print(G.sprites, (g) => fore(g, C.deep), [-154, -240, 154, -50], NEAR);
+    G.mask = print(G.sprites, (g) => { skin(g); fore(g, C.pale); }, [-154, -240, 154, 102], NEAR); G.mask2 = print(G.sprites, (g) => { skin(g); G.cracks.fill(g, C.accent); }, [-134, -136, 134, 102], NEAR); G.fringe2 = print(G.sprites, (g) => fore(g, SMOKE), [-154, -240, 154, -50], NEAR);
     G.paw = hold(G.sprites); G.under = merge(G.sockets, G.bags);
     const beak = (hi) => print(G.sprites, (g) => { G.nose.draw(g, C.hot, C.ink); G.nose.within(g, () => G.noseSh.fill(g, C.ink)); G.noseHi.fill(g, hi); G.nostril.fill(g, C.ink); dot(g, -74, 62, 4, 4, C.ink); }, [-82, -18, 52, 96], NEAR); G.beak = [beak(C.pale), beak(C.accent)];       // and Zoe's mole
     G.brows = [[G.browL, G.boltL], [G.browR, G.boltR]].map((two, i) => two.map((form, dark) => print(G.sprites, (g) => { form.draw(g, dark ? C.accent : C.pale, C.ink); if (!dark) G.browLn[i].fill(g, C.ink); }, i ? [-12, -172, 208, 34] : [-212, -148, 12, 34], NEAR)));
@@ -962,16 +996,16 @@
     const path = (pad, k) => { g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(P[i][0] - dy * (P[i][2] * k + pad) + (i === n ? dx * pad * 2 : 0), P[i][1] + dx * (P[i][2] * k + pad) + (i === n ? dy * pad * 2 : 0)); for (let i = n; i >= 0; i--) g.lineTo(P[i][0] + dy * (P[i][2] * k + pad) + (i === n ? dx * pad * 2 : 0), P[i][1] - dx * (P[i][2] * k + pad) + (i === n ? dy * pad * 2 : 0)); g.closePath(); };
     path(2.4, 1); g.fillStyle = c.ink; g.fill(); path(0.5, 1); g.fillStyle = c.hot; g.fill(); if (w > 7) { path(0, 0.36); g.fillStyle = c.core; g.fill(); }
   }
-  /* ink down the shadow side of a limb, with one clean edge. flip: for a limb that is drawn mirrored, where the light comes from the other side */
-  const dusk = (off, flip = 1) => (g, s, N) => {
+  /* ink down the shadow side of a limb. Its edge is combed into the light, or clean: metal has no grain. flip: for a limb that is drawn mirrored, where the light comes from the other side */
+  const dusk = (off, flip = 1, clean = false) => (g, s, N) => {
     const n = s.length, side = (i) => (N[i][0] * 0.7 * flip + N[i][1] * 0.7 > 0 ? 1 : -1), to = (i, k) => { const z = k * s[i][2] * side(i); g.lineTo(s[i][0] + N[i][0] * z, s[i][1] + N[i][1] * z); }; g.beginPath();
-    for (let i = 0; i < n; i++) to(i, off);
+    for (let i = 0; i < n; i++) { to(i, off); const z = F.hash(i * 7 + 2); if (!clean && i % 2 && i < n - 1 && z > -0.5) to(i + 1, off - 0.05 - 0.09 * (z + 0.5)); }
     for (let i = n - 1; i >= 0; i--) to(i, 0.75); g.closePath(); g.fillStyle = C.ink; g.fill();
   };
 
   /* a bracelet: gold round a limb, with a raised edge at both ends */
   function band(g, pts, flip = 1) {
-    const s = tube(g, pts, C.accent, { w: [4, 9], blunt: 0.02, ink: C.ink, shade: flip > 0 ? 0.75 : 2.39, inside: dusk(0.2, flip) }), n = s.length;
+    const s = tube(g, pts, C.accent, { w: [4, 9], blunt: 0.02, ink: C.ink, shade: flip > 0 ? 0.75 : 2.39, inside: dusk(0.2, flip, true) }), n = s.length;
     for (const [i, j, k] of [[0, 1, 1], [n - 1, n - 2, -1]]) { const [x, y, w] = s[i], a = Math.atan2(s[j][1] - y, s[j][0] - x), c = Math.cos(a) * 4, d = Math.sin(a) * 4, nx = -Math.sin(a) * w * 0.53, ny = Math.cos(a) * w * 0.53; const e = k < 0 ? 0.35 : 0; line(g, [[x - nx - c * e, y - ny - d * e, k < 0 ? 9 : 5], [x - c * (0.8 + e), y - d * (0.8 + e), k < 0 ? 11 : 7], [x + nx - c * e, y + ny - d * e, k < 0 ? 9 : 5]], C.ink); line(g, [[x - nx * 0.8 + c * 3, y - ny * 0.8 + d * 3, 1], [x + c * 2.2, y + d * 2.2, 4.4], [x + nx * 0.8 + c * 3, y + ny * 0.8 + d * 3, 1]], C.ink); }
   }
   /* round two begins when he lets go of the page. When that was, on this clock; a picture out of the blue has it long behind it */
@@ -999,7 +1033,7 @@
     const gust = 1 + storm * 1.6;
     const wm = (x, y, o) => { const r = Math.hypot(x, y), d = clamp((r - 110) / 150), k = storm * d * (0.05 + 0.07 * Math.sin(Math.atan2(y, x) * 13 + t * 9)), a = lag.turn * d * 0.8, X = x * (1 + k) + (Math.sin(t * 1.1 * gust + y * 0.022) * 7 + Math.sin(t * 2.3 * gust + x * 0.03) * 3) * d + lag.x * d, Y = y * (1 + k) + Math.cos(t * 0.95 * gust + x * 0.02) * 6 * d + lag.y * d; o[0] = X - Y * a; o[1] = Y + X * a; };
     g.fillStyle = C.ink; g.beginPath(); for (const d of [-1, 1]) { g.moveTo(d * 176 + 76, 62); g.ellipse(d * 176, 62, 76, 72, 0, 0, TAU); } g.fill();        // nobody looks through between hair and beard, however he holds his head
-    if (e > 0.4) { G.wildMane.draw(g, C.deep, C.ink, wm); G.wildMane.within(g, () => { G.wildSh.fill(g, C.ink, wm); if (flash > 0.3) G.maneRim.fill(g, C.accent, wm); }, wm); }
+    if (e > 0.4) { G.wildMane.draw(g, SMOKE, C.ink, wm); G.wildMane.within(g, () => { G.wildSh.fill(g, C.ink, wm); if (flash > 0.3) G.maneRim.fill(g, C.accent, wm); }, wm); }
     else { G.mane.draw(g, C.pale, C.ink, wm); G.mane.within(g, () => { G.maneSh.fill(g, C.ink, wm); if (flash > 0.3) G.maneRim.fill(g, C.accent, wm); }, wm); G.maneLn.fill(g, C.ink, wm); }
     if (p.stow > 0.05) { const k = clamp(p.stow), a = -0.86 + lag.turn * 0.6 + Math.sin(t * 2.1) * 0.02; F.bolt(g, 116, -30, 92 + Math.cos(a) * 246 * k, -4 + Math.sin(a) * 246 * k, 1.1, VOLT); }      // behind the ear, like a pencil
     if (dark) { G.mask2.draw(g); if (tick % 9 === 0) G.cracks.fill(g, C.pale); G.fringe2.draw(g); } else G.mask.draw(g);
@@ -1019,7 +1053,7 @@
     // ---- beard: fair weather, or in round two a live thunderhead
     const wb = (x, y, o) => { const d = clamp((Math.hypot(x, y - 60) - 40) / 190), a = lag.beardTurn * d * 0.8, X = x + ((Math.sin(t * 1.0 * gust + y * 0.02 + x * 0.006) * 8 + Math.sin(t * 2.1 * gust + x * 0.04) * 3.4) * (0.4 + 0.6 * still) + x * storm * 0.06 + lag.beardX) * d, Y = y + (Math.cos(t * 0.9 * gust + x * 0.017) * 6 + Math.sin(t * 2.4 * gust + x * 0.05) * 2.4) * d * (0.4 + 0.6 * still) + (p.mouth.open - 36) * 0.22 * d + lag.beardY * d; o[0] = X - (Y - 60) * a; o[1] = Y + X * a; };
     const boom = p.rumble > 0.5 && tick % 4 < 2, shock = flash > 0.3 || tick % 23 === 0 || boom;
-    G.beard.draw(g, e > 0.4 ? C.deep : C.pale, C.ink, wb); G.beard.within(g, () => { G.beardMid.fill(g, e > 0.4 ? C.ink : shock ? C.accent : C.deep, wb); G.beardSh.fill(g, C.ink, wb); }, wb);
+    G.beard.draw(g, e > 0.4 ? SMOKE : C.pale, C.ink, wb); G.beard.within(g, () => { G.beardMid.fill(g, e > 0.4 ? C.ink : shock ? C.accent : C.deep, wb); G.beardSh.fill(g, C.ink, wb); }, wb);
     const q = [0, 0];
     G.lumps.forEach((l, i) => {
       wb(l[1], l[2], q); const k = (1 + Math.sin(t * 1.3 + l[1] * 0.03) * (0.025 + storm * 0.03)) * l[3], hot = flash > 0.3 || boom || (tick + (l[1] | 0)) % (dark ? 9 : 37) === 0; at(g, q[0], q[1], Math.sin(t * 0.8 + l[1]) * 0.05, k, () => G.puffs[l[0]][hot ? 1 : e > (i + 1) / 8 ? 2 : 0].draw(g));
