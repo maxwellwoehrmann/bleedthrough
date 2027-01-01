@@ -15,7 +15,7 @@
   const jump = (() => { const o = {}; location.hash.slice(1).split('&').forEach((s) => { const [k, v] = s.split('='); if (/^(boss|row|seed|kit|end)$/.test(k)) o[k] = v === undefined ? true : v; }); if (o.boss) o.row = 5; return o; })(), jumps = () => !!(jump.row || jump.end);
   if (jumps()) U.store.set('run', null);      // somebody says where he wants to go: the day that was put down here is not it
   const arrived = () => { jump.row = jump.end = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* framed */ } };      // once: whoever opens the page again goes on from where he is
-  UI.meta.set({ coached: true, notes: true });
+  UI.meta.set({ coached: true, notes: ['all'] });
 
   /* ---- what is open, and that nothing else is */
   UI.meta.line = () => SETS.slice(); UI.meta.has = (id) => SETS.includes(id); UI.meta.unseen = () => []; UI.meta.news = () => []; UI.meta.kinder = () => false;
