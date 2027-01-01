@@ -51,20 +51,22 @@
     const c = o.c, turn = o.turn || 0, pl = c.plump || 0, short = 1 - pl * 0.012, lit = Math.atan2(...dark(turn, o.flip).reverse()), base = { turn, flip: o.flip }, whole = { ...base, grow: 0 }, over = [];
     const finger = (x, y, q, L, T, oo) => {
       const [a, b, k, fold] = q, P = [[x - Math.sin(a) * 14, y + Math.cos(a) * 14, T[0] * 0.9], [x, y, T[0] + pl * 0.4]]; let u = a, h = 0, cut = 0;
-      L.forEach((l, i) => { h += (fold || 0) * KNUCKLE[i]; const d = Math.cos(h); if (d < 0 && !cut) cut = i + 1; l *= k * short * d; x += Math.sin(u) * l; y -= Math.cos(u) * l; u += b * (1 + 0.15 * i); P.push([x, y, T[i + 1] + pl * (0.5 + 0.5 * i)]); });
+      L.forEach((l, i) => { h += (fold || 0) * KNUCKLE[i]; const d = Math.cos(h); if (d < 0 && !cut) cut = i + 1; l *= k * short * d; x += Math.sin(u) * l; y -= Math.cos(u) * l; u += b * bends(b, i); P.push([x, y, T[i + 1] + pl * (0.5 + 0.5 * i)]); });
       if (cut) { if (!o.back) over.push(P.slice(cut)); P.length = cut + 1; } limb(g, P, c, { ...base, ...oo });
     };
     const thumb = () => finger(o.back ? -18 : -27, -24, p.t, [42, 31], [29, 26, 21], { grow: 0.36 });
     if (o.back) { thumb(); if (o.prop) o.prop(g); }
     G.palm.draw(g, c.fill, c.ink); G.palm.within(g, () => { g.save(); g.rotate(clamp(lit - 0.9, -0.5, 0.5) * 0.4); G.palmSh.fill(g, c.shade); g.restore(); });
-    for (let i = 3; i >= 0; i--) { finger(ROOT[i][0], ROOT[i][1], p.f[i], BONE[i], FAT[i]); if (i === 3 && o.back) dot(g, 20.5, -71.5, 8.6, 8.6, c.fill); }        // the back of a hand is one piece: the little finger's contour ends before it gets there
+    for (let j = 3; j >= 0; j--) { const i = o.back ? 3 - j : j; finger(ROOT[i][0], ROOT[i][1], p.f[i], BONE[i], FAT[i]); if (i === 3 && o.back) dot(g, 20.5, -71.5, 8.6, 8.6, c.fill); }        // the back of a hand is one piece: the little finger's contour ends before it gets there. Seen from there it is also the nearest to us, so it lies on top
     (o.back ? G.darts : G.lines).fill(g, c.ink);
     if (!o.back) { if (o.prop) o.prop(g); for (const q of over) { dot(g, q[0][0], q[0][1], q[0][2] / 2 + 3, q[0][2] / 2 + 3, c.ink); limb(g, q, c, whole); dot(g, q[0][0], q[0][1], q[0][2] / 2, q[0][2] / 2, c.fill); } thumb(); }
     if (c === GLOVE.c) G.band[o.back ? 1 : 0].draw(g); else wristband(g, c, o.back);
   }
+  /* a finger bends once, calmly, halfway down. Only one that has hold of the stick goes all the way round it */
+  const bends = (b, i) => lerp(i ? 0.2 : 1.35, 1 + 0.15 * i, smooth(0.75, 1.05, Math.abs(b)));
   const KNUCKLE = [1.2, 1.55, 0.8];                                    // how far each joint of a folded finger gives way
   /* how far to the right of its wrist a palm reaches with its little finger, held at the angle a: that far it has to stay away from the end of the window */
-  const reaches = (p, a, z = 1) => { const [u0, b, k, fold] = p.f[3]; let x = 31, y = -78, u = u0, h = 0, most = 0; BONE[3].forEach((l, i) => { h += (fold || 0) * KNUCKLE[i]; const d = Math.max(0, Math.cos(h)) * l * k; x += Math.sin(u) * d; y -= Math.cos(u) * d; u += b * (1 + 0.15 * i); most = Math.max(most, x * Math.cos(a) - y * Math.sin(a)); }); return (most + 13) * z; };
+  const reaches = (p, a, z = 1) => { const [u0, b, k, fold] = p.f[3]; let x = 31, y = -78, u = u0, h = 0, most = 0; BONE[3].forEach((l, i) => { h += (fold || 0) * KNUCKLE[i]; const d = Math.max(0, Math.cos(h)) * l * k; x += Math.sin(u) * d; y -= Math.cos(u) * d; u += b * bends(b, i); most = Math.max(most, x * Math.cos(a) - y * Math.sin(a)); }); return (most + 13) * z; };
   function wristband(g, c, back) { G.cuff.draw(g, c.fill, c.ink); g.save(); if (back) g.scale(-1, 1); G.cuff.within(g, () => G.cuffSh.fill(g, c.shade)); g.restore(); if (!back) { G.slit.fill(g, c.ink); dot(g, 1.6, 31, 6.8, 6.6, c.ink); dot(g, 1, 30.4, 4, 3.9, c.stud || C.accent); } }       // it is buttoned on the inside
   const GLOVE = { c: { fill: C.pale, shade: C.deep, ink: C.ink } };
   /* the stick goes through here: over the tip of the index finger and under the thumb. Its handle ends in the palm, two fingers close over it, the little one was raised properly */
@@ -147,9 +149,9 @@
   const BW = { cup: PAPER, stick: PAPER, tie: PAPER, stud: PAPER, cloth: '#2e2723', trim: PAPER, shine: PAPER, skin: PAPER, shade: INK, white: PAPER, tongue: PAPER, wire: INK, rim: null, room: 'room' };
   const FULL = { cup: C.hot, stick: C.accent, tie: C.hot, stud: C.accent, cloth: C.deep, trim: C.pale, shine: C.pale, skin: C.pale, shade: C.deep, white: C.pale, tongue: C.hot, wire: INK, rim: C.accent, room: 'color' };
   /* DIM is what stands in the dark of the room, FAR what stands outside in the evening: thinned ink, and still black to whoever prints this in one colour */
-  const DIM = '#2b2421', DULL = '#3d3530', FAR = '#6a6055', STORM = '#4a4139', HUE = { room: { sky: PAPER, haze: FAR, storm: STORM, lamp: PAPER, dim: DIM, dull: DULL, wood: DIM, rim: PAPER, paper: PAPER, write: INK, strike: INK, cloth: DIM, fold: PAPER, tooth: PAPER, brass: DULL, bass: '#564b42' } };
+  const DIM = '#2b2421', DULL = '#3d3530', FAR = '#6a6055', STORM = '#4a4139', HUE = { room: { sky: PAPER, haze: FAR, storm: STORM, lamp: PAPER, dim: DIM, dull: DULL, wood: DIM, rim: PAPER, paper: '#a99e89', write: INK, strike: INK, cloth: DIM, fold: PAPER, tooth: PAPER, brass: DULL, bass: '#564b42' } };
   HUE.dusk = Object.assign({}, HUE.room, { sky: '#c9292b', haze: '#6d1820' });
-  HUE.color = { sky: C.accent, haze: C.hot, storm: C.deep, lamp: C.pale, dim: '#2a1140', dull: C.deep, wood: '#6d1524', rim: C.pale, paper: C.pale, write: INK, strike: C.hot, cloth: C.hot, fold: INK, tooth: C.pale, brass: '#8a5c10', bass: '#a8231f' };
+  HUE.color = { sky: C.accent, haze: C.hot, storm: C.deep, lamp: C.pale, dim: '#2a1140', dull: C.deep, wood: '#6d1524', rim: C.pale, paper: '#d3c49f', write: INK, strike: C.hot, cloth: C.hot, fold: INK, tooth: C.pale, brass: '#8a5c10', bass: '#a8231f' };
   const soaked = (s) => clamp(((s.flood || 0) - 0.36) / 0.6), dusky = (s) => smooth(0.02, 0.27, s.flood || 0), FACE = [-34, -196];
   /* draw(P) in ink, and again in colour as far as it has burst out of her. Only while it runs is anything drawn twice. Somebody with a tiny canvas only wants to know what will be needed: with the last blow that is both */
   function bleed(g, s, draw) {
@@ -300,7 +302,7 @@
     clamp: { f: [[-0.4, -0.3, 0.96, 0], [-0.16, -0.34, 1, 0], [0.08, -0.34, 1, 0], [0.34, -0.3, 1, 0]], t: [-0.75, -0.3, 1] },
     limp: { f: [HOLD.f[0], [0.05, -0.5, 0.9, 0.3], [0.3, -0.46, 0.9, 0.3], [0.6, -0.36, 0.95, 0.2]], t: HOLD.t },
     pardon: { f: [HOLD.f[0], [0.1, -0.16, 0.98, 0], [0.36, -0.2, 0.96, 0], [0.78, -0.05, 1.02, 0]], t: HOLD.t },
-    rub: (k) => ({ f: [[-0.66, -0.7 + 0.12 * k, 0.86, 0], [0.1, -1.1, 0.72, 0], [0.26, -1.15, 0.72, 0], [0.62, -0.3, 1, 0]], t: [-0.42 + 0.1 * k, 0.1, 1.06] }),
+    rub: (k) => ({ f: [[-0.95, -0.72 + 0.05 * k, 0.86, 0], HOLD.f[1], HOLD.f[2], HOLD.f[3]], t: [-0.9 + 0.07 * k, -0.05, 1] }),      // thumb on finger, round and round: the smallest viola in the world
   };
   HAND.stab = { f: [[-0.24, 0.04, 0.92, 0], [0.02, 0, 1, 0.8], [0.14, 0, 1, 0.86], [0.3, 0, 1, 0.9]], t: [-0.62, 0.5, 1] };       // seen from the back, the index finger along the stick
   HAND.grit = { f: [HOLD.f[0], [0.3, 0, 1, 1.05], [0.36, 0, 1, 1.02], [0.42, 0, 1, 1]], t: HOLD.t };       // and now the little one is not raised any more
@@ -418,7 +420,10 @@
   }
   /* while she gnaws at it the stick is where her teeth are, and the hand goes wherever its handle is. at: the handle, a, z how it lies */
   function bitten(h, at, a, z) { const c = Math.cos(h.a), n = Math.sin(h.a); h.x = at[0] - h.z * (GRIP[0] * c - GRIP[1] * n); h.y = at[1] - h.z * (GRIP[0] * n + GRIP[1] * c); h.w = [h.x - n * 28, h.y + c * 28]; h.bite = { a, z }; }
-  function kidUpper(g, p, P) { const [ex, ey] = p.elbow; sleeve(g, [[112, -24 + p.shoulders, 78], [lerp(118, ex, 0.55), lerp(-24, ey, 0.6), 76], [ex, ey, 70]], P); }
+  function kidUpper(g, p, P) {
+    const [ex, ey] = p.elbow, up = smooth(-70, -150, ey); sleeve(g, [[112, -24 + p.shoulders, 78], [lerp(118, ex, 0.55), lerp(-24, ey, 0.6), 76], [ex, ey, 70]], P);
+    if (up > 0.1) { line(g, [[152, -14, 0.8], [lerp(118, ex, 0.55) + 31, lerp(-24, ey, 0.6) + 12, 4.4 * up], [ex + 29, ey + 4, 2.4 * up], [ex + 14, ey - 29, 0.8]], P.trim); line(g, [[ex - 12, ey + 2, 0.8], [ex + 4, ey + 8, 3 * up], [ex + 20, ey + 4, 0.8]], P.trim); }      // an elbow in the air is an elbow: light down the outside of it, and the crease
+  }
   function kidArm(g, t, p, h, P) {
     const { x, y, a, z, aim, len, w } = h, [ex, ey] = p.elbow, k = turned(p.side), stick = () => { if (h.bite) { at(g, ...GRIP, h.bite.a - a, h.bite.z / z, () => baton(g, 0.87, crust(P), 0, h.bite.a)); return; } if (len > 0.08 && p.tuck < 0.02) at(g, ...GRIP, (aim - a) * k.flip, 1 / k.x, () => baton(g, len, crust(P), p.limp, aim), 1); };
     sleeve(g, [[ex, ey, 70], [lerp(ex, w[0], 0.5) + 6, lerp(ey, w[1], 0.5), 66], [w[0], w[1], 56]], P, [[ex - 25, ey - 4, 1], [lerp(ex, w[0], 0.5) - 20, lerp(ey, w[1], 0.5), 5], [w[0] - 21, w[1] + 8, 1]]);
@@ -634,7 +639,7 @@
   /* round two is played from memory. Every sheet goes up out of a pipe, over, and down. which: 0 behind him, 1 between him and his lamps */
   function papers(g, t, s, which) {
     for (let i = which; i < 8; i += 2) {
-      const T = t * (s.calm ? 0.1 : 0.27) + i * 0.377, n = Math.floor(T), u = T - n, d = (i >> 1) & 1 ? 1 : -1, h = F.hash(n * 13 + i), x = d * ((which ? 196 : 165) + 170 * h * (Stage.view.r > 330 ? 1 : 0.4) + 50 * u * (h - 0.3)) + Math.sin(u * 9 + i) * 16, y = which ? lerp(-330, 40, u * u * 0.4 + u * 0.6) + 14 * Math.sin(u * 14 + i) : -262 - 150 * Math.sin(Math.min(1, u * 1.15) * Math.PI) + 70 * u;
+      const T = t * (s.calm ? 0.1 : 0.27) + i * 0.377, n = Math.floor(T), u = T - n, d = (i >> 1) & 1 ? 1 : -1, h = Math.abs(F.hash(n * 13 + i)), x = d * ((which ? 196 : 165) + 170 * h * (Stage.view.r > 330 ? 1 : 0.4) + 50 * u * (h - 0.3)) + Math.sin(u * 9 + i) * 16, y = which ? lerp(-330, 40, u * u * 0.4 + u * 0.6) + 14 * Math.sin(u * 14 + i) : -262 - 150 * Math.sin(Math.min(1, u * 1.15) * Math.PI) + 70 * u;
       if (Math.abs(x) > Stage.view.r + 50 || y < Stage.view.t - 120) continue; const c = Math.cos(u * 12 + i * 2), z = (which ? 0.86 : 0.6) + 0.14 * h; at(g, x, y, Math.sin(u * 7 + i) * 0.7 + d * 0.2, z * (0.34 + 0.66 * Math.abs(c)), () => W.sheet[c > 0 ? 0 : 1].draw(g), z);
     }
   }
@@ -655,7 +660,7 @@
   const wide = (y) => y + F.below(y, 262);                            // and when they grow before the whole orchestra comes in
   /* where the page begins close beside him the open hand comes nearer and stands up straighter, or it is a hand of three fingers. k: how open it is */
   const beside = (x, y, a, k = 1) => { const q = k * clamp(F.within(x, 107 + 110 * a) / 50); return [x - q * Math.min(28, F.within(x, 60)), y, lerp(a, Math.min(a, -0.32), q)]; };
-  const SHH = { f: [[-0.02, 0.01, 1.02, 0], [0.08, 0, 1, 0.9], [0.2, 0, 1, 0.94], [0.36, 0, 1, 0.98]], t: [0.1, 0.3, 0.9] }, CLAMP = { f: [[-0.5, -0.4, 0.96, 0], [-0.3, -0.42, 1, 0], [-0.06, -0.42, 1, 0], [0.24, -0.34, 1, 0]], t: [-0.75, -0.3, 1] }, PRESS = { f: [[0.02, 0.3, 1, 0], [0.2, 0.34, 1.02, 0], [0.4, 0.34, 1, 0], [0.62, 0.3, 1, 0]], t: [0.1, 0.5, 0.9] }, CLENCH = { f: [[-0.1, -1.05, 0.8, 0.1], [0.24, 0, 1, 1.06], [0.3, 0, 1, 1.06], [0.36, 0, 1, 1.02]], t: [-0.9, 1.3, 1] };
+  const SHH = { f: [[-0.02, 0.01, 1.02, 0], [0.08, 0, 1, 0.9], [0.2, 0, 1, 0.94], [0.36, 0, 1, 0.98]], t: [0.1, 0.3, 0.9] }, CLAMP = { f: [[-0.5, -0.4, 0.96, 0], [-0.3, -0.42, 1, 0], [-0.06, -0.42, 1, 0], [0.24, -0.34, 1, 0]], t: [-0.75, -0.3, 1] }, PRESS = { f: [[0.02, 0.3, 1, 0], [0.2, 0.34, 1.02, 0], [0.4, 0.34, 1, 0], [0.62, 0.3, 1, 0]], t: [-0.66, 0.2, 0.95] }, CLENCH = { f: [[-0.1, -1.05, 0.8, 0.1], [0.24, 0, 1, 1.06], [0.3, 0, 1, 1.06], [0.36, 0, 1, 1.02]], t: [-0.9, 1.3, 1] };
   const GASP = { f: [HOLD.f[0], ...BURST.f.slice(1)], t: HOLD.t };       // three fingers jump, two keep hold of what is left
   const EASE = { f: [[-0.5, -0.62, 0.92, 0], [0.02, -0.4, 0.96, 0], [0.3, -0.3, 1, 0], [0.66, -0.16, 1, 0]], t: [-0.5, 0.35, 1] };         // the same hand with nothing in it
   const SLAP = { f: [[-0.44, 0.02, 1.04, 0], [-0.12, 0, 1.06, 0], [0.18, 0, 1.04, 0], [0.54, 0, 1.08, 0]], t: [-0.86, 0.2, 1] }, HEART = { f: [[-0.2, -0.1, 1, 0], [-0.02, -0.12, 1.02, 0], [0.16, -0.12, 1, 0], [0.4, -0.1, 1, 0]], t: [-0.9, 0.3, 1] };
@@ -812,7 +817,7 @@
   const CRUST = { fill: C.pale, shade: C.ink, ink: C.ink, edge: 0.55, grip: C.hot };
   function arm(g, t, p, h) {
     const w = [h.x + Math.sin(h.a) * -34 * h.size, h.y + Math.cos(h.a) * 34 * h.size];
-    tube(g, [[h.ex, h.ey, 98], [lerp(h.ex, w[0], 0.6), lerp(h.ey, w[1], 0.6), 88], [w[0], w[1], 72 * h.size]], C.ink, { w: [2, 3], ink: C.ink, blunt: 0.2, round: 1 }); line(g, [[h.ex - 30, h.ey - 6, 1], [lerp(h.ex, w[0], 0.5) - 23, lerp(h.ey, w[1], 0.5) - 6, 13], [w[0] - 18, w[1] + 4, 1]], C.deep);
+    tube(g, [[h.ex, h.ey, 98], [lerp(h.ex, w[0], 0.6), lerp(h.ey, w[1], 0.6), 88], [w[0], w[1], 72 * h.size]], C.ink, { w: [2, 3], ink: C.ink, blunt: 0.2, round: 1 }); line(g, [[h.ex - 30, h.ey - 6, 1], [lerp(h.ex, w[0], 0.5) - 23, lerp(h.ey, w[1], 0.5) - 6, 13], [w[0] - 18, w[1] + 4, 1]], C.deep); line(g, [[h.ex + 16, h.ey - 42, 1], [h.ex + 41, h.ey - 8, 8], [h.ex + 28, h.ey + 33, 1]], C.deep);      // light round the elbow: a sleeve that ends in the dark ends in an arm
     const k = turned(h.side), stick = () => { if (h.baton > 0.08 && p.in < 0.5) at(g, ...GRIP, (h.aim - h.a) * k.flip, 1.1 / h.size / k.x, () => baton(g, h.baton, CRUST, p.limp, h.aim), 1.1 / h.size); };
     at(g, h.x, h.y, h.a, h.size * k.x, () => glove(g, h.hand, { ...GLOVE, turn: h.a, flip: k.flip, back: k.back, prop: stick }), h.size);
   }
