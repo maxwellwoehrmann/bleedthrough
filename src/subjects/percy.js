@@ -336,7 +336,7 @@
   }
   /* everything one frame needs to know, worked out once: student() makes it, studentHand() uses it again */
   function moment(t, s) {
-    const was = K.now; if (was && was.t === t && was.mood === s.mood && was.mt === s.moodT && was.e === s.enraged && was.load0 === s.load) return was;      // asked more than once in a frame: by the room, by him, by his hand, and while the color comes all of it twice. The springs in there count every time
+    const was = K.now; if (was && was.t === t && was.mood === s.mood && was.mt === s.moodT && was.e === s.enraged && was.load0 === s.load && was.up0 === s.lift && was.hurt0 === s.hurt) return was;      // asked more than once in a frame: by the room, by him, by his hand, and while the color comes all of it twice. The springs in there count every time
     return (K.now = reckon(t, s));
   }
   function reckon(t, s) {
@@ -363,7 +363,7 @@
     if (load > 0.02) { const gl = smooth(0.12, 0.4, load) * (0.5 + 0.5 * Math.sign(Math.sin(t * 2.3) + 0.2)), st = smooth(0.42, 0.68, load), c = Stage.pageToScene(0, 0), q = [clamp((c.x - HEAD[0]) / 200, -1, 1), clamp((c.y - HEAD[1]) / 240, -1, 1)]; p.lead = [q[0], q[1], Math.max(p.lead[2], gl)]; m.h = lerp(m.h, m.h * 0.72, st); m.up = lerp(m.up, 1, st); m.skew += st * 0.22 * Math.sin(t * 23) * jig; p.iris *= 1 - 0.36 * st; p.sweat = Math.max(p.sweat, st * 0.8); p.shake += st; p.x += 8 * st; const hide = smooth(0.7, 0.98, load); if (hide > 0) p = mix(p, HIDE, hide); }
     if (s.cross > 0 && s.cross < 1) p.lead = [lerp(-0.95, 0.9, s.cross), lerp(-0.9, 0.95, s.cross), 1];      // he watches the pen all the way
     const n = (o) => (noise1(t * 21, 40 + o) * 0.7 + Math.sin(t * 61 + o * 1.7) * 0.5) * p.shake * jig;             // it trembles from being up, more the further it is from him
-    return { p, e, k, A, j1: [p.j1[0] + n(0) * 0.8, p.j1[1] + n(1) * 0.5], w: [p.w[0] + n(4) * 1.6 - (p.over || p.hb > 0.5 ? 0 : F.within(p.w[0], F.hand.out(p.fg, p.hr, 1.08) * smooth(0, 0.5, Math.cos(p.hr)))), p.w[1] + F.below(p.w[1], 104) * smooth(-150, -200, p.w[1]) + n(5) * 1.2], blow, jig, load, idle, breath: Math.sin(t * 1.5), coat: e > 0.34 ? 1 : 0, trim: e > 0.46 ? 1 : 0, fruit: e > 0.58 ? 1 : 0, drop: 0, t, mood: s.mood, mt: s.moodT, load0: s.load };
+    return { p, e, k, A, j1: [p.j1[0] + n(0) * 0.8, p.j1[1] + n(1) * 0.5], w: [p.w[0] + n(4) * 1.6 - (p.over || p.hb > 0.5 ? 0 : F.within(p.w[0], F.hand.out(p.fg, p.hr, 1.08) * smooth(0, 0.5, Math.cos(p.hr)))), p.w[1] + F.below(p.w[1], 104) * smooth(-150, -200, p.w[1]) + n(5) * 1.2], blow, jig, load, idle, breath: Math.sin(t * 1.5), coat: e > 0.34 ? 1 : 0, trim: e > 0.46 ? 1 : 0, fruit: e > 0.58 ? 1 : 0, drop: 0, t, mood: s.mood, mt: s.moodT, load0: s.load, up0: s.lift, hurt0: s.hurt };
   }
 
   const student = (g, t, s) => twice(g, s, () => him(g, t, s)), studentHand = (g, t, s) => twice(g, s, () => hisHand(g, t, s));
