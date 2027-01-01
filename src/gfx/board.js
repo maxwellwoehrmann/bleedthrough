@@ -14,7 +14,7 @@
    X, O, soaked paper, red pencils and the yellow come from BT.Look and nowhere else, the sheet, its lines and the desk from BT.Marx.sheet. Red on the page is them, yellow is GO!, blue is you. */
 (function (BT) {
   'use strict';
-  const Ink = BT.Ink, Stage = BT.Stage, Light = BT.Light, Marks = BT.Marks, Look = BT.Look, { TAU, clamp, lerp, outBack, outCubic, inCubic, noise1, rnd, canvas, drop } = Ink;
+  const Ink = BT.Ink, Stage = BT.Stage, Light = BT.Light, Marks = BT.Marks, Look = BT.Look, { TAU, clamp, lerp, outBack, outCubic, inCubic, noise1, canvas, drop } = Ink;
   const C = Look.C, NONE = [], PALE = '#ebe5d8', ROOM = 26, Sheet = BT.Marx.sheet;      // ROOM: so far the picture of the page goes on under the panel
   const Board = (BT.Board = { speed: 1, sound: true, TILT: 0 }); let S = null;
 
@@ -83,7 +83,7 @@
   /* a word on a dab of paint: one short flat pull of a brush, with a lively edge, and split where it ends. A thin line round it, paper round dark paint and ink round light, so that it can be read at once wherever it hops off. For a letter of size 1 */
   const DABS = new Map(), light = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 > 140; };
   function dab(w, v) {
-    const key = Math.round(w * 5) + '/' + v; let p = DABS.get(key); if (p) return p; const R = rnd(v * 71 + 9), a = Math.round(w * 5) / 10, b = 0.62, m = Math.max(3, Math.round(a * 2 / 0.3)), P = []; for (let i = 0; i <= m; i++) P.push([-a + a * 2 * i / m, -b + R.range(-0.05, 0.05) - 0.04 * Math.sin(i / m * 3.1)]);
+    const key = Math.round(w * 5) + '/' + v; let p = DABS.get(key); if (p) return p; const R = Ink.rnd(v * 71 + 9), a = Math.round(w * 5) / 10, b = 0.62, m = Math.max(3, Math.round(a * 2 / 0.3)), P = []; for (let i = 0; i <= m; i++) P.push([-a + a * 2 * i / m, -b + R.range(-0.05, 0.05) - 0.04 * Math.sin(i / m * 3.1)]);
     [[0.2, -0.44], [0.05, -0.3], [0.38, -0.12], [0.1, 0.06], [0.28, 0.2], [0.04, 0.38], [0.14, 0.5]].forEach(([x, y]) => P.push([a + x * R.range(0.7, 1.25), y + R.range(-0.04, 0.04)])); for (let i = m; i >= 0; i--) P.push([-a + a * 2 * i / m, b + R.range(-0.05, 0.05)]); [[0.09, 0.34], [0.02, 0.1], [0.12, -0.14], [0.05, -0.38]].forEach(([x, y]) => P.push([-a - x * R.range(0.6, 1.3), y]));
     p = new Path2D(); P.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); DABS.set(key, p); return p;
   }
