@@ -634,7 +634,13 @@
   }
 
   /* ================================================================ TRANSYLVANIA
-     a castle, and a moon marked off in degrees. When he is divided there is only a crescent left of it, on the side where he is not: a whole ring behind him was yellow splinters between his collar and his face */
+     a hall of black stone. Behind him a window as tall as a house with the moon in it, marked off in degrees; beside him the stairs, and on every step the next Count, half as large as the one before.
+     When he is divided the floor is gone: one looks down the well of the same stairs, and there is no end to it, and it is not empty */
+  const LIT_RED = '#b51f38', DIM = { stone: '#2a111c', step: '#4a1020', far: '#33101c', sky: '#430c19', dusk: '#6c5a90' };
+  /* where the stairs are: as far to the left as the page lets one see. i 0 is the lowest step, and every one is so much smaller than the last */
+  const stairsX = (v) => -Math.max(226, Math.min(306, v.r - 72)), STEPS = 17, SHRINK = 0.86, FOOT = -118, TOP = -352;
+  const stair = (i) => { const k = Math.pow(SHRINK, i), all = 1 - Math.pow(SHRINK, STEPS); return { k, y: FOOT + (TOP - FOOT) * (1 - k) / all, w: 148 * k, h: (FOOT - TOP) * (1 - SHRINK) * k / all }; };
+  const MOON = { x: 80, y: -236, r: 250 };
   function protractor(g, x, y, r, face, ink) {
     dot(g, x, y, r + 8, r + 8, ink); dot(g, x, y, r, r, face); g.strokeStyle = ink; g.lineCap = 'butt';
     for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, big = i % 3 === 0, l = big ? 40 : 20; g.lineWidth = big ? 7 : 4; g.beginPath(); g.moveTo(x + Math.cos(a) * (r - 6), y + Math.sin(a) * (r - 6)); g.lineTo(x + Math.cos(a) * (r - 6 - l), y + Math.sin(a) * (r - 6 - l)); g.stroke(); }
@@ -645,30 +651,121 @@
     if (o.roof) blot(`${l - 8},${top - 9}! ${x},${top - 9 - o.roof}! ${r + 8},${top - 9}!`, { rough: 0.6 }).fill(g, C.ink);
     g.fillStyle = sky; for (const [u, y] of windows) { const xx = l + w * u; g.fillRect(xx - 3, top + y, 6, 13); }
   }
-  /* mode 0: the night he likes. mode 1: phase two */
-  function paintSky(g, mode, v) {
-    seed(53000 + mode * 300);
-    if (mode === 0) {
-      g.fillStyle = C.deep; g.fillRect(-500, -560, 1000, 1500);
-      protractor(g, 74, -238, 262, C.accent, C.ink);
-      tower(g, -346, -206, 44, [[0.3, 22], [0.7, 22], [0.5, 60], [0.3, 100]], C.accent, { roof: 48 }); tower(g, -292, -148, 40, [[0.5, 20], [0.5, 56]], C.accent); tower(g, -404, -262, 48, [[0.5, 30], [0.5, 90]], C.accent, { roof: 40 }); tower(g, -246, -84, 38, [[0.5, 22]], C.accent);
-      tower(g, 408, -230, 52, [[0.3, 24], [0.7, 24], [0.5, 66], [0.3, 110], [0.7, 110]], C.accent, { roof: 56 }); tower(g, 306, -142, 44, [[0.5, 22], [0.5, 58]], C.accent, { roof: 34 }); tower(g, 354, -46, 34, [], C.accent);
-      g.fillStyle = C.ink; g.fillRect(-500, 0, 1000, 1200); return;
+  const PANE = '-190,40! -190,-300! -150,-420 80,-620! 310,-420 350,-300! 350,40!', CANDLES = [[-26, 44], [-8, 58], [12, 50], [30, 38]], sillX = (v) => Math.min(346, v.r - 30);
+  /* stone by stone, but only where some light gets to it */
+  function stones(g, x0, x1, y0, c, miss, w = 2.6) {
+    const q = []; for (let j = 0, y = y0; y < 4; j++, y += 34) for (let x = x0 - (j % 2) * 34, i = 0; x < x1; i++, x += 68) { if (F.hash(i * 13 + j * 7 + x0) > miss) q.push(`${x + 3},${y},.6 ${x + 30},${y - 1.5},${w} ${x + 64},${y + 1},.6`); if (F.hash(i * 5 + j * 11 + x0) > miss) q.push(`${x},${y + 3},.8 ${x - 1.5},${y + 16},${w} ${x + 1},${y + 31},.6`); }
+    if (q.length) all(q, brush, { rough: 1, dry: 0.3 }).fill(g, c);
+  }
+  function paintHall(g, v) {
+    seed(53000); g.fillStyle = C.ink; g.fillRect(-2400, -1200, 4800, 2600); const X = stairsX(v), edge = Math.max(v.r, 400) + 1500;
+    // the wall goes on to both sides, one arch like the next
+    for (let i = 0; i < 8; i++) for (const d of [-1, 1]) {
+      const x = d < 0 ? X - 330 - i * 250 : 560 + i * 250; if (Math.abs(x) - 130 > v.r + (v.wide ? 1500 : 0) && i > 1) continue;
+      blot(`${x - 78},0! ${x - 78},-210! ${x - 60},-290 ${x},-350! ${x + 60},-290 ${x + 78},-210! ${x + 78},0!`, { rough: 1, step: 10 }).fill(g, DIM.far); blot(`${x - 78},0! ${x - 78},-210! ${x - 60},-290 ${x},-350! ${x + 30},-322 ${x - 12},-286 ${x - 26},-200! ${x - 26},0!`, { rough: 1, step: 10 }).fill(g, C.ink); brush(`${x - 92},0,2 ${x - 92},-212,4! ${x - 72},-300,5 ${x},-368,2! ${x + 72},-300,5 ${x + 92},-212,4! ${x + 92},0,2`, { rough: 1, dry: 0.3 }).fill(g, DIM.step);
     }
-    g.fillStyle = C.ink; g.fillRect(-500, -560, 1000, 1760); dot(g, 74, -238, 262, 262, C.accent); dot(g, 22, -238, 214, 214, C.deep);
+    stones(g, X - 210, X - 90, -470, DIM.stone, 0.1); stones(g, X + 96, -150, -470, DIM.stone, 0.1); stones(g, 388, 470, -470, DIM.stone, -0.1);
+    // the arch the stairs come out of, and the light that stands on them. it comes from his window, so it lies on their right
+    const A = (k) => `${X - 104 * k},0! ${X - 104 * k},-250! ${X - 84 * k},-356 ${X},${-356 - 74 * k}! ${X + 84 * k},-356 ${X + 104 * k},-250! ${X + 104 * k},0!`;
+    blot(A(1.14), { rough: 1, step: 8 }).fill(g, DIM.step); blot(A(1.1), { rough: 1, step: 8 }).fill(g, DIM.stone); blot(A(0.98), { rough: 1, step: 8 }).fill(g, C.ink);
+    for (let i = 0; i < 9; i++) { const d = i % 2 ? 1 : -1, y = -250 + Math.floor(i / 2) * 44; brush(`${X + d * 100},${y},3 ${X + d * 120},${y - 1},3`, { rough: 0.6 }).fill(g, C.ink); }
+    for (let i = STEPS - 1; i >= 0; i--) {
+      const a = stair(i), b = a.w / 2, m = Math.max(0.8, 4.4 * a.k), x = X + (i % 2 ? 1 : -1) * 2 * a.k, lit = i < 5 ? C.deep : i < 10 ? DIM.step : DIM.far;
+      blot(`${x - b},${a.y}! ${x + b},${a.y - 0.5}! ${x + b + 3 * a.k},${a.y + a.h + 2}! ${x - b - 3 * a.k},${a.y + a.h + 2}!`, { rough: 0.6 }).fill(g, i < 8 ? DIM.far : DIM.stone);
+      blot(`${x - b * 0.1},${a.y + m * 1.6}! ${x + b},${a.y + m * 1.4}! ${x + b + 2 * a.k},${a.y + a.h}! ${x + b * 0.2},${a.y + a.h}!`, { rough: 0.8 }).fill(g, lit); feather(`${x - b * 0.06},${a.y + m} ${x + b * 0.18},${a.y + a.h}`, { n: 5, len: [14 * a.k, 46 * a.k], w: 5 * a.k + 1, dir: Math.PI, flat: 1 }).fill(g, lit);
+      brush(`${x - b - 2},${a.y + m * 0.4},${m * 0.4} ${x},${a.y},${m * 0.8} ${x + b + 2},${a.y},${m * 1.1}`, { rough: 0.5, dry: 0.15 }).fill(g, i < 3 ? C.hot : i < 7 ? DIM.dusk : C.deep); brush(`${x - b},${a.y + a.h},${m * 0.9} ${x + b},${a.y + a.h},${m * 0.9}`, { rough: 0.5 }).fill(g, C.ink);
+    }
+    // banisters. one can count on them: beads on every rod, and nobody has ever moved one
+    for (const d of [-1, 1]) {
+      const P = []; for (let i = 0; i < STEPS; i++) { const a = stair(i); P.push([X + d * (a.w / 2 + 5 * a.k), a.y, a.k]); }
+      brush(P.filter((p, i) => i % 3 === 0).map((p) => `${p[0]},${p[1] - 44 * p[2]},${Math.max(1, 7 * p[2])}`).join(' '), { rough: 0.5 }).fill(g, d > 0 ? C.deep : DIM.step);
+      P.forEach((p, i) => { if (i > 9) return; const c = d > 0 && i < 4 ? C.deep : DIM.step, k = p[2]; brush(`${p[0]},${p[1]},${2.4 * k} ${p[0]},${p[1] - 44 * k},${2.4 * k}`, { rough: 0.3 }).fill(g, c); for (let j = 0; j < 3; j++) dot(g, p[0], p[1] - (8 + 7.6 * j + (F.hash(i * 3 + 1) > 0 && j > 1 ? 9 : 0)) * k, 5 * k, 3.5 * k, d > 0 && i < 4 && j === 2 ? C.accent : c); });
+    }
+    // the window
+    const hole = blot(PANE, { rough: 1, step: 10 }); blot('-214,50! -214,-306! -170,-440 80,-656! 330,-440 374,-306! 374,50!', { rough: 1, step: 10 }).fill(g, DIM.stone); brush('366,4,3 366,-306,5! 326,-430,5 200,-548,3', { rough: 1, dry: 0.25 }).fill(g, C.deep); for (let y = -292; y < 0; y += 42) brush(`352,${y},3 374,${y - 1},2`, { rough: 0.6 }).fill(g, C.ink);
+    hole.fill(g, DIM.sky); g.save(); hole.clip(g); protractor(g, MOON.x, MOON.y, MOON.r, C.accent, C.ink);
+    for (const [x, y, l, h] of [[250, -300, 190, 8], [286, -286, 120, 4], [226, -112, 170, 7], [252, -98, 120, 4]]) brush(`${x},${y},${h * 0.3} ${x + l * 0.5},${y},${h} ${x + l},${y},${h * 0.3}`, { rough: 1, dry: 0.2 }).fill(g, C.ink);       // clouds, in parallel
+    tower(g, 322, -150, 40, [[0.3, 24], [0.7, 24], [0.5, 60]], C.accent, { roof: 44 }); tower(g, 284, -84, 34, [[0.5, 20]], C.accent); tower(g, 226, -58, 40, [[0.3, 18], [0.7, 18]], C.accent, { roof: 30 });
+    g.restore();
+    for (const x of [-10, 170, 262]) brush(`${x},10,5 ${x + 1},-300,6 ${x},-620,5`, { rough: 0.6 }).fill(g, C.ink); for (const y of [-214, -412]) brush(`-190,${y},4 80,${y - 1},5 350,${y},4`, { rough: 0.6 }).fill(g, C.ink); brush('350,6,7 350,-300,8! 310,-420,8 180,-536,6', { rough: 0.8 }).fill(g, C.ink);
+    // what he does in the evenings: fives
+    const q = sillX(v), bar = `${q - 30},-20! ${q + 42},-54! ${q + 46},-46! ${q - 27},-12!`; blot(`${q - 46},6! ${q - 46},-12! ${q + 60},-14! ${q + 60},6!`, { rough: 0.8 }).fill(g, C.ink); brush(`${q - 48},-12,2 ${q + 64},-14,3`, { rough: 0.8 }).fill(g, C.deep);
+    for (const [dx, h] of CANDLES) { const x = q + dx; blot(`${x - 7},-10! ${x - 7},${-14 - h}! ${x + 7},${-14 - h}! ${x + 7},-10!`, { rough: 0.8 }).fill(g, C.ink); blot(`${x - 5},-12! ${x - 5},${-12 - h}! ${x - 1},${-15 - h}! ${x + 5},${-11 - h}! ${x + 5},-12!`, { rough: 0.8 }).fill(g, C.pale); brush(`${x - 3},-14,3 ${x - 3},${-8 - h},3`, { rough: 0.8 }).fill(g, DIM.dusk); }
+    form(bar, { w: [2, 3], rough: 0.8 }).draw(g, C.pale, C.ink);
+    // and the floor: twelve by twelve
+    g.fillStyle = C.ink; g.fillRect(-edge, 0, edge * 2, 1400); const f = []; for (let i = -14; i <= 14; i++) f.push(`${i * 44},4,1 ${i * 150},420,4 ${i * 360},1300,7`); for (let i = 0, y = 12; y < 1300; i++, y += 20 + i * 15) f.push(`${-edge},${y},3 0,${y + 2},3 ${edge},${y},3`); all(f, brush, { rough: 1, dry: 0.3 }).fill(g, DIM.stone);
+  }
+  /* the well. q: how many quarters of the way round and down, 0 is at the top. Every quarter is a flight, and every flight is a little shorter than the one before */
+  const WELL = { x: 66, y: -218, r: 690, shrink: 0.9, flat: 0.8, per: 12, deep: 30 };
+  const round = (q) => { const i = Math.floor(q), u = q - i, c = [[-1, 1], [-1, -1], [1, -1], [1, 1]], a = c[i % 4], b = c[(i + 1) % 4], r1 = WELL.r * Math.pow(WELL.shrink, i), r2 = r1 * WELL.shrink; return [WELL.x + lerp(a[0] * r1, b[0] * r2, u), WELL.y + lerp(a[1] * r1, b[1] * r2, u) * WELL.flat, lerp(r1, r2, u)]; };
+  function paintWell(g, v) {
+    seed(53300); g.fillStyle = C.ink; g.fillRect(-2400, -1200, 4800, 2600); const N = WELL.deep * WELL.per, inn = (p) => [WELL.x + (p[0] - WELL.x) * 0.7, WELL.y + (p[1] - WELL.y) * 0.7], m = (p, q, u) => [lerp(p[0], q[0], u), lerp(p[1], q[1], u)];
+    for (let i = N - 1; i >= 0; i--) {
+      const a = round(i / WELL.per), b = round((i + 1) / WELL.per), A = inn(a), B = inn(b), k = a[2] / 420, side = Math.floor(i / WELL.per) % 4, w = Math.max(0.8, 6 * k), lit = side < 2, old = k < 0.3;
+      shape(g, [a, b, B, A], lit ? (i % 2 ? '#3b0e1b' : '#2c0c17') : i % 2 ? '#270c16' : '#1d0a12'); if (k < 0.1) continue;
+      // every step throws its shadow on the next one down, and the flights that look at the moon have some light on the edge of theirs
+      const e = m(b, B, 0.03), f = m(b, B, 0.6 + 0.34 * F.hash(i * 7)), h = m(e, f, 0.5), dx = (a[0] - b[0]) * 0.1, dy = (a[1] - b[1]) * 0.1; shape(g, [b, B, [B[0] + dx * 2.6, B[1] + dy * 2.6], [b[0] + dx * 3.4, b[1] + dy * 3.4]], C.ink);
+      brush(`${e[0] - dx},${e[1] - dy},${w * 0.5} ${h[0] - dx},${h[1] - dy},${w * 0.8} ${f[0] - dx},${f[1] - dy},.4`, { rough: 0.6, dry: 0.2 }).fill(g, lit ? (old ? DIM.step : C.deep) : DIM.step);
+      brush(`${a[0]},${a[1]},${Math.max(1, 6 * k)} ${b[0]},${b[1]},${Math.max(1, 6 * k)}`, { rough: 0.4 }).fill(g, old ? DIM.far : DIM.step); brush(`${A[0]},${A[1]},${Math.max(1, 5 * k)} ${B[0]},${B[1]},${Math.max(1, 5 * k)}`, { rough: 0.4 }).fill(g, C.ink);
+    }
+    dot(g, WELL.x, WELL.y, 40, 32, C.ink);
+    // all that is left of the moon
+    const M = MOON, rim = (a, r) => `${M.x + Math.cos(a) * r},${M.y + Math.sin(a) * r}`, hx = M.x - 56, hy = M.y - 22, hr = M.r - 32; g.save(); g.beginPath(); g.rect(-900, -1200, 1800, 2400); g.arc(hx, hy, hr, 0, TAU, true); g.clip();
+    dot(g, M.x, M.y, M.r + 9, M.r + 9, C.ink); dot(g, M.x, M.y, M.r, M.r, C.accent); const c = []; for (let i = -3; i <= 9; i++) c.push(`${rim(i * 0.13, M.r + 2)},7! ${rim(i * 0.13, M.r - (i % 3 ? 14 : 26))},5!`); all(c, brush, { rough: 0.4 }).fill(g, C.ink);
+    const t = []; for (let i = 0; i < 9; i++) { const a = -0.7 + i * 0.225; t.push(`${hx + Math.cos(a) * (hr - 2)},${hy + Math.sin(a) * (hr - 2)}`); } feather(t.join(' '), { n: 34, len: [6, 30], w: 6, dir: 0.3, flat: 1 }).fill(g, C.ink); g.restore();
+  }
+  /* The smaller ones, baked: the cape open, half way, shut up to the eyes. far: the light does not get that far. None of them has any hands. There would be no end to it */
+  function miniCounts(far) {
+    const j = { rough: 0.5, step: 4 }, skin = far ? DIM.dusk : C.hot, red = far ? DIM.step : C.deep;
+    return [0, 1, 2].map((k) => F.sprite((g) => {
+      form('-34,76! -44,22! -62,-52! -24,-26! 0,2! 24,-26! 64,-50! 46,22! 36,76!', { w: [2.6, 4], ...j }).draw(g, C.ink, red);
+      blot('-54,-42! -24,-20! -6,10! -34,18!', j).fill(g, red); blot('56,-40! 24,-20! 6,10! 36,18!', j).fill(g, red); if (!k) blot('0,20! -9,34! 0,70! 9,34!', j).fill(g, C.pale); brush('45,24,1 41,50,3 36,74,1', j).fill(g, skin); for (const x of [-22, -6, 14]) brush(`${x},36,.6 ${x - 2},56,2.4 ${x - 1},74,1`, j).fill(g, red);
+      at(g, 0, -10, [0.1, 0.05, 0][k], 1.42, () => {
+        blot('-13,-22! -38,-46! -18,-4!', j).fill(g, skin); blot('13,-22! 38,-46! 18,-4!', j).fill(g, skin); form('-10,-54! 10,-54! 20,-26! 18,0! 6,24! -6,24! -18,0! -20,-26!', { w: [1.6, 3], ...j }).draw(g, skin, C.ink); blot('-22,-24! -16,-42! 0,-27! 16,-42! 22,-24! 24,-58! -24,-58!', j).fill(g, C.ink); blot('-20,-28! -3,-28! -3,8! -6,26! -18,0!', j).fill(g, C.ink);
+        for (const d of [-1, 1]) { dot(g, d * 8.6, -11, 7.4, 6.4, C.ink); dot(g, d * 8.6, -11, 5.6, k > 1 ? 4.8 : 4, C.accent); dot(g, d * 8.2, -10.6, 1.7, 1.9, C.ink); }
+        if (!k) { shape(g, [[-9, 7], [9, 7], [6.5, 11], [-6.5, 11]], C.ink); shape(g, [[-8, 7], [-3, 7], [-5.6, 16]], C.pale); shape(g, [[8, 7], [3, 7], [5.6, 16]], C.pale); }
+      });
+      if (k) { const y = k > 1 ? -20 : 6; blot(`-50,${y + 12}! -22,${y + 2}! 0,${y + 9}! 26,${y - 3}! 52,${y + 12}! 40,78! -38,78!`, j).fill(g, C.ink); blot(`-50,${y + 12}! -22,${y + 2}! 0,${y + 9}! 26,${y - 3}! 52,${y + 12}! 50,${y + 20}! 26,${y + 6}! 1,${y + 18}! -21,${y + 11}! -48,${y + 20}!`, j).fill(g, red); brush(`45,${y + 22},1.4 41,50,3 37,76,2`, j).fill(g, skin); }
+    }, [-70, -98, 72, 82], { still: true, zoom: far ? 0.4 : 0.7 }));
+  }
+  /* what he did a moment ago, for everybody who copies him */
+  const memory = () => { const T = [], V = []; return { put(v, t) { const n = T.length - 1; if (n >= 0 && t === T[n]) return; if (n >= 0 && (t < T[n] || t > T[n] + 1)) T.length = V.length = 0; T.push(t); V.push(v); if (T.length > 150) { T.splice(0, 60); V.splice(0, 60); } }, ago(t) { let i = T.length - 1; while (i > 0 && T[i] > t) i--; return i < 0 ? 0 : V[i]; } }; };
+  /* which of the three the Count on step i shows at time t: he does what the big one did, a beat late, and gets bored in between */
+  const gesture = (t, i) => { const late = 0.13 + i * 0.12, u = (((t - late) % 6.4) + 6.4) % 6.4, own = u < 0.12 || (u > 1.5 && u < 1.62) ? 0.5 : u < 1.5 ? 1 : 0, v = Math.max(W.past.ago(t - late), own); return v > 0.7 ? 2 : v > 0.25 ? 1 : 0; };
+  /* who stands on which step, and how far to the side. The last ones are only a figure of speech */
+  const QUEUE = [[1, -0.2], [4, 0.22], [7, -0.18], [10, 0.2], [13, -0.1], [16, 0]];
+  function court(g, t, s, v) {
+    const X = stairsX(v); for (let i = QUEUE.length - 1; i >= 0; i--) { const [n, d] = QUEUE[i], a = stair(n), z = 0.62 * a.k, hop = s.calm ? 0 : Math.abs(Math.sin(t * 2.2 - i * 0.7)) * 3 * a.k; at(g, X + d * a.w, a.y + a.h * 0.4 - 76 * z - hop, Math.sin(t * 1.1 - i * 0.7) * 0.03, z, () => (i > 1 ? W.dims : W.minis)[gesture(t, i)].draw(g)); }
+    // he is showing his work: one of them flies past the moon, then two, then four, then eight
+    const n = Math.floor(t / 4.6), u = (t - n * 4.6) / 3.2, many = 1 << (n % 4), dir = n % 2 ? -1 : 1; if (u >= 1) return;
+    g.save(); g.beginPath(); g.rect(-180, -460, 528, 400); g.clip();
+    for (let i = 0; i < many; i++) { const row = Math.floor(Math.log2(i + 1)), q = i + 1 - (1 << row), k = u * 1.24 - row * 0.07; if (k < 0 || k > 1) continue; at(g, lerp(-60, 376, dir > 0 ? k : 1 - k), -222 + (q - ((1 << row) - 1) / 2) * 26 + Math.sin(k * 9 + i) * 6 - k * 24, dir * 0.12, 0.4, () => W.bats[flap[Math.floor(t * 12 + i * 1.7) % 4]].draw(g)); }
+    g.restore();
+  }
+  function flames(g, t, v) { const q = sillX(v); CANDLES.forEach(([dx, h], i) => { const k = 1 + 0.16 * Math.sin(t * 9 + i * 2) * Math.sin(t * 3.1 + i), x = q + dx, y = -16 - h, w = Math.sin(t * 5 + i * 1.7) * 2; for (const [e, c] of [[2.4, C.ink], [0, C.accent]]) shape(g, [[x - 5.4 - e, y - 3], [x + w, y - 21 * k - e * 2], [x + 5.4 + e, y - 3], [x + 2 + e, y + 2], [x - 2 - e, y + 2]], c); shape(g, [[x - 2, y - 2], [x + w * 0.5, y - 10 * k], [x + 2, y - 2]], C.pale); }); }
+  /* Who sits on the steps of the well when it is dark: where on the way down, how far from the wall, how many eyes. They blink in turn, outside in, and when he is hit they all shut them */
+  const EYES = [[4.44, 0.5, 2], [4.52, 0.1, 2], [4.6, 0.85, 2], [4.66, 0.3, 2], [4.71, 0.75, 2], [4.35, 0.4, 2], [4.26, 0.7, 2], [8.2, 0.5, 2], [8.45, 0.3, 2], [8.62, 0.7, 3], [8.8, 0.4, 2], [9.3, 0.6, 2], [9.55, 0.5, 2], [9.8, 0.4, 2], [10.2, 0.5, 2], [10.5, 0.3, 2], [10.8, 0.6, 1], [12.2, 0.5, 2], [12.5, 0.4, 2], [12.8, 0.6, 2], [13.3, 0.5, 2], [13.6, 0.5, 2], [14.3, 0.5, 2], [14.7, 0.5, 2], [6.3, 0.4, 2], [6.42, 0.7, 2], [6.55, 0.3, 2], [5.2, 0.5, 2], [5.6, 0.5, 2], [16.4, 0.5, 2], [17.5, 0.5, 2], [18.4, 0.5, 2]].filter(([q, k]) => { const p = round(q), x = lerp(p[0], WELL.x, k * 0.3) - MOON.x, y = lerp(p[1], WELL.y, k * 0.3) - MOON.y; return Math.hypot(x, y) > MOON.r + 26 || Math.hypot(x + 56, y + 22) < MOON.r - 58; });       // nobody sits in the moon
+  function crowd(g, t, s) {
+    const hit = s.mood === 'hurt' ? clamp(s.hurt * 2) : 0, wide = s.mood === 'windup' || s.mood === 'attack' || s.mood === 'roar' ? 1.25 : 1, lx = clamp((s.look && s.look.x) || 0, -1, 1), ink = [];
+    g.fillStyle = C.accent; g.beginPath();
+    EYES.forEach(([q, k, n], i) => {
+      const p = round(q), x = lerp(p[0], WELL.x, k * 0.3), y = lerp(p[1], WELL.y, k * 0.3) - p[2] * 0.03, r = Math.min(13, p[2] * 0.026 + 1.6) * (0.85 + 0.25 * F.hash(i * 3)) * wide, b = ((t * 0.5 - i * 0.055) % 2 + 2) % 2, open = Math.max(0.08, (b < 0.07 ? 0.1 : 1) * (1 - hit) * (i % 3 ? 1 : 0.7));
+      for (let j = 0; j < n; j++) { const c = j - (n - 1) / 2, ex = x + c * r * 2.9, ey = y - (n === 3 && j === 1 ? r * 1.3 : 0), a = -Math.sign(c) * 0.34; g.moveTo(ex + Math.cos(a) * r * 1.15, ey + Math.sin(a) * r * 1.15); g.ellipse(ex, ey, r * 1.15, r * open, a, 0, TAU); if (open > 0.3) ink.push([ex + lx * r * 0.3, ey + r * 0.16, r * 0.34, r * 0.62 * open]); }
+    });
+    g.fill(); g.fillStyle = C.ink; g.beginPath(); for (const [x, y, a, b] of ink) { g.moveTo(x + a, y); g.ellipse(x, y, a, b, 0, 0, TAU); } g.fill();
   }
   function buildWorld() {
-    seed(53700); W = { sprites: [] };
-    W.bats = batSprites(C.ink, C.accent); W.moths = batSprites(C.ink, C.accent, C.hot); W.sprites.push(...W.bats, ...W.moths);
-    L.sky = Stage.crisp((g, v) => paintSky(g, 0, v)); L.night = Stage.crisp((g, v) => paintSky(g, 1, v), 0.6);
+    seed(53700); W = { sprites: [], past: memory() };
+    W.bats = batSprites(C.ink, C.accent); W.moths = batSprites(C.ink, C.accent, C.hot); W.minis = miniCounts(false); W.dims = miniCounts(true); W.sprites.push(...W.bats, ...W.moths, ...W.minis, ...W.dims);
+    L.sky = Stage.layer((g, v) => paintHall(g, v)); L.night = Stage.layer((g, v) => paintWell(g, v));
   }
   function world(g, t, s) {
-    colour = true; const e = s.enraged;
+    colour = true; const e = s.enraged, v = Stage.view;
     if (L.night.dirty && (e > 0 || s.hp < 0.7)) L.night.paint();
-    if (e < 1) lay(g, L.sky);
+    if (e < 1) { lay(g, L.sky); court(g, t, s, v); flames(g, t, v); }
     if (e > 0) {                                                       // phase two arrives as a pie chart
-      g.save(); if (e < 1) { g.beginPath(); g.moveTo(0, -206); g.arc(0, -206, 900, -Math.PI / 2, -Math.PI / 2 + e * TAU); g.closePath(); g.clip(); } lay(g, L.night); g.restore();
-      if (e < 1) { g.lineWidth = 9; g.strokeStyle = C.ink; g.beginPath(); g.moveTo(0, -1100); g.lineTo(0, -206); const a = -Math.PI / 2 + e * TAU; g.lineTo(Math.cos(a) * 900, -206 + Math.sin(a) * 900); g.stroke(); }
+      g.save(); if (e < 1) { g.beginPath(); g.moveTo(0, -206); g.arc(0, -206, 2200, -Math.PI / 2, -Math.PI / 2 + e * TAU); g.closePath(); g.clip(); } lay(g, L.night); crowd(g, t, s); g.restore();
+      if (e < 1) { g.lineWidth = 9; g.strokeStyle = C.ink; g.beginPath(); g.moveTo(0, -1100); g.lineTo(0, -206); const a = -Math.PI / 2 + e * TAU; g.lineTo(Math.cos(a) * 2200, -206 + Math.sin(a) * 2200); g.stroke(); }
     }
   }
 
@@ -765,16 +862,20 @@
     D.wingR = form('10,236! 160,170! 262,-40! 236,-268! 128,-118! 92,30! 56,150!', { w: [5, 9], rough: 0.8, step: 8 });
     D.wingLSh = all(['-206,-318! -104,-126! -70,30! -10,206! -96,170! -128,30! -160,-90!', '-150,176! -240,-30! -206,-300! -214,-60! -168,60! -96,190!'], blot, E);
     D.wingRSh = all(['236,-286! 114,-124! 78,30! 10,206! 100,176! 142,30! 182,-90!', '176,120! 200,-20! 244,-180! 262,-40! 160,170! 60,210!'], blot, E);
+    D.wingFe = [feather('-196,-292 -166,-96 -134,24 -98,166', { n: 26, len: [8, 34], w: 7, dir: Math.PI, flat: 1 }), feather('232,-276 184,-92 145,26 102,172', { n: 26, len: [8, 34], w: 7, dir: -0.1, flat: 1 })]; D.wingHi = [all(['-212,-286,1 -208,-120,7 -172,40,1', '-198,-180,.6 -188,-70,3 -160,40,.6'], brush, { rough: 1, dry: 0.3 }), all(['240,-252,1 226,-96,8 176,70,1', '222,-170,.6 206,-70,3 168,44,.6'], brush, { rough: 1, dry: 0.3 })];
+    D.folds = all(['-196,128,1 -300,178,5 -470,214,1', '-170,150,1 -250,236,6 -330,330,2', '-130,170,1 -180,270,6 -210,360,2', '190,170,1 232,250,5 262,350,2'], brush, { rough: 1, dry: 0.35 });
     D.wingLn = all(['-196,-240,1 -176,-60,4 -120,110,1', '224,-220,1 212,-80,4 150,90,1'], brush, E);
     // the head is a problem in solid geometry
     D.head = form('-34,-196! 38,-196! 74,-164! 90,-92! 84,-22! 100,26! 80,76! 46,140! 22,176! -20,176! -48,138! -84,74! -102,24! -86,-22! -90,-92! -72,-162!', { w: [2.6, 6.5], rough: 0.5, step: 6 });
     D.headSh = blot('26,-200! 60,-100! 30,-58! 74,-24! 62,34! 74,44! 46,86! 40,118! 14,146! 20,190! 130,190! 130,-200!', E);
     D.headDk = all(['-84,74! -98,30! -60,58! -44,104! -48,138!', '78,-86! 82,-24! 98,26! 78,74! 72,66! 88,24! 72,-22!', '44,138! 22,174! 4,174! 30,142!'], blot, E);
     D.headHi = all(['-84,-26! -76,-90! -66,-92! -72,-24! -86,20! -96,22!', '-60,57! -50,60! -34,106! -40,140! -49,140! -43,104!'], blot, E);
+    D.comb = merge(feather('62,-104 32,-58 50,-42', { n: 9, len: [8, 24], w: 6, dir: Math.PI, flat: 1 }), feather('74,-22 61,34 73,45 46,86 40,118 16,146', { n: 20, len: [5, 24], w: 5, dir: Math.PI - 0.25, flat: 1 }), feather('-100,30 -62,58 -46,104', { n: 10, len: [6, 18], w: 4, dir: 0.1, flat: 1 }));
     D.cap = blot('-94,-22! -78,-96! -58,-130! -18,-140! 2,-84! 24,-142! 60,-128! 80,-96! 90,-22! 112,-60! 100,-180! 60,-214! -60,-214! -100,-180! -110,-60!', E);
-    D.shine = merge(brush('-60,-138,0.6 -66,-168,9 -46,-190,1', {}), brush('32,-192,0.6 42,-172,6 36,-148,0.6', {}));
+    D.shine = all(['-60,-138,0.6 -66,-168,9 -46,-190,1', '-48,-146,.6 -50,-170,4 -36,-191,.6', '32,-192,0.6 42,-172,6 36,-148,0.6', '50,-182,.6 56,-166,3 50,-146,.6', '-16,-150,.6 -12,-172,4 -18,-192,.6'], brush, { rough: 0.7, dry: 0.25 });
     // phase two burns the whole dark side of the solid black
     D.burn = all(['10,-204! 26,-110! 16,-66! 30,-30! 6,-16! 24,40! 20,60! 130,60! 130,-204!', '26,36! 2,60! 16,96! -6,122! 4,150! -12,190! 130,190! 130,36!'], blot, E);
+    D.burnFe = feather('27,-112 17,-66 31,-30 7,-16 25,40 3,60 17,96 -5,122 5,150', { n: 28, len: [5, 26], w: 6, dir: Math.PI, flat: 1 });
     D.rim = all(['-88,-90,1 -84,-24,4 -100,24,5 -82,74,4 -46,138,3 -22,172,1', '78,-86,1 82,-24,3 98,26,4 78,74,3 44,138,1'], (s) => brush(s.replace(/(\S+)/g, '$1!'), { rough: 0.4 }));
     D.earL = form('4,-26! -84,-104! -58,-12! -6,42!', { w: [2.6, 6], rough: 0.5 }); D.earLSh = blot('-8,-10! -64,-78! -44,-14! -10,26!', E);
     D.earR = form('-4,-26! 80,-114! 58,-14! 6,42!', { w: [2.6, 6], rough: 0.5 }); D.earRSh = blot('-2,-8! 76,-108! 54,-14! 8,42!', E);
@@ -902,7 +1003,7 @@
   /* his skull, all of it that is not a hole. burn: half of him is dark */
   function solid(g, jaw, two, burn) {
     D.head.draw(g, C.hot, C.ink, jaw);
-    D.head.within(g, () => { D.headDk.fill(g, C.deep, jaw); D.headHi.fill(g, C.pale, jaw); D.headSh.fill(g, C.ink, jaw); D.headDk.fill(g, C.deep, jaw); if (burn) D.burn.fill(g, C.ink, jaw); D.cap.fill(g, C.ink); }, jaw);
+    D.head.within(g, () => { D.headDk.fill(g, C.deep, jaw); D.headHi.fill(g, C.pale, jaw); D.headSh.fill(g, C.ink, jaw); D.headDk.fill(g, C.deep, jaw); if (burn) { D.burn.fill(g, C.ink, jaw); D.burnFe.fill(g, C.ink, jaw); } else D.comb.fill(g, C.ink, jaw); D.cap.fill(g, C.ink); }, jaw);
     if (two) { D.rim.fill(g, C.hot, jaw); line(g, SKULL.map(([x, y]) => { const o = []; jaw(x, y, o); return [o[0], o[1], 3.4, 1]; }), C.hot); } else D.shine.fill(g, C.hot);
   }
   function boss(g, t, s) {
@@ -912,16 +1013,17 @@
     g.save(); g.translate(0, p.sink); if (blow) g.translate(noise1(t * 40, 6) * 13 * blow * jig, -8 * blow);
     g.save(); g.translate(p.x, -206 + p.y); g.rotate(lean);
 
+    if (W) W.past.put(p.cloak, t);
     // ---- cape, collar, and whoever is inside it. The collar comes after him, a little late
-    shape(g, [...(s.wide ? [[-1700, -161]] : []), [-620, 40], [-190, 120], [0, 176], [176, 148], [360, 330], [300, 720], [s.wide ? -1840 : -760, 720]], C.ink);
+    shape(g, [...(s.wide ? [[-1700, -161]] : []), [-620, s.wide ? 40 : 190], [-190, 120], [0, 176], [176, 148], [360, 330], [300, 720], [s.wide ? -1840 : -760, 720]], C.ink);
     const drag = lean + p.x * 0.004, lag = [W4.wingL(drag, t) - drag, W4.wingR(drag, t) - drag], open = [p.wing[0] + e * 0.16 + breath * 0.008 + s.beat * 0.02, p.wing[1] + e * 0.1 - breath * 0.008 + s.beat * 0.02];
     for (const [f, sh, a, side] of [[D.wingL, D.wingLSh, lag[0] * 0.8 - open[0], -1], [D.wingR, D.wingRSh, lag[1] * 0.8 + open[1], 1]]) {
       g.save(); g.translate(0, 190); g.rotate(a); g.translate(0, -190);
       const hem = (x, y, o) => { const k = clamp((120 - y) / 400); o[0] = x + Math.sin(t * 1.7 + y * 0.02) * 5 * k * side; o[1] = y + Math.cos(t * 1.3 + side) * 5 * k; };
-      f.draw(g, C.deep, C.ink, hem); f.within(g, () => sh.fill(g, C.ink, hem), hem);
+      f.draw(g, C.deep, C.ink, hem); f.within(g, () => { const i = side < 0 ? 0 : 1; D.wingHi[i].fill(g, LIT_RED, hem); sh.fill(g, C.ink, hem); D.wingFe[i].fill(g, C.ink, hem); }, hem);
       g.restore();
     }
-    D.wingLn.fill(g, C.ink);
+    D.wingLn.fill(g, C.ink); D.folds.fill(g, DIM.step);
     if (big.k > 0.02 && !two) arcMark(g, big);
     D.front.draw(g); at(g, 0, 206, (W4.tie(turn, t) - turn) * 0.9, 1, () => { g.translate(0, -206); D.ties[two ? 1 : 0].draw(g); });
 
