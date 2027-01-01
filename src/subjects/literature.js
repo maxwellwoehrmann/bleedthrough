@@ -309,7 +309,7 @@
       const e = o.shut ? 0 : 1; if (e) { dot(g, 3, -8, 7.4, 7.4, c.eye); dot(g, 3 + (o.look || 0) * 3, -7.6 + (o.down || 0) * 3, 3.2, 3.2, c.ink); if (o.cross) { g.fillStyle = c.ink; g.beginPath(); g.moveTo(-7, -18); g.lineTo(13, -9); g.lineTo(13, -20); g.fill(); } } else line(g, [[-4, -8, 1], [3, -5, 2.6], [10, -8, 1]], c.eye);
     });
   }
-  function buildRoom() { buildCrow(); L.room = Stage.layer((g, v) => paintRoom(g, v, false)); L.tint = Stage.layer((g, v) => paintRoom(g, v, true)); }
+  function buildRoom() { buildCrow(); L.room = Stage.layer((g, v) => paintRoom(g, v, false)); L.tint = Stage.layer((g, v) => paintRoom(g, v, true)); L.dusk = Stage.crisp((g) => { lay(g, L.room); dusk(g, (L.dusk.step || 0) / 20); }); }
   /* what the crow at the window makes of it. It raps three times, waits, looks at you, and raps again. When a hand goes up in there it would rather be somewhere else: half behind the edge of the window, or quite gone, but never only the tip of a beak */
   const SCARED = { hurt: 1, rattled: 1, windup: 1, attack: 1, roar: 1, crossed: 1 };
   function atWindow(g, t, s, p, K) {
@@ -324,6 +324,11 @@
   function dusk(g, a) {
     const k = smooth(0.02, 0.3, a); if (k <= 0) return; g.save(); g.beginPath(); SKY.forEach((c, i) => (i ? g.lineTo(c[0], c[1]) : g.moveTo(c[0], c[1]))); g.clip(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.5 + 0.4 * k; at(g, 0, 150 * (1 - k), 0, 1, () => M.dusk.fill(g, C.accent)); g.restore();
   }
+  /* That colour is laid into a copy of the room, in six steps: the room itself is painted once for every size, and the copy once for every step. Until a step is ready (and it is never waited for) the colour is laid on by hand */
+  function evening(g, f) {
+    const l = L.dusk, n = Math.round(clamp(f / 0.3) * 6); if (!n) return lay(g, L.room); if (n !== l.step && !l.asked) { l.step = n; l.key = ''; }
+    if (l.key && l.step === n) return lay(g, l); lay(g, L.room); dusk(g, f); if (g.canvas.width > 16) l.paint();
+  }
   /* Somebody is asleep between SADDER and HORSES. One eye opens now and then, both do when something hits the desk, and the tail has a life of its own */
   function cat(g, t, s, K) {
     const wide = s.hurt > 0.05 || SCARED[s.mood] ? 1 : 0, c = t % 9.4, peek = c > 5.2 && c < 8 ? 1 : 0, n = s.load > 0.4 ? 1 : 0, lx = clamp((s.look ? s.look.x : 0) / 160, -1, 1) * 2.4 + 1;
@@ -332,7 +337,7 @@
   }
   function classroom(g, t, s) {
     const p = P.pose(s, t); flooded(g, t, s, (K, k) => {
-      lay(g, L.room); if (k > 5) { if (!L.tint.dirty || g.canvas.width < 16 || (s.flood || 0) >= 1) lay(g, L.tint); } else dusk(g, s.flood || 0);
+      if (k > 5) { lay(g, L.room); if (!L.tint.dirty || g.canvas.width < 16 || (s.flood || 0) >= 1) lay(g, L.tint); } else evening(g, s.flood || 0);
       tilted(g, () => {
         g.translate(0, sunk()); cat(g, t, s, K); g.translate(0, -sunk()); atWindow(g, t, s, p, K); g.fillStyle = INK; g.beginPath();                               // rain, slanting, on the far side of the glass
         for (let i = 0; i < 46; i++) { const speed = 640 + 200 * hash(i * 13), l = 22 + 12 * hash(i * 5), y = ((t * speed + i * 137) % 440) - 450, x = 140 + hash(i * 71) * 230 - (y + 200) * 0.3; if (x < 60 || x > 300 || y > -16 || y < -290) continue; g.moveTo(x, y); g.lineTo(x + l * 0.3 + 1.6, y - l); g.lineTo(x + 1.6, y + 1); }
@@ -1231,7 +1236,7 @@
 
   function build() {
     L = {}; buildRoom(); buildPaige(); buildNight(); buildRaven();
-    for (const k in L) if (k !== 'fire' && k !== 'tint') L[k].paint();
+    for (const k in L) if (k !== 'fire' && k !== 'tint' && k !== 'dusk') L[k].paint();
     // what she is seen with comes first. His pages, the last page and the props can wait: for a quiet moment if somebody keeps a list of those, else until they are asked for
     [...P.sprites, ...N.sprites, ...V.sprites].forEach((s) => { if (!s.late || BT.Ink.queue) s.bake(); });
   }

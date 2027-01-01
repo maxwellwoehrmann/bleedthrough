@@ -299,12 +299,17 @@
       at(g, -6, -181, -0.16, 1.06, () => { form('-15,-2! -18,-36! 0,-38 18,-36! 15,-2!', { w: [2.4, 2.4], rough: 0.5 }).draw(g, ink, col ? C.accent : PAPER); form('-28,-3 0,-8 28,-3 26,4 0,1 -26,4', { w: [2.4, 2.4], rough: 0.5 }).draw(g, ink, light); brush('-14,-10,5 0,-12,5 14,-10,5', { rough: 0.3 }).fill(g, col ? C.hot : GREY); brush('-11,-32,1 -9,-22,3 -9,-15,1', { rough: 0.3 }).fill(g, light); });
       write(g, 'TREE', -3, -141, 22, light, -0.04, 'Thick'); write(g, 'no. 1', -1, -118, 18, light, -0.04);
     }, 1);
-    L.hall = Stage.layer((g, v) => paintHall(g, v, 0, 0)); L.light = Stage.layer((g, v) => paintHall(g, v, 0, 1)); L.color = Stage.layer((g, v) => paintHall(g, v, 1, 0)); L.blaze = Stage.layer((g, v) => paintHall(g, v, 1, 1));
+    L.hall = Stage.layer((g, v) => paintHall(g, v, 0, 0)); L.light = Stage.layer((g, v) => paintHall(g, v, 0, 1)); L.color = Stage.layer((g, v) => paintHall(g, v, 1, 0)); L.blaze = Stage.layer((g, v) => paintHall(g, v, 1, 1)); L.dusk = Stage.crisp((g) => { lay(g, L.hall); ember(g, (L.dusk.step || 0) / 20); });
   }
   /* the mop has moods of its own: glad -1 .. 1, wide 0..1, look -1..1. it reacts. not while you are watching it */
   function mop(g, c, m) { R.mop[c.prop].draw(g); const ink = c.prop ? C.ink : INK; for (const d of [-8, 8]) dot(g, d + m.look * 2.6, -5, 3 + m.wide * 1.8, 3.8 + m.wide * 1.6, ink); line(g, [[-8, 12 - m.glad * 2.4, 0.8], [0, 12 + m.glad * 3, 3], [8, 12 - m.glad * 2.4, 0.8]], ink); if (m.glad < 0.2) line(g, [[9, 0, 1], [10, 6, 2.4], [9.6, 10, 3]], ink); }
   /* The one colour that comes before the end: a red in the folds of the curtain, while she has less and less left (flood 0 .. 0.3) */
   function ember(g, f) { const k = smooth(0.02, 0.3, f); if (k <= 0) return; g.save(); g.beginPath(); g.rect(-500, -384, 1000, 384); g.clip(); g.globalCompositeOperation = 'lighten'; g.globalAlpha = k; R.red.fill(g, '#8a0f28'); g.restore(); }
+  /* That colour is laid into a copy of the room, in six steps: the room itself is painted once for every size, and the copy once for every step. Until a step is ready (and it is never waited for) the colour is laid on by hand */
+  function evening(g, f) {
+    const l = L.dusk, n = Math.round(clamp(f / 0.3) * 6); if (!n) return lay(g, L.hall); if (n !== l.step && !l.asked) { l.step = n; l.key = ''; }
+    if (l.key && l.step === n) return lay(g, l); lay(g, L.hall); ember(g, f); if (g.canvas.width > 16) l.paint();
+  }
   function classroom(g, t, s) {
     const w = tide(s, t); if (L.color.dirty && (s.flood > 0.03 || (s.flood === 0 && R.dust++ > 40))) { L.color.paint(); L.blaze.paint(); R.tinted.forEach((q) => q.bake()); }      // asked for early, so that nobody has to wait for it
     const v = Stage.view, [x, y] = follow(R, t, T ? T.hx : -14, T ? T.hy : -196), k = T && T.k ? T.k : null, out = s.mood === 'hurt' && !s.calm && s.moodT > 0.1 && s.moodT < 0.26, busy = (s.mood === 'smug' || s.mood === 'dying' || s.mood === 'roar') && !s.morph;
@@ -314,7 +319,7 @@
     // on a narrow phone the sign hangs over the moon. On a wide one there is writing where it would be (src/ui/hud.js): it comes down beside her, the moon below it. Across there is no room for the moon and the tree: behind her face they would only be in the way
     const wide = far && !v.side, low = v.side ? 0 : 14, sx = wide ? 292 : 160 + tight(), sy = wide ? v.t + 76 : -331 + low + F.below(-331 + low, 32), nx = wide ? 262 : ox, ny = wide ? v.t + 182 : far ? -252 : -246 + low * 0.6;
     flooded(g, w, (c) => {
-      lay(g, L.hall); if (c.room) lay(g, L.color); else ember(g, s.flood || 0);
+      if (c.room) { lay(g, L.hall); lay(g, L.color); } else evening(g, s.flood || 0);
       if (!out) { g.save(); g.translate(x, y); R.pool.clip(g); g.translate(-x, -y); lay(g, c.room ? L.blaze : L.light); g.restore(); }      // a fuse goes, once
       const rope = c.room ? C.hot : PAPER; if (v.r > 250) at(g, nx, -480, Math.sin(t * 0.8) * 0.016 * air + m.sway * 0.2, 1, () => { line(g, [[14, ny + 436, 2], [0, 0, 2]], rope); g.translate(0, ny + 480); R.moon[c.prop].draw(g); }, 1);
       if (v.r > 250) at(g, far ? v.r - 46 : ox + 8, 0, 0.03, wide ? 0.78 : far ? 0.92 : 0.84, () => R.tree[c.prop].draw(g));
@@ -1104,7 +1109,7 @@
   /* ================================================================ */
   function build() {
     L = {}; buildParts(); buildHall(); buildThea(); buildStage(); buildPhantom();
-    for (const k in L) if (k !== 'late' && k !== 'color' && k !== 'blaze') L[k].paint();                // pay for the pictures now, not on the first frame. Those three are asked for when somebody will need them
+    for (const k in L) if (k !== 'late' && k !== 'color' && k !== 'blaze' && k !== 'dusk') L[k].paint();                // pay for the pictures now, not on the first frame. Those four are asked for when somebody will need them
     [...R.sprites, ...P.sprites].forEach((s) => s.bake());
   }
   function free() {
