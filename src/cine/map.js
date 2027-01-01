@@ -455,7 +455,7 @@
     const { q } = a, f = shell(a), w = a.w / 2, h = a.h / 2, high = L.side ? Math.min(a.h, a.w * 0.8) : a.h, hh = high / 2, dn = h - hh, fx = L.side ? -11 * clamp((a.w - 56) / 44) : -11, kind = q.kind, det = kind === 'detention', lit = look === 'lit', done = look === 'done', C = q.foe ? K.palette(q.foe) : DAYS, P = lit || done ? DAYS : NIGHTS, big = !!o.big, Z = { z: big ? BIG : 1 }, id = q.id + look + (big ? '+' : '');
     const wall = done ? BONE : look === 'gone' ? DEAD : lit ? (det ? HOT : q.foe ? bright(C) : SUN) : det ? CELL : kind === 'event' ? '#0a4a50' : TEAL, put = (g, key, box, paint, n) => stamp(g, L, a, id + key, box, paint, n ? { n, z: Z.z } : Z);
     g.save(); g.translate(a.x, a.y); if (o.z) g.scale(o.z, o.z);
-    put(g, 'wall', [-w - 11, -h - 11, w + 11, h + 11], (g) => { if (lit) a.thick.out.fill(g, NIGHT); f.draw(g, wall, look === 'gone' ? '#27595a' : lit || done ? BONE : '#d9d2b4'); });
+    put(g, 'wall', [-w - 11, -h - 11, w + 11, h + 11], (g) => { if (lit) a.thick.out.fill(g, NIGHT); f.draw(g, wall, look === 'gone' ? '#27595a' : lit || done ? BONE : '#d9d2b4'); if (!lit) f.within(g, (g) => night(g, w, h, a, done)); });
     f.within(g, (g) => {
       if (lit) fan(g, q.foe ? -11 : 0, 4, 9, 0.2 + (Stage.calm ? 0 : t * 0.12), 0.3, 130, det ? CELL : q.foe ? (bright(C) === C.accent ? C.hot : C.accent) : HOT);
       if (o.under) { g.save(); g.translate(-a.x, -a.y); o.under(g); g.restore(); }
@@ -489,6 +489,11 @@
       if (lit && !Stage.calm) { const p = (t * 0.55 + 0.3) % 1; if (p < 0.24) { const k = Math.sin(p / 0.24 * Math.PI); BT.Paper.spark(g, z * 0.2, z * 0.5, z * 0.3 * k); } } g.restore();
     }
     g.restore();
+  }
+  /* what the lamp leaves of a room nobody has lit: the far side lies in the dark, and the dark is combed into the wall. Where you have been it is only a few strokes of the pen */
+  function night(g, w, h, a, done) {
+    I.seed(91900 + a.r * 11 + (a.q.lane || 0) * 3); if (done) { hatch(`${w * 0.2},${h}! ${w},${-h}! ${w},${h}!`, { a: -0.9, s: 5.4, w: 1.3, bow: 1.2 }).fill(g, '#c9bfa6'); return; }
+    const x = w * 0.5, L = h * 2; quad(g, [x + 3, -h - 3, w + 3, -h - 3, w + 3, h + 3, x - 3, h + 3], NIGHT); feather(`${x + 5},${-h - 2} ${x + 1},0 ${x - 1},${h + 2}`, { n: Math.round(L / 4.4), len: [w * 0.1, w * 0.5], w: 5.4, dir: Math.PI + 0.08, flat: 1 }).fill(g, NIGHT); feather(`${-w - 2},${-h + 1} ${w + 2},${-h + 1}`, { n: Math.round(w / 2.8), len: [2, h * 0.34], w: 5, dir: Math.PI / 2, flat: 1 }).fill(g, NIGHT);
   }
   /* a room whose light is off, or where you have been: nothing in there moves, so all of it is one picture. more: what lies on top of it, on the sheet */
   const BIG = 1.13;      // the room you are reading leans towards you
@@ -586,9 +591,14 @@
     for (const p of [q[n - 1], q[0]]) { const r = p[2] * k * 0.5; g.moveTo(p[0] + r, p[1]); g.ellipse(p[0], p[1], r, r, 0, 0, TAU); g.closePath(); }
   }
   const place = (s, d) => { let i = 1; while (i < s.length - 1 && s[i][3] < d) i++; const a = s[i - 1], b = s[i], f = clamp((d - a[3]) / Math.max(0.001, b[3] - a[3])); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), Math.atan2(b[1] - a[1], b[0] - a[0])]; };
-  /* you have beaten them: your cross, on the scrap where it said what they had. p: how far it is written */
+  /* you have beaten them: one stroke of your brush, right across the picture, with the ink running out of it at the end. Bone underneath, so that it holds on black hair as well as on paper. p: how far it is drawn. It starts and ends
+     outside the frame: nobody who crosses somebody out stops at the edge */
+  const Swipes = new Map();
   function crossed(g, a, p) {
-    if (p <= 0 || !BT.Look) return; const z = Math.min(clamp(a.h * 0.56, 24, 34), a.w * 0.44), x = a.x + a.w / 2 - z * 0.5 - 1, y = a.y - a.h / 2 + z * 0.42; g.save(); g.translate(x, y); g.rotate(0.07); quad(g, [-z / 2 - 1.6, -z / 2 - 1.6, z / 2 + 2, -z / 2 - 2, z / 2 + 2.6, z / 2 + 2.6, -z / 2 - 1.4, z / 2 + 2.2], NIGHT); quad(g, [-z / 2, -z / 2, z / 2, -z / 2 - 0.6, z / 2 + 0.4, z / 2, -z / 2 + 0.4, z / 2], '#fffaf0'); BT.Look.X(g, z, { v: (a.r + a.q.lane) % 5, k: p }); g.restore();
+    if (p <= 0) return; const k = (a.r * 3 + a.q.lane) % 5, q = Swipes.get(k) || Swipes.set(k, (() => { const j = rnd(5800 + k), u = j.range(-6, 6), v = j.range(-5, 5), way = (w, e) => `${-126 - e},${-102 + u - e},${w * 0.16} ${-108},${-86 + u},${w * 0.66} ${-56},${-43 + v},${w} ${18},${10 - u * 0.5},${w * 1.1} ${74},${51 + v * 0.5},${w * 0.96} ${112},${80 + u * 0.5},${w * 0.7} ${130 + e},${97 + u * 0.5 + e},${w * 0.18}`;
+      return [brush(way(41, 3), { seed: 5810 + k, rough: 1.4, step: 5 }), brush(way(25, 0), { seed: 5820 + k, rough: 1.5, step: 5, dry: 0.3, bristle: 3.4 }), brush('-98,-90,2 -52,-54,6 8,-10,5 52,20,1.4', { seed: 5830 + k, rough: 0.9, step: 5 })]; })()).get(k);
+    const w = Math.min(a.w / 2 + 5, a.h * 0.92) / 124, h = (a.h / 2 + 5) / 97; g.save(); g.translate(a.x + Math.min(0, a.h * 0.92 - a.w / 2) * 0.5, a.y); g.scale(w, h); if (p < 1) { const d = -190 + 400 * p; g.beginPath(); g.moveTo(-300, -300); g.lineTo(d + 200, -300); g.lineTo(d - 200, 300); g.lineTo(-300, 300); g.closePath(); g.clip(); }
+    q[0].fill(g, BONE); q[1].fill(g, BLUE); q[2].fill(g, '#3d55e0'); g.restore();
   }
 
   // ============================================================ the print: the sheet and everything on it that keeps still
