@@ -356,7 +356,7 @@
     let n = 0; for (const s of S.signs) {
       if (S.spent === S.signs && !s.by) continue; const v = calm() ? 1 : clamp((t - S.signT - 0.1 * n++) / 0.16), z = S.z, good = s.tone === 'good'; if (v <= 0) continue; const own = Signs() && Signs().under(g, s, seen(t, v)); if (own === true) continue;
       if (s.kind === 'band') { const col = s.row === undefined, x = col ? S.x0 + s.col * z : S.x0, y = col ? S.y0 : S.y0 + s.row * z, w = col ? z : z * S.cols, h = col ? z * S.rows : z; if (!own) { g.fillStyle = BACK[good ? 'good' : 'bad']; g.fillRect(x, y, w * (col ? 1 : outCubic(v)), h * (col ? outCubic(v) : 1)); } }
-      else if (s.kind === 'cells') (s.cells || NONE).forEach((c) => at(g, id(c), (h) => { const q = z * v; h.fillStyle = BACK[good ? 'good' : 'bad']; h.fillRect(-q / 2, -q / 2, q, q); if (s.icon && !OVER.has(s.icon) && !S.on[id(c)] && !S.shut.has(id(c))) Marks.sign(h, s.icon, z * 0.6, '#8c8378'); }));
+      else if (s.kind === 'cells') (s.cells || NONE).forEach((c) => at(g, id(c), (h) => { const q = z * v; h.fillStyle = BACK[good ? 'good' : 'bad']; h.fillRect(-q / 2, -q / 2, q, q); if (s.icon && !OVER.has(s.icon) && !S.on[id(c)] && !S.shut.has(id(c))) Marks.sign(h, s.icon, z * 0.6, '#8b7f92'); }));
     }
   }
   /* and what has to stand above the marks: arrows, frames, words in the margin */

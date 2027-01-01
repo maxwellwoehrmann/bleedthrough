@@ -52,7 +52,7 @@
   const PAGE = [0.37, 0.45], pad = () => { const S = BT.Board && BT.Board.state; return S && S.right > S.left ? S : null; }, leaf = () => { const S = pad(), v = V(); return S && [S.left, S.top, S.right - S.left, v.stripY - 3 - S.top]; };
   function take() { const g = sheet('tone'); wash(g, 'source-over', INK); return css(g); }
   function drain(o = {}) {
-    const g = css(sheet('tone')), B = border(o.pal, o.boss), v = V(), [hx, hy, hw, hh] = v.hero, L = [o.head === false ? null : v.side ? [hx, 0, hw, v.top - 3] : [0, 0, v.W + 1, v.top - 3]].concat(o.close ? [] : v.side ? [[v.flip ? 0 : hx + hw, 0, v.flip ? hx : v.W - hx - hw + 1, v.H + 1], [hx, hy + hh, hw, v.H - hy - hh + 1]] : [leaf(), [0, v.stripY, v.W + 1, v.H - v.stripY + 1]]).filter(Boolean), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); L.forEach((q) => g.rect(...q)); g.fill('evenodd'); g.fillStyle = on; L.forEach((q) => g.fillRect(...q)); };
+    const g = css(sheet('tone')), B = border(o.pal, o.boss), v = V(), [hx, hy, hw, hh] = v.side ? v.hero : [0, 0, 0, 0], L = [o.head === false ? null : v.side ? [hx, 0, hw, v.top - 3] : [0, 0, v.W + 1, v.top - 3]].concat(o.close ? [] : v.side ? [[v.flip ? 0 : hx + hw, 0, v.flip ? hx : v.W - hx - hw + 1, v.H + 1], [hx, hy + hh, hw, v.H - hy - hh + 1]] : [leaf(), [0, v.stripY, v.W + 1, v.H - v.stripY + 1]]).filter(Boolean), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); L.forEach((q) => g.rect(...q)); g.fill('evenodd'); g.fillStyle = on; L.forEach((q) => g.fillRect(...q)); };
     both('saturation', '#808080', '#808080'); both('color-burn', grey(1 - B[0]), grey(1 - PAGE[0])); both('color-dodge', lift(B), lift(PAGE)); if (o.turned && o.head !== false) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.beginPath(); o.turned.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); } g.globalCompositeOperation = 'source-over';
   }
   /* Upright the panel lies on the lower edge of the page, and its own edge is not straight */
@@ -60,7 +60,8 @@
   /* The page turned over, along its own outline (board.js: S.cut.all is the sheet and the ones below it, S.rim the sheet alone). What was ink on it is bone now, its edges as well, and a thin line goes round it, or nobody would see where a black page ends */
   function turnOver(g) {
     const S = pad(), v = V(); if (!S || !S.rim) return false; css(g); g.save(); g.beginPath(); g.moveTo(-3, -3); g.lineTo(v.W + 3, -3); if (v.side) { g.lineTo(v.W + 3, v.H + 3); g.lineTo(-3, v.H + 3); } else brink().reverse().forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.clip();
-    g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.fill((S.cut && S.cut.all) || S.rim); g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.lineWidth = 1.7 * (S.u || 1); g.stroke(S.rim); g.restore(); return true;
+    g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.fill((S.cut && S.cut.all) || S.rim); g.globalCompositeOperation = 'source-over'; if (v.short) { g.fillStyle = INK; g.fillRect(v.flip ? v.pr - 9 * v.z : v.pl - 2, 0, 11 * v.z, v.top + 3); } g.strokeStyle = '#ffffff';      // (on a phone that lies across the bar with their name reaches a little over its corner, and black would be white there)
+    g.lineJoin = 'round'; g.lineWidth = 1.7 * (S.u || 1); g.stroke(S.rim); g.restore(); return true;
   }
   function hang(id, tint, hand) {
     const g = sheet(id), c = bank.tone; if (!c) return; g.globalCompositeOperation = 'copy'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over'; if (tint === 'neg' && turnOver(g) && hand) onTop(g, hand);
@@ -152,7 +153,18 @@
     g.save(); g.translate(c.cx + (o.dx || 0), c.cy + (o.dy || 0)); g.rotate(c.a); g.scale(sx * len / L, sy * c.w / W); g.translate(-c.back * L / len, 0); if (o.rim !== 0) { g.strokeStyle = o.rim || RIM; g.lineWidth = clamp(W * 0.08, 2.6, 9); g.lineJoin = 'round'; g.stroke(b.body); } g.fillStyle = o.col || BLUE; g.fill(b.body); g.fillStyle = o.deep || DEEP; g.fill(b.deep); g.fillStyle = o.rim || RIM; g.fill(b.bare); g.restore();
   }
   /* an X out of two pulls, for a square that lights up in a held picture. u: 0 nothing .. 1 both strokes are there */
-  function cross(g, x, y, z, seed, u = 1) { for (const [i, a] of [[0, PI * 0.25 + 0.04], [1, PI * 0.75 - 0.05]]) { const k = clamp(u * 2 - i); if (k > 0) brush(g, { cx: x, cy: y, a, back: z * 0.52, ahead: z * 0.52, w: z * 0.21, seed: 1 + (seed + i * 2) % 5 }, { to: 0.25 + 0.75 * k, dry: 0.45, blunt: true }); } }
+  function cross(g, x, y, z, seed, u = 1) { for (const [i, a] of [[0, PI * 0.25 + 0.04], [1, PI * 0.75 - 0.05]]) { const k = clamp(u * 2 - i); if (k > 0) brush(g, { cx: x, cy: y, a, back: z * 0.52, ahead: z * 0.52, w: z * 0.17, seed: 1 + (seed + i * 2) % 5 }, { to: 0.25 + 0.75 * k, dry: 0.45, blunt: true }); } }
+
+  /* The O that comes at the glass: one round pull of a red brush, flat, fat, and split where it ends. s: a square of it. From the outside in: paper, so that it stands on red and on white, red, two darker streaks and two slivers of paper that run along with the hairs */
+  function hoop(g, s) {
+    const k = s / 100, R = rnd(4117), IN = 26.5, OUT = 42, P = () => new Path2D(), at = (a, r) => [Math.cos(a) * r, Math.sin(a) * r], body = P(), deep = P(), bare = P(), edge = (r, q, m, way) => { for (let i = 0; i <= 90; i++) { const a = way * i / 90 * TAU, e = i === 90 ? 0 : a, [x, y] = at(e, r + noise1(Math.cos(e) * 2.1 + 7, q) * 1.6 * m + noise1(Math.sin(e) * 5.3 + 3, q + 3) * 0.9 * m + noise1(Math.sin(e * 3) * 4, q + 5) * 0.5 * m); body[i ? 'lineTo' : 'moveTo'](x, y); } body.closePath(); };
+    edge(OUT, 11, 1, 1); edge(IN, 31, 0.8, -1);
+    /* a hair of it: from the angle a to b, and from the radius r to q, pointed at both ends */
+    const hair = (p, a, b, r, q, w, sharp = 1) => { const n = 22, U = [], D = []; for (let i = 0; i <= n; i++) { const u = i / n, c = lerp(r, q, u * u), h = w * Math.pow(Math.sin(PI * Math.pow(clamp(u, 0.001, 0.999), sharp)), 0.8); U.push(at(lerp(a, b, u), c + h)); D.push(at(lerp(a, b, u), c - h)); } U.concat(D.reverse()).forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); };
+    [[0.66, 40.2, 49, 1.7], [0.42, 41.4, 47.4, 1.4], [0.86, 38, 47.6, 1.5], [0.58, 36, 43.6, 1.2]].forEach(([l, r, q, w]) => hair(body, -1.5, -1 + l, r, q, w * 1.15, 0.6)); hair(body, -0.26, -0.1, 50.6, 52.4, 0.7); hair(body, -0.08, 0.06, 49.4, 50.8, 0.55);
+    hair(deep, 0.2, 3.9, 30.4, 29.6, 1.7, 0.8); hair(deep, 1.1, 3.1, 37.6, 38.2, 0.9); hair(deep, 3.4, 5, 34, 35, 0.6); hair(bare, -2.1, -0.7, 34.6, 37.6, 0.7, 1.3); hair(bare, -1.8, -0.6, 30.6, 32.6, 0.55, 1.3); hair(bare, -2.3, -1.2, 38, 40, 0.5, 1.3);
+    g.save(); g.scale(k, k); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 6.4; g.stroke(body); g.strokeStyle = RIM; g.lineWidth = 3.8; g.stroke(body); g.fillStyle = RED; g.fill(body); g.fillStyle = BLOOD; g.fill(deep); g.fillStyle = RIM; g.fill(bare); g.restore();
+  }
 
   /* Drops on their way, t seconds after the blow. a: the way it went (left out: to all sides) */
   function drops(g, x, y, t, n, seed, o = {}) {
@@ -192,7 +204,7 @@
 
   // ================================================================ before and after
   const bare = () => { for (const k in bank) { Ink.drop(bank[k]); delete bank[k]; } Ink.drop(hand0); hand0 = null; }; Ink.onWiped(() => { bare(); ruler = null; });
-  BT.Epic = { C, take, drain, hang, brink, show, give, sway, flood, burst, eat, front, band, crown, edges, brush, cross, splat, drops, heart, number, slip, spell, wide, dyes, colour, lum, swallows, free() { bare(); }, clear() { pulled.clear(); LET.sweep(); },
+  BT.Epic = { C, take, drain, hang, brink, show, give, sway, flood, burst, eat, front, band, crown, edges, brush, hoop, cross, splat, drops, heart, number, slip, spell, wide, dyes, colour, lum, swallows, free() { bare(); }, clear() { pulled.clear(); LET.sweep(); },
     has: (id) => !!(bank[id] && bank[id].width), sheet: (id) => css(sheet(id)),
     ahead: () => ['tone', 'a', 'b'].map((id) => () => { const g = sheet(id); g.fillStyle = INK; g.fillRect(0, 0, 1, 1); }).concat([...'0123456789,'].flatMap((c) => ['b', 'f'].map((k) => () => { letter(c, false, k); }))) };
 })(window.BT = window.BT || {});
