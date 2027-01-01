@@ -14,18 +14,14 @@
 (function (BT) {
   'use strict';
   const Ink = BT.Ink, Stage = BT.Stage, Epic = BT.Epic, { TAU, clamp, lerp, outBack, outCubic, inCubic, rnd, canvas } = Ink, PI = Math.PI, ease = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
-  const C = { ink: '#14100f', cream: '#fffaf0', yellow: '#ffc914', blue: '#1729b4', deep: '#0b1470', red: '#d3231b', dim: '#4d4562' };
+  const C = { ink: '#14100f', cream: '#fffaf0', blue: '#1729b4', deep: '#0b1470', red: '#d3231b' };
   const V = () => Stage.view, B = () => BT.Board || {}, H = () => BT.Hud || {}, calm = () => !!Stage.calm, soft = (f, ...a) => { try { return f && f(...a); } catch (e) { console.error('BT.Go', e); return undefined; } };
-  const whole = (n) => BT.util.whole(n), calls = (k) => ((BT.Rules || {}).WORDS || {}).calls[k], ground = () => (calm() ? C.dim : C.yellow), lamp = (m) => { if (BT.Light) BT.Light.set(m); };      // less motion: nothing flashes, slips or shakes
+  const whole = (n) => BT.util.whole(n), calls = (k) => ((BT.Rules || {}).WORDS || {}).calls[k], lamp = (m) => { if (BT.Light) BT.Light.set(m); };
   /* Across they sit at one side and the page lies beside them, and the glass is as wide as three phones. Upright a film is measured by the width of the phone. Here it is measured by them: K, how much larger they are than on a phone held upright (1 upright, whatever
      it is), so a stroke, a push and a number are to their face what they are there, and BIG is as wide as that phone would be. What goes over all of the glass (light, needles, close-ups) takes the glass itself. J: how far the glass itself is pushed about */
   const K = () => { const v = V(); return v.side ? v.s / 0.65 : 1; }, BIG = () => { const v = V(); return v.side ? 390 * K() : v.W; }, J = () => clamp(K(), 1, 2), FAR_OFF = () => { const v = V(); return v.side ? v.W + v.H : 1900; };
-  const MORE = () => (V().side ? Math.ceil(44 * clamp(K(), 1, 2.5)) : 44); let films = [], owe = 0, painted = false, mine0 = false, sofar = 0;      // mine0: in this frame nobody but us has painted anything
-  /* two sheets every GO! needs, one for them and one for the moment of contact. They are made while nothing happens and stay as long as the page is in sight */
-  const own = {}, sheetOf = (name, W, H) => { let c = own[name]; if (!c || c.width !== W || c.height !== H) { Ink.drop(c); c = own[name] = canvas(W, H); } return c; }, px = (n) => Math.ceil(n * V().dpr);
-
+  let films = [], owe = 0, painted = false, mine0 = false, sofar = 0;      // mine0: in this frame nobody but us has painted anything
   // ================================================================ a film
-  const OWN = { who: MORE, poster: () => 0 };
   class Film {
     constructor(stage, how, events = []) { Object.assign(this, { stage: stage || {}, how, t: 0, v: 1, cues: [], links: [], open: 0, told: false, owes: new Set(events), bad: 0 }); this.cast = soft(castOf, this.stage) || null; this.done = new Promise((ok) => { this.ok = ok; }); }
     at(t, f, heard) { this.cues.push({ t: t >= 0 ? t : 0, f, heard, n: this.cues.length }); return this; }      // (a time nobody can work out is now. Never is not a time)
@@ -47,15 +43,10 @@
     end() { this.t = Math.max(this.t, this.open); const l = this.cues; this.cues = []; l.forEach((c) => { if (!c.heard) soft(c.f, this); }); this.settle(); }
     free() { this.end(); const l = this.trash || []; this.trash = null; soft(() => Ink.drop(...l)); }
     /* every picture has come back empty (Ink.wiped): the film goes on, and what it has taken it takes once more when it next needs it. Its clock and what is still to be told do not know about it */
-    wiped() { const l = this.trash || []; this.trash = null; Ink.drop(...l); this.sheets = this.shot = this.closeKey = this.big = null; if (this.again) this.again(); }
-    /* a canvas as large as the glass (or w x h of it), given back when the film is over */
-    sheet(name, w = V().W, h = V().H) { const d = V().dpr, W = px(w), HH = px(h), all = (this.sheets = this.sheets || {}); let c = all[name]; if (name in OWN) c = all[name] = sheetOf(name, W, HH); else if (!c || c.width !== W || c.height !== HH) { c = all[name] = canvas(W, HH); (this.trash = this.trash || []).push(c); } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, HH); g.setTransform(d, 0, 0, d, 0, 0); return g; }
-    /* and one that goes on beyond the edges: for a picture that is about to slip */
-    wider() { const m = MORE(), g = this.sheet('who', V().W + m * 2, V().H + m * 2); g.translate(m, m); return g; }
+    wiped() { const l = this.trash || []; this.trash = null; Ink.drop(...l); this.big = null; if (this.again) this.again(); }
   }
   /* make: puts a film together. It is handed only what really is an event, and whatever goes wrong while it does it, there is an answer */
   const film = (how, make) => (events, stage) => { const list = (events || []).filter(Boolean), F = new Film(stage, how, list); try { return make(F, list, F.stage) || F.done; } catch (e) { console.error('BT.Go.' + how, e); return F.fail(); } };
-  const lay = (g, c, x = 0, y = 0) => { const d = V().dpr; g.drawImage(c.canvas || c, x, y, (c.canvas || c).width / d, (c.canvas || c).height / d); };
 
   // ================================================================ whoever sits there
   const castOf = (st) => { const D = (st.run || {}).duel, sc = D && D.foe && BT.Scenes && BT.Scenes[D.foe.subject]; return sc ? { sc, boss: st.boss === undefined ? !!D.foe.boss : !!st.boss, s: (st.act && st.act.s) || { mood: 'idle', moodT: 0, enraged: 0, hp: 1, hurt: 0, talk: 0, look: { x: 0, y: 190 }, lift: 0, beat: 0, load: 0, flood: D.foe.boss ? 1 : 0 } } : null; };
@@ -108,12 +99,7 @@
   const token = (g, what, size, v = 0) => BT.Look[what](g, size, { v, px: size * V().dpr * 1.4 });
   const letters = (g, str, x, y, size, col = C.cream) => { word(g, str, x, y, size, col, { fat: 0.14 }); return wide(str, size); };
 
-  // ================================================================ the light that falls out of a cut
-  /* a band along the stroke, open 0..1, its edges torn into long teeth the way it went */
-  function light(g, c, open, half, col, seed) {
-    if (open <= 0.004) return; const v = V(), R = rnd(seed * 11 + 5), h = half * open, l = v.W + v.H; g.save(); g.translate(c.cx, c.cy); g.rotate(c.a); g.fillStyle = col; g.fillRect(-l, -h, l * 2, h * 2);
-    g.beginPath(); for (const side of [-1, 1]) for (let i = 0; i < 6; i++) { const x = v.W * R.range(-0.7, 0.62), d = v.W * R.range(0.28, 0.6), k = h * R.range(0.06, 0.3), e = side * (h - 1.5); g.moveTo(x - d, e + side * k); g.lineTo(x, e - side * 2); g.lineTo(x + d * 0.3, e - side * 2); g.lineTo(x + d * 0.12, e + side * k * 0.12); g.closePath(); } g.fill(); g.restore();
-  }
+  // ================================================================ what goes over all of the glass
   /* black shards lying in the light, all of them pointing the way it went */
   function shards(g, c, n, k, seed, col = C.ink) {
     if (!n || k <= 0) return; const v = V(), R = rnd(seed * 13 + 1), z = K(), tall = BIG(); g.save(); g.translate(c.cx, c.cy); g.rotate(c.a); g.fillStyle = col; g.beginPath();
@@ -226,11 +212,9 @@
   const aches = (F, L, e, hurt) => { const c = F.cast, h = last(L.hits), foe = ((F.stage.run || {}).duel || {}).foe; if (!c) return; if (h && foe && !c.boss && h.hp > 0) c.s.flood = Math.max(c.s.flood, Epic.colour(1 - h.hp / foe.hpMax)); feels(c, 'hurt', e, hurt); };
 
   // ---------------------------------------------------------------- on the page
-  const NIGHT = [69, 61, 88], shade = (k) => `rgb(${NIGHT.map((v) => Math.round(255 + (v - 255) * k)).join()})`;
-  /* the page as it lies there. dark 0..1: the light is out. Across their hand lies on the desk in front of them, and never on the paper, and past the paper one sees what is behind it (round). hand: whether it is there; "alone": it is, and nobody behind it yet */
-  function page(g, F, t, dark, hand, round, shut) {
+  /* the page as it lies there. Across their hand lies on the desk in front of them, and never on the paper, and past the paper one sees what is behind it (round). hand: whether it is there; "alone": it is, and nobody behind it yet */
+  function page(g, F, t, hand, round, shut) {
     const v = V(); if (hand && v.side) { g.save(); g.beginPath(); g.rect(...v.lip); g.clip(); part(g, F, hand === 'alone' ? 'tips' : 'hand', t); g.restore(); } if (B().draw) soft(() => B().draw(g, t, owe)); owe = 0; Stage.screen(g); if (round && v.side) around(g, round, shut); if (B().over) soft(() => B().over(g, t)); Stage.screen(g);
-    if (dark > 0) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = shade(dark); if (v.side) { const S = B().state || { left: v.pl, right: v.pr }; g.fillRect(S.left - 1, v.pt - 4, S.right - S.left + 2, v.pb - v.pt + 8); } else g.fillRect(-60, v.desk - 2, v.W + 120, v.stripY - v.desk + 30); g.restore(); }
     if (hand && !v.side) part(g, F, hand === 'alone' ? 'tips' : 'hand', t);
   }
   /* The X's lie down and are one stroke. It fills up with ink until it can hardly hold it, trembles, and is gone */
@@ -301,7 +285,7 @@
   function them(g, F, m, t, cam) {
     const full = cam && cam.full, all = () => { g.save(); if (full) { g.translate(cam.x, cam.y); g.scale(cam.z, cam.z); g.translate(-cam.fx, -cam.fy); } else frame(g); part(g, F, 'room', t); g.restore(); g.save(); if (!full) frame(g); pose(g, m, cam); part(g, F, 'who', t); if (full) part(g, F, 'near', t); g.restore(); }; if (full) all(); else behind(g, all);
   }
-  function front(g, F, m, t, cam, hand = true, round = null) { const v = V(); if (cam && cam.full) { const edge = cam.y + (v.desk - cam.fy) * cam.z - 30 * K(); slab(g, edge); over(g, edge, (q) => { q.save(); pose(q, m, cam); part(q, F, 'tips', t); q.restore(); }); } else { page(g, F, t, 0, hand, round); if (!v.side) { g.fillStyle = C.ink; g.beginPath(); [[-3, -2], [v.W * 0.3, -5], [v.W * 0.62, -1.5], [v.W + 3, -6]].forEach(([x, y]) => g.lineTo(x, v.stripY + y)); g.lineTo(v.W + 3, v.H + 3); g.lineTo(-3, v.H + 3); g.closePath(); g.fill(); } } top(g, F, t, true); }
+  function front(g, F, m, t, cam, hand = true, round = null) { const v = V(); if (cam && cam.full) { const edge = cam.y + (v.desk - cam.fy) * cam.z - 30 * K(); slab(g, edge); over(g, edge, (q) => { q.save(); pose(q, m, cam); part(q, F, 'tips', t); q.restore(); }); } else { page(g, F, t, hand, round); if (!v.side) { g.fillStyle = C.ink; g.beginPath(); [[-3, -2], [v.W * 0.3, -5], [v.W * 0.62, -1.5], [v.W + 3, -6]].forEach(([x, y]) => g.lineTo(x, v.stripY + y)); g.lineTo(v.W + 3, v.H + 3); g.lineTo(-3, v.H + 3); g.closePath(); g.fill(); } } top(g, F, t, true); }
   /* Everything a blow needs is made while the one before it still hangs there, a bit in every frame: where their face will be, them, the page, the colour. So none of these frames has much to do, and the one of contact has nothing to do at all */
   const LEAD = [0.085, 0.068, 0.045, 0.022], STEPS = [
     (F, b, t) => { const L = b.L, v = V(); if (!L.cuts) { aches(F, L, 0.24 + 0.1 * (b.n % 4), 1); probe.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); probing = true; fresh = false; part(probe, F, 'who', t); probing = false; aim(L, F.rest, faceOf(fresh ? seen : null)); fresh = false; } choose(F, b); },
@@ -326,8 +310,11 @@
     }
   }
   const eight = (g, F, L, u) => { const v = V(); if (L.laps > 0 && L.f && u >= L.free && BT.Feats) BT.Feats.loop(g, calm() ? (u > L.round ? 0.98 : 0) : Math.min(L.laps, (u - L.round) / L.lap), v.side ? { x: v.cx, y: clamp(L.f.y, v.top + BIG() * 0.24, v.foot - BIG() * 0.16), w: Math.min(BIG(), v.hero[2]) * 0.92 } : { x: v.W / 2, y: clamp(L.f.y, v.top + v.W * 0.24, v.desk - v.W * 0.16), w: v.W * 0.92 }, F.hold ? 1 : 1 - ease(L.end - 0.2, L.end - 0.04, u)); };
+  /* the first of them, while it holds its breath. It is made while the X's lie down, in three frames. Without the strip of light they were lying on: that would be an empty outline, and look like a knife */
+  const HUSH = [(F, t) => them(Epic.take(), F, REST, t), (F, t) => { const q = Epic.sheet('tone'), S = B().state, l = S && S.lines; if (l) S.lines = new Map(); try { front(q, F, REST, t); } finally { if (l) S.lines = l; } }, (F) => { Epic.drain(skin(F)); Epic.hang('a', 'bone'); F.on.a = 'hush'; }];
+  function hush(F, u, t) { const L = F.links[0], now = u >= L.dark; if (L.flick || F.on.a || u < L.join + 0.03) return; if (now) dreads(F, L, u); do { HUSH[F.hushed++](F, t); } while (now && F.hushed < 3); }
   function held(g, F, L, u, t) {
-    const first = F.blows[0], still = calm(), tt = t - lag(F, u); if (u < first.u && F.on.a !== 'hush') { dreads(F, F.links[0], u); const q = Epic.take(), S = B().state, l = S && S.lines; them(q, F, REST, tt); if (l) S.lines = new Map(); try { front(q, F, REST, tt); } finally { if (l) S.lines = l; } Epic.drain(skin(F)); Epic.hang('a', 'bone'); F.on.a = 'hush'; }      // (without the strip of light the X's were lying on: it would be an empty outline, and look like a knife)
+    const first = F.blows[0], still = calm(), tt = t - lag(F, u); if (u < first.u) hush(F, u, tt);
     if (B().draw) soft(() => B().draw(air, t, owe)); owe = 0; ready(F, u, tt); const b = blowAt(F, u), p = b && b.pic;
     if (!p) Epic.show(g, 'a'); else {
       const v = u - b.u, s = u - p.u, fz = FREEZE[p.L.tier], c = cutOf(p), cut = !still && p === first && s < fz, e = still || cut ? 0 : b === first ? 0.8 * Math.exp(-(v - fz) * 21) : (b === p || b.again ? 1 : 0.7) * Math.exp(-v * 21);
@@ -339,15 +326,15 @@
   /* The world comes back out of the stroke, and the head flies */
   function world(g, F, L, u, t) {
     const tt = t - lag(F, u), m = thrown(F, L, u), s = u - L.fly, p = F.newest; aches(F, L, 0.15 + Math.max(0, s), clamp(1 - Math.max(0, s) * 1.9));
-    behind(g, () => { black(g); g.save(); frame(g); part(g, F, 'room', tt); g.restore(); g.save(); frame(g); pose(g, m); part(g, F, 'who', tt); wet(g, F, u); g.restore(); }); page(g, F, tt, 0, true); top(g, F, t, false);
+    behind(g, () => { black(g); g.save(); frame(g); part(g, F, 'room', tt); g.restore(); g.save(); frame(g); pose(g, m); part(g, F, 'who', tt); wet(g, F, u); g.restore(); }); page(g, F, tt, true); top(g, F, t, false);
     if (p && !calm() && s < OPENS && F.on[p.id] === p) { Epic.burst(p.id, L.cuts.map((c) => c.near), s / OPENS); Epic.show(g, p.id); } strikes(g, F, u); eight(g, F, L, u); tally(g, F, u); shake(L, u);
   }
   function paintGo(g, F, u, t) {
-    let L = F.links[0]; for (const q of F.links) if (u >= q.at) L = q; if (!F.covers(u)) { if (!F.told) { lines(g, F, L, u); product(g, F, L, u); } return; }
+    let L = F.links[0]; for (const q of F.links) if (u >= q.at) L = q; if (!F.covers(u)) { if (!F.told) { lines(g, F, L, u); product(g, F, L, u); hush(F, u, t); } return; }
     painted = true; const E = last(F.links); if (u >= E.burst) { ready(F, u, t); world(g, F, E, u, t); } else held(g, F, L, u, t);
   }
-  /* the head and the panel, on top of what we have painted. head: only the bar with their name. alone: across the number is all there is of the panel (upright it is painted over, but here GO! stands half on the page, and beside it). 2: only the buttons are gone, on a phone, where the light comes in */
-  function top(g, F, t, head, alone) { if (!H().draw) return; const v = V(); g.save(); if (alone && !head && v.side) { g.beginPath(); g.rect(-9, -9, v.W + 18, v.top + 11); g.rect(v.hero[0], v.top + 2, v.hero[2], (alone > 1 ? v.H : v.stripY - 12 * v.z) - v.top - 2); g.clip(); } if (head) { g.beginPath(); g.rect(-9, -9, v.W + 18, v.top + 11); g.clip(); } soft(() => H().draw(g, t, 0)); g.restore(); Stage.screen(g); }
+  /* the bar with their name and the panel, on top of what we have painted. head: only the bar */
+  function top(g, F, t, head) { if (!H().draw) return; const v = V(); g.save(); if (head) { g.beginPath(); g.rect(-9, -9, v.W + 18, v.top + 11); g.clip(); } soft(() => H().draw(g, t, 0)); g.restore(); Stage.screen(g); }
 
   // ---------------------------------------------------------------- and all of it in its order
   const play = film('play', (F, events, stage) => {
@@ -357,9 +344,9 @@
     for (const e of events) { if (e.t === 'go') L = link(e); else if (!L) before.push(e); else if (e.t === 'clear' && e.who !== 'O' && !L.clear) L.clear = e; else (e.t === 'hit' ? L.hits : L.rest).push(e); }
     if (!links.length) { F.settle(); return F.done; }
     before.forEach((e) => { F.at(at, () => F.tell(e)); at += e.t === 'mark' ? 0.12 : 0.08; }); if (!lone) lamp('go'); if (links[0].k) sum = sofar;      // a boss has got up again in the middle of a chain
-    F.rest = faceOf(seen); F.covers = (u) => u >= (links[0].flick ? links[0].first : links[0].dark) && (!F.told || hold); F.paint = paintGo; F.blows = []; F.numbers = []; F.on = {}; F.pics = 0; F.pal = colours(stage); F.dyes = Epic.dyes(F.pal);
+    F.rest = faceOf(seen); F.covers = (u) => u >= (links[0].flick ? links[0].first : links[0].dark) && (!F.told || hold); F.paint = paintGo; F.blows = []; F.numbers = []; F.on = {}; F.pics = F.hushed = 0; F.pal = colours(stage); F.dyes = Epic.dyes(F.pal);
     /* the phone has been turned: the lines are somewhere else on the glass now, and so is the face. What time it is stays as it was */
-    F.again = () => { F.on = {}; F.blows.forEach((b) => { b.work = Math.min(b.work, 1); }); };
+    F.again = () => { F.on = {}; F.hushed = 0; F.blows.forEach((b) => { b.work = Math.min(b.work, 1); }); };
     F.turn = (move) => { F.rest = move(F.rest); links.forEach((L) => { const u = L.strokes.map((s) => s.u); L.trace(); L.strokes.forEach((s, i) => { s.u = u[i]; }); if (L.cuts) aim(L, F.rest, move(L.struck)); }); F.again(); };
     for (const L of links) {
       const go = L.go, gone = (L.clear && L.clear.cells) || []; L.more = L.i < links.length - 1; L.sum = sum += go.damage; const eight = L.rest.find((e) => e.t === 'feat' && e.id === 'infinitySign'); L.laps = eight ? Math.min(eight.n || 0, L.hits.length - 1) : 0; L.tier = clamp(L.hits.length ? L.hits[0].tier | 0 : 0, 0, 5); L.beats = score(go);
@@ -403,7 +390,7 @@
     lamp('theirs'); F.at(0, () => F.tell(his)).at(0.03, () => { if (B().hide) B().hide(all); }); all.forEach((c, i) => F.sound(0.05 + i * step, 'go_o', { step: i, of: n })); F.sound(up, 'go_fly', { tier: 2 }).sound(hit, 'go_glass').at(hit, () => { if (stage.buzz) stage.buzz(40); });
     F.at(one, () => { if (gone) F.tell(gone); }); let w = home + 0.02; events.forEach((e) => { if (e === his || e === gone) return; if (e.t === 'hurt') F.at(home, () => F.tell(e)); else F.at((w += 0.02), () => F.tell(e)); }); F.open = Math.max(home + 0.2, w + 0.04); F.covers = (u) => u >= hit && u < off; F.pal = colours(stage); Epic.spell(lost, 100, true).forEach((f, i) => F.at(0.04 + i * 0.02, f, true));
     /* Everything that is on the glass, them and the page and the panel, in black and in their red, and once more in ink on paper, for what is seen through the hole. Made while it is on its way */
-    const shots = [(t) => them(Epic.take(), F, REST, t), (t) => { const q = Epic.sheet('tone'); page(q, F, t, 0, true); top(q, F, t, false); Epic.drain(skin(F)); }, () => { Epic.hang('a', C.red); Epic.hang('b', 'bone'); }]; let shot = 0; F.again = () => { shot = 0; };
+    const shots = [(t) => them(Epic.take(), F, REST, t), (t) => { const q = Epic.sheet('tone'); page(q, F, t, true); top(q, F, t, false); Epic.drain(skin(F)); }, () => { Epic.hang('a', C.red); Epic.hang('b', 'bone'); }]; let shot = 0; F.again = () => { shot = 0; };
     /* the big one is painted once, as large as it will be */
     const big = (s) => { const d = Math.min(v.dpr, 1.6), px = Math.ceil(s * 1.2 * d); if (!F.big) { F.big = canvas(px, px); (F.trash = F.trash || []).push(F.big); const q = F.big.getContext('2d'); q.translate(px / 2, px / 2); q.scale(s * d / 100, s * d / 100); BT.Look.art.O(q, { v: all[0].v, k: 1, px: s }); } return F.big; }, ring = (g, x, y, s, sx = 1, sy = 1) => { const c = big(zoom), k = s * 1.2; g.save(); g.translate(x, y); g.scale(sx, sy); g.drawImage(c, -k / 2, -k / 2, k, k); g.restore(); };
     place(); F.turn = () => { all.forEach((c) => Object.assign(c, cell(F, c.r, c.c))); place(); F.big = null; F.again(); big(zoom); };
@@ -419,7 +406,7 @@
       const s = u - hit, blown = still ? 0 : Math.exp(-s * 15), r = zoom * 0.33;
       if (u < off) { painted = true; Epic.show(g, 'a', blown, 3); needles(g, X, Y, 46, r * (1.5 + 0.5 * blown), 5, C.ink, v.side ? 2.2 : 1.7); needles(g, X, Y, 15, r * (1.9 + 0.6 * blown), 12, C.cream, v.side ? 1 : 0.7); g.save(); g.beginPath(); g.ellipse(X, Y, r, r, 0, 0, TAU); g.clip(); Epic.show(g, 'b', blown, 3); g.restore(); ring(g, X, Y, zoom * (1 + 0.07 * blown)); Epic.drops(g, X, Y + r, s, 16, 5, { col: C.red, v: 900, r: 13, k: K() }); cost(g, u); return; }
       /* and the world comes back out of that hole, with the red still running off to all sides */
-      if (mine0) { painted = true; g.save(); frame(g); part(g, F, 'room', t); part(g, F, 'who', t); g.restore(); page(g, F, t, 0, true); top(g, F, t); }
+      if (mine0) { painted = true; g.save(); frame(g); part(g, F, 'room', t); part(g, F, 'who', t); g.restore(); page(g, F, t, true); top(g, F, t); }
       const k = clamp((u - off) / (home - off)), e = Math.pow(k, 1.7), h = heart(), w = clamp((u - off) / WAVE); if (!still && w < 1 && shot > 2) { Epic.flood('a', X, Y, w, 2, Epic.edges(Epic.C.rim, Epic.C.blood, C.red)); Epic.show(g, 'a'); }
       if (!still && u < home + 0.3) needles(g, X, Y, 26, r * lerp(1.6, 4, outCubic((u - off) / (home + 0.3 - off))), 9, C.red, v.side ? 1.6 : 1.2); if (k < 1) ring(g, lerp(still ? mid.x : X, h.x, e), lerp(still ? mid.y : Y, h.y, Math.pow(k, 2.2)), lerp(still ? size * 1.2 : zoom, h.w * 0.9, Math.pow(k, 0.55))); cost(g, u);
     };
@@ -439,7 +426,7 @@
     /* The pictures that hang there, one after the other on the two sheets: he as he was hit, alone in the dark (he falls, so he is a picture of his own). The page, black, and nobody behind it. The same with a hand on it. Then his hot colour over all of it, then his bright one. He himself is the only one who is
        alive, in front of them. What was there before hangs until the first two are made */
     const shown = was && was.newest && was.on && was.on[was.newest.id] === was.newest ? was.newest.id : null, X = shown === 'a' ? 'b' : 'a', P = shown === 'a' ? 'a' : 'b', round = (g) => { g.fillStyle = C.cream; g.fillRect(-60, -60, v.W + 120, v.H + 120); }, LATE = 1e9, c = F.cast;
-    const sheets = (hand, lit) => () => { const g = Epic.take(); if (lit) round(g); front(g, F, REST, t0, null, hand, lit ? round : null); Epic.drain(skin(F)); }, tips = (q) => part(q, F, 'tips', t0), work = [
+    const sheets = (hand, lit) => () => { const g = Epic.take(); if (lit) round(g); front(g, F, REST, t0, null, hand, lit ? () => round(g) : null); Epic.drain(skin(F)); }, tips = (q) => part(q, F, 'tips', t0), work = [
       [0, 0, () => { const g = Epic.take(); g.save(); if (v.side) frame(g); if (c) { part(g, F, 'who', t0); part(g, F, 'hand', t0); } if (was && was.blows && was.blows.length) wet(g, was, was.t, LATE); g.restore(); Epic.drain(Object.assign(skin(F), { close: true, head: false })); }], [0, go, () => Epic.hang(X, 'bone')], [0, go, sheets(null)], [go, go, () => Epic.hang(P, 'neg')],
       [fall + 0.03, slap, sheets('alone')], [fall + 0.03, slap, () => Epic.hang(X, 'neg', v.side ? null : tips)], [slap + 0.03, rises, sheets(null, !wait)]].concat(wait ? [[slap + 0.03, rises, () => Epic.hang(P, 'neg')], [rises + 0.05, up, sheets(null, true)], [rises + 0.05, up, () => Epic.hang(X, INKS[1])], [up + WAVE + 0.01, up + TURN, () => Epic.hang(P, INKS[2])]] : [[slap + 0.03, rises, () => Epic.hang(P, INKS[1])], [up + WAVE + 0.01, up + TURN, () => Epic.hang(X, INKS[2])]]); let at = 0;
     const ready = (u) => { let one = false; while (at < work.length && (u >= work[at][1] || (!one && u >= work[at][0]))) { work[at++][2](); one = true; } }, FIRST = wait ? X : P, SECOND = wait ? P : X;
@@ -454,7 +441,7 @@
       ready(u); if (u < go) { Epic.show(g, shown); g.save(); if (v.side) frame(g); wet(g, was, was.t, LATE); g.restore(); tally(g, was, was.t); return; }
       if (u < rises) { Epic.show(g, u < slap ? P : X); if (u < fall) { const q = (u - go) / (fall - go), e = q * q; g.save(); window1(g); g.translate(f.x, base); g.rotate(0.14 * e); g.translate(-f.x, -base + (tall + 90 * K()) * e); Epic.show(g, X); g.restore(); } return; }
       const s = u - up, old = s < 0 ? null : s < TURN ? (wait ? P : X) : s < shut - up ? FIRST : SECOND, now = s < 0 ? P : s < TURN ? FIRST : SECOND, k = clamp((s < TURN ? s : s < shut - up ? s - TURN : u - shut) / WAVE), runs = !still && old && k < 1, big = u < shut;
-      if (big) Epic.show(g, now); else { behind(g, () => { black(g); g.save(); frame(g); part(g, F, 'room', t); g.restore(); if (!runs) { g.save(); frame(g); him(g, u, t); g.restore(); } }); page(g, F, t, 0, !runs, null, true); top(g, F, t, false); }
+      if (big) Epic.show(g, now); else { behind(g, () => { black(g); g.save(); frame(g); part(g, F, 'room', t); g.restore(); if (!runs) { g.save(); frame(g); him(g, u, t); g.restore(); } }); page(g, F, t, !runs, null, true); top(g, F, t, false); }
       if (runs) { Epic.flood(old, f.x, f.y, k, s < TURN ? 1 : 2, Epic.edges(Epic.C.rim, C.ink, big ? INKS[s < TURN ? 1 : 2] : C.ink)); Epic.show(g, old); }
       if (s >= 0 && big) { needles(g, f.x, f.y, 30, 170 * z * (1 + 0.5 * (still ? 0 : Math.exp(-s * 16))), 9, C.ink, 2); needles(g, f.x, f.y, 21, 260 * z, 4, INKS[0], 1.1); }
       if (big || runs) { g.save(); window1(g, s >= 0); him(g, u, t, true); g.restore(); hand1(g, t); }
@@ -541,9 +528,9 @@
     follow(); const F = films[0], mine = (mine0 = !!F && Go.covers); owe = mine ? dt : 0; painted = false; if (!F) { fresh = false; glass(); return; } F.step(dt); const f = films[0]; Stage.screen(g);
     if (f) { g.save(); try { f.paint(g, f, f.t, t); f.bad = 0; } catch (e) { painted = false; if (!f.bad++) console.error('BT.Go.' + f.how, e); for (let i = 0; i < 9; i++) g.restore(); } g.restore(); Stage.screen(g); if (f.after) soft(() => f.after(f.t)); if (f.bad > 5) f.end(); }      // (a picture that cannot be painted: them and the page, as they are, instead. Six of them and the film is over)
     /* the last picture of a film: they are in it, and the page, and nobody else has painted them */
-    if (mine && !painted) { const c = f || F; g.save(); frame(g); part(g, c, 'room', t); part(g, c, 'who', t); g.restore(); page(g, c, t, 0, null, true); top(g, c, t); } if (f && f.told && !(f.covers && f.covers(f.t)) && !f.cues.length && f.t > f.open + 0.3) { f.free(); films = films.filter((q) => q !== f); } if (H().late) soft(() => H().draw(air, t, 0)); fresh = false; glass();
+    if (mine && !painted) { const c = f || F; g.save(); frame(g); part(g, c, 'room', t); part(g, c, 'who', t); g.restore(); page(g, c, t, true); top(g, c, t); } if (f && f.told && !(f.covers && f.covers(f.t)) && !f.cues.length && f.t > f.open + 0.3) { f.free(); films = films.filter((q) => q !== f); } if (H().late) soft(() => H().draw(air, t, 0)); fresh = false; glass();
   }
-  const bare = () => { Ink.drop(own.who, own.poster, rough); own.who = own.poster = rough = null; Epic.free(); }; Ink.onWiped(() => { films.forEach((f) => f.wiped()); bare(); ruler = null; });
+  const bare = () => { Ink.drop(rough); rough = null; Epic.free(); }; Ink.onWiped(() => { films.forEach((f) => f.wiped()); bare(); ruler = null; });
   const Go = (BT.Go = { play, theirs, down, out, draw, letters, wide, speed: 1, get covers() { const f = films[0]; return !!(f && f.covers && f.covers(f.t)); }, get hand() { return Go.covers; }, get busy() { return films.some((f) => !f.told); }, get film() { return films[0] || null; },
     rush() { const f = films[0]; if (!f || (f.told && !f.tap)) return; if (f.tap) return f.tap(); if (f.v < 2.6) f.v = 2.6; else f.end(); },
     /* somebody left: nothing is shown any more, and nobody is left waiting */
