@@ -591,6 +591,7 @@ Before changing: poses go through `rig/chase/arrive`, so a new pose field needs 
 Art class: Dot across the desk (classroom, student, studentHand) and the boss Mona Leer (world, boss, bossHand), plus telegraph, attack ("STROKE", page space) and morphBeat. All drawn on canvas.
 Puts `BT.Scenes.art` = { moods, palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat }.
 Needs `BT.Ink.knife`, `BT.Figure`, `BT.Stage`, optional `BT.Doodles`, fonts "Hand" and "Thick". Reads from state s: mood, moodT, hurt, flood, enraged, hp, load, lift, talk, beat, calm, morph, glow, look.
+The gallery behind Mona is painted once (`L.wall`, `L.night`, `L.floor`); what hangs there (the duchess, the rule, the arch with the rooms behind it) is placed by `hangs(view)` and left out where there is no room. Alive in it: the eyes of the portraits (`peer`), the lantern on the mountain (`wanderer`), the moth, her lamp (`burns` says when it flickers, never with calm). The frame is four sprites laid in leaning strips (`bent`), in the second round nine pieces (`W.bits`).
 Before changing: module-level R/D/W/M/L exist only between build() and free(). Poses are spring-driven (mover + WAY/PART/TEMPO), so a new pose key needs a base value and a PART entry. L.loud and L.night are painted lazily (skipped in build). Much state is time-keyed, so head and page hand must be drawn with the same t.
 
 ### src/subjects/music.js
