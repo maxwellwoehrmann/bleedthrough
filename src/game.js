@@ -374,7 +374,7 @@
   const BEAT = 1 / 12, two = { far: null, next: null, near: null, held: 0, half: false, gap: 1 / 60, at: -9, told: {} };
   const noTwos = () => { Ink.drop(two.far, two.next, two.near); two.far = two.next = two.near = null; two.half = false; };
   const till = (r) => { const d = Stage.view.dpr, c = Stage.canvas; return [Math.min(c.width, Math.ceil((r[0] + r[2]) * d)), Math.min(c.height, Math.ceil((r[1] + r[3]) * d))]; };
-  const sheets = () => { const v = Stage.view; return [till(v.hero), till(v.side ? v.lip : [0, 0, v.W, v.hero[1] + v.hero[3] + v.W * 0.75])]; };      // upright nobody has a hand that hangs further over the page than that (tests/twos.mjs)
+  const sheets = () => { const v = Stage.view; return [till(v.hero), till(v.side ? v.lip : [0, 0, v.W, v.hero[1] + v.hero[3] + v.W * 0.75])]; };      // upright nobody has a hand that hangs further over the page than that (tools/twos.mjs)
   const lay2 = (g, c) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.restore(); };
   function onTwos(t) {
     const q = two, s = act.s, k = q.told, dt = t - q.at; q.at = t; if (dt > 0 && dt < 0.25) q.gap += (dt - q.gap) * 0.2; q.held++;
