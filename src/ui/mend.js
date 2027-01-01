@@ -4,7 +4,7 @@
    TAPE IT: one piece after the other slides home, every break gets its strip. Then something comes up from below, slowly. A tap or a key hurries it, a phone that is turned goes on where it was (mem.s), calm mode only shows the end of it */
 (function (BT) {
   'use strict';
-  const UI = BT.UI, I = BT.Ink, R = BT.Rules, { clamp, lerp, outCubic, outBack, canvas, drop } = I, smooth = (u) => I.smooth(0, 1, u), { sfx, calm } = UI.fx, PENCIL = '#8b84a6', BLUE = '#1729b4', PAPER = '#fffdf6', PI = Math.PI;
+  const UI = BT.UI, I = BT.Ink, R = BT.Rules, { clamp, lerp, outCubic, outBack, canvas, drop } = I, smooth = (u) => I.smooth(0, 1, u), { sfx, calm } = UI.fx, PENCIL = '#8a8377', BLUE = '#1729b4', PAPER = '#fffdf6', PI = Math.PI;
   const SAY = Object.assign({ label: 'The key', before: 'It almost fits.', after: 'It fits something.', home: 'GO HOME', tape: 'TAPE IT', down: 'GO DOWN', smell: 'Smells like the basement.', from: ['his pocket', '2nd period', '3rd period', '4th period'] }, R.WORDS.mend || {});
   /* which way the key lies on the sheet and where every piece lies before: how far off, how much turned, in units of the key. at: the middle of the key on the sheet, before and after, in shares of the sheet. names: where it says whose they were, across in units of the key as well, upright in shares of the sheet */
   const WIDE = { a: -1.12, k: [262, 150], big: 1.16, off: { head: [-9, -17, -0.09], jaw: [35, -8, 0.42], ribs: [-23, 12, -0.17], bit: [13, 24, 0.3] }, at: [[-0.05, 0.03], [-0.03, -0.06]], names: [[-104, -45], [44, -55], [-39, 55], [84, 57]], smell: [50, 56] };
