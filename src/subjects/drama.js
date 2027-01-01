@@ -310,13 +310,13 @@
     const v = Stage.view, [x, y] = follow(R, t, T ? T.hx : -14, T ? T.hy : -196), k = T && T.k ? T.k : null, out = s.mood === 'hurt' && !s.calm && s.moodT > 0.1 && s.moodT < 0.26, busy = (s.mood === 'smug' || s.mood === 'dying' || s.mood === 'roar') && !s.morph;
     const clap = busy ? s.calm ? 1 : Math.floor(t * 2.9) % 2 : 0, m = k ? k.mop : { glad: -1, wide: 0, look: 0, sway: 0 }, air = s.calm ? 0.4 : 1;
     { const left = Math.exp(-s.moodT * 11); R.hoist = s.mood === 'hurt' || s.mood === 'dying' || s.mood === 'think' ? Math.max(R.hoist, 1 - left) : Math.min(R.hoist, left); }       // the sign is on a rope: it goes up when her hand needs the place, or when she holds up a word of her own
-    const lx = -clamp(v.r - 78, 176, 200), ly = -322 + F.below(-322, 18), mx = -clamp(v.r - 42, 202, 286), far = v.r > 320, ox = far ? 288 : clamp(v.r - 42, 208, 242);
-    // on a narrow phone the sign hangs over the moon. On a wide one there is writing where it would be (src/ui/hud.js): it comes down beside her, the moon below it
-    const wide = far && !v.side, low = v.side ? 0 : 14, sx = wide ? 292 : 160 + tight(), sy = wide ? v.t + 76 : -331 + low + F.below(-331 + low, 32), nx = wide ? 262 : ox, ny = wide ? v.t + 182 : far ? -252 : (v.r > 250 ? -246 : -218) + low * 0.6;
+    const lx = -clamp(v.r - 78, 176, 200), ly = -322 + F.below(-322, 18), mx = -clamp(v.r - 42, 202, 286), far = v.r > 320, ox = far ? 288 : 242;
+    // on a narrow phone the sign hangs over the moon. On a wide one there is writing where it would be (src/ui/hud.js): it comes down beside her, the moon below it. Across there is no room for the moon and the tree: behind her face they would only be in the way
+    const wide = far && !v.side, low = v.side ? 0 : 14, sx = wide ? 292 : 160 + tight(), sy = wide ? v.t + 76 : -331 + low + F.below(-331 + low, 32), nx = wide ? 262 : ox, ny = wide ? v.t + 182 : far ? -252 : -246 + low * 0.6;
     flooded(g, w, (c) => {
       lay(g, L.hall); if (c.room) lay(g, L.color); else ember(g, s.flood || 0);
-      const rope = c.room ? C.hot : PAPER; at(g, nx, -480, Math.sin(t * 0.8) * 0.016 * air + m.sway * 0.2, 1, () => { line(g, [[14, ny + 436, 2], [0, 0, 2]], rope); g.translate(0, ny + 480); R.moon[c.prop].draw(g); }, 1);
       if (!out) { g.save(); g.translate(x, y); R.pool.clip(g); g.translate(-x, -y); lay(g, c.room ? L.blaze : L.light); g.restore(); }      // a fuse goes, once
+      const rope = c.room ? C.hot : PAPER; if (v.r > 250) at(g, nx, -480, Math.sin(t * 0.8) * 0.016 * air + m.sway * 0.2, 1, () => { line(g, [[14, ny + 436, 2], [0, 0, 2]], rope); g.translate(0, ny + 480); R.moon[c.prop].draw(g); }, 1);
       if (v.r > 250) at(g, far ? v.r - 46 : ox + 8, 0, 0.03, wide ? 0.78 : far ? 0.92 : 0.84, () => R.tree[c.prop].draw(g));
       if (!(k && k.p.mop > 0.5)) at(g, mx, -226, -0.06 + Math.sin(t * 1.1) * 0.02 + m.sway, 0.92, () => { mop(g, c, m); R.tag[c.prop].draw(g); });
       at(g, sx, sy - 185 * R.hoist, 0.03, wide ? 0.94 : 1, () => { for (const d of [-50, 50]) line(g, [[d, -260, 2], [d * 0.96, -24, 2]], rope); R.sign[clap][c.prop].draw(g); });
