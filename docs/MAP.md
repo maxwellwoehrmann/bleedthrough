@@ -275,7 +275,7 @@ Before changing: never by hand. Whoever changes a person in src/subjects, one of
 
 ### src/gfx/epic.js
 What a blow does to the whole glass: the living picture drained to black and white, turned over, or under one flat colour; how one becomes the next; brush, splats, drops, hearts and numbers in ink.
-Puts BT.Epic (take, drain, hang, show, flood, burst, brush, cross, splat, drops, heart, number, slip, spell, dyes, colour, ahead, free, clear). Needs Ink, Stage; Board.state for where the page lies.
+Puts BT.Epic (take, drain, hang, show, give, flood, burst, brush, hoop, cross, splat, drops, heart, number, slip, spell, dyes, colour, ahead, free, clear). Needs Ink, Stage; Board.state for where the page lies, its cut.all and rim for turning it over.
 Before changing: three sheets as large as the glass ('tone', 'a', 'b'), made once per blow with composite operations, never per frame, and no canvas filter (Safari has none). Where black ends and paper begins is a border per person (OWN) and one for the page; whoever changes a palette looks at their held pictures. `colour` is the rule for s.flood: src/game.js and go.js ask it.
 
 ### src/gfx/go.js
