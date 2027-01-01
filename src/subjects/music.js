@@ -168,7 +168,8 @@
   const wire = (i, x) => -216 + i * 24 + 30 * Math.cos(x / 210) - 30 - x * 0.07;
   /* where things stand on her other side, for every width of window: a phone held upright sees 385 to the side or 284, across it is 224. What does not fit is not there */
   const PLACE = (v) => {
-    const low = Math.max(0, v.t + 340); if (v.r > 330) return { bass: [343, -62 + low * 0.7, 0.8], list: [263, -274 + low, 0.7], tuba: [172, -290 + low * 0.8, 0.88], piano: 286, tick: [306, -101, 0.74] };
+    // the list hangs between the rule and the candy counter and above her little finger, or nobody gets to read who was first chair before her
+    const low = Math.max(0, v.t + 340); if (v.r > 330) return { bass: [343, -62 + low * 0.7, 0.8], list: v.s < 0.47 ? [224, -267, 0.5] : [214 - low * 0.4, -278 + low * 0.8, 0.62 - low * 0.0025], tuba: [300, -262 + low * 0.6, 0.8], piano: 286, tick: [306, -101, 0.74] };
     return v.r > 268 ? { bass: [v.r - 24, 10, 0.95], tuba: [178, -296, 0.92] } : { tuba: [160, v.t + 58, 0.84] };      // (across the page begins at 216)
   };
   const WINDOW = '-470,-96! -470,-520! -40,-520! 20,-430 46,-330 30,-230 -10,-150 -30,-96!';

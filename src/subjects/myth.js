@@ -202,8 +202,8 @@
   const tilted = (g, fn) => { g.save(); g.translate(0, -180); g.rotate(DUTCH); g.translate(0, 180); fn(); g.restore(); };
   const BARE = { sky: PAPER, haze: FAR, storm: STORM, wall: DIM, cast: DULL, stone: PAPER, post: FAR, sign: '#a99e89', chalk: '#c9bfab', shout: PAPER, key: PAPER, sill: PAPER, hat: PAPER, slate: INK, fur: FAR, rim: PAPER };
   const FULL = { sky: C.hot, haze: '#7c1f12', storm: '#0a444b', wall: '#0a3a41', cast: C.deep, stone: C.pale, post: C.deep, sign: C.accent, chalk: C.pale, shout: C.accent, key: C.accent, sill: C.pale, hat: C.accent, slate: INK, fur: '#6b2416', rim: C.pale };
-  /* where everything stands, for every width of window: [x, y, size]. What does not fit is not there. A phone held upright sees 385 to the side or 284, across it is about 240 */
-  const PLACE = (v) => (v.r > 330 ? { post: 214, bust: [-307, -8, 0.87], goat: [-386, -40, 0.92], list: [332, -210, 0.98], vase: [332, -12, 0.84] } : v.r > 250 ? { bust: [-256, -136, 0.56], board: [-244, -34, 0.66], list: [248, -238, 0.72], vase: [254, -14, 0.84] } : { bust: [Math.max(-238, v.l + 26), -158, 0.5], board: [Math.max(-226, v.l + 28), -34, 0.6], list: [v.r - 8, -272, 0.66] });
+  /* where everything stands, for every width of window: [x, y, size]. What does not fit is not there, and the quiz hangs below the candy counter: half a joke is litter. A phone held upright sees 385 to the side or 284, across it is about 240 */
+  const PLACE = (v) => (v.r > 330 ? { post: 214, bust: [-307, -8, 0.87], goat: [-386, -40, 0.92], list: v.t > -330 ? [331, -158, 0.7] : [331, -186, 0.84], vase: [334, -10, 0.74] } : v.r > 250 ? { bust: [-256, -136, 0.56], board: [-244, -34, 0.66], list: [248, -218, 0.72] } : { bust: [Math.max(-238, v.l + 26), -158, 0.5], board: [Math.max(-226, v.l + 28), -34, 0.6], post: 192 });
 
   function meander(g, x0, x1, y, h, color) {                          // greek key frieze
     const u = h / 5; g.fillStyle = color;
@@ -242,12 +242,12 @@
   }); }
   /* somebody is winning */
   function vase(g, K, x, y, k) { at(g, x, y, 0, k, () => {
-    for (const d of [-1, 1]) { inks(g, [`${d * 15},-112,11 ${d * 42},-112,13 ${d * 42},-84,12 ${d * 30},-76,8`], INK, { rough: 0.5 }); inks(g, [`${d * 15},-112,4.6 ${d * 41},-111,6 ${d * 41},-86,5 ${d * 31},-78,3`], K.stone, { rough: 0.4 }); }
-    const b = form('-19,-124! 19,-124! 15,-100 36,-86 47,-62 38,-28 19,-6! 24,4! -24,4! -19,-6! -38,-28 -47,-62 -36,-86 -15,-100', { w: [3, 7], rough: 0.8 }); b.draw(g, K.stone, INK);
+    for (const d of [-1, 1]) { inks(g, [`${d * 15},-112,11 ${d * 42},-112,13 ${d * 42},-84,12 ${d * 30},-76,8`], INK, { rough: 0.5 }); inks(g, [`${d * 15},-112,4.6 ${d * 41},-111,6 ${d * 41},-86,5 ${d * 31},-78,3`], K.chalk, { rough: 0.4 }); }
+    const b = form('-19,-124! 19,-124! 15,-100 36,-86 47,-62 38,-28 19,-6! 24,4! -24,4! -19,-6! -38,-28 -47,-62 -36,-86 -15,-100', { w: [3, 7], rough: 0.8 }); b.draw(g, K.chalk, INK);
     b.within(g, () => {
-      g.fillStyle = INK; g.fillRect(-60, -98, 120, 14); g.fillRect(-60, -24, 120, 40); g.fillRect(-60, -130, 120, 8); inks(g, ['-50,-18,2 50,-18,2'], K.stone);
+      g.fillStyle = INK; g.fillRect(-60, -98, 120, 14); g.fillRect(-60, -24, 120, 40); g.fillRect(-60, -130, 120, 8); inks(g, ['-50,-18,2 50,-18,2'], K.chalk);
       const man = (x, a, b, c, d) => { dot(g, x, -74, 4.6, 4.8, INK); for (const q of [[[x, -70, 3], [x, -52, 3]], [[x, -53, 3], [x - a, -33, 2.4]], [[x, -53, 3], [x + b, -33, 2.4]], [[x, -65, 2.6], [x + c, -65 + d, 2.2]]]) line(g, q, INK); };
-      man(-25, 7, 5, 12, -3); line(g, [[-27, -61, 1.6], [3, -69, 1.8]], INK); man(8, 4, 8, -8, 7); dot(g, -1, -58, 6.4, 7.6, INK); dot(g, -1, -58, 3, 4, K.stone); man(28, -2, 12, 9, -10); line(g, [[32, -84, 1.6], [42, -62, 1.8]], INK); line(g, [[-14, -32, 3], [0, -31, 3]], INK); dot(g, 4, -33, 4.4, 4, INK);      // the fourth one has had enough
+      man(-25, 7, 5, 12, -3); line(g, [[-27, -61, 1.6], [3, -69, 1.8]], INK); man(8, 4, 8, -8, 7); dot(g, -1, -58, 6.4, 7.6, INK); dot(g, -1, -58, 3, 4, K.chalk); man(28, -2, 12, 9, -10); line(g, [[32, -84, 1.6], [42, -62, 1.8]], INK); line(g, [[-14, -32, 3], [0, -31, 3]], INK); dot(g, 4, -33, 4.4, 4, INK);      // the fourth one has had enough
       blot('24,-130! 30,-90 40,-60 30,-20 16,10! 70,10! 70,-130!', { rough: 1.2 }).fill(g, INK); feather('28,-88 37,-60 29,-26', { n: 10, len: [5, 18], w: 7, dir: Math.PI, flat: 1 }).fill(g, INK);
     });
   }); }
@@ -278,7 +278,8 @@
       g.fillStyle = INK; g.fillRect(-520, -420, 1040, 100); [[-500, -100, K.key], [-100, 130, K.post], [130, 500, K.cast]].forEach(([a, b, c]) => meander(g, a, b, -354, 20, c));      // the frieze goes round the whole room, and the light does not
     });
     // the sill and the desk, and who stands on them
-    g.fillStyle = INK; g.fillRect(-500, 2, 1000, v.b + 20); if (Q.board) { const [x, y, k] = Q.bust; form(`${x - 52 * k},${y + 4}! ${x + 52 * k},${y + 4}! ${x + 46 * k},30! ${x - 46 * k},30!`, { w: [3, 5], rough: 1 }).draw(g, K.cast, INK); inks(g, [`${x - 30 * k},${y + 16},2 ${x - 30 * k},30,8`, `${x + 24 * k},${y + 16},2 ${x + 24 * k},30,12`], INK); } bust(g, K, ...Q.bust, !Q.board); if (Q.board) board(g, K, ...Q.board);      // where there is little room he looks over her arm, and the sign leans on the sill if (Q.vase) vase(g, K, ...Q.vase); g.fillStyle = INK; g.fillRect(-500, 4, 1000, v.b + 20);
+    g.fillStyle = INK; g.fillRect(-500, 2, 1000, v.b + 20); if (Q.board) { const [x, y, k] = Q.bust; form(`${x - 52 * k},${y + 4}! ${x + 52 * k},${y + 4}! ${x + 46 * k},30! ${x - 46 * k},30!`, { w: [3, 5], rough: 1 }).draw(g, K.cast, INK); inks(g, [`${x - 30 * k},${y + 16},2 ${x - 30 * k},30,8`, `${x + 24 * k},${y + 16},2 ${x + 24 * k},30,12`], INK); } bust(g, K, ...Q.bust, !Q.board); if (Q.board) board(g, K, ...Q.board);      // where there is little room he looks over her arm, and the sign leans on the sill
+    if (Q.vase) vase(g, K, ...Q.vase); g.fillStyle = INK; g.fillRect(-500, 4, 1000, v.b + 20);
     if (K === FULL) { g.fillStyle = C.hot; g.fillRect(-500, 8, 1000, 20); } inks(g, ['-480,3,4 -260,1.5,5.5 -60,3,3.5 180,1.6,5 480,3,4'], K.sill, { rough: 1.2 });
   }
   function buildRoom() {
