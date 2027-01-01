@@ -3,7 +3,7 @@
    The parts, in order:
      MOTION     who moves when: eyes first, hands last, hair and hats later still
      FLOOD      the classroom takes on colour, one shape after another
-     ROOM       a slide show nobody asked for, on a slab of projector light
+     ROOM       a dark study. The one light is the lamp of his slide projector, and it stands behind him
      NORM       poses, then parts, then draw
      CAMPAIGN   the world: the flag is the sky, and in phase two it burns away to Moscow
      HORSE      it lives in both worlds, and it is in charge of one of them
@@ -105,8 +105,8 @@
   function paint(g, i, x0, y0, x1, y1, draw) { const k = wet[i]; if (k <= 0 || k >= 1) return draw(k ? RICH : DRY); draw(DRY); g.save(); tide(g, k, x0, y0, x1, y1, i * 7 + 3); g.clip(); draw(RICH); g.restore(); }
 
   /* ================================================================ ROOM
-     Lights off, projector on: Norm has brought slides. Three depths. Far away is the wall of the classroom, which one only guesses at (NIGHT, DUSK: in black and white they are gone). On it hangs what he is proud of, half in the
-     light that gets past the slide: how tall he is, his hero, and where there is more wall a window, a plan and his boots. In the light itself stands the shadow of somebody's army. All of that stands still and is one picture,
+     Lights off, projector on: Norm has brought slides. He sits right before the lamp, so his hair and his hands stand black and sharp in its light, and everything else is dark. It shines down the way between two rows of shelves that go
+     back into the black (NIGHT, DUSK: in black and white they are gone), and finds an edge of every book. In front of them hangs what he is proud of: how tall he is, his hero, and where there is more wall a window, a plan and his boots. All of that stands still and is one picture,
      and where something has a color later on it is a hole: what shines through lies under it. Alive are the slides, the plane on its threads, the pigeon at the window and what goes on upon the books (toys) */
   const NIGHT = '#2b2521', DUSK = '#51473f', SLIDES = [['10', '66'], ['18', '12'], ['LU', 'NCH'], ['44', 'BC'], ['19', '89'], ['HOR', 'SE']], CLICK = 6.4, WIDE = 'Display, Thick';
   const letters = (g, str, x, y, size, turn, color, font = 'Hand', align = 'center') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
