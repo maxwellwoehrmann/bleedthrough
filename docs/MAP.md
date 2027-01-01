@@ -560,10 +560,10 @@ Needs BT.Ink.knife, BT.Figure, BT.Stage (crisp layers, view, calm), optional BT.
 Before changing: draw functions depend on build() and share module state (N, B, H, Q, L, wet). Poses blend through actor() with the SPAN/PLAIN/LATE tables, so a new pose key needs its place there.
 
 ### src/subjects/myth.js
-Mythology class (Zoe) and boss Zeus: room, student, Olympus sky, boss, page-space bolt attack, change-scene beat; drawn on canvas with its own spring "actor" pose system.
+Mythology class (Zoe) and boss Zeus: room, student, Olympus, boss, page-space bolt attack, change-scene beat; drawn on canvas with its own spring "actor" pose system. Zoe's room is where the school keeps its plaster casts, at night, with weather at the window (and a goat); Olympus is night in layers with a temple far out, and in round two it burns from behind (`paintSky` modes 0, 1, 2).
 Puts BT.Scenes.myth (moods, palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat).
 Needs BT.Ink (knife, queue, sample via shapes), BT.Figure, BT.Stage (crisp layers, view, calm, shake, coordinate converters), BT.Doodles (optional), font 'Thick'.
-Before changing: every pose key needs an entry in KID_OF/GOD_OF and PARTS; attack timing is shared between pose tracks, BOLT and STAB constants; new baked layers/sprites must be registered so free() releases them. It is the template other subjects copy.
+Before changing: `PLACE(view)` (Zoe) and `SHRINE()` (Zeus) say what stands where on which width; the sky in Zoe's window is a clip without the man who stands in front of it (`glass`, `BUST`), so move them together. Her colour is one wet star out of her face (`front`, `tint`, `soak`) from flood 0.36 on; before that only the sky reddens. Every pose key needs an entry in KID_OF/GOD_OF and PARTS; attack timing is shared between pose tracks, BOLT and STAB constants; new baked layers/sprites must be registered so free() releases them. It is the template other subjects copy.
 
 ### src/subjects/biology.js
 Biology class (Bea) and boss Mother Nature: greenhouse at night with jars that look back, magnifying glass that redraws her face, night jungle (round two: thorns and jaws), flower/fly-trap head, mouse stampede attack.
@@ -596,10 +596,10 @@ The gallery behind Mona is painted once (`L.wall`, `L.night`, `L.floor`); what h
 Before changing: module-level R/D/W/M/L exist only between build() and free(). Poses are spring-driven (mover + WAY/PART/TEMPO), so a new pose key needs a base value and a PART entry. L.loud and L.night are painted lazily (skipped in build). Much state is time-keyed, so head and page hand must be drawn with the same t.
 
 ### src/subjects/music.js
-Music class: Viola (classroom, student, studentHand) and The Maestro (world, boss, bossHand), with telegraph, attack ("TUTTI") and morphBeat; wet-ink colouring by s.flood.
+Music class: Viola (classroom, student, studentHand) and The Maestro (world, boss, bossHand), with telegraph, attack ("TUTTI") and morphBeat; wet-ink colouring by s.flood. Viola sits in the music room in the evening (somebody lives in the tuba, the metronome keeps the beat); the Maestro's hall is seen from the pit, and in round two the organ behind him is on fire.
 Puts `BT.Scenes.music` (same shape as art).
 Needs `BT.Ink.knife`, `BT.Figure`, `BT.Stage`, optional `BT.Audio.beat()` (falls back to a clock) and `BT.Doodles`.
-Before changing: TUTTI's timings are shared with its sound effect. Layers color, throat, upper, lower are painted lazily, not in build(). The pose functions (actor, KID_ACT, MAN_ACT) need pace/parts entries per mood/key.
+Before changing: `PLACE(view)` says what stands where in Viola's room. In `glove` a finger bends once (`bends`), only a hand that has hold of the stick goes all the way round it; the back of a glove has three lines and its little finger on top, the palm has none. TUTTI's timings are shared with its sound effect. Layers dusk, color, throat, upper, lower are painted lazily, not in build(). The pose functions (actor, KID_ACT, MAN_ACT) need pace/parts entries per mood/key.
 
 ### src/subjects/music.js
 See the one it was written down with, above.
