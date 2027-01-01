@@ -919,14 +919,14 @@
     V.head = blot(head, { rough: 0.9, step: 6 });
     V.sheen = all(['-20,-74,1 -70,-86,12 -118,-74,1', '-64,-46,1 -110,-54,13 -150,-42,1'], brush);       // two feathers catch the light. All the others are night
     // and behind them a great many that do not: a dry brush, from the eye backwards
-    V.plume = all(['-58,-62,.6 -96,-74,7 -140,-66,.6', '-78,-98,.6 -108,-104,6 -136,-98,.6', '-36,-100,.6 -62,-106,6 -88,-112,.6', '-70,-34,.6 -116,-42,8 -168,-26,.6', '-120,-58,.6 -156,-62,6 -186,-46,.6', '-72,-8,.6 -124,-12,8 -180,8,.6', '-66,20,.6 -118,20,8 -172,38,.6', '-130,0,.6 -172,8,6 -206,20,.6', '-58,46,.6 -108,52,8 -158,70,.6', '-122,38,.6 -160,48,6 -194,66,.6', '-40,70,.6 -84,82,7 -130,92,.6', '-10,84,.6 -52,98,6 -96,104,.6', '30,82,.6 -4,96,5 -36,102,.6'], brush, { rough: 1, dry: 0.16, step: 11 });
+    V.plume = all(['-58,-62,.6 -96,-74,7 -140,-66,.6', '-78,-98,.6 -108,-104,6 -136,-98,.6', '-36,-100,.6 -62,-106,6 -88,-112,.6', '-70,-34,.6 -116,-42,8 -168,-26,.6', '-120,-58,.6 -156,-62,6 -186,-46,.6', '-72,-8,.6 -124,-12,8 -180,8,.6', '-66,20,.6 -118,20,8 -172,38,.6', '-130,0,.6 -172,8,6 -206,20,.6', '-58,46,.6 -108,52,8 -158,70,.6', '-122,38,.6 -160,48,6 -194,66,.6', '-40,70,.6 -84,82,7 -130,92,.6', '-10,84,.6 -52,98,6 -96,104,.6', '30,82,.6 -4,96,5 -36,102,.6'], brush, { rough: 1.2, step: 17 });
     // the bill. a scythe that went to university
     V.up = form('-26,-84! 30,-96 96,-92 164,-74 224,-40 264,8 282,72! 258,34 222,8 176,-8 110,-12 50,-8 0,2!', { w: [2, 6], shade: 1.2, rough: 0.6 });
     V.upLit = blot('-10,-86! 34,-92 98,-88 162,-70 220,-36 258,10 276,56! 244,4 200,-30 146,-50 88,-58 30,-56 -10,-50!', { rough: 0.8 });
-    V.upHi = brush('40,-80,.8 162,-62,10 252,18,.8'); V.upComb = comb(feather('264,46 240,2 198,-31 146,-50 88,-58 34,-56', { n: 24, len: [8, 24], w: 7, dir: -Math.PI * 0.72, flat: 1 }), brush('70,-82,.5 130,-76,2.6 176,-58,.5', { rough: 0.8, dry: 0.3 }), brush('120,-60,.5 176,-36,3 222,2,.5', { rough: 1, dry: 0.3 }));        // horn: the dark is combed up into the light
+    V.upHi = brush('40,-80,.8 162,-62,10 252,18,.8'); V.upComb = comb(feather('264,46 240,2 198,-31 146,-50 88,-58 34,-56', { n: 17, len: [8, 24], w: 9, dir: -Math.PI * 0.72, flat: 1 }), brush('70,-82,.5 130,-76,2.6 176,-58,.5', { rough: 0.8, step: 16 }), brush('120,-60,.5 176,-36,3 222,2,.5', { rough: 1, step: 16 }));        // horn: the dark is combed up into the light
     V.low = form('-14,-4! 60,0 130,6 206,22! 150,40 90,50 30,50 -24,40!', { w: [2, 6], shade: 1.4, rough: 0.6 });
     V.lowLit = blot('46,34! 80,40 124,36 178,23! 130,25 84,27!', { rough: 0.6 });
-    V.lowComb = all(['60,37,.5 96,35,3 134,30,.5', '92,42,.5 124,34,2.6 160,27,.5'], brush, { rough: 1, dry: 0.3 });
+    V.lowComb = all(['60,37,.5 96,35,3 134,30,.5', '92,42,.5 124,34,2.6 160,27,.5'], brush, { rough: 1, step: 14 });
     V.tongue = form('16,4! 60,-8 104,-16 138,-15 152,-8! 141,-5! 150,0! 122,6 80,11 24,14!', { w: [1.6, 3.6] });
     V.nares = blot('38,-68! 54,-74 78,-66! 56,-61!');
     V.tuft = blot('-60,-92! -20,-98 14,-88! 6,-80 40,-72! 18,-66 60,-52! 22,-50 52,-34! 14,-34 40,-14! 0,-18 14,2! -40,16 -70,-40', { rough: 0.8 });
@@ -939,8 +939,8 @@
     // body
     const back = '-470,120! -470,-30 -436,-116! -424,-84 -392,-160! -378,-122 -338,-196! -322,-158 -280,-218! -258,-172 -210,-200 -120,-160 0,-120 70,-70 104,-10 112,90!';
     V.back = blot(back, { step: 6 }); V.behind = bake((g) => {
-      V.back.fill(g, C.ink); g.save(); V.back.clip(g); const Z = rnd(417); for (const [x, y, a, l, c] of [[-432, -86, 2.2, 70, C.deep], [-388, -130, 2.1, 66, C.deep], [-330, -168, 2, 60, C.deep], [-276, -186, 1.9, 60, C.deep], [-420, -30, 2.3, 70, GLOOM.deep], [-370, -76, 2.2, 74, GLOOM.deep], [-318, -112, 2.1, 72, GLOOM.deep], [-262, -132, 2, 70, GLOOM.deep], [-210, -150, 1.9, 60, GLOOM.deep], [-340, -30, 2.2, 70, GLOOM.deep], [-280, -64, 2.1, 72, GLOOM.deep], [-226, -90, 2, 70, GLOOM.deep]]) for (let i = 0; i < 3; i++) { const b = a + (i - 1) * 0.16, m = l * (0.8 + 0.4 * Z()), X = x + (i - 1) * 9, Y = y + 6 * Z(); brush(`${X},${Y},.6 ${X + Math.cos(b) * m * 0.5},${Y + Math.sin(b) * m * 0.5},${7 - i * 1.4} ${X + Math.cos(b + 0.16) * m},${Y + Math.sin(b + 0.16) * m},.6`, { rough: 1, dry: 0.3 }).fill(g, c); } g.restore();
-    }, [-474, -222, 116, 124]);
+      g.save(); V.back.clip(g); const Z = rnd(417); for (const [x, y, a, l, c] of [[-432, -86, 2.2, 70, C.deep], [-388, -130, 2.1, 66, C.deep], [-330, -168, 2, 60, C.deep], [-276, -186, 1.9, 60, C.deep], [-420, -30, 2.3, 70, GLOOM.deep], [-370, -76, 2.2, 74, GLOOM.deep], [-318, -112, 2.1, 72, GLOOM.deep], [-262, -132, 2, 70, GLOOM.deep], [-210, -150, 1.9, 60, GLOOM.deep], [-340, -30, 2.2, 70, GLOOM.deep], [-280, -64, 2.1, 72, GLOOM.deep], [-226, -90, 2, 70, GLOOM.deep]]) for (let i = 0; i < 3; i++) { const b = a + (i - 1) * 0.16, m = l * (0.8 + 0.4 * Z()), X = x + (i - 1) * 9, Y = y + 6 * Z(); brush(`${X},${Y},.6 ${X + Math.cos(b) * m * 0.5},${Y + Math.sin(b) * m * 0.5},${7 - i * 1.4} ${X + Math.cos(b + 0.16) * m},${Y + Math.sin(b + 0.16) * m},.6`, { rough: 1, dry: 0.3 }).fill(g, c); } g.restore();
+    }, [-474, -222, -150, 40]);
     // torn pages
     const cut = ['-26,-14! 26,-16! 36,50 27,96! 16,84! 5,122! -8,98! -20,112! -36,44', '-28,-14! 28,-14! 34,40 36,92! 22,80! 12,104! 0,90! -14,124! -24,96! -37,50', '-24,-14! 27,-14! 38,46 30,100! 20,88! 4,112! -4,96! -18,120! -30,88! -36,40', '-28,-14! 24,-14! 36,44 34,86! 24,78! 14,116! 2,94! -12,108! -26,88! -35,40'];
     const leaf = (g, kind, far) => {
@@ -993,8 +993,8 @@
     V.ledge = both(['-118,-306! -160,-330 -210,-330 -262,-312! -244,-300 -252,-286! -234,-284 -226,-270! -200,-280 -164,-280 -126,-262!'], blot); V.ledgeLit = both(['-134,-276! -164,-292 -204,-294 -244,-292! -232,-286 -224,-278! -196,-286 -164,-284!'], blot);
     V.maw = form(twin('0,-310 -60,-290 -112,-246 -164,-184 -218,-116! -160,-60 -90,-20 0,-6'), { w: [3, 3], rough: 0.5 });
     // the light comes from your right here too. On the left the roof of his mouth is as good as black, and all along the edge the upper half throws its shadow on it
-    V.mawDim = comb(blot('-214,-116! -161,-183 -109,-244 -58,-287 4,-306! -6,-250 -44,-208 -74,-150 -92,-96 -110,-36! -158,-62!', { rough: 1 }), feather('-110,-40 -92,-96 -74,-150 -44,-208 -6,-250', { n: 18, len: [12, 44], w: 11, dir: 0.14, flat: 1 }));
-    V.eaves = comb(feather('-238,-112 -198,-142 -154,-192 -108,-244 -68,-280 -36,-302', { n: 30, len: [16, 56], w: 11, dir: 1.02, flat: 1 }), feather('36,-302 68,-280 108,-244 154,-192 198,-142 238,-112', { n: 30, len: [10, 40], w: 10, dir: Math.PI - 1.02, flat: 1 }));
+    V.mawDim = comb(blot('-214,-116! -161,-183 -109,-244 -58,-287 4,-306! -6,-250 -44,-208 -74,-150 -92,-96 -110,-36! -158,-62!', { rough: 1 }), feather('-110,-40 -92,-96 -74,-150 -44,-208 -6,-250', { n: 13, len: [12, 44], w: 14, dir: 0.14, flat: 1 }));
+    V.eaves = comb(feather('-238,-112 -198,-142 -154,-192 -108,-244 -68,-280 -36,-302', { n: 22, len: [16, 56], w: 14, dir: 1.02, flat: 1 }), feather('36,-302 68,-280 108,-244 154,-192 198,-142 238,-112', { n: 22, len: [10, 40], w: 13, dir: Math.PI - 1.02, flat: 1 }));
     V.topComb = comb(feather('-164,-184 -144,-208 -104,-254 -64,-288', { n: 17, len: [8, 30], w: 8, dir: -Math.PI + 0.72, flat: 1 }), feather('64,-288 104,-254 144,-208 164,-184', { n: 17, len: [6, 22], w: 7, dir: -0.72, flat: 1 }), feather('-32,-306 -27,-272 -14,-246', { n: 7, len: [6, 16], w: 6, dir: -0.5, flat: 1 }));
     V.throat = blot(twin('0,-150 -60,-142 -92,-110 -104,-70 -96,-34 0,-10'), { rough: 0.8 });
     // the upper half, seen from below the tip: a gable with a ridge down the middle and a hook at the end of it. Past the nostrils the light lies on both roofs
@@ -1073,7 +1073,7 @@
     const p = V.pose(s, t), dark = s.enraged > 0.5, q = poise(t, s, p), away = scatter(t, s), breath = q.breath;
     g.save(); if (p.sink) g.translate(0, p.sink);
     if (p.span > 0.02) for (const side of dark ? [-1, 1] : [-1]) for (let i = 0; i < 6; i++) { const k = clamp(p.span * 1.5 - i * 0.08); at(g, side * 230, -110, side * (0.1 + i * 0.24 * k) + Math.sin(t * 2 + i) * 0.02, lerp(0.3, 1.35, k) * (1 - i * 0.05), () => V.great.draw(g)); }
-    if (!dark) at(g, 0, 60, 0, 1 - away * 0.66, () => { g.translate(0, -60 - breath * 3); V.behind.draw(g); if (Stage.view.side && s.mood === 'dying') { g.fillStyle = C.ink; g.beginPath(); [[-440, -110], [-486, -30], [-476, -34], [-520, 46], [-506, 40], [-540, 130], [-440, 130]].forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.fill(); } });      // the last picture of a wide glass shows where his back ends
+    if (!dark) at(g, 0, 60, 0, 1 - away * 0.66, () => { g.translate(0, -60 - breath * 3); V.back.fill(g, C.ink); V.behind.draw(g); if (Stage.view.side && s.mood === 'dying') { g.fillStyle = C.ink; g.beginPath(); [[-440, -110], [-486, -30], [-476, -34], [-520, 46], [-506, 40], [-540, 130], [-440, 130]].forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.fill(); } });      // the last picture of a wide glass shows where his back ends
     if (!dark) wingArm(g, t, s, p, q, 0);
     // ---- the ruff, and the way it leaves
     const n = V.leaves.length;
