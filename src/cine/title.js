@@ -1,5 +1,6 @@
 /* TIC TAC GO: the title. It is a poster, and the one flat thing in the whole game: one bar, one circle, two inks, and black wherever both of them lie. The owner has chosen it to the pixel. So nobody adds anything here: no brush, no
    shadow (only when something hits, for a tenth of a second, there is the burst out of the fights: "it needs to be punchier, like the game is"), no edge that is not sharp, no other letters. Behind it everything is brush.
+   In the demo with the old look the sheet it is printed on is torn off all round and lies on the desk, and the words at the foot are scratched into the wood (lie() in index.html). The print itself is the same.
 
    The drawing stands in index.html, and so does everything it can do before any other file has arrived (BT.poster): the writing, the discs, the thumb on them, and where things go on this phone. Here is what it needs the game for.
      Cine.title.enter({first})             it stands. first: it has done so since the page was opened. Otherwise the night draws back to the disc and leaves it standing
