@@ -5,6 +5,7 @@
      ready.all(g, [[[x, y], ...], ...], {k, unit, col})   the yellow stroke under a line that is ready: the middles of its squares, unit the side of a square, k 0..1 it shoots out. After the grid, before the marks
      ready.dab(g, x, y, unit, seed)   the same paint on one square      swipe(g, a, b, {w, col, seed, k})   any such stroke, from a to b
      stroke('x,y,width ...', {seed, dry, rough, fat}) -> s, fill(g, s, col, k), rim(g, [s], k)   any pull of the same brush, in squares of 100: marks.js writes with it as well
+     arrow(g, L, col, z, {head, w})   an arrow, L long, from 0,0 along x        corners(g, x, y, a, b, col, z, m)   four corners round x,y, a and b how far out, corner(g, col, z, m) one of them, its point at 0,0        chevron(g, h, col, z)   its point at 0,0        turnback(g, k, col, z)   once round, the wrong way. z: the side of a square. All of them have a rim of bare paper, and the cream ones one of ink
      sheet.*   the pad: see down there
    HOW IT LOOKS. The owner has chosen it from a picture (tools/scene-preview.html, page()), and its recipe is the one in here, number by number: slim strokes, one flat colour each, an edge that trembles a little and an end that runs dry. No grain, no gloss, no shadow, no rim as long as a mark just lies there. When in doubt, leave it out */
 (function (BT) {
@@ -17,7 +18,7 @@
      full: the finished stroke, its dry end as well. bank: the same one without it, left side there and right side back, to write it bit by bit */
   const U = 100 / 85;
   function stroke(str, o = {}) {
-    const k = o.fat || 1, pt = Ink.pts(str).map((p) => ({ x: p.x / U, y: p.y / U, w: p.w / U, c: p.c })), seed = o.seed || 1, opt = { rough: o.rough === undefined ? 0.8 : o.rough, seed, k, bristle: o.bristle };
+    const k = o.fat || 1, pt = Ink.pts(str).map((p) => ({ x: p.x / U, y: p.y / U, w: p.w / U, c: p.c })), seed = o.seed || 1, opt = { rough: o.rough === undefined ? 0.8 : o.rough, seed, k, bristle: o.bristle, step: o.step };
     const keep = Ink.boil; Ink.boil = 0; const bank = Ink.brush(pt, opt).v[0][0], full = o.dry ? Ink.brush(pt, Object.assign({ dry: o.dry }, opt)).p[0] : Ink.brush(pt, opt).p[0]; Ink.boil = keep; return { full, bank, n: bank.length / 4 };
   }
   /* the first k of it: both banks up to there, and a round wet tip */
@@ -27,7 +28,7 @@
   }
   const path = (s, k = 1) => (k >= 1 ? s.full : part(s, k)), fill = (g, s, col, k = 1) => { if (k <= 0) return; g.save(); g.scale(U, U); g.fillStyle = col; g.fill(path(s, k)); g.restore(); };
   /* bare paper round all of them: only for what lies on the yellow or on black */
-  const RIM = 2.1, rim = (g, list, ks, w = RIM) => { g.save(); g.scale(U, U); g.strokeStyle = C.cream; g.lineJoin = g.lineCap = 'round'; g.lineWidth = w * 2; list.forEach((s, i) => { const k = ks ? ks[i] : 1; if (k > 0) g.stroke(path(s, k)); }); g.restore(); };
+  const RIM = 2.1, rim = (g, list, ks, w = RIM, col = C.cream) => { g.save(); g.scale(U, U); g.strokeStyle = col; g.lineJoin = g.lineCap = 'round'; g.lineWidth = w * 2; list.forEach((s, i) => { const k = ks ? ks[i] : 1; if (k > 0) g.stroke(path(s, k)); }); g.restore(); };
   /* A mark for somebody else's ground (a card, a badge, one flat colour): the strokes, and if it has to be an edge inside of them */
   const plain = (g, list, ks, col, ink) => { g.save(); g.scale(U, U); g.lineJoin = 'round'; list.forEach((s, i) => { if (ks[i] <= 0) return; const p = path(s, ks[i]); if (ink && ink !== col) { g.save(); g.clip(p); g.fillStyle = col; g.fill(p); g.strokeStyle = ink; g.lineWidth = 4; g.stroke(p); g.restore(); } else { g.fillStyle = col; g.fill(p); } }); g.restore(); };
   /* In a small picture a slim line gets lost: there the brush is broader, in three steps. On the page it is what it is */
@@ -94,6 +95,15 @@
     dab(g, x, y, z, seed, o = {}) { const h = z * 0.44; swipe(g, [x - h, y + h * 0.1], [x + h * 1.05, y - h * 0.1], { w: h * 0.72, seed, col: o.col }); },
   };
 
+  // ---------------------------------------------------------------- what points at something
+  /* the same brush, a few short pulls. Worked out once for every length; z: how large a square is */
+  function pulls(g, key, make, col, z) { const p = once(key, () => { const q = new Path2D(); make().forEach((s, i) => q.addPath(stroke(s, { seed: i * 7 + 201, rough: 0.7, step: 5 }).full)); return q; }), k = z / 100 * U; g.save(); g.scale(k, k); g.lineJoin = 'bevel'; g.lineWidth = 4; g.strokeStyle = col === C.cream ? C.ink : C.cream; g.stroke(p); g.fillStyle = col; g.fill(p); g.restore(); }
+  function arrow(g, L, col, z, o = {}) { const l = Math.round(L / z * 100), h = (o.head || 0.21) * 92, w = (o.w || 0.08) * 112, n = Math.min(l * 0.62, h * 1.1), N = (v) => v.toFixed(1); if (l < 9) return; pulls(g, ['a', l, N(h), N(w)].join(), () => [`0,0,${N(w * 0.66)} ${N(l * 0.45)},${N(w * 0.16)},${N(w * 1.04)} ${N(l - w * 0.7)},0,${N(w * 0.9)}`, `${N(l - n)},${N(-h)},${N(w * 0.66)} ${N(l - n * 0.46)},${N(-h * 0.5)},${N(w)} ${N(l)},${N(w * 0.1)},${N(w * 0.9)}`, `${N(l - n * 1.04)},${N(h * 0.96)},${N(w * 0.66)} ${N(l - n * 0.46)},${N(h * 0.5)},${N(w)} ${N(l)},${N(-w * 0.1)},${N(w * 0.9)}`], col, z); }
+  const corner = (g, col, z, m = 1) => pulls(g, 'k' + m, () => [`0.6,-3.2,7 ${-13 * m},-3.6,7.2 ${-27 * m},-3,4.6`, `-3.2,0.6,7 -3.6,${-13 * m},7.2 -3,${-27 * m},4.6`], col, z), FOUR = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  function corners(g, x, y, a, b, col, z, m = 1) { for (const [i, j] of FOUR) { g.save(); g.translate(x + i * a, y + j * b); g.scale(i, j); corner(g, col, z, m); g.restore(); } }
+  const chevron = (g, h, col, z) => { const q = h / z * 100, N = (v) => v.toFixed(1); pulls(g, 'v' + N(q), () => [`${N(-q * 0.8)},${N(-q)},5.4 ${N(-q * 0.4)},${N(-q * 0.5)},8 0,0.6,7.4`, `${N(-q * 0.8)},${N(q)},5.4 ${N(-q * 0.4)},${N(q * 0.5)},8 0,-0.6,7.4`], col, z); };
+  const turnback = (g, k, col, z) => { const n = Math.round(clamp(k) * 12); if (n < 2) return; pulls(g, 't' + n, () => { const P = [], a0 = -0.45, a1 = a0 - TAU * 0.74 * n / 12, r = 36, N = (v) => v.toFixed(1); for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); P.push(`${N(Math.cos(a) * r)},${N(Math.sin(a) * r)},${i ? 9 : 6}`); } const x = Math.cos(a1) * r, y = Math.sin(a1) * r, t = a1 - Math.PI / 2, tip = [x + Math.cos(t) * 7, y + Math.sin(t) * 7], side = (d) => `${N(x - Math.cos(t) * 11 + Math.cos(a1) * 16 * d)},${N(y - Math.sin(t) * 11 + Math.sin(a1) * 16 * d)},6.4 ${N(tip[0])},${N(tip[1])},8`; return [P.join(' '), side(1), side(-1)]; }, col, z); };
+
   // ---------------------------------------------------------------- the pad
   /* A notebook pad: cut straight, a thin uneven line of ink round it, two more sheets looking out at the right and at the bottom, three holes, and rules so faint that nothing written on them has to fight for it.
      q is what the board has measured: { left, right, top, foot: the sheet, x0, y0, z, rows, cols: the squares on it, u: a pixel on a phone, side: it lies across, seed }. All of it in stage pixels, and what the picture had in its own units is a pixel on a phone here
@@ -123,9 +133,10 @@
       still(() => { for (let i = 1; i < cols; i++) pull(`${N(s * i)},${N(-a)},${W(2.4)} ${N(s * i + 1.4)},${N(h / 2)},${W(5.4)} ${N(s * i)},${N(h + b)},${W(3)}`, rows); for (let i = 1; i < rows; i++) pull(`${N(-c)},${N(s * i)},${W(2.4)} ${N(w / 2)},${N(s * i - 1.4)},${W(5.4)} ${N(w + d)},${N(s * i)},${W(3)}`, cols); }); return out;
     }
     /* Three short pulls round every corner of the sheet, away from the squares, as one draws them round something that has just gone off. They never get as far as a square, and where there is no room there are none */
+    /* a corner where they would run into a hole goes without */
     function sparks(g, q, k) {
       if (k <= 0) return; const { u, x0, y0, z, rows, cols } = q, x1 = x0 + cols * z, y1 = y0 + rows * z, L = [[q.left, q.top, 1, 1, x0, y0], [q.right, q.top, -1, 1, x1, y0], [q.right, q.foot, -1, -1, x1, y1], [q.left, q.foot, 1, -1, x0, y1]]; g.save(); g.clip(q.cut.rim); g.strokeStyle = C.ink; g.lineCap = 'round'; g.lineWidth = 2.6 * u; g.beginPath();
-      L.forEach(([x, y, dx, dy, a, b], n) => { const far = Math.min(Math.hypot(a - x, b - y) - 7 * u, 40 * u); [0.3, 0.79, 1.27].forEach((w, i) => { const c = Math.cos(w) * dx, s = Math.sin(w) * dy, to = Math.min(far, Math.max(Math.abs(a - x) / Math.abs(c), Math.abs(b - y) / Math.abs(s)) - 6 * u), from = to - (i === 1 ? 17 : 12 + (n + i) % 3) * u; if (from < 9 * u) return; g.moveTo(x + c * from, y + s * from); g.lineTo(x + c * lerp(from, to, k), y + s * lerp(from, to, k)); }); }); g.stroke(); g.restore();
+      L.forEach(([x, y, dx, dy, a, b], n) => { const far = Math.min(Math.hypot(a - x, b - y) - 7 * u, 40 * u), S = []; [0.3, 0.79, 1.27].forEach((w, i) => { const c = Math.cos(w) * dx, s = Math.sin(w) * dy, to = Math.min(far, Math.max(Math.abs(a - x) / Math.abs(c), Math.abs(b - y) / Math.abs(s)) - 6 * u), from = to - (i === 1 ? 17 : 12 + (n + i) % 3) * u; if (from >= 9 * u) S.push([x + c * from, y + s * from, x + c * to, y + s * to]); }); if (S.some((l) => holes(q).some(([a, b, r]) => [0, 0.5, 1].some((t) => Math.hypot(lerp(l[0], l[2], t) - a, lerp(l[1], l[3], t) - b) < r + 5 * u)))) return; S.forEach((l) => { g.moveTo(l[0], l[1]); g.lineTo(lerp(l[0], l[2], k), lerp(l[1], l[3], k)); }); }); g.stroke(); g.restore();
     }
     /* wood that hundreds have sat at: a few long scratches, and where the sheet lies it has cracked. gap: what is missing, lip: the edge that catches the light */
     function desk(g, q, [bx, by, bw, bh]) {
@@ -141,5 +152,5 @@
     return { cut, paint, grid, sparks, desk };
   })();
 
-  BT.Marx = { C, U, X, O, crayon, redPencil, soak, lit, ready, swipe, stroke, fill, rim, fatOf, sheet };
+  BT.Marx = { C, U, X, O, crayon, redPencil, soak, lit, ready, swipe, stroke, fill, rim, fatOf, arrow, corner, corners, chevron, turnback, sheet };
 })(window.BT = window.BT || {});
