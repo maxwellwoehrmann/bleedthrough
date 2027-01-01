@@ -14,7 +14,7 @@
    He moves like a second hand: hold, hold, snap. Only cloth, bats and numbers are allowed to be smooth. */
 (function (BT) {
   'use strict';
-  const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, seed, merge, form, blot, brush, bristles } = BT.Ink.knife;
+  const { TAU, INK, PAPER, clamp, lerp, smooth, outBack, rnd, noise1, seed, merge, form, blot, brush, bristles, feather, hatch } = BT.Ink.knife;
   const F = BT.Figure, { KEEP, at, dot, line, tube, track, lay, corner, mix } = F, Stage = BT.Stage;
 
   const C = { ink: '#150a10', deep: '#7d0f22', hot: '#b79ae8', accent: '#f7d774', pale: '#f3ead8' };
@@ -230,54 +230,102 @@
   /* what he throws, he throws at the page: down upright, across to the side where it lies, right or left */
   const aim = (down, right, left) => { const v = Stage.view; return !v.side ? down : v.flip ? left : right; };
   /* ================================================================ ROOM
-     Light through the blinds in perfect parallel lines. Everything that holds still has a number on it. */
+     The maths room, by night. Nobody asked for the arch in the window, or for so much stone. The moon stands behind the blinds and is all the light there is. Three depths: the moon with somebody asleep before it; the wall, where
+     a sum has got out of hand; and close by, left the clock with thirteen hours, right the board on which he keeps an inventory, and candles, counted in fives.
+       L.room in ink      L.dusk the same, and the moon is gold      L.hue the room in all of its colours */
+  const POT = {
+    bare: { moon: PAPER, wall: '#241e1b', mid: '#3d3530', far: '#6a6055', rim: PAPER, chalk: '#b9ae9b', sheet: PAPER, wax: PAPER, bad: INK },
+    dusk: { moon: C.accent },
+    full: { moon: C.accent, wall: '#2c0a16', mid: '#520f22', far: '#8d2338', rim: C.hot, chalk: C.pale, sheet: C.hot, wax: C.pale, bad: C.deep },
+  };
+  POT.dusk = Object.assign({}, POT.bare, POT.dusk); const P = Object.assign({}, POT.bare); let pot = 'bare';
+  const dyed = (which, fn) => { const was = pot; if (was === which) return fn(); const q = Q; pot = which; Object.assign(P, POT[which]); Q = TINT[which === 'full' ? 1 : 0]; try { return fn(); } finally { pot = was; Q = q; Object.assign(P, POT[was]); } };
+  const soaked = (s) => clamp(((s.flood || 0) - 0.36) / 0.6);
+  /* With the last blow he gets his colours, all at once, and they break out of his face. Only while they run is anything drawn twice */
+  function twice(g, s, fn) { const k = soaked(s); if (k < 1) dyed('bare', fn); if (k <= 0) return; if (k >= 1) return dyed('full', fn); g.save(); sweep(g, -14, -190, 760, k * k * 0.9 + k * 0.1, 47); g.clip(); dyed('full', fn); g.restore(); }
   const DUTCH = 0.055;
   const tilted = (g, fn) => { g.save(); g.translate(0, -180); g.rotate(DUTCH); g.translate(0, 180); fn(); g.restore(); };
-  const SLAT = 25;
-  function slats(g, x0, x1, y0, y1, color) {
-    g.fillStyle = color; let i = 0;
-    for (let y = y0; y < y1; y += SLAT, i++) { g.beginPath(); g.moveTo(x0, y - 4); g.lineTo(x1, y - 3.4 + F.hash(i * 7) * 0.8); g.lineTo(x1, y + 4); g.lineTo(x0, y + 4.6); g.fill(); }
-  }
-  /* sun: the light in the window, lamp: the light everywhere else */
-  const paintRoom = (sun, lamp) => (g, v) => {
-    seed(51000); g.fillStyle = INK; g.fillRect(-500, -560, 1000, 1500);
+  const ARCH = '-256,-90! -256,-262 -236,-330 -184,-392 -86,-452! 12,-392 64,-330 84,-262 84,-90!', SLAT = 25;
+  const clockX = (v) => -Math.min(338, v.r - 2), clockY = (v) => Math.max(0, v.t + 340), clocked = (v) => v.r > 250, boardX = 256, lightsX = (v) => Math.min(300, v.r - 34);
+  function paintRoom(g, v) {
+    seed(51000); g.fillStyle = INK; g.fillRect(-520, -700, 1040, 780); const wide = v.r > 300;
     tilted(g, () => {
-      const pane = blot('-262,-470! 252,-470! 248,-20! -256,-20!', { rough: 1.2, step: 9 }); pane.fill(g, sun); slats(g, -262, 268, -446, -24, INK);
-      const dusk = blot('40,-470! 88,-300! 70,-160! 120,-20! 300,-10! 300,-470!', { rough: 1, step: 9 }); dusk.fill(g, INK); g.save(); dusk.clip(g); for (let i = 0; i < 25; i++) { const y = -446 + i * SLAT; shape(g, [[30, y + 10], [280, y + 10], [280, y + 13.6], [30, y + 13]], lamp); } g.restore();
-      for (const s of ['-268,-470,14 -262,-240,12 -260,-10,15', '256,-470,14 250,-240,12 250,-10,15', '-270,-24,18 0,-20,14 270,-24,18']) brush(s, { rough: 1.2 }).fill(g, INK);
-      // the same light again, on the wall
-      for (let i = 0; i < 13; i++) { const y = -392 + i * 27, l = 1 - Math.abs(i - 6) * 0.05; shape(g, [[-470, y - 30], [-296, y], [-296, y + 9 * l], [-470, y - 19]], lamp); }
+      // stone. it takes the light only round the window
+      const joints = (x0, x1, c, w, miss) => { const q = []; for (let j = 0; j < 11; j++) { const y = -404 + j * 37 + 3 * F.hash(j); for (let i = 0; i < 9; i++) { const x = x0 + i * 62 + (j % 2) * 31; if (x > x1) break; if (F.hash(i * 13 + j * 7 + x0) > miss) q.push(`${x},${y},.6 ${x + 24},${y - 1.5},${w} ${x + 56},${y + 1},.6`); if (F.hash(i * 5 + j * 11 + x0) > miss) q.push(`${x + 1},${y + 2},.8 ${x - 1},${y + 17},${w} ${x + 1},${y + 33},.6`); } } if (q.length) all(q, brush, { rough: 1, dry: 0.2 }).fill(g, c); };
+      joints(-470, -270, P.mid, 3, -0.3); joints(92, 470, P.mid, 3, -0.3); joints(92, 180, P.far, 2.6, 0.35); joints(-330, -270, P.far, 3, 0.1);
+      // the window, and the night in it
+      const hole = blot(ARCH, { rough: 1, step: 8 }); hole.fill(g, INK); g.save(); hole.clip(g);
+      dot(g, -132, -262, 122, 122, P.moon); blot('-170,-330 -148,-342 -136,-326 -150,-314 -168,-318', { rough: 1 }).fill(g, INK); blot('-74,-214 -58,-226 -44,-212 -56,-200', { rough: 1 }).fill(g, INK); blot('-212,-214 -198,-222 -190,-208 -204,-202', { rough: 1 }).fill(g, INK); feather('-44,-360 -4,-290 2,-240 -30,-180', { n: 26, len: [8, 44], w: 9, dir: Math.PI, flat: 1 }).fill(g, INK);      // it is not quite full. He minds
+      for (const [x, top, w, r] of [[24, -196, 34, 34], [58, -164, 26, 0], [-228, -142, 30, 26], [-6, -148, 22, 0]]) { const l = x - w / 2; blot(`${l},0! ${l},${top}! ${l - 4},${top}! ${l - 4},${top - 9}! ${l + w * 0.3},${top - 9}! ${l + w * 0.3},${top - 3}! ${l + w * 0.7},${top - 3}! ${l + w * 0.7},${top - 9}! ${l + w + 4},${top - 9}! ${l + w + 4},${top}! ${l + w},${top}! ${l + w},0!`, { rough: 0.6 }).fill(g, x < 0 ? INK : P.wall); if (r) blot(`${l - 7},${top - 8}! ${x},${top - 8 - r}! ${l + w + 7},${top - 8}!`, { rough: 0.6 }).fill(g, x < 0 ? INK : P.wall); g.fillStyle = P.moon; g.fillRect(x - 3, top + 16, 5, 9); if (w > 30) g.fillRect(x + 5, top + 40, 5, 9); }
+      for (const [x, y] of [[40, -300], [62, -244], [20, -250], [52, -352]]) brush(`${x - 5},${y},.4 ${x},${y},2.6 ${x + 5},${y},.4`, { rough: 0.3 }).fill(g, P.moon);
+      // blinds. one of them has given up, and the lowest hangs by one string
+      for (let i = 0; i < 12; i++) { const y = -440 + i * SLAT, k = i === 8 ? 1 : 0, sag = i > 10 ? (i - 10) * 7 : F.hash(i * 7) * 1.4; brush(k ? `-262,${y},6 -120,${y + 2},6 -104,${y + 17},6 -84,${y + 1},6 90,${y},6` : `-262,${y - sag},${5.6 + F.hash(i)} -80,${y},${6.4 + F.hash(i * 3)} 90,${y + sag},${6 + F.hash(i * 5)}`, { rough: 0.9 }).fill(g, INK); if (i > 1) brush(`0,${y + 5.4},.6 38,${y + 5.6 + sag * 0.5},${i % 3 ? 1.6 : 2.6} 84,${y + 6 + sag},.6`, { rough: 0.6, dry: 0.2 }).fill(g, P.far); }
+      for (const x of [-222, 44]) brush(`${x},-460,3 ${x + 1},-300,3.4 ${x - 1},-120,3`, { rough: 0.5 }).fill(g, INK); g.restore();
+      // the arch round it, in wedges, with the moon on their edges
+      g.lineWidth = 26; g.strokeStyle = INK; hole.trace(g); g.stroke(); brush('-264,-96,2.6 -265,-262,4.6 -246,-334,4 -190,-402,3.4 -88,-466,2', { rough: 1, dry: 0.15 }).fill(g, P.rim); brush('94,-96,1 95,-262,2.6 74,-334,2.4 18,-402,2', { rough: 1, dry: 0.3 }).fill(g, P.far);
+      for (const [a, b, c, d] of [[-264, -150, -286, -146], [-264, -206, -290, -204], [-264, -262, -292, -266], [-256, -312, -284, -326], [-236, -350, -258, -374], [-200, -392, -216, -420]]) brush(`${a},${b},3.4 ${c},${d},2`, { rough: 0.8 }).fill(g, P.rim);
+      brush('-300,-90,3 -80,-92,8 120,-90,5', { rough: 1.2 }).fill(g, INK); brush('-284,-97,1 -120,-98,3.4 30,-97,1', { rough: 1, dry: 0.3 }).fill(g, P.rim);
+      // his chair. One sees it when he is not in it
+      blot('-92,20! -84,-196! -96,-226! -72,-218! -52,-246 -14,-262! 24,-246 44,-218! 68,-226! 56,-196! 64,20!', { rough: 1 }).fill(g, INK); brush('-86,10,3 -79,-190,4.6 -88,-218,2', { rough: 1, dry: 0.2 }).fill(g, P.rim); brush('-72,-214,1 -50,-240,4 -14,-256,3 22,-240,4 42,-214,1', { rough: 1, dry: 0.2 }).fill(g, P.rim); brush('58,10,2 51,-190,3 60,-218,1', { rough: 1, dry: 0.3 }).fill(g, P.far);
+      for (const x of [-52, -33, -14, 5, 24]) brush(`${x},-20,1.6 ${x},-150,3 ${x},-206,.8`, { rough: 1, dry: 0.3 }).fill(g, P.mid); at(g, -14, -224, 0, 0.5, () => R.bats[1].draw(g)); joints(-250, 240, P.mid, 2.6, 0.55);
+      // the projector. It has been up here so long that somebody has moved in
+      form('-258,-424! -128,-430! -122,-366! -144,-356! -238,-354! -262,-366!', { w: [2, 4], rough: 0.8 }).draw(g, INK, P.rim); dot(g, -150, -392, 15, 14, P.mid); dot(g, -150, -392, 8, 8, INK); dot(g, -154, -396, 3, 3, P.rim); for (let i = 0; i < 4; i++) { g.fillStyle = P.far; g.fillRect(-246 + i * 12, -398, 6, 20); }
+      // the sum on the wall. It was a small one
+      [['12 x 12', 118, -326, 19, 0.02], ['= 144', 126, -302, 21, -0.02], ['x 144', 120, -277, 20, 0.03], ['= 20736', 112, -251, 21, 0], ['x 20736', 104, -225, 20, 0.02], ['= 429981696', 98, -200, 20, 0.04], ['x 429981696', 104, -176, 19, 0.02], ['= 184884258895036416', 98, -153, 18, 0.06], ['x 184884258895036416', 96, -132, 15, 0.08]].forEach(([q, x, y, z, a]) => hand(g, q, x, y, z, a, P.far, 'Hand', 'left'));
+      brush('112,-290,.8 160,-292,2.6 184,-289,.8', { rough: 1 }).fill(g, P.far);
+      // the inventory. He keeps it up to date
+      if (wide) at(g, boardX, 0, 0.02, 1, () => {
+        blot('0,-352! 190,-362! 192,-112! 2,-106!', { rough: 1.2 }).fill(g, INK); for (const [q, c] of [['0,-352,6 96,-357,7 190,-362,6', P.mid], ['0,-354,6 -1,-230,8 2,-106,6', P.rim], ['0,-106,7 96,-108,9 192,-112,8', P.mid]]) brush(q, { rough: 1, dry: 0.12 }).fill(g, c); hatch('10,-340! 184,-350! 184,-122! 10,-116!', { a: 0.5, s: 17, w: 2, fray: 60, dash: 80 }).fill(g, P.wall);
+        hand(g, 'THINGS', 64, -305, 27, -0.02, P.rim, 'Display'); hand(g, 'IN HERE', 64, -281, 25, -0.02, P.rim, 'Display');
+        [['tiles', '144'], ['gum', '61'], ['bats', '1'], ['flies', '7'], ['flies', '6'], ['friends', '0'], ['you', '\u00bd']].forEach(([a, b], i) => { const y = -257 + i * 19; hand(g, a, 12, y, 19, 0.02, P.chalk, 'Hand', 'left'); hand(g, b, 118, y + 1, 20, 0.02, i > 5 ? P.rim : P.chalk, 'Hand', 'right'); }); brush('8,-200,.8 50,-201,3 122,-199,.8', { rough: 1 }).fill(g, P.rim);
+      });
+      else { brush(`${boardX + 4},-350,5 ${boardX + 2},-230,7 ${boardX + 5},-106,5`, { rough: 1, dry: 0.12 }).fill(g, P.rim); hatch(`${boardX + 10},-340! 340,-350! 340,-122! ${boardX + 10},-116!`, { a: 0.5, s: 17, w: 2, fray: 60, dash: 80 }).fill(g, P.wall); }
+      // the clock. tall, narrow and always a little before its time
+      if (clocked(v)) at(g, clockX(v), clockY(v), 0.015, 1, () => {
+        blot('-62,40! -62,-356! -40,-380! 0,-404! 42,-380! 62,-356! 62,40!', { rough: 1 }).fill(g, INK);
+        for (const [q, c, d] of [['60,38,4 59,-120,6 60,-348,4', P.rim, 0.1], ['60,-350,3 40,-376,4 0,-400,3', P.rim, 0.2], ['-58,-350,4 0,-352,3 58,-352,5', P.rim, 0.25], ['-50,-210,3 0,-212,4 52,-212,5', P.rim, 0.25], ['-50,-70,3 0,-72,4 54,-72,6', P.rim, 0.25], ['-54,38,4 -55,-120,5 -56,-340,4', P.mid, 0.1], ['34,-198,2 35,-140,3 34,-88,2', P.far, 0.2], ['-34,-198,2 -35,-140,3 -34,-88,2', P.far, 0.2]]) brush(q, { rough: 1, dry: d }).fill(g, c);
+        hatch('-54,-208! -38,-208! -38,-76! -54,-76!', { a: 1.2, s: 8, w: 2, fray: 8 }).fill(g, P.mid); hatch('-50,-66! 54,-66! 54,36! -50,36!', { a: 0.9, s: 11, w: 2.2, fray: 30, dash: 50 }).fill(g, P.mid);
+        dot(g, 2, -272, 47, 48, P.rim); dot(g, 1, -273, 42, 43, INK); dot(g, 2, -272, 38, 39, P.sheet); for (let i = 0; i < 13; i++) { const a = i / 13 * TAU, n = [13, 0, 0, 3, 0, 0, 6, 0, 0, 0, 10][i]; n ? hand(g, String(n), 2 + Math.sin(a) * 27, -271 - Math.cos(a) * 28, 17, 0, INK, 'Display') : line(g, [[2 + Math.sin(a) * 35, -272 - Math.cos(a) * 36, 2.4], [2 + Math.sin(a) * 28, -272 - Math.cos(a) * 29, 2.4]], INK); }          // a dozen and one
+      });
+      // what the blinds leave of the moon, on the wood and on the stone
+      if (clocked(v)) for (let i = 0; i < 6; i++) { const y = -196 + i * 24; brush(`${clockX(v) + 12},${y - 12},.6 ${clockX(v) + 36},${y - 6},${5 - i * 0.5} ${clockX(v) + 60},${y},${6 - i * 0.6}`, { rough: 1, dry: 0.25 }).fill(g, P.rim); }
     });
-    seed(51400); g.fillStyle = INK; g.fillRect(-500, 2, 1000, v.b + 20); brush('-480,3,4 -200,2,5 0,3,4 230,2,5 480,3,4', { rough: 1 }).fill(g, lamp);
-    for (let i = 0; i < 7; i++) { const y = 22 + i * 30, d = 26 + i * 4; for (const s of [-1, 1]) shape(g, [[s * 236, y], [s * 460, y + d], [s * 460, y + d + 9], [s * 236, y + 8]], i > (v.b - 30) / 34 ? INK : lamp); }
-  };
+    // four, and one across: that makes five
+    const X = lightsX(v); for (const [x, h] of [[-27, 62], [-9, 78], [9, 54], [27, 70]]) { blot(`${X + x - 9},4! ${X + x - 8},${-h}! ${X + x + 8},${-h - 1}! ${X + x + 9},4!`, { rough: 0.7 }).fill(g, INK); blot(`${X + x - 6},4! ${X + x - 5.4},${-h + 3}! ${X + x + 1},${-h + 2}! ${X + x + 2},-30! ${X + x - 1},4!`, { rough: 0.8 }).fill(g, P.wax); brush(`${X + x - 5},${-h + 3},4 ${X + x - 7},${-h + 16},5 ${X + x - 6},${-h + 27},1`, { rough: 0.6 }).fill(g, P.wax); }
+    blot(`${X - 44},-7! ${X + 40},-45! ${X + 46},-31! ${X - 38},8!`, { rough: 0.7 }).fill(g, INK); blot(`${X - 38},-7! ${X + 38},-41! ${X + 41},-35! ${X - 35},0!`, { rough: 0.8 }).fill(g, P.wax);
+    g.fillStyle = INK; g.fillRect(-520, 2, 1040, 78); brush('-480,3,4 -260,1.5,5.5 -60,3,3.5 180,1.6,5 480,3,4', { rough: 1.2 }).fill(g, P.rim);
+  }
   function buildRoom() {
-    seed(51900); R = { sprites: [], wet: { n: 0, k: 0, t: -9, f: 0 } }; R.bats = batSprites(INK, PAPER);
+    seed(51900); R = { sprites: [] }; R.bats = batSprites(INK, PAPER);
     /* it was here first. head down, wrapped in itself */
     R.sleeper = F.sprite((g) => {
       const j = { w: [2.4, 3.2], rough: 0.3, step: 3 }; for (const d of [-1, 1]) { line(g, [[d * 4, -4, 3.4], [d * 5, 8, 4.4]], PAPER); line(g, [[d * 4, -4, 1.8], [d * 5, 8, 2.6]], INK); form(`${d * 15},78! ${d * 21},103! ${d * 3},90!`, j).draw(g, INK, PAPER); }
       form('-15,76 -10,90 0,93 10,90 15,76 10,64 -10,64', j).draw(g, INK, PAPER); form('0,0! -10,3 -20,16 -24,38 -21,58 -15,72! -7,64! 0,69! 7,64! 15,72! 21,58 24,38 20,16 10,3!', j).draw(g, INK, PAPER);
       line(g, [[3, 6, 0.6], [-5, 34, 3], [1, 62, 0.6]], PAPER); for (const d of [-1, 1]) line(g, [[d * 10, 10, 0.4], [d * 16, 36, 2.2], [d * 13, 64, 0.4]], PAPER);
     }, [-36, -10, 36, 108], { still: true, zoom: 1.9 });
-    R.sprites.push(...R.bats, R.sleeper); L.room = Stage.crisp(paintRoom(PAPER, PAPER)); L.hue = Stage.crisp(paintRoom(C.accent, C.deep));
+    R.sprites.push(...R.bats, R.sleeper); L.room = Stage.layer((g, v) => dyed('bare', () => paintRoom(g, v))); L.dusk = Stage.layer((g, v) => dyed('dusk', () => paintRoom(g, v))); L.hue = Stage.layer((g, v) => dyed('full', () => paintRoom(g, v)));
   }
 
-  /* ---- With every blow the subject bleeds into the room: six wet sweeps, the biggest and loudest shape first, his skin last. One sweep takes 0.2 s, and the next one waits for it.
-     flood says how many there ought to be; n are done, k is how far the next one is */
-  const FLOOD = [0.08, 0.25, 0.42, 0.58, 0.74, 0.9];
-  function flooding(s, t) {
-    const Z = R.wet, f = s.flood || 0, dt = t - Z.t, want = FLOOD.filter((x) => f >= x).length, ready = !L.hue.dirty; Z.t = t; if (Z.f !== f || dt) { if (want < Z.n || dt < 0 || dt > 0.4 || (!dt && Z.f !== f)) { Z.n = want; Z.k = 0; } else if (want > Z.n && dt > 0 && (ready || Z.n > 1)) { Z.k += dt / 0.2; if (Z.k >= 1) { Z.n++; Z.k = 0; } } } Z.f = f; return Z;
-  }
   /* the edge of a sweep that began at x, y: fingers of it run ahead */
   function sweep(g, x, y, r, k, sd) {
     const P = [], n = 26, R0 = r * (0.04 + k * (1.9 - 0.9 * k)); for (let i = 0; i < n; i++) { const a = i / n * TAU, q = R0 * (i % 2 ? 0.82 + 0.1 * F.hash(i * 3 + sd) : 1.02 + 0.2 * F.hash(i * 7 + sd)); P.push([x + Math.cos(a) * q, y + Math.sin(a) * q * 0.9]); }
     g.beginPath(); P.forEach((p, i) => { const q = P[(i + 1) % n]; i ? g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2) : g.moveTo((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }); { const p = P[0], q = P[1]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); } g.closePath();
   }
-  const paneClip = (g) => { tilted(g, () => { g.beginPath(); g.moveTo(-266, -560); g.lineTo(270, -560); g.lineTo(256, -26); g.lineTo(-262, -26); g.closePath(); }); g.clip(); };
   function classroom(g, t, s) {
-    colour = false; if (R.since === undefined || t < R.since) R.since = t; if (L.hue.dirty && (s.flood > 0 || t - R.since > 1)) L.hue.paint();       // painted while nobody is looking, before it is needed
-    const Z = flooding(s, t), n = L.hue.dirty ? 0 : Z.n, k = L.hue.dirty ? 0 : Z.k;
-    if (n < 2) { lay(g, L.room); if (n === 1) { g.save(); paneClip(g); lay(g, L.hue); g.restore(); } if (k > 0) { g.save(); if (!n) paneClip(g); sweep(g, n ? 0 : -20, n ? 20 : -60, n ? 620 : 500, k, n * 11 + 3); g.clip(); lay(g, L.hue); g.restore(); } } else lay(g, L.hue);
+    colour = false; const hp = s.hp === undefined ? 1 : s.hp, f = smooth(0.02, 0.15, s.flood || 0);
+    for (const k of ['dusk', 'hue']) if (L[k].dirty && (f > 0 || hp < 0.34) && g.canvas.width > 16) { L[k].paint(); break; }       // painted while nobody is looking, before anybody needs them, one at a time
+    twice(g, s, () => {
+      if (pot === 'full') lay(g, L.hue); else if (f >= 1) lay(g, L.dusk); else { lay(g, L.room); if (f > 0) { g.save(); sweep(g, -128, -262, 190, f * 0.55, 21); g.clip(); lay(g, L.dusk); g.restore(); } }          // the moon is gold, from its middle outwards
+      awake(g, t, s, f >= 1 ? C.accent : P.moon);
+    });
+  }
+  /* what moves in here: the clock, the candles, and somebody who would rather not */
+  function awake(g, t, s, glow) {
+    const v = Stage.view, k = tick(t, 1, 0.1), X = clockX(v), L5 = lightsX(v); if (clocked(v)) tilted(g, () => at(g, X, clockY(v), 0.015, 1, () => {
+      const a = (k.n + k.e) % 65 / 65 * TAU, b = Math.sin(t * Math.PI) * 0.2; line(g, [[2, -272, 5], [2 + Math.sin(0.62) * 17, -272 - Math.cos(0.62) * 17, 4]], INK, KEEP); line(g, [[2, -272, 4], [2 - 18, -272 - 18, 3]], INK, KEEP); line(g, [[2, -272, 2], [2 + Math.sin(a) * 31, -272 - Math.cos(a) * 31, 2]], P.bad, KEEP); dot(g, 2, -272, 4, 4, INK);
+      line(g, [[0, -208, 2.6], [Math.sin(b) * 88, -208 + Math.cos(b) * 88, 2.6]], P.far, KEEP); dot(g, Math.sin(b) * 94, -208 + Math.cos(b) * 94, 13, 13, INK); dot(g, Math.sin(b) * 94, -208 + Math.cos(b) * 94, 11, 11, P.rim); dot(g, Math.sin(b) * 94 + 3, -205 + Math.cos(b) * 94, 7.4, 7.4, INK);
+    }));
+    for (const [i, x, h] of [[0, -27, 62], [1, -9, 78], [2, 9, 54], [3, 27, 70]]) { const w = s.calm ? 0 : Math.sin(t * 7 + i * 2) * 1.6 + Math.sin(t * 11.3 + i) * 1.2, y = -h - 3, H = 21 + (s.calm ? 0 : 2.4 * Math.sin(t * 9 + i * 1.7)); g.fillStyle = INK; g.beginPath(); g.moveTo(L5 + x - 9, y + 2); g.quadraticCurveTo(L5 + x - 11, y - 12, L5 + x + w, y - H - 9); g.quadraticCurveTo(L5 + x + 12, y - 12, L5 + x + 9, y + 2); g.fill(); g.fillStyle = glow; g.beginPath(); g.moveTo(L5 + x, y); g.bezierCurveTo(L5 + x - 9, y - 5, L5 + x - 5, y - 13, L5 + x + w, y - H); g.bezierCurveTo(L5 + x + 6, y - 13, L5 + x + 9, y - 5, L5 + x, y); g.fill(); line(g, [[L5 + x, y + 3, 2], [L5 + x + w * 0.2, y - 5, 1.6]], INK, KEEP); }
     tilted(g, () => {
       // somebody is asleep in here. one eye now and then
       const up = s.mood === 'rattled' || s.mood === 'hurt' || s.mood === 'crossed' ? 1 : F.beat(t, 11.3, 1.3, 0.06, 0.06, 4), to = clamp(((s.look ? s.look.x : 0) + 190) / 300, -1, 1); at(g, -190 - tight() * 0.75, -352, Math.sin(t * 0.9) * 0.03 + s.hurt * s.hurt * Math.sin(t * 30) * 0.12, 1.5 + tight() * 0.007, () => {
@@ -294,11 +342,9 @@
        over 1 the arm is drawn over the page, front 1 in front of the abacus     hold 1 the abacus is in his hand, lift [x, y, turn] where he takes it, cage 1 he looks at you over the top of it
        collar 0..1 how far it has risen     hair 0..1 three of them have come loose     gloom, sweat, still 1 he does not even breathe
        undone 0..1 what is nought divided by nought     poof seconds since he became a bat     big 0..1 he leans in and forgets to blink */
-  /* his colours, by how much of the subject has bled into him: 0 ink on paper. 1 and 2 are the room. Then his clothes, his things, his hair and eyes, and last of all his skin. By then you know who he takes after */
-  const TINT = (() => {
-    const all = [{ n: 0, wet: 0, skin: KIDSKIN, face: PAPER, white: PAPER, tongue: PAPER, lining: PAPER, stripe: PAPER, lapel: PAPER, shirt: PAPER, cuff: PAPER, rim: PAPER, wood: PAPER, field: PAPER, beadA: INK, beadB: PAPER, shine: PAPER }], add = (d) => all.push({ ...all[all.length - 1], ...d, n: all.length });
-    add({}); add({}); add({ lining: C.deep, stripe: C.accent, lapel: C.hot, rim: C.hot }); add({ wood: C.accent, field: C.pale, beadA: C.deep, beadB: C.hot, wet: 1 }); add({ shine: C.hot, white: C.accent, tongue: C.deep }); add({ skin: { fill: C.hot, ink: INK }, face: C.hot }); return all;
-  })();
+  /* his colours: ink on paper until the last blow, and then everything he has. By then you know who he takes after */
+  const TINT = [{ skin: KIDSKIN, face: PAPER, white: PAPER, tongue: PAPER, lining: PAPER, stripe: PAPER, lapel: PAPER, shirt: PAPER, cuff: PAPER, rim: PAPER, wood: PAPER, field: PAPER, beadA: INK, beadB: PAPER, shine: PAPER },
+    { wet: 1, skin: { fill: C.hot, ink: INK }, face: C.hot, white: C.accent, tongue: C.deep, lining: C.deep, stripe: C.accent, lapel: C.hot, shirt: PAPER, cuff: PAPER, rim: C.hot, wood: C.accent, field: C.pale, beadA: C.deep, beadB: C.hot, shine: C.hot }];
   let Q = TINT[0];
   const WHOSE = { open: 'eyes', slant: 'eyes', iris: 'eyes', lead: 'eyes', cross: 'eyes', undone: 'flat', brow: 'brow', mouth: 'mouth', wrist: 'hand', elbow: 'hand', rot: 'hand', curl: 'hand', thumb: 'hand', body: 'body', collar: 'cloth', hair: 'cloth', lift: 'hand', gloom: 'flat', sweat: 'flat', sum: 'flat', busy: 'flat', over: 'flat', front: 'flat', hold: 'flat', cage: 'flat', still: 'flat', poof: 'flat', big: 'head', slap: 'flat' };
   const REST = {
@@ -376,10 +422,11 @@
     K.face = form('-64,-50 -70,-10 -68,30 -58,64 -36,100! -14,126 6,130 22,120! 48,88 66,44 72,4 68,-46 0,-90', { w: [1.4, 3.4], shade: 0.4 });
     // half of him is venetian blind
     K.dark = blot('14,-96! 18,-30! 4,4! 20,52! 10,74! 26,100! 12,140! 96,140! 96,-96!', E);
+    K.darkFe = feather('15,-90 17,-34 6,2 20,50 11,74 25,98', { n: 17, len: [4, 15], w: 5, dir: Math.PI - 0.5, flat: 1 });
     K.bars = all(['16,-34! 78,-46! 78,-39! 16,-25!', '30,26! 78,14! 78,23! 36,36!', '20,64! 74,50! 72,60! 26,75!', '24,96! 60,84! 54,95! 25,106!'], blot, { rough: 0.5, step: 4 });
     K.ear = form('4,-22! -22,-52! -58,-74! -56,-40 -44,-8 -20,26 4,30!', { w: [1.6, 4], rough: 0.5 }); K.earSh = blot('2,-14! -46,-59! -47,-36 -38,-8 -16,16! -2,20! -14,2 -19,-12! -8,-6 4,-2!', E);
     K.hair = blot('-72,24! -78,-26 -76,-72 -54,-104 -18,-122 24,-120 58,-102 78,-68 80,-24 74,24! 68,-6! 62,-44 44,-68 22,-72! 2,-24! -18,-70! -42,-66 -60,-42 -66,-6!', { rough: 0.5, step: 4 });
-    K.shine = merge(brush('-61,-44,0.6 -58,-82,8.5 -30,-108,1', {}), brush('40,-104,0.6 58,-82,5 61,-54,0.6', {}));       // one gleam on the pomade, and its answer on the other side
+    K.shine = all(['-61,-44,0.6 -58,-82,8.5 -30,-108,1', '-50,-60,.6 -46,-84,3.4 -24,-102,.6', '40,-104,0.6 58,-82,5 61,-54,0.6', '30,-106,.6 46,-86,2.6 50,-66,.5'], brush, { rough: 0.6, dry: 0.2 });       // one gleam on the pomade, and its answer on the other side
     K.loose = ['0,0,3 -6,-34,3.4 -24,-54,2.6 -40,-50,.6', '0,0,3 2,-42,3.4 10,-70,2.6 28,-76,.6', '0,0,2.6 12,-26,3 34,-36,2.4 46,-24,.6'].map((s) => brush(s, { rough: 0.2, step: 3 }));
     K.nose = blot('0,-6! 14,26! 22,50! 12,60! -9,55! -8,51! 9,53! 11,47! 4,26!', { rough: 0.3, step: 3 });
     // body, scene space
@@ -499,7 +546,7 @@
     const earL = S.earL(turn, t) - turn, earR = S.earR(turn, t) - turn, perk = p.hair * 0.12 - (F.beat(t, 6.1, 0.26) * 0.14) * live - s.beat * 0.03;
     for (const [d, w, z] of [[1, earR, 1], [-1, earL, 0.92]]) { g.save(); g.scale(d < 0 ? 1 : -1, 1); at(g, -66, 4, (p.hair * -0.12 + (d > 0 ? F.beat(t, 6.1, 0.26) : F.beat(t, 7.7, 0.22, 0.35, 0.25, 2)) * 0.14 * live + s.beat * 0.03) - w * d * 0.9, z, () => { K.ear.draw(g, Q.face, INK); K.earSh.fill(g, INK); }); g.restore(); }
     const drop = S.jaw(Math.max(0, p.mouth.open + s.talk * 7 - 8) * 0.8, t), jaw = (x, y, o) => { const k = smooth(56, 104, y); o[0] = x; o[1] = y + drop * k; };
-    K.face.draw(g, Q.face, INK, jaw); K.face.within(g, () => { K.dark.fill(g, INK, jaw); K.bars.fill(g, Q.face, jaw); const d = Math.max(p.gloom, lit); if (d > 0.02) { const y = lerp(-90, 2, d); shape(g, [[-90, -110], [90, -110], [90, y - 34], [2, y], [-90, y - 34]], INK); }       // the shadow comes down like his hair does, in a point, and stops at the brows
+    K.face.draw(g, Q.face, INK, jaw); K.face.within(g, () => { K.dark.fill(g, INK, jaw); K.darkFe.fill(g, INK, jaw); K.bars.fill(g, Q.face, jaw); const d = Math.max(p.gloom, lit); if (d > 0.02) { const y = lerp(-90, 2, d); shape(g, [[-90, -110], [90, -110], [90, y - 34], [2, y], [-90, y - 34]], INK); }       // the shadow comes down like his hair does, in a point, and stops at the brows
       }, jaw);
     K.hair.fill(g, INK); K.shine.fill(g, Q.shine);
     const loose = S.hair(turn * 3 + p.y * 0.02, t) - turn * 3 - p.y * 0.02; if (p.hair > 0.05) K.loose.forEach((h, i) => at(g, -8 + i * 8, -114, (i - 1) * 0.1 + loose * (0.8 + i * 0.2) + Math.sin(t * 11 + i * 2) * 0.09 * live, p.hair, () => h.fill(g, INK)));
@@ -557,7 +604,7 @@
   }
   /* the uniform stays. what was in it goes up */
   function gone(g, t, u) {
-    const k = clamp(u / 0.2), up = u < 1.5 ? 0 : (u - 1.5) * (u - 1.5) * 300; batCal(g, t, -14 + Math.sin(t * 1.7) * 14 * smooth(0.2, 0.8, u), -178 - up + 6 * Math.sin(t * 3), 2.5 * outBack(clamp(u / 0.14)), INK, PAPER, Q.n > 5 ? K.tiny2 : K.tiny);
+    const k = clamp(u / 0.2), up = u < 1.5 ? 0 : (u - 1.5) * (u - 1.5) * 300; batCal(g, t, -14 + Math.sin(t * 1.7) * 14 * smooth(0.2, 0.8, u), -178 - up + 6 * Math.sin(t * 3), 2.5 * outBack(clamp(u / 0.14)), INK, PAPER, Q.wet ? K.tiny2 : K.tiny);
     if (k < 1) for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, r = 60 + 150 * outBack(k) * (0.8 + 0.3 * F.hash(i)), w = 30 * (1 - k * k) * (0.8 + 0.4 * F.hash(i * 3)); smoke(g, -14 + Math.cos(a) * r, -170 + Math.sin(a) * r * 0.9, w, i * 1.7 + u * 3, i); }
   }
   /* his left arm from the elbow on, in front of the abacus */
@@ -579,9 +626,7 @@
     g.restore();
     if (p.over > 0.5) kidArm(g, t, p);
   }
-  /* whatever is being swept over is drawn once more in its new colours, inside the wet edge */
-  function inColour(g, t, s, draw) { const Z = flooding(s, t); Q = TINT[Z.n]; draw(g, t, s); if (Z.k > 0 && Z.n > 1 && Z.n < 6) { g.save(); sweep(g, -14, -150, 470, Z.k, Z.n * 11 + 3); g.clip(); Q = TINT[Z.n + 1]; draw(g, t, s); g.restore(); } }
-  const student = (g, t, s) => inColour(g, t, s, kid), studentHand = (g, t, s) => inColour(g, t, s, kidRight);
+  const student = (g, t, s) => twice(g, s, () => kid(g, t, s)), studentHand = (g, t, s) => twice(g, s, () => kidRight(g, t, s));
   /* the lights go out in alphabetical order. then one bat, then two, then four */
   function morphBeat(g, t, p) {
     const k = (p - 0.27) / 0.13; if (k <= 0 || k >= 1) return;
@@ -1028,7 +1073,7 @@
 
   function build() {
     L = {}; buildRoom(); buildCal(); buildWorld(); buildCount();
-    for (const k in L) if (k !== 'night' && k !== 'hue') L[k].paint();
+    for (const k in L) if (k !== 'night' && k !== 'hue' && k !== 'dusk') L[k].paint();
     [...R.sprites, ...W.sprites, ...D.sprites].forEach((s) => s.bake());
   }
   function free() {
