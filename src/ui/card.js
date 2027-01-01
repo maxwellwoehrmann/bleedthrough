@@ -23,7 +23,7 @@
     sell: 'Sell', keep: 'Keep it', tape: 'Tape', move: 'Move', right: 'to the right', use: 'Use it', close: 'Close', what: 'Tape it to what?', which: 'Tape which two?', good: 'Two things, one slot. For good.', read: 'Tap one to read it. Tap it again to put it back.', back: 'Tap it again to put it back.', back2: 'Tap one again to put it back.', stuck: 'Those two are taped already.', no: 'Not now', noSub: 'keep the tape', yes: 'Tape them', yesSub: 'for good', under: 'more', none: 'Nothing in here yet.', more: 'There is room for one more.', later: 'Save it for class.', fine: 'Nothing hurts right now.', all: 'All of your marks, so far.', nowhere: 'Nothing to use it on yet.', gone: 'The principal has it.',
     fresh: 'new', costs: 'It costs {n} candy.', short: 'You are {n} candy short.', forCandy: 'for {n} candy', less: '{n} candy short',
     used: 'used up for this {per}', left: '{n} left this {per}', page: "Three O's cost you {n}.", size: '{n} by {n} squares.', health: '{n} health', then: 'And now and then', lord: 'As a boss', half: 'From half health on', now: 'And now' }, W.bag), put = (s, v) => (W.put ? W.put(s, v) : s);
-  const SHADE = '#dacdb4', QUIET = '#a398ab', ASLEEP = '#3b3444', CREAM = '#fffaf0';
+  const SHADE = '#dacdb4', QUIET = '#a89c8a', ASLEEP = '#3b332f', CREAM = '#fffaf0';
 
   UI.css(`
     .crd { position: relative; color: var(--ink); padding: 9px 18px 15px; display: flex; flex-direction: column; touch-action: pan-y; }
@@ -47,7 +47,7 @@
     .crd .joke { font-style: italic; font-size: 16px; line-height: 1.16; color: #6d5f55; margin-top: 12px; } .crd .warn { font: 19px/1.12 Hand; color: #c4300f; }
     .crd.bump { animation: bump .2s var(--slap); }
 
-    .bag.full { background: #17121c; } .bag .panel { gap: 0; padding-left: 14px; padding-right: 14px; } .bag .purse { display: flex; align-items: center; gap: 14px; flex: none; min-height: 42px; margin-bottom: 4px; } .bag .purse h2 { flex: 1; }
+    .bag.full { background: #14100f; } .bag .panel { gap: 0; padding-left: 14px; padding-right: 14px; } .bag .purse { display: flex; align-items: center; gap: 14px; flex: none; min-height: 42px; margin-bottom: 4px; } .bag .purse h2 { flex: 1; }
     .bag .purse span { display: inline-flex; align-items: center; gap: 4px; font: 21px/1 Thick; color: ${CREAM}; }
     @media (max-width: 380px) { .bag .purse { gap: 7px; } }      /* five digits of candy and a roll of tape: the last number hung over the edge */
     .bag .purse small { font: 16px/1 Pencil; color: ${QUIET}; margin: 4px 0 0 -3px; }
@@ -229,7 +229,7 @@
       const k = !run.first && (R.KITS || {})[run.kit]; if (k) { const now1 = stands(run)[0], b = item({ kit: run.kit }, 'kit', [UI.el.kit(run.kit, small ? 36 : V.side ? 58 : 44), h('span.kw1', h('b', curly(k.name.length > 26 ? k.short : k.name)), h('span', { html: plain(now1 || textOf(run, { kit: run.kit })) }))], `${SAY.kit}: ${k.name}. ${now1 || ''}`); b.classList.add('kit1'); K.gloss(b.querySelector('.kw1 > span'), true); home.replaceChildren(b); } paint();
     }
     /* what is up stands on paper, everything else on the dark. A mark is on paper anyway */
-    function paint() { let done1 = false; list.forEach((q) => { const on = sel ? !!q.what.trinket && sel.includes(q.what.trinket) : !done1 && sameThing(q.what, now); if (on && q.what.mark) done1 = true; q.b.setAttribute('aria-selected', on); const special = q.what.mark && q.what.mark !== 'x', want = q.what.mark ? (on ? '#fffaf0' : special ? '#e2d8e2' : '#8d8194') : on ? (sel ? 'away' : 'on') : ''; if (q.look !== want) { q.look = want; tile(q.b, want === 'on', q.what.mark ? want : null); if (want === 'away') thread(q.b); q.b.classList.toggle('away1', want === 'away'); } const ok = !!sel && goes(q.what.trinket); q.b.classList.toggle('may', ok && !on && sel.length < 2); q.b.classList.toggle('no', !!sel && !ok && !on); }); p.closest('.layer').classList.toggle('pairing', !!sel); p.closest('.layer').classList.toggle('guested', !!sel && !!fresh); if (sel) places(); }
+    function paint() { let done1 = false; list.forEach((q) => { const on = sel ? !!q.what.trinket && sel.includes(q.what.trinket) : !done1 && sameThing(q.what, now); if (on && q.what.mark) done1 = true; q.b.setAttribute('aria-selected', on); const special = q.what.mark && q.what.mark !== 'x', want = q.what.mark ? (on ? '#fffaf0' : special ? '#e6dcc8' : '#93897a') : on ? (sel ? 'away' : 'on') : ''; if (q.look !== want) { q.look = want; tile(q.b, want === 'on', q.what.mark ? want : null); if (want === 'away') thread(q.b); q.b.classList.toggle('away1', want === 'away'); } const ok = !!sel && goes(q.what.trinket); q.b.classList.toggle('may', ok && !on && sel.length < 2); q.b.classList.toggle('no', !!sel && !ok && !on); }); p.closest('.layer').classList.toggle('pairing', !!sel); p.closest('.layer').classList.toggle('guested', !!sel && !!fresh); if (sel) places(); }
     const tab = () => h('i.new1', SAY.fresh), boxOf = (id) => ({ box: inBox(run, id) });
     /* the two places. What is chosen lies there with a strip of the tape on it, and a tap puts it back. It comes from wherever it lay a moment ago */
     const seats = [0, 1].map((i) => h('button.pl', { 'data-k': 's' + i, 'data-id': 'place' + i, onclick: () => { if (!busy && sel && sel[i]) choose({ trinket: sel[i] }); } })); bench.append(...seats); let still1 = true;

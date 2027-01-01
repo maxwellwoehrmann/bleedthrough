@@ -4,7 +4,7 @@
 game is **built for phones, held vertically**. The bar to meet is any boss in the game at 390x844.
 
 ## The ladder: one lamp, one loud thing
-There is a desk lamp in every picture, and at every moment it stands on one thing. That is lit, the rest is night: ink and one violet. Nothing is taken away, it sleeps. The owner said why: "it's hard to see what the important things are. we shouldnt remove information, but help direct the player to what is important."
+There is a desk lamp in every picture, and at every moment it stands on one thing. That is lit, the rest is night: ink and one dark colour (on the desk where the knickknacks lie that is the teal of its boards). Nothing is taken away, it sleeps. The owner said why: "it's hard to see what the important things are. we shouldnt remove information, but help direct the player to what is important."
 
 | moment (`BT.Light`) | loudest | then | how |
 |---|---|---|---|
