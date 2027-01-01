@@ -744,12 +744,12 @@
   }
   function flames(g, t, v) { const q = sillX(v); CANDLES.forEach(([dx, h], i) => { const k = 1 + 0.16 * Math.sin(t * 9 + i * 2) * Math.sin(t * 3.1 + i), x = q + dx, y = -16 - h, w = Math.sin(t * 5 + i * 1.7) * 2; for (const [e, c] of [[2.4, C.ink], [0, C.accent]]) shape(g, [[x - 5.4 - e, y - 3], [x + w, y - 21 * k - e * 2], [x + 5.4 + e, y - 3], [x + 2 + e, y + 2], [x - 2 - e, y + 2]], c); shape(g, [[x - 2, y - 2], [x + w * 0.5, y - 10 * k], [x + 2, y - 2]], C.pale); }); }
   /* Who sits on the steps of the well when it is dark: where on the way down, how far from the wall, how many eyes. They blink in turn, outside in, and when he is hit they all shut them */
-  const EYES = [[-0.3, 0.5, 2], [-0.52, 0.3, 2], [-0.66, 0.7, 2], [-4.45, 0.5, 2], [-4.6, 0.2, 3], [3.6, 0.5, 2], [4.43, 0.3, 2], [4.5, 0.75, 2], [4.57, 0.2, 2], [4.67, 0.6, 2], [4.35, 0.5, 2], [4.26, 0.7, 2], [8.2, 0.5, 2], [8.45, 0.3, 2], [8.62, 0.7, 3], [8.8, 0.4, 2], [9.3, 0.6, 2], [9.55, 0.5, 2], [9.8, 0.4, 2], [10.2, 0.5, 2], [10.5, 0.3, 2], [10.8, 0.6, 1], [12.2, 0.5, 2], [12.5, 0.4, 2], [12.8, 0.6, 2], [13.3, 0.5, 2], [13.6, 0.5, 2], [14.3, 0.5, 2], [14.7, 0.5, 2], [6.3, 0.4, 2], [6.42, 0.7, 2], [6.55, 0.3, 2], [5.2, 0.5, 2], [5.6, 0.5, 2], [16.4, 0.5, 2], [17.5, 0.5, 2], [18.4, 0.5, 2]].filter(([q, k]) => { const p = round(q), x = lerp(p[0], WELL.x, k * 0.3) - MOON.x, y = lerp(p[1], WELL.y, k * 0.3) - MOON.y; return Math.hypot(x, y) > MOON.r + 26 || Math.hypot(x + 56, y + 22) < MOON.r - 58; });       // nobody sits in the moon
-  function crowd(g, t, s) {
+  const EYES = [[-0.3, 0.5, 2], [-0.52, 0.3, 2], [-0.66, 0.7, 2], [-4.45, 0.5, 2], [-4.6, 0.2, 3], [3.6, 0.5, 2], [4.43, 0.3, 2], [4.5, 0.75, 2], [4.57, 0.2, 2], [4.67, 0.6, 2], [4.35, 0.5, 2], [4.26, 0.7, 2], [8.2, 0.5, 2], [8.45, 0.3, 2], [8.62, 0.7, 3], [8.8, 0.4, 2], [9.3, 0.6, 2], [9.55, 0.5, 2], [9.8, 0.4, 2], [10.2, 0.5, 2], [10.5, 0.3, 2], [10.8, 0.6, 1], [12.2, 0.5, 2], [12.5, 0.4, 2], [12.8, 0.6, 2], [13.3, 0.5, 2], [13.6, 0.5, 2], [14.3, 0.5, 2], [14.7, 0.5, 2], [6.3, 0.4, 2], [6.42, 0.7, 2], [6.55, 0.3, 2], [5.2, 0.5, 2], [5.6, 0.5, 2], [16.4, 0.5, 2], [17.5, 0.5, 2], [18.4, 0.5, 2]].map(([q, k, n], i) => { const p = round(q); return { x: lerp(p[0], WELL.x, k * 0.3), y: lerp(p[1], WELL.y, k * 0.3) - p[2] * 0.03, r: Math.min(13, p[2] * 0.026 + 1.6) * (0.85 + 0.25 * F.hash(i * 3)), n }; }).filter((e) => Math.hypot(e.x - MOON.x, e.y - MOON.y) > MOON.r + 26 || Math.hypot(e.x - MOON.x + 56, e.y - MOON.y + 22) < MOON.r - 58);       // nobody sits in the moon
+  function crowd(g, t, s, v) {
     const hit = s.mood === 'hurt' ? clamp(s.hurt * 2) : 0, wide = s.mood === 'windup' || s.mood === 'attack' || s.mood === 'roar' ? 1.25 : 1, lx = clamp((s.look && s.look.x) || 0, -1, 1), ink = [];
     g.fillStyle = C.accent; g.beginPath();
-    EYES.forEach(([q, k, n], i) => {
-      const p = round(q), x = lerp(p[0], WELL.x, k * 0.3), y = lerp(p[1], WELL.y, k * 0.3) - p[2] * 0.03, r = Math.min(13, p[2] * 0.026 + 1.6) * (0.85 + 0.25 * F.hash(i * 3)) * wide, b = ((t * 0.5 - i * 0.055) % 2 + 2) % 2, open = Math.max(0.08, (b < 0.07 ? 0.1 : 1) * (1 - hit) * (i % 3 ? 1 : 0.7));
+    EYES.forEach((e, i) => {
+      const { x, y, n } = e, r = e.r * wide; if (x < v.l - 30 || x > v.r + 30 || y < v.t - 20 || y > v.b + 20) return; const b = ((t * 0.5 - i * 0.055) % 2 + 2) % 2, open = Math.max(0.08, (b < 0.07 ? 0.1 : 1) * (1 - hit) * (i % 3 ? 1 : 0.7));
       for (let j = 0; j < n; j++) { const c = j - (n - 1) / 2, ex = x + c * r * 2.9, ey = y - (n === 3 && j === 1 ? r * 1.3 : 0), a = -Math.sign(c) * 0.34; g.moveTo(ex + Math.cos(a) * r * 1.15, ey + Math.sin(a) * r * 1.15); g.ellipse(ex, ey, r * 1.15, r * open, a, 0, TAU); if (open > 0.3) ink.push([ex + lx * r * 0.3, ey + r * 0.16, r * 0.34, r * 0.62 * open]); }
     });
     g.fill(); g.fillStyle = C.ink; g.beginPath(); for (const [x, y, a, b] of ink) { g.moveTo(x + a, y); g.ellipse(x, y, a, b, 0, 0, TAU); } g.fill();
@@ -764,7 +764,7 @@
     if (L.night.dirty && (e > 0 || s.hp < 0.7)) L.night.paint();
     if (e < 1) { lay(g, L.sky); court(g, t, s, v); flames(g, t, v); }
     if (e > 0) {                                                       // phase two arrives as a pie chart
-      g.save(); if (e < 1) { g.beginPath(); g.moveTo(0, -206); g.arc(0, -206, 2200, -Math.PI / 2, -Math.PI / 2 + e * TAU); g.closePath(); g.clip(); } lay(g, L.night); crowd(g, t, s); g.restore();
+      g.save(); if (e < 1) { g.beginPath(); g.moveTo(0, -206); g.arc(0, -206, 2200, -Math.PI / 2, -Math.PI / 2 + e * TAU); g.closePath(); g.clip(); } lay(g, L.night); crowd(g, t, s, v); g.restore();
       if (e < 1) { g.lineWidth = 9; g.strokeStyle = C.ink; g.beginPath(); g.moveTo(0, -1100); g.lineTo(0, -206); const a = -Math.PI / 2 + e * TAU; g.lineTo(Math.cos(a) * 2200, -206 + Math.sin(a) * 2200); g.stroke(); }
     }
   }
@@ -862,8 +862,8 @@
     D.wingR = form('10,236! 160,170! 262,-40! 236,-268! 128,-118! 92,30! 56,150!', { w: [5, 9], rough: 0.8, step: 8 });
     D.wingLSh = all(['-206,-318! -104,-126! -70,30! -10,206! -96,170! -128,30! -160,-90!', '-150,176! -240,-30! -206,-300! -214,-60! -168,60! -96,190!'], blot, E);
     D.wingRSh = all(['236,-286! 114,-124! 78,30! 10,206! 100,176! 142,30! 182,-90!', '176,120! 200,-20! 244,-180! 262,-40! 160,170! 60,210!'], blot, E);
-    D.wingFe = [feather('-196,-292 -166,-96 -134,24 -98,166', { n: 26, len: [8, 34], w: 7, dir: Math.PI, flat: 1 }), feather('232,-276 184,-92 145,26 102,172', { n: 26, len: [8, 34], w: 7, dir: -0.1, flat: 1 })]; D.wingHi = [all(['-212,-286,1 -208,-120,7 -172,40,1', '-198,-180,.6 -188,-70,3 -160,40,.6'], brush, { rough: 1, dry: 0.3 }), all(['240,-252,1 226,-96,8 176,70,1', '222,-170,.6 206,-70,3 168,44,.6'], brush, { rough: 1, dry: 0.3 })];
-    D.folds = all(['-196,128,1 -300,178,5 -470,214,1', '-170,150,1 -250,236,6 -330,330,2', '-130,170,1 -180,270,6 -210,360,2', '190,170,1 232,250,5 262,350,2'], brush, { rough: 1, dry: 0.35 });
+    D.wingFe = [feather('-196,-292 -166,-96 -134,24 -98,166', { n: 17, len: [8, 34], w: 7, dir: Math.PI, flat: 1 }), feather('232,-276 184,-92 145,26 102,172', { n: 17, len: [8, 34], w: 7, dir: -0.1, flat: 1 })]; D.wingHi = [all(['-212,-286,1 -208,-120,7 -172,40,1', '-198,-180,.6 -188,-70,3 -160,40,.6'], brush, { rough: 1, dry: 0.3, step: 16 }), all(['240,-252,1 226,-96,8 176,70,1', '222,-170,.6 206,-70,3 168,44,.6'], brush, { rough: 1, dry: 0.3, step: 16 })];
+    D.folds = all(['-196,128,1 -300,178,5 -470,214,1', '-170,150,1 -250,236,6 -330,330,2', '-130,170,1 -180,270,6 -210,360,2', '190,170,1 232,250,5 262,350,2'], brush, { rough: 1, dry: 0.35, step: 18 });
     D.wingLn = all(['-196,-240,1 -176,-60,4 -120,110,1', '224,-220,1 212,-80,4 150,90,1'], brush, E);
     // the head is a problem in solid geometry
     D.head = form('-34,-196! 38,-196! 74,-164! 90,-92! 84,-22! 100,26! 80,76! 46,140! 22,176! -20,176! -48,138! -84,74! -102,24! -86,-22! -90,-92! -72,-162!', { w: [2.6, 6.5], rough: 0.5, step: 6 });
