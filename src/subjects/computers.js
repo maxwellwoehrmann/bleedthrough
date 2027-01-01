@@ -76,9 +76,12 @@
      Two pots of paint. The whole fight is ink on paper. In the last quarter of his health one thing in the room gets its colour, the light on the wall (s.flood up to 0.3); and with the last blow everything else, all of it together,
      and it breaks out of his face. R is the pot the brush is in right now: everything that is painted asks it at that moment, and whatever is kept says with dyed() which one it is for */
   const POT = {
-    bare: { light: PAPER, says: INK, sheet: PAPER, bad: INK, far: '#6a6055', mid: '#3d3530', dim: '#2b2421', rim: PAPER, glint: PAPER, led: PAPER, led2: PAPER, shell: INK },
+    bare: { ink: INK, tube: null, light: PAPER, says: INK, sheet: PAPER, bad: INK, far: '#6a6055', mid: '#3d3530', dim: '#2b2421', rim: PAPER, glint: PAPER, led: PAPER, led2: PAPER, shell: INK },
     dusk: { light: C.deep, says: PAPER },                                // ink on paper, and the light on the wall is that blue that everybody who has ever owned a computer knows
-    full: { light: C.deep, says: C.pale, sheet: C.pale, bad: C.hot, far: '#2440b8', mid: '#172a86', dim: '#0d1644', rim: C.deep, glint: C.pale, led: C.accent, led2: C.hot, shell: C.accent },
+    full: { light: C.deep, says: C.pale, sheet: C.pale, bad: C.hot, far: '#2440b8', mid: '#172a86', dim: '#0d1644', rim: C.deep, glint: C.pale, led: C.accent, led2: C.hot, shell: C.accent, ink: INK, tube: null },
+    // the same room at night, when everything in it is on; and the same room on emergency light
+    net: { ink: C.ink, tube: ['#0b2085', '#0a2cc0', C.deep], far: '#0a2cc0', mid: '#0b1a5e', dim: '#090f30', rim: C.deep, glint: C.deep, sheet: '#0a2cc0', bad: C.ink, led: C.accent, led2: C.hot },
+    alarm: { ink: C.ink, tube: ['#5e0c2a', '#a3123f', C.hot], far: '#a3123f', mid: '#4a0b22', dim: '#1f0713', rim: '#c21c4f', glint: C.hot, sheet: '#a3123f', bad: C.ink, led: C.hot, led2: C.hot },
   };
   POT.dusk = Object.assign({}, POT.bare, POT.dusk); const R = Object.assign({}, POT.bare); let pot = 'bare', loud = false;
   const dyed = (which, fn) => { const was = pot; if (was === which) return fn(); pot = which; loud = which === 'full'; Object.assign(R, POT[which]); try { return fn(); } finally { pot = was; loud = was === 'full'; Object.assign(R, POT[was]); } };
@@ -144,22 +147,36 @@
   /* a monitor on one of the walls. It looks across to the other one, so we see it from the side: everything level on it runs to the point behind his head. n: which one it is */
   function dead(g, d, X, h, n) {
     const x = d * X, k = X / 400, edge = X < 280 ? R.rim : R.far, w = 43 * k, a = x - d * w, b = x + d * w, Q = rnd(141200 + n * 7), up = h - 97 - 8 * Q(), lit = `${a},${along(a, up)}`, in1 = a + d * 9 * k, in2 = b - d * 10 * k;      // a: the edge towards the light
-    blot(quad(x - d * 13 * k, x + d * 15 * k, h - 14, h), { rough: 0.6 }).fill(g, INK); form(`${a},${along(a, up + 5)} ${a + d * 5 * k},${along(a, up)} ${b - d * 6 * k},${along(b, up)} ${b},${along(b, up + 6)} ${b},${along(b, h - 16)} ${b - d * 5 * k},${along(b, h - 9)} ${a + d * 5 * k},${along(a, h - 9)} ${a},${along(a, h - 15)}`, { w: [1, 2.4], rough: 0.8 }).draw(g, R.mid, INK);
-    const mid = (in1 + in2) / 2, glass = blot(`${in1},${along(in1, up + 15)} ${mid},${along(mid, up + 9)} ${in2},${along(in2, up + 15)} ${in2 + d * 2.4},${along(in2, h - 55)} ${in2},${along(in2, h - 29)} ${mid},${along(mid, h - 24)} ${in1},${along(in1, h - 29)} ${in1 - d * 2.4},${along(in1, h - 55)}`, { rough: 0.5 }); g.lineWidth = 5 * k; g.lineJoin = 'round'; g.strokeStyle = INK; glass.trace(g); g.stroke(); glass.fill(g, R.dim);
+    blot(quad(x - d * 13 * k, x + d * 15 * k, h - 14, h), { rough: 0.6 }).fill(g, R.ink); form(`${a},${along(a, up + 5)} ${a + d * 5 * k},${along(a, up)} ${b - d * 6 * k},${along(b, up)} ${b},${along(b, up + 6)} ${b},${along(b, h - 16)} ${b - d * 5 * k},${along(b, h - 9)} ${a + d * 5 * k},${along(a, h - 9)} ${a},${along(a, h - 15)}`, { w: [1, 2.4], rough: 0.8 }).draw(g, R.mid, R.ink);
+    const mid = (in1 + in2) / 2, glass = blot(`${in1},${along(in1, up + 15)} ${mid},${along(mid, up + 9)} ${in2},${along(in2, up + 15)} ${in2 + d * 2.4},${along(in2, h - 55)} ${in2},${along(in2, h - 29)} ${mid},${along(mid, h - 24)} ${in1},${along(in1, h - 29)} ${in1 - d * 2.4},${along(in1, h - 55)}`, { rough: 0.5 }); g.lineWidth = 5 * k; g.lineJoin = 'round'; g.strokeStyle = R.ink; glass.trace(g); g.stroke(); glass.fill(g, R.dim);
     const p = (u, q) => { const X = lerp(in1, in2, u); return `${X},${along(X, lerp(up + 15, h - 29, q))}`; };      // a place on the glass
-    g.save(); glass.clip(g); blot(`${p(0.3, -0.3)}! ${p(0.5, 0.3)} ${p(0.48, 0.7)} ${p(0.24, 1.3)}! ${p(1.3, 1.3)}! ${p(1.3, -0.3)}!`, { rough: 0.8 }).fill(g, INK); hatch(quad(in1 - d * 4, in2 + d * 4, up, h), { a: d * 0.9, s: 9 * k + 2, w: 2.6 * k, fray: 30, dash: 40 }).fill(g, INK);
+    g.save(); glass.clip(g); blot(`${p(0.3, -0.3)}! ${p(0.5, 0.3)} ${p(0.48, 0.7)} ${p(0.24, 1.3)}! ${p(1.3, 1.3)}! ${p(1.3, -0.3)}!`, { rough: 0.8 }).fill(g, R.ink); hatch(quad(in1 - d * 4, in2 + d * 4, up, h), { a: d * 0.9, s: 9 * k + 2, w: 2.6 * k, fray: 30, dash: 40 }).fill(g, R.ink);
     if (n % 3 !== 1) { blot(`${p(0.1, 0.1)} ${p(0.3, 0.06)}! ${p(0.25, 0.46)}! ${p(0.06, 0.48)}!`, { rough: 0.4 }).fill(g, R.glint); brush(`${p(0.17, 0)},${2.4 * k} ${p(0.14, 0.52)},${2.4 * k}`, { rough: 0.3 }).fill(g, R.dim); brush(`${p(0.02, 0.27)},${2.2 * k} ${p(0.33, 0.25)},${2.2 * k}`, { rough: 0.3 }).fill(g, R.dim); } g.restore();
-    brush(`${a + d * 1.5},${along(a, h - 14)},1 ${a + d},${along(a, h - 50)},${4.6 * k + 1} ${a + d * 1.6},${along(a, up + 3)},${3 * k + 1}`, { rough: 0.7 }).fill(g, edge); brush(`${lit},${2.4 * k + 0.8} ${x},${along(x, up)},${2.6 * k} ${b - d * 10 * k},${along(b, up)},.5`, { rough: 0.7, dry: 0.3 }).fill(g, edge);      // the edge the light finds, as far as it gets
-    for (let i = 0; i < 3; i++) { const q = a + d * (12 + i * 8) * k; dot(g, q, along(q, h - 18), 2.4 * k, 2.6 * k, i ? INK : n % 2 ? R.led : R.led2); }
+    if (R.tube && X > 300) brush(`${a + d * 1.5},${along(a, h - 30)},1 ${a + d * 1.5},${along(a, up + 20)},3`, { rough: 0.8, dry: 0.4 }).fill(g, R.far); else brush(`${a + d * 1.5},${along(a, h - 14)},1 ${a + d},${along(a, h - 50)},${4.6 * k + 1} ${a + d * 1.6},${along(a, up + 3)},${3 * k + 1}`, { rough: 0.7 }).fill(g, edge); brush(`${lit},${2.4 * k + 0.8} ${x},${along(x, up)},${2.6 * k} ${b - d * 10 * k},${along(b, up)},.5`, { rough: 0.7, dry: 0.3 }).fill(g, edge);      // the edge the light finds, as far as it gets
+    for (let i = 0; i < 3; i++) { const q = a + d * (12 + i * 8) * k; dot(g, q, along(q, h - 18), 2.4 * k, 2.6 * k, i ? R.ink : n % 2 ? R.led : R.led2); }
+    if (R.tube) { shows(g, glass, Math.min(in1, in2), Math.max(in1, in2), up + 12, h - 27, n, X); return; }
     if (n % 7 === 2) at(g, in2 - d * 14 * k, along(in2, h - 66), d * 0.1, k, () => { blot('-15,-15! 15,-14! 14,16! -14,15!', { rough: 0.5 }).fill(g, R.sheet); words(g, 'no', 0, 6, 20, R.bad, 'Hand'); });      // somebody has tried
     if (n % 7 === 5) for (const q of [-1, 1]) brush(`${x - q * 15 * k},${along(x, up + 24)},${3 * k} ${x + q * 15 * k},${along(x, h - 38)},${5 * k}`, { rough: 0.6 }).fill(g, R.mid);
+  }
+  /* and what is on them when they are on, which none of them should be. Black on their own light, and darker the nearer they are: it is the far end of the room that is bright */
+  function shows(g, glass, x0, x1, top, low, n, X) {
+    const q = Math.floor((hash(n * 37 + 11) + 1) * 4.5), m = (top + low) / 2, W = (x1 - x0) / 80; if (q > 7) return; g.save(); glass.clip(g);
+    g.translate((x0 + x1) / 2, along((x0 + x1) / 2, m)); g.transform(W, (along(x1, m) - along(x0, m)) / 80, 0, (low - top) * X / 400 / 60, 0, 0); g.fillStyle = R.tube[X > 300 ? 0 : X > 215 ? 1 : 2]; g.fillRect(-50, -60, 100, 120); g.fillStyle = R.ink; const r = (x, y, w, h) => g.fillRect(x, y, w, h);
+    if (q === 0) for (const [x, y, w, h] of [[-20, -14, 8, 9], [-20, 7, 8, 9], [-2, -12, 7, 24], [3, -18, 12, 7], [3, 11, 12, 7]]) r(x, y, w, h);
+    else if (q === 1 || q === 5) for (let i = 0; i < 6; i++) { r(-34, -24 + i * 8, 20 + 22 * (hash(n * 5 + i) + 1), 3.6); }
+    else if (q === 2) { r(-22, -20, 44, 40); g.fillStyle = R.tube[2]; r(-18, -16, 36, 32); g.fillStyle = R.ink; r(-9, -6, 18, 17); }            // it has an eye on you
+    else if (q === 3) { r(-26, -18, 54, 38); g.fillStyle = R.tube[2]; r(-23, -9, 48, 26); g.fillStyle = R.ink; r(-2.6, -6, 6, 12); r(-2.6, 9, 6, 5); }
+    else if (q === 4) for (let i = 0; i < 9; i++) { r(-40 + 30 * (hash(n + i * 3) + 1), -28 + i * 6.4, 8 + 14 * (hash(n + i) + 1), 3.4); }
+    else if (q === 6) { for (const x of [-10, 7]) { r(x, -24, 3, 48); r(-26, x - 1, 52, 3); } r(-22, -20, 8, 8); r(12, 13, 8, 8); r(-5, -4, 8, 8); }
+    else for (let i = 0; i < 6; i++) r(-32 + i * 11, -18 + i * 7, 7, 50);
+    hatch('-44,-34! 44,-34! 44,34! -44,34!', { a: 0.02, s: 7, w: 1.6, fray: 8 }).fill(g, R.ink); if (n % 4 === 1) for (const p of ['-6,-34,3 2,-8,2 -12,2,2 -4,34,1', '2,-8,2 22,-16,1.6 44,-10,.6', '-12,2,2 -30,-4,1.4 -44,6,.5']) brush(p, { rough: 0.6 }).fill(g, R.ink); g.restore();
   }
   /* cables, as they grow out of any ceiling in such a room. Over the light they are black, in the dark the light runs along them; and every one of them ends in a plug that fits nothing */
   function creepers(g) {
     const wires = ['-214,-470,7 -246,-350,8 -226,-282,7 -250,-222,7 -232,-170,6', '-256,-470,9 -228,-390,9 -262,-300,8 -240,-236,7 -262,-178,6', '182,-470,9 160,-380,9 184,-300,8 158,-236,8 178,-176,7', '150,-470,6 174,-372,7 156,-322,6 166,-286,5', '206,-470,8 196,-350,7 222,-280,7 204,-214,6 226,-160,5', '-292,-470,7 -284,-380,7 -306,-330,6 -296,-302,5', '300,-470,8 312,-372,8 292,-318,7 306,-262,6', '352,-470,7 340,-360,7 362,-292,6 346,-236,5'];
-    for (const q of wires) brush(q, { rough: 0.8 }).fill(g, INK);
+    for (const q of wires) brush(q, { rough: 0.8 }).fill(g, R.ink);
     for (const q of ['-262,-300,1 -244,-240,2.6 -259,-190,1', '182,-320,1 162,-240,2.8 174,-190,1', '203,-340,1 226,-280,2.8 208,-214,2.4 224,-172,1', '-286,-380,1 -303,-330,2.6 -295,-308,1', '313,-380,1 295,-318,2.8 305,-270,1', '342,-360,1 364,-292,2.6 349,-242,1']) brush(q, { rough: 0.6, dry: 0.2 }).fill(g, R.rim);
-    for (const [x, y, a] of [[-232, -168, 0.2], [-262, -176, 0.1], [178, -174, -0.3], [166, -284, -0.2], [226, -158, -0.4], [306, -260, -0.2], [346, -234, 0.3]]) at(g, x, y, a, 1, () => { blot('-7,-4! 7,-4! 7,12! -7,12!', { rough: 0.4 }).fill(g, INK); g.fillStyle = R.rim; g.fillRect(-4.4, -2, 8.8, 10); g.fillStyle = INK; g.fillRect(-4.4, 2, 8.8, 2); g.fillStyle = R.rim; g.fillRect(-3.4, 10, 2, 6); g.fillRect(1.4, 10, 2, 6); });
+    for (const [x, y, a] of [[-232, -168, 0.2], [-262, -176, 0.1], [178, -174, -0.3], [166, -284, -0.2], [226, -158, -0.4], [306, -260, -0.2], [346, -234, 0.3]]) at(g, x, y, a, 1, () => { blot('-7,-4! 7,-4! 7,12! -7,12!', { rough: 0.4 }).fill(g, R.ink); g.fillStyle = R.rim; g.fillRect(-4.4, -2, 8.8, 10); g.fillStyle = R.ink; g.fillRect(-4.4, 2, 8.8, 2); g.fillStyle = R.rim; g.fillRect(-3.4, 10, 2, 6); g.fillRect(1.4, 10, 2, 6); });
   }
   const atTop = (v) => Math.max(-332, v.t + 15);      // as high up on the screen as one can read under the bar with his name
   function paintLab(g, v) {
@@ -483,17 +500,40 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
     g.restore();
   }
 
-  /* ================================================================ NETWORK */
+  /* ================================================================ NETWORK
+     The same room, with everything in it switched on. Both walls go on and on into the dark, and the light is at the far end, so the thing in the middle stands black before it.
+       L.blue    where it lives      L.red    after it has thrown everybody out of their own screens: emergency light, and half of the wall comes down */
+  const AISLE = [410, 330, 266, 214, 172, 138, 112, 92];
   function paintNet(g, v, red) {
-    seed(143100 + red * 50); g.fillStyle = red ? C.hot : C.deep; g.fillRect(-500, -520, 1000, 540); g.fillStyle = C.ink;
-    for (const [x, w, top] of [[-420, 70, -300], [-356, 46, -208], [-250, 60, -330], [356, 74, -320], [300, 60, -230], [214, 70, -344], [-60, 60, -400], [70, 80, -392]]) g.fillRect(x, top, w, 80 - top);
-    g.fillRect(-500, 0, 1000, v.b + 20);
+    seed(143100 + red * 50); g.fillStyle = C.ink; g.fillRect(-560, -700, 1120, 790); const far = v.r + 60;
+    // the far end. What he asked it, before all this, is still up there
+    blot('-118,-330! 116,-334! 104,-120! -108,-118!', { rough: 2 }).fill(g, red ? C.hot : C.deep); feather('-114,-330 -106,-220 -108,-118', { n: 14, len: [10, 50], w: 12, dir: 0, flat: 1 }).fill(g, C.ink); feather('114,-330 106,-220 104,-118', { n: 14, len: [10, 50], w: 12, dir: Math.PI, flat: 1 }).fill(g, C.ink);
+    words(g, red ? 'yes.' : 'is 10 cans a lot', 0, -214, red ? 54 : 30, C.ink, 'Hand'); g.fillStyle = C.ink; g.fillRect(-120, -262, 240, 6);
+    for (const d of [-1, 1]) {
+      hatch(`${d * 90},-500! ${d * 440},-500! ${d * 440},40! ${d * 90},-90!`, { a: d * 0.35, s: 14, w: 2, fray: 60, dash: 70 }).fill(g, R.dim);
+      for (let i = AISLE.length - 1; i >= 0; i--) LEVELS.concat([-266]).forEach((h, l) => {
+        const X = AISLE[i], n = i * 5 + l * 3 + (d > 0 ? 40 : 0), torn = red && hash(n * 11 + 3) > 0.25; if (X - 60 > far) return;
+        if (!torn) return dead(g, d, X, h, n); const k = X / 400; at(g, d * X * 0.96, along(X, h - 46) + 8 * k, d * 0.32 * hash(n), 1, () => { g.translate(-d * X, -along(X, h - 46)); dead(g, d, X, h, n); }); brush(`${d * X},${along(X, h - 100)},${3 * k} ${d * (X + 14 * k)},${along(X, h - 130)},${3 * k} ${d * (X - 4 * k)},${along(X, h - 150)},${2 * k}`, { rough: 0.7 }).fill(g, R.rim);
+      });
+      LEVELS.concat([-266]).forEach((h) => { blot(quad(d * 92, d * 470, h, h + 11), { rough: 0.8 }).fill(g, C.ink); brush(`${d * 92},${along(92, h + 2)},1 ${d * 240},${along(240, h + 2)},3.4 ${d * 360},${along(360, h + 2)},.8`, { rough: 0.9, dry: 0.3 }).fill(g, red && h < -200 ? R.far : R.rim); brush(`${d * 300},${along(300, h + 2)},1 ${d * 380},${along(380, h + 2)},4 ${d * 470},${along(470, h + 2)},4.6`, { rough: 0.8, dry: 0.3 }).fill(g, R.far); });
+      // what it has plugged itself into: cables over the floor, as thick as arms, all going the same way
+      for (const [q, w] of [['120,-96 210,-60 300,-52 470,-10', 15], ['100,-70 200,-34 290,-30 470,26', 20], ['140,-110 236,-96 330,-94 470,-66', 11]]) { const p = q.split(' ').map((c) => c.split(',').map(Number)), at2 = (o, z) => p.map(([x, y], i) => `${d * x},${y + o},${Math.max(0.6, z * (0.5 + i * 0.22))}`).join(' '); brush(at2(0, w), { rough: 1 }).fill(g, C.ink); brush(at2(-w * 0.36, 2.6), { rough: 0.8, dry: 0.25 }).fill(g, R.rim); }
+    }
+    creepers(g);
+    if (red) {                                                            // the light is behind it now, and it is the wrong one
+      blot('-120,-70 -214,-112 -232,-190 -222,-250 -244,-330 -150,-420 0,-440 150,-420 240,-336 222,-250 236,-190 214,-112 130,-70', { rough: 4 }).fill(g, C.hot); feather('-120,-70 -214,-112 -232,-190 -222,-250 -244,-330 -150,-420 0,-440 150,-420 240,-336 222,-250 236,-190 214,-112 130,-70', { n: 74, len: [14, 62], w: 15, dir: 0, flat: 0 }).fill(g, C.hot);
+      for (const d of [-1, 1]) feather(`${d * 190},-84 ${d * 240},-180 ${d * 236},-300 ${d * 180},-400`, { n: 24, len: [8, 34], w: 11, dir: d > 0 ? Math.PI : 0, flat: 1 }).fill(g, C.ink);
+    }
+    g.fillStyle = C.ink; g.fillRect(-560, 2, 1120, v.b + 20);
   }
-  function buildNet() { L.blue = Stage.crisp((g, v) => paintNet(g, v, 0), 0); L.red = Stage.crisp((g, v) => paintNet(g, v, 1), 0); }
+  function buildNet() { L.net = Stage.layer((g, v) => dyed('net', () => paintNet(g, v, 0))); L.red = Stage.layer((g, v) => dyed('alarm', () => paintNet(g, v, 1))); }
   function world(g, t, s) {
-    const e = s.enraged;
+    const e = s.enraged, v = Stage.view, on = e >= 0.45;
     if (e > 0 || s.hp < 0.7) { if (L.red.dirty) L.red.paint(); else if (B.late.length) B.late.shift().bake(); }          // phase two is painted a piece at a time, in a quiet moment before it is needed
-    lay(g, e >= 0.45 ? L.red : L.blue);
+    lay(g, on ? L.red : L.net); if (!on) { g.fillStyle = C.accent; for (let i = 0; i < 8; i++) if (Math.floor(t * (1 + 0.6 * (i % 4)) + i) % 3 === 0) { const d = i % 2 ? 1 : -1, X = AISLE[i % 3]; if (X < v.r) g.fillRect(d * X * 1.06, along(X, LEVELS[i % 3] - 18) - 2, 4, 4); } return; }
+    // the lamp that nobody tests, on its last wire
+    const x = Math.min(232, v.r - 44), y = Math.max(v.t, -350) + 36, sw = s.calm ? 0 : Math.sin(t * 1.6) * 0.16, a = s.calm ? 0.5 : t * 2.1;
+    line(g, [[x + 8, v.t - 30, 5], [x + 2, y - 26, 4]], C.ink); at(g, x, y, sw, 1, () => { g.fillStyle = C.ink; g.fillRect(-21, -25, 42, 46); g.fillStyle = C.pale; g.fillRect(-17, -21, 34, 9); g.fillStyle = C.hot; g.fillRect(-14, -10, 28, 24); g.fillStyle = Math.cos(a) > 0 ? C.pale : C.ink; g.fillRect(-14 + 20 * (0.5 + 0.5 * Math.sin(a)), -10, 8, 24); });
   }
 
   /* ================================================================ BLUE SCREEN
@@ -506,19 +546,19 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
        cap   the key it carries: x, y, turn, size       key which letter: KEYS       over the arms are over the page
        away  0..1 the hand on the page is reeled in. It has two, so CTRL is pressed with this one: ctrlAt x, y, turn. Below the desk it is not there
        jaw drops the bottom row      grip, sink
-       nose 0..1 both eyes on the thing on its nose      sweat 0..1 one drop, in pixels      sure 1 it carries a question with one answer      sad 0..1 the two big screens show the oldest face in computing */
+       nose 0..1 both eyes on the thing on its nose      sweat 0..1 one drop, in pixels      sure 1 it carries a question with one answer      sad 0..1 the two big screens show the oldest face in computing      trail 0..9 copies of a window that was dragged and not redrawn */
   const KEYS = ['Z', 'L', '?', '!', 'Z'];
   const BLUE = {
     idle: {
       x: 0, y: 0, turn: 0, size: 1, jolt: 0, off: 0, nose: 0, away: 0, sweat: 0, open: [0.86, 0.62], slant: 0.14, pupil: [0.36, 0.38], joy: 0, cross: 0, load: 0, lead: [0, 0, 0], brow: [[0, 0.06], [0, 0.02]],
-      mouth: { w: 150, up: 30, open: 44, wave: 0, skew: 0.4 }, red: 0, cap: [190, -128, 0.08, 0.94], toss: 1, key: 0, ctrlAt: [-150, 130, 0], over: 0, jaw: 0, grip: 0, sink: 0, stare: 1, sure: 0, sad: 0, 
+      mouth: { w: 150, up: 30, open: 44, wave: 0, skew: 0.4 }, red: 0, cap: [190, -128, 0.08, 0.94], toss: 1, key: 0, ctrlAt: [-150, 130, 0], over: 0, jaw: 0, grip: 0, sink: 0, stare: 1, sure: 0, sad: 0, trail: 0,
     },
     /* have a letter */
     smug: (mt, t) => ({ y: -6, turn: 0.03, joy: 1, brow: [[10, -0.12], [16, -0.16]], mouth: { w: 162, up: 40, open: 40 + 8 * (Math.floor(t * 8) % 2), wave: 0, skew: 0 }, cap: [186, -196 + F.below(-196, 130) + 6 * (Math.floor(t * 4) % 2), -0.16, 1.16], toss: 0, key: 1, stare: 0 }),
     think: (mt, t) => ({ turn: -0.03, load: 1, brow: [[14, -0.2], [-2, 0.2]], mouth: { w: 74, up: 0, open: 8, wave: 0, skew: 0 }, cap: [120, -52, -0.12 + 0.1 * (Math.floor(t * 3) % 2), 0.94], toss: 0, key: 2, stare: 0 }),
     rattled: (mt, t) => ({ y: -10, jolt: 0.42, open: [1.2, 1.2], slant: -0.25, pupil: [0.12, 0.12], brow: [[22, -0.25], [26, -0.3]], mouth: { w: 128, up: -10, open: 30, wave: 9, skew: 0 }, cap: [196 + 5 * noise1(t * 30, 2), -170 + 5 * noise1(t * 30, 4), 0.35, 1], toss: 0, key: 3, grip: 1, stare: 0 }),
     /* your opponent ran into a problem */
-    hurt: (mt, t, s) => { const f = blueHit(mt, s), hold = 0.5 + 0.26 * f, z = 1 - smooth(hold, hold + 0.05, mt); return { x: 8 + 8 * f, y: -4, turn: -0.03 - 0.06 * f, jolt: (0.5 + 0.7 * f) * (0.4 + 0.6 * z), sad: z, load: z > 0.5 ? 0 : 1, brow: [[8 + 14 * f, -0.3], [14 + 16 * f, -0.4]], mouth: { w: 112, up: -24, open: 9, wave: 5 + 8 * f, skew: -0.5 }, off: 1.5 * z, cap: [214, -60, 0.7, 1], toss: 0, key: 3, grip: 1, stare: 0 }; },
+    hurt: (mt, t, s) => { const f = blueHit(mt, s), hold = 0.5 + 0.26 * f, z = 1 - smooth(hold, hold + 0.05, mt); return { x: 8 + 8 * f, y: -4, turn: -0.03 - 0.06 * f, jolt: (0.5 + 0.7 * f) * (0.4 + 0.6 * z), sad: z, load: z > 0.5 ? 0 : 1, brow: [[8 + 14 * f, -0.3], [14 + 16 * f, -0.4]], mouth: { w: 112, up: -24, open: 9, wave: 5 + 8 * f, skew: -0.5 }, off: 1.5 * z, trail: z > 0.5 ? Math.min(mt * 26, 3 + 6 * f) : 0, cap: [214, -60, 0.7, 1], toss: 0, key: 3, grip: 1, stare: 0 }; },
     /* it would like you to think carefully */
     dread: (mt, t) => ({ x: -4, y: -12, turn: -0.02, jolt: 0.12, open: [1.2, 1.2], slant: -0.3, pupil: [0.16, 0.16], brow: [[20, -0.28], [24, -0.32]], mouth: { w: 40, up: -8, open: 12, wave: 3, skew: 0 }, cap: [114 + (Stage.calm ? 0 : 1.6 * Math.round(Math.sin(t * 34))), -128, -0.03, 1], toss: 0, key: 3, sure: 1, grip: 1, stare: 0 }),
     /* rolling back */
@@ -540,10 +580,10 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
     },
   };
   BLUE.crossed = (mt, t) => { const j = track(mt, [[0, 0], [0.06, 1, 1], [0.15, 0.55], [0.3, 0.45]]), w = Math.exp(-Math.max(0, mt - 0.06) * 9); return { x: 26 * j, y: 16 * j - 4, turn: 0.11 * j - 0.01, jolt: 0.16 + 0.8 * w, open: [1.2, 1.2], slant: -0.1, pupil: [0.24, 0.26], nose: 1, brow: [[24, -0.34], [-6, 0.3]], mouth: { w: 40, up: -8, open: 4, wave: 0, skew: 0 }, cap: [194, -176 - 20 * w, 0.16, 1.04], toss: 0, key: 2, grip: 1, stare: 0 }; };
-  const BLUE_PART = { x: 'head', y: 'head', turn: 'head', size: 'head', jolt: 'face', off: 'cut', open: 'eyes', slant: 'eyes', pupil: 'eyes', joy: 'cut', cross: 'cut', load: 'cut', lead: 'eyes', brow: 'loose', mouth: 'face', red: 'soft', cap: 'hand', toss: 'soft', key: 'cut', ctrlAt: 'hand', away: 'soft', over: 'cut', jaw: 'face', grip: 'soft', sink: 'soft', stare: 'soft', sure: 'now', sad: 'now', nose: 'cut', sweat: 'soft' };
+  const BLUE_PART = { x: 'head', y: 'head', turn: 'head', size: 'head', jolt: 'face', off: 'cut', open: 'eyes', slant: 'eyes', pupil: 'eyes', joy: 'cut', cross: 'cut', load: 'cut', lead: 'eyes', brow: 'loose', mouth: 'face', red: 'soft', cap: 'hand', toss: 'soft', key: 'cut', ctrlAt: 'hand', away: 'soft', over: 'cut', jaw: 'face', grip: 'soft', sink: 'soft', stare: 'soft', sure: 'now', sad: 'now', nose: 'cut', sweat: 'soft', trail: 'now' };
   const BLUE_TEMPO = { hurt: [3.4, 0, 1.6], crossed: [4, 0, 1.5], dread: [1.8, 0, 1.2], attack: [2.6, 0, 1.4], rattled: [1.8, 0.3, 1], windup: [1.2, 0.8, 1.1], roar: [1.5, 0.8, 1], dying: [1.7, 0.4, 1.3], smug: [0.95, 0.7, 1], think: [0.9, 0.6, 1.1], idle: [0.9, 0.5, 1.15] };
   const WALL = [
-    ['side', -318, -252, 112, 82, -0.07, 1], ['side', 318, -258, 112, 82, 0.08, 1], ['side', -322, -124, 116, 84, 0.05, 1], ['side', 324, -124, 114, 84, -0.06, 1],
+    ['side', -298, -272, 84, 62, -0.1, 1], ['side', 300, -262, 86, 64, 0.1, 1], ['side', -302, -152, 82, 62, 0.08, 1], ['side', 292, -116, 84, 62, -0.08, 1],
     ['bounce', 196, -228, 66, 50, 0.1, 1], ['mouth', -176, -110, 84, 72, 0.05, 1], ['mouth', 128, -112, 84, 72, 0.04, 1], ['eye', -112, -238, 164, 120, -0.05, 1], ['eye', 70, -240, 144, 116, 0.06, 1],
     ['mouth', -24, -100, 188, 88, -0.02, 1], ['nose', -26, -172, 44, 32, 0.1, 1],
   ];
@@ -556,6 +596,11 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
     const f = form(slab(2), { w: o.dark ? [2.8, 4.6] : [3, 6.5], shade: 0.8 }); f.draw(g, fill, back);
     if (!o.dark) f.within(g, () => { blot(`${x - 7},${-y - 5}! ${x - 5},0 ${x - 9},${y + chin + 5}! ${x + 20},${y + chin + 5}! ${x + 20},${-y - 5}!`).fill(g, C.ink); });
     blot(`${-w / 2 - 5},${-h / 2 + 4} ${-w / 2 + 4},${-h / 2 - 5} ${w / 2 - 4},${-h / 2 - 5} ${w / 2 + 5},${-h / 2 + 4} ${w / 2 + 5},${h / 2 - 4} ${w / 2 - 4},${h / 2 + 5} ${-w / 2 + 4},${h / 2 + 5} ${-w / 2 - 5},${h / 2 - 4}`, { rough: 0.5 }).fill(g, C.ink);
+    if (o.dark && w > 60) {
+      const c = o.rim === C.pale ? C.deep : o.rim === C.deep ? '#0b2085' : '#4a0b22', X = w / 2 + 5, Y = h / 2 + 5;      // the light of the picture runs over the edge of the glass, more on one side than on the other
+      if (w > 100) { hatch(`${-X + 4},${Y + 1}! ${X + 2},${Y + 1}! ${X + 2},${Y + 9}! ${-X + 30},${Y + 8}!`, { a: 1.15, s: 9, w: 2.6, fray: 5 }).fill(g, c); hatch(`${X},${-Y + 20}! ${X + 7},${-Y + 30}! ${X + 7},${Y}! ${X},${Y}!`, { a: 0.35, s: 9, w: 2.4, fray: 3 }).fill(g, c); }
+      hatch(`${-x + 8},${-y + 3}! ${x - 8},${-y + 3}! ${x - 6},${-h / 2 - 7}! ${-x + 6},${-h / 2 - 7}!`, { a: 0.5, s: 7, w: 1.6, fray: 3 }).fill(g, c); brush(`${x - 3},${-y + 14},.6 ${x - 1},0,2.6 ${x - 2},${y - 4},.6`, { rough: 0.8, dry: 0.3 }).fill(g, c); brush(`${-x + 8},${-y + 1},1 ${-x * 0.3},${-y - 1},4.6 ${x * 0.4},${-y},1`, { rough: 1, dry: 0.3 }).fill(g, back);
+    }
     if (chin > 6) { const by = h / 2 + 12 + chin * 0.3; for (let i = 0; i < 3; i++) dot(g, w / 2 - 6 - i * 11, by, 3.8, 3.8, back); dot(g, w / 2 - 6, by, 2.4, 2.4, o.led || C.hot); g.fillStyle = back; for (let i = 0; i < 4; i++) g.fillRect(-w / 2 + 2 + i * 6, by - 3, 3, 7); }
   }
   const screenPath = (g, w, h) => { const x = w / 2, y = h / 2; g.beginPath(); g.moveTo(-x + 5, -y); g.quadraticCurveTo(0, -y - 4, x - 5, -y); g.quadraticCurveTo(x, -y, x, -y + 5); g.quadraticCurveTo(x + 4, 0, x, y - 5); g.quadraticCurveTo(x, y, x - 5, y); g.quadraticCurveTo(0, y + 4, -x + 5, y); g.quadraticCurveTo(-x, y, -x, y - 5); g.quadraticCurveTo(-x - 4, 0, -x, -y + 5); g.quadraticCurveTo(-x, -y, -x + 5, -y); };
@@ -565,15 +610,29 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
     B.pose = mover(BLUE.idle, fetching(BLUE, () => B.held, (p) => (p.sure ? 'window' : 'key'), (p, h) => ({ ...p, sure: h === 'window' ? 1 : 0 }), (p, k) => ({ ...p, cap: [lerp((p.cap || BLUE.idle.cap)[0], 206, k), lerp((p.cap || BLUE.idle.cap)[1], 150, k), (p.cap || BLUE.idle.cap)[2], (p.cap || BLUE.idle.cap)[3]] })), BLUE_PART, BLUE_TEMPO);
     const spr = (draw, box, o) => { const q = F.sprite(draw, box, o); B.sprites.push(q); return q; };
     B.box = WALL.map(([kind, , , w, h, , dark], i) => spr((g) => casing(g, w, h, 145100 + i * 20, { dark, rim: kind === 'eye' || i === 9 || kind === 'nose' ? C.pale : C.deep, led: i % 3 ? C.hot : C.accent, chin: kind === 'nose' ? 6 : 13, deep: kind === 'nose' ? 7 : 13 }), [-w / 2 - 24, -h / 2 - 22, w / 2 + 40, h / 2 + 46], { still: kind === 'side' }));
+    B.torn = [0, 1, 2, 3].map((i) => { const [, , , w, h, , dark] = WALL[i]; return spr((g) => casing(g, w, h, 145100 + i * 20, { dark, rim: '#c21c4f', led: C.hot }), [-w / 2 - 24, -h / 2 - 22, w / 2 + 40, h / 2 + 46], { still: true }); });
     // what it is all standing in front of: the back of itself
     const wide = Stage.view.short ? 400 : Math.max(290, Stage.view.r + 60); B.vast = cel(B.sprites, [0, 1], eyeball, [-Math.min(360, wide), -286, Math.min(308, wide), -30], 1.1);          // short: a phone on its side may be stood up, and then sees more of the eye
-    B.bulk = blot('-236,60! -252,-40 -214,-70! -246,-150 -206,-190! -236,-300 -190,-344! -120,-392 90,-400 150,-352! 206,-318 252,-290! 222,-190 262,-150! 224,-80 262,-30! 250,60!', { rough: 3 });
+    B.bulk = spr((g) => {                                                // black. and then, if one looks longer: boards, ribs of cable, lights that mean something to somebody
+      seed(145300); const o = '-236,60! -252,-40 -214,-70! -246,-150 -206,-190! -236,-300 -190,-344! -120,-392 90,-400 150,-352! 206,-318 252,-290! 222,-190 262,-150! 224,-80 262,-30! 250,60!'; blot(o, { rough: 3 }).fill(g, C.ink);
+      hatch('-230,-330! -130,-380! -150,0! -240,0!', { a: 0.5, s: 11, w: 2, fray: 40, dash: 30 }).fill(g, '#0b1a5e'); hatch('140,-340! 240,-290! 250,0! 150,0!', { a: -0.5, s: 11, w: 2, fray: 40, dash: 30 }).fill(g, '#0b1a5e');
+      all(['-232,40,1 -250,-40,4 -216,-70,1', '-214,-72,1 -244,-148,4.6 -208,-188,1', '-206,-194,1 -236,-296,4.6 -190,-344,1', '204,-320,1 250,-290,4 222,-194,1', '224,-188,1 260,-150,4.6 226,-82,1', '226,-78,1 260,-30,4 250,40,1'], brush, { rough: 1, dry: 0.3 }).fill(g, C.deep);
+      for (const [x, y, n] of [[-226, -30, 3], [-216, -120, 4], [206, -60, 4], [212, -214, 3]]) for (let i = 0; i < n; i++) { g.fillStyle = '#0a2cc0'; g.fillRect(x, y + i * 9, 24, 4); g.fillStyle = i % 2 ? C.accent : C.hot; g.fillRect(x + 28, y + i * 9, 4, 4); }
+    }, [-272, -408, 276, 66]);
     // the hat: one tower, one keyboard for a brim, one pair of ears
     B.hat = spr((g) => {
       seed(145400); blot('-112,-24! 122,-26! 126,34! -108,36!').fill(g, C.ink); const f = form('-118,-32! 114,-34! 116,26! -118,28!', { w: [3, 7], rough: 0.8 }); f.draw(g, C.ink, C.pale);
+      f.within(g, () => { g.fillStyle = C.deep; g.fillRect(-104, -12, 92, 5); g.fillRect(-72, -18, 26, 16); for (let i = 0; i < 6; i++) g.fillRect(4 + i * 7, -20, 3, 28); hatch('-118,8! 116,6! 116,26! -118,28!', { a: 0.5, s: 7, w: 2, fray: 8 }).fill(g, '#0b2085'); });
       dot(g, 66, -4, 7, 7, C.accent);
-      form('-196,30! 182,24! 200,52! -210,58!', { w: [2, 4], rough: 0.8 }).draw(g, C.ink, C.pale);
+      form('-196,30! 182,24! 200,52! -210,58!', { w: [2, 4], rough: 0.8 }).draw(g, C.ink, C.pale); for (const y of [34, 44]) for (let i = 0; i < 27; i++) { g.fillStyle = hash(i * 7 + y) > 0.72 ? C.ink : '#0a2cc0'; g.fillRect(-188 + i * 13.6 + (y > 36 ? -4 : 0), y - i * 0.16, 10.6, 7); }          // some of the keys it has already used
     }, [-222, -46, 214, 72]);
+    B.note = spr((g) => { seed(145500); form('-40,-22! 38,-24! 42,20! 12,26 -38,22!', { w: [1.4, 4.4], rough: 0.8 }).draw(g, C.accent, C.ink); words(g, 'password:', -1, -5, 17, C.ink, 'Hand'); words(g, 'password1', 0, 13, 17, C.ink, 'Hand'); }, [-50, -34, 54, 36], { still: true });
+    B.vcr = spr((g) => { seed(145550); form('-72,-19! 72,-20! 74,20! -74,21!', { w: [1.6, 3], rough: 0.8 }).draw(g, C.ink, C.deep); g.fillStyle = '#0a2cc0'; g.fillRect(-64, -11, 58, 13); g.fillStyle = C.ink; g.fillRect(-61, -8, 52, 7); g.fillStyle = '#0a2cc0'; for (let i = 0; i < 4; i++) g.fillRect(-62 + i * 13, 9, 8, 4); }, [-82, -28, 84, 30], { still: true });
+    B.bin = spr((g) => {                                                 // everything it has undone so far
+      seed(145580); for (const [x, y, a, z] of [[-14, -32, 0.3, 1], [13, -35, -0.4, 0.9], [0, -46, 0.9, 0.8]]) at(g, x, y, a, z, () => { for (const [k, c] of [[17, C.ink], [10, '#2b4be0']]) for (const d of [-1, 1]) brush(`${-10 * d},-10,${k} 0,0,${k * 1.1} ${10 * d},10,${k * 0.9}`, { rough: 0.8 }).fill(g, c); });
+      const f = form('-32,-24! 32,-25! 25,30! -25,30!', { w: [2.4, 5], rough: 0.8 }); f.draw(g, C.ink, C.deep); f.within(g, () => { g.fillStyle = '#0a2cc0'; for (let i = -3; i < 4; i++) { g.save(); g.translate(i * 9, 0); g.rotate(-i * 0.03); g.fillRect(-1.3, -30, 2.6, 70); g.restore(); } g.fillRect(-40, -3, 80, 2.8); g.fillRect(-40, 14, 80, 2.8); });
+    }, [-44, -66, 44, 40], { still: true });
+    B.bug = bugParts(145600);
     // phase two is made of these
     const block = (fill, sd) => spr((g) => { seed(sd); g.fillStyle = C.ink; g.fillRect(-15, -15, 30, 30); blot('-13.2,-13.3! 13.3,-13.2! 13.2,13.3! -13.3,13.2!', { rough: 0.7 }).fill(g, fill); }, [-18, -18, 20, 20], { zoom: 1.1 });
     B.brick = [block(C.pale, 145700)];
@@ -637,13 +696,14 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
   }
   function boss(g, t, s) {
     s = leaving(s, t);
-    const p = stand(s, t), e = s.enraged, calm = s.calm ? 0 : 1, tq = Math.floor(t * 9) / 9, blow = s.hurt * s.hurt, idle = s.mood === 'idle', lean = idle ? F.beat(t, 9.3, 3, 0.2, 0.1, 1.2) * p.stare * calm : 0;
+    B.rage = s.enraged > 0.5; const p = stand(s, t), e = s.enraged, calm = s.calm ? 0 : 1, tq = Math.floor(t * 9) / 9, blow = s.hurt * s.hurt, idle = s.mood === 'idle', lean = idle ? F.beat(t, 9.3, 3, 0.2, 0.1, 1.2) * p.stare * calm : 0;
     const raw = B.look(s, t, -20, -230), see = { x: lerp(raw.x, p.lead[0], p.lead[2]), y: lerp(raw.y, p.lead[1], p.lead[2]) };
     // now and then the whole thing buffers, and then catches up
     const buff = idle && !s.morph && lean < 0.05 && t % 6.1 > 5.35 ? 1 : 0;
     remember(t, p.mouth);
     g.save(); g.translate((p.x + noise1(t * 40, 6) * 16 * blow * calm), p.y + p.sink - 8 * blow); g.translate(0, -170); g.rotate(p.turn + Math.sin(t * 0.7) * 0.012); g.scale(p.size, p.size); g.translate(0, 170);
     if (e < 1) wallFace(g, t, s, p, { e, tq, blow, lean, see, buff, calm });
+    if (e >= 1) for (let i = 0; i < 4; i++) loose(g, i, t, s, clamp(p.off - OFF.indexOf(i)), blow, 0);
     if (e > 0) skull(g, t, s, p, { e, tq, blow, lean, see, calm });
     // whoever did this drew on the glass, all eleven pieces of it
     if (BT.Doodles) { const m = p.mouth, big = e > 0.5; BT.Doodles.draw(g, t, big ? { eyes: [[4 - 3.5 * CELL, -346 + 5.5 * CELL, 54], [4 + 3.5 * CELL, -346 + 5.5 * CELL, 54]], mouth: [4, -84, 74], chin: [4, -16], brow: [0, -322, 62], top: [0, -330, 120, 46], k: 1.7 } : { eyes: [[-112, -236, 56], [70, -238, 52]], mouth: [-26, -128, 62], chin: [-26, -48], brow: [-20, -300, 60], top: [-14, -336, 110, 48], k: 1.7 }); }
@@ -656,13 +716,15 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
   function wallFace(g, t, s, p, o) {
     const { e, tq, blow, lean, see, buff } = o, idle = s.mood === 'idle', jolt = Math.max(p.jolt, blow * 0.8, e * 2.2), tick = Math.floor(t * 9);
     const jig = (i) => [Math.sin(tq * 1.7 + i * 2.1) * 2.4 + hash(i * 7 + 1) * 20 * jolt, Math.sin(t * 1.4 + i * 1.3) * 2.2 + hash(i * 5 + 2) * 15 * jolt, Math.sin(t * 0.9 + i) * 0.014 + hash(i * 3 + 9) * 0.2 * jolt];
-    if (e < 0.3) B.bulk.fill(g, C.ink);
+    if (e < 0.3) B.bulk.draw(g);
     // cable hair, two a side
     for (let i = 0; i < 4; i++) { const d = i % 2 ? 1 : -1, x = d * (158 + (i >> 1) * 34), w = Math.sin(t * 1.2 + i * 1.7) * 7; tube(g, [[d * 60, -336, 15], [x, -322 + i * 7, 16], [x + d * 40 + w, -210 + i * 9, 17], [x + d * 10 + w * 1.6, -80, 16], [x + d * 40, 30, 15]], C.ink, { w: [3.6, 4.4], ink: C.deep }); }
     // hat
     const hq = jig(40), hx = -14 + hq[0], hy = -326 + hq[1] - p.brow[0][0] * 0.3; for (const d of [-1, 1]) { const x = hx + d * 104, y = -398, bend = Math.sin(t * 5 + d) * 3 + jolt * 14 * Math.sin(t * 31 + d); line(g, [[hx + d * 24, -346, 10], [x + bend, y, 6]], C.ink); line(g, [[hx + d * 24, -346, 4.6], [x + bend, y, 2.4]], C.pale); dot(g, x + bend, y, 8, 8, C.ink); dot(g, x + bend, y, 5, 5, C.hot); }
     at(g, hx, hy, -0.05 + hq[2], 1, () => { B.hat.draw(g); });
+    if (e < 0.3) fan(g, s.calm ? 0.4 : t, 208, -302);
     WALL.forEach(([kind, x, y, w, h, r], i) => {
+      if (kind === 'side') { loose(g, i, t, s, clamp(p.off - OFF.indexOf(i)), jolt, lean); return; }
       const gone = e > 0 ? clamp(e * 3.4 - i * 0.16) : 0; if (gone >= 1) return;
       const j = jig(i), low = kind === 'mouth' ? p.jaw * (i === 9 ? 1 : 0.8) : 0, box = [-w / 2, -h / 2, w / 2, h / 2], X = x + j[0], Y = y + j[1] + low, R = r + j[2], red = clamp(p.red * 1.6 - (i % 5) * 0.14) > 0.5, out = clamp(p.off - OFF.indexOf(i)), big = lean > 0.4;        // all of them in the same frame
       at(g, X + (i === 9 ? p.jaw * 1.6 : 0), Y, R, (1 - gone) * (i === 9 ? 1 + p.jaw * 0.014 : 1), () => {
@@ -679,16 +741,62 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
           const m = { ...(i === 6 && B.past.length ? B.past[0][1] : p.mouth) }; if (buff) m.wave = 0; m.open += s.talk * 26 * (Math.floor(t * 9) % 2);
           if (buff && i === 9) { g.fillStyle = C.ink; bar(g, box, -48, -9, 48, 13); g.fillStyle = C.accent; bar(g, box, -44, -5, -44 + 88 * 0.47, 9); }
           else pixelMouth(g, box, 7, m, -26 - x, -122 - y + low * 0.2, { line: red ? C.ink : C.hot, teeth: C.pale, tongue: C.hot, wire: C.deep }, tq);
-        } else if (kind === 'nose') { g.save(); g.translate(see.x * 6 * (1 - buff), see.y * 4); if (buff) { g.scale(0.9, 0.9); g.fillStyle = C.pale; g.beginPath(); g.moveTo(-10, -13); g.lineTo(10, -13); g.lineTo(-10, 13); g.lineTo(10, 13); g.fill(); } else { dot(g, 0, 1, 13, 12, C.pale); dot(g, 0, 1, 7.6, 6.8, red ? C.hot : C.deep); g.fillStyle = red ? C.hot : C.deep; g.fillRect(-5, -14, 10, 14); g.fillStyle = C.pale; g.fillRect(-2.4, -13, 4.8, 13); } g.restore(); }
         // a button nose. it is the off button. nobody has dared
-        else { g.fillStyle = C.ink; g.fill(); g.fillStyle = C.deep; bar(g, box, w / 2 - 16, h / 2 - 14, w / 2 - 9, h / 2 - 7); return; }        // nobody is watching these
+        } else if (kind === 'nose') { g.save(); g.translate(see.x * 6 * (1 - buff), see.y * 4); if (buff) { g.scale(0.9, 0.9); g.fillStyle = C.pale; g.beginPath(); g.moveTo(-10, -13); g.lineTo(10, -13); g.lineTo(-10, 13); g.lineTo(10, 13); g.fill(); } else { dot(g, 0, 1, 13, 12, C.pale); dot(g, 0, 1, 7.6, 6.8, red ? C.hot : C.deep); g.fillStyle = red ? C.hot : C.deep; g.fillRect(-5, -14, 10, 14); g.fillStyle = C.pale; g.fillRect(-2.4, -13, 4.8, 13); } g.restore(); }
+else if (kind === 'bounce') { if (s.mood === 'windup' || s.mood === 'attack') type(g, box, '321'[Math.min(2, Math.floor(s.moodT / 0.4))], -12, -19, 7.6, C.pale); else logo(g, box, t); return; }
         // one slow roll of the picture, on the eye that hangs on. the window behind you is in all of them
         if (kind === 'eye' && x > 0) { const roll = ((t * 38 + i * 57) % (h * 2.6)) - h / 2; g.fillStyle = C.ink; bar(g, box, -w / 2, roll, w / 2, roll + 5); } line(g, [[-w * 0.44, -h * 0.12, 0.6], [-w * 0.43, -h * 0.36, 3.4], [-w * 0.32, -h * 0.42, 0.6]], C.pale);
       });
     });
     if (e > 0.25) return;
     // two windows for eyebrows, waiting to be closed
-    for (const [i, x, y, w, d] of [[0, -112, -296, 122, 1], [1, 66, -298, 100, -1]]) { const b = p.brow[i], j = jig(i ? 8 : 7); at(g, x + j[0], y + j[1] - b[0] + (idle ? Math.round(Math.sin(t * 0.9 + i)) * 2 : 0), (b[1] + (i ? 0.03 : -0.04)) * d + j[2], 1, () => { g.fillStyle = C.ink; g.fillRect(-w / 2 - 5, -14, w + 13, 32); g.fillStyle = C.pale; g.fillRect(-w / 2, -10, w, 21); g.fillStyle = C.hot; g.fillRect(-w / 2 + 3, -7, w - 6, 15); g.fillStyle = C.ink; g.fillRect(w / 2 - 20, -5.6, 14, 12); g.fillStyle = C.pale; for (const q of [-1, 1]) { g.save(); g.translate(w / 2 - 13, 0.4); g.rotate(q * 0.78); g.fillRect(-5.4, -1.2, 10.8, 2.4); g.restore(); } }); }
+    for (const [i, x, y, w, d] of [[0, -112, -296, 122, 1], [1, 66, -298, 100, -1]]) { const b = p.brow[i], j = jig(i ? 8 : 7); at(g, x + j[0], y + j[1] - b[0] + (idle ? Math.round(Math.sin(t * 0.9 + i)) * 2 : 0), (b[1] + (i ? 0.03 : -0.04)) * d + j[2], 1, () => { g.fillStyle = C.ink; g.fillRect(-w / 2 - 5, -14, w + 13, 32); g.fillStyle = C.pale; g.fillRect(-w / 2, -10, w, 21); g.fillStyle = C.hot; g.fillRect(-w / 2 + 3, -7, w - 6, 15); words(g, i ? 'OOPS' : 'ERROR', -w / 2 + 8, 6.4, 18, C.pale, 'Display', 'left'); g.fillStyle = C.ink; g.fillRect(w / 2 - 20, -5.6, 14, 12); g.fillStyle = C.pale; for (const q of [-1, 1]) { g.save(); g.translate(w / 2 - 13, 0.4); g.rotate(q * 0.78); g.fillRect(-5.4, -1.2, 10.8, 2.4); g.restore(); } }); }
+    if (p.trail > 0.5) for (let i = 0; i < Math.floor(p.trail); i++) { const k = i / 8; dialog(g, lerp(128, 262, k), lerp(-346, -150, k) - 30 * Math.sin(k * Math.PI), 0); }          // it was dragged, and nobody redrew what was under it
+    at(g, Math.max(-196, Stage.view.l + 46) + jig(5)[0], -178 + jig(5)[1], -0.09 + jolt * 0.3, 0.9, () => B.note.draw(g));
+    at(g, 24, -19, 0.02, 1, () => { B.vcr.draw(g); if (tq % 1.4 < 0.8) type(g, [0, -14, 70, 14], '12:00', 6, -9, 3.1, C.accent); }); at(g, 138, -26, 0.05 + (jolt > 0.6 && !s.calm ? 0.08 * Math.sin(t * 30) : 0), 0.9, () => B.bin.draw(g)); crawl(g, t);      // the clock has never been set
+  }
+  /* the four at the sides. In round one they hang there and show what nobody is watching; in round two they have torn themselves off the wall and go round it on their cables */
+  const ADRIFT = [[-312, -236, -0.34, 1.12], [338, -252, 0.42, 0.9], [-300, -122, 0.5, 0.86], [318, -98, -0.46, 1.1]];
+  function loose(g, i, t, s, out, jolt, lean) {
+    const e = s.enraged, [, x, y, w, h, r] = WALL[i], [X, Y, R0, z] = ADRIFT[i], k = e <= 0 ? 0 : outBack(smooth(0.04 + i * 0.07, 0.5 + i * 0.09, e)), c = s.calm ? 0.3 : 1, box = [-w / 2, -h / 2, w / 2, h / 2], tq = Math.floor(t * 9) / 9, red = e > 0.3, side = Math.min(Math.abs(X), Stage.view.r - 16) * Math.sign(X);
+    const cx = lerp(x + Math.sin(tq * 1.7 + i * 2.1) * 2.4 + hash(i * 7 + 1) * 20 * jolt, side + Math.sin(t * 0.7 + i * 2) * 12 * c, k), cy = lerp(y + Math.sin(t * 1.4 + i * 1.3) * 2.2 + hash(i * 5 + 2) * 15 * jolt, Y + Math.sin(t * 0.9 + i * 1.7) * 13 * c, k), a = lerp(r + hash(i * 3 + 9) * 0.2 * jolt, R0 + Math.sin(t * 0.8 + i) * 0.16 * c, k);
+    if (k > 0.1) { const q = Math.sin(t * 1.3 + i) * 10 * c; for (const [d, w2] of [[-16, 7], [12, 5]]) tube(g, [[cx + Math.sin(a) * 40 + d, cy - 40, w2], [cx + d * 1.6 + q, lerp(cy, -470, 0.45), w2], [side * 1.06 + d, -480, w2]], C.ink, { w: [1.8, 2.2], ink: C.hot }); if (c === 1 && (t + i * 0.9) % 2.9 < 0.16) { g.fillStyle = C.pale; for (let n = 0; n < 5; n++) g.fillRect(cx + 30 + hash(n + i) * 26, cy + 36 + hash(n * 3 + i) * 22, 5, 5); } }
+    at(g, cx, cy, a, lerp(1, z, k), () => {
+      (red ? B.torn : B.box)[i].draw(g); screenPath(g, w, h); g.fillStyle = C.ink; g.fill(); if (out >= 1) return; if (out > 0) { g.fillStyle = C.pale; bar(g, box, -w / 2 * (1 - out), -2, w / 2 * (1 - out), 2); return; }
+      if (lean > 0.4 && !red) { g.fillStyle = C.deep; g.fill(); g.save(); g.clip(); g.rotate(-a); g.translate(-cx, -cy); vast(g, t, s, false, Math.abs(cy + 158) < 130 + h * 0.6); g.restore(); return; }
+      channel(g, box, i, t, red);
+      g.strokeStyle = C.ink; if (k > 0.5) { g.lineWidth = 2.6; g.beginPath(); g.moveTo(-w / 2, -6 + i * 3); g.lineTo(-6, 4); g.lineTo(4, -h / 2); g.moveTo(-6, 4); g.lineTo(10, h / 2); g.moveTo(-6, 4); g.lineTo(w / 2, 9 - i * 4); g.stroke(); }
+    });
+  }
+  /* channels nobody asked for */
+  function channel(g, box, k, t, red) {
+    const [l, u, r, d] = box, w = r - l, h = d - u, on = red ? '#c21c4f' : '#0a2cc0', dull = red ? '#5e0c2a' : '#0b2085'; g.fillStyle = k === 3 || k === 1 ? C.ink : dull; bar(g, box, ...box);
+    if (red) { if (k === 1 || k === 2) { type(g, box, ':(', l + w * 0.24, u + h * 0.2, h * 0.12, k === 1 ? C.hot : C.ink); return; } k = 1; }
+    if (k === 0) type(g, box, ':(', l + w * 0.24, u + h * 0.2, h * 0.12, on);
+    else if (k === 1) { const Q = rnd(Math.floor(t * 9) * 7 + k); g.fillStyle = on; for (let i = 0; i < 16; i++) { const x = l + Q() * w, y = u + Math.floor(Q() * h / 5) * 5; bar(g, box, x, y, x + 6 + Q() * 22, y + 3.6); } }
+    else if (k === 2) {                                                  // it has been playing against itself since 2009. it is losing
+      const z = h / 3.5, x0 = (l + r) / 2 - z * 1.5, y0 = (u + d) / 2 - z * 1.5, n = Math.floor(t * 1.2) % 11; g.fillStyle = C.ink; for (const i of [1, 2]) { bar(g, box, x0 + i * z - 1.5, y0, x0 + i * z + 1.5, y0 + z * 3); bar(g, box, x0, y0 + i * z - 1.5, x0 + z * 3, y0 + i * z + 1.5); }
+      [4, 0, 2, 6, 3, 5, 1, 7, 8].slice(0, n).forEach((c, i) => type(g, box, i % 2 ? 'O' : 'X', x0 + (c % 3) * z + z * 0.27, y0 + Math.floor(c / 3) * z + z * 0.16, z * 0.15, i % 2 ? C.hot : C.accent));
+    } else { const n = 20, q = Math.floor(t * 12) % n; g.fillStyle = on; for (let i = 0; i < n; i++) { const a = (i + 30 - q) % 9, y = [0, 0, 0, -0.1, 0.12, -0.42, 0.34, -0.06, 0][a] * h; bar(g, box, l + i * w / n, y - 2, l + (i + 1) * w / n, y + 2); if (a === 5 || a === 6) bar(g, box, l + i * w / n, Math.min(y, 0), l + i * w / n + 3.4, Math.max(y, 0)); } }
+  }
+  /* the logo. everybody in the building is waiting for it to hit the corner. it does, every 23.4 seconds */
+  function logo(g, box, t) {
+    const tri = (v, T) => Math.abs(((v / T) % 1) * 2 - 1), w = 30, h = 15, x = lerp(box[2] - w, box[0], tri(t, 3.6)), y = lerp(box[3] - h, box[1], tri(t, 2.6)), n = Math.floor(t / 1.8 + 0.001) + Math.floor(t / 1.3 + 0.001), win = t > 2 && t % 23.4 < 1.2;
+    g.fillStyle = win ? C.accent : C.ink; bar(g, box, ...box); if (win) return type(g, box, 'YES', box[0] + 10, box[1] + 11, 4.4, C.ink);
+    g.fillStyle = [C.hot, C.accent, C.pale][n % 3]; bar(g, box, x, y, x + w, y + h); type(g, box, 'LOL', x + 4, y + 2.4, 2, C.ink);
+  }
+  function dialog(g, x, y, i) { g.fillStyle = C.ink; g.fillRect(x - 4, y - 4, 101, 62); g.fillStyle = C.pale; g.fillRect(x, y, 90, 50); g.fillStyle = C.deep; g.fillRect(x + 3, y + 3, 84, 12); words(g, ['OW', 'OH NO', '404', 'NO.'][i % 4], x + 45, y + 38, 22, C.hot); }
+  /* dusty. original dust */
+  function fan(g, t, x, y, c = C.deep) {
+    at(g, x, y, Math.sin(t * 0.8) * 0.2, 1, () => {
+      dot(g, 0, 0, 37, 37, C.ink); dot(g, 0, 0, 33, 33, c); dot(g, 0, 0, 30.5, 30.5, C.ink); g.fillStyle = c;
+      for (let i = 0; i < 3; i++) { g.save(); g.rotate(t * 5 + i * TAU / 3); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(6, -20, 22, -26, 24, -10); g.bezierCurveTo(24, 0, 10, 4, 0, 0); g.fill(); g.restore(); }
+      g.strokeStyle = C.ink; g.lineWidth = 2.4; g.beginPath(); for (let i = 0; i < 10; i++) { const q = i / 10 * TAU; g.moveTo(Math.cos(q) * 9, Math.sin(q) * 9); g.lineTo(Math.cos(q + 0.3) * 31, Math.sin(q + 0.3) * 31); } g.moveTo(20, 0); g.arc(0, 0, 20, 0, TAU); g.stroke(); dot(g, 0, 0, 9, 9, C.ink); dot(g, 0, 0, 5, 5, C.hot);
+    });
+  }
+  /* Feature, round and round the furniture, in no hurry. He liked it better upstairs */
+  function crawl(g, t) {
+    const P = [[-196, -312], [-24, -314], [136, -316], [152, -196], [160, -66], [30, -44], [-120, -48], [-206, -84], [-206, -206]], n = P.length, u = (t * 0.09 + 4.2) % n, i = Math.floor(u), f = clamp((u - i) * 1.5), a = P[i], b = P[(i + 1) % n], go = f > 0 && f < 1; at(g, lerp(a[0], b[0], f), lerp(a[1], b[1], f), Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, 0.7, () => dyed('full', () => bugDraw(g, B.bug, t, go)));
   }
   /* the two halves of :( , each on its own screen. u: the size of a pixel */
   function bead(g, box, x, y, u, k, t) { if (k < 0.3) return; const q = (t * 0.42) % 1, Y = y + u + Math.floor(q * q * 15) * u, n = q < 0.12 ? 1 : 2; for (const [e, c] of [[u * 0.5, C.ink], [0, C.accent]]) { g.fillStyle = c; bar(g, box, x - u * 0.5 - e, Y - e, x + u * 0.5 + e, Y + u + e); bar(g, box, x - u * n + u * 0.5 - e, Y + u - e, x + u * n - u * 0.5 + e, Y + u * 3 + e); } }          // a machine should not be able to
@@ -723,10 +831,19 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
   /* the bottom right corner has been installing since the fire drill */
   const pending = (r, c) => r > 6 && c + (r - 7) * 0.5 > 11.4;
   function bricks(g, r0, r1) {
-    const cells = []; for (let r = r0; r < r1; r++) for (let c = 0; c < 15; c++) if (SKULL[r][c] !== '.' && !pending(r, c)) cells.push([...cellAt(r, c), SKULL[r][c]]);
+    seed(145800 + r0); const cells = []; for (let r = r0; r < r1; r++) for (let c = 0; c < 15; c++) if (SKULL[r][c] !== '.' && !pending(r, c)) cells.push([...cellAt(r, c), SKULL[r][c], r, c]);
     g.fillStyle = C.ink; for (const [x, y] of cells) g.fillRect(x - 21, y - 21, 50, 48); if (r0) g.fillRect(-4 * CELL - 21, 130, 8 * CELL + 50, 68);                    // one thick outline and one shadow round the lot, and a dark neck
-    g.fillStyle = C.pale; for (const [x, y, k] of cells) if (k !== 'e' && k !== 'n') g.fillRect(x - 13.8, y - 13.8, 27.6, 27.6);        // once they lie, there are no seams
-    if (r0) return; g.fillStyle = C.ink; for (const d of [-1, 1]) for (const [a, b, up] of [[3, 6.5, 0.62], [4.4, 6.5, 0.36]]) g.fillRect((d < 0 ? -b : a) * CELL, -346 + 178 + (3.5 - up) * CELL, (b - a) * CELL, (up + 0.1) * CELL);          // brows
+    const bone = cells.filter((c) => c[2] !== 'e' && c[2] !== 'n'); g.fillStyle = C.pale; for (const [x, y] of bone) g.fillRect(x - 13.8, y - 13.8, 27.6, 27.6);
+    // what it was built from. The joints have been open since the last time it crashed, and here and there something is missing
+    const j = []; for (const [x, y, , r, c] of bone) { const h = hash(r * 31 + c * 7); if (hash(r * 13 + c * 29) > -0.5) j.push(`${x - 13.5},${y - 13 + 3 * h},1.6 ${x - 13.4},${y + 1},${2.4 + h} ${x - 13.5},${y + 12 - 4 * h},.8`); if (hash(r * 23 + c * 11) > -0.4) j.push(`${x - 12 + 4 * h},${y + 13.6},1.4 ${x},${y + 13.4},${2.6 - h} ${x + 12},${y + 13.6},.8`); } all(j, brush, { rough: 0.7 }).fill(g, C.ink);
+    for (const [x, y, , r, c] of bone) { const h = hash(r * 41 + c * 17); if (h > 0.72) blot(`${x + 3},${y - 14}! ${x + 14},${y - 14}! ${x + 14},${y - 2}! ${x + 6},${y - 6}`, { rough: 1.2 }).fill(g, C.ink); else if (h < -0.8) brush(`${x - 10},${y + 9},.6 ${x - 1},${y + 1},2.4 ${x + 5},${y - 9},.6`, { rough: 1 }).fill(g, C.ink); }
+    const X = (c) => (c - 7.5) * CELL, Y = (r) => -346 + (r - 0.5) * CELL + 178;
+    if (r0) { feather(`${X(11)},${Y(9)} ${X(11.2)},${Y(13)}`, { n: 9, len: [10, 46], w: 9, dir: Math.PI, flat: 1 }).fill(g, C.ink); return; }
+    // the side away from the lamp, in one piece; and the edge of it, which the red light behind it finds again
+    blot(`${X(11.6)},${Y(-0.3)}! ${X(12.9)},${Y(2)} ${X(13.1)},${Y(4)}! ${X(13.9)},${Y(4.6)} ${X(13.5)},${Y(7)}! ${X(12.5)},${Y(9.3)}! ${X(15.3)},${Y(9.3)}! ${X(15.3)},${Y(-0.3)}!`, { rough: 2.4 }).fill(g, C.ink);
+    feather(`${X(11.6)},${Y(0)} ${X(12.9)},${Y(2)} ${X(13.1)},${Y(4)}`, { n: 15, len: [12, 52], w: 10, dir: Math.PI + 0.25, flat: 1 }).fill(g, C.ink); feather(`${X(13.9)},${Y(4.6)} ${X(13.5)},${Y(7)} ${X(12.5)},${Y(9)}`, { n: 10, len: [5, 16], w: 8, dir: Math.PI, flat: 1 }).fill(g, C.ink);
+    g.fillStyle = C.hot; for (const [r, c, x, l] of [[0, 11, 1, 0], [1, 12, 1, 0.3], [2, 13, 1, 0], [3, 14, 1, 0.2], [4, 14, 1, 0], [5, 14, 1, 0.45], [6, 14, 1, 0], [7, 13, 1, 0.1], [8, 12, 1, 0]]) { const [px, py] = cellAt(r, c); g.fillRect(px + 9, py - 13.8 + l * CELL, 4.8, CELL * (1 - l)); if (r < 4) g.fillRect(px - 8, py - 13.8, 22, 3.6); }
+    for (const d of [-1, 1]) blot(`${d < 0 ? X(0.9) : X(8)},${Y(3.35)}! ${d < 0 ? X(3.4) : X(11.4)},${Y(3.25)} ${d < 0 ? X(7) : X(14)},${Y(d < 0 ? 3.65 : 3.3)}! ${d < 0 ? X(7) : X(14)},${Y(4.1)}! ${d < 0 ? X(2) : X(8)},${Y(4.1)}! ${d < 0 ? X(2) : X(8)},${Y(3.75)}!`, { rough: 1.6 }).fill(g, C.ink);          // brows
   }
   function skull(g, t, s, p, o) {
     const { e, tq, blow, see, lean, calm } = o, tick = Math.floor(t * 9), jaw = p.jaw + Math.max(0, p.mouth.open - 44) * 0.42 + s.talk * 14 * (tick % 2) + 3 + 3 * Math.round(Math.sin(tq * 2)), over = s.mood === 'dying' ? s.moodT * 1.5 : 0, done = e >= 1 && over < 0.4, drop = (r, c) => { const q0 = 0.4 + (hash(r * 17 + c * 5) * 0.5 + 0.5) * 1.5 + (SKULL.length - r) * 0.04, q = over - q0; return q > 0 && q0 < 1.28 ? 640 * q * q : 0; };          // some of it cannot be removed because it is in use
@@ -740,6 +857,8 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
       if (SKULL[r][c] === '.' || pending(r, c)) continue; const n = hash(r * 17 + c * 5) * 0.5 + 0.5, k = clamp((e - 0.12 - n * 0.42) / 0.36); if (k <= 0) continue; const [x, y] = cellAt(r, c), a = n * 40, m = 1 - outBack(k); put(r, c, x + Math.cos(a) * 340 * m, y + Math.sin(a) * 260 * m + (r >= JAW ? jaw : 0), 0);
     }
     if (e < 0.6) { g.restore(); return; }
+    // a few that have not been told where to go
+    for (const [i, x, y] of [[0, -238, -116], [1, 226, 24], [2, -214, 34], [3, 246, -176]]) { const w = calm ? t * (0.5 + i * 0.09) + i * 1.9 : i; at(g, x + Math.cos(w) * 12, y + Math.sin(w * 1.3) * 22, Math.round(w * 2) * 0.4, 0.84 - i * 0.1, () => B.brick[0].draw(g)); }
     // what is behind the eyes
     for (const [i, x] of [[0, -4.5 * CELL + CELL], [1, 3.5 * CELL]]) {
       const cx = i ? 3.5 * CELL : -3.5 * CELL, cy = -346 + 5.5 * CELL + 178, box = [cx - 2 * CELL, cy - 2 * CELL, cx + 2 * CELL, cy + 2 * CELL], hot = i ? C.accent : C.hot, shut = F.blink(tq, 3.7, i * 0.2) > 0.3 && lean < 0.1;
@@ -754,7 +873,7 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
     const n = step % (all2.length + 9); const lies = (i) => i < n - 1 && i !== all2.length - 3, each = (fn) => all2.forEach(([r, c], i) => { const [x, y] = cellAt(r, c); fn(i, x, y + (r >= JAW ? jaw : 0), SKULL[r][c], SKULL[r][c - 1] === '.' ? 7 : 0); });
     g.fillStyle = C.ink; each((i, x, y, k, l) => { if (lies(i)) g.fillRect(x - 13.8 - l, y - 13.8, 42.8 + l, 40.8); }); g.fillStyle = C.pale; each((i, x, y, k) => { if (lies(i) && k !== 'e' && k !== 'n') g.fillRect(x - 14, y - 14, 27.8, 27.8); });       // what is in place has no seams either
     each((i, x, y) => { if (!lies(i)) { g.fillStyle = C.ink; g.fillRect(x - 14, y - 14, 28, 28); g.lineWidth = 3; g.strokeStyle = i === n ? C.pale : C.accent; g.strokeRect(x - 11, y - 11, 22, 22); } });
-    const f = Math.min(0.99, n / all2.length); at(g, 34, 128 + jaw, 0.02, 1, () => { g.fillStyle = C.ink; g.fillRect(-92, -22, 190, 46); g.fillStyle = C.pale; g.fillRect(-86, -17, 172, 34); g.fillStyle = C.ink; g.fillRect(-80, -11, 160, 22); g.fillStyle = over > 0.4 ? C.hot : C.accent; for (let i = 0; i < Math.floor((over > 0.4 ? 1 - clamp(over - 0.4) : f) * 10); i++) g.fillRect(-76 + i * 15.4, -7, 12.4, 14); });
+    const f = Math.min(0.99, n / all2.length), dead2 = over > 0.4; at(g, 34, 124 + jaw, 0.02, 1, () => { g.fillStyle = C.ink; g.fillRect(-92, -33, 190, 64); g.fillStyle = C.pale; g.fillRect(-86, -28, 172, 52); words(g, dead2 ? 'CANCELLED' : '1 OF 9,999', 0, -7, 21, dead2 ? C.hot : C.ink); g.fillStyle = C.ink; g.fillRect(-80, -2, 160, 20); g.fillStyle = dead2 ? C.hot : C.accent; for (let i = 0; i < Math.floor((dead2 ? 1 - clamp(over - 0.4) : f) * 10); i++) g.fillRect(-76 + i * 15.4, 2, 12.4, 12); });
     g.restore();
   }
 
@@ -844,10 +963,12 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
 
   function build() {
     L = {}; buildLab(); buildChip(); buildNet(); buildBlue();
-    L.lab.paint(); L.blue.paint();
-    B.late = [...B.brick, ...B.skull]; [...K.sprites, ...B.sprites].forEach((q) => { if (!B.late.includes(q) && q.pot !== 'full') q.bake(); });
+    L.lab.paint(); L.net.paint();
+    B.late = [...B.torn, ...B.brick, ...B.skull]; [...K.sprites, ...B.sprites].forEach((q) => { if (!B.late.includes(q) && q.pot !== 'full') q.bake(); });
   }
   function free() { if (!L) return; for (const k in L) L[k].free(); [...K.sprites, ...B.sprites].forEach((s) => s.free()); K = B = L = null; }
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.computers = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
+  /* when everything goes black and white its screens go black, and what is on them stays: eyes, teeth, :( . In round two the eyes themselves are red, and so is the light behind it */
+  const border = () => (B && B.rage ? [0.34, 0.44] : [0.5, 0.62]);
+  BT.Scenes.computers = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat, border };
 })(window.BT = window.BT || {});
