@@ -104,7 +104,7 @@
 
   // ============================================================ 2 ARM WRESTLING. She runs it like a lemonade stand, and she also sells the ice
   const FIZZ = '#ff5f86', CHILL = '#bfe5de', LITTLE = { fill: SUN, ink: NIGHT, nail: BONE, hi: BONE }, HERS = Object.assign({ nails: 1 }, LITTLE), SORE = { fill: HOT, ink: NIGHT, nail: BONE, hi: BONE };
-  const HX = 19, HY = 142, JARX = 89, TUBX = -96, EX = -76, EY = 252, HELD = 0.64;   // where her face is, the jar, the bucket and her right elbow, how big the hands are that wrestle: all of it fits between -120 and 120, a tall phone shows no more
+  const HX = 19, HY = 142, JARX = 46, JARY = 249, TUBX = -96, EX = -76, EY = 252, HELD = 0.64;   // where her face is, the jar, the bucket and her right elbow, how big the hands are that wrestle: all of it fits between -120 and 120, a tall phone shows no more
   scene('armwrestle', {
     picks: ['candy', 'thing'], dur: [1.8, 1.8], eye: () => 152,
     make(Q) {
@@ -154,18 +154,15 @@
       // the customer from before: once in a while
       const v = (q.clock + 5.4) % 9.6, thief = !on && t - v < (Q.from || -99) ? 0 : track(v, [[0, 0], [0.9, 0.8], [1.3, 0.76], [1.8, 1], [2.3, 1], [2.9, 0]]) * (on ? 1 - smooth(0, 0.16, u) : 1), has = v > 2.1, peekAt = thief && smooth(0.7, 0.9, v) * (1 - smooth(2.7, 2.9, v)) * q.still;
       const see = q.see(HX, HY, [0, 0.14]), look = down ? [-0.8, 0.75] : won && hit ? [0, 0.05] : hit ? [0.5 * (1 - off), lerp(-0.5, 0.14, off)] : [lerp(see[0], -0.85, peekAt), lerp(see[1], 0.5, peekAt)];
-      const lift = on && !won && hit && q.pick === 0 ? track(u, [[0.6, 0], [0.74, 34], [1.26, 34], [1.38, 0]]) : 0, hop = (i) => (lift || u > 1.3) && hit && !won ? part(u, 0.72 + i * 0.1, 1.04 + i * 0.1) : 0;
+      const hop = (i) => (hit && !won && q.pick === 0 ? part(u, 0.72 + i * 0.1, 1.04 + i * 0.1) : 0);
       trunk(g, t, Q);
       Q.table.draw(g); if (Q.hurt) dent(g, 1);
-      // the jar, and the hand that is on it
-      { const lx = JARX, ly = 185 - lift, br = Math.sin(t * 1.7) * 0.8; 
-        /* what you have lost flies round the side and up, and drops in behind the rim */
-        const fly = (i) => { const k = hop(i); if (k <= 0 || k >= 1) return; const a = Math.min(1, k / 0.7), b = part(k, 0.7, 1), m = 1 - a; sweet(g, m * m * (74 + i * 24) + 2 * m * a * 150 + a * a * (lx + 8) - b * 6, m * m * 257 + 2 * m * a * 150 + a * a * 175 + b * b * 34, lerp(10, 7.4, a), i + k * 6); };
-        for (let i = 0; i < 3; i++) if (hop(i) > 0.7) fly(i); Q.jar.draw(g, JARX, 257); for (let i = 0; i < 3; i++) if (hop(i) <= 0.7) fly(i);
-        quad(g, [lx - 29, ly - 3, lx + 29, ly - 3, lx + 30, ly + 14, lx - 28, ly + 14], NIGHT); quad(g, [lx - 25, ly, lx + 20, ly, lx + 17, ly + 9, lx - 25, ly + 9], FIZZ);
-        tube(g, [[49, 204 + br, 26], [65, 204 + br - lift * 0.4, 22], [lx - 14, ly - 15, 17]], SUN, { w: [2.4, 6], ink: NIGHT }); cuff(g, [[38, 202 + br, 16], [50, 202 + br, 28], [62, 206 + br, 31]]);
-        at(g, lx - 5, ly - 9, -0.04, 0.48, () => pat(g, LITTLE, [-26, -14], (i) => (on ? 0 : Math.max(0, Math.sin(t * 7 - i * 0.8)) * (Math.sin(t * 0.9) > 0.3 ? 1 : 0)))); }
-      // her face comes after the arm on the jar: a bubble is in front of everything she wears
+      // her other arm: the elbow leans on the post, and the hand hangs down behind the stand, where nobody sees it
+      { const br = Math.sin(t * 1.7) * 0.8; g.save(); g.beginPath(); g.rect(-200, 100, 400, 131.5); g.clip(); tube(g, [[50, 205 + br, 25], [78, 207 + br * 0.5, 22], [100, 211 + br * 0.3, 21.4], [105, 231, 18.6], [100, 262, 15]], SUN, { w: [2.4, 6], ink: NIGHT, blunt: 0.2 }); line(g, [[86, 222, 0.8], [91, 226, 3], [92, 233, 1]], NIGHT); g.restore(); cuff(g, [[38, 202 + br, 16], [50, 202 + br, 28], [63, 206 + br * 0.5, 31]]);
+        /* the jar. What you have lost flies round the side and up, and drops in behind the rim */
+        const fly = (i) => { const k = hop(i); if (k <= 0 || k >= 1) return; const a = Math.min(1, k / 0.7), b = part(k, 0.7, 1), m = 1 - a; sweet(g, m * m * (74 + i * 24) + 2 * m * a * 112 + a * a * (JARX + 4) - b * 3, m * m * 257 + 2 * m * a * 160 + a * a * 200 + b * b * 24, lerp(10, 6, a), i + k * 6); };
+        for (let i = 0; i < 3; i++) if (hop(i) > 0.7) fly(i); at(g, JARX, JARY, 0, 0.64, () => Q.jar.draw(g, 0, 0), 0.6); for (let i = 0; i < 3; i++) if (hop(i) <= 0.7) fly(i); }
+      // her face comes after the sleeve: a bubble is in front of everything she wears
       sister(g, t, Q, { lean, look, bub, splat, mess: won && hit ? spring(u, slam, 0.16, 1.4) : 0, wide: again || (down ? 0.7 : 0), grin: again, lid: won && hit ? 0 : 0.4, nod: hit ? spring(u, slam, 0.3, 3) * 2 : 0, chew: !on && c < 1.2 ? 1 : 0 });
       // what it is about
       if (on) { const a = outCubic(part(u, 0, 0.14)); if (q.pick === 0) { if (!won || !hit) for (let i = 0; i < 3; i++) hop(i) > 0 || sweet(g, 74 + i * 24, lerp(330, 257 - (i % 2) * 4, a), 10, i); else if (won) for (let i = 0; i < 6; i++) { const k = part(u, slam, slam + 0.5 + i * 0.05); sweet(g, lerp(98, -26 + i * 25, k), 258 - (i % 2) * 7 - Math.sin(k * Math.PI) * (30 + i * 6), 11.4, i + k * 6); } } }
@@ -174,7 +171,7 @@
       const shake = strain ? Math.sin(t * 60) * 2 : 0, ang = !on ? Math.sin(t * 1.2) * 0.025 : !hit ? (won ? track(u, [[0, 0], [0.2, -0.18], [0.4, -0.08], [0.6, -0.22], [0.72, -0.4], [slam, -1.2]]) : track(u, [[0, 0], [0.2, -0.18], [0.36, -0.14], [slam, 1.15]])) : 0;
       const tip = 0.2 + ang, L = 74 - Math.max(0, -ang - 0.25) * 42, serve = hit && !won && off < 0.5, back = won && hit ? outBack(part(u, 1.3, 1.6)) : hit && !serve ? lerp(0.4, 1, outCubic(part(off, 0.5, 1))) : 1, sunk = won && hit && back < 0.4, push = serve ? smooth(0.86, 1.3, u) * (1 - part(off, 0, 0.5)) : 0, fetch = serve ? smooth(slam + 0.12, 0.72, u) : 0;
       const ex = lerp(-58, EX, back), ey = EY, cx = lerp(TUBX + 14, EX + Math.sin(tip) * L + shake, back), cy = lerp(206, EY - Math.cos(tip) * L, back), tilt = ang * 0.5 - (on ? hit ? 0.14 * back : 0.14 * (1 - part(u, 0, 0.2)) : 0.14), w5 = q.clock % 5.6, twice = !on && w5 > 2.1 && w5 < 3.45 ? Math.pow(Math.max(0, Math.sin((w5 - 2.1) / 0.45 * Math.PI)), 0.8) : 0;
-      const grip = !on || hit ? 0 : smooth(0.1, 0.2, u), W = ([a, b, w]) => [cx + (Math.cos(tilt) * a - Math.sin(tilt) * b) * HELD, cy + (Math.sin(tilt) * a + Math.cos(tilt) * b) * HELD, w * HELD], M = (a, b) => W(a.map((v, i) => lerp(v, b[i], grip)));
+      const grip = !on || hit ? 0 : smooth(0.1, 0.2, u), W = ([a, b, w]) => [cx + (Math.cos(tilt) * a - Math.sin(tilt) * b) * HELD, cy + (Math.sin(tilt) * a + Math.cos(tilt) * b) * HELD, w * HELD];
       const k0 = on && !hit ? outCubic(part(u, 0, 0.16)) : 0, X = lerp(60, cx, k0), Y = lerp(390, cy, k0);
       const hx = serve ? lerp(lerp(6, TUBX + 14, fetch), -31, push) : TUBX + 4, hy = serve ? lerp(lerp(248, 216, fetch), 213, push) - Math.sin(push * Math.PI) * 14 : 226;
       if (!sunk) dot(g, ex + 9, ey + 9, 25, 5.4, NIGHT, -0.04);
@@ -187,12 +184,15 @@
         cuff(g, [[-17, 203, 16], [-27, 207, 28], [-42, 219, 32]]);
         if (serve) return; if (sunk) { at(g, hx, hy, -1.5, -0.52, () => F.hand(g, F.hand.limp, LITTLE, { shade: false }), 0.52); return; }
         if (on && !hit && grip < 1) at(g, X, Y, tilt, HELD, () => reach(g, MINE, grip));
-        { const w0 = W([-19, 42, 0]); tube(g, [[ex, ey, 19], [lerp(ex, w0[0], 0.55), lerp(ey, w0[1], 0.55), 18], M([-20, 42, 25], [-19, 40, 25.7]), M([-28, 12, 51], [-31, 8, 42]), M([-30, -16, 42], [-28, -18, 35])], SUN, { w: [2.2, 5.8], ink: NIGHT, round: 1 }); }
-        at(g, cx, cy, tilt, HELD, () => { thumb(g, LITTLE, grip); if (!on || hit) fingers(g, LITTLE, grip, twice); });
+        /* open: the hand that everybody has, a little hollow, and come on then: all four fingers curl. Nothing between open and closed can be drawn cleanly, so she snaps from one to the other */
+        if (!on || hit || grip < 0.5) { const wx = cx - 11, wy = cy + 22, c = 0.22 + 0.15 * twice; at(g, wx, wy, tilt + 0.1, -0.64, () => F.hand(g, { curl: [c, c + 0.02, c + 0.03, c + 0.02], spread: 0.75, thumb: -0.72, tuck: 0.6, lean: -0.12 }, LITTLE, { shade: false }), 0.64);
+          tube(g, [[wx + 2, wy - 10, 35], [lerp(ex, wx, 0.76), lerp(ey, wy, 0.76), 21], [lerp(ex, wx, 0.4), lerp(ey, wy, 0.4), 18.6], [ex, ey, 19]], SUN, { w: [2.2, 5.8], ink: NIGHT, root: 12 }); return; }      // the arm after the hand: no line across the wrist
+        { const w0 = W([-19, 42, 0]); tube(g, [[ex, ey, 19], [lerp(ex, w0[0], 0.55), lerp(ey, w0[1], 0.55), 18], W([-19, 40, 25.7]), W([-31, 8, 42]), W([-28, -18, 35])], SUN, { w: [2.2, 5.8], ink: NIGHT, round: 1 }); }
+        at(g, cx, cy, tilt, HELD, () => thumb(g, LITTLE));
       }
       if (won && hit) { const k = part(u, slam, slam + 0.6); if (k < 1) for (let i = 0; i < 7; i++) { const a = -2.7 + i * 0.36, d = 70 * outCubic(k); cube(g, TUBX + Math.cos(a) * d, 208 + Math.sin(a) * d + k * k * 70, i + k * 7, 1.1); } }
       // and yours
-      if (on && !hit) { const r = tilt, wx = X + (Math.cos(r) * 53 - Math.sin(r) * 56) * HELD, wy = Y + (Math.sin(r) * 53 + Math.cos(r) * 56) * HELD; BT.Hero.sleeve(g, [[122, 396, 64], [lerp(80, wx + 32, 0.5) + shake, lerp(318, wy + 50, 0.5), 48], [wx, wy, 28]]); at(g, X, Y, r, HELD, () => clasp(g, MINE)); at(g, cx, cy, r, HELD, () => fingers(g, HERS, grip));
+      if (on && !hit) { const r = tilt, wx = X + (Math.cos(r) * 53 - Math.sin(r) * 56) * HELD, wy = Y + (Math.sin(r) * 53 + Math.cos(r) * 56) * HELD; BT.Hero.sleeve(g, [[122, 396, 64], [lerp(80, wx + 32, 0.5) + shake, lerp(318, wy + 50, 0.5), 48], [wx, wy, 28]]); at(g, X, Y, r, HELD, () => clasp(g, MINE)); if (grip >= 0.5) at(g, cx, cy, r, HELD, () => fingers(g, HERS, grip));
         if (strain) for (let i = 0; i < 4; i++) { const k2 = (t * 2.4 + i * 0.25) % 1, a = -2.7 + i * 0.4; drip(g, X + Math.cos(a) * (40 + k2 * 40), Y - 16 + Math.sin(a) * (40 + k2 * 40), 5 * Math.max(0, 1 - k2), a, BONE, NIGHT); } }
       if (on && q.pick === 1) { const a = outCubic(part(u, 0, 0.14)); if (!hit) at(g, 94, lerp(344, 247, a), 0.05, 1, () => { quad(g, [-27, -25, 31, -28, 33, 27, -26, 29], NIGHT); quad(g, [-25, -24, 26, -26, 28, 21, -24, 24], BONE); thing(g, id, 1, -2, 46, t, 0.05); }); else if (won) { const k = spring(u, slam + 0.12, 0.3, 2.6), sq = 1 + Math.sin(u * 30) * 0.24 * (1 - part(u, slam, slam + 0.5)); at(g, 88, 234, 0, 1, () => { at(g, 0, 0, q.calm ? 0 : t * 0.3, k, () => bang(g, 0, 0, 40, 21, FIZZ)); g.scale(sq, 2 - sq); thing(g, id, 0, 0, 58 * k, t, Math.sin(t * 1.4) * 0.06); }); } else at(g, 92, 248 + (q.off || 0) * 110, 0.02, 1, () => { const k = spring(u, slam, 0.24, 2); g.scale(1.3, 0.36 + (1 - k) * 0.5); dot(g, 1, 9, 35, 21, NIGHT); dot(g, 0, 6, 32, 18, BONE); thing(g, id, 0, 0, 52, t); }); }
       if (hit && !won) { // nobody saw it happen
@@ -214,10 +214,10 @@
   }
   /* your fingers on their way round the far side of her hand: drawn before her arm. Once she has closed hers nobody sees them any more */
   function reach(g, S, k) { for (let i = 3; i >= 0; i--) tube(g, [[20, -38 + i * 14, 17], [-6 + k * 14, -52 + i * 13 + k * 24, 17], [-30 + k * 26, -48 + i * 13 + k * 26, 13]], S.fill, { w: [1.6, 5.4], ink: NIGHT, root: 4 }); }
-  /* her four fingers, k 0 half open and waiting .. 1 closed round your hand. Open and closed are drawn in two ways, and halfway neither of them is clean: so she snaps from one to the other. come 0 .. 1: come on then, only the ends of them curl. Each: knuckle, joint, tip, how thick */
-  const COME = [[-14, -26, -5, -52, 11, -44, 16.4], [-27, -26, -24, -58, 5, -56, 17], [-39, -16, -42, -48, -12, -59, 16.4], [-46, 0, -56, -26, -34, -46, 14.4]], OPEN = [[-14, -26, -8, -53, 12, -61, 16.4], [-27, -26, -25, -59, 2, -74, 17], [-39, -16, -42, -49, -18, -68, 16.4], [-46, 0, -56, -26, -38, -48, 14.4]], SHUT = [[-34, -36, -14, -44, 9, -34, 16.4], [-45, -19, -14, -29, 27, -24, 17], [-46, 0, -12, -13, 33, -10, 16.4], [-39, 18, -10, 3, 29, 4, 14.4]];
-  const fingers = (g, S, k, come = 0) => { const shut = k >= 0.5; if (!shut) { quad(g, [-47, 3, -42, -22, -16, -38, -5, -40, 3, -29, 4, -8, -12, 8, -32, 8], S.fill); line(g, [[-6, -39, 3], [2, -30, 6], [1, -16, 4], [3, -5, 1]], NIGHT); line(g, [[-30, 0, 0.8], [-16, -5, 3.4], [-8, 7, 1]], NIGHT); } const m = shut ? lerp(0.7, 1, k * 2 - 1) : k * 0.16; for (let i = 3; i >= 0; i--) { const [a, b, c, d, e, f, z] = mix(come ? mix(OPEN[i], COME[i], come) : OPEN[i], SHUT[i], m); F.hold.digit(g, [[a, b, z * 1.12], [c, d, z * 1.04], [e, f, z * 0.88]], S, { root: shut ? 12 * (1 - k) : 12, round: shut, w: [1.6, 5.4], bare: !shut }); } if (!shut) { dot(g, -43, -11, 5, 7, S.fill, -0.3); dot(g, -31, -24, 4, 4, S.fill); } };
-  const thumb = (g, S, k) => { tube(g, [[-15, 40, 20], [-5, 16, 25], [9, -5, 20], [14 - k * 4, -30 + k * 8, 15]], S.fill, { w: [1.6, 5.4], ink: NIGHT, root: 18 }); line(g, [[-32, 0, 0.8], [-16, -4, 3.4], [-8, 8, 1]], NIGHT); };
+  /* her four fingers, closed round your hand (k .5 .. 1: closing). Each: knuckle, joint, tip, how thick */
+  const SHUT = [[-34, -36, -14, -44, 9, -34, 16.4], [-45, -19, -14, -29, 27, -24, 17], [-46, 0, -12, -13, 33, -10, 16.4], [-39, 18, -10, 3, 29, 4, 14.4]];
+  const fingers = (g, S, k) => { for (let i = 3; i >= 0; i--) { const [a, b, c, d, e, f, z] = SHUT[i], m = (1 - k) * 14; F.hold.digit(g, [[a, b, z * 1.12], [c, d - m * 0.4, z * 1.04], [e - m, f - m * 0.7, z * 0.88]], S, { root: 12 * (1 - k), round: 1, w: [1.6, 5.4] }); } };
+  const thumb = (g, S) => tube(g, [[-15, 40, 20], [-5, 16, 25], [9, -5, 20], [10, -22, 15]], S.fill, { w: [1.6, 5.4], ink: NIGHT, root: 18 });
   /* where all the hands have landed: one split along the grain, and cracks that run from it over the front edge. more: the one that your hand adds */
   function dent(g, more) {
     const crack = (...q) => line(g, q, NIGHT);
