@@ -184,6 +184,7 @@
     both([[7, 16, 11], [24, 27, 10], [6, 43, 8]], c.legs); both([[2, -13, 17], [6, 4, 19], [3, 19, 16]], c.suit); rope(-30, 40); both([[-1, 17, 11], [-18, 29, 10], [-2, 46, 8]], c.legs); for (const [a, b, r] of [[7, 47, -0.5], [-6, 50, 0.5]]) { dot(g, a, b, 9.4, 6, INK, r); dot(g, a, b - 0.6, 6.8, 3.4, PAPER, r); }
     dot(g, 7.8, -39, 17.6, 17.2, INK); dot(g, 7, -40, 14.6, 14.2, c.skin); g.save(); g.beginPath(); g.arc(7, -40, 14.6, 0, TAU); g.clip(); hatch('12,-56! 26,-56! 26,-22! 8,-24! 15,-36', { a: -0.8, s: 3.4, w: 1.5 }).fill(g, INK); g.restore();
     line(g, [[-6, -49, 3], [4, -54.5, 8], [21, -48, 3]], INK); line(g, [[2, -54, 5], [-1, -61, 0.6]], INK); line(g, [[9, -55, 5], [10, -63, 0.6]], INK); line(g, [[15, -53, 4.4], [19, -60, 0.6]], INK);
+    if (c.old) { const q = (k) => { g.beginPath(); g.moveTo(-8 - k, -36); g.lineTo(0, -31); g.lineTo(14, -31); g.lineTo(21 + k, -38); g.lineTo(19 + k * 0.7, -24); g.lineTo(13, -22 + k); g.lineTo(9, -10 + k * 1.6); g.lineTo(3, -20 + k); g.lineTo(-4 - k * 0.7, -24); g.closePath(); g.fill(); }; g.fillStyle = INK; q(2.6); g.fillStyle = c.beard; q(0); }
     if (!waving) { both([[9, -9, 8], [21, -14, 7], [3, -20, 6]], c.suit); dot(g, 1, -20.5, 7.4, 6.8, INK); dot(g, 1, -20.5, 4.8, 4.2, c.skin); } both([[-6, -7, 8], [-18, -11, 7], [-2, -9, 6]], c.suit); dot(g, 0, -9, 7.4, 6.8, INK); dot(g, 0, -9, 4.8, 4.2, c.skin);
   }
   const KIT = { rope: PAPER, skin: PAPER, suit: PAPER, legs: INK }, LOUD = { rope: C.pale, skin: C.hot, suit: C.deep, legs: C.deep };
@@ -515,26 +516,96 @@
     const f = frame(t, s), p = f.p; if (D.gone || p.away) return; twice(g, s, () => { const skin = full ? TAN : KID; g.save(); g.translate(f.dx, f.dy); if (f.up < 0.5) stay(g, f, () => wing(g, t, f, skin, f.up, 0, 2)); if (p.over >= 0.5) arm(g, t, f, skin, 2); g.restore(); });
   }
   /* ================================================================ ARENA
-     A poster of a gymnasium: everything points at him.
+     A stadium, at night, and it is sold out. Round one: one mast of floodlights, its beams go over the crowd and behind him, and everything they do not touch is black. Round two: the lights are out. One lamp hangs on, the crowd is a few hundred eyes,
+     and it is raining dodgeballs. The board counts what you owe; in the dark it counts who is still in, and that is a short list.
      M.wind -1 .. 1: he breathes in, he blows. Whatever hangs in here goes with it */
-  function paintArena(g, mode) {
-    seed(83000 + mode); const R = rnd(83), night = mode === 1; g.fillStyle = night ? C.ink : C.accent; g.fillRect(-520, -560, 1040, 700);
-    for (let i = 0; i < 26; i++) {                                    // everything points at him
-      const a = -Math.PI * (0.02 + 0.96 * (i + 0.5) / 26), w = (i % 2 ? 0.036 : 0.05) * R.range(0.8, 1.3); if (i % 2 && !night) continue; g.fillStyle = night ? (i % 2 ? C.deep : C.ink) : C.pale;
-      g.beginPath(); g.moveTo(Math.cos(a) * 60, -200 + Math.sin(a) * 60); g.lineTo(Math.cos(a - w) * 900, -200 + Math.sin(a - w) * 900); g.lineTo(Math.cos(a + w) * 900, -200 + Math.sin(a + w) * 900); g.fill();
+  const NAVY = '#0e2444', STEEL = '#1a5096', AMBER = '#f6b32a';
+  const posts = (v) => { const r = v.side ? Math.min(v.r, (v.pl - v.cx) / v.s) : v.r, k = r > 300 ? (v.t > -325 ? 0.68 : 0.82) : v.side ? 0.64 : 0.74; return { mast: [Math.max(-318, -r + 52), v.t + (v.side ? 62 : 92)], k, board: [Math.min(252, r - 92 * k - 5), v.t + (v.side ? 54 : 58) + 62 * k], rope: [Math.max(-178, -r + 112), v.t + (v.side ? 118 : 96)] }; };
+  const row = (j, x) => -236 + j * 17 - Math.abs(x) * (0.02 + 0.012 * j);      // where the heads of row j are
+  function rig(g, x, y, dead) { at(g, x, y, 0.1, 1, () => {      // the mast, and its lamps: three above, three below
+    brush('-4,20,10 -14,160,12 -20,420,14', { rough: 0.6 }).fill(g, dead ? NAVY : STEEL); for (let i = 0; i < 6; i++) brush(`${-11 - i * 1.4},${40 + i * 26},2 ${2 - i * 1.4},${54 + i * 26},2`, { rough: 0.3 }).fill(g, INK);
+    form('-40,-31! 38,-33! 40,29! -38,31!', { w: [2, 4], rough: 0.6 }).draw(g, INK, dead ? STEEL : C.pale);
+    for (let i = 0; i < 6; i++) { const a = -25 + (i % 3) * 25, b = i < 3 ? -16 : 14; dot(g, a, b, 11.4, 12.4, dead ? STEEL : AMBER); if (!dead) { dot(g, a + 0.6, b, 9.4, 10.4, C.pale); continue; } dot(g, a, b, 9, 10, INK); if (i === 5) { dot(g, a, b, 7.4, 8.4, C.pale); continue; } line(g, [[a - 7, b - 5, 0.6], [a - 1, b + 1, 2], [a + 1, b - 4, 1.6], [a + 7, b + 6, 0.6]], STEEL); }
+  }); }
+  function paintArena(g, v, night) {
+    seed(83000 + (night ? 1 : 0)); const Z = rnd(83), W = posts(v), [X, Y] = W.mast; g.fillStyle = INK; g.fillRect(-520, -620, 1040, 1900);
+    // ---- the sky over it: everything points at him, you only see it at the second look. Without the lights it is all there is
+    for (let i = 0; i < 17; i++) { const a = -Math.PI * (0.03 + 0.94 * (i + 0.5) / 17) + (Z() - 0.5) * 0.05, w = 0.018 + 0.024 * Z(), l = 620, c = Math.cos(a), d = Math.sin(a), q = 90 + 60 * Z(); brush(`${c * q},${-200 + d * q},.6 ${c * 260},${-200 + d * 260},${260 * w * 2} ${c * l},${-200 + d * l},${l * w * 2}`, { rough: 1.4, step: 9 }).fill(g, night && i % 3 === 1 ? STEEL : NAVY); }
+    // ---- the roof of the stand over there
+    for (const d of [-1, 1]) { brush(`${d * 30},-262,4 ${d * 200},-270,8 ${d * 430},-292,13`, { rough: 1, step: 9 }).fill(g, INK); brush(`${d * 30},-266,1 ${d * 200},-275,3.4 ${d * 430},-299,5`, { rough: 0.8, step: 9 }).fill(g, STEEL); for (let i = 0; i < 7; i++) { const x = d * (70 + i * 54), y = -268 - i * 3.6; brush(`${x},${y},2 ${x + d * 26},${y - 24},1.4`, { rough: 0.4 }).fill(g, NAVY); brush(`${x},${y + 2},2.6 ${x + d * 3},${y + 32},2`, { rough: 0.4 }).fill(g, NAVY); } }
+    // ---- the lights. They go over the crowd and end in the dark behind him
+    if (!night) {
+      const O = [X + 22, Y + 2]; [[-0.5, 0.062, 430], [-0.315, 0.05, 520], [-0.155, 0.056, 560], [0.012, 0.052, 530], [0.175, 0.046, 420]].forEach(([a, w, l], i) => {
+        const p = (r, b) => [O[0] + Math.cos(b) * r, O[1] + Math.sin(b) * r], A1 = p(l, a - w), B1 = p(l * 0.94, a + w); cut([p(16, a - 0.1), p(l * 0.5, a - w * 1.04), A1, p(l * 1.06, a), B1, p(l * 0.5, a + w * 1.04), p(16, a + 0.1)], { rough: 2.2, step: 8 }).fill(g, C.accent);
+        feather([p(l + 4, a - w * 1.05), p(l * 1.08, a), p(l * 0.95, a + w * 1.05)].map((q) => q.map((z) => z.toFixed(1)).join(',')).join(' '), { n: 9, len: [50, 190], w: 11, dir: a + Math.PI, flat: 1 }).fill(g, INK);
+        for (let j = 0; j < 3; j++) { const b = a + w * (-0.6 + 0.6 * j), r0 = 30 + 60 * Z(), r1 = l * (0.36 + 0.3 * Z()); const s0 = p(r0, b), s1 = p((r0 + r1) / 2, b), s2 = p(r1, b); brush(`${s0[0]},${s0[1]},.6 ${s1[0]},${s1[1]},${3 + 4 * Z()} ${s2[0]},${s2[1]},.5`, { rough: 1, step: 8 }).fill(g, j === 1 ? C.pale : AMBER); } void i;
+      });
     }
-    g.fillStyle = C.ink; g.fillRect(-520, -60, 1040, 1300);
+    // ---- and a few thousand people. The steps are blue, the heads are black, and whoever sits in the light has an edge of it
+    for (const d of [-1, 1]) cut([[d * 46, -226], [d * 250, -236], [d * 470, -256], [d * 470, -140], [d * 46, -140]], { rough: 1.6 }).fill(g, NAVY);
+    for (let j = 0; j < 3; j++) { const r = 7.4 + j * 1.7, n = 2.35 * r, H1 = [], B1 = []; for (const d of [-1, 1]) for (let x = 52 + j * 7; x < 450; x += n * (0.92 + 0.2 * Z())) H1.push([d * x, row(j, x) + 3 * Z(), Z()]);
+      g.fillStyle = INK; for (const [x, y] of H1) { g.beginPath(); g.ellipse(x, y + r * 2.2, r * 1.28, r * 1.7, 0, 0, TAU); g.fill(); } for (const [x, y, z] of H1) B1.push([x, y, r, z]);
+      for (const [x, y, q, z] of B1) { const c = night ? STEEL : x < 110 && j > 0 ? AMBER : STEEL, far = !night && j > 0 && x < 110; if (z > 0.18 || far) dot(g, x - 1, y - 1.2, q * 0.96, q * 1.04, c); dot(g, x + (far ? 0.9 : 0.5), y + (far ? 1.4 : 0.8), q * 0.95, q * 1.02, INK); if (z > 0.82) brush(`${x - q * 0.7},${y - q * 0.8},3 ${x},${y - q * 1.5},5 ${x + q * 0.7},${y - q * 0.8},3`, { rough: 0.3 }).fill(g, INK); else if (z > 0.7) { brush(`${x - q},${y - q * 0.4},3 ${x},${y - q * 0.9},5 ${x + q * 1.9},${y - q * 0.2},2.4`, { rough: 0.3 }).fill(g, INK); } } }
+    g.fillStyle = INK; g.fillRect(-520, -150, 1040, 1350); rig(g, X, Y, night);
   }
   function buildArena() {
-    seed(83600); A = { sprites: [], }; const bake = (draw, box, o) => { const s = F.sprite(draw, box, o); A.sprites.push(s); return s; };
+    seed(83600); A = { sprites: [], owe: null, extra: 0, sore: false, since: null, swing: late(6, 0.12) }; const bake = (draw, box, o) => { const s = F.sprite(draw, box, o); A.sprites.push(s); return s; };
     A.tear = blot(F.star(15, 70, 112, 84), { rough: 1 });
     A.balls = BALLS.map((c) => [0, 1].map((k) => bake((g) => rubber(g, 0, 0, 50, 0.5 + k * 1.9, c, { edge: 5 }), [-58, -58, 62, 63], { still: true, zoom: 1.1 })));
-    L.arena = Stage.crisp((g) => paintArena(g, 0)); L.night = Stage.crisp((g) => paintArena(g, 1));
+    A.far = bake((g) => rubber(g, 0, 0, 20, 0.8, { ...BALLS[0], fill: STEEL, hi: C.deep }, { edge: 3 }), [-26, -26, 28, 28], { still: true });
+    A.board = bake((g) => {
+      for (const d of [-54, 54]) brush(`${d},-240,7 ${d * 0.95},-60,7`, { rough: 0.5 }).fill(g, STEEL); form('-92,-62! 92,-62! 92,46! -92,46!', { w: [2, 5], rough: 0.8 }).draw(g, STEEL, INK); blot('20,-66! 96,-66! 96,50! -96,50! -60,38 -20,20', { rough: 1 }).fill(g, INK); hatch('-94,-20! 60,-64! 20,20! -94,50!', { a: -0.8, s: 7, w: 2.6, fray: 14 }).fill(g, INK);
+      brush('-91,-60,2 -20,-62.6,5 80,-61,1.4', { rough: 0.7 }).fill(g, AMBER); brush('-90,-60,4 -91.5,-10,3 -90,40,.8', { rough: 0.7 }).fill(g, AMBER); blot('-82,-54! 82,-54! 82,36! -82,36!', { rough: 0.8 }).fill(g, INK); brush('-82,-22,1.4 0,-23,2.4 82,-22,1.2', { rough: 0.5 }).fill(g, STEEL); for (const x of [-87, 87]) for (const y of [-53, 38]) dot(g, x, y, 2.2, 2.2, x < 0 ? INK : STEEL);
+    }, [-104, -242, 108, 62], { still: true });
+    A.old = [0, 1].map((n) => bake((g) => climber(g, { rope: n ? STEEL : C.pale, skin: n ? C.deep : C.hot, suit: n ? STEEL : C.deep, legs: n ? NAVY : C.deep, old: 1, beard: C.pale }, 0), [-36, -72, 40, 64], { still: true, zoom: 1 }));
+    A.last = blot('10,-6! 210,-34! 420,-74! 470,-20! 430,38! 210,14! 10,7!', { rough: 2 }); A.core = all(['10,-2,1 120,-10,6 250,-22,.6', '14,2,1 90,2,7 190,1,.6'], brush, { rough: 1 });
+    L.arena = Stage.layer((g, v) => paintArena(g, v, false)); L.night = Stage.layer((g, v) => paintArena(g, v, true));
+  }
+  /* every hit he takes is ten laps for you. In the second round one more is out every two seconds, until there is only one left */
+  function owed(t, s) {
+    const dark = s.enraged > 0.5, down = s.mood === 'dying' ? s.moodT : -1; if (s.mood === 'hurt' || s.mood === 'dying') { if (!A.sore) A.extra += 10; A.sore = true; } else A.sore = false;
+    if (dark && A.since === null) A.since = t; if (!dark) A.since = null; if (A.since > t) A.since = t;
+    if (down > 0.5) return { label: 'LAPS OWED', str: down < 1.35 ? String(Math.round((412 + A.extra) * Math.pow(1 - (down - 0.5) / 0.85, 2))).padStart(3, '0') : '000', quick: down < 1.35, ashamed: smooth(1.3, 1.6, down) };
+    if (dark) { const n = Math.max(1, 23 - Math.floor((t - A.since) / 1.9)); return { label: 'STILL IN', str: n > 1 ? String(n) : 'YOU', last: n < 2 }; }
+    return { label: 'LAPS OWED', str: String(412 + A.extra + Math.floor(t / 1.7) % 500) };
+  }
+  function scoreboard(g, t, s, x, y, k) {
+    const o = owed(t, s), q = A.owe; if (!q || t < q.t) A.owe = { now: o.str, was: o.str, label: o.label, old: o.label, t: -9, turned: -9 }; else { if (q.now !== o.str) { q.was = q.now; q.now = o.str; q.t = t; } if (q.label !== o.label) { q.old = q.label; q.label = o.label; q.turned = t; } }
+    const b = A.owe, u = o.quick ? 1 : clamp((t - b.t) / 0.17), v = clamp((t - b.turned) / 0.3), sh = o.ashamed || 0, dark = s.enraged > 0.5, last = o.last && !s.calm ? Math.sin(t * 34) * 0.012 * (Math.sin(t * 2.4) > 0 ? 1 : 0) : 0, hang = s.calm ? 0 : A.swing(t, M.wind * 0.1) + 0.012 * Math.sin(t * 1.3), flip = (z) => Math.max(0.04, Math.abs(1 - 2 * z));
+    at(g, x, y - 190 * k, 0.02 + hang + last + 0.1 * sh, k, () => { g.translate(0, 190); A.board.draw(g);
+      at(g, 0, -38, 0, 1, () => say(g, v < 0.5 ? b.old : b.label, 0, 0, 25, 0, C.pale, 'Thick'), flip(v));
+      const str = u < 0.5 && b.was.length === b.now.length ? b.was : b.now, w = 42, c = o.last || dark ? C.hot : C.accent; for (let i = 0; i < str.length; i++) at(g, (i - (str.length - 1) / 2) * w, 8, 0, 1, () => say(g, str[i], 0, 0, 60, 0, c, 'Thick'), b.was.length !== b.now.length || b.was[i] !== b.now[i] ? flip(u) : 1);
+      g.fillStyle = INK; g.fillRect(-82, 6.4, 164, 2); if (sh > 0.05) F.drop(g, 70 + 5 * sh, -34 + 22 * ((t * 0.7) % 1), 8 * sh, Math.PI / 2, C.pale, INK);
+    });
+  }
+  /* the front row, and they are awake: they do the wave, because he is watching. When he blows they duck. In the dark there is nothing of them but eyes */
+  function crowd(g, t, s, dark) {
+    const R = Stage.view.r + 20, wind = M.wind, H1 = []; for (const d of [-1, 1]) for (let i = 0; i < 13; i++) { const x = d * (88 + i * 27); if (Math.abs(x) > R) break; const k = s.calm ? 0 : Math.pow(Math.max(0, Math.sin(t * 2.2 - i * 0.4 - d)), 3) * 13 * (1 - Math.abs(wind)); H1.push([x, row(3.1, x) + 15 * Math.max(0, wind) - k, k, i + (d > 0 ? 20 : 0)]); }
+    g.fillStyle = dark ? STEEL : AMBER; g.beginPath(); for (const [x, y, , i] of H1) { if (!dark && x > 110) continue; g.moveTo(x + 11, y - 1.4); g.arc(x - 1.2, y - 1.4, 12, 0, TAU); void i; } g.fill(); if (!dark) { g.fillStyle = STEEL; g.beginPath(); for (const [x, y] of H1) if (x > 110) { g.moveTo(x + 11, y - 1.2); g.arc(x - 1, y - 1.2, 12, 0, TAU); } g.fill(); }
+    g.fillStyle = INK; g.beginPath(); for (const [x, y] of H1) { g.moveTo(x + 12.3, y + 0.6); g.arc(x + 0.5, y + 0.6, 11.8, 0, TAU); g.rect(x - 14, y + 10, 29, 60); } g.fill();
+    for (const [x, y, k] of H1) if (k > 5) for (const d of [-1, 1]) line(g, [[x + d * 10, y + 16, 7], [x + d * 16, y - 13, 5.4]], INK);
+    if (dark) { g.fillStyle = C.accent; g.beginPath(); for (const [x, y, , i] of H1) { if ((t * 0.7 + i * 0.37) % 1 < 0.06) continue; for (const d of [-4, 4.6]) { g.moveTo(x + d + 2.6, y); g.ellipse(x + d, y, 2.6, 3, 0, 0, TAU); } } for (let i = 0; i < 30; i++) { const d = i % 2 ? 1 : -1, x = d * (70 + i * 11.3), j = i % 3, y = row(j, x) + 2; if (Math.abs(x) > R || (t * 0.5 + i * 0.71) % 1 < 0.1) continue; for (const e of [-2.6, 2.6]) { g.moveTo(x + e + 1.5, y); g.arc(x + e, y, 1.5, 0, TAU); } } g.fill(); }
+  }
+  /* he has been up there since September. By now he has a beard */
+  function veteran(g, t, s, [x, y], dark) {
+    const calm = s.calm ? 0 : 1, w = H.fear(t, dark ? 0.7 : Math.max(s.hurt, s.mood === 'roar' || s.mood === 'attack' ? 1 : 0)), k = 0.74; at(g, x, y - 190, H.sway(t, Math.sin(t * 0.9) * 0.04 * calm - 0.2 * M.wind * calm) + w * Math.sin(t * 17) * 0.01 * calm, 1, () => {
+      line(g, [[0, -200, 7], [0, 250, 7]], INK); line(g, [[0, -200, 3.6], [0, 250, 3.6]], dark ? STEEL : C.pale); at(g, 0, 190 + (Math.sin(t * 1.3) * 2 + w * 5) * calm, 0, k, () => { A.old[dark ? 1 : 0].draw(g); const shut = (t + 1) % 3.7 < 0.12 ? 0.12 : 1, e = 4.9 + w * 1.3; for (const d of [1.6, 11.6]) { dot(g, d, -41, e + 1.8, (e + 1.8) * Math.max(0.3, shut), INK); dot(g, d, -41, e, e * shut, C.pale); if (shut > 0.5) dot(g, d + clamp(-x / 160, -1, 1) * 2.2, -40, 2, 2.1, INK); } });
+    });
+  }
+  /* round two: whatever goes up comes down. Small ones far behind, and now and then one that is not that far */
+  function hail(g, t, e) {
+    const R = Stage.view.r + 30, top = Stage.view.t - 40; for (let i = 0; i < 9; i++) { const u = (t * (0.5 + 0.05 * (i % 4)) + i * 0.37) % 1, x = (i % 2 ? 1 : -1) * (88 + (i * 67) % 300), y = top + 250 * u * u; if (Math.abs(x) < R) at(g, x, y, u * 5 + i, 0.5 * e, () => A.far.draw(g)); }
+    for (let i = 0; i < 4; i++) { const u = (t * 0.62 + i * 0.27) % 1, x = (i % 2 ? 1 : -1) * (128 + (i * 83) % 230), y = top + 330 * u * u; if (Math.abs(x) > R || u < 0.1) continue; line(g, [[x, y - 74 * u - 20, 0.6], [x, y - 24, 7 * e]], STEEL); at(g, x, y, u * 6 + i, 0.4 * e, () => A.balls[0][i % 2].draw(g)); }
   }
   function world(g, t, s) {
-    inWorld = true; const e = s.enraged; if (L.night.dirty && (e > 0 || s.hp < 0.7)) L.night.paint();
+    inWorld = true; const e = s.enraged, dark = A.dark = e > 0.5, v = Stage.view, W = posts(v), calm = s.calm ? 0 : 1; if (L.night.dirty && (e > 0 || s.hp < 0.7)) L.night.paint();
     if (e <= 0) lay(g, L.arena); else if (e >= 1) lay(g, L.night);
     else { lay(g, L.arena); g.save(); g.translate(0, -200); A.tear.clip(g, (x, y, o) => { const k = e * e * 6.2; o[0] = x * k; o[1] = y * k; }); g.translate(0, 200); lay(g, L.night); g.restore(); }
+    if (e >= 1) {      // the one lamp that hangs on. It thinks about it now and then
+      const z = calm && ((t * 0.43) % 1 > 0.9 || (t * 0.43) % 1 < 0.03) ? (Math.sin(t * 61) > 0 ? 0.55 : 0) : 1; if (z) at(g, W.mast[0] + 26, W.mast[1] + 16, 0.05 + 0.02 * Math.sin(t * 0.7) * calm, 1, () => { A.last.fill(g, z < 1 ? NAVY : STEEL); if (z === 1) A.core.fill(g, C.deep); }); hail(g, t, 1);
+      if (calm) { g.fillStyle = C.accent; g.beginPath(); for (let i = 0; i < 7; i++) { const u = (t * 0.9 + i * 0.143) % 1, x = W.mast[0] - 14 + 9 * i * (u + 0.2) * (i % 2 ? 1 : -0.4), y = W.mast[1] + 20 + 120 * u * u, r = 2.2 * (1 - u); g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill(); }
+    } else if (e <= 0 && calm) { g.fillStyle = C.pale; g.beginPath(); for (let i = 0; i < 10; i++) { const u = (t * (0.05 + 0.014 * (i % 3)) + i * 0.137) % 1, x = W.mast[0] + 60 + 300 * ((i * 0.37 + u * 0.3) % 1), y = W.mast[1] - 50 + 90 * ((i * 0.61 + u) % 1), r = 1.7 * Math.sin(u * Math.PI); if (r < 0.3) continue; g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill(); }
+    veteran(g, t, s, W.rope, dark); crowd(g, t, s, dark); scoreboard(g, t, s, ...W.board, W.k);
   }
 
   /* ================================================================ COACH
@@ -610,6 +681,7 @@
     // the triangle
     M.jacket = form('-480,120! -478,-40 -440,-118 -366,-170 -262,-200 -160,-222 -96,-250 -52,-276! 52,-276! 96,-250 160,-222 262,-200 366,-170 440,-118 478,-40 480,120!', { w: [4, 10], rough: 1.4, step: 7 });
     M.jacketSh = all(['24,-280! 62,-210! 40,-160! 88,-112! 62,-56! 116,4! 96,130! 500,130! 500,-200! 200,-260!', '-268,-34! -150,2! 4,-44! 10,130! -268,130!', '-120,-240! -84,-196 -36,-160 -6,-140! -4,-168! -50,-196! -96,-238!', '-500,-60! -414,-24! -390,130! -500,130!'], blot, { step: 7 });
+    M.jacketFe = merge(feather('24,-280! 62,-210! 40,-160! 88,-112! 62,-56! 116,4! 100,110', { n: 48, len: [16, 46], w: 9, dir: Math.PI + 0.3, flat: 1 }), feather('-262,-32 -150,2! 0,-42', { n: 26, len: [10, 30], w: 9, dir: -1.15, flat: 1 })); M.jacketRim = brush('100,-240,1 166,-213,5 262,-191,6.4 352,-166,1', { rough: 0.9 });      // what is left of the light on the other side of him
     M.stripes = all(['-86,-252,9 -168,-214,13 -270,-190,15 -366,-156,17 -434,-90,18 -462,20,18', '-110,-226,8 -180,-190,12 -276,-166,14 -350,-134,16 -404,-76,17 -426,20,17'], brush, { rough: 0.8 });
     M.jacketLn = brush('3,-210,4 1,-120,6 3,-30,6 2,80,6');
     M.tee = blot('-44,-276! -14,-190 2,-168! 18,-190 44,-276!', { rough: 0.6 });
@@ -619,7 +691,7 @@
     M.bench = blot('-540,64! 540,64! 540,150! -540,150!');
     // head: a brick with an opinion
     M.head = form('-50,-50! -54,-16 -56,16 -64,44 -66,66 -54,86 -28,98 0,100 28,98 54,86 66,66 64,44 56,16 54,-16 50,-50! 0,-56', { w: [1.8, 5.5], shade: 0.6, rough: 0.6 });
-    M.headSh = blot('90,-70! 30,-70! 34,6! 54,20! 45,38! 58,56! 46,76! 20,110! 90,110!');
+    M.headSh = blot('90,-70! 30,-70! 34,6! 54,20! 45,38! 58,56! 46,76! 20,110! 90,110!'); M.headFe = feather('32,-34 35,6! 55,20! 46,38! 59,56! 47,76! 24,106', { n: 24, len: [7, 19], w: 5.4, dir: Math.PI + 0.3, flat: 1 }); M.headRim = brush('50,-22,.6 55,12,2.6 61,42,3.4 62,62,3 52,82,.6', { rough: 0.5 }); M.ballRim = brush('62,-28,.6 76,0,3 79,26,4 72,54,3.4 52,78,.6', { rough: 0.5 });
     M.stubble = merge(...[[-57, 54], [-54, 67], [-46, 79], [-34, 87], [-20, 91], [-5, 92.5], [10, 91.5], [-46, 60], [-41, 71], [-31, 79]].map(([x, y]) => { const a = Math.atan2(y - 34, x); return brush(`${x},${y},3.6 ${x + Math.cos(a) * 7.5},${y + Math.sin(a) * 7.5},.6`); }));      // ten hairs, and he is proud of every one
     M.hair = form('-50,-48! -64,-78! -50,-76! -58,-108! -36,-88! -34,-124! -14,-94! -2,-130! 10,-95! 28,-126! 32,-90! 56,-112! 50,-78! 66,-80! 50,-48!', { w: [2, 5.5], rough: 0.5 }); M.hairSh = merge(blot('14,-44! 16,-84 30,-116! 40,-120! 36,-88 50,-104 60,-112! 54,-82 70,-84! 56,-44!', { rough: 0.6 }), all(['-46,-56,2 -52,-76,4 -58,-98,.6', '-30,-58,2 -34,-86,5 -34,-112,.6', '-12,-60,2 -10,-88,5 -3,-118,.6', '4,-60,2 7,-80,4 12,-94,.6'], brush, { rough: 0.4 }));
     M.band = form('-54,-54! 0,-64 54,-54! 57,-32! 0,-41 -57,-32!', { w: [1.8, 5], rough: 0.4 }); M.bandLn = all(['-55,-48,2.4 0,-57.6,3.6 55,-48,2.4', '-56,-40,2.4 0,-49.6,3.6 56,-40,2.4'], brush, { rough: 0.3 });
@@ -629,7 +701,7 @@
     M.bags = all(['-41,11,.8 -32,20,4 -18,19.5,.8', '41,11,.8 32,20,4 18,19.5,.8'], brush); M.folds = all(['-21,36,.8 -36,46,4 -41,66,.8', '21,36,.8 35,45,4 40,62,.8'], brush); M.vein = all(['-15,-44,4 -9,-35,4 -14,-27,3.6 -8,-19,.8', '-9,-35,3.6 0,-30,.8'], brush);
     // the same head without the skin: rubber, seams, a valve, and blown up until the band squeaks
     M.ball = form('0,-62 -34,-56 -62,-36 -80,-6 -84,26 -76,58 -54,84 -26,98 0,101 26,98 54,84 76,58 84,26 80,-6 62,-36 34,-56', { w: [2.4, 7], shade: 0.7, rough: 0.6 });
-    M.ballSh = blot('120,-70! 34,-70! 38,6! 64,24! 52,46! 66,62! 26,112! 120,112!');
+    M.ballSh = blot('120,-70! 34,-70! 38,6! 64,24! 52,46! 66,62! 26,112! 120,112!'); M.ballFe = feather('35,-40 39,6! 65,24! 53,46! 67,62! 30,106', { n: 24, len: [8, 22], w: 6.4, dir: Math.PI + 0.3, flat: 1 });
     M.seams = all(['-44,-58,3 -28,-24,5.4 -26,30,5.8 -40,96,4', '44,-58,3 30,-24,5.4 28,30,5.8 40,96,4', '-86,30,3.6 -62,22,5.4 -34,26,4', '86,30,3.6 62,22,5.4 34,26,4'], brush);
     // a whistle that thinks it is a trumpet: 0,0 where the teeth go, bell towards you
     M.pipe = form('-24,-14! 40,-22! 46,-6 66,-14 98,-8 116,18 112,48 88,68 54,64 34,44 30,16! -22,12!', { w: [2.4, 7.5], rough: 0.7 }); M.pipeSh = blot('100,-10! 84,18 94,40 62,56 40,52! 60,80! 130,70! 130,0!', { rough: 0.8 }); M.pipeLn = merge(blot('22,-20! 44,-23! 38,0! 26,-2!', { rough: 0.4 }), brush('-20,-8,1 0,-11,4 18,-13,1', { rough: 0.3 })); M.pipeHi = brush('46,4,1 44,26,7 58,46,1', { rough: 0.4 });
@@ -681,7 +753,7 @@
     const tall = dark ? 1.3 : 1, w = (x, y, o) => { const d = clamp((-y - 50) / 70); o[0] = x * (dark ? 1 + 0.2 * d : 1) - c.sway * d; o[1] = -50 + (y + 50) * tall * (1 - clamp(c.bob * 0.012, -0.2, 0.2) * d); };
     const flesh = dark ? C.deep : C.hot, skull = dark ? M.ball : M.head, ear = dark ? 76 : 53; M.hair.draw(g, C.pale, C.ink, w); M.hairSh.fill(g, C.ink, w);
     for (const f of [-1, 1]) at(g, f * ear, 6, f * (0.06 + clamp(c.bob * 0.01, -0.2, 0.2)), f, () => { if (big <= 0.02) M.ears[flesh].draw(g); else M.ears.live(g, flesh); }, 1);
-    skull.draw(g, flesh, C.ink, jaw); skull.within(g, () => { if (dark) { M.seams.fill(g, C.ink, jaw); M.ballSh.fill(g, C.ink, jaw); dot(g, -57, -16, 9, 18, C.pale, 0.5); } else { at(g, Math.max(0, m.w - 34), 0, 0, 1, () => M.headSh.fill(g, C.ink, jaw)); M.stubble.fill(g, C.ink, jaw); } }, jaw); if (!dark) M.bags.fill(g, C.ink); if (m.w < 30 && puff < 0.4) M.folds.fill(g, C.ink, jaw);        // a wide mouth has no room for folds, a full one has none
+    skull.draw(g, flesh, C.ink, jaw); skull.within(g, () => { if (dark) { M.seams.fill(g, C.ink, jaw); M.ballSh.fill(g, C.ink, jaw); M.ballFe.fill(g, C.ink, jaw); M.ballRim.fill(g, flesh, jaw); dot(g, -57, -16, 9, 18, C.pale, 0.5); } else { at(g, Math.max(0, m.w - 34), 0, 0, 1, () => { M.headSh.fill(g, C.ink, jaw); M.headFe.fill(g, C.ink, jaw); }); M.headRim.fill(g, flesh, jaw); M.stubble.fill(g, C.ink, jaw); } }, jaw); if (!dark) M.bags.fill(g, C.ink); if (m.w < 30 && puff < 0.4) M.folds.fill(g, C.ink, jaw);        // a wide mouth has no room for folds, a full one has none
     if (!dark && p.ang > 0.45 && p.brow[0] < 8) M.vein.fill(g, C.ink);
     if (puff > 0.4) for (const f of [-1, 1]) { line(g, [[f * 60, 30, 0.6], [f * 86, 44, 4], [f * 80, 70, 0.6]], C.ink); }
     for (const [i, x, f] of [[0, -21, 1], [1, 21, -1]]) bead(g, x, 0, f, { open: p.eye[i], iris: p.iris, ang: p.ang, look: eye, cross: p.cross }, dark);
@@ -733,7 +805,7 @@
     g.restore();
     M.bench.fill(g, C.ink);
   }
-  function zipped(g, wob) { M.jacket.draw(g, C.deep, C.ink, wob); M.jacket.within(g, () => { M.stripes.fill(g, C.pale, wob); M.jacketSh.fill(g, C.ink, wob); }, wob); M.jacketLn.fill(g, C.ink, wob); M.tee.fill(g, C.pale); M.collar.forEach((c) => c.draw(g, C.deep, C.ink)); }
+  function zipped(g, wob) { M.jacket.draw(g, C.deep, C.ink, wob); M.jacket.within(g, () => { M.stripes.fill(g, C.pale, wob); M.jacketSh.fill(g, C.ink, wob); M.jacketFe.fill(g, C.ink, wob); M.jacketRim.fill(g, C.deep, wob); }, wob); M.jacketLn.fill(g, C.ink, wob); M.tee.fill(g, C.pale); M.collar.forEach((c) => c.draw(g, C.deep, C.ink)); }
   const MANBLINKS = { idle: 1, smug: 1, think: 1, windup: 1, tender: 1 };
   /* phase two. the windbreaker was holding him together */
   function heap(g, t, s, e, heave, out) {                               // out 0..1: practice is over, everybody leaves
@@ -855,5 +927,6 @@
   function build() { L = {}; buildHall(); buildDash(); buildArena(); buildCoach(); for (const k in L) if (k !== 'night' && k !== 'loud') L[k].paint(); [...H.sprites, ...A.sprites, ...M.sprites].forEach((s) => s.bake()); }
   function free() { if (!L) return; for (const k in L) L[k].free(); [...H.sprites, ...A.sprites, ...M.sprites].forEach((s) => s.free()); H = D = A = M = L = null; }
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.gym = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss: F.back(boss), bossHand: F.back(bossHand), telegraph, attack, morphBeat };
+  /* border: where black ends in the held pictures. A man in a blue suit, and the suit is black then; but under the suit his face is blue, and a face is paper */
+  BT.Scenes.gym = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, border: () => (A && A.dark ? [0.3, 0.345] : [0.41, 0.49]), boss: F.back(boss), bossHand: F.back(bossHand), telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});
