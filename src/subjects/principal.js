@@ -457,12 +457,12 @@
       const u = clamp(p.curl[i], -0.1, 1.1), a = (p.lean || 0) + (p.spread || 0) * (i - 1.4) * 0.21, t1 = u * 1.38, t2 = t1 + u * 1.72, dx = Math.sin(a), dy = -Math.cos(a), l1 = BONE1[i] * Math.cos(t1), l2 = BONE2[i] * Math.cos(t2) * (i > 1 ? 1 - 0.3 * smooth(0.8, 1, u) * smooth(0.4, 0.8, p.thumb || 0) : 1), mx = k[0] + dx * l1, my = k[1] + dy * l1;
       return { k, u, w: THICK[i] * (1 + 0.12 * u), a, dx, dy, mx, my, x: mx + dx * l2, y: my + dy * l2, rx: k[0] * 0.72, ry: k[1] + 17 };
     });
-    for (let i = 3; i >= 0; i--) {
+    for (const i of back ? [0, 1, 2, 3] : [3, 2, 1, 0]) {        // from behind, the little finger is the nearest to us
       const f = D[i], w = f.w, m = (a, b, k) => lerp(a, b, k); if (f.u >= 0.5) { tube(g, [[m(f.rx, f.k[0], 0.5), m(f.ry, f.k[1], 0.5), w], [f.mx, f.my, w * 1.1]], fill, c); tube(g, [[f.mx, f.my, w * 1.12], [f.x, f.y, w * 0.92]], fill, { ...c, round: 1 }); continue; }
       tube(g, [[f.rx, f.ry, w * 0.86], [f.k[0], f.k[1], w * 1.12], [m(f.k[0], f.mx, 0.55), m(f.k[1], f.my, 0.55), w * 0.88], [f.mx, f.my, w * 1.06], [m(f.mx, f.x, 0.5), m(f.my, f.y, 0.5), w * 0.84], [f.x, f.y, w * 0.72]], fill, { ...c, blunt: 1.2, root: 30 });
     }
     // skin runs from the palm up into every straight finger. only where two of them part does a line come down between them, and stop
-    for (let i = 0; i < 3; i++) { const a = D[i], b = D[i + 1]; if (!back && (a.u > 0.5 || b.u > 0.5)) continue; const x = (a.k[0] + b.k[0]) / 2, y = (a.k[1] + b.k[1]) / 2; line(g, [[x + (a.dx + b.dx) * 4.5, y - 8, 3.6], [x, y + 1, 3.4], [x * 0.9, y + 12, 0.8]], ink); }
+    for (let i = 0; i < 3; i++) { const a = D[i], b = D[i + 1]; if (!back && (a.u > 0.5 || b.u > 0.5)) continue; const x = (a.k[0] + b.k[0]) / 2, y = (a.k[1] + b.k[1]) / 2; line(g, [[x + (a.dx + b.dx) * 4.5, y - 8, 3.6], [x, y + 1, 3.4], back ? [x * 0.78, y + 27, 0.8] : [x * 0.96, y + 5, 0.8]], ink); }        // the back of a hand has its three lines. A palm has none, only the ball of the thumb
     if (!back) thumb();
     function thumb() {
       const a = p.thumb === undefined ? -0.9 : p.thumb, b = p.tuck || 0, jx = -19 + Math.sin(a) * 27, jy = -17 - Math.cos(a) * 27, u = (i) => clamp(p.curl[i], -0.1, 1.1), long = 22 * lerp(LONG, 0.84, smooth(0.6, 1, u(1)) * Math.max(smooth(0.6, 1, u(0)), smooth(0, 0.2, a))), tx = jx + Math.sin(a + b) * long, ty = jy - Math.cos(a + b) * long;
@@ -471,7 +471,7 @@
   }
   const away = (p) => 260 * Math.max(0, 1 - p.flip * p.flip) ** 2;
   /* from the shoulder to the elbow. It is drawn before his head: in front of it, his shoulder would lie across his ear, and in the end across the clock */
-  function shoulder(g, p, ink, from, w) { const out = away(p); tube(g, [[from[0], from[1], w * 0.94], [p.elbow[0] + out * 0.8, p.elbow[1], w * 0.86]], ink, { w: [0, 0], round: 1, ink }); }
+  function shoulder(g, p, ink, from, w, edge) { const out = away(p); tube(g, [[from[0], from[1], w * 0.94], [p.elbow[0] + out * 0.8, p.elbow[1], w * 0.86]], ink, { w: [0, 0], round: 1, ink, inside: edge && ((c, a, N) => pins(c, a, N, edge, [0.43])) }); }        // edge: the light on the outside of it, or in a dark room that elbow would be the round end of nothing
   /* his other hand: a sleeve from the elbow, a cuff, long fingers. From the shoulder to the elbow it is dark. o.sleeve paints the forearm, o.prop is what he has in his fist, o.hand paints a hand that does something else.
      From above to below, from its back to its palm: it does all that outside of the picture, on the right, and comes back finished. Nobody has a hand as thin as paper */
   function reach(g, t, p, K, skin, o) {
@@ -534,7 +534,7 @@
   function otherArm(g, t, s, p, A, part) {
     const K = { ink: INK, pale: PAPER, wood: tint(BRASS, PAPER, C.accent) }, q = { ...p, hand: [p.hand[0], p.hand[1] + (s.mood === 'idle' ? Math.sin(t * 1.3) * 3 : 0)] }; P.cuffAt = inkCuff; if (part !== 'front') loose(P, g, t, s, q, 0.92, K);
     const wrap = (x, y) => { const X = A[0] + 50 * A[3] + 34 * A[3] * A[2], Y = A[1] - 26 * A[3]; at(g, X, Y, A[2], -0.92, () => F.hold.wrap(g, tint(SKIN, PALE, WARM), { slim: 0.92, long: 1.2, part, wrist: [(X - x) / 0.92, (y - Y) / 0.92] }), 0.92); }; if (part === 'front') return wrap(0, 0);
-    reach(g, t, q, DAY, tint(SKIN, PALE, WARM), { drawn: true, from: [146, -186], thick: 92, s: 0.92, sleeve: (a) => tube(g, a, INK, { w: [0, 0], blunt: 0.2 }), prop: p.held > 0.5 ? () => sign(g, K, s, p, home(s)) : null, hand: part ? wrap : null });
+    reach(g, t, q, DAY, tint(SKIN, PALE, WARM), { drawn: true, from: [146, -186], thick: 92, s: 0.92, sleeve: (a) => tube(g, a, INK, { w: [0, 0], blunt: 0.2 }), prop: p.held > 0.5 ? () => sign(g, K, s, p, s.yes || home(s)) : null, hand: part ? wrap : null });
   }
   const PALE = { fill: PAPER, ink: INK, hi: PAPER };
   /* pinstripes run down a sleeve */
@@ -687,7 +687,7 @@
     if (mode) for (const d of [-1, 1]) brush(`${d * 92},-220,1 ${d * 150},-203,5 ${d * 180},-170,5.4 ${d * 206},-118,4 ${d * 250},-22,1`, { rough: 0.9 }).fill(g, rim); else merge(brush('-100,-217,1 -150,-201,4.4 -180,-169,5 -206,-118,3 -240,-40,1', { rough: 0.9 }), bristles('-116,-204,4 -158,-184,10 -186,-140,6', { n: 5, w: 1.7 })).fill(g, rim);
     // the collar, for the moment when there is nobody in it
     blot('-46,-234! 46,-234! 40,-196 36,-150! -36,-150! -40,-196', { rough: 0.6 }).fill(g, I); dot(g, 0, -222, 45, 15, I); for (const d of ['-46,-222! -54,-190 -44,-168! -8,-146! -22,-190 -38,-212!', '46,-222! 54,-190 44,-168! 8,-146! 22,-190 38,-212!']) form(d, { w: [2, 4] }).draw(g, C.pale, I);
-    blot('-40,-150! 40,-150! 108,90! -108,90!', { rough: 0.6 }).fill(g, I); blot('-36,-150! 36,-150! 100,90! -100,90!', { rough: 0.6 }).fill(g, C.pale); quad(g, I, 20, -150, 36, -150, 100, 90, 62, 90); feather('21,-150 42,-30 62,90', { n: 26, len: [5, 17], w: 5, dir: Math.PI - 0.2, flat: 1 }).fill(g, I); if (mode === 2) feather('-80,-8 0,-6 80,-8', { n: 22, len: [14, 50], w: 9, dir: -Math.PI / 2, flat: 1 }).fill(g, C.hot);
+    blot('-40,-150! 40,-150! 108,90! -108,90!', { rough: 0.6 }).fill(g, I); blot('-36,-150! 36,-150! 100,90! -100,90!', { rough: 0.6 }).fill(g, C.pale); quad(g, I, 20, -150, 36, -150, 100, 90, 62, 90); feather('21,-150 42,-30 62,90', { n: 26, len: [5, 17], w: 5, dir: Math.PI - 0.2, flat: 1 }).fill(g, I);
     const lap = form('-34,-158! -86,-172! -112,-138! -90,-122! -128,-112! -122,-40 -96,90! -92,90! -72,-10 -46,-100', { w: [2, 5], shade: 0.4 }), rap = form('34,-158! 86,-172! 112,-138! 90,-122! 128,-112! 122,-40 96,90! 92,90! 72,-10 46,-100', { w: [2, 5], shade: 0.4 });
     lap.draw(g, [C.deep, '#26302c', '#1a0c0a'][mode], I); rap.draw(g, I, I); rap.within(g, () => { brush('44,-150,1 60,-80,7 92,30,8 104,90,8', { rough: 0.6 }).fill(g, [C.deep, '#26302c', '#4a0f0b'][mode]); });
     lap.within(g, () => { blot('-60,-170! -84,-140 -78,-110! -96,-104 -88,-40 -70,60! -40,60! -40,-170!', { rough: 1 }).fill(g, I); feather('-84,-140 -80,-108 -92,-60 -80,20', { n: 22, len: [6, 22], w: 5, dir: Math.PI, flat: 1 }).fill(g, I); }); brush('-122,-106,.8 -117,-44,4 -97,70,3', {}).fill(g, mode === 2 ? C.hot : C.pale); brush('124,-106,.8 118,-44,4 98,70,3', {}).fill(g, mode === 2 ? '#8a1812' : C.deep);
@@ -912,7 +912,7 @@
     }
     if (down > 0 && !late) man();                                     // into his own collar, like a tortoise
     greySleeve(g, root(s, TALL), lies(s) > 0); at(g, 0, 84, 0, 1 + lean * 0.05, () => { g.translate(0, -84 + breath * 1.6 + sigh * 4); T.suit[st].draw(g); if (!late) bigTie(g, t, p); else pendulum(g, t, s, p, lean); }, 1 + breath * 0.004 + lean * 0.05);
-    T.busy = Math.max(0, (T.busy || 0) - 1); const arm = p.over < 0.5 && s.mood !== 'dying' && (!T.busy || (s.mood === 'attack' && !p.gone)); if (arm || (p.over >= 0.5 && s.mood !== 'dying')) shoulder(g, p, C.ink, p.from, 96);        // he has two, and one of them is stamping your page (see attack)
+    T.busy = Math.max(0, (T.busy || 0) - 1); const arm = p.over < 0.5 && s.mood !== 'dying' && (!T.busy || (s.mood === 'attack' && !p.gone)); if (arm || (p.over >= 0.5 && s.mood !== 'dying')) shoulder(g, p, C.ink, p.from, 96, cloth()[3]);        // he has two, and one of them is stamping your page (see attack)
     if (!late) { if (down <= 0) man(); } else {
       const pop = outBack((e - 0.74) / 0.22), CLOCK = -222 + clamp(Stage.view.t + 340, 0, 28);      // on a short phone he sits a little lower, or the bar at the top cuts his 12 in half
       at(g, hx, CLOCK + (p.y * 0.72) + sigh * 6 - breath * 1.4 + lean * 26 - s.beat * 5, p.turn * 0.8 + swing(t) * 0.02 * (1 - lean), 0.8 * lerp(0.86, 1, pop) * (1 + (p.size - 1) * 0.8 + lean * 0.12) * (1 - blow * 0.05), () => clockHead(g, t, s, p, eyes, { shut, wide: lean * 0.7, lean, still: lean > 0.15, talk }));
