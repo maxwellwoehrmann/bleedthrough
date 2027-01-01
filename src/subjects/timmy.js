@@ -3,13 +3,13 @@
    He does not know the rules and he means no harm. He eats the crayons. Everything lands on him as a present: a blow is a game, a line across
    his face makes him a tiger, and losing makes him sleepy. The parts, in order:
      WAX      thick crayon that leaves the grain of the paper open, and colouring in that does not stop at the line
-     ROOM     his picture, on butcher paper: a sun that is too cool for this
+     ROOM     his picture, on butcher paper: a sun that is too cool for this. Round it the wall, and the rest of what he has made this week
      TIMMY    in our brush, only rounder: head, crown, shirt, two hands
    He has two hands and each hangs on an arm. One keeps the page down.
    From half health on the crown has come down over one eye and he puts his hand up, because he has to go. He is NOT tired */
 (function (BT) {
   'use strict';
-  const { TAU, clamp, lerp, smooth, outBack, rnd, noise1, sample, pts, seed, merge, form, blot, brush } = BT.Ink;
+  const { TAU, clamp, lerp, smooth, outBack, rnd, noise1, sample, pts, seed, merge, form, blot, brush } = BT.Ink, { hatch } = BT.Ink.knife;
   const F = BT.Figure, { at, dot, line, tube, track, mix, lay, corner, hash } = F, Stage = BT.Stage;
 
   const C = { ink: '#1b1512', deep: '#2f7de1', hot: '#ff5a36', accent: '#ffd400', pale: '#fff7e3' };
@@ -48,11 +48,40 @@
 
   /* ================================================================ ROOM */
   const wide = (v) => smooth(250, 340, v.r);
+  /* The wall is warm and a little darker than paper, or nothing on it would be paper. His big picture hangs in the middle, and he stands in front of it; the others hang round it, and they are older: the sun has been at the colors, so that they stay behind him */
+  const WALL = '#f8d6a2', WARM = '#e9b67a', SHADY = '#fbe5c0', TAPE = '#f0c98d', old = (c, k = 0.42) => '#' + [1, 3, 5].map((i) => Math.round(lerp(parseInt(c.substr(i, 2), 16), parseInt(C.pale.substr(i, 2), 16), k)).toString(16).padStart(2, '0')).join('');
+  function sheet(g, x, y, w, h, a, k, draw) {                          // one picture, two bits of tape
+    at(g, x, y, a, k, () => {
+      const q = (d, e) => `${-w / 2 + d},${-h / 2 + e}! ${d},${-h / 2 + e - 2} ${w / 2 + d},${-h / 2 + e}! ${w / 2 + d + 1},${e} ${w / 2 + d - (d ? 0 : 7)},${h / 2 + e - (d ? 0 : 5)}! ${d},${h / 2 + e + 1} ${-w / 2 + d},${h / 2 + e}!`;
+      hatch(q(9, 10), { a: -0.7, s: 5, w: 4.6, fray: 5, dash: 0 }).fill(g, WARM); blot(q(0, 0), { rough: 0.7 }).fill(g, C.pale); draw();
+      for (const d of [-1, 1]) at(g, d * (w / 2 - 6), -h / 2 + 3, d * 0.75, 1, () => blot('-19,-6! 19,-7! 18,6! -18,7!', { rough: 1.2 }).fill(g, TAPE));
+    });
+  }
+  function house(g) {
+    fill(g, '-50,-30! 50,-32! 52,26! -52,26!', old(C.accent), 51, { a: 1.2, w: 12 }); fill(g, '-72,-30! 0,-82! 70,-32!', old(C.hot), 52, { a: 0.1, w: 12 }); const k = old(C.ink, 0.3);
+    wax(g, '-51,-30! -52,26! 52,27! 50,-31!', 6, k, 53); wax(g, '-74,-28! -30,-60 0,-85! 34,-58 73,-30! 0,-29 -72,-27', 6.5, k, 54); fill(g, '-11,-6! 12,-7! 13,26! -11,26!', k, 56, { a: 1.5, w: 9, dry: 0.5 });
+    for (const d of [-1, 1]) { wax(g, `${d * 32 - 9},-18! ${d * 32 + 9},-19! ${d * 32 + 9},0! ${d * 32 - 9},0! ${d * 32 - 9},-18!`, 4.5, old(C.deep), 57 + d); } wax(g, '-82,33 -30,30 30,34 82,31', 8, old('#49a84e'), 59);
+  }
+  function hors(g) {                                                   // it has the right number of legs, if you count
+    const k = old(C.ink, 0.3), B = '-50,-8 -6,-13 36,-10 54,4 46,20 -8,22 -46,19'; fill(g, B, old(C.hot), 61, { w: 11 }); for (const u of [-42, -27, -8, 14, 34]) wax(g, `${u},18 ${u - 2},36 ${u + 2},52`, 7, k, 62 + u); wax(g, B, 6, k, 63, { closed: 1 });
+    fill(g, '-80,-62! -50,-58! -36,-10! -58,-2! -66,-34!', old(C.hot), 64, { w: 10 }); wax(g, '-36,-12! -48,-58! -82,-64! -84,-45! -66,-34! -56,-2!', 6, k, 65); wax(g, '-44,-60 -34,-48 -39,-41 -28,-31 -32,-24 -20,-16', 8, old(C.accent), 66); dot(g, -65, -50, 3.6, 4.2, k); wax(g, '52,0 74,-5 82,18 75,34', 8, old(C.accent), 68);
+  }
+  function snail(g) {
+    const k = old(C.ink, 0.3), S0 = '72,46! 34,38 -6,41 -34,38 -44,18 -50,-10 -64,-16 -78,-6 -80,24 -66,46 -20,54 34,54'; fill(g, ring(6, -4, 50, 46), old(C.deep), 160, { a: 0.5, w: 13, thread: 3.2 }); fill(g, S0, old(C.accent), 180, { a: 0.9, w: 11 }); wax(g, S0, 6.5, k, 186, { closed: 1 }); wax(g, ring(6, -4, 52, 48), 6.5, k, 166, { closed: 1 });
+    let q = ''; for (let i = 0; i < 24; i++) { const a = i * 0.52 + 0.8, r = 42 - i * 1.7; q += `${(6 + Math.cos(a) * r).toFixed(1)},${(-4 + Math.sin(a) * r * 0.94).toFixed(1)} `; } wax(g, q.trim(), 6, k, 170); for (const [x, y] of [[-54, -46], [-82, -40]]) { wax(g, `${x * 0.5 - 37},-10 ${x},${y}`, 5, k, 190 + x); dot(g, x, y, 8, 8.4, k); dot(g, x, y, 5.4, 5.8, C.pale); dot(g, x + 1.6, y + 1, 2.4, 2.8, k); } wax(g, '-74,20 -68,27 -58,26', 4, k, 192);
+  }
   function paintRoom(g, v) {
-    seed(270000); g.fillStyle = C.ink; g.fillRect(-520, -560, 1040, 1700);
-    blot(`-460,-560! 460,-560! 452,20! -460,20!`, { rough: 1.4, step: 9 }).fill(g, C.pale);
+    seed(270000); const W = wide(v); g.fillStyle = C.ink; g.fillRect(-520, -560, 1040, 1700); blot(`-460,-560! 460,-560! 452,20! -460,20!`, { rough: 1.4, step: 9 }).fill(g, WALL);
+    // the shadow comes from above and from the sides, with a dry brush: it is warm in here, and it is afternoon
+    for (const q of ['-470,-16,60 -200,-4,34 60,-10,30 300,-4,40 470,-18,64', '440,-470,70 428,-300,46 440,-120,60 446,10,70', '-446,-470,70 -436,-300,40 -444,-60,64']) brush(q, { rough: 2.4, dry: 0.5, bristle: 3.4, step: 9 }).fill(g, WARM);
+    // his big one: it goes right round him, and where he sits there is a little shade on it
+    const X = W > 0.5 ? 226 : 268; hatch(`-400,-560! ${X + 15},-560! ${X + 17},-40! ${X + 14},12! -400,12!`, { a: -0.7, s: 5.4, w: 5, fray: 5 }).fill(g, WARM);
+    blot(`-470,-560! ${X},-560! ${X + 3},-300 ${X - 1},-120 ${X + 1},20! -470,20!`, { rough: 0.9, step: 8 }).fill(g, C.pale); for (const q of [`-470,-12,44 -330,2,26 -150,-16,40 60,-6,34 ${X - 24},-10,26`, `60,-30,10 150,-40,40 ${X - 20},-28,12`]) brush(q, { rough: 2.2, dry: 0.5, bristle: 3.2, step: 9 }).fill(g, SHADY);
     // sky is a stripe. Everybody who is five knows that
-    fill(g, '-460,-420! 460,-420! 460,-350! 150,-356 -60,-346 -460,-354!', C.deep, 31, { a: 0.02, w: 17, gap: 0.86 });
+    fill(g, `-460,-420! ${X - 8},-420! ${X - 10},-352! 150,-356 -60,-346 -460,-354!`, C.deep, 31, { a: 0.02, w: 17, gap: 0.86 });
+    g.fillStyle = C.ink; g.beginPath(); g.rect(-520, 21, 1040, 1100); g.fill();
+    if (W > 0.5) { sheet(g, 318, Math.max(-240, v.t + 68), 178, 138, 0.045, 0.72, () => house(g)); sheet(g, 312, -104, 190, 152, -0.05, 0.72, () => { at(g, 4, -4, 0, 1, () => hors(g)); scrawl(g, 'HOR~S', -36, 62, 1.1, 4, old(C.deep), 71); }); }
+    at(g, W > 0.5 ? -304 : v.l + 50, W > 0.5 ? clamp(v.t + 204, -112, -94) : -150, -0.03, W > 0.5 ? 0.76 : 0.5, () => { snail(g); if (W > 0.5) scrawl(g, '~S~NAIL', -66, 82, 1.35, 5, old(C.deep), 91); });
   }
   /* the sun, without the glasses, which are on a string of their own */
   function paintSun(g) { const b = BT.Ink.boil; fill(g, ring(0, 0, 55, 53), C.accent, 101 + b * 7, { a: -0.5 + b * 0.12, w: 13 }); wax(g, ring(0, 0, 57, 55, b * 0.3), 8, C.hot, 104 + b, { closed: 1 }); }

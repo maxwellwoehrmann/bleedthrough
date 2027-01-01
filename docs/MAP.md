@@ -335,6 +335,7 @@ Before changing it: a link is checked against fixed patterns and the game's own 
 ### src/subjects/timmy.js
 Kindergarten: Timmy in crayon (room, sun, poses, hands, shadow). Sets `BT.Scenes.timmy` {moods:['crossed'], solo, palette, build, free, classroom, student, studentHand}.
 Needs BT.Ink, BT.Figure, BT.Stage, optionally BT.Doodles (used only for face anchors, `only: []`).
+He is the one who is NOT ink on bone: no pots, no flood. The wall, his big paper and the other drawings (`snail`, `house`, `hors`) are all in the one kept picture L.room; `old(c)` is a crayon that has faded, so that they stay behind him.
 Before changing: `moment()` computes a frame once, cached by `keyOf(t,s)`; a new state field that affects the pose must go into that key. Sprites are listed in K.sprites (baked/freed there).
 
 ## src/ui
@@ -689,11 +690,13 @@ Detention: Mr. Nibbles the hamster (fur outlines, habits, spill, shrinks to a ti
 Puts `BT.Scenes.nibbles` (solo, moods ['crossed'], palette, build, free, classroom, student, studentHand).
 Needs BT.Ink (knife, later), BT.Figure (poser, combed, etc.), BT.Stage (crisp, TILT), BT.Type.small, optional BT.Doodles.
 Before changing: live(t, s) computes one frame into G.now, used by the body before the page and the arms after it. G.free, eager, gl and munch are eased values kept across frames; munch is not set in buildHam.
+Colours work as in brick.js (POT, dyed, twice, one): up to s.flood 0.3 only the light turns yellow. The corner is L.room (the lamp on the poster) / L.night (the wall clawed open), each also as Red and Full, and one is painted ahead at a time in `classroom`. His coat is black on black, so `coat()` keeps a second edge (I) for where the light is. L.roomFull is the room he wakes up in when he is small.
 
 ### src/subjects/percy.js
 Detention: Percy, room with turning blackboard, two pose sets (ONE, and TWO derived from ONE + WILD), arm, apple, hands. Sets `BT.Scenes.percy` {moods, solo, palette, build, free, classroom, student, studentHand}.
 Needs BT.Ink.knife, BT.Figure (incl. hand, grip, limp, open), BT.Stage, optionally BT.Doodles.
-Before changing: `studentHand` reuses `K.now` computed by `student`, so draw order matters; new pose fields need a default in ONE.idle and a WHEN entry if their timing differs.
+Colours work as in brick.js (POT, dyed, twice, one): up to s.flood 0.3 only the apples on the ledge turn red. In the full pot he has two sets of colours, before and after half health: `coat`, `trim`, `fruit` in `moment()` are 0 or 1 and pick one. `lit` and `cloth` paint what is black on black with the light along one edge. The room is L.room / L.worse (the back of the board), each also as Red and Full; the big shadow on the screen (`giant`) follows his hand.
+Before changing: `moment()` computes a frame once and is asked by the room, by him and by his hand; whatever else can change within one `t` must go into its first line; new pose fields need a default in ONE.idle and a WHEN entry if their timing differs.
 
 ### src/subjects/moe.js
 The Detention sleeper Moe: two figures (asleep mountain, awake), dream cloud, the spot of a forgotten projector with what he had to write, the wall behind the screen with the rest of it, eyes in the dark, the wake-up and fall-back sequence on its own clock, and his hands.
