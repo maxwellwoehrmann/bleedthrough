@@ -633,10 +633,10 @@ Needs `BT.Ink` (knife, optional `queue` to defer late sprites), `BT.Figure`, `BT
 Know: its own poser `cast` requires every pose key to appear in the *_PARTS table (otherwise it throws); it has idle timetables (DAY, NIGHTLY, WITCHING). Code lines are very long with trailing comments: statements appended after `//` are silently dead (see line 493). In round two everything of hers hangs on `gaped` (her head, his bill, both hands): `gape` opens and shuts it, `shut` closes it over her, `over` lets her hang out over your page, and `PRY` is the opening itself (see docs/SCENES.md).
 
 ### src/subjects/drama.js
-Drama subject: Thea (classroom, page hand) and the two-faced Phantom (world, boss, phase two with masks on sticks), plus the X/O swap attack with little curtains.
+Drama subject: Thea (classroom, page hand) and the two-faced Phantom (an opera house lit from below; boss; in phase two the curtain burns, masks without end hang behind it and he has his own two on sticks), plus the X/O swap attack with little curtains.
 Puts on BT: `Scenes.drama` = { moods, palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat }.
 Needs: BT.Ink (knife, area), BT.Figure, BT.Stage, BT.Doodles (optional), fonts 'Hand' and 'Thick'; BT.Board does the actual mark flipping during the attack.
-Before changing: build() must run before any draw, state lives in module variables (R T W P L S0); play()/perform() are shared by body and hand and are keyed on t; L.late and L.color are painted lazily; a mood/pose key needs matching entries in the CUE and TEMPO tables. The masks on sticks are ball masks without eyes or mouths. Nobody in the game ever has a second mouth (the owner saw two).
+Before changing: build() must run before any draw, state lives in module variables (R T W P L S0); play()/perform() are shared by body and hand and are keyed on t; L.late and L.color are painted lazily, and so are the masks that hang nearest (W.late); scenery() says how wide the curtain is and what there is room for beside it; LOW are his five colors out of the light; shades that lie over each other go into a pile(), merge() punches holes; a mood/pose key needs matching entries in the CUE and TEMPO tables. All masks but his own are holes and paint, without eyes or mouths. Nobody in the game ever has a second mouth (the owner saw two).
 
 ### src/subjects/computers.js
 Computers subject: Chip (classroom, page hand, can pyramid) and Blue Screen (wall of monitors, phase two brick skull), plus the Ctrl+Z telegraph and attack.
