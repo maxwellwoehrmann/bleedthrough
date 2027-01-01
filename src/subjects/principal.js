@@ -242,7 +242,8 @@
     const d = inn(v) * 0.3, q = []; for (let i = 0; i < 6; i++) for (const [a, b] of [[146, 286], [302, 470]]) { const y = -392 + i * 64, Y = (x) => y + (x - 146) * 0.21, h = 27 + 5 * Math.sin(i * 1.7); q.push(blot(`${a - d},${Y(a).toFixed(1)}! ${b - d},${Y(b).toFixed(1)}! ${b - d + 4},${(Y(b) + h + 2).toFixed(1)}! ${a - d + 4},${(Y(a) + h).toFixed(1)}!`, { rough: 1.3, step: 7 })); } return merge(...q);
   }
   /* The desk. It is far too long, and one only knows it when the page is out of the way: he sits at one end and you at the other, and everybody who has waited here has left something on it */
-  const EDGE0 = -15, behind = (g) => { g.beginPath(); g.rect(-1200, -1600, 2400, 1600 + EDGE0); g.clip(); }, wing = (y) => 372 + (y - EDGE0) * 0.55;
+  /* box: a clip on whole pixels. One with a soft edge costs as much as everything that is drawn in it */
+  const EDGE0 = -15, box = (g, x0, y0, x1, y1) => { const m = g.getTransform(), n = Math.round; g.beginPath(); if (m.b || m.c) g.rect(x0, y0, x1 - x0, y1 - y0); else { const l = n(m.a * x0 + m.e), t = n(m.d * y0 + m.f); g.setTransform(1, 0, 0, 1, 0, 0); g.rect(l, t, n(m.a * x1 + m.e) - l, n(m.d * y1 + m.f) - t); g.setTransform(m); } g.clip(); }, behind = (g) => box(g, -1200, -1600, 1200, EDGE0), wing = (y) => 372 + (y - EDGE0) * 0.55;
   const DESKS = { DEAD: ['#1b1613', '#3a332d', PAPER, '#4f463d'], WARM: ['#3a1410', '#5c1f18', C.accent, C.accent], COLD: ['#131917', '#26302c', '#9fb0a6', C.deep], SHUT: ['#0f1413', '#1c2422', '#3d4b46', '#2f3a36'], RUIN: ['#120908', '#2a0c0a', C.hot, '#4a120e'] };
   function desk(g, v, name) {
     seed(161400); const [top, line1, rim, mark] = DESKS[name], T = TONES[name], b = Math.max(v.b, 130) + 40, far = 2200; g.fillStyle = T.ink; g.fillRect(-far, EDGE0 - 3, far * 2, b - EDGE0 + 10);
@@ -252,7 +253,7 @@
     // the light lies across it in bars as well
     if (T.glass) { const q = []; for (let i = 0; i < 9; i++) { const y = 14 + i * 34 + i * i * 9, h = 11 + i * 4.4; if (y > b) break; q.push(blot(`${P(-1, y)},${y}! ${P(1, y + 46 + i * 10)},${y + 46 + i * 10}! ${P(1, y + 46 + i * 10 + h)},${y + 46 + i * 10 + h}! ${P(-1, y + h)},${y + h}!`, { rough: 1.6, step: 12 })); } const on = merge(...q); g.save(); on.clip(g); g.fillStyle = name === 'DEAD' ? '#2e2722' : name === 'WARM' ? '#571a14' : '#222c29'; g.fillRect(-far, 0, far * 2, b); g.restore(); }
     // scratched into it by whoever sat here before
-    const cutIn = (str, x, y, size, turn = 0) => say(g, str, x, y, size, mark, turn, 'Hand'); cutIn('I did nothing', -250, 132, 34, -0.07); cutIn('me too', -214, 166, 28, -0.04); cutIn('help', 236, 108, 30, 0.1); cutIn('he is asleep', 190, 430, 46, 0.05); cutIn('NO', -300, 430, 60, -0.2); cutIn('do not touch the bell', 250, 268, 32, -0.05);
+    const cutIn = (str, x, y, size, turn = 0) => say(g, str, x, y, size, mark, turn, 'Hand'); cutIn('I did nothing', -250, 132, 34, -0.07); cutIn('me too', -214, 166, 28, -0.04); cutIn('help', 236, 108, 30, 0.1); cutIn('he is asleep', 190, 430, 46, 0.05); cutIn('NO', -300, 430, 60, -0.2); cutIn('do not touch the bell', 222, 268, 29, -0.05);
     for (let i = 0; i < 13; i++) { const x = -60 + (i % 5) * 13 + Math.floor(i / 5) * 84, k = i % 5; line(g, k < 4 ? [[x, 286, 1], [x + 2, 302, 4], [x - 1, 322, 1]] : [[x - 66, 318, 1], [x - 30, 304, 4.4], [x + 2, 292, 1]], mark); }
     for (const [a, c, e, f] of [[-96, 560, -90, 700], [-46, 556, -44, 704], [-146, 606, 2, 600], [-148, 656, 6, 650]]) line(g, [[a, c, 2], [(a + e) / 2 + 2, (c + f) / 2, 6], [e, f, 2]], mark); for (const [x, y] of [[-122, 580], [-70, 628], [-20, 678]]) { g.lineWidth = 6; g.strokeStyle = mark; g.beginPath(); g.ellipse(x, y, 15, 16, 0.2, 0.3, TAU); g.stroke(); } for (const [x, y] of [[-70, 578], [-122, 630]]) { line(g, [[x - 14, y - 14, 2], [x + 14, y + 14, 6]], mark); line(g, [[x + 14, y - 14, 2], [x - 14, y + 14, 6]], mark); }
     // the bell. he does not come any sooner for it
@@ -292,7 +293,7 @@
   /* they look, they listen, and they are down again. When it gets loud in there they duck at once, and they come back slowly */
   function corridor(g, t, s) {
     const scared = s.mood === 'windup' || s.mood === 'attack' || s.mood === 'roar' || s.morph ? 1 : 0, dt = t - R.last; R.last = t; R.hide = dt >= 0 && dt < 0.4 ? R.hide + (scared - R.hide) * (1 - Math.exp(-dt * (scared ? 16 : 2.5))) : scared;
-    const v = Stage.view, W = pane(v), l = Math.max(W.x0, -v.r), out = [[l, -0.05], [W.x1, -0.05], [W.x1, 1.04], [l, 1.04]], wide = W.x1 - l; g.save(); g.beginPath(); for (const [x, k] of out) g.lineTo(x, W.Y(x, k)); g.closePath(); g.clip();
+    const v = Stage.view, W = pane(v), l = Math.max(W.x0, -v.r), wide = W.x1 - l; if (R.hide > 0.95) return; g.save(); box(g, l - 20, -400, W.x1 + 4, W.Y(lerp(l, W.x1, 0.5), 1.02));
     for (const [u, off, T0, z] of wide > 84 ? [[0.24, 0, 8.3, 0.66], [0.78, 4.6, 9.9, 0.54]] : [[0.46, 0, 8.3, 0.56]]) {
       const n = Math.floor((t + off) / T0), k = (t + off) % T0, up = (1 - smooth(0.05, 0.95, R.hide)) * track(k, [[0.3, 0], [0.7, 1, true], [2, 0.86], [2.3, 1], [T0 - 1.3, 1], [T0 - 1, 0]]), x = lerp(l, W.x1, u);
       if (up > 0.01) at(g, x + Math.sin(t * 0.8 + u * 9) * 3, -176 + (1 - up) * 150, Math.sin(t * 0.6 + n) * 0.05, z, () => R.kids[(n * 2 + (u > 0.5 ? 1 : 0)) % 5].draw(g), z);
@@ -665,7 +666,7 @@
     g.save(); behind(g); theirs(v).slice(0, list.length).map((q, i) => [q, i]).reverse().forEach(([[c, j, z], i]) => { const open = outBack(clamp((e - 0.22 - i * 0.055) / 0.075)), k = i === 0 && turning < 1 && t > G.t ? open * (turning < 0.3 ? 1 - turning / 0.3 : outBack((turning - 0.3) / 0.7)) : open; drawer(g, t, rows[c], j, z, Math.max(0, k) * (i === 0 && want ? 1.1 : 1), list[i], i, i === 0 && !!want, see); }); g.restore();
   }
   /* paper, in the wind. the storm is his filing */
-  const LEAVES = [[0, 0.1, -322, 60, 1.1], [1, 0.42, -250, 40, 0.8], [2, 0.7, -300, 80, 1.3], [0, 0.88, -180, 50, 0.7], [2, 0.25, -140, 70, 0.9], [0, 0.55, -340, 30, 1], [0, 0.33, -90, 60, 1.2], [0, 0.63, -210, 90, 0.75], [1, 0.05, -120, 60, 1.05], [2, 0.95, -260, 60, 0.85], [0, 0.5, -60, 40, 1.1], [0, 0.18, -290, 80, 0.9], [2, 0.79, -200, 90, 1], [0, 0.98, -330, 70, 0.8]];
+  const LEAVES = [[0, 0.1, -322, 60, 1.1], [1, 0.42, -250, 40, 0.8], [2, 0.7, -300, 80, 1.3], [0, 0.88, -180, 50, 0.7], [2, 0.25, -140, 70, 0.9], [0, 0.55, -340, 30, 1], [0, 0.33, -90, 60, 1.2], [0, 0.63, -210, 90, 0.75], [1, 0.05, -120, 60, 1.05]];
   function papers(g, t, n, wind, n0 = 0) {
     const R0 = Stage.view.r + 60; for (let i = n0; i < n0 + n; i++) { const [k, off, y, amp, sz] = LEAVES[i], u = (((t * wind * (0.75 + 0.5 * F.hash(i * 7 + 3) ** 2) + off) % 1) + 1) % 1, a = t * (k === 2 ? 0.7 : 1.7) + i; at(g, lerp(-R0, R0, u), y + Math.sin(u * 7 + i) * amp - u * 20, k === 2 ? Math.sin(a) * 0.25 - 0.1 : Math.sin(a) * 0.9 + i, sz * (k === 2 ? 1 : 0.35 + 0.65 * Math.abs(Math.cos(a * 1.3))), () => T.sheet[k].draw(g), sz); }
   }
@@ -965,7 +966,7 @@
     else if (e <= 0.5) lay(g, L.mid);
     else { lay(g, L.late); adrift(g, t, smooth(0.55, 0.95, e)); if (e < 0.9) collapse(g, (e - 0.5) / 0.4, L.mid); }
     if (e > 0.22 && e < 0.62) cabinet(g, t, s, e);
-    if (e > 0.3) papers(g, t, e > 0.6 ? 14 : 3, (e > 0.6 ? 0.3 : 0.07) * calm);
+    if (e > 0.3) papers(g, t, e > 0.6 ? 9 : 3, (e > 0.6 ? 0.3 : 0.07) * calm);
   }
 
   /* ================================================================ STAMP
