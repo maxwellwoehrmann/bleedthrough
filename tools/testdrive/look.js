@@ -9,7 +9,7 @@
   const UI = BT.UI, K = BT.Skin, R = BT.Rules, U = BT.util, Cine = BT.Cine, { h, ask } = UI, { button } = UI.el, { sfx } = UI.fx, W = R.WORDS;
   const SETS = ['backpack', 'grandpa', 'twin', 'toolbox', 'frog', 'shoebox'];
   /* the hallway has sixteen stories. These are the ones whose picture is at its best with the brush on, and none of them needs yesterday or tomorrow */
-  const STORIES = ['vending', 'nurse', 'photo', 'secondgrader', 'armwrestle', 'trenchcoat'];
+  const STORIES = ['nurse', 'photo', 'secondgrader', 'armwrestle', 'trenchcoat', 'swap'];
   /* one GO!, more than one hit. They are on the desk a little more often here, for that is what we want to look at */
   const LOUD = ['pomPoms', 'dominoes', 'extraCredit', 'stamp', 'boomerang', 'carbon', 'mirrorTape', 'sneakers'], LOUDER = 0.6, BANG = 'popRocks', BANGS = 0.35;
   const jump = (() => { const o = {}; location.hash.slice(1).split('&').forEach((s) => { const [k, v] = s.split('='); if (/^(boss|row|seed|kit|end)$/.test(k)) o[k] = v === undefined ? true : v; }); if (o.boss) o.row = 5; return o; })(), jumps = () => !!(jump.row || jump.end);
