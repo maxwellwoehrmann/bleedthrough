@@ -386,7 +386,7 @@
   let word = null;
   /* over their heads, where everybody looks who wonders why nothing comes */
   const crown = (w, b) => { const f = face || { x: Stage.view.cx, y: Stage.view.y0 - 60, h: 60 }; return [clamp(f.x, b[0] + w + 6, b[0] + b[2] - w - 6), Math.max(b[1] + 62, f.y - f.h * 1.6)]; };
-  const overhead = (text) => { const b = Stage.view.hero, w = BT.Type.width(text, 23) / 2 + 12, [x, y] = crown(w, b); word = { text, x, y, home: [x, y], t: 0, dur: 1.35, size: 23, label: w, over: b, fill: '#ffc914', col: INK }; };
+  const overhead = (text) => { const b = Stage.view.hero, w = BT.Type.width(text, 23) / 2 + 12, [x, y] = crown(w, b); word = { text, x, y, home: [x, y], t: 0, dur: 1.35, size: 23, label: w, over: b, fill: '#f3ecdc', col: INK }; };
   /* what hangs over their head: a film may still be coming to rest, so for the first moment it goes where the head goes. And it stays out of the way of what they say: to the side that is nearer, and where there is no room there, up to their name: never down over the face */
   function hang(w, dt) {
     const b = w.over, q = Hud.bubble, a = w.label + 8, k = w.t < 0.06 ? 1 : 1 - Math.exp(-dt * 24); if (w.t < 0.5 && face) w.home = crown(w.label, b); let [x, y] = w.home;
@@ -407,7 +407,7 @@
     }
     g.restore();
   }
-  function drawWord(g, dt) { const w = word, u = clamp((w.t += dt) / (w.dur || 0.7)); if (u >= 1) { word = null; return; } if (w.over) hang(w, dt); const z = (w.size || 32) * (u < 0.86 ? ease.outBack(clamp(w.t * 8)) : (1 - u) * 7), s = (x, y, c) => BT.Type.text(g, w.text, x, y, z, c, { align: 'center', dry: false }); if (z < 2) return; Stage.screen(g); g.translate(w.x, w.y - 16 * u); if (w.label) { const k = z / w.size, a = w.label * k, h = w.size * 0.7 * k; g.beginPath(); [[-a, -h + 3], [a - 5, -h - 1], [a, h - 3], [-a + 6, h + 1]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); g.fillStyle = w.fill; g.fill(); s(0, 0, w.col); return; } const [out, col] = w.ink ? ['#fffaf0', INK] : [INK, '#fffaf0']; [[-2.4, 0], [2.8, 0], [0, -2.4], [0, 3], [-1.8, -1.8], [2, 2]].forEach(([x, y]) => s(x, y, out)); s(0, 0, col); }
+  function drawWord(g, dt) { const w = word, u = clamp((w.t += dt) / (w.dur || 0.7)); if (u >= 1) { word = null; return; } if (w.over) hang(w, dt); const z = (w.size || 32) * (u < 0.86 ? ease.outBack(clamp(w.t * 8)) : (1 - u) * 7), s = (x, y, c) => BT.Type.text(g, w.text, x, y, z, c, { align: 'center', dry: false }); if (z < 2) return; Stage.screen(g); g.translate(w.x, w.y - 16 * u); if (w.label) { const k = z / w.size; g.save(); g.scale(k, k); Hud.scrap(g, w.label * 2 + 6, w.size * 1.5, w.fill, 14); g.restore(); s(0, 0, w.col); return; } const [out, col] = w.ink ? ['#fffaf0', INK] : [INK, '#fffaf0']; [[-2.4, 0], [2.8, 0], [0, -2.4], [0, 3], [-1.8, -1.8], [2, 2]].forEach(([x, y]) => s(x, y, out)); s(0, 0, col); }
 
 
   /* The way in. The map ends in the light that comes out of the room, and the light turns out to be the page: it whips away, and class has begun */

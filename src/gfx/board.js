@@ -80,10 +80,10 @@
 
   // ================================================================ letters
   const word = (g, s, x, y, z, col) => { g.font = z + 'px Thick'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, wide = (g, s, z) => { g.font = z + 'px Thick'; return g.measureText(s).width; };
-  /* a word on a piece of card */
+  /* a word on a piece of torn paper, a number on one pull of the brush (BT.Hud.scrap) */
   function tag(g, s, x, y, z, back, col, k = 1) {
-    s = String(s); const w = wide(g, s, z) + z * 0.6, h = z * 1.2, a = w / 2, b = h / 2, thin = z * 0.07, thick = z * 0.2, m = a + thick + 3; if (k <= 0.02) return; g.save(); const x1 = clamp(x, S.ox + m, S.ox + S.W - m); g.translate(x1, y); if (x - S.ox < a) g.translate(x - x1, 0); g.scale(k, k);
-    const card = (l, t, r, q) => { g.beginPath(); g.moveTo(-a - l, -b - t + z * 0.05); g.lineTo(a + r - z * 0.03, -b - t); g.lineTo(a + r, b + q - z * 0.04); g.lineTo(-a - l + z * 0.05, b + q); g.closePath(); }; card(thin, thin, thick * 0.7, thick); g.fillStyle = C.ink; g.fill(); card(0, 0, 0, 0); g.fillStyle = back; g.fill(); word(g, s, 0, 0, z, col); g.restore();
+    s = String(s); const w = wide(g, s, z) + z * 0.8, h = z * 1.36, a = w / 2, m = a + z * 0.14 + 3; if (k <= 0.02) return; g.save(); const x1 = clamp(x, S.ox + m, S.ox + S.W - m); g.translate(x1, y); if (x - S.ox < a) g.translate(x - x1, 0); g.scale(k, k);
+    BT.Hud.scrap(g, w, h, back, 3 + s.length); word(g, s, 0, 0, z, col); g.restore();
   }
 
   // ================================================================ how things move
@@ -344,7 +344,7 @@
   const seen = (t, u = 1) => ({ z: S.z, rows: S.rows, cols: S.cols, x0: S.x0, y0: S.y0, top: S.top, bottom: S.bottom, edge: S.edge, left: S.left, right: S.right, from: S.from, end: S.end, roof: S.roof, floor: S.floor, t, u, faint: 0, calm: calm(), dim: (c) => c, mid, id, on: (i) => S.on[i], shut: (i) => (S.shut.has(i) ? S.shut.get(i).why || 'any' : null), lies: (i) => S.shut.has(i) && resting(S.shut.get(i), t), eyes: (i) => S.plan.has(i), duel: D(), dream: S.dream, price: fee, tag });
   const label = (g, str, x, y, z, back, col, icon) => { str = String(str || '').replace('x', '×'); if (!str && !icon) return; const w = str ? wide(g, str, z) + z * 0.6 : 0, k = icon ? z * 1.3 : 0; if (icon) { g.save(); g.translate(x - w / 2, y); Marks.sign(g, icon, z * 1.35, C.ink); g.restore(); } if (str) tag(g, str, x + k / 2, y, z, back, col); };
   /* what it costs: so many hearts, in red */
-  const HEART = new Path2D('M0 46L-18 30Q-34 18 -42 4Q-50 -14 -40 -30Q-28 -44 -14 -38Q-4 -33 0 -23Q6 -36 17 -40Q33 -42 43 -28Q51 -12 41 6Q33 18 20 29Z'), fee = (g, x, y, n) => { const z = 14 * S.u, s = '−' + n, w = wide(g, s, z), h = z * 0.8, a = w + h * 1.7; g.save(); g.translate(clamp(x, S.left + a / 2 + 4, S.right - a / 2 - 6), clamp(y, S.top + z, S.bottom - z)); g.fillStyle = C.ink; g.fillRect(-a / 2 - 2, -z * 0.66 - 1.4, a + 6, z * 1.32 + 5); g.fillStyle = C.red; g.fillRect(-a / 2, -z * 0.66, a, z * 1.32); word(g, s, -h * 0.55, 0, z, C.cream); g.translate(a / 2 - h * 0.75, 0); g.scale(h / 92, h / 92); g.fill(HEART); g.restore(); };
+  const HEART = new Path2D('M0 46L-18 30Q-34 18 -42 4Q-50 -14 -40 -30Q-28 -44 -14 -38Q-4 -33 0 -23Q6 -36 17 -40Q33 -42 43 -28Q51 -12 41 6Q33 18 20 29Z'), fee = (g, x, y, n) => { const z = 14 * S.u, s = '−' + n, w = wide(g, s, z), h = z * 0.8, a = w + h * 1.7; g.save(); g.translate(clamp(x, S.left + a / 2 + 4, S.right - a / 2 - 6), clamp(y, S.top + z, S.bottom - z)); BT.Hud.scrap(g, a + 3, z * 1.5, C.red, 8); word(g, s, -h * 0.55, 0, z, C.cream); g.translate(a / 2 - h * 0.75, 0); g.scale(h / 92, h / 92); g.fill(HEART); g.restore(); };
   const landed = (t) => calm() || !S.signs.length || t - S.signT - 0.1 * (S.signs.length - 1) >= 0.16;
   function signs(g, t) {
     let n = 0; for (const s of S.signs) {

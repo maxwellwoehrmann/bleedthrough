@@ -32,11 +32,11 @@
   const LIMIT = 5e6;                                // so many pixels are kept, about 20 MB
   const NEW = (BT.Things = Object.assign(Object.create(null), BT.Things)), OLD = (BT.IconArt = Object.assign(Object.create(NEW), BT.IconArt)), INK = '#14100f';
   /* what the old pictures are painted with, and BT.Acts when it adds something to one of them */
-  const color = { light: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#1f9d8b', ink: INK, tone: '#d3231b', mono: false }, PALETTES = { color, ink: Object.assign({}, color, { light: '#a398ab', hot: '#6f6577', accent: '#8d8194', deep: '#352e3d', tone: '#6f6577' }) };
+  const color = { light: '#fffaf0', hot: '#d3231b', accent: '#ffc914', deep: '#1f9d8b', ink: INK, tone: '#d3231b', mono: false }, PALETTES = { color, ink: Object.assign({}, color, { light: '#b3a692', hot: '#776a5b', accent: '#978975', deep: '#3a322a', tone: '#776a5b' }) };
   const has = (id) => !!OLD[id], ids = () => [...new Set(Object.keys(NEW).concat(Object.keys(OLD)))], hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 
   // ---------------------------------------------------------------- how it looks today
-  const SLEEP = ['#0d0a0f', '#3a3344', '#655b6e', '#7c7185', '#91869a'], AT = [0.065, 0.22, 0.42, 0.66, 0.97], rgb = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, luma = (r, g, b) => (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+  const SLEEP = ['#0e0b09', '#40372e', '#6b6052', '#85786a', '#9c8f7c'], AT = [0.065, 0.22, 0.42, 0.66, 0.97], rgb = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, luma = (r, g, b) => (r * 0.3 + g * 0.59 + b * 0.11) / 255;
   /* the five colors it is told in instead of its own, and how much of its own shines through. null: as it is */
   const BONE = { five: [INK, '#c9bea9', '#efe7d6', '#f3ecdc', '#fffaf0'], own: 0, key: 'b', pen: true };
   function dress(o) {
@@ -108,7 +108,7 @@
   }
   function sheet(o = {}) {
     const list = o.ids || ids(), z = o.size || 64, cols = o.cols || 8, cell = Math.round(z * 1.3), label = o.label === false ? 0 : 14, D = o.dpr || Math.min(2, window.devicePixelRatio || 1), W = cols * cell, H = Math.ceil(list.length / cols) * (cell + label), cv = canvas(W * D, H * D), g = cv.getContext('2d');
-    g.scale(D, D); g.fillStyle = o.bg || INK; g.fillRect(0, 0, W, H); list.forEach((id, i) => { const x = (i % cols + 0.5) * cell, y = Math.floor(i / cols) * (cell + label) + cell / 2; draw(g, id, x, y, z, o); if (label) { g.font = '11px sans-serif'; g.textAlign = 'center'; g.fillStyle = o.fg || '#8f8699'; g.fillText(id, x, y + cell / 2 + 9); } }); cv.style.width = W + 'px'; cv.style.height = H + 'px'; return cv;
+    g.scale(D, D); g.fillStyle = o.bg || INK; g.fillRect(0, 0, W, H); list.forEach((id, i) => { const x = (i % cols + 0.5) * cell, y = Math.floor(i / cols) * (cell + label) + cell / 2; draw(g, id, x, y, z, o); if (label) { g.font = '11px sans-serif'; g.textAlign = 'center'; g.fillStyle = o.fg || '#998c7b'; g.fillText(id, x, y + cell / 2 + 9); } }); cv.style.width = W + 'px'; cv.style.height = H + 'px'; return cv;
   }
   const ready = (id, px, o = {}) => !!find(keyOf(id, o), size(px, o)), order = (id, px, o = {}) => [() => { if (!ready(id, px, o)) { const n = size(px, o); put(keyOf(id, o), n, bake(id, n, o)); } return null; }];
   const clear = () => { shelf.forEach((s) => s.all.forEach((e) => drop(e.cv))); shelf.clear(); urls.clear(); held = 0; drop(raw); raw = null; }; Ink.onWiped(clear);

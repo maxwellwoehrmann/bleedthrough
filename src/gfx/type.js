@@ -40,7 +40,7 @@
     for (const ch of str) {
       const a = bigWidth(ch, size), R = rnd(ch.charCodeAt(0) * 7 + (o.seed || 0) + i * 31), t = o.still ? 0 : 1; if (ch.trim()) {
         g.save(); g.translate(X + a / 2, y + R.range(-0.022, 0.022) * size * t); g.rotate(R.range(-0.04, 0.04) * t); g.transform(1, R.range(-0.02, 0.02) * t, -0.06, 1, 0, 0); if (o.line) { g.lineJoin = 'round'; g.lineWidth = o.line; g.strokeStyle = col; g.strokeText(ch, 0, size * FOOT); } g.fillStyle = col; g.fillText(ch, 0, size * FOOT);
-        if (o.dry) { g.fillStyle = o.dry; g.beginPath(); for (let n = Math.round(2 + size * 0.07), ox = R.range(-0.15, 0.15) * a, oy = R.range(-0.16, 0.2) * size; n > 0; n--) { const px = ox + R.range(-0.32, 0.18) * a, py = oy + R.range(-0.18, 0.18) * size, l = R.range(0.12, 0.42) * size, h = R.range(0.3, size * 0.012 + 0.35), c = 0.8, s = -0.6; g.moveTo(px, py); g.quadraticCurveTo(px + l * 0.5 * c - h * s, py + l * 0.5 * s + h * c, px + l * c, py + l * s); g.quadraticCurveTo(px + l * 0.5 * c + h * s, py + l * 0.5 * s - h * c, px, py); } g.fill(); }
+        if (o.dry) { g.fillStyle = o.dry; g.beginPath(); for (let n = Math.round(1.5 + size * 0.02), ox = R.range(-0.15, 0.15) * a, oy = R.range(-0.16, 0.2) * size; n > 0; n--) { const px = ox + R.range(-0.32, 0.18) * a, py = oy + R.range(-0.18, 0.18) * size, l = R.range(0.12, 0.42) * size, h = R.range(0.5, size * 0.014 + 0.5), c = 0.8, s = -0.6; g.moveTo(px, py); g.quadraticCurveTo(px + l * 0.5 * c - h * s, py + l * 0.5 * s + h * c, px + l * c, py + l * s); g.quadraticCurveTo(px + l * 0.5 * c + h * s, py + l * 0.5 * s - h * c, px, py); } g.fill(); }
         g.restore(); } X += a + size * GAP; i++;
     } g.restore(); return w;
   }
