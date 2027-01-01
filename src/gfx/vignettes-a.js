@@ -73,13 +73,7 @@
     s.forEach((p, i) => { const d = N[i][0] + N[i][1] > 0 ? 1 : -1; if (d !== was) put(); was = d; if (L.length && i % 3 && i < s.length - 1) return; L.push([p[0] + N[i][0] * d * (p[2] * 0.5 + 0.2), p[1] + N[i][1] * d * (p[2] * 0.5 + 0.2), 2.4]); }); put(); return s;      // where the limb turns over, the dark side does too
   }
   /* the blacks are combed into the light (src/cine/cine.js) */
-  const { join, shade, dark, glow } = BT.Cine.kit;
-  /* One lamp at x, y, and how its light dies away over a wall that is painted already: outside of every ring there is more of the night, and the dark has teeth that reach into the light. Everything on the wall goes dark with it, so
-     it comes after the wall and the things that hang far back, and before whatever stands in front. rx, ry: how far the light reaches. steps [[how many times as far, how much of the night], ...]. Only for what is baked */
-  const fall = (g, x, y, rx, ry, steps = [[1, 0.34], [1.36, 0.42], [1.78, 0.5]], box = [-262, -84, 262, 364]) => { steps.forEach(([k, a], i) => {
-    const R = rnd(Math.round(x * 3 + y + rx) + i * 31), n = Math.round((rx + ry) * k / 5.4) * 2; g.save(); g.beginPath(); g.rect(box[0], box[1], box[2] - box[0], box[3] - box[1]); g.clip(); g.beginPath(); g.rect(-400, -400, 800, 1000);
-    for (let j = 0; j < n; j++) { const b = -j / n * TAU, wave = 1 + 0.03 * Math.sin(b * 3 + i * 2) + 0.02 * Math.sin(b * 7 + i), d = j % 2 ? 0 : 4 + 20 * R() * R(), X = Math.cos(b) * rx * k * wave, Y = Math.sin(b) * ry * k * wave, m = Math.hypot(X, Y) || 1; g[j ? 'lineTo' : 'moveTo'](x + X * (1 - d / m), y + Y * (1 - d / m)); }
-    g.closePath(); g.globalAlpha = a; g.fillStyle = NIGHT; g.fill('evenodd'); g.restore(); }); };
+  const { join, shade, dark, glow, fall } = BT.Cine.kit;
   /* what stands in a black corner and is only just there */
   const GLOOM = '#2c231d', GLOOM2 = '#1f1915';
   const quad = (g, q, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < q.length; i += 2) g.lineTo(q[i], q[i + 1]); g.closePath(); g.fill(); };

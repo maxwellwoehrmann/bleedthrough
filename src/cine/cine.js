@@ -264,6 +264,12 @@
   /* shapes made into one. All of them wound the same way round: two that lie on each other the other way cancel out, and the old pictures had crumbs of light along every shadow because of it */
   const right = (q) => { let A = 0; for (let i = 0, n = q.length; i < n; i += 2) A += q[i] * q[(i + 3) % n] - q[(i + 2) % n] * q[i + 1]; if (A >= 0) return q; const r = new Float32Array(q.length); for (let i = 0; i < q.length; i += 2) { r[i] = q[q.length - 2 - i]; r[i + 1] = q[q.length - 1 - i]; } return r; };
   const join = (...s) => { s.forEach((a) => { a.part = true; }); return new BT.Ink.Shape(() => (s.every((a) => a.v.length === 1) ? [0] : [0, 1, 2]).map((k) => s.flatMap((a) => a.v[k % a.v.length].map(right)))); };
+  /* One lamp at x, y, and how its light dies away over a wall that is painted already: outside of every ring there is more of the night, and the dark has teeth that reach into the light. Everything on the wall goes dark with it, so
+     it comes after the wall and the things that hang far back, and before whatever stands in front. rx, ry: how far the light reaches. steps [[how many times as far, how much of the night], ...]. Only for what is baked */
+  const fall = (g, x, y, rx, ry, steps = [[1, 0.34], [1.36, 0.42], [1.78, 0.5]], box = [-262, -84, 262, 364]) => { steps.forEach(([k, a], i) => {
+    const R = rnd(Math.round(x * 3 + y + rx) + i * 31), n = Math.round((rx + ry) * k / 5.4) * 2; g.save(); g.beginPath(); g.rect(box[0], box[1], box[2] - box[0], box[3] - box[1]); g.clip(); g.beginPath(); const L = Math.min(box[0], x - rx * k * 1.2) - 30, T = Math.min(box[1], y - ry * k * 1.2) - 30; g.rect(L, T, Math.max(box[2], x + rx * k * 1.2) + 30 - L, Math.max(box[3], y + ry * k * 1.2) + 30 - T);
+    for (let j = 0; j < n; j++) { const b = -j / n * TAU, wave = 1 + 0.03 * Math.sin(b * 3 + i * 2) + 0.02 * Math.sin(b * 7 + i), d = j % 2 ? 0 : 4 + 20 * R() * R(), X = Math.cos(b) * rx * k * wave, Y = Math.sin(b) * ry * k * wave, m = Math.hypot(X, Y) || 1; g[j ? 'lineTo' : 'moveTo'](x + X * (1 - d / m), y + Y * (1 - d / m)); }
+    g.closePath(); g.globalAlpha = a; g.fillStyle = NIGHT; g.fill('evenodd'); g.restore(); }); };
   /* THE OLD LOOK. A black in here is not cut off with a ruler, it is combed into the light. The edges of an outline that `keep` wants get teeth: as many as there is room for, pointing away from the black.
      str: 'x,y x,y! ...' like everywhere, keep(nx, ny, a, b): which way the edge looks and where it runs. o: len [from, to], w how far apart */
   function teeth(str, keep, o = {}) {
@@ -290,6 +296,6 @@
 
   if (typeof document !== 'undefined' && document.fonts) document.fonts.load('italic 20px Pencil');     // Eddie whispers in it
 
-  Cine.kit = { palette, get colors() { const { principal, ...rest } = PAL; return rest; }, sfx, beat, tube, tubeShade, dline, quad, oval, wrap, layer, cutout, hinge, bleed, paper, smooth, wear, join, teeth, shade, dark, glow,
+  Cine.kit = { palette, get colors() { const { principal, ...rest } = PAL; return rest; }, sfx, beat, tube, tubeShade, dline, quad, oval, wrap, layer, cutout, hinge, bleed, paper, smooth, wear, join, teeth, shade, dark, glow, fall,
     NIGHT, TEAL: '#0d6a72', HOT: '#df3d1c', SUN: '#ffc914', BONE: '#f9ebd0', BLUE: '#1729b4', BLUED: '#0b1470', RED: '#d3231b' };
 })(window.BT = window.BT || {});
