@@ -16,13 +16,14 @@
      Hud.resting                  what the finger is on          Hud.tell(what) -> {name, text}     what that is about to do, in whole sentences.
      Hud.say(line, {mouth}) -> Promise       a small bubble beside their head. null: they stop            Hud.band(small, big) -> Promise       an announcement across the picture
      Hud.spot(what) -> {x, y, w, h}          x, y is the middle, in stage pixels. go hold mark ink press sum hearts hp bite foe menu chart, or the name of a thing            Hud.under(x, y) -> the zone a mouse is on, or null      Hud.zones()   everything one can touch, with a name for whoever listens
+     Hud.scrap(g, w, h, color, seed)   the torn or brushed piece under a word that hangs on the page or over their head, its middle at 0,0 (Board's tags, BT.Signs, the word of the director)          Hud.slip(g, w, h, seed)   the same for something in the document
      Hud.draw(g, t, dt)           with dt 0 nothing moves          Hud.desk(g, S)   the wood round the page (S: where that lies). Board.draw asks for it before it lays the paper down
    Everything is drawn in units of the stage (Stage.view.z): 1 on every phone. The noises of its own it makes itself: every heart that goes, the bar that breaks. All others are the director's and BT.Go's. */
 (function (BT) {
   'use strict';
   const { Ink, Stage } = BT, { clamp, lerp, TAU, noise1, outBack } = Ink, { min, max, round, abs, sin, cos, exp, hypot, sqrt, PI } = Math, fmt = BT.util.fmt, R = () => BT.Rules, NONE = [];
   const SAY = R().WORDS.hud, put = R().WORDS.put, curly = R().WORDS.curly;
-  const C = Object.assign({}, BT.Look.C, { ink: Ink.INK, paper: Ink.PAPER, sleep: '#1f1915', edge: '#41372e', dream: '#85786a', quiet: '#b3a692', card: '#fffaf0', deep1: '#7f0d16', dry: '#4a1512', rose: '#ff8a7a', bone: '#e9dfcb', dim: '#b9ad98', ochre: '#e5ad00', blueD: '#0b1470', blueL: '#4058ea' });
+  const C = Object.assign({}, BT.Look.C, { ink: Ink.INK, paper: Ink.PAPER, sleep: '#1f1915', edge: '#41372e', dream: '#85786a', quiet: '#b3a692', card: '#fffaf0', deep1: '#7f0d16', dry: '#4a1512', rose: '#ff8a7a', bone: '#e9dfcb', shade: '#cdbd9c', doze: '#b9a782', ochre: '#e5ad00', blueD: '#0b1470' });
 
   const S = {      // the truth, as last told
     name: '', boss: false, subject: null, hp: 1, hpMax: 1, phase: 1, ends: NONE, trick: '', omen: null, hearts: 1, heartsMax: 1, candy: null, hand: NONE, next: null, special: false, worth: null, risk: null, ask: false, tent: null, mine: false, slots: [], pockets: [], charges: {}, disabled: NONE, over: false, flying: false,      // flying: an attack is on its way
@@ -68,39 +69,49 @@
     if (!e) { const cv = Ink.canvas((w + pad * 2) * D, (h + pad * 2) * D), q = cv.getContext('2d'); q.setTransform(D, 0, 0, D, pad * D, pad * D); paint(q, w, h); e = shelf.put(k, { cv }); }
     const x = b.w / w, y = b.h / h; g.drawImage(e.cv, b.x - pad * x, b.y - pad * y, e.cv.width / D * x, e.cv.height / D * y);
   }
-  /* the way an edge goes that nobody has cut: a long wave, a short one, and the fibers. Corners stay where they are */
-  function rag(P, sd, amp, step = 2.4) {
-    const out = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, n = max(1, round(l / step)); for (let j = 0; j < n; j++) { const t = (j + (j ? 0.35 * noise1(j * 5.3, sd + i) : 0)) / n * l, e = min(1, min(t, l - t) / 7), d = amp * (1.1 * noise1(t * 0.04 + i * 9.7, sd) + 0.75 * noise1(t * 0.17 + i * 5.1, sd + 1) + 0.6 * noise1(t * 0.9 + i * 3.3, sd + 2)) * (0.25 + 0.75 * e); out.push([a[0] + ux * t + uy * d, a[1] + uy * t - ux * d]); } }); return out;
+  /* the way an edge goes that nobody has cut: a long wave and a short one. It is drawn and not photographed, so there are no fibers. Corners stay where they are */
+  function rag(P, sd, amp, step = 3.4) {
+    const out = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, n = max(1, round(l / step)); for (let j = 0; j < n; j++) { const t = (j + (j ? 0.35 * noise1(j * 5.3, sd + i) : 0)) / n * l, e = min(1, min(t, l - t) / 7), d = amp * (1.1 * noise1(t * 0.04 + i * 9.7, sd) + 1.05 * noise1(t * 0.19 + i * 5.1, sd + 1)) * (0.25 + 0.75 * e); out.push([a[0] + ux * t + uy * d, a[1] + uy * t - ux * d]); } }); return out;
   }
   const crook = (w, h, sd, k = 1) => { const n = (i) => noise1(i * 3.7 + 0.5, sd) * k; return [[n(1) * 2.4, 0.6 + n(2) * 2.2], [w + n(3) * 2.4, 0.6 + n(4) * 2.2], [w + n(5) * 2.4, h - 0.6 + n(6) * 2.2], [n(7) * 2.4, h - 0.6 + n(8) * 2.2]]; }, inset = (P, k) => { const x = (P[0][0] + P[2][0]) / 2, y = (P[0][1] + P[2][1]) / 2; return P.map((p) => [p[0] + (p[0] < x ? k : -k), p[1] + (p[1] < y ? k : -k)]); };
   const line1 = (g, P, w, col) => { trace(g, P); g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
   /* A piece of paper somebody has torn off something: the white inside of it shows along the edge, more on one stretch than on the next. halo: an outline in that color round all of it */
   function torn(g, w, h, sd, col, o = {}) {
     const P = o.P || crook(w, h, sd, o.lean), amp = o.amp || 1.5, A = rag(P, sd, amp), Z = rnd(sd + 3);
-    if (o.halo) { line1(g, A, 9, C.ink); line1(g, A, 5.6, o.halo); } if (o.drop !== 0) { g.save(); g.translate(1.3, 2.4); line1(g, A, 2.4, C.ink); area(g, A, C.ink); g.restore(); }
+    if (o.halo) { line1(g, A, 9, C.ink); line1(g, A, 5.6, o.halo); } if (o.rim) line1(g, A, o.rim * 2, C.ink); if (o.drop !== 0) { g.save(); g.translate(1.3, 2.4); line1(g, A, 2.4, C.ink); area(g, A, C.ink); g.restore(); }
     area(g, A, o.core || '#fffdf6'); g.save(); trace(g, A); g.clip(); area(g, rag(inset(P, o.lip === undefined ? 1.5 : o.lip), sd + 40, amp * 1.3), col);
-    g.fillStyle = o.grain || '#d8cdb6'; for (let n = w * h / 190; n > 0; n--) g.fillRect(Z() * w, Z() * h, 0.5 + Z() * 2.4, 0.4 + Z() * 0.4); g.restore();
+    g.restore();
   }
   /* hairs of a brush, along the way it went: thin where they touch and where they let go */
   function hairs(g, n, Z, at1, col) { g.fillStyle = col; g.beginPath(); for (; n > 0; n--) { const [x0, y0, x1, y1, t] = at1(Z), l = hypot(x1 - x0, y1 - y0) || 1, nx = (y0 - y1) / l * t, ny = (x1 - x0) / l * t, mx = lerp(x0, x1, 0.4), my = lerp(y0, y1, 0.4); g.moveTo(x0, y0); g.lineTo(mx + nx, my + ny); g.lineTo(x1, y1); g.lineTo(mx - nx, my - ny); g.closePath(); } g.fill(); }
-  /* One pull of a wide brush, from left to right: it starts blunt, and at the other end the hairs let go one after the other. cols: what it is full of, and a darker and a lighter one. rim: the paper it was cut out with, or nothing */
-  function pull(g, w, h, sd, cols, rim = C.card, tail = 9) {
-    const Z = rnd(sd), e = rim ? 2.2 : 0, n = max(5, round(h / 3.2)) | 1, P = [], top = (x) => e + 0.6 + 1.1 * noise1(x * 0.035, sd) + 0.5 * noise1(x * 0.3, sd + 1), low1 = (x) => h - e - 0.6 + 1.1 * noise1(x * 0.03, sd + 2) + 0.5 * noise1(x * 0.3, sd + 3);
-    for (let x = e + 3; x < w - tail; x += 3.4) P.push([x, top(x)]); for (let i = 0; i <= n; i++) P.push([w - e - (i % 2 ? Z.range(0, tail * 0.3) : Z.range(tail * 0.45, tail)), lerp(top(w), low1(w), i / n)]); for (let x = w - tail; x > e + 3; x -= 3.4) P.push([x, low1(x)]); for (let i = n; i >= 0; i--) P.push([e + (i % 2 ? Z.range(0, 1) : Z.range(1.4, 3.6)), lerp(top(0), low1(0), i / n)]);
-    if (rim) line1(g, P, e * 2, rim); area(g, P, cols[0]); g.save(); trace(g, P); g.clip();
-    hairs(g, h * 0.5, Z, (Z) => { const y = h * (0.25 + 0.75 * Z()), x = Z.range(-10, w * 0.6); return [x, y, x + Z.range(0.2, 0.6) * w, y + Z.range(-1.2, 1.2), Z.range(0.3, 1)]; }, cols[1]); hairs(g, h * 0.24, Z, (Z) => { const y = h * (0.06 + 0.5 * Z()), x = Z.range(0, w * 0.55); return [x, y, x + Z.range(0.15, 0.45) * w, y + Z.range(-1, 1), Z.range(0.25, 0.7)]; }, cols[2]);
-    hairs(g, h * 0.32, Z, (Z) => { const y = h * Z(); return [w + 2, y, w - Z.range(0.6, 2.2) * tail, y + Z.range(-0.6, 0.6), Z.range(0.3, 0.8)]; }, rim || C.ink); g.restore();
+  /* which way the brush went: a few flat strokes, all in one darker tone. More of them, or a lighter one, and it looks like a photograph of paint (the owner: no ultra-realistic painted stroke) */
+  function streaks(g, x, y, w, h, Z, col, n = clamp(round(h / 11), 2, 6)) { const s = n; let i = 0; hairs(g, n, Z, (Z) => { const t = y + h * (i++ + Z.range(0.25, 0.75)) / s, a = x + w * Z.range(-0.06, 0.5); return [a, t, a + w * Z.range(0.28, 0.6), t + Z.range(-1, 1), Z.range(0.9, 1.8)]; }, col); }
+  /* One pull of a wide brush, from left to right: it starts blunt, and at the other end the hairs let go one after the other. cols: what it is full of, and a darker one. rim: the paper it was cut out with, or nothing */
+  function pull(g, w, h, sd, cols, rim = C.card, tail = 9, more = 0) {
+    const Z = rnd(sd), e = rim ? 2.2 : 0, n = max(5, round(h / 4.6)) | 1, P = [], top = (x) => e + 0.6 + 1.1 * noise1(x * 0.035, sd) + 0.5 * noise1(x * 0.3, sd + 1), low1 = (x) => h - e - 0.6 + 1.1 * noise1(x * 0.03, sd + 2) + 0.5 * noise1(x * 0.3, sd + 3);
+    for (let x = e + 3; x < w - tail; x += 3.4) P.push([x, top(x)]); for (let i = 0; i <= n; i++) P.push([w - e - (i % 2 ? Z.range(0, tail * 0.55) : Z.range(tail * 0.25, tail)), lerp(top(w), low1(w), clamp((i + (i && i < n ? Z.range(-0.36, 0.36) : 0)) / n))]); for (let x = w - tail; x > e + 3; x -= 3.4) P.push([x, low1(x)]); for (let i = n; i >= 0; i--) P.push([e + (i % 2 ? Z.range(0, 1) : Z.range(1.4, 3.6)), lerp(top(0), low1(0), i / n)]);
+    if (rim) line1(g, P, e * 2 + more, rim); area(g, P, cols[0]); if (more) return; g.save(); trace(g, P); g.clip();
+    streaks(g, 0, 0, w, h, Z, cols[1]); g.restore();
   }
   /* what something was before anybody has used it: a dark piece of card on the dark desk. One sees that it is there, and nothing calls */
-  const asleep = (g, w, h, sd) => { torn(g, w, h, sd, C.sleep, { core: C.edge, grain: '#2c241f', drop: 0, lip: 1.1, amp: 1.3 }); };
-  const INKY = [C.blue, C.blueD, C.blueL], SUNNY = [C.yellow, C.ochre, '#ffe680'];
-  /* A blot, r units to every side: round, but not one bit of its edge is. It was painted round and round, so the hairs go that way as well, and where the brush came off it is nearly dry */
+  const asleep = (g, w, h, sd) => { torn(g, w, h, sd, C.sleep, { core: C.edge, drop: 0, lip: 1.1, amp: 1.3 }); };
+  const INKY = [C.blue, C.blueD], SUNNY = [C.yellow, C.ochre];
+  /* What hangs on the page or over their head and is no bigger than what is written on it: a word about them on a piece of torn paper, a number that counts on one pull of the brush in its own colour. w by h, its middle at 0,0. Whoever asks writes on it, and lets it hop with his own scale: it is one picture.
+     It has an edge of ink all round, because it may lie on white paper as well as in the dark */
+  const RED = [C.red, '#a3150e'], DIP = { [C.blue]: INKY, [C.red]: RED, [C.yellow]: SUNNY, [C.ink]: [C.ink, '#2c241f'] };
+  function scrap(g, w, h, col, sd = 5) {
+    const cols = DIP[col]; stamp(g, 'scrap' + col + sd, { x: -w / 2, y: -h / 2, w, h }, 7, (c, w, h) => {
+      if (!cols) { torn(c, w, h, sd, col, { amp: clamp(h * 0.05, 0.9, 2), lean: 1, lip: clamp(h * 0.06, 1, 2), rim: min(2.4, h * 0.085) }); return; } const t = min(9, h * 0.34), dark = [C.ink, C.ink]; if (col === C.ink) { pull(c, w, h, sd, cols, null, t); return; } for (const [x, y] of [[0, 0], [1.2, 2.2]]) { c.save(); c.translate(x, y); pull(c, w, h, sd, dark, C.ink, t, 3.4); c.restore(); } pull(c, w, h, sd, cols, C.card, t);
+    });
+  }
+  /* the same for whatever lies in the document: a slip of paper as large as its element (UI.toast) */
+  const slip1 = (g, w, h, sd) => torn(g, w, h, sd % 997, C.paper, { amp: 1.7, lean: 1.3, lip: 1.8, rim: 1.4 });
+  /* A blot, r units to every side: round, but not one bit of its edge is. It was painted round and round, and where the brush came off its edge is rougher */
   function blot(g, r, sd, cols, o = {}) {
     const Z = rnd(sd), n = 150, P = [], from = 0.7, spikes = Array.from({ length: 15 }, () => [Z() * TAU, Z.range(0.025, 0.075), Z.range(0.02, 0.05)]);
-    for (let i = 0; i < n; i++) { const a = i / n * TAU, off = abs(((a - from + PI * 3) % TAU) - PI), dry1 = off < 0.62 ? (i % 2 ? -0.085 : 0.02) * (1 - off / 0.62) * Z.range(0.3, 1) : 0; let k = 0.935 + 0.017 * noise1(a * 2.3, sd) + 0.011 * noise1(a * 9, sd + 1) + dry1; for (const [b, l, w] of spikes) { const d = abs(((a - b + PI * 3) % TAU) - PI); if (d < w) k += l * (1 - d / w); } P.push([cos(a) * r * k, sin(a) * r * k]); }
-    if (o.rim) line1(g, P, o.rim[1], o.rim[0]); area(g, P, cols[0]); g.save(); trace(g, P); g.clip(); g.lineCap = 'butt';
-    const arcs = (m, col, lo, hi, a0, a1) => { g.strokeStyle = col; for (; m > 0; m--) { const q = r * Z.range(lo, hi), a = Z.range(a0, a1), l = Z.range(0.25, 1.1); g.lineWidth = Z.range(0.5, r * 0.022 + 0.4); g.beginPath(); g.ellipse(Z.range(-1, 1), Z.range(-1, 1), q, q, 0, a, a + l); g.stroke(); } };
-    arcs(r * 0.55, cols[1], 0.3, 0.95, -0.6, 3.4); arcs(r * 0.16, cols[2], 0.55, 0.9, 3.1, 5); arcs(9, o.gap || C.ink, 0.83, 0.97, 0.5, 1.1); g.restore();
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, off = abs(((a - from + PI * 3) % TAU) - PI), dry1 = off < 0.62 ? (i % 4 < 2 ? -0.07 : 0.015) * (1 - off / 0.62) * Z.range(0.3, 1) : 0; let k = 0.935 + 0.017 * noise1(a * 2.3, sd) + 0.011 * noise1(a * 9, sd + 1) + dry1; for (const [b, l, w] of spikes) { const d = abs(((a - b + PI * 3) % TAU) - PI); if (d < w) k += l * (1 - d / w); } P.push([cos(a) * r * k, sin(a) * r * k]); }
+    if (o.rim) line1(g, P, o.rim[1], o.rim[0]); area(g, P, cols[0]); g.save(); trace(g, P); g.clip();
+    g.fillStyle = cols[1]; g.beginPath(); for (let m = 0; m < 5; m++) { const q = r * (0.88 - m * 0.1) + Z.range(-1, 1), a = Z.range(-0.3, 1.5), l = Z.range(0.5, 1.2), t = r * Z.range(0.009, 0.02) + 0.3; for (let i = 0; i < 24; i++) { const k = (i < 12 ? i : 24 - i) / 12, b = a + l * k, d = q + (i < 12 ? t : -t) * sin(PI * k); g[i ? 'lineTo' : 'moveTo'](cos(b) * d, sin(b) * d); } g.closePath(); } g.fill(); g.restore();
     if (o.drops !== 0) { g.fillStyle = cols[0]; for (let i = 0; i < 7; i++) { const a = Z() * TAU, d = r * Z.range(1.02, 1.1), q = r * Z.range(0.008, 0.028); g.beginPath(); g.ellipse(cos(a) * d, sin(a) * d, q * 1.6, q, a, 0, TAU); g.fill(); } }
   }
   /* The desk: black wood and its grain, two knots, where it has cracked, and what the points of compasses have left in it. All of it belongs to the glass, so the lines go on from one piece of it to the next, whoever paints that. Nothing of it is as light as anything one has to read */
@@ -208,20 +219,19 @@
       if (charted()) paintMap(q, L.across ? L.map.x : L.flip ? 62 : L.W - 61, (L.across ? L.map.y : b.y + b.h / 2) + (chart ? 1 : 0), chart ? 0.92 : 1);
       if (!S.name) return; const y = b.y + b.h / 2, tx = b.x + 9, name = min(b.h * 0.98, (max1 - 18) / max(0.01, BT.Type.bigWidth(S.name, 1))), word = (col, dry) => BT.Type.big(q, S.name, tx, y + 0.5, name, col, { dry, rim: [C.ink, 4.4] });
       /* the wall it is brushed on: two lines somebody has ruled for it, and where it has come off one still sees how it went */
-      q.fillStyle = '#a89b86'; hairs(q, 7, rnd(12), (Z) => { const t = Z() < 0.5 ? b.y - 1 : b.y + b.h + 1, x = b.x + Z() * b.w * 0.35; return [x, t, b.x + b.w * Z.range(0.7, 1.02), t + Z.range(-1.2, 1.2), Z.range(0.5, 0.9)]; }, '#a89b86');
-      if (u < 1) { q.save(); trace(q, sash(b, max1, max(0, u - 0.02), 1)); q.clip(); const Z = rnd(23); hairs(q, max1 / 4.6, { range: Z.range, x: b.x + 2 }, (o) => { const x = (o.x += 4.6 + Z.range(-0.8, 0.8)); return [x + 7, b.y + Z.range(0, 4), x - 8 + Z.range(-1.5, 1.5), b.y + b.h - Z.range(0, 5), Z.range(0.7, 1.5)]; }, '#8f1a13'); q.restore(); }
-      word(C.bone); const piece = (a, c, cols, over, dry) => { if (c - a < 0.002) return; q.save(); trace(q, sash(b, max1, a, c)); q.clip(); q.fillStyle = cols[0]; q.fillRect(b.x - 12, b.y - 6, max1 + 30, b.h + 12); const Z = rnd(77); hairs(q, 44, Z, (Z) => { const t = b.y + Z() * b.h, x = b.x + Z.range(-0.1, 0.8) * max1; return [x, t, x + Z.range(0.08, 0.4) * max1, t + Z.range(-1, 1), Z.range(0.3, 1.1)]; }, cols[1]); hairs(q, 14, Z, (Z) => { const t = b.y + Z() * b.h * 0.5, x = b.x + Z.range(0, 0.9) * max1; return [x, t, x + Z.range(0.05, 0.2) * max1, t, Z.range(0.3, 0.7)]; }, cols[2]); BT.Type.big(q, S.name, tx, y + 0.5, name, over, { dry, rim: over === C.ink ? null : [C.ink, 4.4] }); q.restore(); };
+      q.fillStyle = '#a89b86'; hairs(q, 4, rnd(12), (Z) => { const t = Z() < 0.5 ? b.y - 1 : b.y + b.h + 1, x = b.x + Z() * b.w * 0.35; return [x, t, b.x + b.w * Z.range(0.7, 1.02), t + Z.range(-1.2, 1.2), Z.range(0.5, 0.9)]; }, '#a89b86');
+      if (u < 1) { q.save(); trace(q, sash(b, max1, max(0, u - 0.02), 1)); q.clip(); const Z = rnd(23); hairs(q, max1 / 7.5, { range: Z.range, x: b.x + 2 }, (o) => { const x = (o.x += 7.5 + Z.range(-1, 1)); return [x + 7, b.y + Z.range(1, 4), x - 8 + Z.range(-1.5, 1.5), b.y + b.h - Z.range(1, 5), Z.range(1.2, 1.9)]; }, '#8f1a13'); q.restore(); }
+      word(C.bone); const piece = (a, c, cols, over, dry) => { if (c - a < 0.002) return; q.save(); trace(q, sash(b, max1, a, c)); q.clip(); q.fillStyle = cols[0]; q.fillRect(b.x - 12, b.y - 6, max1 + 30, b.h + 12); streaks(q, b.x, b.y, max1, b.h, rnd(77), cols[1], 5); BT.Type.big(q, S.name, tx, y + 0.5, name, over, { dry, rim: over === C.ink ? null : [C.ink, 4.4] }); q.restore(); };
       piece(0, u - take, RED, C.card, C.red); piece(u - take, u, SUNNY, C.ink, C.yellow);
       big(q, fmt(round(bar.read)), b.x + b.w - 5, y, z1, bar.hurt < 0.5 ? C.yellow : C.card, 'right');
-      for (let i = toCome(); i > 0; i--) { const x = b.x + b.w - 7 - widest(z1) - 11 * i; hairs(q, 1, null, () => [x + 7, b.y + 3, x, b.y + b.h - 3, 3], C.red); hairs(q, 1, null, () => [x + 8, b.y + 5, x + 2.4, b.y + b.h - 6, 1], RED[2]); }
+      for (let i = toCome(); i > 0; i--) { const x = b.x + b.w - 7 - widest(z1) - 11 * i; hairs(q, 1, null, () => [x + 7, b.y + 3, x, b.y + b.h - 3, 3], C.red); }
       if (said) tab(q, L, said);
     });
     /* what has just been torn off: the paper under it is white for a moment, and then it falls */
     bar.bits = bar.bits.filter((s) => (s.t += dt) < 0.56); bar.bits.forEach((s) => {
-      const white = s.t < 0.1, f = max(0, s.t - 0.1) / 0.46, w1 = max1 * (s.b - s.a), x = b.x + max1 * (s.a + s.b) / 2, k = 1 - f * f; if (w1 < 3) return; if (!s.P) { s.P = sash(b, max1, s.a, s.b).map(([X, Y]) => [X - x, Y - b.y - b.h / 2]); } g.save(); g.translate(x + 14 * f * s.turn, b.y + b.h / 2 + (white ? 0 : 6 + 96 * f * f)); g.rotate(s.turn * f * min(0.7, 22 / w1)); g.scale(k, k * (white ? 1.16 : 1)); line1(g, s.P, white ? 7 : 4, C.ink); area(g, s.P, white ? C.card : s.col); if (!white) { const h = b.h / 2 - 3; hairs(g, 6 + w1 / 9, rnd(29), (Z) => { const x = Z.range(-0.44, 0.3) * w1, y = Z.range(-h, h); return [x, y, min(w1 * 0.45, x + Z.range(14, 60)), y + Z.range(-1, 1), Z.range(0.5, 1.2)]; }, s.col === C.red ? RED[1] : C.ochre); } g.restore();
+      const white = s.t < 0.1, f = max(0, s.t - 0.1) / 0.46, w1 = max1 * (s.b - s.a), x = b.x + max1 * (s.a + s.b) / 2, k = 1 - f * f; if (w1 < 3) return; if (!s.P) { s.P = sash(b, max1, s.a, s.b).map(([X, Y]) => [X - x, Y - b.y - b.h / 2]); } g.save(); g.translate(x + 14 * f * s.turn, b.y + b.h / 2 + (white ? 0 : 6 + 96 * f * f)); g.rotate(s.turn * f * min(0.7, 22 / w1)); g.scale(k, k * (white ? 1.16 : 1)); line1(g, s.P, white ? 7 : 4, C.ink); area(g, s.P, white ? C.card : s.col); if (!white) { streaks(g, -w1 / 2, 3 - b.h / 2, w1, b.h - 6, rnd(29), s.col === C.red ? RED[1] : C.ochre, 3); } g.restore();
     });
   }
-  const RED = [C.red, '#a3150e', '#f0584a'];
   /* a stretch of the banner, from a to c of it: where it has been torn it is torn the same way on both sides, and at the beginning there are the ends of the brush */
   function sash(b, w, a, c) {
     const P = [], m = b.y + b.h / 2, x0 = b.x + (a > 0 ? w * a : 0), x1 = b.x + w * c, tear = (x, y) => x + 3.6 * noise1(y * 0.33, 5) + 2.6 * noise1(y * 1.15, 6) - (y - m) * 0.16, e = (x, s) => 0.9 * noise1(x * 0.05, s) + 0.7 * noise1(x * 0.4, s + 1);
@@ -235,8 +245,8 @@
   const plate = (L, y) => (L.across ? max(y - 5, L.bar.y + L.bar.h + 1) : y - 5);
   /* What the words lie on: a stroke of black that dries up where they end, or a strip somebody has torn off a sheet */
   function under1(g, L, q, X, w, y, h) {
-    const y5 = plate(L, y), l = L.flip ? X(w + 7) : -4; if (!q.paper) y += 0; const P = [[X(-4), y5], [X(w + 4), y5], [X(w + 7), y + h - 2], [X(-4), y + h + 0.6]]; if (L.flip) P.reverse(); if (q.paper) { area(g, [[X(-4), y5], [X(w + 6), y5], [X(w + 4), y + 4], [X(-4), y + 4]], C.ink); g.save(); g.translate(l, y + 0.4); torn(g, w + 11, h, 61, C.card, { amp: 1.4, lean: 0.8 }); g.restore(); return; }
-    area(g, rag(P, 64, 1.5), C.ink); hairs(g, h * 0.55, rnd(9), (Z) => { const t = y5 + 1 + Z() * (h + y - y5 - 2); return [X(w - 4), t, X(w + Z.range(8, 17)), t + Z.range(-0.8, 0.8), Z.range(0.4, 1.3)]; }, C.ink); hairs(g, 3, rnd(19), (Z) => [X(Z.range(-4, w * 0.3)), y + h - 0.4, X(w * Z.range(0.7, 1)), y + h + Z.range(-0.7, 0.7), Z.range(0.3, 0.7)], '#8f8270');
+    const y5 = plate(L, y), l = L.flip ? X(w + 7) : -4; if (!q.paper) y += 0; const P = [[X(-4), y5], [X(w + 4), y5], [X(w + 7), y + h - 2], [X(-4), y + h + 0.6]]; if (L.flip) P.reverse(); if (q.paper) { area(g, [[X(-4), y5], [X(w + 6), y5], [X(w + 4), y + 4], [X(-4), y + 4]], C.ink); g.save(); g.translate(l, y + 0.4); torn(g, w + 11, h, 61, C.paper, { amp: 2, lean: 1.5, lip: 2 }); g.restore(); return; }
+    area(g, rag(P, 64, 1.5), C.ink); hairs(g, 6, rnd(9), (Z) => { const t = y5 + 2 + Z() * (h + y - y5 - 4); return [X(w - 4), t, X(w + Z.range(8, 17)), t + Z.range(-0.8, 0.8), Z.range(1.2, 2.2)]; }, C.ink); hairs(g, 2, rnd(19), (Z) => [X(Z.range(-4, w * 0.3)), y + h - 0.4, X(w * Z.range(0.7, 1)), y + h + Z.range(-0.7, 0.7), Z.range(0.3, 0.7)], '#8f8270');
   }
   function tab(g, L, q) {
     if (L.short) return strip(g, L, q); const y = L.top - 1, h = q.paper ? 25 : 21, z = 17, a = q.a ? wide(q.a, z) + (q.b ? 8 : 0) : 0, room = roomFor(L, q); let s = curly(q.b), k = q.paper ? 17 : 16; const wideOf = () => wide(s, k, 'Pencil'); while (k > 14 && wideOf() > room) k -= 0.5; if (wideOf() > room) { while (s.includes(' ') && wide(s + '\u2026', k, 'Pencil') > room) s = s.replace(/[\s,]*\s\S*$/, ''); s += '\u2026'; }
@@ -257,7 +267,7 @@
   /* t: where its black begins. Hanging lower it ends at the strip of paper above it, or it would bite a piece out of that */
   function drawPurse(g, L, dt) {
     if (S.candy === null || !S.name) return; purse.pop.step(dt); purse.t += dt; purse.low = calm() ? +purse.down : clamp(purse.low + (purse.down ? dt : -dt) / 0.16); const b = purseAt(L), X = (x) => (L.flip && !L.across ? L.W - x : x), l = L.across ? b.x : L.W - b.w, y = b.y, h = b.h, k = purse.pop.x, hot = purse.t < 0.6, t = y - 4 + 5 * purse.low, P = [[X(l - 2), t], [X(L.W + 4), t], [X(L.W + 4), y + h], [X(l - 4), y + h - 1.6]]; if (L.flip) P.reverse(); if (!L.across) { const k5 = [l, L.flip, t].join(); if (purse.k !== k5) { purse.k = k5; purse.P = rag(P, 71, 1.5); } area(g, purse.P, C.ink); }
-    const cx = X(l + 18), m = y + h / 2 - 2; at(g, cx, m, k, () => BT.Icons.draw(g, 'candy', 0, 0, 29, hot ? {} : { bone: true })); at(g, X(l + 35 + (b.w - 9 - 35) / 2), m, k, () => big(g, String(S.candy), 0, 0, 18, hot ? (purse.up ? C.yellow : C.rose) : S.candy ? C.card : C.rose, 'center', null));
+    const cx = X(l + 18), m = y + h / 2 - 2; at(g, cx, m, k, () => { if (hot) BT.Icons.draw(g, 'candy', 0, 0, 29, {}); else still1(g, 'sweet', '', 17, 1, (q) => { q.scale(0.38, 0.38); paintCandy(q, { pale: C.bone, hot: C.ink, ink: C.ink }); }); }); at(g, X(l + 35 + (b.w - 9 - 35) / 2), m, k, () => big(g, String(S.candy), 0, 0, 18, hot ? (purse.up ? C.yellow : C.rose) : S.candy ? C.card : C.rose, 'center', null));
   }
   function drain(hp, col) { const a = share(hp), b = bar.part; if (a < b - 0.0005) { if (!calm()) bar.bits.push({ a, b, t: 0, turn: bar.bits.length % 2 ? -1 : 1, col }); bar.hurt = 0; } S.hp = hp; bar.part = a; }
 
@@ -269,23 +279,24 @@
   function drawPanel(g, L, dt) {
     const on = awake(), few = low(); if (on) { shut = null; open = calm() ? 1 : walk(open, 1, dt / 0.17); } else if (open > 0) { if (!shut) shut = { crash: !!crash }; open = calm() ? 0 : walk(open, 0, dt / (shut.crash ? 0.11 : 0.15)); } if (C0 || tail) grow = calm() ? 1 : walk(grow, 1, dt / 0.09); else if (lit()) grow = calm() ? 0 : walk(grow, 0, dt / 0.12); else if (open <= 0) grow = 0; shake *= exp(-dt * 16);
     for (const k of ['ink', 'press', 'go']) { const q = num[k]; q.x = C0 || abs(q.to - q.x) <= 1 || calm() ? q.to : lerp(q.x, q.to, 1 - exp(-dt * 34)); q.pop.step(dt); q.y.step(dt); q.turned = max(0, q.turned - dt); } go.breath = lerp(asks() && !few && !calm() ? 0.5 - 0.5 * cos(now * TAU * 1.1) : 0.3, go.breath, exp(-dt * 12)); go.size.step(dt); go.sent = max(0, go.sent - dt); go.push.to = pressed('go') || S.flying || go.sent > 0 ? 1 : 0; go.push.step(dt); slip.push.to = pressed('hold') ? 1 : 0; slip.push.step(dt); slip.size.step(dt);
-    const y0 = L.across ? min(L.gy0, L.gy - L.r - 6) : L.py + 1, gl = 0, gw = L.W, ground = (q) => { if (!L.across) desk(q, L, 0, y0, L.W, L.H); };      // across the wood is there already (Hud.desk): their hand lies on it, and the page
+    const y0 = L.across ? min(L.gy0, L.gy - L.r - 6) : L.py + 1, gl = 0, gw = L.W, wood1 = (q) => { if (!L.across) keep(q, 'desk', String(L.tall), y0, L.H - y0, (c) => desk(c, L, 0, y0, L.W, L.H), gl, gw); }, ground = (q) => { wood1(q); stains(q, L); }; spilt.L.forEach((q) => { q.t += dt; });      // across the wood is there already (Hud.desk): their hand lies on it, and the page
     /* while it lights up or goes dark there is a slanting edge between the two: on the one side everything is awake, on the other everything is asleep, and nothing shines through */
     const e = open * open * (3 - 2 * open), k = 22, l = L.across ? L.gl : 0, r = L.across ? L.gr : L.W; let edges = null, band1 = null;
     if (open > 0 && open < 1) { const q = seam(L), A = shut && shut.crash ? lerp(q.x, l - k * 2, e) : shut ? lerp(r + k * 2, l - k * 2, e) : l - k * 2, B = shut && shut.crash ? lerp(q.x, r + k * 2, e) : shut ? r + k * 3 : lerp(l - k, r + k * 2, e); edges = shut && !shut.crash ? [A] : shut ? [] : [B]; band1 = [[A + k, y0 - 4], [B + k, y0 - 4], [B - k, L.H + 4], [A - k, L.H + 4]]; }
-    if (open < 1) { g.save(); if (band1) { g.beginPath(); g.rect(-9, y0 - 9, L.W + 18, L.H - y0 + 18); band1.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.clip('evenodd'); } keep(g, 'night', [L.flip, L.tall].join(), y0, L.H - y0, (q) => {
-      ground(q); const z = L.tall ? 17 : 15, word = (b, sd, s, f, n = 1) => { const m = mid(b); stamp(q, 'night' + sd, b, 5, (c, w, h) => asleep(c, w, h, sd)); text(q, s, m.x, m.y, fit(s, z * n, b.w - 8, f), C.dream, 'center', f); };      // the three words have the same letters here as on every card (BT.Type.KEYS)
-      word(L.ink, 11, SAY.ink, 'KeyInk', 1.12); word(L.press, 12, SAY.press, 'KeyPress', 0.92); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, L.stack ? 0.5 : 0.85, C.edge); word(L.hold, 13, SAY.write, 'Thick', 1.04); disc(q, L, 'off', L.gx, L.gy, L.r, 1);
+    if (open < 1) { g.save(); if (band1) { g.beginPath(); g.rect(-9, y0 - 9, L.W + 18, L.H - y0 + 18); band1.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.clip('evenodd'); } keep(g, 'night', [L.flip, L.tall, spiltKey()].join(), y0, L.H - y0, (q) => {
+      /* the three words have the same letters here as on every card (BT.Type.KEYS). What has been spilt lies on the sleeping cards as well, under the words; the ones that light up are clean */
+      wood1(q); const z = L.tall ? 17 : 15, rest1 = [[L.ink, 11, SAY.ink, 'KeyInk', 1.12], [L.press, 12, SAY.press, 'KeyPress', 0.92], [L.hold, 13, SAY.write, 'Thick', 1.04]]; rest1.forEach(([b, sd]) => stamp(q, 'night' + sd, b, 5, (c, w, h) => asleep(c, w, h, sd))); stains(q, L);
+      rest1.forEach(([b, , s, f, n]) => text(q, s, mid(b).x, mid(b).y, fit(s, z * n, b.w - 8, f), C.dream, 'center', f)); times(q, (L.ink.x + L.ink.w + L.press.x) / 2, L.ink.y + L.ink.h / 2, L.stack ? 0.5 : 0.85, C.edge); disc(q, L, 'off', L.gx, L.gy, L.r, 1);
     }, gl, gw); g.restore(); }
     if (open === 0) ahead(L); else {
       g.save(); if (band1) { trace(g, band1); g.clip(); }
       /* nothing moves on it but GO!: the rest is a picture */
       const flat = open >= 1 && grow <= 0 && !crash && !shut && !(shake > 0.05) && !C0 && slip.push.x === 0 && slip.size.x === 1 && ['ink', 'press'].every((k) => { const q = num[k]; return q.x === q.to && q.pop.x === 1 && q.y.x === 0 && q.turned <= 0; });
-      if (flat) { keep(g, 'day', [L.flip, L.tall, num.ink.to, num.ink.any, num.press.to, num.press.any, tail, lit(), asks(), !!S.tent, S.hand.join(), S.next, S.hearts, S.risk ? JSON.stringify(S.risk) : ''].join('~'), y0, L.H - y0, (q) => { ground(q); drawHold(q, L); counter(q, L); }, gl, gw); drawGo(g, L); }
-      else { if (!L.across) keep(g, 'desk', String(L.tall), y0, L.H - y0, ground, gl, gw); if (shake > 0.05 && !calm()) g.translate(noise1(now * 60, 1) * shake, noise1(now * 60, 2) * shake);
+      if (flat) { keep(g, 'day', [L.flip, L.tall, num.ink.to, num.ink.any, num.press.to, num.press.any, tail, lit(), asks(), !!S.tent, S.hand.join(), S.next, S.hearts, S.risk ? JSON.stringify(S.risk) : '', spiltKey()].join('~'), y0, L.H - y0, (q) => { ground(q); drawHold(q, L); counter(q, L); }, gl, gw); drawGo(g, L); }
+      else { ground(g); if (shake > 0.05 && !calm()) g.translate(noise1(now * 60, 1) * shake, noise1(now * 60, 2) * shake);
       if (!crash && !(shut && shut.crash)) { if (grow < 0.6) drawHold(g, L); if (grow < 1) drawGo(g, L); counter(g, L); } } g.restore();
       /* the brush that wakes it all up, and the same one when it goes dark again */
-      if (edges && !calm()) edges.forEach((X) => { g.save(); g.beginPath(); g.rect(l, y0, r - l, L.H - y0); g.clip(); stamp(g, 'sweep', { x: X - 40, y: y0 - 6, w: 84, h: L.H - y0 + 12 }, 2, (c, w, h) => { c.transform(1, 0, -2 * k / h, 1, k, 0); hairs(c, 110, rnd(17), (Z) => { const y = Z() * h, x = w - 26 - Z() * 14; return [x, y, x - Z.range(14, 50), y + Z.range(-2, 2), Z.range(0.9, 2.8)]; }, shut ? C.edge : C.yellow); }); g.restore(); });
+      if (edges && !calm()) edges.forEach((X) => { g.save(); g.beginPath(); g.rect(l, y0, r - l, L.H - y0); g.clip(); stamp(g, 'sweep', { x: X - 40, y: y0 - 6, w: 84, h: L.H - y0 + 12 }, 2, (c, w, h) => { c.transform(1, 0, -2 * k / h, 1, k, 0); hairs(c, 42, rnd(17), (Z) => { const y = Z() * h, x = w - 26 - Z() * 14; return [x, y, x - Z.range(18, 50), y + Z.range(-2, 2), Z.range(2, 4.4)]; }, shut ? C.edge : C.yellow); }); g.restore(); });
     }
     drawCrash(g, L, dt);
   }
@@ -299,14 +310,13 @@
     one(A, 'ink', SAY.ink, num.ink, 'KeyInk', 1.2); one(B, 'press', SAY.press, num.press, 'KeyPress', 0.92); if (L.stack) { const p = L.ink, q = L.INK; times(g, lerp((p.x + p.w + L.press.x) / 2 + 1, q.x + q.w / 2, u), lerp(p.y + p.h / 2, (q.y + q.h + L.PRESS.y) / 2, u), lerp(0.56, 0.9, u), C.card); } else times(g, (A.x + A.w + B.x) / 2 + lerp(1, 2, u), mid(A).y + 1, lerp(0.95, 1.4, u), C.card);
   }
   /* INK is one pull of a full brush, PRESS a torn black card, as heavy as what it does */
-  const slab = (g, kind, b, rest) => stamp(g, kind, b, 6, (c, w, h) => { if (kind === 'ink') pull(c, w, h, 21, INKY); else if (kind === 'white') torn(c, w, h, 22, C.card); else if (kind === 'sun') pull(c, w, h, 23, SUNNY, null); else { torn(c, w, h, 22, '#0a0807', { core: C.paper, lip: 2.5, amp: 1.5, grain: '#2b231e', drop: 0 }); } }, rest);
-  /* GO!: asleep it is a black spot on the desk. As soon as something is lit it is a blot of yellow that is still wet, its edge never stands quite still, and the hairs the brush has left around it breathe, unless somebody's heart has something more important to say */
+  const slab = (g, kind, b, rest) => stamp(g, kind, b, 6, (c, w, h) => { if (kind === 'ink') pull(c, w, h, 21, INKY); else if (kind === 'white') torn(c, w, h, 22, C.card); else if (kind === 'sun') pull(c, w, h, 23, SUNNY, null); else { torn(c, w, h, 22, '#0a0807', { core: C.paper, lip: 2.5, amp: 1.5, drop: 0 }); } }, rest);
+  /* GO!: asleep it is a black spot on the desk. As soon as something is lit it is a blot of yellow that is still wet, its edge never stands quite still, and the strokes around it breathe, unless somebody's heart has something more important to say */
   function disc(g, L, how, x, y, r, k, one) {
     const v = one !== undefined ? one : how === 'off' || calm() ? 0 : Ink.boil % 3, R1 = round(r), b = { x: x - r * k, y: y - r * k, w: 2 * r * k, h: 2 * r * k };
     stamp(g, 'go' + how + v, b, R1 * 0.14, (c) => {
-      c.translate(R1, R1); if (how === 'off') { blot(c, R1 * 0.985, 31, [C.edge, C.edge, C.edge], { drops: 0, gap: C.ink }); blot(c, R1 * 0.95, 31, [C.sleep, '#2a221d', '#332a23'], { drops: 0, gap: C.ink }); shout(c, 0, 0, R1 * 1.36, '#5f5346'); return; }
-      const ko = how.endsWith('ko'), dn = how.startsWith('down'); blot(c, R1, 31 + v * 3, dn ? [C.ochre, '#b98700', C.yellow] : SUNNY); shout(c, 0, -R1 * 0.27, R1 * 1.36, C.ink, ko);
-      hairs(c, 9, rnd(5), (Z) => { const X = Z.range(-0.66, 0.5) * R1, Y = Z.range(-0.44, -0.1) * R1, l = Z.range(0.1, 0.24) * R1; return [X, Y, X + l, Y - l * 0.62, Z.range(0.3, 0.75)]; }, dn ? C.ochre : C.yellow);      // the letters as well: the brush was not quite full
+      c.translate(R1, R1); if (how === 'off') { blot(c, R1 * 0.985, 31, [C.edge, C.edge], { drops: 0 }); blot(c, R1 * 0.95, 31, [C.sleep, '#2c241f'], { drops: 0 }); shout(c, 0, 0, R1 * 1.36, '#5f5346'); return; }
+      const ko = how.endsWith('ko'), dn = how.startsWith('down'); blot(c, R1, 31 + v * 3, dn ? [C.ochre, '#b98700'] : SUNNY); shout(c, 0, -R1 * 0.27, R1 * 1.36, C.ink, ko);
     }, { w: 2 * R1, h: 2 * R1 });
   }
   /* hairs of yellow all round, and when this blow is the last one they are as long as there is room, with paper between them */
@@ -316,7 +326,7 @@
     if (u < 0.3 && p < 0.5) rays(g, L, x, y, L.r * 1.2, go.size.x * (1 + (ko ? 0.07 : 0.045) * b), ko); disc(g, L, p > 0.5 ? 'down' + (ko ? 'ko' : '') : ko ? 'ko' : 'on', x, y, L.r, k); if (u > 0.3 || (!w && !tail)) return;
     const q = num.go, s = brief(abs(q.to - q.x) < 1 ? q.to : round(q.x)) + (w && (!w.sure || w.total > w.damage) ? '+' : ''), R1 = L.r * k; at(g, x, y + R1 * 0.4, q.pop.x, () => big(g, s, 0, 0, fit(broad(q.to) + (s.endsWith('+') ? '+' : ''), R1 * 0.62, R1 * 1.36, 'Display'), C.ink, 'center', null));
   }
-  const sheet = (g, b, dead) => stamp(g, dead ? 'dead' : 'hold', b, 6, (c, w, h) => torn(c, w, h, 35, dead ? C.red : C.paper, dead ? { grain: '#a3150e' } : {}));
+  const sheet = (g, b, dead) => stamp(g, dead ? 'dead' : 'hold', b, 6, (c, w, h) => torn(c, w, h, 35, dead ? C.red : C.paper, dead ? {} : {}));
   /* As long as it is dark nobody needs anything here: then whatever will light up is painted, one piece in every frame, and not all of it in the one that has enough to do */
   const SOON = [(g, L) => slab(g, 'ink', L.ink, L.ink), (g, L) => slab(g, 'press', L.press, L.press), (g, L) => sheet(g, L.hold, false), (g, L) => rays(g, L, 0, 0, L.r * 1.2, 1, false), ...[0, 1, 2].map((v) => (g, L) => { if (!v || !calm()) disc(g, L, 'on', 0, 0, L.r, 1, v); }), (g, L) => slab(g, 'ink', L.INK, L.INK), (g, L) => slab(g, 'press', L.PRESS, L.PRESS), (g, L) => slab(g, 'white', L.ink, L.ink), (g, L) => slab(g, 'white', L.press, L.press)], soon = { key: '', i: 0, air: null };
   function ahead(L) { const key = [L.W, L.H, L.r, L.flip, Stage.view.dpr, Stage.epoch].join(); if (soon.key !== key) { soon.key = key; soon.i = 0; } if (soon.i >= SOON.length) return; soon.air = soon.air || Ink.canvas(1, 1).getContext('2d'); SOON[soon.i++](soon.air, L); }
@@ -346,9 +356,10 @@
   function row(n, room, z) { let k = 1; const step = (q) => z * 0.86 * q + 10; while (n * step(k) > room && z * k > 19.5) k -= 0.03; if (n * step(k) <= room) return { z: z * k, step: step(k), n, more: 0 }; const fit1 = max(0, Math.floor((room - 19) / step(k) + 0.01)); return { z: z * k, step: step(k), n: fit1, more: n - fit1 }; }
   function drawMark(g, L, dt) {
     dealt += dt; if (!showsMark()) return; const b = L.hold, m = mid(b), hand = S.hand.filter((k) => k), k0 = hand[0], rest = hand.slice(1), odd = hand.some((k) => k !== 'x') || rest.length > 0, z = (b.h - 6) * (rest.length > 1 && !L.tall ? 0.78 : 1), nz = L.tall ? 25 : 23, tab = S.next ? nz + 16 : 0, u = calm() ? 1 : Ink.outCubic(dealt / 0.15), nx = b.x + b.w - 5 - nz / 2;
-    /* behind the tear lies another piece, darker than the one on top */
-    if (tab && odd) stamp(g, 'later', { x: b.x + b.w - tab - 12, y: b.y + 1, w: tab + 12, h: b.h - 2 }, 6, (c, w, h) => torn(c, w, h, 37, C.dim, { grain: '#98896f' })); { const w0 = tab && odd ? b.w - tab - 2 : b.w; stamp(g, 'mark' + odd, { x: b.x, y: b.y, w: w0, h: b.h }, 6, (c, w, h) => torn(c, w, h, 36, odd ? C.paper : C.dim, odd ? {} : { grain: '#98896f' })); }
-    let x = b.x + 6 + z / 2; if (k0) glyph(g, k0, lerp(nx, x, u), m.y, lerp(nz, z, u)); x += z / 2 + 1; if (u < 0.97) return; if (S.next) { glyph(g, S.next, nx, m.y, nz); pointer(g, b.x + b.w - tab + 7, m.y, 10.5, odd ? C.ink : C.dream); }
+    /* A strip that waits lies in the shadow: the same bone paper, and the shadow is drawn with the pen like every other one here. It stays light where a mark is. Behind the tear lies another piece of the same kind */
+    const wait1 = (sd, clear) => (c, w, h) => { const P = crook(w, h, sd), Z = rnd(sd + 9); torn(c, w, h, sd, C.doze, { P, core: C.paper }); c.save(); trace(c, inset(P, 1.5)); c.clip(); hairs(c, w / 7 + 8, { range: Z.range, x: -14 }, (o) => { const x = (o.x += 7 + Z.range(-0.8, 0.8)), d = clear.reduce((a, [p, q]) => min(a, max(0, abs(x - 4 - p) - q)), 99), l = h * clamp(0.16 + d / 46, 0.16, 0.92); return [x + 5, -2, x + 5 - l * 0.55, l, 0.7 + min(1, d / 30)]; }, C.ink); c.restore(); };
+    if (tab && odd) stamp(g, 'later', { x: b.x + b.w - tab - 12, y: b.y + 1, w: tab + 12, h: b.h - 2 }, 6, wait1(37, [[tab / 2 + 12, tab]])); { const w0 = tab && odd ? b.w - tab - 2 : b.w; stamp(g, 'mark' + odd + tab, { x: b.x, y: b.y, w: w0, h: b.h }, 6, odd ? (c, w, h) => torn(c, w, h, 36, C.paper) : wait1(36, [[6 + z / 2, z / 2], ...(tab ? [[w0 - 5 - nz / 2, nz / 2 + 12]] : [])])); }
+    let x = b.x + 6 + z / 2; if (k0) glyph(g, k0, lerp(nx, x, u), m.y, lerp(nz, z, u)); x += z / 2 + 1; if (u < 0.97) return; if (S.next) { glyph(g, S.next, nx, m.y, nz); pointer(g, b.x + b.w - tab + 7, m.y, 10.5, C.ink); }
     const end = b.x + b.w - tab; if (rest.length) { const q = row(rest.length, end - x, min(z * 0.72, 38)); for (let i = 0; i < q.n; i++, x += q.step) { pointer(g, x + 5, m.y, 10, C.ink); glyph(g, rest[i], x + 10 + q.z * 0.43, m.y, q.z); } if (q.more) { if (!q.n) { pointer(g, x + 5, m.y, 10, C.ink); x += 10; } big(g, '+' + q.more, x + 2, m.y, 15, C.blue, 'left', null); } return; }
     const M = R().MARKS[k0], room = end - x - 3; if (k0 === 'x' || !M || room < 24) return; x += 3; const w = M.name.split(' '); if (!L.tall) { const q = min(14, ...w.map((s) => fit(s, 14, room))), h = q * 1.02; if (q >= 9.5) w.forEach((s, i) => text(g, s, x, m.y + (i - (w.length - 1) / 2) * h, q, C.ink)); return; } const two = wide(M.name, 15) > room && w.length > 1, a = two ? w.slice(0, -1).join(' ') : M.name, c = two ? w[w.length - 1] : '', q = min(fit(a, 15, room), c ? fit(c, 15, room) : 15); text(g, a, x, m.y - (c ? 7 : 0), q, C.ink); if (c) text(g, c, x, m.y + 8, q, C.ink);
   }
@@ -359,7 +370,7 @@
   function ready() { tail = true; for (const k of ['ink', 'press']) { num[k].any = false; num[k].x = num[k].to = 0; num[k].pop.set(calm() ? 1 : 0.8); num[k].pop.to = 1; } }
   function count(o) {
     if (o.stage === 'gone') { C0 = null; tail = false; chips = []; S.worth = null; return; }
-    if (o.stage === 'slam') { if (!C0) return; chips.forEach((q) => q.land()); const L = place(); C0.now = o.damage || round(num.ink.to * num.press.to); owed = max(owed, C0.now); crash = { t: 0, at: seam(L) }; tail = C0.links > C0.k + 1 || C0.k > 0; burst(L, tail); S.worth = null; C0 = null; chips = []; if (tail) ready(); return; }
+    if (o.stage === 'slam') { if (!C0) return; chips.forEach((q) => q.land()); const L = place(); C0.now = o.damage || round(num.ink.to * num.press.to); owed = max(owed, C0.now); crash = { t: 0, at: seam(L) }; spill(false, clamp(0.8 + 0.12 * Math.log10(max(1, C0.now)), 0.8, 1.35)); tail = C0.links > C0.k + 1 || C0.k > 0; burst(L, tail); S.worth = null; C0 = null; chips = []; if (tail) ready(); return; }
     if (!C0) { const w = S.worth; if (!(o.k > 0)) { owed = w ? w.total : 0; links = w ? w.links : 1; } C0 = { k: o.k || 0, now: 0, links, ink: 0, press: 0 }; crash = null; for (const k of ['ink', 'press']) { num[k].x = num[k].to = 0; num[k].any = false; num[k].pop.set(1); num[k].y.set(0); num[k].turned = 0; } S.ask = false; S.flying = true; if (said) said.t = max(said.t, said.dur); }
     const p = o.part || {}, ink = o.ink === undefined ? C0.ink : o.ink, press = o.press === undefined ? C0.press : o.press, which = p.press !== undefined || p.xpress !== undefined || p.link ? 'press' : p.ink !== undefined ? 'ink' : o.stage; C0.ink = ink; C0.press = press; if (ink && press) C0.now = max(C0.now, round(ink * press));
     /* the numbers are what has been counted by now, whoever lands first */
@@ -387,6 +398,24 @@
     shards = shards.filter((s) => (s.t += dt) < 0.24); shards.forEach((s) => { const u = s.t, k = s.z * (1 - (u / 0.24) * (u / 0.24)), fly = s.P === DROP, vy = s.vy + 1800 * u; if (k < 1) return; g.save(); g.translate(s.x + s.vx * u, s.y + s.vy * u + 900 * u * u); g.rotate(fly ? Math.atan2(vy, s.vx) : s.a + s.w * u); g.scale(k, k); line1(g, s.P, 3.4 / k, C.ink); area(g, s.P, s.col); g.restore(); });
   }
 
+  // ---------------------------------------------------------------- what is left of it on the desk
+  /* The desk remembers the whole fight. Where INK and PRESS run into each other blue goes over the wood, every bite out of you throws red round your heart. For a moment it is fresh and then it dries; it lies under everything there is to read and on none that is lit, and the next one sits down at a clean desk */
+  const spilt = { of: null, n: 0, L: [] }, WET = 0.5, damp = () => spilt.L.filter((q) => q.t < WET).length, spiltKey = () => spilt.n + ':' + damp();
+  function spill(red, much) { const Z = rnd(700 + spilt.n * 13 + (red ? 5 : 0)); spilt.n++; spilt.L.push({ red, sd: spilt.n % 7, t: 0, a: Z() * TAU, far: Z(), r: (red ? 23 : 36) * (0.8 + 0.35 * Z()) * much }); if (spilt.L.length > 14) spilt.L.shift(); }
+  function splat(g, r, sd, col) {
+    const Z = rnd(900 + sd * 31), P = [], n = 11; for (let i = 0; i < n * 2; i++) { const a = (i + Z.range(-0.3, 0.3)) / (n * 2) * TAU, d = r * (i % 2 ? Z.range(0.3, 0.42) : Z() < 0.34 ? Z.range(0.75, 1) : Z.range(0.45, 0.62)); P.push([cos(a) * d, sin(a) * d, i % 2]); }
+    g.fillStyle = col; g.beginPath(); P.forEach((p, i) => { const q = P[(i + 1) % P.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; i ? g.quadraticCurveTo(p[0], p[1], m[0], m[1]) : g.moveTo(m[0], m[1]); }); { const p = P[0], q = P[1]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); } g.closePath(); g.fill();
+    for (let i = 0; i < 12; i++) { const a = Z() * TAU, d = r * Z.range(0.8, 2.1), q = r * Z.range(0.025, 0.09); g.beginPath(); g.ellipse(cos(a) * d, sin(a) * d, q * Z.range(1.2, 2.8), q, a, 0, TAU); g.fill(); }
+  }
+  /* none of it may get onto the page, where blue means something, nor onto their sleeve: only the wood */
+  function stains(g, L) {
+    if (!spilt.L.length) return; const v = Stage.view, one = (red, x0, y0, x1) => { if (!spilt.L.some((q) => q.red === red)) return; g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, L.H - y0); g.clip(); for (const q of spilt.L) if (q.red === red) {
+      const wet1 = q.t < WET, b = red ? mid(L.heart) : seam1(L), d = red ? L.heart.w * (0.45 + 0.35 * q.far) : 16 + 60 * q.far, r = q.r * (L.across ? 1.25 : 1), x = b.x + cos(q.a) * d, y = b.y + sin(q.a) * d * (red ? 1 : 0.55); stamp(g, 'spilt' + q.sd + red + wet1, { x: x - r * 2.2, y: y - r * 2.2, w: r * 4.4, h: r * 4.4 }, 1, (c, w) => { c.translate(w / 2, w / 2); splat(c, w / 4.4, q.sd, red ? (wet1 ? C.red : '#5e1712') : wet1 ? C.blue : '#1a257a'); });
+    } g.restore(); };
+    one(true, 0, L.py + 1, L.W); if (!L.across) one(false, 0, L.py + 1, L.W); else one(false, L.gl, L.short ? 0 : v.pb / v.z + 4, L.gr);
+  }
+  const seam1 = (L) => (L.stack ? { x: L.ink.x + L.ink.w / 2, y: L.ink.y + L.ink.h } : { x: (L.ink.x + L.ink.w + L.press.x) / 2, y: L.ink.y + L.ink.h * 0.6 });
+
   // ---------------------------------------------------------------- your heart
   /* Red ink, and what they have had of it is gone, bite by bite, teeth marks and all: every bite that hurt you is still there to be seen. One heart is so much of its area, so what is left of the shape is what is left of you; how many that are stands on it.
      With few left it beats, and nothing else does */
@@ -396,7 +425,7 @@
     const q = Ink.sample(Ink.pts(HEARTED), true, 2.5), x = [], y = [], inside = (x, y) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c; };
     for (let a = -40; a <= 40; a += 2) for (let b = -36; b <= 40; b += 2) if (inside(a, b)) { x.push(a); y.push(b); }
     const p = new Path2D(), o = new Path2D(), e = new Path2D(), n = q.length, edge = []; q.forEach((c, i) => { const a = q[(i + n - 1) % n], b = q[(i + 1) % n], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = (a[0] - b[0]) / l, s = c[0] * nx + (c[1] - 2) * ny < 0 ? -1 : 1, r = 0.8 * noise1(i * 0.5, 4) + 0.5 * noise1(i * 1.7, 6), X = c[0] + nx * s * r, Y = c[1] + ny * s * r, go1 = (P, d) => P[i ? 'lineTo' : 'moveTo'](X + nx * s * d, Y + ny * s * d); go1(p, 0); go1(o, 3.4 + 0.9 * noise1(i * 0.6, 8)); go1(e, 4.6); edge.push([X + nx * s * 2.6, Y + ny * s * 2.6]); }); [p, o, e].forEach((P) => P.closePath());
-    return { p, o, e, edge, x: Float32Array.from(x), y: Float32Array.from(y), d: new Float32Array(x.length), shine: Ink.brush('-27,-6,1.6 -29,-18,6.4 -18,-25.6,1.8', { rough: 0.5 }), wet: Ink.brush('-6,31,1 13,20,4.4 28,4,1.4', { rough: 0.5 }) };
+    return { p, o, e, edge, x: Float32Array.from(x), y: Float32Array.from(y), d: new Float32Array(x.length), wet: Ink.brush('-6,31,1 13,20,4.4 28,4,1.4', { rough: 0.5 }) };
   }
   /* where the next one goes, and how wide the mouth opens for n hearts. They come from the right, and a bit from everywhere */
   function biteOf(list, n, of) {
@@ -413,13 +442,13 @@
   }
   /* what is left of it, with a rim of paper that follows every tooth. Where something is missing the ink is dry */
   function flesh(g, fill, bites, only) {
-    const H = art.life; g.save(); if (only) g.clip(only.p); g.save(); g.clip(H.e); g.fillStyle = C.card; g.fill(H.o); g.fillStyle = fill; g.fill(H.p); if (fill === C.red) { H.wet.fill(g, '#9c130e'); H.shine.fill(g, C.rose); g.save(); g.clip(H.p); hairs(g, 13, rnd(91), (Z) => { const a = Z.range(-34, 20), b = Z.range(-26, 24); return [a, b, a + Z.range(9, 26), b + Z.range(4, 15), Z.range(0.5, 1.3)]; }, '#b31a13'); g.restore(); }
-    g.strokeStyle = C.card; g.lineWidth = 5; g.lineJoin = 'round'; bites.forEach((b) => g.stroke(b.p)); if (only) g.stroke(only.p); g.fillStyle = C.ink; bites.forEach((b) => g.fill(b.p)); g.restore(); g.clip(H.o); g.fillStyle = low() ? '#5a120d' : C.dry; bites.forEach((b) => g.fill(b.p)); { const U = new Path2D(); bites.forEach((b) => U.addPath(b.p)); g.clip(U); const Z = rnd(57); hairs(g, 24, { range: Z.range, x: -52 }, (o) => { const x = (o.x += 4.6); return [x + 9, -36 + Z.range(0, 6), x - 9 + Z.range(-2, 2), 40 - Z.range(0, 8), Z.range(0.8, 1.6)]; }, low() ? '#a81f16' : '#7a1a14'); } g.restore();
+    const H = art.life; g.save(); if (only) g.clip(only.p); g.save(); g.clip(H.e); g.fillStyle = C.card; g.fill(H.o); g.fillStyle = fill; g.fill(H.p); if (fill === C.red) { H.wet.fill(g, '#9c130e'); }
+    g.strokeStyle = C.card; g.lineWidth = 5; g.lineJoin = 'round'; bites.forEach((b) => g.stroke(b.p)); if (only) g.stroke(only.p); g.fillStyle = C.ink; bites.forEach((b) => g.fill(b.p)); g.restore(); g.clip(H.o); g.fillStyle = low() ? '#5a120d' : C.dry; bites.forEach((b) => g.fill(b.p)); { const U = new Path2D(); bites.forEach((b) => U.addPath(b.p)); g.clip(U); const Z = rnd(57); hairs(g, 16, { range: Z.range, x: -54 }, (o) => { const x = (o.x += 7); return [x + 9, -36 + Z.range(0, 6), x - 9 + Z.range(-2, 2), 40 - Z.range(0, 8), Z.range(1.3, 2)]; }, low() ? '#a81f16' : '#7a1a14'); } g.restore();
     if (low() && !only) line1(g, H.edge, 1.9, C.card);      // hardly anything is left of it: then one has to see at least what it was
   }
   function lose(n, left) {
     const of = max(1, S.heartsMax); if (n <= 0) { S.hearts = left; life.gain = 0; chewed(left, of); return; } if (!life.mouth) chewed(min(of, left + n), of);
-    S.hearts = left; const M = life.mouth || { was: life.bites.slice(), n: 0 }, b = biteOf(M.was, (M.n += n), of), a = b.r > 90 ? -0.8 : Math.atan2(b.y, b.x); life.bites = M.was.concat(b); life.white = life.hurt > 0.34; life.hurt = 0;
+    S.hearts = left; const M = life.mouth || { was: life.bites.slice(), n: 0 }, b = biteOf(M.was, (M.n += n), of), a = b.r > 90 ? -0.8 : Math.atan2(b.y, b.x); life.bites = M.was.concat(b); life.white = life.hurt > 0.34; life.hurt = 0; if (life.white) spill(true, min(1.6, 0.9 + n * 0.1));
     if (!calm()) { life.bits.push({ was: M.was, b: biteOf(M.was, n, of), a, t: 0 }); for (let i = 0; i < min(8, 3 + n * 2); i++) life.bits.push({ drop: 1.4 + Math.random() * 3.2, a: a - 0.9 + Math.random() * 1.8, v: 70 + Math.random() * 150, t: 0 }); }
   }
   /* they bite, and one hears every heart of it. A big mouthful goes faster, never slower than a blow would last. It is one bite that gets deeper with every heart */
@@ -465,7 +494,7 @@
     };
     /* off an old pair of jeans. Something in it looks out */
     const pocket = (q, b, id, up) => { const m = mid(b), full = !!id; q.save(); if (up && !calm()) q.translate(0, -5); if (id) icon(q, 'pocket_' + id, m.x, m.y - b.h * 0.15, b.w * 1.14, C.bone, up ? null : PEN); const y = b.y + b.h * (id ? 0.46 : 0.3), h = b.y + b.h - y;
-      stamp(q, 'jeans' + full + up, { x: b.x, y, w: b.w, h }, 4, (c, w, h) => { const P = rag([[0, 0.5], [w / 2, 1.4], [w, 0], [w - 0.6, h * 0.58], [w * 0.8, h * 0.84], [w / 2, h], [w * 0.2, h * 0.84], [0.6, h * 0.58]], 81, 0.7); line1(c, P, 2.6, C.ink); area(c, P, full ? '#2a3a9c' : '#1c2660'); c.save(); trace(c, P); c.clip(); const Z = rnd(83); hairs(c, h * 1.6, Z, (Z) => { const x = Z() * w, y = Z() * h; return [x, y, x + 3.4, y + 5, 0.34]; }, full ? '#1b2777' : '#141b47'); hairs(c, h * 0.5, Z, (Z) => { const x = Z() * w, y = Z() * h; return [x, y, x + 2.6, y + 4, 0.3]; }, full ? '#5a6bd0' : '#2f3b80'); area(c, [[-2, -2], [w + 2, -2], [w + 2, 4.6], [w / 2, 5.6], [-2, 4.8]], up ? C.yellow : full ? '#4356bd' : '#27336f'); c.restore();
+      stamp(q, 'jeans' + full + up, { x: b.x, y, w: b.w, h }, 4, (c, w, h) => { const P = rag([[0, 0.5], [w / 2, 1.4], [w, 0], [w - 0.6, h * 0.58], [w * 0.8, h * 0.84], [w / 2, h], [w * 0.2, h * 0.84], [0.6, h * 0.58]], 81, 0.7); line1(c, P, 2.6, C.ink); area(c, P, full ? '#2a3a9c' : '#1c2660'); c.save(); trace(c, P); c.clip(); streaks(c, 0, 5, w, h - 5, rnd(83), full ? '#1b2777' : '#141b47', 3); area(c, [[-2, -2], [w + 2, -2], [w + 2, 4.6], [w / 2, 5.6], [-2, 4.8]], up ? C.yellow : full ? '#4356bd' : '#27336f'); c.restore();
         const Q = [[2.6, 7], [2.8, h * 0.55], [w * 0.24, h * 0.78], [w / 2, h - 3.4], [w * 0.76, h * 0.78], [w - 2.8, h * 0.55], [w - 2.6, 7]]; for (let i = 0; i < Q.length - 1; i++) { const [a, d] = [Q[i], Q[i + 1]], l = hypot(d[0] - a[0], d[1] - a[1]), n = max(1, round(l / 4.6)); for (let j = 0; j < n; j++) hairs(c, 1, null, () => [lerp(a[0], d[0], (j + 0.15) / n), lerp(a[1], d[1], (j + 0.15) / n), lerp(a[0], d[0], (j + 0.75) / n), lerp(a[1], d[1], (j + 0.75) / n), 0.62], full ? C.card : '#8d8fb0'); } }); q.restore(); };
     const lively = S.slots.map((e) => (e.ids || NONE).some(busy)); const key = [L.flip, S.slots.map((e, i) => (lively[i] ? '*' : (e.box ? '#' : '') + (e.ids || [e.gum ? 'gum' : '']).map((id) => id + (waits(id) ? '?' : '') + (usable(id) ? left(id) : '-') + S.disabled.includes(id) + (things.get(id) ? things.get(id).tag : '') + touched(id)).join('+'))), S.pockets.map((id) => (id || '') + (id && (id === aim || touched(id))))].join('~');
     const y0 = L.across ? min(L.c, ...L.pocket.map((b) => b.y)) - 8 : L.c - 8;
@@ -508,7 +537,7 @@
   function band(a, b) { if (banner && banner.ok) banner.ok(); return new Promise((ok) => { banner = { a, b, t: 0, ok }; }); }
   function drawBand(g, L, dt) {
     const q = banner; if (!q) return; const stay = 1.3; q.t += dt; if (q.t > stay - 0.12 && q.ok) { q.ok(); q.ok = null; } if (q.t > stay + 0.14) { banner = null; return; } const u = calm() ? 1 : clamp(q.t / 0.1), v = calm() ? 0 : clamp((q.t - stay) / 0.12), W = L.across ? L.talk[1] - L.talk[0] + 8 : L.W, y = L.desk - 46, X = (u - 1 + v) * (W + 40), z = fit(q.b, 42, W - 40, 'Display');
-    g.save(); if (L.across) { g.beginPath(); g.rect(L.talk[0] - 4, 0, W, L.H); g.clip(); g.translate(L.talk[0] - 4, 0); } g.translate(X, y); stamp(g, 'band', { x: -14, y: -35, w: W + 28, h: 71 }, 8, (c, w, h) => torn(c, w, h, 47, C.paper, { amp: 2.4, lip: 2.2 })); text(g, q.a, 20, -17, 18, C.red); at(g, 20, 12, calm() ? 1 : 1 + 0.3 * exp(-max(0, q.t - 0.1) * 24), () => text(g, q.b, 0, 0, z, C.ink, 'left', 'Display')); g.restore();
+    g.save(); if (L.across) { g.beginPath(); g.rect(L.talk[0] - 4, 0, W, L.H); g.clip(); g.translate(L.talk[0] - 4, 0); } g.translate(X, y); stamp(g, 'band', { x: -14, y: -37, w: W + 28, h: 76 }, 8, (c, w, h) => { const P = [[0, 5], [w * 0.4, 0], [w, 4], [w, h - 6], [w * 0.55, h], [0, h - 5]]; c.save(); c.translate(0, 3.5); line1(c, rag(P, 48, 3, 5), 7, C.ink); area(c, rag(P, 48, 3, 5), C.red); c.restore(); torn(c, w, h - 5, 47, C.paper, { P: P.map(([x, y]) => [x, y * 0.93]), amp: 3, lip: 2.4, drop: 0 }); }); text(g, q.a, 20, -19, 18, C.red); at(g, 20, 11, calm() ? 1 : 1 + 0.3 * exp(-max(0, q.t - 0.1) * 24), () => BT.Type.big(g, q.b, 0, 0, z, C.ink, { dry: C.paper })); g.restore();
   }
 
   // ---------------------------------------------------------------- one frame
@@ -544,6 +573,7 @@
   }
   function hands(D) { S.hand = D.hand.slice(); S.next = D.bag[0] || null; S.special = theRun.marks.some((k) => k !== 'x') || S.hand.concat(S.next || 'x').some((k) => k && k !== 'x') || S.hand.filter((k) => k).length > 1; }
   function sync(run, soft) {
+    if (spilt.of !== run.duel) { spilt.of = run.duel; spilt.L = []; spilt.n++; }
     if (!art) build(); const D = run.duel, Q = R(), F = D && D.foe; soft = !!(soft && theRun === run && F && S.name === F.name.toUpperCase() && S.hpMax === F.hpMax); theRun = run; C0 = null; owed = 0; S.tent = null; bite++; eating = null; tail = S.flying = false; S.hearts = run.hearts; S.heartsMax = run.heartsMax; S.candy = run.toy ? null : run.candy; carry(run);
     if (!soft) { known.clear(); chips = []; shards = []; crash = null; life.bits = []; life.bites = []; life.mouth = null; chewed(S.hearts, max(1, S.heartsMax)); bar.bits = []; bar.flash = null; } if (!D) { S.name = ''; S.worth = null; return; }
     const who = (Q.SUBJECTS || {})[F.subject] || {}, tw = who.twist || {}; Object.assign(S, { name: F.name.toUpperCase(), boss: F.boss, subject: F.subject, hp: F.hp, hpMax: F.hpMax, phase: F.boss ? F.phase : 1, ends: F.boss ? (Q.TUNING.rounds[F.subject] || Q.TUNING.rounds.boss).map((x) => Math.floor(F.hpMax * x)) : NONE, trick: run.toy ? '' : tw.short || tw.text || '', omen: D.omen, ask: D.choosing && !D.over, mine: !D.over && D.turn > 0, over: !!D.over });
@@ -642,15 +672,14 @@
   /* a map that has been folded, 30 wide, its middle at x, y. The rooms with a story borrow it for their corner */
   function paintMap(g, x, y, k = 1) {
     at(g, x, y, k, () => {
-      g.rotate(-0.06); const X = [-13, -5, 4, 13], A = [-8, -11, -7, -10], B = [11, 8, 12, 9]; area(g, [[-15, -10], [-5, -13.5], [4, -9.5], [15, -12.5], [15.4, 11.6], [4.4, 15.4], [-5, 11], [-15, 14.4]], C.ink);
-      for (let i = 0; i < 3; i++) area(g, [[X[i], A[i]], [X[i + 1], A[i + 1]], [X[i + 1], B[i + 1]], [X[i], B[i]]], i % 2 ? '#e4d3ac' : '#fff3d6');
-      for (const [a, b] of [[-10.4, 5.4], [-7.4, 0.4], [-3, -0.6], [0.6, 3], [4.6, 1.8]]) { g.beginPath(); g.arc(a, b, 1.45, 0, TAU); g.fillStyle = C.red; g.fill(); }
-      area(g, [[5.2, -6], [6.8, -7.6], [11.4, -2.6], [9.8, -1.2]], C.blue); area(g, [[9.8, -7.8], [11.4, -6.4], [6.4, -1], [5, -2.4]], C.blue);
+      /* three folds of bone paper, a way with the pen, and where you are: an X out of your own hand. As heavy as the three strokes beside it */
+      g.rotate(-0.06); const X = [-14, -5, 4.4, 14], A = [-8.4, -11.6, -7.6, -10.8], B = [11, 8, 12, 9]; for (let i = 0; i < 3; i++) { const P = rag([[X[i], A[i]], [X[i + 1], A[i + 1]], [X[i + 1], B[i + 1]], [X[i], B[i]]], 300 + i, 0.55, 3); line1(g, P, 2.2, C.ink); area(g, P, i % 2 ? C.shade : C.bone); }
+      hairs(g, 4, { i: 0 }, (o) => [[-11.4, 7.4, -8.4, 3], [-7, 1, -2.6, -1.4], [-0.4, 0.4, 2.6, 3.4], [5, 3.6, 8, 1.6]][o.i++], C.ink); if (BT.Board) BT.Board.glyph(g, 'x', 8.8, -4, 9.5, { v: 3 });
     });
   }
 
   const Hud = {
-    desk: around, paintMap, sync, play, count, draw, press, drag, release, spot, zones, under, say, get bubble() { const L = said && said.w ? place() : null; return L && [said.x * L.z, said.y * L.z, said.w * L.z, said.h * L.z]; }, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
+    desk: around, scrap, slip: slip1, paintMap, sync, play, count, draw, press, drag, release, spot, zones, under, say, get bubble() { const L = said && said.w ? place() : null; return L && [said.x * L.z, said.y * L.z, said.w * L.z, said.h * L.z]; }, band, tell, wrong, dream, land, paintCandy, weigh() { if (theRun && theRun.duel && !theRun.duel.over) weigh(); }, get resting() { return hold && hold.mode === 'tap' ? hold.z.kind : null; },
     nudge() { go.size.kick(4); slip.size.kick(4); }, thump() { life.beat = 0; life.asked = 0; }, cancel() { hold = null; }, hush() { if (said) said.t = max(said.t, said.dur); }, used: (run, id) => !!(run && run.duel && run.duel.charges[id] === 0),
     /* what is under the lid of the Mystery Meat is not on the shelf before it has been served (src/gfx/feats.js) */
     promise(events) { if (!calm()) events.forEach((e) => { if (e.t === 'feat' && e.served) e.served.forEach((id) => { thing(id).wait = true; }); }); }, serve,
