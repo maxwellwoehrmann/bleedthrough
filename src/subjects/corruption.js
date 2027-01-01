@@ -77,21 +77,26 @@
   }
 
   // ================================================================ the room: no colour left in it
-  const BRICKS = [[-330, -250, 74], [-262, -218, 60], [-356, -186, 66], [-300, -154, 80], [-250, -92, 56], [-352, -92, 60], [214, -282, 70], [282, -250, 74], [226, -218, 52], [308, -186, 70], [232, -124, 66], [320, -92, 60], [-110, -314, 60], [96, -316, 54]];
-  function brick(g, x, y, w) { line(g, [[x, y, 1.4], [x + w * 0.4, y - 1, 5], [x + w, y + 1, 1.2]], C.ink); line(g, [[x + w * 0.62, y - 1, 4], [x + w * 0.61, y - 28, 1.4]], C.ink); }
-  function buildRoom() {
-    L.room = Stage.layer((g) => {
-      const v = Stage.view; g.fillStyle = C.ink; g.fillRect(-900, -900, 1800, 2400); g.fillStyle = WALL; g.fillRect(-900, -900, 1800, 868);
-      g.fillStyle = LIT; g.beginPath(); for (const p of [[-34, -420], [30, -420], [300, -20], [-300, -20]]) g.lineTo(p[0], p[1]); g.closePath(); g.fill();      // what one bulb reaches
-      for (const [x, y, w] of BRICKS) brick(g, x, y, w);
-      line(g, [[-900, -33, 10], [0, -31, 8], [900, -33, 10]], C.ink);
-      pipe(g, -900, 900, v.t + 2);
-    });
+  /* One bulb, and it hangs right above it: whatever is black down here is seen because there is light behind it. Outside of that is the cellar (BT.Basement), and what the school has put away in it.
+     low: the second round. The bulb gives up, what stood around has been eaten as well, and it comes down the walls, from both sides */
+  const DIM = { far: '#1c1628', dusk: '#443a5b', brick: '#8d80a6' }, STORE = { ink: C.ink, body: '#1c1628', rim: '#6d6184', pale: '#8d80a6', word: C.ink, glow: '#443a5b' };
+  function stored(g, v) {
+    const D = BT.Basement, P = (...q) => D.put(g, ...q); if (!D) return; P('portrait', -258, -262, 0.8, STORE, 1); P('tree', -286, -30, 0.84, STORE, 1); P('horse', -394, -28, 0.9, STORE, 1); P('chairs', 284, -30, 0.92, STORE, -1); P('lost', 372, -28, 0.86, STORE, -1);
   }
+  function paintRoom(g, v, low) {
+    I.seed(991000); const D = BT.Basement; g.fillStyle = C.ink; g.fillRect(-900, -900, 1800, 2400); if (!D) { g.fillStyle = WALL; g.fillRect(-900, -900, 1800, 868); pipe(g, -900, 900, v.t + 2); return; }
+    const bricks = D.masonry(rnd(53), -560, 560, v.t - 40, -33); g.save(); g.beginPath(); g.rect(-900, -900, 1800, 868); g.clip();
+    D.lit(g, low ? [[null, C.ink, '#150f20'], [D.pool(0, -200, 300, 214, 80, 90), DIM.far, C.ink], [D.pool(0, -206, 236, 174, 60, 84), DIM.dusk, DIM.far], [D.pool(0, -214, 176, 130, 46, 72), DIM.brick, DIM.dusk]]
+      : [[null, C.ink, DIM.far], [D.pool(0, -180, 400, 262, 90, 90), DIM.far, C.ink], [D.pool(0, -196, 304, 220, 64, 90), DIM.dusk, DIM.far], [D.beam([-60, 56], [-286, 286], -430, -20, 52, 46), WALL, DIM.brick], [D.beam([-34, 30], [-206, 206], -430, -20, 40, 40), LIT, WALL]], bricks);
+    if (!low) stored(g, v); g.restore(); line(g, [[-900, -33, 10], [0, -31, 8], [900, -33, 10]], C.ink); pipe(g, -900, 900, v.t + 2);
+    if (!low) for (const [x, says] of [[-252, 'MATH'], [250, 'ART'], [-356, 'GYM']]) D.put(g, 'tag', x, v.t + 10, 0.84, Object.assign({}, STORE, { says }));
+    else { const e = min(v.r, 385); for (const d of [-1, 1]) [[0.985, 330, 54, 0], [0.69, 132, 40, 1], [0.52, 62, 30, 3]].forEach(([u, l, w, i]) => { const x = d * e * u, c = [T.violet, d < 0 ? T.teal : T.orange, T.violet, d < 0 ? T.lime : T.pink, T.violet][i]; drip(g, x, v.t + 2, l * (d < 0 ? 1 : 0.86) + 18, w, C.ink, { ink: 11, rim: 5, rimmed: c, shine: 0, top: 1.1 }); line(g, [[x - w * 0.24, v.t + l * 0.5, 1], [x - w * 0.28, v.t + l * 0.84, 4], [x - w * 0.2, v.t + l + 16, 1]], C.pale); }); g.fillStyle = C.ink; g.fillRect(-900, v.t - 300, 1800, 312); }
+  }
+  function buildRoom() { L.room = Stage.layer((g) => paintRoom(g, Stage.view, 0), 0.5); L.dim = Stage.crisp((g) => paintRoom(g, Stage.view, 1)); }
   /* the pipes under the ceiling. They come from every classroom there is */
   function pipe(g, x0, x1, y) {
     g.fillStyle = C.ink; g.fillRect(x0, y - 500, x1 - x0, 512); for (const x of [-344, -152, 150, 330]) { g.fillRect(x - 13, y - 2, 26, 30); }
-    line(g, [[x0, y + 3, 5], [x1, y + 3, 5]], WALL);
+    line(g, [[x0, y + 3, 5], [x1, y + 3, 5]], DIM.brick);
   }
   /* what still comes down: [x, width, colour]. Whoever was beaten today is in it */
   function falls(g, t, list, all) {
@@ -102,7 +107,13 @@
       for (let i = 0; i < 3; i++) { const u = ((t * 0.62 + i / 3 + seed * 0.37) % 1), y = lerp(y0 + 2, 10, u); shine(g, x - w * 0.12 + (i - 1) * w * 0.12, y, 46 * min(1, u * 7), w * 0.16); }
     }
   }
-  function world(g, t, s) { lay(g, L.room); if (!(s.enraged > 0.98 && s.mood !== 'roar')) falls(g, t, runs(s)); }
+  function world(g, t, s) {
+    const v = Stage.view, e = s.enraged || 0, k = smooth(0.03, 0.42, e); if (L.dim.dirty && (e > 0 || s.hp < 0.76)) L.dim.paint();      // painted in a quiet moment, before anybody needs it
+    if (e > 0.98 && s.mood !== 'roar') { g.fillStyle = C.ink; g.fillRect(-900, v.t - 80, 1800, v.b - v.t + 160); return; }      // it has swallowed the room
+    if (k < 1) lay(g, L.room); if (k > 0) { g.save(); if (k < 1) { g.beginPath(); g.rect(-900, v.t - 80, 1800, lerp(0, 120 - v.t, k)); g.clip(); } lay(g, L.dim); g.restore(); }
+    if (BT.Basement && !still(s)) { const q = k < 0.5 ? [[-352, -214, 0]] : [[-v.r * 0.84, -238, 0], [v.r * 0.87, -262, 2], [-v.r * 0.62, -128, 1], [v.r * 0.64, -96, 3]]; for (const [x, y, n] of q) BT.Basement.watch(g, t, x, y, k < 0.5 ? DIM.brick : C.pale, C.ink, n, 0.9); }
+    falls(g, t, runs(s).map(([x, w, c, n]) => [x, w * (1 + 0.45 * k), c, n]));
+  }
   const runs = (s) => { const own = hoard(s).filter((id) => LOOT[id]).map((id) => T[LOOT[id].col]); return [[-322, 34, own[0] || T.lime, 1], [322, 30, own[1] || T.pink, 2]]; };
 
   // ================================================================ LOOT
@@ -399,20 +410,26 @@
   /* The room is gone. Its teeth stand above and below, its eyes sit down in the throat, and the tie comes out from between them. The pose is the one of the heap: what its mouth did there the jaws do here.
      bite 0..1 the teeth meet, away 0..1 they are still outside, near how large the throat is. What it has eaten is stuck between its teeth */
   const LOWS = [[0.05, 0.13, 0.31], [0.165, 0.12, 0.24], [0.275, 0.1, 0.17], [0.72, 0.1, 0.17], [0.83, 0.12, 0.25], [0.95, 0.13, 0.3]], UPS = [[0.04, 0.13, 0.42], [0.165, 0.125, 0.33], [0.29, 0.12, 0.25], [0.41, 0.105, 0.17], [0.52, 0.1, 0.15], [0.63, 0.11, 0.18], [0.745, 0.12, 0.27], [0.865, 0.125, 0.35], [0.98, 0.13, 0.42]], RINGS = [[0.98, 0.98, 0], [0.86, 0.86, -1], [0.76, 0.76, 1], [0.65, 0.65, -1], [0.56, 0.56, 2], [0.475, 0.48, -1], [0.4, 0.4, 3], [0.335, 0.33, -1]], DEEP = ['#1c0c29', THROAT[0], THROAT[1], THROAT[2]], LIT_UP = [T.violet, T.pink, T.orange, T.lime];
+  /* the dark in the corners of its mouth: 1000 wide, 0 is where the picture ends */
+  const COMB = [[20, 34, 70], [3, 20, 44]].map(([y, n0, n1], i) => [blot(`-560,-2000! 560,-2000! 560,${y + 26}! 300,${y + 8}! 0,${y}! -300,${y + 8}! -560,${y + 26}!`, { rough: 1, seed: 71 + i }), I.knife.feather(`-540,${y + 24} -300,${y + 7} 0,${y - 1} 300,${y + 7} 540,${y + 24}`, { n: 44, len: [n0 * 0.25, n0], w: 20, dir: PI / 2, flat: 1, seed: 81 + i }), I.knife.feather(`-540,${y + 24} -300,${y + 7} 0,${y - 1} 300,${y + 7} 540,${y + 24}`, { n: 11, len: [n0, n1], w: 17, dir: PI / 2, flat: 1, seed: 91 + i })]);
+  const SWALLOWED = { ink: '#0b0813', body: '#2f1339', rim: '#6d2a63', pale: '#7d4a7c', word: '#0b0813' }, eaten = (id) => L.pics['in' + id] || (L.pics['in' + id] = F.sprite((g) => BT.Basement.put(g, id, 0, 120, 1, SWALLOWED, 1), [-96, -140, 96, 128], { still: true }));
   const inside = () => { const v = Stage.view, l = v.l - 30, r = v.r + 30, top = v.t, bot = min(v.b, 30), h = bot - top; return { l, r, top, bot, h, w: r - l, cx: v.side ? (v.l + v.r) / 2 : 0, cy: top + h * 0.47 }; };
   function gullet(g, t, s, p, o) {
     const { l, r, top, bot, h, w, cx, cy, open } = (o && o.box) || inside(), n = open ? 0 : fit().n, size = (o && o.big) || 1, hung = clamp((740 - w / size) / 100), all = open || s.mood === 'dying', past = all ? 1500 : 0, floor = open ? bot : Stage.view.side ? bot - 4 : 0, own = deal(s), big = p.life * F.beat(t, 7.4, 3), blow = still(s) ? 0 : (s.hurt || 0) * (s.hurt || 0), gap = (p.m.low - p.m.up) / 92, chat = (s.talk || 0) * abs(sin(t * 11)), bite = o ? o.bite : clamp((1 - gap) * 0.36 + 0.16 * chat, -0.12, 0.6) - 0.05 * big - 0.12 * blow, away = o ? o.away : 0, near = (o ? o.near : 1) * (1 + 0.03 * sin(t * 0.9) * p.life), wild = p.amp - 4, X = cx + p.face[0] + p.x, Y = cy + p.face[1] * 0.7 + p.y * 0.3 + h * 0.13 * max(0, bite);
     // all: beaten, it stands in front of a star and not behind a window (src/gfx/go.js, `out`). There one sees its gums all the way round, and not where the picture stops
     g.save(); if (!all) { g.beginPath(); g.rect(l, top - 80, w, bot - top + 80 + (Stage.view.side ? 90 : 6)); g.clip(); } g.fillStyle = C.ink; if (all && !open) g.fillRect(l - 90, top - 90, w + 180, h + 200); else g.fillRect(l, top - 90, w, h + 200);
     RINGS.forEach(([a, b, c], i) => { const m = near * (1 + 0.012 * wild * sin(t * 13 - i * 1.1) * (still(s) ? 0 : 1)), q = []; for (let k = 0; k < 12; k++) { const z = k / 12 * TAU; q.push([lerp(cx, X, i / 7) + cos(z) * w * 0.52 * a * m, lerp(cy, Y, i / 7) + sin(z) * h * 0.6 * b * m]); } const f = p.full > 0.2 && c >= 0 && ((i >> 1) + 1) / 4 > 1.15 - p.full; trace(g, live(q, t, 5, i)); g.fillStyle = c < 0 ? C.ink : f ? LIT_UP[c] : DEEP[c]; g.fill(); });
+    /* the room is down here as well, what there was of it. He still says that he is number three */
+    if (!open && BT.Basement && !(p.full > 0.2)) { const down = (id, x, y, a, k) => at(g, cx + x * w + 3 * sin(t * 0.7 + x * 9), cy + y * h + 4 * sin(t * 0.9 + y * 7), a + 0.05 * sin(t * 0.6 + x * 5), k * h / 360, () => eaten(id).draw(g)); down('tree', -0.235, 0.1, -0.62, 0.5); down('chairs', 0.205, -0.02, 0.9, 0.46); }
     // ---- it looks up at you from down there
     const far = 0.8 * size * (p.tie.out < 0.04 && p.pupil[0] < 0.17 ? 0.84 : 1) * lerp(1, near, 0.5) * p.face[3], see = o ? { x: 0, y: 0.5 } : L.look(s, t, X, Y); at(g, X, Y - 26, p.face[2] + p.turn, far, () => { g.translate(4, 226); const shut = o || /^(dying|hurt|crossed|dread|attack)$/.test(s.mood) || big > 0.1 ? 0 : max(F.blink(t, 4.6, 1), blow > 0.6 ? 1 : 0); eyes(g, t, p, see, big, shut); tears(g, t, p, shut); if (BT.Doodles && !o) BT.Doodles.draw(g, t, { eyes: EYES.map((e) => [e[0], e[1], e[2] * 0.94]), mouth: [-4, -138, 58], chin: [-4, -96], brow: [-4, -276, 60], top: [-4, -300, 70, 30], k: 1.25 }); });
     // ---- the jaws
     const curve = (y, d, amp, k) => { const q = []; for (let i = 0; i <= 30; i++) { const u = i / 30; q.push([lerp(l, r, u), y + d * amp * Math.pow(abs(u - 0.5) * 2, 2) + (5 + 0.5 * wild) * sin(u * 21 + k + t * (0.7 + 0.3 * wild))]); } return q; }, on = (q, x) => { let i = 1; while (i < q.length - 1 && q[i][0] < x) i++; return q[i][1]; }, sag = p.sag * h * 0.16;
     const up = curve(top + h * (0.1 + 0.3 * bite - 0.6 * away) - sag * 0.4, 1, h * 0.1, 1), dn = curve(bot - h * (0.085 + 0.29 * bite - 0.62 * away) + sag, -1, h * 0.12, 4);
-    const tooth = (x, y, W, H, d, lean) => at(g, x, y, (d < 0 ? PI : 0) + lean, 1, () => { g.beginPath(); for (const q of [[-W / 2, -30], [W / 2, -30], [W * 0.47, H * 0.5], [W * 0.12, H], [-W * 0.14, H * 0.99], [-W * 0.49, H * 0.46]]) g.lineTo(q[0], q[1]); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 18; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.pale; g.fill(); g.beginPath(); for (const q of [[W * 0.5, -30], [W * 0.47, H * 0.5], [W * 0.12, H], [W * 0.2, H * 0.42]]) g.lineTo(q[0], q[1]); g.closePath(); g.fillStyle = WALL; g.fill(); }), loose = p.shed * 0.5;
-    const row = (list, q, d, z) => list.forEach(([u, a, b], i) => { const x = lerp(l, r, u); tooth(x, on(q, x) + d * (loose * 18 * ((i * 5) % 3)), a * w, b * h, d, (0.5 - u) * z + loose * 0.5 * sin(i * 4.1) + 0.012 * wild * sin(t * 31 + i * 2) * (still(s) ? 0 : 1)); }), gum = (q, d) => { g.beginPath(); for (const e of q) g.lineTo(e[0], e[1]); const b = d < 0 ? top - 1500 : bot + 1500, z = q[q.length - 1][1]; for (const e of all ? [[r + 70, cy], [r + past, cy], [r + past, b], [l - past, b], [l - past, cy], [l - 70, cy]] : [[r, z], [r, b], [l, b]]) g.lineTo(e[0], e[1]); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 18; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = T.pink; g.fill(); line(g, q.filter((_, i) => i > 3 && i < 13).map((e, i, a) => [e[0], e[1] + d * 11, i && i < a.length - 1 ? 5 : 1]), C.pale); };
-    row(LOWS, dn, -1, -0.3); row(UPS, up, 1, -0.25); gum(up, -1);
+    const tooth = (x, y, W, H, d, lean) => at(g, x, y, (d < 0 ? PI : 0) + lean, 1, () => { g.beginPath(); for (const q of [[-W / 2, -30], [W / 2, -30], [W * 0.47, H * 0.5], [W * 0.12, H], [-W * 0.14, H * 0.99], [-W * 0.49, H * 0.46]]) g.lineTo(q[0], q[1]); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 18; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = C.pale; g.fill(); g.beginPath(); for (const q of [[W * 0.5, -30], [W * 0.47, H * 0.5], [W * 0.12, H], [W * 0.2, H * 0.42]]) g.lineTo(q[0], q[1]); g.closePath(); g.fillStyle = WALL; g.fill(); g.beginPath(); for (const q of [[W * 0.52, -30], [W * 0.49, H * 0.5], [W * 0.14, H], [W * 0.3, H * 0.66], [W * 0.27, H * 0.5], [W * 0.36, H * 0.44], [W * 0.31, H * 0.3], [W * 0.4, H * 0.24], [W * 0.36, H * 0.1]]) g.lineTo(q[0], q[1]); g.closePath(); g.fillStyle = DIM.brick; g.fill(); }), loose = p.shed * 0.5;
+    const row = (list, q, d, z) => list.forEach(([u, a, b], i) => { const x = lerp(l, r, u); tooth(x, on(q, x) + d * (loose * 18 * ((i * 5) % 3)), a * w, b * h, d, (0.5 - u) * z + loose * 0.5 * sin(i * 4.1) + 0.012 * wild * sin(t * 31 + i * 2) * (still(s) ? 0 : 1)); }), gum = (q, d) => { g.beginPath(); for (const e of q) g.lineTo(e[0], e[1]); const b = d < 0 ? top - 1500 : bot + 1500, z = q[q.length - 1][1]; for (const e of all ? [[r + 70, cy], [r + past, cy], [r + past, b], [l - past, b], [l - past, cy], [l - 70, cy]] : [[r, z], [r, b], [l, b]]) g.lineTo(e[0], e[1]); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 18; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = T.pink; g.fill(); if (!open) { g.save(); g.clip(); g.translate((l + r) / 2, d < 0 ? top : bot); g.scale(w / 1000, -d * h / 360); COMB[0].forEach((z) => z.fill(g, '#a3174f')); if (all) { g.fillRect(-3000, -3000, 2442, 3042); g.fillRect(558, -3000, 2442, 3042); } else COMB[1].forEach((z) => z.fill(g, C.ink)); g.restore(); } line(g, q.filter((_, i) => i > 3 && i < 13).map((e, i, a) => [e[0], e[1] + d * 11, i && i < a.length - 1 ? 5 : 1]), C.pale); };
+    const shade = (q, d) => { g.beginPath(); for (const e of q) g.lineTo(e[0], e[1]); for (let i = q.length - 1; i > 0; i--) { const a = q[i], b = q[i - 1]; g.lineTo(a[0], a[1] + d * h * 0.032); g.lineTo(lerp(a[0], b[0], 0.3), lerp(a[1], b[1], 0.3) + d * h * (0.05 + 0.03 * ((i * 7) % 4 === 1 ? 1.5 : (i * 5) % 3 / 3))); g.lineTo(lerp(a[0], b[0], 0.42), lerp(a[1], b[1], 0.42) + d * h * 0.036); } g.closePath(); g.fillStyle = C.ink; g.fill(); };      // what the gum leaves of the light on its teeth
+    row(LOWS, dn, -1, -0.3); row(UPS, up, 1, -0.25); shade(up, 1); gum(up, -1);
     // ---- stuck between its teeth. What hangs from above goes down behind the lower edge, and then the tie comes over it
     const f = p.shed, j = (i) => (still(s) ? 0 : p.hop * abs(sin(t * 17 + i * 2)) * 9), stuck = (id, u, q, dy, k, a, i, in_ = 0) => { const x = lerp(l, r, u) + in_, e = LOOT[id], lean = a + 0.04 * sin(t * 0.9 + i) + f * (i % 2 ? 1 : -1); at(g, x, on(q, x) + dy * h - j(i) + 300 * f * f, lean, e.k * k * size, () => (e.live ? e.live(g, t, lean) : picture(id).draw(g))); };
     if (own.crown) stuck(own.crown, 0.173, up, 0.2 + 0.03 * hung, 0.6, -0.36 - 0.62 * hung, 1, 26 * hung * size);      // where there is little room the wreath hangs down from one of its ends
@@ -491,6 +508,8 @@
        pops    what it has kept comes up with it, one after the other, and each lights the room in the colour that was taken from it            you    the arm with your picture
        eye eye2   one is awake sooner than the other          mouth open tie crack    and then all of it          move hand end   it settles where it is going to sit */
   const TM = { drip: 0.85, hang: 1.15, black: 2.1, well: 2.5, pops: [3.05, 3.45, 3.85, 4.25], you: 4.7, eye: 5.15, eye2: 5.6, mouth: 6, open: 6.25, tie: 6.36, crack: 7.2, move: 7.34, hand: 7.68, end: 8.26 }, FLY = 0.42, DRAIN = [0, 95], STILLS = [[0, 1.95], [1.5, 4.12], [3, TM.end]];
+  const BRICKS = [[-330, -250, 74], [-262, -218, 60], [-356, -186, 66], [-300, -154, 80], [-250, -92, 56], [-352, -92, 60], [214, -282, 70], [282, -250, 74], [226, -218, 52], [308, -186, 70], [232, -124, 66], [320, -92, 60], [-110, -314, 60], [96, -316, 54]];
+  function brick(g, x, y, w) { line(g, [[x, y, 1.4], [x + w * 0.4, y - 1, 5], [x + w, y + 1, 1.2]], C.ink); line(g, [[x + w * 0.62, y - 1, 4], [x + w * 0.61, y - 28, 1.4]], C.ink); }
   const FAR = (() => { const q = [], R = rnd(77); for (const d of [-1, 1]) for (let i = 0; i < 30; i++) q.push([d * (410 + (i % 10) * 92 + R() * 40) - 30, -330 + Math.floor(i / 10) * 96 + (i % 3) * 32, 52 + R() * 28]); return q; })();
   /* k, and what lies in the middle of the glass. Near the drain first (and the pipe has to be in the picture, or the drops come out of nowhere), then far enough away for all of it, the neck of the flask, the arm round the frame and the longest tongue, then the fight's own place */
   function camera(u) {
@@ -499,11 +518,20 @@
   }
   /* walls, floor and the drain. lit: [colour, 0..1 how much of it is left] */
   const COLD = { wall: WALL, lit: LIT, floor: '#a294bb', bright: LIT, rim: '#8d80a6' };
-  /* bare: its lid is off. P: the colours, and there are others when everything is over */
+  /* The same bulb as in the fight, and what it reaches of the floor. Outside of that one sees the school's old things, and hardly those. All of it lies in Path2Ds and in two pictures: this is painted in every frame of a film */
+  let glow = null; const light_ = () => { if (glow) return glow; I.seed(992000); const D = BT.Basement; return (glow = { wall: [D.pool(0, -150, 430, 330, 90, 44), D.beam([-84, 80], [-300, 300], -470, -20, 70, 34), D.beam([-30, 26], [-196, 196], -470, -20, 50, 38)], floor: [D.pool(0, 120, 470, 330, 110, 60), D.pool(0, 104, 320, 196, 74, 60), D.pool(0, 92, 204, 104, 44, 54)], tint: ['#1c1628', '#6d6184'] }); };
+  const store = () => L.pics.store || (L.pics.store = F.sprite((g) => { const D = BT.Basement; D.put(g, 'tree', -404, -33, 1.05, STORE, 1); D.put(g, 'horse', -540, -33, 1, STORE, 1); D.put(g, 'portrait', -330, -292, 0.9, STORE, 1); D.put(g, 'chairs', 372, -33, 1.1, STORE, -1); D.put(g, 'lost', 486, -33, 1, STORE, -1); }, [-640, -340, 590, -20], { still: true }));
+  /* bare: its lid is off. P: the colours, and there are others when everything is over: then the lamp reaches every corner */
   function cellar(g, u, box, lit, bare, P = COLD) {
     const [x0, x1, y0, y1] = box, v = Stage.view, poly = (q, c) => { g.fillStyle = c; g.beginPath(); for (const p of q) g.lineTo(p[0], p[1]); g.closePath(); g.fill(); }, beam = (k, c, c2) => { poly([[-34 * k, -420], [30 * k, -420], [300 * k, -33], [-300 * k, -33]], c); poly([[-300 * k, -34], [300 * k, -34], [300 * k + 0.72 * (y1 + 33), y1], [-300 * k - 0.72 * (y1 + 33), y1]], c2); };
-    g.fillStyle = P.wall; g.fillRect(x0, y0, x1 - x0, -33 - y0); g.fillStyle = P.floor; g.fillRect(x0, -33, x1 - x0, y1 + 34); beam(1, P.lit, P.bright); if (lit && lit[1] > 0) beam(lerp(0.25, 1, lit[1]), lit[0], lit[0]); for (const list of [BRICKS, FAR]) for (const [x, y, w] of list) if (x + w > x0 && x < x1) brick(g, x, y, w);
-    let d = 13; for (let y = -33 + d; y < y1; y += d) { line(g, [[x0, y, 1.6 + d * 0.05], [x1, y, 1.6 + d * 0.05]], C.ink); d *= 1.62; } for (let i = -22; i <= 22; i++) { const a = i * 66, b = a * (y1 + 330) / 297; if (max(a, b) > x0 && min(a, b) < x1) line(g, [[a, -33, 1.6], [b, y1, 2 + y1 * 0.012]], C.ink); }
+    const dark = P === COLD && BT.Basement ? light_() : null, part = (a, b, fn) => { g.save(); g.beginPath(); g.rect(x0, a, x1 - x0, b - a); g.clip(); fn(); g.restore(); };
+    if (dark) {
+      g.fillStyle = C.ink; g.fillRect(x0, y0, x1 - x0, y1 - y0 + 2); const k = lit && lit[1] > 0 ? lit[1] : 0;
+      part(y0, -33, () => { dark.wall[0].fill(g, dark.tint[0]); dark.wall[1].fill(g, k ? lit[0] : DIM.dusk); if (k < 0.72) dark.wall[2].fill(g, P.lit); if (k) at(g, 0, -33, 0, lerp(0.25, 1.1, k), () => { g.translate(0, 33); dark.wall[2].fill(g, lit[0]); }); store().draw(g); });
+      part(-33, y1 + 2, () => { dark.floor[0].fill(g, dark.tint[0]); dark.floor[1].fill(g, k ? lit[0] : DIM.dusk); if (k < 0.72) dark.floor[2].fill(g, P.bright); if (k) at(g, 0, 92, 0, lerp(0.25, 1.1, k), () => { g.translate(0, -92); dark.floor[2].fill(g, lit[0]); }); });
+    } else {
+    g.fillStyle = P.wall; g.fillRect(x0, y0, x1 - x0, -33 - y0); g.fillStyle = P.floor; g.fillRect(x0, -33, x1 - x0, y1 + 34); beam(1, P.lit, P.bright); if (lit && lit[1] > 0) beam(lerp(0.25, 1, lit[1]), lit[0], lit[0]); for (const list of [BRICKS, FAR]) for (const [x, y, w] of list) if (x + w > x0 && x < x1) brick(g, x, y, w); }
+    if (dark) for (const [x, y, w] of BRICKS) brick(g, x, y, w); let d = 13; for (let y = -33 + d; y < y1; y += d) { line(g, [[x0, y, 1.6 + d * 0.05], [x1, y, 1.6 + d * 0.05]], C.ink); d *= 1.62; } for (let i = -22; i <= 22; i++) { const a = i * 66, b = a * (y1 + 330) / 297; if (max(a, b) > x0 && min(a, b) < x1) line(g, [[a, -33, 1.6], [b, y1, 2 + y1 * 0.012]], C.ink); }
     line(g, [[x0, -33, 9], [x1, -33, 9]], C.ink); pipe(g, x0, x1, v.t + 2); const [x, y] = DRAIN; dot(g, x, y, 80, 30, C.ink); dot(g, x, y, 72, 25, P.rim); dot(g, x, y, 58, 18.5, C.ink); if (!bare) for (let i = -2; i <= 2; i++) line(g, [[x + i * 20, y - 16 + abs(i) * 3, 5], [x + i * 21, y + 16 - abs(i) * 3, 5]], P.rim);
   }
   /* the lid, seen from above */
@@ -644,7 +672,7 @@
   function build() {
     L = { look: F.gaze(300), pose: F.poser({ ...POSE, ...CROSS }, { ...SPEED, gulp: 0.07, lunge: 0.07 }), pics: {}, dealt: null, cross: null, seen: 0, deep: 0, last: 0, alike: 0 }; buildRoom(); I.seed(990000); L.frame = F.sprite(framed, [-66, -76, 66, 80], { still: true, zoom: 1.2 }); L.frame.bake(); L.empty = F.sprite(vacant, [-66, -76, 66, 80], { still: true, zoom: 1.2 }); L.empty.bake(); L.room.paint(); deal({}); picture('myth').bake();
   }
-  function free() { if (!L) return; L.room.free(); L.frame.free(); L.empty.free(); for (const k in L.pics) L.pics[k].free(); L = null; }
+  function free() { if (!L) return; L.room.free(); L.dim.free(); L.frame.free(); L.empty.free(); for (const k in L.pics) L.pics[k].free(); L = null; }
   BT.Scenes = BT.Scenes || {};
   BT.Scenes.corruption = { moods: ['crossed'], sleeve: true, fills: true, palette: C, build, free, classroom: world, student: boss, studentHand: bossHand, world, boss, bossHand, telegraph, attack, loot: null,
     film: { get dur() { return Stage.calm ? 4.8 : TM.end; }, haste: 3, at: TM, draw: film, free() {},

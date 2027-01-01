@@ -1,129 +1,94 @@
-/* TIC TAC GO: BT.Basement, the room behind whoever is fought down there. Nobody sits in it: a boss of the basement calls it first in his world() and stands in front of it.
-     BT.Basement.room(g, L, t, o)      in the units of a scene, the edge of the desk at 0. L: the glass as in Stage.view (none: Stage.view itself), t: seconds
-       o.beaten   the ids of whoever has been beaten today, those are its colors. Nothing given: eight of them
-       o.quiet    0..1, how much of the goo behind the figure stays away. Nothing given: 1 on a small glass, 0 on a large one. There half of the lines lie on top of each other, and then it is only stripes
-       o.sign     false: without the sign, if somebody stands where it does
-     BT.Basement.build()  BT.Basement.free()      for the build and free of that scene. room() builds by itself if nobody has
-   What it is: everything that was pulled down the hole in the page. So nothing in here has a light of its own: the goo has, and it lies on the floor. Whatever is lit is lit from below.
-   Three planes. The wall, black above, in three cuts of violet towards the lake, brightest in the middle, where they stand: whoever is black stands out against it.
-   The iron: a boiler on the left, a sewer pipe on the right, two pipes under the ceiling. The goo: down the wall, out of the pipe, and the lake with a drain in it that has given up */
+/* TIC TAC GO: BT.Basement, what stands around down there. Nobody sits in it: whoever is fought under the school (and the janitor, whose closet is on the way) takes the light and the furniture for his own room from here, so that all of it is one cellar.
+     BT.Basement.lit(g, zones)               one lamp, and what it reaches: [[shape, color, color of the bricks in it], ...], the largest and darkest first
+     BT.Basement.pool(x, y, rx, ry, k)       such a shape: round, and combed into the dark all round. k: how long the strokes are
+     BT.Basement.beam(a, b, y0, y1, k)       and another: what falls down from a lamp. a, b: [left, right] at the top and at the bottom
+     BT.Basement.masonry(R, x0, x1, y0, foot) bricks for the whole wall, a few of them, in bunches. R: the dice, foot: where the lowest row stands
+     BT.Basement.put(g, name, x, y, z, T, d) a thing in the dark. 0,0 is the middle of its foot (what hangs: where it hangs), z how large, d 1 the light comes from the right, -1 from the left
+         boiler lost chairs tree bucket shelf portrait wheel tag horse
+     BT.Basement.across(g, x0, x1, y, r, T)  a pipe under the ceiling, its belly in the light          upright(g, x, y0, y1, r, T, d)  one along the wall
+     BT.Basement.watch(g, t, x, y, c, ink, n)  two eyes that are only there when it is quiet. Per frame, everything else is painted once
+   T: what it is made of. ink, body (a little lighter than the dark it stands in), rim (its edge, where the light gets to it), pale (paper), word (what is written), glow (what burns)
+   All of it is something a school really has in its cellar, and all of it is quiet: one finds it in the third fight, not in the first */
 (function (BT) {
   'use strict';
-  const I = BT.Ink, F = BT.Figure, Stage = BT.Stage, { form, blot, brush } = I.knife, { noise1, rnd, TAU } = I;
-  const C = { ink: '#0e0b14', deep: '#2d2166', hot: '#5238b0', accent: '#9a82f5', pale: '#f4ecdc' }, UP = -Math.PI / 2, IRON = '#1d1733', RUST = '#d3431c', SIGN = '#ffb21a', GLOW = ['#d62f86', '#ff8ac4', '#127a80', '#4fd6b8'];      // what the lake does to iron: on the left it is pink, on the right it is green
-  const ALL = ['myth', 'art', 'gym', 'chemistry', 'astronomy', 'biology', 'history', 'computers'];
-  let A = null, still = null;
-  const G = () => BT.Goo, poly = (g, q, c) => { g.fillStyle = c; g.beginPath(); q.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill(); }, oval = (g, x, y, rx, ry, c, a = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, TAU); g.fill(); };
-  const inside = (g, f, fn) => { f.within(g, () => fn(g)); };
+  const I = BT.Ink, F = BT.Figure, { blot, brush, feather, hatch, merge, noise1, rnd, TAU } = I.knife, { at, dot, line } = F;
+  const fix = (v) => v.toFixed(1), chain = (q, sharp = '') => q.map(([x, y]) => `${fix(x)},${fix(y)}${sharp}`).join(' ');
+  const say = (g, str, x, y, size, turn, color, font = 'Thick') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
 
-  // ---------------------------------------------------------------- the wall
-  /* how high the light reaches at x: k 0 the brightest cut, 2 the last one before it is dark. It comes off something that moves, so its edge is a row of flames that are not hot */
-  const SHORE = -78, HIGH = [[136, 150, 0.075], [196, 196, 0.055], [252, 250, 0.043]];
-  const reach = (k, x, t) => { const [h, w, f] = HIGH[k], u = Math.min(1, Math.abs(x + 6) / (w * 1.65)), e = h * (1 - 0.72 * u * u), z = x * f + k * 1.7; return SHORE - e - 13 * Math.pow(Math.abs(Math.sin(z + 0.5 * Math.sin(z * 0.6) + t * 0.22 * (k % 2 ? -1 : 1))), 0.7) * (k ? 1 : 1.2); };
-  function light(g, t, quiet) {
-    [2, 1, 0].forEach((k) => {
-      const p = new Path2D(); p.moveTo(-420, 20); for (let x = -420; x <= 420; x += 5) p.lineTo(x, Math.min(SHORE + 4, reach(k, x, t))); p.lineTo(420, 20); p.closePath(); g.fillStyle = [C.accent, C.hot, C.deep][k]; g.fill(p);
-      g.save(); g.clip(p); g.fillStyle = [C.hot, C.deep, C.ink][k]; g.beginPath(); for (const [x, y, w, h] of A.bricks) if (quiet < 0.5 || Math.abs(x + w / 2) > 120) g.rect(x, y, w, h); g.fill(); g.restore();
-    });
-  }
-  /* bricks: only here and there, in bunches, each as dark as the next cut, or the wall is louder than whoever stands in front of it */
-  function bricks() {
-    const R = rnd(91811), list = [], bunch = [[-104, -250, 3, 3], [-70, -168, 2, 3], [-108, -120, 2, 2], [60, -236, 3, 3], [30, -150, 2, 2], [96, -108, 1, 2], [-24, -292, 3, 2], [-30, -112, 1, 1], [262, -56, 2, 1], [-352, -130, 3, 2], [-300, -260, 2, 2], [312, -300, 3, 2]];
-    for (const [x, y, n, m] of bunch) for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) if (R() < 0.82) { const w = 28 + R.range(-2, 2); list.push([x + i * 32 + (j % 2 ? 16 : 0), y + j * 17, w, 12.6]); } return list;
-  }
+  // ---------------------------------------------------------------- light
+  /* filled one after the other: where a stroke begins it lies on the edge of the shape, and in one path the two of them would cancel each other out there */
+  const pile = (...parts) => ({ fill(g, c) { for (const p of parts) p.fill(g, c); }, clip(g) { parts[0].clip(g); } });
+  function pool(x, y, rx, ry, k = 60, n = 76) { const q = []; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, w = 1 + 0.05 * Math.sin(i * 2.7) + 0.03 * Math.sin(i * 5.1); q.push([x + Math.cos(a) * rx * w, y + Math.sin(a) * ry * w]); } const s = chain(q), ring = s + ' ' + chain(q.slice(0, 1)); return pile(blot(s, { rough: 2, step: 9 }), feather(ring, { n, len: [k * 0.2, k * 0.7], w: 14, flat: 1 }), feather(ring, { n: Math.round(n / 3), len: [k * 0.7, k * 1.7], w: 11, flat: 1 })); }
+  function beam([a0, a1], [b0, b1], y0, y1, k = 60, n = 40) { return pile(blot(`${a0},${y0}! ${a1},${y0}! ${b1},${y1}! ${b0},${y1}!`, { rough: 1.6, step: 9 }), ...[[n, 0.2, 0.7, 14], [Math.round(n / 3), 0.7, 1.7, 11]].flatMap(([m, lo, hi, w]) => [feather(`${a0},${y0} ${(a0 + b0) / 2},${(y0 + y1) / 2} ${b0},${y1}`, { n: m, len: [k * lo, k * hi], w, dir: Math.PI - 0.1, flat: 1 }), feather(`${a1},${y0} ${(a1 + b1) / 2},${(y0 + y1) / 2} ${b1},${y1}`, { n: m, len: [k * lo, k * hi], w, dir: 0.1, flat: 1 })])); }
+  /* [x, y, w, h, 0 a whole one, 1 only its outline]. foot: where the lowest row stands */
+  function masonry(R, x0, x1, y0, foot, W = 62, H = 31) { const list = []; for (let r = 0; foot - (r + 1) * H > y0 - H; r++) for (let i = Math.floor(x0 / W) - 1; i * W < x1; i++) { const x = i * W + (r % 2) * W / 2, y = foot - (r + 1) * H, k = R() + 0.24 * noise1(x * 0.011 + 3, 5) * (1 + noise1(y * 0.013, 9)); if (k < 0.3) list.push([x + 3, y + 3, W - 5, H - 5, k < 0.17 ? 0 : 1]); } return list; }
+  function lit(g, zones, bricks) { for (const [shape, color, mark] of zones) { if (shape) shape.fill(g, color); else { g.fillStyle = color; g.fillRect(-900, -1600, 1800, 2600); } if (!mark) continue; g.save(); if (shape) shape.clip(g); for (const [x, y, w, h, thin] of bricks) { const q = `${x},${y}! ${x + w},${y - 1}! ${x + w + 1},${y + h}! ${x - 1},${y + h}!`; if (!thin) blot(q, { rough: 1 }).fill(g, mark); else merge(brush(`${x},${y + h},2.6 ${x + w * 0.5},${y + h + 0.6},3.2 ${x + w},${y + h},1.4`, { rough: 0.7 }), brush(`${x + w},${y},1 ${x + w + 0.6},${y + h * 0.5},2.4 ${x + w},${y + h},2.4`, { rough: 0.6 })).fill(g, mark); } g.restore(); } }
 
-  // ---------------------------------------------------------------- the iron
-  /* a pipe that lies across: black, its belly in the light. x0 < x1 */
-  function pipe(g, x0, x1, y, r, bend = 0) {
-    const P = (k, c, a = 0) => { g.fillStyle = c; g.beginPath(); g.moveTo(x0, y - r * k + a); g.quadraticCurveTo((x0 + x1) / 2, y - r * k + bend + a, x1, y - r * k + a); g.lineTo(x1, y + r * k + a); g.quadraticCurveTo((x0 + x1) / 2, y + r * k + bend + a, x0, y + r * k + a); g.closePath(); g.fill(); };
-    P(1, C.ink); g.save(); g.beginPath(); g.moveTo(x0, y - r); g.quadraticCurveTo((x0 + x1) / 2, y - r + bend, x1, y - r); g.lineTo(x1, y + r); g.quadraticCurveTo((x0 + x1) / 2, y + r + bend, x0, y + r); g.closePath(); g.clip(); P(0.36, C.deep, r * 0.44); P(0.13, C.accent, r * 0.56); g.restore();
+  // ---------------------------------------------------------------- pipes
+  function across(g, x0, x1, y, r, T, joints = []) {
+    blot(`${x0},${y - r}! ${x1},${y - r}! ${x1},${y + r}! ${x0},${y + r}!`, { rough: 1, step: 12 }).fill(g, T.body); brush(`${x0},${y - r * 0.9},2 ${(x0 + x1) / 2},${y - r * 0.94},3 ${x1},${y - r * 0.9},2`, { rough: 0.8, step: 12 }).fill(g, T.ink); brush(`${x0},${y + r * 0.62},${r * 0.3} ${(x0 + x1) / 2},${y + r * 0.66},${r * 0.42} ${x1},${y + r * 0.62},${r * 0.3}`, { rough: 1.3, step: 12, dry: 0.3 }).fill(g, T.rim); brush(`${x0},${y + r + 1},3 ${x1},${y + r + 1},3`, { rough: 0.8, step: 12 }).fill(g, T.ink);
+    for (const x of joints) { blot(`${x - 8},${y - r - 5}! ${x + 8},${y - r - 5}! ${x + 8},${y + r + 6}! ${x - 8},${y + r + 6}!`, { rough: 0.7 }).fill(g, T.ink); blot(`${x - 5},${y}! ${x + 5},${y}! ${x + 5},${y + r + 2.6}! ${x - 5},${y + r + 2.6}!`, { rough: 0.5 }).fill(g, T.rim); }
   }
-  function flange(g, x, y, r, w = 13) { poly(g, [[x - w / 2, y - r], [x + w / 2, y - r], [x + w / 2, y + r], [x - w / 2, y + r]], C.ink); poly(g, [[x - w / 2 + 2.6, y + r * 0.1], [x + w / 2 - 2.6, y + r * 0.1], [x + w / 2 - 2.6, y + r - 3], [x - w / 2 + 2.6, y + r - 3]], C.hot); }
-  function wheel(g, x, y, r, a = 0.3) { g.save(); g.translate(x, y); g.scale(1, 0.94); g.rotate(a); g.lineCap = 'round'; for (const [c, w] of [[C.ink, 12], [RUST, 5.6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); g.beginPath(); for (let i = 0; i < 5; i++) { g.moveTo(0, 0); g.lineTo(Math.cos(i / 5 * TAU) * r, Math.sin(i / 5 * TAU) * r); } g.stroke(); } oval(g, 0, 0, 6.6, 6.6, C.ink); oval(g, 0, 0, 3, 3, C.pale); g.restore(); }
-  function rivets(g, list, c = C.accent) { for (const [x, y, r = 2.6] of list) { oval(g, x, y, r + 1.4, r + 1.4, C.ink); oval(g, x, y + 0.7, r * 0.8, r * 0.8, c); } }
-
-  function make() {
-    I.seed(91000);
-    A = { bricks: bricks(),
-      drum: form('-262,-24! -266,-196! -254,-222 -226,-238 -186,-244 -146,-238 -118,-222 -106,-196! -110,-24!', { w: [2.4, 6], shade: UP, step: 3 }),
-      drumLit: blot('-300,-20! -300,-92! -262,-92 -228,-80 -186,-76 -146,-80 -110,-92 -60,-92! -60,-20!'), drumGlow: blot('-300,-20! -300,-62! -262,-60 -226,-50 -186,-46 -146,-50 -110,-60 -60,-62! -60,-20!'),
-      hoop: ['-268,-202! -186,-184 -104,-202! -104,-190! -186,-172 -268,-190!', '-268,-108! -186,-90 -104,-108! -104,-96! -186,-78 -268,-96!'].map((s) => blot(s)), hoopLit: ['-268,-194! -186,-176.4 -104,-194! -104,-190.6! -186,-172.6 -268,-190.6!', '-268,-100.6! -186,-82.6 -104,-100.6! -104,-96.6! -186,-78.6 -268,-96.6!'].map((s) => blot(s)),
-      door: form('-222,-104! -222,-142! -212,-158 -186,-164 -160,-158 -150,-142! -150,-104! -186,-96', { w: [2.4, 5], shade: UP, step: 3 }), mouth: form('-213,-110! -213,-140! -205,-151 -186,-155.4 -167,-151 -159,-140! -159,-110! -186,-103.6', { w: [2, 4], shade: UP, step: 3 }),
-      collar: form('-216,-236! -214,-256! -186,-262 -158,-256! -156,-236! -186,-230', { w: [2, 5], shade: UP }),
-      rim: form('124,-172 134,-212 164,-236 200,-234 226,-208 232,-166 222,-126 196,-102 162,-104 134,-130', { w: [2.6, 6.6], shade: UP, step: 3 }), rimLit: blot('100,-140! 134,-130 162,-112 200,-112 224,-138 260,-160! 260,-60! 100,-60!'), throat: form('139,-170 147,-203 170,-222 197,-220 215,-200 219,-166 211,-134 191,-115 166,-116 147,-137', { w: [2, 4.4], shade: UP, step: 3 }),
-      tube: blot('176,-238! 300,-262! 430,-268! 430,-70! 300,-76! 180,-101!'), tubeLit: blot('190,-104! 300,-116! 430,-112! 430,-60! 180,-92!'), tubeGlow: blot('190,-100! 300,-93! 430,-88! 430,-60! 180,-92!'),
-      sign: form('-240,-6! -226,-84! -221,-90 -205,-90 -199,-84! -184,-4!', { w: [2.4, 5.4], shade: UP, step: 3 }), leg: form('-202,-82! -192,-85! -166,-8! -180,-4!', { w: [2, 4.6], shade: UP }),
-    };
-    still = Stage.crisp ? Stage.crisp(iron) : null;
-  }
-  /* everything of iron stands still: painted once */
-  function iron(g) {
-    const top = Stage.view.side ? 0 : 36;
-    // under the ceiling
-    pipe(g, -420, 420, -338 + top, 17, 6); pipe(g, -420, 420, -300 + top, 11, 9); for (const x of [-300, -96, 74, 262]) flange(g, x, -334 + top, 24); for (const x of [-226, 24, 176]) flange(g, x, -295 + top, 16, 10);
-    // the flue of the boiler goes up into them
-    poly(g, [[-208, -250], [-208, -352], [-164, -352], [-164, -250]], C.ink); poly(g, [[-203, -250], [-203, -316], [-197, -316], [-197, -250]], C.deep); poly(g, [[-176, -250], [-176, -316], [-169, -316], [-169, -250]], C.hot); poly(g, [[-216, -292], [-156, -292], [-156, -278], [-216, -278]], C.ink); poly(g, [[-213, -285], [-159, -285], [-159, -280.6], [-213, -280.6]], C.hot);
-    g.save(); g.translate(8, 0); A.collar.draw(g, IRON, C.ink); inside(g, A.collar, () => poly(g, [[-220, -243], [-150, -243], [-150, -230], [-220, -230]], C.hot));
-    A.drum.draw(g, IRON, C.ink); inside(g, A.drum, () => { A.drumLit.fill(g, C.deep); A.drumGlow.fill(g, GLOW[0]); poly(g, [[-264, -300], [-248, -300], [-248, 0], [-264, 0]], C.ink); poly(g, [[-128, -300], [-100, -300], [-100, -100], [-128, -112]], C.ink); });
-    A.hoop.forEach((h) => h.fill(g, C.ink)); A.hoopLit.forEach((h, i) => h.fill(g, i ? GLOW[1] : C.accent)); rivets(g, [[-244, -208], [-218, -215], [-154, -215], [-128, -208], [-246, -52], [-222, -46], [-150, -46], [-126, -52]]); g.restore();
-    // a gauge on a thin pipe of its own, and it is past the end
-    pipe(g, -420, -262, -150, 9); flange(g, -268, -150, 14, 9); poly(g, [[-306, -150], [-306, -186], [-298, -186], [-298, -150]], C.ink); oval(g, -302, -198, 25, 25, C.ink); oval(g, -302, -198, 19.6, 19.6, C.pale); for (let i = 0; i < 6; i++) { const a = 2.5 + i * 0.86; F.line(g, [[-302 + Math.cos(a) * 18, -198 + Math.sin(a) * 18, 2.6], [-302 + Math.cos(a) * 13.4, -198 + Math.sin(a) * 13.4, 2.6]], C.ink); } F.line(g, [[-305, -201, 5], [-292, -187, 2]], RUST); oval(g, -302, -198, 3, 3, C.ink);
-    // the sewer
-    A.tube.fill(g, C.ink); A.tubeLit.fill(g, C.deep); A.tubeGlow.fill(g, GLOW[2]); for (const x of [262, 352]) { poly(g, [[x, -272], [x + 17, -274], [x + 17, -62], [x, -64]], C.ink); poly(g, [[x + 4, -118], [x + 13, -118], [x + 13, -70], [x + 4, -71]], GLOW[3]); }
-    A.rim.draw(g, C.deep, C.ink); inside(g, A.rim, () => A.rimLit.fill(g, GLOW[3])); A.throat.draw(g, C.ink, C.ink); rivets(g, [[131.4, -150], [131, -186], [146, -216], [174, -231], [204, -228], [224, -192]], C.hot);
-    wheel(g, 44, -300 + top, 19);
+  function upright(g, x, y0, y1, r, T, d = 1, joints = []) {
+    blot(`${x - r},${y0}! ${x + r},${y0}! ${x + r},${y1}! ${x - r},${y1}!`, { rough: 1, step: 12 }).fill(g, T.body); feather(`${x - d * r * 0.1},${y0} ${x - d * r * 0.1},${y1}`, { n: Math.round(Math.abs(y1 - y0) / 8), len: [r * 0.3, r * 1.1], w: 7, dir: d > 0 ? 0.1 : Math.PI - 0.1, flat: 1 }).fill(g, T.ink); blot(`${x - d * r},${y0}! ${x - d * r * 0.06},${y0}! ${x - d * r * 0.06},${y1}! ${x - d * r},${y1}!`, { rough: 0.8, step: 12 }).fill(g, T.ink);
+    brush(`${x + d * (r - 2)},${y0},2 ${x + d * (r - 2.4)},${(y0 + y1) / 2},3.6 ${x + d * (r - 2)},${y1},2`, { rough: 0.9, step: 12 }).fill(g, T.rim); for (const y of joints) { blot(`${x - r - 6},${y - 8}! ${x + r + 6},${y - 8}! ${x + r + 6},${y + 8}! ${x - r - 6},${y + 8}!`, { rough: 0.7 }).fill(g, T.ink); brush(`${x - d * r * 0.3},${y - 5},1.4 ${x + d * (r + 4)},${y - 5},3.4 ${x + d * (r + 4)},${y + 5},2`, { rough: 0.5 }).fill(g, T.rim); }
   }
 
-  // ---------------------------------------------------------------- the goo
-  /* down the wall: x, where it begins, how far it gets, how fat, whose it is */
-  const RUNS = [[-92, -372, -160, 12, 0], [-66, -372, -70, 19, 1], [66, -372, -196, 11, 2], [92, -372, -70, 21, 3], [118, -372, -232, 12, 4], [-292, -372, -60, 20, 5], [-334, -372, -120, 15, 3], [276, -372, -266, 14, 1], [372, -372, -60, 20, 0]];
-  function down(g, t, ids, quiet) {
-    RUNS.forEach(([x, y0, y1, w, who], i) => {
-      if (quiet > 0.5 && Math.abs(x) < 130) return;
-      const id = ids[who % ids.length], lake = y1 > SHORE - 4, slow = Math.sin(t * 0.5 + i * 1.9), end = lake ? SHORE + 16 : y1 + 7 * slow, n = 6, q = []; for (let k = 0; k <= n; k++) { const u = k / n, y = y0 + (end - y0) * u, bulge = Math.exp(-Math.pow((((t * 0.09 + i * 0.37) % 1.3) - 0.1 - u) * 9, 2)); q.push([x + 5 * Math.sin(u * 5 + i * 2.2), y, w * (0.78 + 0.22 * Math.sin(u * 7 + i) + 0.42 * bulge + (lake ? 0.9 * Math.pow(u, 7) : u > 0.99 ? 0.62 : u > 0.8 ? 0 : 0))]); }
-      G().run(g, q, id, { edge: 4 });
-    });
-  }
-  /* out of the sewer: as many of them as have been beaten, side by side, one tongue */
-  function tongue(g, t, ids) {
-    const n = Math.min(4, ids.length); g.save(); g.beginPath(); g.rect(40, -200, 300, 280); g.clip();
-    inside(g, A.throat, () => G().bands(g, [ids[3 % ids.length], ids[1 % ids.length], ids[4 % ids.length]], 120, 240, (i, x) => -160 + i * 11 - 2.6 * Math.sin(x * 0.09 + i * 2 + t), { low: -90, step: 3, thick: [1.4, 6] }));
-    const q = (i) => { const u = (i + 0.5) / n - 0.5, w = 74 / n, wob = 2.4 * Math.sin(t * 1.3 + i * 1.1); return [[182 + u * 56, -133 + 22 * u * u * 2, w * 0.7], [180 + u * 62, -122 + 9 * u * u * 4, w], [174 + u * 64 + wob * 0.4, -106, w * 1.04], [166 + u * 66 + wob, -84, w * 1.06], [150 + u * 110, SHORE + 18, w * 1.9]]; };
-    for (let i = 0; i < n; i++) G().band(g, G().way(q(i)), G().INK, 1, 13); for (let i = 0; i < n; i++) G().run(g, q(i), ids[(i + 1) % ids.length], { edge: 1 }); g.restore();
-  }
-  /* the lake: from the wall to the desk, one color behind the other, slow and thick */
-  function lake(g, t, ids, quiet) {
-    const N = quiet > 0.5 ? 4 : 6, y = (i, x) => { const near = i / (N - 1), a = 3 + near * 6, f = 0.03 - near * 0.012; return SHORE + 8 + 82 * Math.pow(near, 1.5) - a * Math.sin(x * f + i * 2.3 + t * (0.5 - near * 0.2) * (i % 2 ? 1 : -1)) - a * 0.6 * Math.sin(x * f * 2.3 - i + t * 0.33); };
-    g.fillStyle = C.ink; g.beginPath(); g.moveTo(-420, 160); for (let x = -420; x <= 420; x += 6) g.lineTo(x, y(0, x) - 4); g.lineTo(420, 160); g.closePath(); g.fill();
-    for (let i = 0; i < N; i++) G().bands(g, [ids[(i * 3 + 1) % ids.length]], -420, 420, (_, x) => y(i, x), { low: 200, thick: quiet > 0.5 ? [2.2 + i * 0.7, 5 + i * 2.6] : [1.3 + i * 0.4, 3 + i * 1.5] });
-  }
-  /* now and then something down there breathes out: x, y, how big, whose */
-  const BUBBLES = [[34, -52, 15, 2, 0.1], [62, -44, 8, 4, 0.55], [-128, -58, 9, 5, 0.3], [112, -18, 17, 6, 0.8], [214, -46, 11, 0, 0.45], [150, -60, 7, 1, 0.7], [-300, -40, 14, 3, 0.2], [330, -30, 13, 2, 0.9]];
-  function bubbles(g, t, ids) { BUBBLES.forEach(([x, y, r0, who, at]) => { const u = (t * 0.11 + at) % 1, r = r0 * Math.min(1, u * 1.5), c = G().of(ids[who % ids.length]); if (r < 3) return; const dome = (k, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r * k, Math.PI, 0); g.quadraticCurveTo(x, y + r * 0.62 * k, x - r * k, y); g.closePath(); g.fill(); }; g.save(); dome(1.28, C.ink); dome(1, c.rim); dome(0.78, c.body); g.translate(r * 0.1, r * 0.06); dome(0.62, C.ink); g.restore(); F.line(g, [[x - r * 0.52, y - r * 0.2, 0.6], [x - r * 0.4, y - r * 0.56, r * 0.2], [x - r * 0.08, y - r * 0.72, 0.6]], C.pale); }); }
-  /* the drain. It has given up: it comes up here */
-  function drain(g, t, ids) {
-    g.save(); g.translate(-52, -23); g.scale(1, 0.36); const r = 58;
-    oval(g, 0, 7, r + 9, r + 13, C.ink); oval(g, 0, 0, r + 4, r + 4, C.accent); oval(g, 0, -5, r - 1, r - 3, C.hot); oval(g, 0, 0, r - 6, r - 6, C.ink); g.save(); g.beginPath(); g.ellipse(0, 0, r - 6, r - 6, 0, 0, TAU); g.clip();
-    for (let k = 2; k >= 0; k--) { const R1 = (k + 0.4 + ((t * 0.3) % 1)) * 20, c = G().of(ids[((k - Math.floor(t * 0.3)) % ids.length + ids.length) % ids.length]); oval(g, 0, 0, R1 + 5, R1 + 5, C.ink); oval(g, 0, 0, R1, R1, c.rim); if (R1 > 3) oval(g, 0, 2, R1 - 3, R1 - 3, c.body); if (R1 > 9) oval(g, 0, 3, R1 - 9, R1 - 9, C.ink); } g.restore();
-    for (let i = -2; i <= 2; i++) { const x = i * 20, h = Math.sqrt(Math.max(0, (r - 2) * (r - 2) - x * x)); poly(g, [[x - 6, -h], [x + 6, -h], [x + 6, h], [x - 6, h]], C.ink); poly(g, [[x - 3.4, -h + 3], [x + 2.6, -h + 3], [x + 2.6, h - 3], [x - 3.4, h - 3]], C.accent); } g.restore();
-  }
-  /* somebody has done everything by the book */
-  function wet(g, t) {
-    g.save(); g.translate(-210, -4); g.rotate(-0.12 + 0.02 * Math.sin(t * 0.9)); g.translate(210, 4 + 1.6 * Math.sin(t * 1.1)); A.leg.draw(g, C.ink, C.ink); A.sign.draw(g, SIGN, C.ink); inside(g, A.sign, () => poly(g, [[-200, -110], [-170, -110], [-170, 10], [-191, 10], [-203, -92]], C.ink));
-    g.fillStyle = C.ink; g.textAlign = 'center'; g.save(); g.translate(-216, -58); g.font = '14.5px Thick'; g.fillText('WET', 0, 0); g.font = '11.6px Thick'; g.fillText('FLOOR', 0, 14); g.restore(); g.restore();
-  }
+  // ---------------------------------------------------------------- what stands around
+  const THINGS = {
+    /* two dials that disagree, and a grate. Whoever looks at it for too long thinks that it is smiling */
+    boiler(g, T) {
+      blot('-24,-232! -25,-700! 27,-700! 24,-232!', { rough: 1, step: 10 }).fill(g, T.body); blot('-24,-232! -25,-700! -4,-700! -2,-232!', { rough: 1, step: 10 }).fill(g, T.ink); brush('25,-700,2.4 24,-420,4 22,-244,3', { rough: 0.9, step: 10 }).fill(g, T.rim); brush('-34,-252,8 0,-248,11 34,-254,8', { rough: 0.6 }).fill(g, T.ink); brush('4,-246,1 20,-247,3.4 32,-250,1.4', { rough: 0.5 }).fill(g, T.rim);
+      for (const x of [-58, 54]) blot(`${x - 9},-20! ${x + 9},-20! ${x + 13},4! ${x - 13},4!`, { rough: 0.6 }).fill(g, T.ink);
+      const q = '-88,-14! -90,-184 -74,-222 -34,-242 32,-242 74,-222 90,-184 88,-14!', drum = blot(q, { rough: 1 }); drum.fill(g, T.body); g.save(); drum.clip(g); blot('-120,-260! -34,-260! -52,-180 -54,-60 -46,0! -120,0!', { rough: 1.4 }).fill(g, T.ink); feather('-30,-262 -54,-180 -56,-70 -46,-6', { n: 42, len: [12, 74], w: 11, dir: 0.06, flat: 1 }).fill(g, T.ink);
+      for (const y of [-166, -26]) { brush(`-92,${y - 8},5 0,${y + 2},9 92,${y - 8},6`, { rough: 0.7 }).fill(g, T.ink); brush(`0,${y + 8},.8 50,${y + 5},3 88,${y - 1},2.4`, { rough: 0.5 }).fill(g, T.rim); } g.restore();
+      merge(brush('20,-243,1 60,-231,4.6 84,-202,7 90,-176,5 89,-90,5.4 88,-18,2.4', { rough: 0.9 }), feather('86,-208 90,-150 88,-40', { n: 16, len: [5, 20], w: 5, dir: Math.PI, flat: 1 })).fill(g, T.rim); for (const [x, y] of [[70, -186], [40, -192], [72, -46], [40, -42]]) dot(g, x, y, 2.6, 2.6, T.rim);
+      for (const [x, y, r, a] of [[-20, -128, 17, 2.5], [34, -130, 21, -0.5]]) { dot(g, x, y, r + 5, r + 5, T.ink); dot(g, x, y, r, r, T.pale); dot(g, x - r * 0.3, y + r * 0.1, r * 0.92, r * 0.96, T.pale); for (let i = 0; i < 5; i++) { const b = 2.6 + i * 0.98; line(g, [[x + Math.cos(b) * r * 0.9, y + Math.sin(b) * r * 0.9, 2], [x + Math.cos(b) * r * 0.66, y + Math.sin(b) * r * 0.66, 2]], T.ink); } line(g, [[x - Math.cos(a) * 4, y - Math.sin(a) * 4, 3.4], [x + Math.cos(a) * r * 0.74, y + Math.sin(a) * r * 0.74, 1.6]], T.ink); dot(g, x, y, 3, 3, T.ink); }
+      blot('-42,-92! 62,-94! 58,-58 10,-44 -38,-56!', { rough: 0.8 }).fill(g, T.ink); for (let i = 0; i < 6; i++) { const x = -32 + i * 15.6, h = 12 * Math.sin((i + 1) / 7 * Math.PI); blot(`${x},-86! ${x + 9},-87! ${x + 8.4},${-66 + h}! ${x + 1},${-67 + h}!`, { rough: 0.5 }).fill(g, T.glow); }
+    },
+    /* nobody has ever come to get any of it */
+    lost(g, T, d) {
+      brush('-40,-60,6 -47,-118,6 -48,-130,6 -38,-142,6 -28,-134,5 -28,-124,4', { rough: 0.5 }).fill(g, T.body); brush('-43,-62,1 -45,-114,2.4 -46,-130,1.6', { rough: 0.4 }).fill(g, T.rim);      // an umbrella
+      for (const x of [-15, 21]) { dot(g, x, -106, 11, 11, T.body); } blot('-24,-64! -24,-90 -12,-106 4,-110 20,-105 30,-90 30,-64!', { rough: 0.8 }).fill(g, T.body); brush('10,-110,1 28,-112,3.4 33,-102,3 32,-84,2 31,-68,1', { rough: 0.6 }).fill(g, T.rim); dot(g, 14, -90, 4.6, 4.6, T.pale); dot(g, 14, -90, 2, 2, T.ink); for (const s of [-1, 1]) line(g, [[-8 - 4 * s, -94, 2], [-8 + 4 * s, -86, 2]], T.pale); dot(g, 3, -80, 4, 3, T.ink);      // a bear with one button
+      blot('44,-66! 42,-98 46,-118 56,-124 65,-116 66,-98 76,-104 82,-98 74,-82 66,-66!', { rough: 0.6 }).fill(g, T.body); brush('57,-123,1 66,-116,3.2 67,-100,1.4', { rough: 0.5 }).fill(g, T.rim); for (const y of [-78, -87]) brush(`45,${y},1.4 56,${y + 2},2.6 66,${y},1.4`, { rough: 0.4 }).fill(g, T.pale);      // one mitten, and it waves
+      const box = blot('-70,-72! 74,-76! 66,2! -62,2!', { rough: 1 }); box.fill(g, T.body); g.save(); box.clip(g); feather('-74,-74 -66,-30 -62,4', { n: 18, len: [12, 52], w: 8, dir: 0.05, flat: 1 }).fill(g, T.ink); brush('-72,-67,3 0,-69,5 76,-71,3', { rough: 0.7 }).fill(g, T.ink); g.restore(); brush('74,-75,2 71,-36,3.8 66,0,1.6', { rough: 0.7 }).fill(g, T.rim); brush('-70,-73,1.4 0,-75,3 74,-77,2', { rough: 0.7, dry: 0.2 }).fill(g, T.rim);
+      blot('-36,-54! 44,-57! 46,-22! -34,-19!', { rough: 0.6 }).fill(g, T.pale); at(g, 5, -43, 0, 1, () => { g.scale(d, 1); say(g, 'LOST', 0, 0, 22, -0.03 * d, T.word); say(g, 'not found', 0, 14, 12, -0.03 * d, T.word, 'Hand'); }); blot('40,-4! 46,-26 62,-30 70,-20 90,-14 94,0 92,5! 40,5!', { rough: 0.6 }).fill(g, T.ink); brush('47,-25,1 62,-29,3 70,-20,3 90,-14,3 94,0,1.4', { rough: 0.5 }).fill(g, T.rim); for (const x of [64, 72, 80]) line(g, [[x, -20 + (x - 64) * 0.3, 1.8], [x + 5, -12 + (x - 64) * 0.2, 1.8]], T.pale);      // and one shoe
+    },
+    /* chairs, put into each other for the holidays. The holidays were in 1994 */
+    chairs(g, T) {
+      const bar = (a, b, w) => brush(`${a},${w * 0.8} ${b},${w}`, { rough: 0.7 }); for (let i = 2; i >= 0; i--) { const y = -i * 30, x = i * 5; merge(bar(`${x - 30},${y - 62}`, `${x - 42},${y}`, 6), bar(`${x + 26},${y - 62}`, `${x + 36},${y}`, 6), bar(`${x - 14},${y - 64}`, `${x - 19},${y - 8}`, 5), bar(`${x + 30},${y - 62}`, `${x + 38},${y - 134}`, 6)).fill(g, T.body); brush(`${x + 29},${y - 60},1 ${x + 39},${y},2.2`, { rough: 0.5 }).fill(g, T.rim); brush(`${x + 41},${y - 134},2 ${x + 34},${y - 66},2`, { rough: 0.5 }).fill(g, T.rim); blot(`${x - 34},${y - 70}! ${x + 34},${y - 72}! ${x + 36},${y - 62}! ${x - 32},${y - 59}!`, { rough: 0.6 }).fill(g, T.body); brush(`${x - 34},${y - 70},1.2 ${x + 4},${y - 72},2.8 ${x + 35},${y - 72},1.4`, { rough: 0.5 }).fill(g, T.rim); blot(`${x + 20},${y - 138}! ${x + 46},${y - 142}! ${x + 41},${y - 104}! ${x + 17},${y - 100}!`, { rough: 0.7 }).fill(g, T.body); brush(`${x + 20},${y - 138},1.2 ${x + 34},${y - 141},2.6 ${x + 46},${y - 142},2.6 ${x + 41},${y - 106},1.4`, { rough: 0.5 }).fill(g, T.rim); }
+    },
+    /* the other two are in a play. He has been waiting down here for his big moment */
+    tree(g, T, d) {
+      blot('-15,0! -11,-96! 15,-96! 21,0!', { rough: 1 }).fill(g, T.body); brush('14,-94,1.6 17,-50,3 21,0,1.4', { rough: 0.7 }).fill(g, T.rim); const c = blot('-60,-96 -84,-118 -76,-150 -88,-178 -62,-200 -54,-234 -18,-238 4,-258 34,-240 62,-230 68,-200 90,-176 78,-148 84,-116 54,-94 0,-86', { rough: 1.4 }); c.fill(g, T.body); g.save(); c.clip(g); feather('-40,-262 -50,-180 -30,-84', { n: 30, len: [16, 64], w: 10, dir: 0.16, flat: 1 }).fill(g, T.ink); blot('-110,-270! -38,-270! -50,-180 -28,-80! -110,-80!', { rough: 1.4 }).fill(g, T.ink); g.restore();
+      merge(brush('6,-257,1 34,-240,4 62,-230,4 68,-201,4 90,-176,4 78,-148,4 84,-116,3.4 56,-95,1', { rough: 0.9 }), brush('10,-196,1 24,-188,3.4 36,-194,1', { rough: 0.6 }), brush('30,-150,1 44,-142,3.4 58,-149,1', { rough: 0.6 })).fill(g, T.rim); blot('-34,-78! 42,-82! 44,-38! -32,-34!', { rough: 0.7 }).fill(g, T.pale); at(g, 5, -66, 0, 1, () => { g.scale(d, 1); say(g, 'TREE', 0, 0, 21, -0.04 * d, T.word); say(g, 'no. 3', 0, 16, 15, -0.04 * d, T.word, 'Hand'); });
+    },
+    /* it is always the same drop */
+    bucket(g, T) {
+      brush('-32,-54,2.6 -20,-80,3.4 6,-86,3.4 28,-76,3 34,-54,2.2', { rough: 0.5 }).fill(g, T.rim); const b = blot('-35,-56! 35,-57! 26,1! -25,1!', { rough: 0.8 }); b.fill(g, T.body); g.save(); b.clip(g); blot('-50,-70! -6,-70! -4,8! -50,8!', { rough: 0.8 }).fill(g, T.ink); feather('-8,-60 -6,-30 -6,4', { n: 14, len: [8, 30], w: 7, dir: 0.05, flat: 1 }).fill(g, T.ink); g.restore(); brush('35,-56,2 31,-28,4 26,0,1.6', { rough: 0.6 }).fill(g, T.rim); dot(g, 0, -56, 36, 8.6, T.ink); dot(g, 0, -56, 32, 5.8, T.body); brush('-20,-55,.8 4,-53,2.6 26,-56,.8', { rough: 0.4 }).fill(g, T.rim);
+    },
+    /* a plank with what a janitor needs. 0,0: the middle of its upper edge */
+    shelf(g, T, d) {
+      const B = [[-84, 17, 50, 'SOAP'], [-44, 20, 62, 'MORE SOAP'], [4, 22, 44, 'NOT SOAP'], [46, 15, 58, ''], [82, 18, 40, '?']]; for (const [x, w, h, s] of B) { const b = blot(`${x - w},0! ${x - w},${-h * 0.66} ${x - w * 0.5},${-h * 0.82}! ${x - w * 0.42},${-h}! ${x + w * 0.42},${-h}! ${x + w * 0.5},${-h * 0.82}! ${x + w},${-h * 0.66} ${x + w},0!`, { rough: 0.6 }); b.fill(g, T.body); g.save(); b.clip(g); feather(`${x - w * 0.5},${-h} ${x - w * 0.5},0`, { n: 9, len: [5, w * 0.9], w: 6, dir: 0, flat: 1 }).fill(g, T.ink); blot(`${x - w - 4},${-h}! ${x - w * 0.5},${-h}! ${x - w * 0.5},4! ${x - w - 4},4!`).fill(g, T.ink); g.restore(); brush(`${x + w * 0.5},${-h * 0.8},1 ${x + w},${-h * 0.62},3 ${x + w},-2,1.4`, { rough: 0.5 }).fill(g, T.rim); if (!s) continue; blot(`${x - w * 0.7},${-h * 0.58}! ${x + w * 0.8},${-h * 0.6}! ${x + w * 0.8},${-h * 0.16}! ${x - w * 0.7},${-h * 0.14}!`, { rough: 0.5 }).fill(g, T.pale); at(g, x + 1, -h * 0.36, 0, 1, () => { g.scale(d, 1); const q = s.split(' '); q.forEach((u, i) => say(g, u, 0, (i - (q.length - 1) / 2) * 10.5, q.length > 1 || s.length > 1 ? 10.5 : 18, 0, T.word)); }); }
+      blot('-112,0! 112,-2! 112,9! -112,11!', { rough: 0.8 }).fill(g, T.body); brush('-112,1,1.6 0,-0.6,3.4 112,-1,2.4', { rough: 0.7 }).fill(g, T.rim); for (const x of [-80, 78]) blot(`${x - 4},10! ${x + 4},10! ${x + 3},42! ${x - 22},12!`, { rough: 0.5 }).fill(g, T.body);
+    },
+    /* somebody who was the principal before the principal. 0,0: its middle */
+    portrait(g, T) {
+      blot('-34,-44! 33,-46! 35,44! -33,45!', { rough: 0.9 }).fill(g, T.body); blot('-25,-35! 24,-37! 26,35! -24,36!', { rough: 0.6 }).fill(g, T.ink); brush('-34,-44,1.4 0,-46,2.6 33,-46,3 35,0,3.6 35,44,1.4', { rough: 0.6 }).fill(g, T.rim); blot('-14,35! -18,22 -6,14 -12,-4 -8,-20 4,-25 14,-17 13,0 7,13 20,22 20,35!', { rough: 0.5 }).fill(g, T.body); brush('6,-24,1 15,-16,2.6 13,1,2 8,12,1', { rough: 0.4 }).fill(g, T.rim); for (const x of [-4, 6]) dot(g, x, -8, 2, 2.4, T.ink); brush('-4,3,.8 2,1.6,2 8,3.4,.8', { rough: 0.3 }).fill(g, T.ink);
+    },
+    /* nobody knows what it shuts off. 0,0: its middle */
+    wheel(g, T) { const ring = (w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, 21, 20, 0, 0, TAU); g.stroke(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3; line(g, [[0, 0, w], [Math.cos(a) * 20, Math.sin(a) * 19, w]], c); } }; ring(11, T.ink); ring(5, T.body); g.strokeStyle = T.rim; g.lineWidth = 2.4; g.beginPath(); g.ellipse(1, 0, 22, 21, 0, -1.2, 0.9); g.stroke(); dot(g, 0, 0, 6, 6, T.ink); dot(g, 1, 0, 3, 3, T.rim); },
+    /* what hangs on a string: what it costs, or where a pipe comes from. T.says. 0,0: where the string begins */
+    tag(g, T, d) { const w = 12 + T.says.length * 6.4; brush('0,0,1.6 1,12,1.8 0,22,1.4', { rough: 0.3 }).fill(g, T.rim); blot(`${-w + 6},20! ${w - 4},19! ${w},27! ${w - 1},44! ${-w},45! ${-w - 1},27!`, { rough: 0.6 }).fill(g, T.pale); at(g, 0, 33.4, 0, 1, () => { g.scale(d, 1); say(g, T.says, 0, 0, 18, 0.02, T.word); }); },
+    /* over it goes, or not */
+    horse(g, T) { for (const [x, y] of [[-46, -46], [44, -52]]) blot(`${x - 7},-86! ${x + 7},-86! ${y < -50 ? x + 22 : x - 8},0! ${y < -50 ? x + 12 : x - 20},0!`, { rough: 0.7 }).fill(g, T.body); const b = blot('-76,-84 -80,-112 -60,-124! 58,-128! 80,-114 78,-86 60,-78! -60,-74!', { rough: 1 }); b.fill(g, T.body); g.save(); b.clip(g); feather('-80,-90 0,-86 82,-92', { n: 30, len: [8, 26], w: 7, dir: -Math.PI / 2, flat: 1 }).fill(g, T.ink); for (const x of [-26, 20]) brush(`${x},-130,5 ${x + 3},-76,5`, { rough: 0.5 }).fill(g, T.ink); g.restore(); brush('-60,-124,1.4 0,-127,4 58,-128,4.4 80,-114,3 79,-90,1.4', { rough: 0.9 }).fill(g, T.rim); },
+  };
+  const put = (g, name, x, y, z, T, d = 1) => { g.save(); g.translate(x, y); g.scale(z * d, z); THINGS[name](g, T, d); g.restore(); };
 
-  /* Without the goo (a test paints rooms without it) it is a dry cellar */
-  const DROPS = [[-150, -280, 8, 0], [-34, -280, 11, 5], [146, -280, 9, 6], [232, -316, 10, 2], [-12, -280, 6, 3], [330, -280, 11, 4]];
-  function drops(g, t, ids) { const top = Stage.view.side ? 0 : 36; DROPS.forEach(([x, y, w, who], i) => { const u = (t * 0.16 + i * 0.29) % 1, len = 12 + 20 * u * u; G().run(g, [[x, y - 8 + top, w * 1.5], [x, y + len * 0.5 + top, w * 0.5], [x, y + len + top, w * 0.95]], ids[who % ids.length], { edge: 3 }); }); }
-
-  function room(g, L, t, o) {
-    if (!A) make(); o = o || {}; const v = L || Stage.view, wetly = !!BT.Goo, ids = o.beaten && o.beaten.length ? o.beaten : ALL, id = (i) => ids[i % ids.length], quiet = o.quiet === undefined ? (v.side && !v.short ? 0 : 1) : o.quiet;
-    g.fillStyle = C.ink; g.fillRect(-420, -420, 840, 640); light(g, t, quiet); if (wetly) { down(g, t, ids, quiet); drops(g, t, ids); } if (still) F.lay(g, still); else iron(g);
-    // what is in the boiler wants out
-    g.save(); g.translate(8, 0); A.mouth.draw(g, C.ink, C.ink); if (wetly) inside(g, A.mouth, () => G().bands(g, [id(2), id(0), id(4)], -220, -150, (i, x) => -143 + i * 13 - 2.4 * Math.sin(x * 0.12 + i * 2 + t * 1.4), { low: -90, step: 3, thick: [1.6, 9] }));
-    for (let i = 0; i < 4; i++) poly(g, [[-207 + i * 14 - 2.6, -160], [-207 + i * 14 + 2.6, -160], [-207 + i * 14 + 2.6, -100], [-207 + i * 14 - 2.6, -100]], C.ink); g.restore();
-    if (wetly) { tongue(g, t, ids); lake(g, t, ids, quiet); bubbles(g, t, ids); drain(g, t, ids); } if (o.sign !== false) wet(g, t); g.fillStyle = C.ink; g.fillRect(-420, 1, 840, 200);
+  /* somebody small lives here as well. n: who it is, so that no two of them blink together */
+  function watch(g, t, x, y, c, ink, n = 0, k = 1) {
+    const e = (t + n * 4.3) % 13, there = BT.Ink.smooth(3, 3.2, e) * (1 - BT.Ink.smooth(11, 11.1, e)), shut = (e > 5.6 && e < 5.74) || (e > 8.9 && e < 9.02) ? 0.12 : 1; if (there < 0.1) return; const look = Math.sin(t * 0.45 + n) > 0 ? 1.3 : -1.3;
+    for (const d of [-7, 7]) { dot(g, x + d * k, y, 4.6 * k, 5 * k * there * shut, c); if (shut > 0.5) dot(g, x + (d + look) * k, y + 0.4, 1.8 * k, 2.8 * k * there, ink); }
   }
-  BT.Basement = { palette: C, room, build: make, free() { if (still) still.free(); A = still = null; } };
+  BT.Basement = { pile, pool, beam, lit, masonry, across, upright, put, watch, THINGS: Object.keys(THINGS) };
 })(window.BT = window.BT || {});
