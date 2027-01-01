@@ -57,8 +57,8 @@
   }
 
   /* An evening glove. The wrist is at 0,0 and the fingers point up, the thumb on the left. From index to little finger:
-     u curl 0 straight .. 1 folded, a the way it points (radians), h how far it bends sideways on the way. th [angle, tuck] thumb, lean all of it, front 1 we look into the palm,
-     stiff 1 every fingertip is awake, also in a glove that is too long */
+     u curl 0 straight .. 1 folded, a the way it points (radians), h how far it bends sideways on the way. k how far it bends at the knuckle halfway, and only there. th [angle, tuck] thumb, lean all of it, front 1 we look into the palm,
+     stiff 1 every fingertip is awake, also in a glove that is too long (only the one he has left behind is: hers fit, for empty tips that hang down looked like hooks) */
   const KN = [[-17, -55, 15], [-5.6, -61, 15.6], [7, -59, 15], [17.6, -51, 13]], LEN = [[27, 18, 14], [30, 20, 15], [28, 19, 14], [20, 14, 11]];
   const PALM = [[0, 19], [-10, 14], [-14, 4], [-16, -4], [-22, -20], [-26, -38], [-24.5, -52], [-17, -60], [-11, -58.5], [-5, -64], [1, -61.5], [7, -62.5], [12.5, -57.5], [18, -56], [24.5, -50], [25.5, -36], [22, -18], [16, -4], [13.5, 4], [9.5, 14]];
   let palm = null;
@@ -72,7 +72,7 @@
     const f = side < 0 ? -1 : 1, sh = (c.shade === undefined ? 0.8 : c.shade) - w; g.save(); g.translate(x, y); g.rotate(w); g.scale(z * f * Math.max(0.24, Math.abs(side)), z);
     const L = c.long || 1, fat = c.fat || 1, tip = c.tip || 0.46, k = { ink: c.ink, w: c.w, sx: Math.cos(sh) * f, sy: Math.sin(sh) }, skin = palmOf(), front = p.front > 0.5, laid = !!o.brim, over = [], E = c.empty ? { x: Math.sin(w + (o.limp || 0)) * f, y: Math.cos(w + (o.limp || 0)) } : null;
     const D = [3, 2, 1, 0].map((i) => {
-      const [kx, ky, w0] = KN[i], u = clamp(p.u[i], -0.12, 1.08), a = (p.lean || 0) + p.a[i], t1 = u * 1.3, t2 = t1 + u * 1.45, X = [kx], Y = [ky], A = [a, a + p.h[i] * 0.55, a + p.h[i] * 1.25], l = [LEN[i][0] * Math.cos(t1), LEN[i][1] * Math.cos(t2), LEN[i][2] * Math.cos(t2 + u * 0.75)];
+      const [kx, ky, w0] = KN[i], u = clamp(p.u[i], -0.12, 1.08), a = (p.lean || 0) + p.a[i], t1 = u * 1.3, t2 = t1 + u * 1.45, X = [kx], Y = [ky], b = p.k ? p.k[i] : 0, A = [a, a + p.h[i] * 0.55 + b, a + p.h[i] * 1.25 + b * 1.1], l = [LEN[i][0] * Math.cos(t1), LEN[i][1] * Math.cos(t2), LEN[i][2] * Math.cos(t2 + u * 0.75)];
       for (let j = 0; j < 3; j++) { X.push(X[j] + Math.sin(A[j]) * l[j] * L); Y.push(Y[j] - Math.cos(A[j]) * l[j] * L); } return { i, w: w0 * fat, u, X, Y, A, a };
     });
     const finger = ({ i, w: v, u, X, Y, A, a }) => {
@@ -115,7 +115,7 @@
     for (const [v, u] of [[-14.4, -9], [1.2, 1.6], [16, 11]]) line(g, [[r + 20, v, 0.8], [r + 28, lerp(v, u, 0.4), 3.2], [r + 41, u, 0.8]], c.seam);        // the darts: this is the back of it
     g.restore();
   }
-  const hand = (u, a, h, th, front = 0, lean = 0, stiff = 0, stick = 0, brim = 0) => ({ u, a, h, th, front, lean, stiff, stick, brim });
+  const hand = (u, a, h, th, front = 0, lean = 0, stiff = 0, stick = 0, brim = 0, k = [0, 0, 0, 0]) => ({ u, a, h, th, front, lean, stiff, stick, brim, k });
   const HAND = {
     open: hand([0, 0, 0.04, 0], [-0.3, -0.06, 0.17, 0.44], [-0.12, -0.02, 0.06, 0.12], [-0.95, 0.35]), palm: hand([0, 0, 0.04, 0], [-0.3, -0.06, 0.17, 0.44], [-0.12, -0.02, 0.06, 0.12], [-0.95, 0.35], 1),
     limp: hand([0.18, 0.3, 0.36, 0.3], [-0.06, 0.02, 0.1, 0.2], [0.3, 0.42, 0.5, 0.56], [-0.3, 0.3], 0, 0.1), swoon: hand([0.06, 0.12, 0.16, 0.1], [-0.16, -0.04, 0.08, 0.24], [-0.24, -0.3, -0.34, -0.3], [-0.55, 0.4], 1),
@@ -218,7 +218,7 @@
   /* ================================================================ HALL
      Everything is black except where she has pointed the lamp, and there it is a curtain. Until the very end: then the color of her subject gets in, all of it at once.
      Her spotlight, the curtains, the props, what she wears, her gloves and her hair, and herself. */
-  const INKED = { fill: INK, ink: PAPER, seam: PAPER, hi: PAPER, w: [2, 4.2], shade: -2.3, long: 0.92, fat: 1.08, empty: true }, PINK = { fill: C.hot, ink: INK, seam: INK, hi: C.pale, w: [1.4, 4.2], shade: 0.8, long: 0.92, fat: 1.08, empty: true };
+  const INKED = { fill: INK, ink: PAPER, seam: PAPER, hi: PAPER, w: [2, 4.2], shade: -2.3, long: 0.94, fat: 1.08, tip: 0.7 }, PINK = { fill: C.hot, ink: INK, seam: INK, hi: C.pale, w: [1.4, 4.2], shade: 0.8, long: 0.94, fat: 1.08, tip: 0.7 };
   const TONE = [0, 1, 2, 3, 4, 5, 6].map((n) => ({
     n, spot: n > 0 ? C.accent : PAPER, room: n > 1 ? 1 : 0, prop: n > 2 ? 1 : 0, bow: n > 3 ? C.hot : PAPER, dots: n > 3 ? C.deep : INK, rope: n > 3 ? C.accent : PAPER, rim: n > 3 ? C.hot : PAPER, tag: n > 3 ? C.accent : PAPER, word: n > 3 ? C.deep : INK, sheen: n > 4 ? C.deep : PAPER,
     glove: n > 4 ? PINK : INKED, arm: n > 4 ? { fill: C.hot, ink: INK, w: [1.4, 4.2], shade: 0.8, fold: INK } : { fill: INK, ink: PAPER, w: [-0.8, 3.4], shade: -2.3, fold: PAPER }, hair: n > 4 ? C.hot : PAPER,
@@ -361,7 +361,7 @@
     /* she would like to thank absolutely nobody */
     muse: (u, t) => ({
       x: -4, y: 3, turn: -0.12, open: [0.9, 0.95], sq: [0.24, 0.24], slant: [-0.3, -0.3], iris: 1.05, brow: [[20, -0.5], [20, -0.5]], mouth: { w: 20, l: -5, r: -7, top: 2, open: 1, skew: 0, tooth: 0 }, cry: 0.5,
-      hand: [100, -40], wrist: -0.86, fingers: HAND.muse, elbow: [196, 18], on: 0.8, lead: [0.5 + 0.2 * Math.sin(u * 1.3), -1, 1], faint: 0.6, bow: 0.3,
+      hand: [120, -40], wrist: -0.66, fingers: HAND.muse, elbow: [196, 18], on: 0.8, lead: [0.5 + 0.2 * Math.sin(u * 1.3), -1, 1], faint: 0.6, bow: 0.3,
     }),
     /* now and then the performance stops. the face underneath is not doing anything at all */
     blank: { turn: 0, size: 1.1, open: [0.82, 0.82], sq: [0, 0], slant: [0, 0], iris: 0.62, brow: [[2, 0], [2, 0]], mouth: { w: 22, l: 0, r: 0, top: 0, open: 1, skew: 0, tooth: 0, lip: 7 }, cry: 0, act: 0, lead: [0, 0.1, 1], hand: [136, -18], wrist: -0.9, fingers: HAND.limp, elbow: [214, 34], on: 0, faint: 0 },
@@ -435,7 +435,7 @@
       };
     },
   };
-  HAND.muse = hand([0.5, 0.42, 0.34, 0.1], [0, 0.06, 0.12, 0.3], [-0.5, -0.5, -0.4, -0.2], [-0.5, 0.3], 0);
+  HAND.muse = hand([0, 0, 0, 0], [-0.1, 0, 0.1, 0.24], [0, 0, 0, 0], [-0.85, 0.2], 0, 0, 0, 0, 0, [0.34, 0.5, 0.62, 0.66]);
   const s0calm = () => Stage.calm;
   /*              late  long  back past arc */
   const KID_CUE = {
