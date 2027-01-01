@@ -270,15 +270,15 @@
         thing(g, 'magnifier', x + S * 0.092, y - S * 0.082, S, { a: -PI / 2 + 0.3 * off });
       } };
   };
-  /* HOLD, and somebody has hung them along everything that is lit. One after the other they come on */
+  /* HOLD, and somebody has hung them along everything that is lit. One after the other they come on, with a few short rays round each: a glow would be a grey veil over the marks */
   FEAT.stringLights = (e, B) => {
     const z = B.z, all = (e.lines || []).slice(0, 8).map((l, j) => { const P = l.map((c) => B.mid(B.id(c))), a = P[0], b = P[P.length - 1], d = hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, m = P.length + 1, q = z * 0.46; return { j, m, at: (u) => { const w = lerp(-q, d + q, u), hang = abs(sin(PI * u * P.length)) * z * 0.16; return { x: a.x + ux * w, y: a.y + uy * w + hang }; } }; }), T1 = 0.12, n = all.reduce((m, l) => max(m, l.m), 1);
     return { hold: 0.34, lasts: 0.86, still: 0.4, beats: [[0, { sfx: 'whoosh', o: { vol: 0.4 } }], [T1, { sfx: 'sparkle' }]].concat([0, 1, 2].map((i) => [T1 + 0.07 * i, { sfx: 'tap', o: { vol: 0.5, pitch: 3 * i } }])),
       draw(g, s) {
         const come = outCubic(span(s, 0, T1 + 0.04)), off = inCubic(span(s, 0.6, 0.84)); if (off >= 1) return; g.save(); g.lineCap = g.lineJoin = 'round';
         for (const l of all) {
-          const fall = off * high(B) * 0.5, wire = () => { g.beginPath(); for (let i = 0; i <= 24; i++) { const p = l.at(i / 24 * come); g.lineTo(p.x, p.y + fall * (0.7 + 0.3 * i / 24)); } g.stroke(); }; g.strokeStyle = N; g.lineWidth = max(3.4, z * 0.085); wire(); g.strokeStyle = C.teal; g.lineWidth = max(1.4, z * 0.034); wire();
-          for (let i = 0; i < l.m; i++) { const u = i / (l.m - 1); if (u > come) continue; const p = l.at(u), y = p.y + fall * (0.7 + 0.3 * u), t = s - T1 - 0.2 * i / n - 0.03 * l.j, k = z * 0.17, lit = t > 0 && ((s * 7 + i + l.j) % 4 > 0.6), c = LAMPS[(i + l.j) % 4], up = t > 0 ? 1 + 0.4 * (1 - span(t, 0, 0.12)) : 1; if (lit) { g.save(); g.globalAlpha = 0.34 * (1 - off); dot(g, p.x, y + k, k * 2.7 * up, k * 2.7 * up, c); g.restore(); } dot(g, p.x + k * 0.14, y + k * 1.2, k * 1.12 * up, k * 1.42 * up, N); dot(g, p.x, y + k * 1.06, k * 0.76 * up, k * 1.04 * up, lit ? c : '#9a9183'); if (lit) dot(g, p.x - k * 0.22, y + k * 0.72, k * 0.24, k * 0.34, C.cream); }
+          const fall = off * high(B) * 0.5, wire = () => { g.beginPath(); for (let i = 0; i <= 24; i++) { const p = l.at(i / 24 * come); g.lineTo(p.x, p.y + fall * (0.7 + 0.3 * i / 24)); } g.stroke(); }; g.strokeStyle = N; g.lineWidth = max(4.4, z * 0.11); wire(); g.strokeStyle = C.teal; g.lineWidth = max(1.8, z * 0.044); wire();
+          for (let i = 0; i < l.m; i++) { const u = i / (l.m - 1); if (u > come) continue; const p = l.at(u), y = p.y + fall * (0.7 + 0.3 * u), t = s - T1 - 0.2 * i / n - 0.03 * l.j, k = z * 0.17, lit = t > 0 && ((s * 7 + i + l.j) % 4 > 0.6), c = LAMPS[(i + l.j) % 4], up = t > 0 ? 1 + 0.4 * (1 - span(t, 0, 0.12)) : 1; if (lit) { const r0 = k * 1.75 * up, r1 = k * 2.75 * up, h = 0.13; g.fillStyle = c; g.beginPath(); for (let j = 0; j < 9; j++) { const q = j / 9 * TAU + i; g.moveTo(p.x + cos(q - h) * r0, y + k + sin(q - h) * r0); g.lineTo(p.x + cos(q) * r1, y + k + sin(q) * r1); g.lineTo(p.x + cos(q + h) * r0, y + k + sin(q + h) * r0); } g.fill(); } dot(g, p.x + k * 0.14, y + k * 1.2, k * 1.12 * up, k * 1.42 * up, N); dot(g, p.x, y + k * 1.06, k * 0.76 * up, k * 1.04 * up, lit ? c : '#9a9183'); if (lit) dot(g, p.x - k * 0.22, y + k * 0.72, k * 0.24, k * 0.34, C.cream); }
         } g.restore();
       } };
   };

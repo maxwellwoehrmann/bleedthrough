@@ -5,7 +5,7 @@
    THE PICTURES. A living picture (the room, them, the page, the bar with their name) is painted once per blow, on a sheet. Three fills take its colour out and pull what is left apart into black and white: that is the
    `tone`. Out of it comes what is hung up: bone and ink, the same with the page turned over, or one flat dye with its black left black. A held picture is one drawImage
      Epic.take()               -> g, as large as the glass, black: paint the living picture on it, in as many frames as you like
-     Epic.drain({ pal, boss }) and now it is black and white. pal: the palette of whoever sits there (their skin is always paper, whatever colour it is)        boss: their id, if it is the grown-up        close: there is no page in it        head: false, there is no bar with their name either        turned: a place on that bar that is to be the other way round
+     Epic.drain({ pal, boss }) and now it is black and white. pal: the palette of whoever sits there (their skin is always paper, whatever colour it is)        boss: their id, if it is the grown-up        close: there is no page in it        struck: and it is the last blow that hits them        head: false, there is no bar with their name either        turned: a place on that bar that is to be the other way round
      Epic.hang(id, tint, hand) makes the sheet 'a' or 'b' out of it. tint: 'bone', 'neg' (the page is black and its lines are bone; they are left alone: nobody gets a face turned inside out), or a colour.   hand(g): their hand, which lies on the page and does not belong to it
      Epic.show(g, id, hit)     hit 1..0: how hard it has just been struck        Epic.sway(hit)  the same push, for what lies on it        Epic.give(g, id, k)  and the sheet of paper in it jumps under what has landed on it
    HOW ONE BECOMES THE NEXT. Both eat a hole into the sheet on top, with a wet blue edge that runs ahead of it, and what is under it shows
@@ -35,15 +35,19 @@
   /* the same colour, as bright as that and so much stronger */
   function mix(h, to, strong = 1, turn = hue(h)) { const a = turn / 60, at = (s) => [5, 3, 1].map((n) => { const k = (n + a) % 6; return 255 * (1 - s * clamp(Math.min(k, 4 - k))); }); let s = clamp(chroma(h) * strong), c = at(s); while (lum(hex(c)) < to && s > 0.02) c = at((s -= 0.03)); const k = Math.min(1, to / lum(hex(c))); return hex(c.map((v) => v * k)); }
   const swallows = (h) => { const a = hue(h); return a > 204 && a < 251 && chroma(h) > 0.4 && lum(h) < 0.6; };
+  /* a violet lies next to your blue as well: it goes on to plum, and there the stroke stands on it */
+  const plum = (h) => { const a = hue(h); return a > 232 && a < 288 && chroma(h) > 0.35 && lum(h) < 0.5 ? mix(h, lum(h), 1, 284 + (a - 232) * 0.12) : h; };
   /* The three flat colours of a person: dark, then hot, then bright. A world as blue as your ink goes a step to the green, or to the violet */
   function dyes(p) {
     if (!p || !p.deep || !p.hot || !p.accent) return ['#0f8790', '#df3d1c', '#ffc914']; const hot = swallows(p.hot) ? p.accent : p.hot, l = lum(hot), bright = lum(p.accent) > 0.6 ? p.accent : mix(p.accent, 0.66);
-    return [swallows(p.deep) ? mix(p.deep, 0.34, 1, hue(p.deep) < 232 ? 190 : 278) : lum(p.deep) < 0.34 ? mix(p.deep, 0.34, 0.92) : p.deep, l < 0.34 ? mix(hot, 0.36) : l > 0.6 ? mix(hot, 0.57, 1.5) : hot, bright];
+    return [plum(swallows(p.deep) ? mix(p.deep, 0.34, 1, hue(p.deep) < 232 ? 190 : 278) : lum(p.deep) < 0.34 ? mix(p.deep, 0.34, 0.92) : p.deep), l < 0.34 ? mix(hot, 0.36) : l > 0.6 ? mix(hot, 0.57, 1.5) : hot, bright];
   }
   /* Where black ends and paper begins: near the middle, and as far as possible from every colour that person has. But skin is always paper: those whose skin is dark (a red one, a blue screen) have a border of their own below it. A scene whose boss needs another one says so itself (border: [black ends, paper begins], or a function, for somebody who changes with his rounds) */
-  const OWN = { myth: [0.335, 0.385], history: [0.12, 0.2], computers: [0.12, 0.2], lunch: [0.22, 0.32], drama: [0.1, 0.18], gym: [0.2, 0.3], music: [0.26, 0.36] };
-  function border(p, boss) {
-    const sc = boss && BT.Scenes && BT.Scenes[boss], own = sc && (typeof sc.border === 'function' ? sc.border() : sc.border) || OWN[boss]; if (own) return own; if (!boss || !p) return [0.42, 0.56]; const l = [p.ink, p.deep, p.hot, p.accent, p.pale].filter(Boolean).map(lum); let best = 0.45, top = -1;
+  const OWN = { myth: [0.335, 0.385], history: [0.12, 0.2], computers: [0.12, 0.2], lunch: [0.22, 0.32], drama: [0.1, 0.18], gym: [0.2, 0.3], music: [0.26, 0.36], geography: [0.41, 0.46] },
+    /* his globe has a black sea, or it would be a blank ball. But struck he has it down to his nose, and from close by it is all there is: then the sea is paper as well, for the colour of TIC has to lie somewhere */
+    STRUCK = { geography: [0.2, 0.32] };
+  function border(p, boss, struck) {
+    const sc = boss && BT.Scenes && BT.Scenes[boss], own = sc && (typeof sc.border === 'function' ? sc.border() : sc.border) || struck && STRUCK[boss] || OWN[boss]; if (own) return own; if (!boss || !p) return [0.42, 0.56]; const l = [p.ink, p.deep, p.hot, p.accent, p.pale].filter(Boolean).map(lum); let best = 0.45, top = -1;
     for (let t = 0.26; t < 0.57; t += 0.01) { let d = 0.1; for (const v of l) d = Math.min(d, Math.abs(v - t)); const s = d - 0.15 * Math.abs(t - 0.45); if (s > top) { top = s; best = t; } } return [best - 0.06, best + 0.06];
   }
 
@@ -52,7 +56,7 @@
   const PAGE = [0.37, 0.45], pad = () => { const S = BT.Board && BT.Board.state; return S && S.right > S.left ? S : null; }, leaf = () => { const S = pad(), v = V(); return S && [S.left, S.top, S.right - S.left, v.stripY - 3 - S.top]; };
   function take() { const g = sheet('tone'); wash(g, 'source-over', INK); return css(g); }
   function drain(o = {}) {
-    const g = css(sheet('tone')), B = border(o.pal, o.boss), v = V(), [hx, hy, hw, hh] = v.side ? v.hero : [0, 0, 0, 0], L = [o.head === false ? null : v.side ? [hx, 0, hw, v.top - 3] : [0, 0, v.W + 1, v.top - 3]].concat(o.close ? [] : v.side ? [[v.flip ? 0 : hx + hw, 0, v.flip ? hx : v.W - hx - hw + 1, v.H + 1], [hx, hy + hh, hw, v.H - hy - hh + 1]] : [leaf(), [0, v.stripY, v.W + 1, v.H - v.stripY + 1]]).filter(Boolean), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); L.forEach((q) => g.rect(...q)); g.fill('evenodd'); g.fillStyle = on; L.forEach((q) => g.fillRect(...q)); };
+    const g = css(sheet('tone')), B = border(o.pal, o.boss, o.struck), v = V(), [hx, hy, hw, hh] = v.side ? v.hero : [0, 0, 0, 0], L = [o.head === false ? null : v.side ? [hx, 0, hw, v.top - 3] : [0, 0, v.W + 1, v.top - 3]].concat(o.close ? [] : v.side ? [[v.flip ? 0 : hx + hw, 0, v.flip ? hx : v.W - hx - hw + 1, v.H + 1], [hx, hy + hh, hw, v.H - hy - hh + 1]] : [leaf(), [0, v.stripY, v.W + 1, v.H - v.stripY + 1]]).filter(Boolean), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); L.forEach((q) => g.rect(...q)); g.fill('evenodd'); g.fillStyle = on; L.forEach((q) => g.fillRect(...q)); };
     both('saturation', '#808080', '#808080'); both('color-burn', grey(1 - B[0]), grey(1 - PAGE[0])); both('color-dodge', lift(B), lift(PAGE)); if (o.turned && o.head !== false) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.beginPath(); o.turned.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); } g.globalCompositeOperation = 'source-over';
   }
   /* Upright the panel lies on the lower edge of the page, and its own edge is not straight */
