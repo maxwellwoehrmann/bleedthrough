@@ -19,6 +19,6 @@
   Light.step = (dt) => { Light.since += dt; const to = goal(), d = to - Light.page; if (!d) { Light.still = true; return; } if (calm()) return Light.snap(); Light.page += Math.max(-dt / OUT, Math.min(dt / INTO, d)); if (Math.abs(to - Light.page) < 1e-3) Light.page = to; Light.marks = Light.page; Light.still = Light.page === to; };
   const dusk = [1, 3, 5].map((i) => parseInt(C.dusk.substr(i, 2), 16));
   Light.shade = (what, k) => { if (what !== 'page') return '#ffffff'; if (k === undefined) k = Light.page; return `rgb(${dusk.map((v) => Math.round(255 + (v - 255) * k)).join()})`; };
-  const LAMP = [[0, '#f3e3c3'], [0.3, '#ead5ae'], [0.62, '#d4b688'], [0.86, '#b28d60'], [1, '#8d6a48']];
+  const LAMP = [[0, '#f8ebd0'], [0.3, '#eedbb6'], [0.62, '#d6b98b'], [0.86, '#b08b5e'], [1, '#886544']];
   Light.lamp = (g, x, y, r) => { const q = g.createRadialGradient(x, y, 0, x, y, r); LAMP.forEach(([k, c]) => q.addColorStop(k, c)); return q; };
 })(window.BT = window.BT || {});

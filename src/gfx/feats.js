@@ -34,7 +34,7 @@
     const side = (m, o) => L.map(([x, y, w, t], i) => { const h = w / 2 + m, e = i === L.length - 1 ? m : i ? 0 : -m; return [x + o * 0.45 + cos(t) * e - sin(t) * h, y + o * 0.8 + sin(t) * e + cos(t) * h]; }).concat(L.map(([x, y, w, t], i) => { const h = w / 2 + m, e = i === L.length - 1 ? m : i ? 0 : -m; return [x + o * 0.45 + cos(t) * e + sin(t) * h, y + o * 0.8 + sin(t) * e - cos(t) * h]; }).reverse()); if (rim) poly(g, side(rim, rim * 0.6), N); poly(g, side(0, 0), col);
   }
   const way = (pts, step = 6) => sample(pts.map(([x, y, w]) => ({ x, y, w })), false, step).map((p) => [p[0], p[1], p[2]]);
-  const dark = (g, B, k, col = '#8f8bb5') => { if (k <= 0.01) return; g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = k; g.fillStyle = col; g.fillRect(B.left, B.top, B.right - B.left, B.bottom - B.top + 26); g.restore(); };
+  const dark = (g, B, k, col = '#a3886a') => { if (k <= 0.01) return; g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = k; g.fillStyle = col; g.fillRect(B.left, B.top, B.right - B.left, B.bottom - B.top + 26); g.restore(); };
   const ring = (g, x, y, r, w, col) => { if (w <= 0.2 || r <= 0) return; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
   const wide = (B) => B.right - B.left, high = (B) => B.bottom - B.top, cx = (B) => (B.left + B.right) / 2, cy = (B) => (B.top + B.bottom) / 2, spots = (e, B) => (e.cells || []).map((c) => { const i = B.id(c), p = B.mid(i); return { i, x: p.x, y: p.y, r: c.r, c: c.c }; });
   /* every square has its moment: a list of [square, seconds] */
@@ -258,7 +258,7 @@
   // ================================================================ what is lit (src/rules/knacks-lit.js). No boss has left these behind, so they are quicker
   const LAMPS = [C.red, '#ffb52e', C.teal, C.pink], GLOW = '#d8ffe9';
   /* the room goes dark, and only these squares do not. L: [{x, y}] */
-  const spotlit = (g, B, L, r, k, col = '#6f6aa6') => { if (k <= 0.01) return; g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = k; g.fillStyle = col; g.beginPath(); g.rect(B.left, B.top, wide(B), high(B) + 26); L.forEach((p) => { g.moveTo(p.x + r, p.y); g.arc(p.x, p.y, r, 0, TAU); }); g.fill('evenodd'); g.restore(); };
+  const spotlit = (g, B, L, r, k, col = '#7c6348') => { if (k <= 0.01) return; g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = k; g.fillStyle = col; g.beginPath(); g.rect(B.left, B.top, wide(B), high(B) + 26); L.forEach((p) => { g.moveTo(p.x + r, p.y); g.arc(p.x, p.y, r, 0, TAU); }); g.fill('evenodd'); g.restore(); };
   /* the sun comes in from above, goes through the glass and is a point on the other side. What sits there begins to smoke */
   FEAT.magnifier = (e, B) => {
     const L = spots(e, B).sort((a, b) => a.x - b.x || a.y - b.y), z = B.z, S = clamp(z * 2, 76, 210), n = max(1, L.length), step = min(0.12, 0.3 / n), T0 = 0.16, BURN = 0.16; L.forEach((p, i) => { p.t = T0 + BURN + step * i; }); const end = T0 + BURN + step * (n - 1), O1 = L[0] || { x: cx(B), y: cy(B) }, r = S * 0.24, up = z * 0.44 + S * 0.32;
