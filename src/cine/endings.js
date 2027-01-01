@@ -151,10 +151,8 @@
   const SINK = [0, -14];                                   // where the hole opens, on the page
   /* the band that is playing by now has a fanfare for it */
   const trumpets = () => { if (BT.Audio && BT.Audio.stinger) BT.Audio.stinger('win'); };
-  /* upright the paper goes on under the panel (ROOM in board.js), and in these films there is no panel: light on the page has to reach the paper's real edge */
   /* and a room that is painted further down than the paper ends would look out below it */
   const floor = (g) => { const v = Stage.view; Stage.screen(g); g.fillStyle = '#14100f'; g.fillRect(0, v.stripY, v.W, v.H - v.stripY); };
-  const brim = (v) => (v.side ? 0 : 24 / v.p);
   Cine.bossDown = function (S, o = {}) {
     const P = S.palette, sub = BT.Rules && BT.Rules.SUBJECTS && BT.Rules.SUBJECTS[o.subject], gift = o.trinket || (sub && sub.signature), item = gift && BT.Rules.TRINKETS && BT.Rules.TRINKETS[gift], wear = K.wear;
     const page = o.page || ((g, t, dt) => { if (BT.Board && BT.Board.draw) BT.Board.draw(g, t, dt); }), at = cue(), room1 = () => { const f = o.onRoom; o = Object.assign({}, o, { onRoom: null }); if (f) f(); }, age = (o.s && o.s.moodT) || 0;
@@ -277,7 +275,7 @@
       /* what he kept behind all that. It hangs there, and then it is yours */
       function key(g, t, u, k, hand) {
         const v = Stage.view, off = clamp((u - end + 0.26) / 0.24), gone = off * off, q = clamp((u - DROP) / 0.36), land = u - DROP - 0.36, to = Stage.pageToScreen(0, -30), big = outBack(clamp((k - 0.05) / 0.4)), s = lerp(1.75 * (v.side ? v.H / 640 : v.W / 390), v.p, q * q) * big * (1 + 0.04 * Math.sin(t * 5)), sq = land > 0 ? 0.26 * Math.exp(-land * 8) * Math.cos(land * 26) : 0, pic = gem[I.boil % 3] || gem[0]; if (!pic) return;
-        if (land > 0) { const top = -v.pageH / 2; Stage.page(g); const b = outCubic(clamp(land / 0.26)); g.save(); g.beginPath(); g.rect(-200, top, 400, v.pageH + brim(v)); g.clip(); Cine.side.round(g); if (off < 1) rays(g, 0, -20, 40 * (1 - gone), 340 * b * (1 - outCubic(off)), 12, 0.1, t * 0.35, SUN); g.restore(); hand(); at('gift', u, 0, () => { sfx('unlock'); sfx('stamp'); trumpets(); Stage.shake(0.5); }); }
+        if (land > 0) { const top = -v.pageH / 2; Stage.page(g); const b = outCubic(clamp(land / 0.26)); g.save(); g.beginPath(); g.rect(-200, top, 400, v.pageH); g.clip(); Cine.side.round(g); if (off < 1) rays(g, 0, -20, 40 * (1 - gone), 340 * b * (1 - outCubic(off)), 12, 0.1, t * 0.35, SUN); g.restore(); hand(); at('gift', u, 0, () => { sfx('unlock'); sfx('stamp'); trumpets(); Stage.shake(0.5); }); }
         Stage.screen(g); const x = lerp(v.side ? v.W / 2 : v.cx, to.x, q), y = lerp(v.H * (v.side ? 0.5 : 0.44), to.y, q) - Math.sin(q * Math.PI) * 70; 
         if (q <= 0) { const r = 118 * s, n = 17; g.fillStyle = NIGHT; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + t * 0.3, z = r * (i % 2 ? 0.74 : 1 + 0.3 * Math.abs(noise1(i * 3.1, 6))); g.lineTo(x + Math.cos(a) * z, y + Math.sin(a) * z); } g.closePath(); g.fill(); }
         g.save(); g.translate(x, y + 50 * Math.max(0, sq) - 30 * Math.sin(Math.min(1, off * 2.2) * Math.PI) * (Stage.calm ? 0 : 1) + (v.H - y + 150) * gone); g.rotate((1 - q) * Math.sin(t * 2.2) * 0.22 + Math.sin(q * Math.PI) * 0.8 - (1 - big) * 3); g.scale(s * (1 + sq), s * (1 - sq)); g.drawImage(pic, -gem.side / 2, -gem.side / 2, gem.side, gem.side); g.restore();
@@ -401,7 +399,7 @@
     /* the one thing it could not digest */
     function spit(g, t, u, P, hand) {
       const v = Stage.view, fly = clamp(u / 0.34), top = -v.pageH / 2, up = Math.sin(fly * Math.PI) * 96 * (Stage.calm ? 0 : 1), land = u - 0.34, off = clamp((u - 1.34) / 0.24), gone = off * off; Stage.page(g);      // off: the light folds up, and it drops into your lap
-      if (land > 0) { const b = outCubic(clamp(land / 0.26)); g.save(); g.beginPath(); g.rect(-200, top, 400, v.pageH + brim(v)); g.clip(); Cine.side.round(g); if (off < 1) rays(g, 0, 6, 40 * (1 - gone), 330 * b * (1 - outCubic(off)), 12, 0.1, t * 0.35, P.accent); g.restore(); } hand(); Stage.page(g);
+      if (land > 0) { const b = outCubic(clamp(land / 0.26)); g.save(); g.beginPath(); g.rect(-200, top, 400, v.pageH); g.clip(); Cine.side.round(g); if (off < 1) rays(g, 0, 6, 40 * (1 - gone), 330 * b * (1 - outCubic(off)), 12, 0.1, t * 0.35, P.accent); g.restore(); } hand(); Stage.page(g);
       at('spit', u, 0.01, () => { sfx('bubble', { pitch: 5 }); sfx('pop'); }); at('gift', u, 0.34, () => { sfx('unlock'); trumpets(); Stage.shake(0.3); });
       if (u < 0.6) for (let i = 0; i < 12; i++) { const R = rnd(i * 11 + 2), a = -Math.PI / 2 + R.range(-1.2, 1.2), w = R.range(170, 460), q = u, x = SINK[0] + Math.cos(a) * w * q, y = SINK[1] + Math.sin(a) * w * q + 760 * q * q, r = R.range(4, 11) * (1 - q / 0.6); if (r > 0.5) BT.Figure.drop(g, x, y, r, Math.atan2(Math.sin(a) * w + 1520 * q, Math.cos(a) * w), [P.ink, P.accent, P.hot][i % 3], P.ink); }
       const s = lerp(0.18, 1, outCubic(fly)) * (1 + 0.05 * Math.sin(t * 5)), sq = land > 0 ? 0.24 * Math.exp(-land * 8) * Math.cos(land * 26) : -0.16 * Math.sin(fly * Math.PI), gy = lerp(SINK[1], -30, fly) - up, pic = gem[I.boil % 3] || gem[0]; g.save(); g.translate(0, gy + 60 * Math.max(0, sq) - 34 * Math.sin(Math.min(1, off * 2.2) * Math.PI) * (Stage.calm ? 0 : 1) + (v.H - v.pageY + 160 * v.p) / v.p * gone); g.rotate((1 - fly) * -1.6 + off * 0.5); g.scale(s * (1 + sq), s * (1 - sq));
