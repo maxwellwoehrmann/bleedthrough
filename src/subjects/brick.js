@@ -216,13 +216,13 @@
   /* the sweet by one end of its paper, between the tips of thumb and first finger. It is his left hand and we see the back of it: the thumb is behind, only its tip looks out next to the finger, and the other three
      are folded away from us. 0,0 is where the two tips meet, the arm comes from W. open 0..1: he lets go of it, the two stand apart and wait until it is back */
   function pluck(g, open, W, thing) {
-    const D1 = F.hold.digit, S = SKIN(), o = open, q = { bare: 1, root: 15 }, seam = (a, b, c) => line(g, [[a[0], a[1], 0.8], [b[0], b[1], 3.6], [c[0], c[1], 0.8]], C.ink);
-    D1(g, [[40, 40, 26], [17 - 1 * o, 26 - 3 * o, 24], [-3 - 12 * o, 5 + 5 * o, 20]], S, { root: 0 });
+    const D1 = F.hold.digit, S = SKIN(), o = open, q = { bare: 1, root: 15 };
+    D1(g, [[40, 40, 26], [13 - 2 * o, 24 - 1 * o, 24], [-15 - 5 * o, 5 + 8 * o, 19]], S, { bare: 1, root: 0 });
     thing();
     tube(g, [[W[0], W[1], 40], [lerp(W[0], 38, 0.5), lerp(W[1], 34, 0.5), 58], [36, 30, 72]], C.skin, { w: [1.6, 5.4], ink: C.ink }); dot(g, W[0], W[1], 16, 11, C.skin);
-    D1(g, [[24, 58, 22], [8, 49, 22], [-2, 41, 20]], S, q); D1(g, [[34, 45, 24], [14, 34, 24], [3, 25, 22]], S, q); D1(g, [[44, 31, 25], [24, 17, 25], [13, 8, 22.5]], S, q);
-    D1(g, [[52, 16, 25], [36 + 2 * o, -10 - 6 * o, 24], [20 + 3 * o, -17 - 16 * o, 22], [4 - 3 * o, -6 - 28 * o, 18]], S, { root: 15 });
-    seam([44, 12], [51, 14], [55, 21]); seam([35, 27], [41, 29], [44, 35]); seam([24, 41], [30, 42], [33, 48]);
+    /* three fingers folded into the palm: nothing of them but their backs, one under the other. Then the first finger, straight on from its knuckle to the sweet: whoever bends it over the others has drawn a hook */
+    D1(g, [[26, 62, 22], [10, 55, 23], [1, 50, 21]], S, q); D1(g, [[32, 48, 24], [12, 39, 25], [2, 33, 23]], S, q); D1(g, [[40, 33, 25], [20, 22, 26], [9, 17, 23.5]], S, q);
+    D1(g, [[56, 22, 30], [34 + 1 * o, 5 - 7 * o, 25], [14 + 3 * o, -5 - 16 * o, 22], [-5 + 3 * o, -12 - 26 * o, 17.5]], S, { bare: 1, root: 17 });
   }
   function trayThumb(g) { limb(g, [[48, 22, 34], [20, 8, 33], [-8, 12, 26]], { ...PEN, w: [2.4, 7], shade: 1.2, blunt: 1.1, root: 34 }); nail(g, -11, 10, -1.45, 25); }
   /* a fist with its knuckles in your face. word: one letter each. kept: the sweet is in it. index 0..1 that finger stands up, thumb 0..1 it sticks out (turn the lot by a quarter and it is a thumbs up).
@@ -489,22 +489,28 @@
   const below = (c, S, N, off, sd = 3) => {
     const n = S.length, m = N[n >> 1], side = m[0] * 0.55 + m[1] * 0.83 > 0 ? 1 : -1; c.beginPath(); for (let i = 0; i < n; i++) { const k = side * S[i][2] * (lerp(0.6, off, smooth(0, 0.42, i / n)) + noise1(i * 0.5, sd) * 0.05 - (i % 3 === 1 ? 0.15 * Math.abs(F.hash(i * 31 + sd)) : 0)); c.lineTo(S[i][0] + N[i][0] * k, S[i][1] + N[i][1] * k); } for (let i = n - 1; i >= 0; i--) { const k = side * S[i][2] * 0.8; c.lineTo(S[i][0] + N[i][0] * k, S[i][1] + N[i][1] * k); } c.closePath(); c.fillStyle = C.ink; c.fill(); };
   const crescent = (c, S, N) => { const n = S.length - 1, m = N[n >> 1], side = m[0] * 0.55 + m[1] * 0.83 > 0 ? 1 : -1, to = (i, v) => c.lineTo(S[i][0] + N[i][0] * side * S[i][2] * v, S[i][1] + N[i][1] * side * S[i][2] * v); c.beginPath(); for (let i = 0; i <= n; i++) to(i, 0.52 - 0.36 * Math.pow(Math.sin(Math.PI * clamp(i / n * 1.04 + 0.02)), 0.8)); for (let i = n; i >= 0; i--) to(i, 0.8); c.closePath(); c.fillStyle = C.ink; c.fill(); };
-  function forearm(g, e, x, y, z, sd, ink, wrist = 0) { const q = [[e[0], e[1], 62 * z], [lerp(e[0], x, 0.48) + (sd > 5 ? 0 : 5), lerp(e[1], y, 0.48), 68 * z], [x, y, lerp(54, 48, wrist) * z]]; if (ink) tube(g, q, C.ink, { w: [3, 8.5], ink: C.ink, round: 1, blunt: 0.5 }); else tube(g, q, C.skin, { w: [1, 1], ink: C.ink, round: 1, blunt: 0.5, inside: (c, S, N) => (wrist ? crescent(c, S, N) : below(c, S, N, sd > 5 ? 0.3 : 0.12, sd)) }); }
+  function forearm(g, e, x, y, z, sd, ink, wrist = 0) { const q = [[e[0], e[1], 62 * z], [lerp(e[0], x, 0.48) + (sd > 5 ? 0 : 5), lerp(e[1], y, 0.48), 68 * z], [x, y, lerp(54, 48, wrist) * z]]; if (ink) tube(g, q, C.ink, { w: [3, 8.5], ink: C.ink, round: 1, blunt: 0.5 }); else tube(g, q, C.skin, { w: [1, 1], ink: C.ink, round: 1, blunt: 0.5, inside: (c, S, N) => (wrist || sd === 5 ? crescent(c, S, N) : below(c, S, N, sd > 5 ? 0.3 : 0.12, sd)) }); }
+  /* the cuff from the front, pushed up to his elbow: in the dark his sleeve is black on black, and a forearm that ends round in the middle of nothing is a potato */
+  function rolled(g, e, w, z) {
+    const dx = w[0] - e[0], dy = w[1] - e[1], n = Math.hypot(dx, dy) || 1, X = dx / n, Y = dy / n, full = pot === 'full', at0 = (u, v) => [e[0] + X * u * z - Y * v * z, e[1] + Y * u * z + X * v * z], rib = (v, u0, u1, k) => { const a = at0(u0, v), b = at0(u1, v * 0.94); line(g, [[a[0], a[1], 1.2], [lerp(a[0], b[0], 0.5), lerp(a[1], b[1], 0.5), 3.4 * k], [b[0], b[1], 1]], full ? C.ink : C.joint); };
+    const a = at0(-36, 0), b = at0(10, 0), lip = (v) => 10 - 7 * (1 - (v / 40) * (v / 40)); tube(g, [[a[0], a[1], 74 * z], [b[0], b[1], 81 * z]], full ? C.hair : C.ink, { w: [3, 6], ink: C.ink, blunt: 0.3 });
+    for (let i = -4; i <= 4; i++) rib(i * 8.6, lip(i * 8.6) - 5, -30 + 3 * Math.abs(i % 2), full ? 1 : 0.9 - 0.09 * i);      // the light comes from the left
+  }
   /* the right arm from the shoulder to whatever it is doing */
   function rightArm(g, t, q) {
     const p = q.p, [x, y] = q.hand, z = p.hs * (1 + 0.1 * q.up), c = Math.cos(p.wrist), d = Math.sin(p.wrist), off = (a, b) => [x + (a * c - b * d) * z, y + (a * d + b * c) * z];
     if (q.kind === 0 && !p.crack) {                               // the sweet, by its paper. While it is in the air the two that held it stand apart
       const K = 1.25, own = p.loose[3] < 0.5 && q.candy, h = own ? q.a.h * q.toss : 0, open = own ? smooth(0, 9, h) : q.candy ? 1 : 0.25, w0 = off(4 + 40 * K, 8 + 74 * K), e = q.elbow, l = Math.hypot(e[0] - w0[0], e[1] - w0[1]) || 1, zz = z * K, bx = (e[0] - w0[0]) / l * 10 / zz, by = (e[1] - w0[1]) / l * 10 / zz;
-      sleeve(g, q, 1, e); for (const ink of [true, false]) forearm(g, e, w0[0], w0[1], 1 + 0.08 * q.up, 5, ink, 1);
+      sleeve(g, q, 1, e); for (const ink of [true, false]) forearm(g, e, w0[0], w0[1], 1 + 0.08 * q.up, 5, ink, 1); rolled(g, e, w0, 1 + 0.08 * q.up);
       at(g, x, y, p.wrist, z, () => at(g, 4, 8, 0, K, () => pluck(g, open, [40 + bx * c + by * d, 74 + by * c - bx * d], () => { if (own) at(g, -15, -25 - h / K, 1.05 + q.a.spin * q.toss, 1.04, () => D.candy.draw(g)); }))); return;
     }
     const wr = q.kind === 0 ? off(40, 34) : q.kind === 1 ? off(6, p.thumb > 0.5 ? 34 : 34) : q.kind === 2 ? off(0, 8) : off(8, -66); if (q.kind === 1 && p.thumb > 0.02) { const f = off(30, 26); wr[0] = lerp(wr[0], f[0], p.thumb); wr[1] = lerp(wr[1], f[1], p.thumb); }
     sleeve(g, q, 1, q.elbow); const Z = 1 + 0.08 * q.up, tray0 = q.kind === 0 ? 1 : 0, flesh = () => forearm(g, q.elbow, wr[0], wr[1], Z, 5, false, tray0), between = () => { g.restore(); flesh(); g.save(); g.translate(x, y); g.rotate(p.wrist); g.scale(z, z); };      // skin of the arm, between the ink and the skin of the hand
-    forearm(g, q.elbow, wr[0], wr[1], Z, 5, true, tray0); if (q.kind === 1) flesh();
+    forearm(g, q.elbow, wr[0], wr[1], Z, 5, true, tray0); if (q.kind === 1) { flesh(); rolled(g, q.elbow, wr, Z); }
     at(g, x, y, p.wrist, z, () => {
       if (q.kind === 0) { tray(g, between); if (p.give > 0.5) GIFT.forEach(([a, b], i) => { const v = clamp((q.mt - 1.2 - i * 0.05) / 0.2); if (v > 0) at(g, a, b - 14 * bump(v), F.hash(i * 5 + 1) * 0.9, 0.86, () => D.candy.draw(g)); }); else if (p.loose[3] < 0.5 && !p.crack && q.candy) at(g, -16, -22 - q.a.h * q.toss, -0.1 + q.a.spin * q.toss, 1.3, () => D.candy.draw(g)); trayThumb(g); }
       else if (q.kind === 1) { fist(g, 'MINE', { index: p.index, thumb: p.thumb, kept: q.up < 0.5 && q.kept }); } else if (q.kind === 2) paw(g, p.fingers, between, [(q.elbow[0] - x) * c + (q.elbow[1] - y) * d, (q.elbow[1] - y) * c - (q.elbow[0] - x) * d]); else hook(g, t, 'MINE', 1 - p.duck, between);
-    });
+    }); if (q.kind === 2) rolled(g, q.elbow, wr, Z);
   }
   /* everything he ever had from you */
   const GIFT = [[-52, -8], [-20, -4], [12, -8], [-38, -34], [-4, -34], [-22, -60]];
