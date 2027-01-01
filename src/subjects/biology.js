@@ -47,7 +47,6 @@
   /* Two inks thinned with water: DIM is what stands in the dark, FAR is what still gets a little light. Both are black to whoever prints this in one colour. And the same two in the palette */
   const DIM = '#352e29', FAR = '#6a6055', MOSS = '#0f2b19', FERN = '#175a2c';
   const letters = (g, str, x, y, size, turn, color, font = 'Thick') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
-  const circle = (r, n = 24) => Array.from({ length: n }, (_, i) => `${(Math.cos(i / n * TAU) * r).toFixed(1)},${(Math.sin(i / n * TAU) * r).toFixed(1)}`).join(' ');
   const quiet = (sd, fn) => { const b = BT.Ink.boil; BT.Ink.boil = 0; seed(sd); fn(); BT.Ink.boil = b; };
 
   /* ================================================================ GREENHOUSE
@@ -471,6 +470,7 @@
       const E = Math.min(e, 400); for (const d of [-1, 1]) { bough(g, d * (E + 36), top + 20, d * -2.05, 1.02, q); bough(g, d * (E - 44), top - 74, d * (Math.PI + 0.28), 0.92, q); bough(g, d * (E + 52), -26, d * -0.72, 0.92, q); if (wide) bough(g, d * 176, top - 96, d * 2.72, 0.84, q); }
       // ---- who did not read the sign
       if (wide) at(g, 353, -2, -0.05, 0.84, () => pitcher(g, night, q));
+      feather('-560,-1 -280,-3 0,-1 280,-3 560,-1', { n: 150, len: [7, 30], w: 11, dir: -Math.PI / 2, flat: 1 }).fill(g, C.ink);        // grass, so the jungle does not end on a ruler
       g.fillStyle = C.ink; g.fillRect(-560, -3, 1120, 20); g.restore();
     });
   }
