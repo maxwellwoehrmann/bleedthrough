@@ -590,7 +590,7 @@
   /* The top of a school desk, seen from above: boards that do not lie quite straight, black gaps between them, grain, knots, and whatever forty years of pupils have scratched into it with a compass.
      It is drawn, not photographed: flat colour and black lines. Where the lamp stands the boards are a shade lighter, and that is one flat shape with a ragged edge as well
      o: seed     lamp [x, y, rx, ry] the bright spot     tones {lit, half, shine, ink, cut, cutlit: what is scratched, in the dark and under the lamp}     carved [[text, x, y, size, rot, more], ...]     hole [x, y, r] the ink well     size 1 how wide the boards are
-        quiet 0..1 how much of the grain is missing     jobs: a list, for somebody who paints it a little at a time */
+        quiet 0..1 how much of the grain is missing     rings [[k, colour], ...] what the boards are like so many times as far from the lamp as its light reaches, from the inside out: for a desk at night     jobs: a list, for somebody who paints it a little at a time */
   const TEAL = { lit: '#17727b', half: '#115d66', shine: '#3fa3a0', ink: '#0b0d10', cut: '#1a7178', cutlit: '#c4e2da' };
   function planks(g, w, h, o = {}) {
     const sd = hash(o.seed === undefined ? 'desk' : o.seed), R = rnd(sd), K = Object.assign({}, TEAL, o.tones), a = R.range(0.045, 0.065) * (sd % 2 ? 1 : -1), z = o.size || 1, [lx, ly, rx, ry] = o.lamp || [w * 0.5, h * 0.42, w * 0.62, h * 0.4], boards = [], reach = Math.abs(a) * w + 30;
@@ -601,7 +601,8 @@
       let y = -reach - 20; for (let i = 0; y < h + reach; i++) { const t = R.range(76, 124) * z, slant = R.range(-0.28, -0.1); let x = -40 - R.range(0, 260) * z; while (x < w + 40) { const l = R.range(230, 520) * z, x1 = x + l, gap = R.range(3, 6.5); if (x1 > -40) boards.push({ i, x, x1, y, y1: y + t, tone: R(), q: outline([[x - slant * t / 2, y], [x1 - gap - slant * t / 2, y + R.range(-1, 1)], [x1 - gap + slant * t / 2, y + t + R.range(-1, 1)], [x + slant * t / 2, y + t]], ['soft', 'soft', 'soft', 'soft'], sd + boards.length * 13).q }); x = x1; } y += t + R.range(3.4, 6.5) * z; }
       boards.forEach((b) => { const t = b.y1 - b.y; b.knots = R() < 0.42 ? [[R.range(Math.max(b.x, 0) + 30, Math.min(b.x1, w) - 30), b.y + t * R.range(0.3, 0.7), R.range(8, 14) * z]] : []; });
       g.fillStyle = K.ink; g.fillRect(-20, -20, w + 40, h + 40); turned(() => { all(K.half); }); },
-    () => { clip(g, pool(1.3, sd + 9), () => turned(() => all(K.lit))); }];
+    () => { clip(g, pool(1.3, sd + 9), () => turned(() => all(K.lit))); },
+    () => { (o.rings || []).forEach(([k, c], i) => { g.save(); g.beginPath(); g.rect(-40, -40, w + 80, h + 80); trace(g, pool(k, sd + 23 + i * 7).reverse()); g.clip('evenodd'); turned(() => all(c)); g.restore(); }); }];
     /* the grain of each board is its own: black lines that swell and thin out and make way for the knots */
     const grain = (from, to) => () => turned(() => { const dark = new Path2D(); boards.slice(from, to).forEach((b, bi) => {
       const s0 = sd + (from + bi) * 71, Q = rnd(s0), x0 = Math.max(b.x + 3, -50), x1 = Math.min(b.x1 - 6, w + 50); if (x1 - x0 < 24) return; let y = b.y + 2;

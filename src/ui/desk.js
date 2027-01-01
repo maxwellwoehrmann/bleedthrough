@@ -4,7 +4,7 @@
                              on(events) after every change, with the list the rules gave
      UI.desk.ahead(run)      a list of small jobs that paint the next desk before anybody looks at it
      UI.tiny(kind)           what a special mark does, on a page of three by three, played by the real rules: {secs, draw(g, size, t)}. null for a plain one
-     UI.bench(el, {seed, room, x, y, quiet, night})   the same desk behind a page made of elements     UI.carved(text, o)   the scratched yellow heading as an element
+     UI.bench(el, {seed, room, x, y, lamp, rings, quiet, night})   the same desk behind a page made of elements     UI.carved(text, o)   the scratched yellow heading as an element
      UI.night                what the other quiet screens borrow (src/ui/shop.js, src/ui/rooms.js):
        open(panel, run, on, o)   a table with the strip below it          screen(o, make)   the layer it lives in
        bar                       the strip: what it is in a fight it is here. Your hearts and your candy on the left, what you say no with where HOLD is, what you say yes with where GO is, what you carry below
@@ -409,7 +409,7 @@
      night: the lamp is nearly out. That is the desk under everything one opens on top of the game: black boards that one only finds on a second look, so every word on it reads as if it were plain black (UI.dusk paints it, for whoever needs it inside a shape of its own) */
   const DUSK = { lit: '#1e1815', half: '#17120f', shine: '#2b2420', ink: '#0c0908', cut: '#3b312a', cutlit: '#5d4e43' };
   UI.dusk = (g, w, h, o = {}) => { const sd = hash('dusk' + (o.seed || ''), 99991), side = w > h; P.planks(g, w, h, { seed: sd, tones: DUSK, size: 1.2, quiet: o.quiet === undefined ? 0.42 : o.quiet, lamp: [w * (o.x || 0.5), h * (o.y || 0.3), Math.max(w * (side ? 0.42 : 0.6), 200), Math.max(h * (side ? 0.5 : 0.3), 90)], carved: scratches((o.room ? o.room(w, h) : []), sd, side && h > 600 ? 18 : 15) }); };
-  UI.bench = (el, o = {}) => BT.Skin.attach(el, (g, w, h) => { if (o.night) { UI.dusk(g, w, h, o); return; } const sd = hash('bench' + (o.seed || ''), 99991), side = w > h; P.planks(g, w, h, { seed: sd, quiet: o.quiet === undefined ? 0.25 : o.quiet, lamp: [w * (o.x || 0.5), h * (o.y || 0.36), Math.max(w * (side ? 0.4 : 0.64), 250), h * (side ? 0.55 : 0.36)], carved: scratches((o.room ? o.room(w, h) : []), sd, side && h > 600 ? 18 : 15) }); }, { bleed: 0, seed: 'bench', turns: true });
+  UI.bench = (el, o = {}) => BT.Skin.attach(el, (g, w, h) => { if (o.night) { UI.dusk(g, w, h, o); return; } const sd = hash('bench' + (o.seed || ''), 99991), side = w > h; P.planks(g, w, h, { seed: sd, quiet: o.quiet === undefined ? 0.25 : o.quiet, rings: o.rings, lamp: o.lamp ? o.lamp(w, h) : [w * (o.x || 0.5), h * (o.y || 0.36), Math.max(w * (side ? 0.4 : 0.64), 250), h * (side ? 0.55 : 0.36)], carved: scratches((o.room ? o.room(w, h) : []), sd, side && h > 600 ? 18 : 15) }); }, { bleed: 0, seed: 'bench', turns: true });
   /* The same scratched letters as an element that reads as plain text, for the heading of such a page. size: how high they are. max: the widest they may get */
   UI.carved = (str, o = {}) => {
     const z = Math.min(o.size || 34, (o.size || 34) * (o.max || 340) / long(str, o.size || 34)), w = long(str, z), pad = 8, D = BT.Skin.dpr(), cv = canvas((w + pad * 2) * D, (z * 1.25 + pad * 2) * D), el = document.createElement(o.tag || 'span'), t = document.createElement('span');
