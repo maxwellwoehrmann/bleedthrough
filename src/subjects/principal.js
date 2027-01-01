@@ -291,7 +291,7 @@
     for (const [k, n] of [['room', 'DEAD'], ['loud', 'WARM'], ['sky', 'COLD']]) L[k] = Stage.layer((g, v) => paintRoom(g, v, n), 0.5);
   }
   /* they look, they listen, and they are down again. When it gets loud in there they duck at once, and they come back slowly */
-  function corridor(g, t, s) {
+  function outside(g, t, s) {
     const scared = s.mood === 'windup' || s.mood === 'attack' || s.mood === 'roar' || s.morph ? 1 : 0, dt = t - R.last; R.last = t; R.hide = dt >= 0 && dt < 0.4 ? R.hide + (scared - R.hide) * (1 - Math.exp(-dt * (scared ? 16 : 2.5))) : scared;
     const v = Stage.view, W = pane(v), l = Math.max(W.x0, -v.r), wide = W.x1 - l; if (R.hide > 0.95) return; g.save(); box(g, l - 20, -400, W.x1 + 4, W.Y(lerp(l, W.x1, 0.5), 1.02));
     for (const [u, off, T0, z] of wide > 84 ? [[0.24, 0, 8.3, 0.66], [0.78, 4.6, 9.9, 0.54]] : [[0.46, 0, 8.3, 0.56]]) {
@@ -303,7 +303,7 @@
   function classroom(g, t, s) {
     seep(g, t, s); if (L.loud.dirty && ((s.flood || 0) > 0.6 || (s.flood !== undefined && !s.morph && s.mood === 'idle' && s.moodT > 1.2 && s.hp < 1))) L.loud.paint();
     const b = wet.k[ROOM]; if (b < 1) lay(g, L.room); if (b > 0) { g.save(); if (b < 1 && wet.at) { front(g, ROOM, 0); g.clip(); } lay(g, L.loud); g.restore(); }
-    corridor(g, t, s); at(g, 0, MOON, 0, 0.86, () => clockHands(g, t, s, 3));
+    outside(g, t, s); at(g, 0, MOON, 0, 0.86, () => clockHands(g, t, s, 3));
   }
   /* ================================================================ PAYNE
      head   x y turn size, hung at 0,-196        eyes  open [l, r], sq lower lids, slant (- is sorry for you), iris, wince
@@ -962,7 +962,7 @@
   function collapse(g, k, layer) { const v = Stage.view; T.slab.forEach((q, i) => { const u = clamp((k - [0.1, 0.3, 0.5, 0.22, 0][i]) / 0.5), d = 640 * u * u; if (u >= 1) return; g.save(); g.translate((i - 2) * 26 * u, d); q.clip(g); layer.draw(g, (i - 2) * 26 * u * v.s, d * v.s); g.restore(); }); }
   function world(g, t, s) {
     const e = s.enraged, calm = s.calm ? 0.25 : 1; if (L.mid.dirty && (e > 0 || s.hp < 0.8)) { L.mid.paint(); T.suit[1].bake(); T.clock[1].bake(); T.sheet.forEach((q) => q.bake()); } if (L.late.dirty && (e > 0.5 || s.hp < 0.45)) { L.late.paint(); T.suit[2].bake(); T.clock[2].bake(); T.wreck.forEach((q) => q.bake()); }        // pictures for later are painted in a quiet moment before
-    if (e < 0.3) { lay(g, L.sky); corridor(g, t, s); if (e > 0) shutter(g, e / 0.3, L.mid); }
+    if (e < 0.3) { lay(g, L.sky); outside(g, t, s); if (e > 0) shutter(g, e / 0.3, L.mid); }
     else if (e <= 0.5) lay(g, L.mid);
     else { lay(g, L.late); adrift(g, t, smooth(0.55, 0.95, e)); if (e < 0.9) collapse(g, (e - 0.5) / 0.4, L.mid); }
     if (e > 0.22 && e < 0.62) cabinet(g, t, s, e);
