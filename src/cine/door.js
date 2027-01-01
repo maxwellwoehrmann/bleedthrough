@@ -23,11 +23,14 @@
     g.fillStyle = color; g.fill(f.mid); if (dark || inside) { g.save(); g.clip(f.mid); if (inside) inside(g); if (dark) BT.Cut.flat(g, dark, INK); g.restore(); } g.save(); g.clip(f.rest, 'evenodd'); g.fillStyle = INK; g.fill(f.out); g.restore();
   }
   const rivet = (g, x, y, r = 9) => { dot(g, x + 1.6, y + 2, r + 3, r + 3, INK); dot(g, x, y, r, r, LIT); dot(g, x + r * 0.3, y + r * 0.34, r * 0.66, r * 0.62, STEEL); }, words = (g, s, x, y, z, c, font, a = 0) => at(g, x, y, a, 1, () => { g.font = `${z}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(s, 0, 0); });
+  /* where the light lets go of the steel it does so in strokes: down the side of the lock, and up from the floor. Made once */
+  let comb = null; const combed = () => comb || (comb = (() => { const { feather, merge, seed } = BT.Ink.knife; seed(417000); const side = `${EDGE - 24},${TOP} ${EDGE - 24},-240 ${EDGE - 24},0 ${EDGE - 24},${FLOOR - 250} ${MID + 120},${FLOOR - 104} ${MID + 32},${FLOOR + 30}`, foot = `${HINGE},${FLOOR + 4} ${MID - 60},${FLOOR + 4} ${MID + 40},${FLOOR + 4}`;
+    return merge(feather(side, { n: 46, len: [22, 74], w: 20, dir: PI - 0.12, flat: 1 }), feather(side, { n: 20, len: [74, 168], w: 13, dir: PI - 0.12, flat: 1 }), feather(foot, { n: 30, len: [20, 90], w: 20, dir: -PI / 2 + 0.16, flat: 1 })); })());
   /* one leaf of steel that has been painted over too often, two bands with rivets, a lock that means it. bolts: how far they are back, or false: no lock yet, somebody still has to paint something under it */
   function leaf(g, o = {}) {
     const { flat } = BT.Cut;
     body(g, box(HINGE, TOP, WIDE, HIGH), STEEL, `${EDGE - 26},${TOP - 40}! 200,${TOP - 40}! 200,${FLOOR + 40}! ${MID + 30},${FLOOR + 40}! ${EDGE - 26},${FLOOR - 250}!`, () => {
-      flat(g, box(HINGE - 20, TOP - 20, 36, HIGH + 40), LIT); flat(g, `${HINGE + 60},${TOP - 20}! ${HINGE + 116},${TOP - 20}! ${HINGE + 10},${TOP + 160}! ${HINGE + 10},${TOP + 66}!`, LIT);
+      combed().fill(g, INK); flat(g, box(HINGE - 20, TOP - 20, 36, HIGH + 40), LIT); flat(g, `${HINGE + 60},${TOP - 20}! ${HINGE + 116},${TOP - 20}! ${HINGE + 10},${TOP + 160}! ${HINGE + 10},${TOP + 66}!`, LIT);
       /* somebody has wanted to get out, once. Seen from here that is three dents that stand out */
       for (const [x, y, r] of [[-190, 128, 30], [-118, 176, 22], [-226, 206, 17]]) { line(g, [[x - r, y + r * 0.4, 1], [x - r * 0.7, y - r * 0.6, 6], [x + r * 0.2, y - r, 1]], LIT); line(g, [[x + r, y - r * 0.3, 1], [x + r * 0.7, y + r * 0.7, 9], [x - r * 0.3, y + r, 1]], INK); }
     }, [5, 13]);
@@ -51,12 +54,12 @@
   /* where they go in: two iron loops on the frame, in front of them */
   function loops(g) { for (const y of [-66, 56]) body(g, box(EDGE + 15, y - 13, 30, 60, 6), STEEL, `${EDGE + 34},${y - 40}! 200,${y - 40}! 200,${y + 90}! ${EDGE + 34},${y + 90}!`, null, [4, 9]); }
   /* his tiles, and the frame. Where the light does not get to there are none */
-  let wall = null; const TILE = 118;
-  function tiles() { if (wall) return wall; const Q = rnd(417), a = new Path2D(), b = new Path2D(), poly = (p, q) => { q.forEach((z, i) => (i ? p.lineTo(z[0], z[1]) : p.moveTo(z[0], z[1]))); p.closePath(); };
-    for (let j = -14; j < 5; j++) for (let i = -22; i < 19; i++) { const x = i * TILE - 14, y = FLOOR + j * TILE - 8 - TILE + 118, J = () => Q.range(-1.6, 1.6), w = 4, c = TILE - w, k = Q(), u = x * 0.5 + y * 0.8; if (y > FLOOR - 30 || u > 210 || k < 0.05) continue; const q = [[x + w + J(), y + w + J()], [x + c + J(), y + w + J()], [x + c + J(), min(FLOOR - 12, y + c + J())], [x + w + J(), min(FLOOR - 12, y + c + J())]]; poly(a, q); if (k > 0.93) poly(b, [q[1], q[2], q[3], [x + 40, y + 70]]); else if (k > 0.86) poly(b, [[x + 30, y], [x + 38, y], [x + 62, y + 58], [x + 50, y + TILE], [x + 42, y + TILE], [x + 52, y + 60]]); }
-    return (wall = { a, b }); }
+  let wall = null; const TILE = 118, AWAY = Math.atan2(0.8, 0.5);      // that way the light goes
+  function tiles() { if (wall) return wall; const Q = rnd(417), a = new Path2D(), b = new Path2D(), c_ = [], poly = (p, q) => { q.forEach((z, i) => (i ? p.lineTo(z[0], z[1]) : p.moveTo(z[0], z[1]))); p.closePath(); };
+    for (let j = -14; j < 5; j++) for (let i = -22; i < 19; i++) { const x = i * TILE - 14, y = FLOOR + j * TILE - 8 - TILE + 118, J = () => Q.range(-1.6, 1.6), w = 4, c = TILE - w, k = Q(), u = x * 0.5 + y * 0.8 + (k - 0.5) * 90; if (y > FLOOR - 30 || u > 210 || k < 0.05) continue; const q = [[x + w + J(), y + w + J()], [x + c + J(), y + w + J()], [x + c + J(), min(FLOOR - 12, y + c + J())], [x + w + J(), min(FLOOR - 12, y + c + J())]]; poly(a, q); { const d = clamp((u + 330) / 480); if (d > 0) c_.push([x, y, BT.Ink.knife.hatch(q.map((z) => `${z[0]},${z[1]}!`).join(' '), { a: AWAY - 1.2 + k * 0.5, s: lerp(20, 9, d), w: lerp(3, 8.4, d), fray: lerp(60, 8, d), bow: 2, seed: 9000 + i * 31 + j * 7 })]); } if (k > 0.93) poly(b, [q[1], q[2], q[3], [x + 40, y + 70]]); else if (k > 0.86) poly(b, [[x + 30, y], [x + 38, y], [x + 62, y + 58], [x + 50, y + TILE], [x + 42, y + TILE], [x + 52, y + 60]]); }
+    return (wall = { a, b, c: c_ }); }
   function room(g, [x0, x1, y0, y1]) {
-    const w = tiles(); g.fillStyle = INK; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.fillStyle = TILES; g.fill(w.a); g.fillStyle = INK; g.fill(w.b);
+    const w = tiles(); g.fillStyle = INK; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.fillStyle = TILES; g.fill(w.a); g.fillStyle = INK; g.fill(w.b); for (const [x, y, h] of w.c) if (x < x1 && x + TILE > x0 && y < y1 && y + TILE > y0) h.fill(g, INK);
 frame(g);
   }
   function frame(g) {

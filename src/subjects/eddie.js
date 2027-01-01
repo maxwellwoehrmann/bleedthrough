@@ -640,7 +640,7 @@
   BT.Scenes = BT.Scenes || {};
   /* the wall of the films is as large as the glass and larger, and nobody needs it in between. After the last one the large hat goes as well */
   const strike = () => { if (wall) { wall.cv.width = 0; wall = null; } if (S) for (const k of ['gift', 'gem', 'give']) S[k].free(); };
-  BT.Scenes.eddie = { title: 'CORRUPTED EDDIE', moods: ['crossed', 'paid', 'win'], palette: C, build, free, world, boss, classroom: world, student: boss, studentHand: bossHand, bossHand, telegraph, attack, paid: PAY.dur, drain,
+  BT.Scenes.eddie = { border: [0.34, 0.41], title: 'CORRUPTED EDDIE', moods: ['crossed', 'paid', 'win'], palette: C, build, free, world, boss, classroom: world, student: boss, studentHand: bossHand, bossHand, telegraph, attack, paid: PAY.dur, drain,
     film: { get dur() { return Stage.calm ? 5 : T.end; }, haste: 3, calm: CALM, draw: film, at: T, says: SAYS, cues: CUES, songs: [[0, 'stall'], [T.drop, null, { fade: 0.25 }], [T.open, 'boss', { fade: 0.1 }]], free: strike },
     defeat: { get dur() { return Stage.calm ? 6.4 : Z.end; }, haste: 3, calm: CALM2, draw: defeat, at: Z, says: LAST, cues: CUES2, songs: [], free: strike }, get look() { return look; }, set look(v) { look = v; } };
 })(window.BT = window.BT || {});

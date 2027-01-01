@@ -2,11 +2,11 @@
      BT.Basement.lit(g, zones)               one lamp, and what it reaches: [[shape, color, color of the bricks in it], ...], the largest and darkest first
      BT.Basement.pool(x, y, rx, ry, k)       such a shape: round, and combed into the dark all round. k: how long the strokes are
      BT.Basement.beam(a, b, y0, y1, k)       and another: what falls down from a lamp. a, b: [left, right] at the top and at the bottom
-     BT.Basement.masonry(zones, seed)        bricks for the whole wall, a few of them, in bunches
+     BT.Basement.masonry(R, x0, x1, y0, foot) bricks for the whole wall, a few of them, in bunches. R: the dice, foot: where the lowest row stands
      BT.Basement.put(g, name, x, y, z, T, d) a thing in the dark. 0,0 is the middle of its foot (what hangs: where it hangs), z how large, d 1 the light comes from the right, -1 from the left
          boiler lost chairs tree bucket shelf portrait wheel tag horse
      BT.Basement.across(g, x0, x1, y, r, T)  a pipe under the ceiling, its belly in the light          upright(g, x, y0, y1, r, T, d)  one along the wall
-     BT.Basement.watch(g, t, x, y, c, T, n)  two eyes that are only there when it is quiet. Per frame, everything else is painted once
+     BT.Basement.watch(g, t, x, y, c, ink, n)  two eyes that are only there when it is quiet. Per frame, everything else is painted once
    T: what it is made of. ink, body (a little lighter than the dark it stands in), rim (its edge, where the light gets to it), pale (paper), word (what is written), glow (what burns)
    All of it is something a school really has in its cellar, and all of it is quiet: one finds it in the third fight, not in the first */
 (function (BT) {

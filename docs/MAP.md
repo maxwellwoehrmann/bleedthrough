@@ -340,10 +340,11 @@ Before changing: `moment()` computes a frame once, cached by `keyOf(t,s)`; a new
 ## src/ui
 
 ### src/subjects/eddie.js, src/subjects/corruption.js, src/subjects/basement.js
-Who sits under the school, and the room behind them (BT.Basement, the first thing in their world()).
+Who sits under the school, and what stands behind them. BT.Basement is the cellar they share, Grout's closet included: the shapes of the light (pool, beam), the bricks in it (masonry, lit), pipes, and a dozen old things in the dark (put). Everybody mixes his own paint for it (T) and keeps the room as a picture; only watch, the two eyes, is painted per frame. Without basement.js all of them still have a wall.
+One lamp a room, and the second round is the darker one: Eddie's lamp goes out and everything is SOLD, the pipes of The Corruption let go and it comes down both sides, and in the third round what stood there floats in its throat.
 Eddie is put together from the parts of the stall (`Cine.stall.pieces`), so whoever changes his face there changes it here. His entrance is `film(g, u)`, on the whole glass, a function of the second: out of the pipe, afraid, then the goo. It is slow on purpose. Both have a film for the end as well (`defeat`, played by `Scenes.film` in game.js).
 The Corruption wears one thing of every boss of today (`s.loot`, or `BT.Scenes.corruption.loot`) and has three rounds: the heap, the heap that has eaten your picture, the inside of its mouth. Its tongue is the principal's tie and begins in the throat.
-Before changing: one face, one mouth, and never more than two hands (the tentacle has suckers, it is no hand).
+Before changing: one face, one mouth, and never more than two hands (the tentacle has suckers, it is no hand). Eddie has a `border` of his own, so that in the black and white of a GO! the lit wall is paper and his hat stands in front of it.
 
 ### src/ui/coach.js
 The tutor: six short notes, each waiting for its moment, one strip of paper and one blue arrow, drawn on the game canvas. And Kindergarten, a run of its own (run.toy) with Timmy, where the notes are silent and he speaks himself (`lesson`: his sheet of paper, `point`: the arrow, and the lines that flash up on the larger page).
@@ -670,10 +671,11 @@ Know: letters exist only for glyphs in CUT, so a new word needs its glyphs. `stu
 Colours work as in brick.js (POT, dyed, twice, one): up to s.flood 0.3 only the light over the way out turns red. The corridor is L.hall / L.alarm, each also as Red and Full. What lies on top of each other goes into `heap`, not `merge`: merged strokes that run in opposite directions cut holes into each other.
 
 ### src/subjects/grout.js
-Detention art: the janitor Mr. Grout, his mop and his wet-floor sign, the tiled room, the flood from half health, and the one-row swipe. No boss, world or metamorphosis.
+Detention art: the janitor Mr. Grout, his mop and his wet-floor sign, the tiled room, the flood from half health (out of him, and out of a pipe), and the one-row swipe. No boss, world or metamorphosis.
+In Detention he is ink on bone, the lamp gets its yellow back in the last quarter (s.flood), and the last blow brings all his colours (POT, dyed, twice, as in brick.js). In the basement he has them from the start and s.flood means nothing.
 Puts `BT.Scenes.grout` (moods ['crossed'], solo: true, palette, build, free, classroom, student, studentHand, twist, sweep{dur,hit,when}).
-Needs BT.Ink, BT.Figure (mix, hand-pose numbers), BT.Stage (calm, page, pageToScene, crisp), optional BT.Doodles.
-Before changing: K (dry/drowned paint) is set in frame(); module const W is the running swipe, but several functions use a local W for other things. twist(a) starts the swipe and working() overrides his mood with 'attack' while it runs. student and studentHand share the cached frame G.now. In the basement (`run.deep`) he stands in front of the door that he guards: below() asks, doorway() paints it (Cine.door.standing), and what he says there are the `deep..` lines of voices.js.
+Needs BT.Ink, BT.Figure (mix, hand-pose numbers), BT.Stage (calm, page, pageToScene, crisp), optional BT.Doodles and BT.Basement.
+Before changing: K (dry/drowned paint, out of the pot in use) is set in wear(), at the top of both draw calls; module const W is the running swipe, but several functions use a local W for other things. twist(a) starts the swipe and working() overrides his mood with 'attack' while it runs. student and studentHand share the cached frame G.now. In the basement (`run.deep`) he stands in front of the door that he guards: below() asks, doorway() paints it (Cine.door.standing), and what he says there are the `deep..` lines of voices.js.
 
 ### src/subjects/kyle.js
 Detention substitute Kyle: chalk lettering, the rule written live on the board, seated rig with chair, arms, leg, shoe and idle antics.

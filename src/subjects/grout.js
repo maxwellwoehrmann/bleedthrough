@@ -7,7 +7,7 @@
      SIGN     the only one of the two who talks. One word
      MOP      the only one who understands him
    Two hands, always: his right one never lets go of the mop, his left one leans on the sign unless it has something better to do.
-   There is no black and white room, no metamorphosis and no boss. From half health on (s.enraged) he stops keeping it in: it runs out of him at the top, and he drowns.
+   No metamorphosis and no boss: in Detention he is ink on bone until the last blow, down in the basement he is in colour (POT). From half health on (s.enraged) he stops keeping it in: it runs out of him at the top, and he drowns.
    He has spent thirty-one years under sinks: skin like the end of a finger after a bath, and the pale teal of his own gloves. No hair. That is a mop. */
 (function (BT) {
   'use strict';
@@ -96,9 +96,9 @@
     }
     g.restore();
     const D = BT.Basement, T = C.T; if (D) {
-      const [px, py] = leak(v), right = Math.min(v.r - 62, 312); if (!deep) { if (!v.side || v.r > 250) D.put(g, 'shelf', right, -236, v.r > 340 ? 0.94 : 0.8, T, -1); D.put(g, 'bucket', Math.min(v.r - 40, 340), 0, 0.92, T, -1); }
+      const [px, py] = leak(v), right = Math.min(v.r - 62, 312); if (!deep) { if (!v.side || v.r > 250) D.put(g, 'shelf', right, -236, v.r > 340 ? 0.94 : 0.8, T, -1); D.put(g, 'bucket', Math.min(v.r - 40, 340), 0, 0.92, T, -1); } else if (v.r > 300) { D.put(g, 'chairs', 300, 0, 1.06, T, -1); D.put(g, 'bucket', 366, 2, 0.84, T, -1); }
       D.across(g, -520, dark ? px - 16 : 520, py, 8, T, [-110, 120].filter((n) => n < v.r)); if (dark) D.across(g, px + 16, 520, py + 7, 8, T, []);
-      if (!v.side && v.l < -340) D.put(g, 'upright' in D ? 'wheel' : 'wheel', v.l + 30, py + 4, 0.7, T, 1);
+      if (!v.side && v.l < -340) D.put(g, 'wheel', v.l + 30, py + 4, 0.7, T, 1);
     }
     if (!deep && !v.side) at(g, 136, -284, dark ? 0.2 : 0.03, 0.8, () => her(g));
     lampOn(g, X, Y, dark); g.fillStyle = C.ink; g.fillRect(-520, 0, 1040, v.b + 20);
