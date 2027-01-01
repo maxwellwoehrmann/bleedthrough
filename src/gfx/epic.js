@@ -75,9 +75,10 @@
     const q = CROWNS[((seed % 4) + 4) % 4], n = q.length, c = Math.cos(turn) * r, s = Math.sin(turn) * r, X = (i) => x + q[i % n] * c - q[(i + 1) % n] * s, Y = (i) => y + q[i % n] * s + q[(i + 1) % n] * c;
     g.moveTo((X(0) + X(2)) / 2, (Y(0) + Y(2)) / 2); for (let i = 2; i <= n; i += 2) g.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 2)) / 2, (Y(i) + Y(i + 2)) / 2); g.closePath();
   }
+  /* o.run 0..1: how far it has already run down */
   function splat(g, x, y, r, seed, o = {}) {
-    if (r < 1) return; const R = rnd(seed * 7 + 3), dots = []; for (let i = 0; i < 7; i++) { const a = R() * TAU, d = r * R.range(1.2, 1.8); dots.push([x + Math.cos(a) * d, y + Math.sin(a) * d, r * R.range(0.04, 0.13)]); }
-    for (const [c, z] of [[o.rim || RIM, Math.max(2, r * 0.085)], [o.deep || DEEP, 0], [o.col || BLUE, -r * 0.05]]) { g.fillStyle = c; g.beginPath(); crown(g, x - (z < 0 ? r * 0.03 : 0), y - (z < 0 ? r * 0.05 : 0), r + z, seed, seed); for (const [X, Y, q] of dots) { const k = Math.max(0.3, q + z * 0.7); g.moveTo(X + k, Y); g.arc(X, Y, k, 0, TAU); } g.fill(); }
+    if (r < 1) return; const R = rnd(seed * 7 + 3), dots = [], runs = []; if (o.run > 0) { const first = Math.floor(R() * 3); [-0.56, -0.02, 0.5].forEach((at, i) => { const long = [1.7, 0.5, 0.95][(i + first) % 3]; runs.push([x + r * (at + R.range(-0.12, 0.12)), r * long * R.range(0.85, 1.25) * o.run, r * (0.05 + 0.04 * long)]); }); } for (let i = 0; i < 7; i++) { const a = R() * TAU, d = r * R.range(1.2, 1.8); dots.push([x + Math.cos(a) * d, y + Math.sin(a) * d, r * R.range(0.04, 0.13)]); }
+    for (const [c, z] of [[o.rim || RIM, Math.max(2, r * 0.085)], [o.deep || DEEP, 0], [o.col || BLUE, -r * 0.05]]) { g.fillStyle = c; g.beginPath(); crown(g, x - (z < 0 ? r * 0.03 : 0), y - (z < 0 ? r * 0.05 : 0), r + z, seed, seed); for (const [X, Y, q] of dots) { const k = Math.max(0.3, q + z * 0.7); g.moveTo(X + k, Y); g.arc(X, Y, k, 0, TAU); } for (const [X, l, w] of runs) { const k = Math.max(0.4, w + z * 0.7), e = y + r * 0.5 + l, b = k * 1.45; g.moveTo(X - k, y + r * 0.3); g.lineTo(X - k * 0.7, e - b); g.arc(X, e, b, PI + 0.5, -0.5, true); g.lineTo(X + k * 0.7, e - b); g.lineTo(X + k, y + r * 0.3); g.closePath(); } g.fill(); }
     g.fillStyle = o.gleam || GLEAM; g.beginPath(); g.ellipse(x - r * 0.24, y - r * 0.3, r * 0.2, r * 0.075, -0.6, 0, TAU); g.fill();
   }
   /* the front of a wave: a puddle that runs, with a few long tongues in it, and drops that were too fast for it */

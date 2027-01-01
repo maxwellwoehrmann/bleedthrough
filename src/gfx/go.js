@@ -201,7 +201,7 @@
   const ROUND = [[0.92, 0.42], [-0.95, -0.32], [0.72, -0.78], [-0.82, 0.62], [0.12, -1.02]];
   function wet(g, F, u, end = F.hold ? 1e9 : last(F.links).end) {
     const l = F.blows.filter((b) => b.L.f && u >= b.u + 0.03), m = l.length; for (const b of l) {
-      if (b.n < last(l).n - 4) continue; const f = b.L.f, [x, y] = ROUND[b.n % 5], s = u - b.u - 0.03, shut = clamp((u - end + 0.2 - (b.n % 5) * 0.03) / 0.1), r = f.h * (0.13 + 0.014 * b.L.tier + 0.01 * Math.min(4, b.n)) * (calm() ? 1 : outBack(clamp(s / 0.09))) * (1 - inCubic(shut)); Epic.splat(g, f.x + x * f.w * 0.72, clamp(f.y + y * f.h * 0.62, V().top + r * 0.9, V().foot - r * 0.5), r, b.n * 3 + b.L.tier);
+      if (b.n < last(l).n - 4) continue; const f = b.L.f, [x, y] = ROUND[b.n % 5], s = u - b.u - 0.03, shut = clamp((u - end + 0.2 - (b.n % 5) * 0.03) / 0.1), r = f.h * (0.15 + 0.016 * b.L.tier + 0.012 * Math.min(4, b.n)) * (calm() ? 1 : outBack(clamp(s / 0.09))) * (1 - inCubic(shut)); Epic.splat(g, f.x + x * f.w * 0.72, clamp(f.y + y * f.h * 0.62, V().top + r * 0.9, V().foot - r * 0.5), r, b.n * 3 + b.L.tier, { run: calm() ? 1 : outCubic(clamp((s - 0.05) / 0.7)) });
     } return m;
   }
   /* how far their clock is behind ours: it stands while a picture hangs there, and has caught up half a second after that */
@@ -237,7 +237,7 @@
   }
   /* A link of a chain is counted in the dark where the panel was: INK in your ink, PRESS in paper, and whoever adds something has his moment there, the same ones as in the panel (score) */
   function counts(g, F, L, u) {
-    if (!L.i || u < L.at || u >= L.join + 0.05) return; const v = V(), done = L.beats.filter((q) => u >= q.u), now = last(done) || { ink: 0, press: 0 }, low = v.strip - v.safe.bottom, z = v.short ? 44 * v.z : Math.min(low * 0.46, 64 * (v.z || 1)), ink = whole(now.ink), press = String(now.press), crash = calm() ? 0 : ease(L.join, L.join + 0.05, u), mid = v.short ? column(v, 0) : { x: v.W / 2, y: v.stripY + low / 2 };
+    if (!L.i || u < L.at || u >= L.join + 0.05) return; const v = V(), done = L.beats.filter((q) => u >= q.u), now = last(done) || { ink: 0, press: 0 }, low = v.strip - v.safe.bottom, z = v.short ? 46 * v.z : Math.min(low * 0.58, 92 * (v.z || 1)), ink = whole(now.ink), press = String(now.press), crash = calm() ? 0 : ease(L.join, L.join + 0.05, u), mid = v.short ? column(v, 0) : { x: v.W / 2, y: v.stripY + low / 2 };
     const pop = (what) => { const q = last(done.filter((d) => (what === 'ink' ? d.p.ink : d.p.press || d.p.xpress))); return q && !calm() ? 1 + 0.42 * Math.exp(-(u - q.u) * 17) * clamp((u - q.u) / 0.016) : 1; }, wi = wide(ink, z), wp = wide(press, z), gap = z * 0.62, all = Math.min(1, (v.short ? room1(v) : v.W - 24) / Math.max(1, v.short ? Math.max(wi, wp) : wi + wp + gap * 2));
     const X = v.short ? [0, 0, 0] : [-(wp + gap * 2) / 2, (wi - wp) / 2, (wi + gap * 2) / 2], Y = v.short ? [-z * 1.05, 0, z * 1.05] : [0, 0, 0], at = (i) => [mid.x + X[i] * all * (1 - crash * 0.8), mid.y + Y[i] * all * (1 - crash * 0.8)];
     Epic.number(g, ink, ...at(0), z * all * pop('ink')); word(g, '×', ...at(1), z * 0.6 * all, C.cream, { fat: 0 }); word(g, press, ...at(2), z * all * pop('press'), C.cream, { fat: 0 });
@@ -321,6 +321,7 @@
       if (cut) { black(g); parted(g, c, (20 + 8 * p.L.tier) * K(), Math.min(c.w * 0.3, (8 + 3 * p.L.tier) * K()), V().H, (q) => Epic.show(q, p.id), 0.6); } else { const o = p.old, run = !still && o && s < WAVE && F.on[o.id] === o; if (run) Epic.flood(o.id, c.cx, c.cy, s / WAVE, p.n); Epic.show(g, p.id, e, p.n); if (run) Epic.show(g, o.id, e, p.n); }
       g.save(); if (e > 0.004) { const q = Epic.sway(e, p.n); g.translate(q.x, q.y); g.scale(q.z, q.z); } if (!cut) { g.save(); if (!p.L.cam.full) frame(g); pose(g, stance(p), p.L.cam); wet(g, F, u); g.restore(); } g.restore();
     }
+    if (p && !still && b !== first && u - b.u < 0.1) needles(g, cutOf(b).cx, cutOf(b).cy, 24, (150 + 2600 * (u - b.u)) * K(), 3 + b.n, C.ink, 0.9);      // (lines that run away from the place: three or four frames of them)
     stamps(g, F, L, u); lines(g, F, L, u); counts(g, F, L, u); product(g, F, L, u); strikes(g, F, u); eight(g, F, last(F.links), u); tally(g, F, u); if (b && !calm() && b !== first) { const e = 5 * J() * Math.exp(-(u - b.u) * 16); if (e > 0.3) jolt(Math.sin(u * 91) * e, Math.cos(u * 77) * e); }
   }
   /* The world comes back out of the stroke, and the head flies */
