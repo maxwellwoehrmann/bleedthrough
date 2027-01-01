@@ -29,6 +29,8 @@
     cut: { step: 9, at: (t, n) => [0.9 * n(t * 0.021, 1) + 0.4 * n(t * 0.11, 2), 0] },
     /* ripped off by hand: it never goes where it should (long waves), it stops and starts again (short ones), every few inches it runs into the page (a bite), and the edge is all fibers. The white inside of the paper shows more on one stretch than on the next, and most of all where it has run into the page */
     torn: { step: 2.4, at: (t, n) => { const bite = Math.max(0, n(t * 0.031, 7) - 0.4) * 15, wide = Math.max(0, n(t * 0.017, 11)) * 7; return [5.4 * n(t * 0.0125, 1) + 2.8 * n(t * 0.057, 2) + 1.5 * n(t * 0.21, 3) + 0.9 * n(t * 0.71, 4) + bite, Math.max(1, 2 + 4.2 * Math.abs(n(t * 0.027, 5)) + 1.7 * n(t * 0.33, 6) + bite * 0.35 + wide)]; } },
+    /* the same behind an element: its words keep a distance from the edge that is measured in the stylesheet, so no bite may reach them */
+    rip: { step: 2.4, at: (t, n) => { const [d, r] = SIDE.torn.at(t, n); return [d * 0.7, r * 0.85]; } },
     /* the same on something small, where a bite would be half of it */
     nick: { step: 2, at: (t, n) => { const [d, r] = SIDE.torn.at(t * 1.5 + 40, n); return [d * 0.42, r * 0.5]; } },
     /* out of a spiral notebook: the little tabs between the holes, some of them gone */
@@ -219,7 +221,7 @@
 
   // ================================================================ one sheet
   function build(kind, w, h, o = {}) {
-    const K = KIND[kind] || KIND.corner, seed = hash(o.seed === undefined ? kind + (w | 0) : o.seed), R = rnd(seed), wild = o.wild === undefined ? K.wild || 0 : o.wild, base = o.side || (typeof K.side === 'function' ? K.side(o) : K.side);
+    const K = KIND[kind] || KIND.corner, seed = hash(o.seed === undefined ? kind + (w | 0) : o.seed), R = rnd(seed), wild = o.wild === undefined ? K.wild || 0 : o.wild, bases = o.side || (typeof K.side === 'function' ? K.side(o) : K.side), base = o.words ? bases.map((v) => (v === 'torn' ? 'rip' : v)) : bases;
     const P0 = o.corners || (K.corners ? K.corners(w, h) : [[0, 0], [w, 0], [w, h], [0, h]]), m = P0.length, S = { kind, K, w, h, seed, R, o, pad: K.pad, lines: null, flaps: [] };
     const P = P0.map((p, i) => { const k = (base[i] || 'cut') === 'cut' && (base[(i + m - 1) % m] || 'cut') === 'cut' ? Math.min(wild, 1.6) : wild; return [p[0] + R.range(-1, 1) * k, p[1] + R.range(-1, 1) * k]; }), pts = [], sides = [], curl = o.curl === undefined ? K.curl : o.curl, curls = curl ? (Array.isArray(curl[0]) ? curl : [curl]) : [];
     P.forEach((p, i) => {
@@ -251,7 +253,7 @@
   /* the same, as the background of an element: it keeps the element's exact size, always. Takes everything paint() takes. The element needs padding: Paper.pad(kind) */
   function skin(el, kind, o = {}) {
     if (!BT.Skin) return el; const seed = o.seed === undefined ? (el.textContent || kind) : o.seed;
-    return BT.Skin.attach(el, (g, w, h) => { const D = Math.hypot(g.getTransform().a, g.getTransform().b), x = canvas((w + 28) * D, (h + 28) * D), q = x.getContext('2d'); q.scale(D, D); q.translate(14, 14); paint(q, kind, w, h, Object.assign({ shadow: 3 }, o, { seed })); g.drawImage(x, -14, -14, w + 28, h + 28); drop(x); }, { bleed: 14, seed });
+    return BT.Skin.attach(el, (g, w, h) => { const D = Math.hypot(g.getTransform().a, g.getTransform().b), x = canvas((w + 28) * D, (h + 28) * D), q = x.getContext('2d'); q.scale(D, D); q.translate(14, 14); paint(q, kind, w, h, Object.assign({ shadow: 3, words: true }, o, { seed })); g.drawImage(x, -14, -14, w + 28, h + 28); drop(x); }, { bleed: 14, seed });
   }
   const pad = (kind, extra = 0) => (KIND[kind] || KIND.corner).pad.map((v) => v + extra + 'px').join(' ');
 
