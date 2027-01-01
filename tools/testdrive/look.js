@@ -79,7 +79,7 @@
 
   /* ---- the last page. A torn sheet on your table, like the report card of back then: how it went, who sat across from you (every one you have beaten is crossed out with your own brush, the one who has beaten you is ringed in red), and the page of your best GO with what it came to.
      Behind it the burst out of the fights, in the ink of whoever has won: yours is blue, theirs is red. Everything lies there once and is looked at; what moves is how it gets there */
-  Cine.victory = Cine.expelled = () => Promise.resolve();
+  Cine.victory = () => Promise.resolve();
   const SAID = { won: 'That was the demo', wonSub: 'One whole period, and you are still here.', lost: 'Expelled', lostSub: '{who} got you with {n} left.', over: 'That was the demo, too. It has another ending.', left: 'You left early', leftSub: 'That was the demo so far.', none: 'Nobody has sat across from you yet.', best: 'Best GO!', on: 'on {who}', zero: 'Not one GO! all day.', again: 'Play it again', day: 'a new day', home: 'Back to the title' };
   const BLUE = '#1729b4', RED = '#d3231b', NIGHT = '#14100f', { brush, blot, rnd, clamp, canvas } = BT.Ink, whole = (n) => (n < 1e7 ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : U.fmt(n)), calm = () => UI.fx.calm(), sleep = UI.fx.sleep;
   UI.css(`
