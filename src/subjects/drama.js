@@ -23,7 +23,8 @@
   const C = { ink: '#140609', deep: '#a50f2d', hot: '#ff8fa0', accent: '#d8f24a', pale: '#faf3e3' };
   const BLUE = '#1729b4', RED = '#d3231b';                            // the two marks, wherever they turn up as actors
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
-  const pulls = (list, w) => merge(...list.map((s) => { const [p, n] = s.split('|'); return bristles(p, { n: +n, w }); }));       // pulls of a nearly dry brush, as one shape: 'x,y,w x,y,w ..|how many hairs'
+  const thin = (q) => { const n = q.length >> 2, o = []; for (let h = 0; h < 2; h++) for (let i = 0; i < n; i++) if (i % 3 === 0 || i === n - 1) { const k = (h * n + i) * 2; o.push(q[k], q[k + 1]); } return new Float32Array(o); };       // a hair needs a third of its points, and there are forty of them in every frame
+  const pulls = (list, w) => { const all = merge(...list.map((s) => { const [p, n] = s.split('|'); return bristles(p, { n: +n, w }); })); return new BT.Ink.Shape(() => all.v.map((one) => one.map(thin))); };       // pulls of a nearly dry brush, as one shape: 'x,y,w x,y,w ..|how many hairs'
   const mirror = (s) => s.replace(/(^|\s)(-?[\d.]+),/g, (m, a, x) => a + -parseFloat(x) + ',');
   const write = (g, str, x, y, size, color, turn = 0, font = 'Hand') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
   const poly = (g, pts, color) => { g.beginPath(); for (const [x, y] of pts) g.lineTo(x, y); g.closePath(); g.fillStyle = color; g.fill(); };
@@ -461,7 +462,7 @@
     // a curtain, held back: every fold of it runs from the parting to the rope, and none of them cross
     const hair = ['-9,-114,.8 -42,-88,4 -80,-66,4.6 -103,-28,3.6 -106,40,1', '-16,-129,.8 -62,-112,4 -102,-74,4.6 -119,-20,3.6 -111,40,1'];
     const sheen = ['-22,-133,.5 -66,-121,2.4 -106,-82,3 -126,-24,2.4 -116,38,.5', '-4,-104,.5 -26,-74,2.2 -62,-54,2.6 -90,-32,2 -98,6,.5'], ends = '-116,60 -134,96 -150,140 -132,152 -106,156 -86,142 -62,150 -52,112', side = '-98,-112 -122,-80 -131,-36 -128,10 -116,44';
-    T.sheen = [0, 1].map((k) => all(sheen.map((q) => (k ? mirror(q) : q)), brush, { rough: 0.3 })); T.ends = [0, 1].map((k) => merge(feather(k ? mirror(ends) : ends, { n: 17, len: [8, 30], w: 7, dir: k ? 1.25 : 1.9, flat: 1 }), feather(k ? mirror(side) : side, { n: 15, len: [10, 34], w: 5, dir: k ? 1.1 : 2.04, flat: 1 })));       // hair is combed, and then it goes where it likes
+    T.sheen = [0, 1].map((k) => all(sheen.map((q) => (k ? mirror(q) : q)), brush, { rough: 0.3 })); T.ends = [0, 1].map((k) => merge(feather(k ? mirror(ends) : ends, { n: 11, len: [8, 30], w: 9, dir: k ? 1.25 : 1.9, flat: 1 }), feather(k ? mirror(side) : side, { n: 10, len: [10, 34], w: 6, dir: k ? 1.1 : 2.04, flat: 1 })));       // hair is combed, and then it goes where it likes
     T.hair = [0, 1].map((k) => all(hair.map((q) => (k ? mirror(q) : q)), brush));
     T.rope = form('-17,-5 0,-10 17,-5 17,5 0,10 -17,5', { w: [1.4, 3], rough: 0.4 }); T.tassel = form('-5,0! 5,0! 6,8 11,34! -11,34! -6,8', { w: [1.4, 3], rough: 0.4 }); T.tasselLn = all(['-2.2,11,1 -4,32,3', '2.2,11,1 4,32,3'], brush);
     T.neck = blot('-26,90! -24,130 -40,176! 40,176! 26,130 26,90!'); T.body = blot('-196,60! -180,8 -150,-30 -118,-50 -84,-62 -34,-78 30,-78 84,-62 124,-46 156,-12 170,60!');
@@ -472,7 +473,7 @@
     T.gloom = blot('-120,-150! 120,-150! 110,44! 84,60 66,42! 48,58 28,46! 10,62 -10,44! -30,58 -50,42! -70,58 -92,44! -112,50!', { rough: 1 });       // and that is the curtain itself, coming down
     T.stray = all(['-10,-128,7 -30,-158,5.4 -62,-162,3.4 -66,-147,.8', '30,-140,3 50,-166,2.6 46,-184,.8', '-122,-60,3 -146,-70,2.4 -152,-90,.8', '124,-50,3 148,-52,2.4 158,-36,.8'], brush, { rough: 0.3 });       // there are always some that will not be directed
     T.lit = pulls(['-168,4,3 -146,-24,8 -112,-42,5|4', '-96,-46,3 -66,-62,7 -34,-68,4|4', '-150,30,3 -136,4,6 -118,-14,3|3'], 1.6);       // the lamp, on her shoulder
-    T.shade = feather('34,-126 62,-100 72,-70 50,-53 80,-32 86,6 69,28 80,42 72,60 50,74 52,84 34,94', { n: 30, len: [6, 20], w: 4.6, dir: Math.PI - 0.25, flat: 1 });       // and where it does not get to
+    T.shade = feather('34,-126 62,-100 72,-70 50,-53 80,-32 86,6 69,28 80,42 72,60 50,74 52,84 34,94', { n: 24, len: [6, 20], w: 5, dir: Math.PI - 0.25, flat: 1 });       // and where it does not get to
     T.torch = form('-13,-30! 13,-30! 9,22 6,30! -6,30! -9,22', { w: [1.6, 4], shade: 0.8 }); T.lens = form('-22,-56! 22,-56! 14,-30! -14,-30!', { w: [1.6, 4], shade: 0.8 });
     T.card = form('-44,-31! 43,-33! 45,30! -43,32!', { w: [1.2, 3.4], rough: 0.5 });
   }

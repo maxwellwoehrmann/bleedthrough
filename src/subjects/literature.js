@@ -29,7 +29,8 @@
   const C = { ink: '#0d0d12', deep: '#2c2f78', hot: '#b3122c', accent: '#ff9a2b', pale: '#efe6d0' };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   /* pulls of a nearly dry brush, as one shape: 'x,y,w x,y,w ..|how many hairs' */
-  const pulls = (list, w) => merge(...list.map((s) => { const [p, n] = s.split('|'); return bristles(p, { n: +n, w }); }));
+  const thin = (q) => { const n = q.length >> 2, o = []; for (let h = 0; h < 2; h++) for (let i = 0; i < n; i++) if (i % 3 === 0 || i === n - 1) { const k = (h * n + i) * 2; o.push(q[k], q[k + 1]); } return new Float32Array(o); };       // a hair needs a third of its points, and there are forty of them in every frame
+  const pulls = (list, w) => { const all = merge(...list.map((s) => { const [p, n] = s.split('|'); return bristles(p, { n: +n, w }); })); return new BT.Ink.Shape(() => all.v.map((one) => one.map(thin))); };
 
   let R = null, P = null, N = null, V = null, M = null, L = null;     // room, Paige, night, raven, the crow, layers
 
@@ -473,7 +474,7 @@
     P.hair = blot('4,-150 62,-140 108,-104 126,-46 130,20 138,84 150,140 176,206! 148,192! 150,232! 118,200! 108,240! 70,200 -70,200! -104,240! -114,200! -146,232! -146,190! -176,206! -152,140 -140,84 -134,20 -128,-46 -108,-104 -58,-142', { rough: 0.7, step: 6 });
     P.shine = pulls(['86,-118,4 117,-66,9 124,-4,5|5', '-100,-92,6 -116,-40,12 -116,16,7|6', '-122,40,6 -132,90,14 -146,140,7|6', '118,20,6 124,80,12 138,130,6|5', '-134,150,6 -136,176,10 -146,206,5|4', '132,150,6 134,180,10 140,206,5|4'], 2);
     /* the ends of the mass, combed into the light: single strands that leave it on both sides, and a few at the top that never lie down */
-    P.comb = merge(feather('118,-70 130,-20 133,30 140,84 152,140 164,186', { n: 26, len: [22, 64], w: 7, dir: 1.28, flat: 1, curve: 0.12 }), feather('-120,-60 -133,10 -139,70 -150,130 -164,186', { n: 22, len: [22, 58], w: 7, dir: 1.86, flat: 1, curve: -0.12 }));
+    P.comb = merge(feather('118,-70 130,-20 133,30 140,84 152,140 164,186', { n: 17, len: [22, 64], w: 8, dir: 1.28, flat: 1, curve: 0.12 }), feather('-120,-60 -133,10 -139,70 -150,130 -164,186', { n: 14, len: [22, 58], w: 8, dir: 1.86, flat: 1, curve: -0.12 }));
     P.stray = all(['-20,-148,3 -44,-172,2.4 -84,-172,.6', '40,-146,3 66,-170,2.4 100,-160,.6', '96,-116,3 128,-124,2.4 150,-96,.6'], brush, { rough: 0.3 });
     P.face = form('-76,-60 -82,-14 -77,26 -60,60 -32,90 -6,103 20,96 48,70 66,34 74,-8 70,-60 0,-96', { w: [1.2, 3], shade: 0.5 });
     // the fringe. in the right light it is a beak
