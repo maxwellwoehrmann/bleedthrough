@@ -153,3 +153,5 @@ After the first time playing it, 28 December. Word for word:
 - "We like the live UI with the new dramatic art. Let's push it to the full game"
 - Thea's hand: no fingertips curved like hooks, "regular bent knuckles halfway down her fingers". "The back of the gloves should have the three lines, and the palms should not"
 - Brick's hand with the candy: "Simplify this"
+- "a settings option to let animations go on 2s ... to make slower machines able to play? Animations on 2s could look cool too as an aesthetic." Seen as a video, measured, then: "Yes, add the animations on 2s switch in settings". Off by default
+- No switch for leaving out the backgrounds: it was only asked about, and it saves little

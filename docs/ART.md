@@ -125,3 +125,9 @@ else uses. Read `src/subjects/myth.js` before drawing a boss.
 Impacts: 2 to 4 frames of hold, then a big overshoot. Nothing eases in slowly when it should hit.
 No full-screen flashing faster than 3 per second; `Stage.calm` (reduced motion) turns off shake, flashes
 and large warps. Budget: 4 ms of script per frame at 390×844, dpr 2, for world plus boss.
+
+**On 2s** (settings, "Animation", off unless somebody wants it): whoever sits there and their room are drawn twelve times a second
+and held in between, as in a cartoon. The page, the panel, the letters, the films of a blow and what one writes stay on ones.
+`onTwos` in `src/game.js`; a new mood, a blow or a poke is seen at once. It halves the work of a picture (fifteen fights, phone and
+laptop), so a slow phone stays sharp for longer. Leaving out the room instead was tried as well: a tenth, and it costs the look.
+`node tools/twos.mjs` asks for everybody: the same picture, twelve a second, no hand cut off.

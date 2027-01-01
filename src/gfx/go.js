@@ -55,7 +55,7 @@
   /* Everybody tells BT.Doodles, in every frame, where his eyes, his mouth, his brow and his chin are. That is a face, from ear to ear and from the hair to the chin */
   let seen = null, fresh = false, probing = false;
   if (BT.Doodles) { const was = BT.Doodles.draw; BT.Doodles.draw = (g, t, f) => {
-    if (f && f.eyes && f.eyes.length && !f.echo && (probing || g.canvas === Stage.canvas)) { const m = g.getTransform(), d = V().dpr, at = (x, y) => ({ x: (m.a * x + m.c * y + m.e) / d, y: (m.b * x + m.d * y + m.f) / d }), k = Math.hypot(m.a, m.b) / d; if (!fresh || f.eyes.length >= seen.eyes.length) { seen = { eyes: f.eyes.map((e) => Object.assign(at(e[0], e[1]), { r: e[2] * k })), mouth: at(...f.mouth), chin: at(...f.chin), brow: at(...f.brow) }; fresh = true; } }
+    if (f && f.eyes && f.eyes.length && !f.echo && (probing || g.canvas === Stage.canvas || g.canvas.glass)) { const m = g.getTransform(), d = V().dpr, at = (x, y) => ({ x: (m.a * x + m.c * y + m.e) / d, y: (m.b * x + m.d * y + m.f) / d }), k = Math.hypot(m.a, m.b) / d; if (!fresh || f.eyes.length >= seen.eyes.length) { seen = { eyes: f.eyes.map((e) => Object.assign(at(e[0], e[1]), { r: e[2] * k })), mouth: at(...f.mouth), chin: at(...f.chin), brow: at(...f.brow) }; fresh = true; } }
     was(g, t, f); }; }
   function faceOf(a) {
     const v = V(); if (!a) return { x: v.cx, y: lerp(v.top, v.desk, 0.56), w: 150 * v.s / 0.62, h: 180 * v.s / 0.62 }; const E = a.eyes, x0 = Math.min(...E.map((e) => e.x - e.r)), x1 = Math.max(...E.map((e) => e.x + e.r)), h = Math.max(60, Math.hypot(a.chin.x - a.brow.x, a.chin.y - a.brow.y)) * 1.2, w = Math.max((x1 - x0) * 1.32, h * 0.72);

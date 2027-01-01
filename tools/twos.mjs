@@ -1,0 +1,19 @@
+/* On twos (the settings): is it the same picture, only held?   node tools/twos.mjs [--view 414x896] [--dpr 2] [--who "art,lunch boss"] [--part 1/3]
+   For everybody: their hand in every mood stays inside its sheet (near), the sheet that has just been painted is what the glass would have shown without it, twelve drawings a second and no more, and a blow lands on the face, as it does without */
+import { open } from './rig.mjs'; const opt = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; }, view = opt('view', '414x896').split('x').map(Number), [nth, of] = opt('part', '1/1').split('/').map(Number);
+const SOLO = 'art astronomy biology chemistry computers drama geography gym history literature lunch math music myth physics brick grout gwen kyle moe nibbles percy timmy twins'.split(' '), BOSS = 'art astronomy biology chemistry computers drama geography gym history literature lunch math music myth physics principal eddie corruption'.split(' ');
+const all = opt('who') ? opt('who').split(',') : [...SOLO, ...BOSS.map((b) => b + ' boss')].filter((_, i) => i % of === nth - 1), R = await open({ view, dpr: +opt('dpr', 2) }); let bad = 0;
+for (const w of all) {
+  const [id, b] = w.split(' '); await R.fight({ subject: id, boss: !!b, period: 2, hearts: 60, seed: 7 }); await R.go(1.6);
+  const q = await R.ev(async (boss) => {
+    window.__all = true; const c = document.getElementById('stage'), sc = BT.Scenes[BT.Game.run.duel.foe.subject], hand = boss ? 'bossHand' : 'studentHand', v = BT.Stage.view, real = sc[hand], out = {}; let s = null, n = 0; sc[hand] = function (g, t, q) { s = q; n++; return real.call(this, g, t, q); }; BT.Stage.rest(0); const rest = BT.Stage.rest; BT.Stage.rest = () => {};
+    const take = () => c.getContext('2d').getImageData(0, 0, c.width, c.height).data, differ = (a, q) => { let n = 0; for (let k = 0; k < a.length; k += 16) if (Math.abs(a[k] - q[k]) + Math.abs(a[k + 1] - q[k + 1]) + Math.abs(a[k + 2] - q[k + 2]) > 90) n++; return n / (a.length / 16) * 100; };
+    await __film.go(0.1); const a = take(), A = BT.Game.debug().face; BT.UI.setPref('twos', true); let best = 100; for (let i = 0; i < 8; i++) { await __film.go(1 / 600, 1 / 600); best = Math.min(best, differ(a, take())); } out.differs = +best.toFixed(2);
+    await __film.go(0.5); n = 0; await __film.go(1); out.drawn = n;
+    /* the hand, in every mood */
+    const big = BT.Ink.canvas(c.width, c.height), g = big.getContext('2d', { willReadFrequently: true }); let low = 0, who = ''; if (!v.side) for (const mood of ['idle', 'think', 'smug', 'rattled', 'hurt', 'dread', 'windup', 'attack', 'roar', 'crossed']) for (const u of [0.05, 0.2, 0.4, 0.8, 1.6]) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.save(); BT.Stage.scene(g); try { real.call(sc, g, BT.Stage.now / 1000 + 50, Object.assign({}, s, { mood, moodT: u })); } catch (e) { out.threw = String(e); } g.restore(); const d = g.getImageData(0, 0, c.width, c.height).data; for (let y = c.height - 1; y > low; y -= 2) { let hit = false; for (let x = 3; x < c.width; x += 3) if (d[(y * c.width + x) * 4 + 3] > 20) { hit = true; break; } if (hit) { low = y; who = mood; break; } } }
+    out.over = v.side ? 0 : +((low / v.dpr - v.hero[1] - v.hero[3]) / v.W).toFixed(2); out.in = who; BT.UI.setPref('twos', false); BT.Stage.rest = rest; window.__all = false; return out;
+  }, !!b);
+  const wrong = q.differs > 4 || q.drawn > 13 || q.drawn < 9 || q.over > 0.74 || q.threw; if (wrong) bad++; console.log(w.padEnd(17), wrong ? 'LOOK' : 'fine', `differs ${q.differs}%`, `drawn ${q.drawn} a second`, `hand ${q.over} of the width over the edge of the page (${q.in})`, q.threw || '');
+}
+console.log(bad ? bad + ' to look at' : 'all of them fine'); await R.close(); process.exit(bad ? 1 : 0);

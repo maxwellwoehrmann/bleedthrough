@@ -305,6 +305,8 @@
     /* 0..1; bigger wins, decays by itself. Honours reduced motion */
     shake(k) { if (!Stage.calm) shakeAmt = Math.max(shakeAmt, k); },
     calm: false,
+    /* them and their room twelve times a second and held in between, as in a cartoon (the settings; src/game.js, onTwos) */
+    twos: false,
     /* f(view, lost): lost when every canvas came back empty */
     /* f(view, was, lost): it lies across now and did not a moment ago, or the other way round, or it lies across in a window of another size. An address bar that slides away on a phone held upright is not worth a word.
        Or every picture has come back empty (lost): nothing has moved, but everything that is open has to be painted again.

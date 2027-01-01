@@ -15,7 +15,7 @@
      view:896x414  the phone is turned, or a window gets another size
      mouse:hold mouse:ruler mouse:4 mouse:600,300   a mouse goes to a button, a thing, a square or a point in the picture. click   and is pressed there
    --notch: a phone with one (tools/notch.mjs)
-   --notes: as somebody who has never been told anything (src/ui/coach.js). Without it nobody explains      --size 5: a page of that size, whatever the period
+   --notes: as somebody who has never been told anything (src/ui/coach.js). Without it nobody explains      --size 5: a page of that size, whatever the period      --twos: with the animation on 2s (the settings)
    --start: from the very first thing a fight does, not from your first turn
    --plain: nobody has a trick      --swap src/gfx/board.js=/some/other.js: another file in the place of one of ours
    --page XX./.O./..O  --soak 12./000/..1  --links 5   a page as you want it, --hp as much as they shall have, and the luck that makes a chain so long      --ears FILE.json   what the game asks BT.Audio for, moment by moment. node tools/audio/replay.mjs FILE.json plays it
@@ -55,6 +55,7 @@ await page.evaluate(([seed, subject, boss, period, give, marks, hearts, notes, p
 if (opt('ears')) await page.evaluate(() => window.dispatchEvent(new Event('pointerup')));      // somebody has touched it: there is sound
 await page.evaluate(() => BT.poster.go.click());
 await page.waitForFunction((start) => { const c = BT.Cine.active; if (c && !(BT.Game.debug().onMap)) BT.Cine.skip(); if (BT.Game.debug().listening) document.querySelector('#stage').dispatchEvent(new PointerEvent('pointerdown', { isPrimary: true, clientX: 200, clientY: 300 })); const D = BT.Game.debug(); return D.ready || (start && !!BT.Game.run && !!BT.Game.run.duel && !!D.playing); }, flag('start'), { timeout: 90000, polling: flag('start') ? 'raf' : 60 });
+if (flag('twos')) await page.evaluate(() => BT.UI.setPref('twos', true));
 if (opt('hp')) await page.evaluate((hp) => { const D = BT.Game.run.duel; D.foe.hp = Math.min(D.foe.hpMax, hp); BT.Hud.sync(BT.Game.run); }, +opt('hp'));
 if (opt('page')) await page.evaluate(([rows, soak, links, hp]) => {
   const run = BT.Game.run, D = run.duel, R = BT.Rules, L = rows.split('/'), W = (soak || '').split('/'); if (hp) { D.foe.hpMax = Math.max(D.foe.hpMax, hp); D.foe.hp = hp; } D.cells.forEach((c) => { const k = (L[c.r] || '')[c.c], m = k === 'X' || k === 'O' ? k : null; Object.assign(c, { m, k: null, id: m ? D.nextId++ : 0, at: m ? ++D.seq : 0, soak: +(W[c.r] || '')[c.c] || 0 }); });

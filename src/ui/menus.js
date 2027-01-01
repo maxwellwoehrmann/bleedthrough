@@ -198,6 +198,7 @@
     const sheet = h('div.form.leaf', slider('Music', 'music', 'tap'), slider('Sounds', 'sfx', 'stamp'),
       choice('Speed', [['1\u00d7', 1], ['1.5\u00d7', 1.5], ['2\u00d7', 2]], () => P.speed, (v) => UI.setPref('speed', v)),
       choice('Motion', [['Auto', null], ['Full', false], ['Calm', true]], () => P.calm, (v) => UI.setPref('calm', v)),
+      choice('Animation', [['Smooth', false], ['On 2s', true]], () => P.twos, (v) => UI.setPref('twos', v)),
       choice('Thumb', [['Right', false], ['Left', true]], () => P.lefty, (v) => UI.setPref('lefty', v))); leaf(sheet, 'index', { seed: 'form7b', line: 999, side: ['torn', 'torn', 'torn', 'torn'], fill: '#f7f1e3' });
     p.append(head('Settings', { close: () => done(null) }), sheet, h('div.keep', saveButton(), door ? button('Bring a save', async () => { if (await UI.bring1()) done('brought'); }, { kind: 'plain', seed: 'savebring', sub: 'from somewhere else', id: 'bringsave' }) : null), kept() ? h('p.forgets', kept()) : null);
   });

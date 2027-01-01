@@ -345,7 +345,7 @@
   let anchors = null, heads = [], face = null, far = null, farAt = -9;
   if (BT.Doodles) {
     const put = BT.Doodles.draw; BT.Doodles.draw = (g, t, f) => {
-      if (f && f.eyes && f.eyes.length && (!f.echo || f.echo === 'twin') && (g.canvas === Stage.canvas || g.canvas === far)) {
+      if (f && f.eyes && f.eyes.length && (!f.echo || f.echo === 'twin') && (g.canvas === Stage.canvas || g.canvas.glass)) {
         const m = g.getTransform(), d = Stage.view.dpr, at = (x, y) => ({ x: (m.a * x + m.c * y + m.e) / d, y: (m.b * x + m.d * y + m.f) / d }), k = Math.hypot(m.a, m.b) / d;
         if (!f.echo && (!anchors || f.eyes.length >= anchors.eyes.length)) anchors = { t: now, eyes: f.eyes.map((e) => Object.assign(at(e[0], e[1]), { r: e[2] * k })), mouth: at(f.mouth[0], f.mouth[1]), chin: at(f.chin[0], f.chin[1]), brow: at(f.brow[0], f.brow[1]), w: Math.max(f.brow[2], f.mouth[2]) * k };
         /* a ring round the forehead: its middle, how wide, and which way this head stands (whoever hangs upside down has it round the chin: that is his upper end). Some draw one face in two goes, and the twins have two heads, each with the other one's eyes behind her own */
@@ -361,21 +361,42 @@
   /* Whoever sits there is in full colour, always. Nothing under the edge of the desk is painted for the room: the page lies there */
   const part = (what, g, fn) => Stage.part(g, fn, (e) => { const s = 'drawing ' + what + ' ' + (Scenes.id || ''); if (!trouble.some((x) => x.startsWith(s))) oops(s, e); });
   const black = (g) => { Stage.screen(g); g.fillStyle = INK; g.fillRect(0, 0, Stage.view.W, Stage.view.H); };
-  function drawBack(g, t) {
-    const sc = Scenes.sc, v = Stage.view; black(g); if (!sc) return; anchors = null; heads = []; const cut = () => { g.beginPath(); g.rect(...v.hero); g.clip(); Stage.scene(g); };
-    part('the room of', g, () => { cut(); (act.boss ? sc.world : sc.classroom)(g, t, act.s); }); part('somebody:', g, () => { cut(); wobbly(() => { Stage.scene(g); (act.boss ? sc.boss : sc.student)(g, t, act.s); }); });
+  /* the two halves of what is behind the page */
+  const pane = (g) => { Stage.screen(g); g.beginPath(); g.rect(...Stage.view.hero); g.clip(); Stage.scene(g); };
+  const drawRoom = (g, t) => { black(g); const sc = Scenes.sc; if (sc) part('the room of', g, () => { pane(g); (act.boss ? sc.world : sc.classroom)(g, t, act.s); }); };
+  const drawThem = (g, t) => { const sc = Scenes.sc; if (!sc) return; anchors = null; heads = []; part('somebody:', g, () => { pane(g); wobbly(() => { Stage.scene(g); (act.boss ? sc.boss : sc.student)(g, t, act.s); }); }); };
+  const drawBack = (g, t) => { drawRoom(g, t); drawThem(g, t); };
+  const drawHand = (g, t) => { const sc = Scenes.sc, v = Stage.view; if (sc) part('the hand of', g, () => wobbly(() => { if (v.side) { Stage.screen(g); g.beginPath(); g.rect(...v.lip); g.clip(); } Stage.scene(g); (act.boss ? sc.bossHand : sc.studentHand)(g, t, act.s); })); };
+  /* ON TWOS (the settings, Stage.twos). In a cartoon every drawing stays for two pictures of the film, and that makes twelve a second. Whoever wants it gets it for the one who sits there and their room. The page, the letters, the panel and whatever one writes stay on
+     ones, or the pencil would be late. It is a look, and it is half of the work as well: a slow phone stays sharp for longer.
+     What is on the glass is a sheet (far). The next one is painted behind it, the room in one frame and they in the next, so that no frame has to do all of it. Their hand lies in front of the page and has a sheet of its own (near). Every sheet begins in the corner of the
+     glass, as the glass does, and ends where they end. glass: whoever listens where the faces are (here and in go.js) takes a sheet for the glass itself */
+  const BEAT = 1 / 12, two = { far: null, next: null, near: null, held: 0, half: false, gap: 1 / 60, at: -9, told: {} };
+  const noTwos = () => { Ink.drop(two.far, two.next, two.near); two.far = two.next = two.near = null; two.half = false; };
+  const till = (r) => { const d = Stage.view.dpr, c = Stage.canvas; return [Math.min(c.width, Math.ceil((r[0] + r[2]) * d)), Math.min(c.height, Math.ceil((r[1] + r[3]) * d))]; };
+  const sheets = () => { const v = Stage.view; return [till(v.hero), till(v.side ? v.lip : [0, 0, v.W, v.hero[1] + v.hero[3] + v.W * 0.75])]; };      // upright nobody has a hand that hangs further over the page than that (tests/twos.mjs)
+  const lay2 = (g, c) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.restore(); };
+  function onTwos(t) {
+    const q = two, s = act.s, k = q.told, dt = t - q.at; q.at = t; if (dt > 0 && dt < 0.25) q.gap += (dt - q.gap) * 0.2; q.held++;
+    /* a new face, a blow, a finger that pokes them, another room, another glass: that is seen at once, and the count begins again */
+    const fresh = !q.far || dt < 0 || dt > 0.25 || k.sc !== Scenes.sc || k.boss !== act.boss || k.mood !== s.mood || k.poke !== boop.at || k.view !== Stage.view || k.epoch !== Stage.epoch, every = Math.max(2, Math.round(BEAT / q.gap + 0.1)), slow = q.gap > 1 / 40;
+    if (fresh) { const [a, b] = sheets(); [['far', a], ['next', a], ['near', b]].forEach(([n, [w, h]]) => { if (q[n] && q[n].width === w && q[n].height === h) return; Ink.drop(q[n]); q[n] = Ink.canvas(w, h); q[n].glass = true; }); Object.assign(k, { sc: Scenes.sc, boss: act.boss, mood: s.mood, poke: boop.at, view: Stage.view, epoch: Stage.epoch }); q.half = false; }
+    else if (!q.half && q.held < (slow ? every : every - 1)) return;      // it is held. A phone that shows few pictures anyway has no frames to spread the work over, but it holds every second one at least
+    const g = q.next.getContext('2d'); if (!q.half) { drawRoom(g, t); if (!fresh && !slow) { q.half = true; return; } }
+    drawThem(g, t); const h = q.near.getContext('2d'); h.setTransform(1, 0, 0, 1, 0, 0); h.clearRect(0, 0, q.near.width, q.near.height); drawHand(h, t); [q.far, q.next] = [q.next, q.far]; q.half = false; q.held = 0;
   }
-  function drawHand(g, t) { const sc = Scenes.sc, v = Stage.view; if (sc) part('the hand of', g, () => wobbly(() => { if (v.side) { Stage.screen(g); g.beginPath(); g.rect(...v.lip); g.clip(); } Stage.scene(g); (act.boss ? sc.bossHand : sc.studentHand)(g, t, act.s); })); }
-  /* on twos, on a phone that is out of breath: every other frame is the one we already have */
+  /* on twos as well, in a pinch: on a phone that is out of breath every other frame is the one we already have */
   function drawFar(g, t) {
-    if (!Stage.extras.twos || boop.t < 0.6) { if (far) { Ink.drop(far); far = null; } return drawBack(g, t); } const c = Stage.canvas; if (!far || far.width !== c.width || far.height !== c.height) { if (far) Ink.drop(far); far = Ink.canvas(c.width, c.height); farAt = -9; }
+    if (Stage.twos) { onTwos(t); black(g); lay2(g, two.far); return; } if (two.far) noTwos();
+    if (!Stage.extras.twos || boop.t < 0.6) { if (far) { Ink.drop(far); far = null; } return drawBack(g, t); } const c = Stage.canvas; if (!far || far.width !== c.width || far.height !== c.height) { if (far) Ink.drop(far); far = Ink.canvas(c.width, c.height); far.glass = true; farAt = -9; }
     if (t - farAt > 0.03 || t < farAt) { farAt = t; drawBack(far.getContext('2d'), t); } g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(far, 0, 0);
   }
+  const drawNear = (g, t) => { if (Stage.twos && two.near) lay2(g, two.near); else drawHand(g, t); };
   /* When a film covers everything nobody else draws the room, them or the page */
   function drawPage(g, t, dt) {      // whoever explains something waits until they have finished talking (words)
     if (!Go.covers) {
-      drawFar(g, t); findFace(); const side = Stage.view.side; if (side && !Go.hand) drawHand(g, t);      // across the page lies beside them: their hand is on the desk in front of them and never on the paper
-      Board.draw(g, t, dt); if (!side && run && run.toy && UI.tutor && !Go.busy) UI.tutor.lesson(g, dt, run, explains(), tent && tent.pen, face); if (!side && !Go.hand) drawHand(g, t); Board.over(g, t);
+      drawFar(g, t); findFace(); const side = Stage.view.side; if (side && !Go.hand) drawNear(g, t);      // across the page lies beside them: their hand is on the desk in front of them and never on the paper
+      Board.draw(g, t, dt); if (!side && run && run.toy && UI.tutor && !Go.busy) UI.tutor.lesson(g, dt, run, explains(), tent && tent.pen, face); if (!side && !Go.hand) drawNear(g, t); Board.over(g, t);
     }
     drawDizzy(g, dt); Hud.draw(g, t, dt); Go.draw(g, t, dt); if (UI.tutor && run && run.toy) { if (Go.busy || Go.covers) UI.tutor.lesson(g, dt, run, 'gone'); else { if (Stage.view.side) UI.tutor.lesson(g, dt, run, explains(), tent && tent.pen, face); UI.tutor.point(g); } } else if (UI.tutor) UI.tutor.draw(g, dt, run, ready() && !thumb && now > words && !(tent && !tent.q), tent && tent.pen); if (word) drawWord(g, dt);
   }
@@ -751,11 +772,11 @@
   function openBoard() { Go.clear(); if (BT.Doodles) BT.Doodles.list = run.doodles = run.doodles || []; shownHp = run.duel.foe.hp; Board.open(run); boardFor = run.duel; if (tent && tent.of === boardFor) { tent.q = undefined; Board.rest(tent); } }
   let boardFor = null;
   /* A phone counts every canvas until it is emptied, seen or not, and closes the game when there are too many. Between two people the desk is cleared */
-  function tidy() { if (Board.free) Board.free(); if (far) { Ink.drop(far); far = null; } }
+  function tidy() { if (Board.free) Board.free(); noTwos(); if (far) { Ink.drop(far); far = null; } }
   /* Every canvas has come back empty (Stage.lost). Whoever keeps pictures has let go of them (Ink.onWiped), the page lays itself out again (board.js), and a blow that is on its way goes on (go.js): nobody opens the page anew, or it would be over before it has landed.
      The rooms behind the doors, the map and the stall that were painted ahead are ordered once more, in small jobs */
   function repaint() {
-    if (far) { Ink.drop(far); far = null; } wiped = true; Scenes.mapOf = ''; peeked = null;
+    noTwos(); if (far) { Ink.drop(far); far = null; } wiped = true; Scenes.mapOf = ''; peeked = null;
     [Scenes].concat(Scenes.ahead).forEach((n) => { try { if (n.sc) Scenes.touch(n); } catch (e) { oops('painting ' + n.id + ' again', e); } });
   }
   /* the same goes for sheets of paper that have left the screen: what was painted on them goes with them */

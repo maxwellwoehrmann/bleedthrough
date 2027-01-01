@@ -311,6 +311,7 @@ const t0 = Date.now(); await page.goto(URL0); let firstPaint = 0; for (let i = 0
 R1 = await page.evaluate(() => Object.fromEntries(Object.entries(BT.Rules.TRINKETS).map(([k, t]) => [k, t.name])));
 if (opt('speed')) await page.evaluate((v) => BT.UI.setPref('speed', v), +opt('speed'));
 await keepTables();
+if (flag('twos')) await page.evaluate(() => BT.UI.setPref('twos', true));
 if (!flag('first')) await page.evaluate((k) => BT.UI.meta.set(Object.assign({ coached: true, notes: ['all'] }, k && k !== 'backpack' ? { kits: [k], shown: [k] } : {})), opt('kit', ''));      // what it is told to bring, it has
 try { for (let d = 0; d < DAYS; d++) { const r = await day(d); console.log('day ' + (d + 1) + ': ' + r); if (r === 'stuck' || Date.now() > END) break; } } catch (e) { problems.push('the bot fell over: ' + (e.stack || e)); await shot('fell-over').catch(() => {}); }
 const trouble = await page.evaluate(() => BT.Game.trouble).catch(() => []), end = await page.evaluate(() => BT.Game.debug()).catch(() => ({ turns: {}, doors: [] })), kinds = end.turns;
