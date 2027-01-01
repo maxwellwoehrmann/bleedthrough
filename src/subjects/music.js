@@ -635,7 +635,7 @@
     if (T < RAGE.swap) return lay(g, L.hall); lay(g, L.throat);
     // every pipe has its beat, and a short one before it. They never all go at once: that is what the last bar is for
     const loud = 'attack roar hurt'.includes(s.mood) ? 1 : 0, calm = s.calm ? 0.25 : 1;
-    STACK.forEach(([x, y], i) => { if (Math.abs(x) > Stage.view.r + 24) return; const turn = ((b.n + i * 5) % 4 + 4) % 4, p = turn ? 0 : Math.pow(1 - b.p, 1.6) * smooth(0, 0.07, b.p), k = Math.max(0.04 + 0.04 * Math.sin(t * 9 * calm + i * 2), p * (0.62 + 0.3 * F.hash(i * 3 + b.n)) * lerp(0.6, 1, calm), loud * (0.7 + 0.16 * Math.sin(t * 17 * calm + i))); at(g, x, y + 1, 0.05 * Math.sin(t * 7 * calm + i * 2), 0.66 + k * 0.5, () => W.jet[(i + (calm < 1 ? 0 : Math.floor(t * 8))) & 1].draw(g), 0.22 + k * 1.1); });
+    STACK.forEach(([x, y], i) => { if (Math.abs(x) > Stage.view.r + 24) return; const turn = ((b.n + i * 5) % 4 + 4) % 4, p = turn ? 0 : Math.pow(1 - b.p, 1.6) * smooth(0, 0.07, b.p), k = Math.max(0.04 + 0.04 * Math.sin(t * 9 * calm + i * 2), p * (0.62 + 0.3 * F.hash(i * 3 + b.n)) * lerp(0.6, 1, calm), loud * (0.7 + 0.16 * Math.sin(t * 17 * calm + i))); at(g, x, y + 1, k > 0.2 ? 0.05 * Math.sin(t * 7 * calm + i * 2) : 0, 0.66 + k * 0.5, () => W.jet[(i + (calm < 1 ? 0 : Math.floor(t * 8))) & 1].draw(g), 0.22 + k * 1.1); });
     papers(g, t, s, 0);
   }
   /* round two is played from memory. Every sheet goes up out of a pipe, over, and down. which: 0 behind him, 1 between him and his lamps */
@@ -737,7 +737,7 @@
     G.wing = [form(wing, { w: [4, 11], step: 7 }), form(mir(wing), { w: [4, 11], step: 7 })];
     // their lining is red. The light comes from below and gets as far up as it can
     const lining = '-130,60! -128,-40 -150,-104! -230,-136 -330,-140 -420,-108! -428,-60 -462,0! -490,60!', rag = '-142,-100 -230,-132 -330,-136 -424,-104', pleats = ['-150,50,9 -152,-40,6 -166,-130,1', '-206,54,10 -214,-50,7 -236,-160,1', '-268,54,10 -286,-50,7 -320,-170,1', '-334,54,10 -362,-40,7 -408,-140,1'], glints = ['-176,50,1 -182,-30,3.6 -198,-110,.8', '-300,50,1 -322,-36,3.6 -352,-116,.8'];
-    G.lining = [1, 0].map((left) => { const m = left ? (q) => q : mir; return { red: merge(blot(m(lining), { step: 10 }), lean(feather(m(rag), { n: 26, len: [10, 52], w: 13, dir: -Math.PI / 2, flat: 1, flip: !left }))), fold: all(pleats.map(m), brush, { step: 9 }), lit: all(glints.map(m), brush, { step: 9 }) }; });
+    G.lining = [1, 0].map((left) => { const m = left ? (q) => q : mir; return { red: merge(blot(m(lining), { step: 16 }), lean(feather(m(rag), { n: 26, len: [10, 52], w: 13, dir: -Math.PI / 2, flat: 1, flip: !left }))), fold: all(pleats.map(m), brush, { step: 18 }), lit: all(glints.map(m), brush, { step: 18 }) }; });
     G.shirt = form('-28,-152! 32,-152! 52,-90 74,60! -74,60! -50,-90', { w: [2, 5] }); G.shirtSh = blot('26,-160! 38,-60 34,60! 90,60! 60,-160!');
     G.lapel = all(['-30,-154! -78,-120! -66,-96! -78,-88! -40,60! -96,60! -120,-60 -92,-150!', '34,-154! 82,-118! 70,-94! 82,-86! 44,60! 100,60! 124,-60 96,-148!'], blot); G.lapelLn = all(['-74,-119,1 -92,-122,5 -112,-108,1', '78,-117,1 96,-120,5 116,-106,1'], brush);
     G.tie = form('-6,-10! -40,-34 -55,-2 -42,28 -6,10! 7,10! 45,31 57,3 44,-33 7,-12!', { w: [2.4, 6.4], shade: 0.9 }); G.tieSh = all(['-10,-1,.8 -28,-4,5 -46,-12,.8', '11,1,.8 30,4,5 47,12,.8'], brush);
