@@ -35,10 +35,12 @@
   /* the same colour, as bright as that and so much stronger */
   function mix(h, to, strong = 1, turn = hue(h)) { const a = turn / 60, at = (s) => [5, 3, 1].map((n) => { const k = (n + a) % 6; return 255 * (1 - s * clamp(Math.min(k, 4 - k))); }); let s = clamp(chroma(h) * strong), c = at(s); while (lum(hex(c)) < to && s > 0.02) c = at((s -= 0.03)); const k = Math.min(1, to / lum(hex(c))); return hex(c.map((v) => v * k)); }
   const swallows = (h) => { const a = hue(h); return a > 204 && a < 251 && chroma(h) > 0.4 && lum(h) < 0.6; };
+  /* a violet lies next to your blue as well: it goes on to plum, and there the stroke stands on it */
+  const plum = (h) => { const a = hue(h); return a > 232 && a < 288 && chroma(h) > 0.35 && lum(h) < 0.5 ? mix(h, lum(h), 1, 284 + (a - 232) * 0.12) : h; };
   /* The three flat colours of a person: dark, then hot, then bright. A world as blue as your ink goes a step to the green, or to the violet */
   function dyes(p) {
     if (!p || !p.deep || !p.hot || !p.accent) return ['#0f8790', '#df3d1c', '#ffc914']; const hot = swallows(p.hot) ? p.accent : p.hot, l = lum(hot), bright = lum(p.accent) > 0.6 ? p.accent : mix(p.accent, 0.66);
-    return [swallows(p.deep) ? mix(p.deep, 0.34, 1, hue(p.deep) < 232 ? 190 : 278) : lum(p.deep) < 0.34 ? mix(p.deep, 0.34, 0.92) : p.deep, l < 0.34 ? mix(hot, 0.36) : l > 0.6 ? mix(hot, 0.57, 1.5) : hot, bright];
+    return [plum(swallows(p.deep) ? mix(p.deep, 0.34, 1, hue(p.deep) < 232 ? 190 : 278) : lum(p.deep) < 0.34 ? mix(p.deep, 0.34, 0.92) : p.deep), l < 0.34 ? mix(hot, 0.36) : l > 0.6 ? mix(hot, 0.57, 1.5) : hot, bright];
   }
   /* Where black ends and paper begins: near the middle, and as far as possible from every colour that person has. But skin is always paper: those whose skin is dark (a red one, a blue screen) have a border of their own below it. A scene whose boss needs another one says so itself (border: [black ends, paper begins], or a function, for somebody who changes with his rounds) */
   const OWN = { myth: [0.335, 0.385], history: [0.12, 0.2], computers: [0.12, 0.2], lunch: [0.22, 0.32], drama: [0.1, 0.18], gym: [0.2, 0.3], music: [0.26, 0.36] };
