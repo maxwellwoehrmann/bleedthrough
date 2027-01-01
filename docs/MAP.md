@@ -447,7 +447,7 @@ See the one it was written down with, above.
 ### src/cine/endings.js
 Boss defeat (with a special last cut for the principal), expulsion, and the victory picture.
 Puts BT.Cine.bossDown, expelled, victory. Writes run.wore. Needs BT.Ink(.knife), Stage, Cine.kit, BT.Scenes, BT.Rules (SUBJECTS, TRINKETS, line), BT.UI (deathLine, tutor), BT.Icons, BT.Type, BT.Figure, BT.Hero, BT.Board, BT.Fx, BT.Game (run, face), BT.Audio.
-Before changing: the pictures of you and of the class are painted ahead, one a frame (album.jobs), and none while you turn round. game.js swaps music in bossDown's onRoom, which only fires if the scene gets that far (a skip misses it). Victory reads run.beaten and run.wore and stays up until tapped.
+Before changing: the pictures of you and of the class are painted ahead, one a frame (album.jobs), and none while you turn round. The strokes of the sky, the hills and the road on the won day are kept in B.air, one set for a size (strokes()). game.js swaps music in bossDown's onRoom, which only fires if the scene gets that far (a skip misses it). Victory reads run.beaten and run.wore and stays up until tapped.
 
 ## src/gfx
 
@@ -565,27 +565,27 @@ Needs BT.Ink (knife, queue, sample via shapes), BT.Figure, BT.Stage (crisp layer
 Before changing: every pose key needs an entry in KID_OF/GOD_OF and PARTS; attack timing is shared between pose tracks, BOLT and STAB constants; new baked layers/sprites must be registered so free() releases them. It is the template other subjects copy.
 
 ### src/subjects/biology.js
-Biology class (Bea) and boss Mother Nature: greenhouse, magnifying glass that redraws her face, garden sky, flower/fly-trap head, mouse stampede attack.
+Biology class (Bea) and boss Mother Nature: greenhouse at night with jars that look back, magnifying glass that redraws her face, night jungle (round two: thorns and jaws), flower/fly-trap head, mouse stampede attack.
 Puts BT.Scenes.biology (same hooks as myth, moods ['crossed']).
 Needs BT.Ink (knife, sample, normals), BT.Figure, BT.Stage, BT.Doodles (ring() is called at load time for TREE, so doodles.js must load first), font 'Thick'.
-Before changing: its pose system (mover/player, WAY/PART/TEMPO) differs from myth's; JUMP constants tie the paw to the mice; fangs and jaw sprites are baked late in world().
+Before changing: its pose system (mover/player, WAY/PART/TEMPO) differs from myth's; JUMP constants tie the paw to the mice; fangs and jaw sprites are baked late in world(). Where things stand in the greenhouse is decided by `stand(v)`, who looks out of the jungle by `watchers(v)`, both by the room there is beside the head. The rooms are kept pictures (L.*), only eyes, pollen, the lime in the jars (s.flood up to 0.3) and the round-two `jaws` are painted live.
 
 ### src/subjects/physics.js
-Physics subject: Newt hanging upside down, and the Isaac Newton boss (profile; phase two turned over, front view, negative colours), with the apple telegraph and attack.
-Puts `BT.Scenes.physics` (same set of members as history).
-Needs BT.Ink.knife, BT.Figure, BT.Stage (crisp, view, sceneToScreen, screenToPage, calm), optional BT.Doodles.
-Before changing: every pose key needs an entry in KID_PART / LAW_PART (its spring). boss and bossHand share the clock and the held dying pose (leaving()). N.at and N.neg, set while drawing the arm, are read by the attack and telegraph.
+Physics subject: Newt hanging upside down in a dark room lit through a hole in the ceiling, and the Isaac Newton boss (profile; phase two turned over, front view, negative colours) in a night of falling things, with the apple telegraph and attack.
+Puts `BT.Scenes.physics` (same set of members as history, and `border()`: in phase two his red skin is paper under GO!).
+Needs BT.Ink.knife, BT.Figure, BT.Stage (layer, view, sceneToScreen, screenToPage, calm), optional BT.Doodles.
+Before changing: every pose key needs an entry in KID_PART / LAW_PART (its spring). boss and bossHand share the clock and the held dying pose (leaving()). N.at and N.neg, set while drawing the arm, are read by the attack and telegraph (N.neg by border() as well). `back` in a pose: 1 we see the back of that hand. LAB: accent things are holes in the ink layer, their colour lies beneath (`ripe`, `tint`); L.loud and L.over are painted late, in a quiet moment. ORCHARD: phase two paints the same orchard mirrored about MIRROR; lit tree and falling things are sprites in W.
 
 ### src/subjects/chemistry.js
-The art and animation for the Chemistry fight: Molly (student), Dr. Meltdown (boss, a face in a flask), their hands, the room and lab, the acid attack and the phase change. Canvas drawing only.
+The art and animation for the Chemistry fight: Molly (student), Dr. Meltdown (boss, a face in a flask), their hands, Molly's laboratory at night, the cellar of boilers (ROW: where they stand and what they are called; paintSky round one, paintFire round two), the acid attack and the phase change. Canvas drawing only.
 Puts `BT.Scenes.chemistry` = {moods:['crossed'], palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack{dur,hit,draw}, morphBeat}.
-Needs BT.Ink.knife, BT.Figure, BT.Stage (crisp layers, calm, view, coordinate transforms) and optionally BT.Doodles; fonts 'Thick'; a state `s` (mood, moodT, hurt, load, flood, lift, enraged, hp, beat, talk, calm, morph, glow).
-Before changing: build() must run before any draw and free() drops everything; module state is time-based (springs, `wet` colour wash, `once()` for dying), so calls assume advancing `t`.
+Needs BT.Ink.knife, BT.Figure, BT.Stage (layers, calm, view, coordinate transforms) and optionally BT.Doodles; fonts 'Thick'; a state `s` (mood, moodT, hurt, load, flood, lift, enraged, hp, beat, talk, calm, morph, glow).
+Before changing: build() must run before any draw and free() drops everything; module state is time-based (springs, `wet` colour wash, `once()` for dying), so calls assume advancing `t`. A glove shows its back (three lines, D.behind) or its palm (none): `back` in the pose.
 
 ### src/subjects/math.js
-Math: Cal, Count Calculus (two phases), room and castle, ZERO telegraph/attack, morph. Sets `BT.Scenes.math` {classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat, build, free, palette, moods}.
+Math: Cal in his room by night (ink until the last blow; the moon is the first thing that is gold), Count Calculus in a castle hall with a smaller Count on every step, and in round two over a well full of eyes; ZERO telegraph/attack, morph. Sets `BT.Scenes.math` {classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat, build, free, palette, moods}.
 Needs BT.Ink.knife, BT.Ink (sample, normals, pts, area), BT.Figure, BT.Stage, fonts 'Hand'/'Thick', optionally BT.Doodles.
-Before changing: poses go through `rig/chase/arrive`, so a new pose field needs a REST/SEAT default and an entry in WHOSE/LORDS. Layers `night`/`hue` are painted lazily; `R.later` sprites are freed but not pre-baked. Module vars Q (tint) and W (world) are global within the file.
+Before changing: poses go through `rig/chase/arrive`, so a new pose field needs a REST/SEAT default and an entry in WHOSE/LORDS. Cal's room is one painting (`paintRoom`) in three pots of colour (`POT`, `dyed`): layers `room`, `dusk`, `hue`; `dusk`, `hue` and the boss' `night` are painted lazily, one at a time. `stair(i)` and `round(q)` say where a step is, for the painting and for whoever stands on it (`QUEUE`, `EYES`). Module vars P, Q (pot, tint) and W (world) are global within the file.
 
 ### src/subjects/art.js
 Art class: Dot across the desk (classroom, student, studentHand) and the boss Mona Leer (world, boss, bossHand), plus telegraph, attack ("STROKE", page space) and morphBeat. All drawn on canvas.
@@ -604,33 +604,33 @@ Before changing: TUTTI's timings are shared with its sound effect. Layers color,
 See the one it was written down with, above.
 
 ### src/subjects/gym.js
-The same for Gym: Dash (student), Coach Carnage (boss), hall, arena, the dodgeball line-up attack (`cells`, `plan.both/side`) and the phase change.
-Puts `BT.Scenes.gym` with the same set of keys as chemistry.
+The same for Gym: Dash (student), Coach Carnage (boss), hall (the gym at night), arena (a stadium at night, with LAPS OWED and, in round two, STILL IN), the dodgeball line-up attack (`cells`, `plan.both/side`) and the phase change.
+Puts `BT.Scenes.gym` with the same set of keys as chemistry, and `border`, a function: where black ends in his held pictures, another place in round two.
 Same needs as chemistry (also BT.Figure.drop/hand/sprite; fonts 'Hand' and 'Thick').
-Before changing: `mover`, `spring`, `late`, `wash`/`seep` are a separate copy of chemistry's; idle runs short "shows" (snap/lap/box, lunge/tender) picked from moodT; LINEUP timings are shared by the coach's attack pose and the attack effect.
+Before changing: `mover`, `spring`, `late`, `wash`/`seep` are a separate copy of chemistry's; idle runs short "shows" (snap/lap/box, lunge/tender) picked from moodT; LINEUP timings are shared by the coach's attack pose and the attack effect. What is worth reading in a room lies below `v.t + 37`: in a fight the line that says what they do covers the rest.
 
 ### src/subjects/lunch.js
-Lunch: Patty, the Lunch Lady and meatloaf phase, cafeteria/kitchen, CLEAN PLATE telegraph/attack. Sets `BT.Scenes.lunch` with the same hooks as math.
+Lunch: Patty, the Lunch Lady and meatloaf phase, the canteen after closing time, the kitchen lit from below (`places()`: what there is room for on which glass), CLEAN PLATE telegraph/attack. Sets `BT.Scenes.lunch` with the same hooks as math.
 Needs BT.Ink.knife (+ BT.Ink.sample/pts), BT.Figure (poser, hand, combed, mix), BT.Stage, BT.Light (optional), BT.Doodles (optional), fonts 'Hand'/'Thick'.
-Before changing: colour flood is stateful (`wet`, needs the captured canvas transform); phase two is delayed by `risen()`; `steady()` mutates LADY_SPEED/PATTY_SPEED.hurt; springs are cut on mood change. In round two only the meatloaf has a face; it wears her things and holds the ladle.
+Before changing: colour flood is stateful (`wet`, needs the captured canvas transform); phase two is delayed by `risen()`; `steady()` mutates LADY_SPEED/PATTY_SPEED.hurt; springs are cut on mood change. In round two only the meatloaf has a face of hers; it wears her things and holds the ladle. The pot has one lid: while she hides behind it, `pot()` draws none. The rabbit is in its pot in round one and beside the tins in round two, never both.
 
 ### src/subjects/geography.js
-Geography art: Rhodes (student), Atlas (boss), classroom, sea/chart world, the volcano isle holding the page, and the quake telegraph and attack. All canvas drawing and posing.
+Geography art: Rhodes (student), Atlas (boss), classroom, the edge of the world at night (mountains, a sea that falls over the brink, lighthouse), the volcano isle holding the page, and the quake telegraph and attack. All canvas drawing and posing.
 Puts `BT.Scenes.geography` (moods ['crossed'], palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack{dur,hit,draw}, morphBeat).
 Needs BT.Ink (knife, sample, queue), BT.Figure, BT.Stage (calm, view, crisp), optional BT.Doodles, fonts 'Hand' and 'Thick'.
-Before changing: state is module-wide (R K W A L, wet/born), build() and free() must pair. A mood key with "2" is round two (s.enraged > 0.5); keys absent from poses.rest are dropped by F.mix. Color pictures (K.late) are baked only once the flood starts and freed by world(). In round two he holds the world as a ball in one hand; it has no face.
+Before changing: state is module-wide (R K W A L, wet/born), build() and free() must pair. A mood key with "2" is round two (s.enraged > 0.5); keys absent from poses.rest are dropped by F.mix. Color pictures (K.late) are baked only once the flood starts and freed by world(). In round two he holds the world as a ball in one hand; it has no face. Shapes without a seed of their own take the next number of one counter: the `seed(..)` in `build()` before the pictures of Rhodes keeps him as he is, whatever is drawn for Atlas before it.
 
 ### src/subjects/astronomy.js
-Art and animation for Astronomy: the room, pupil Luna, the swirl world, boss The Event Horizon, its pull attack (telegraph, attack) and morphBeat.
+Art and animation for Astronomy: the school's observatory (open dome, one moon, a model of the planets with one missing), pupil Luna, the swirl world that has the classroom going round in it, boss The Event Horizon, its pull attack (telegraph, attack) and morphBeat.
 Puts `BT.Scenes.astronomy` {moods, palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat}.
 Needs `BT.Ink` (knife, boil), `BT.Figure`, `BT.Stage`, optional `BT.Doodles`; reads scene state s (mood, moodT, hurt, load, flood, enraged, hp, lift, calm, talk, beat, morph, glow).
-Know: it has its own spring-based poser `mover`, and every pose key needs an entry in KIDPART/VOIDPART (or defaults to 'head'). `world` sets the spin `S.rot` that `boss` uses; phase-two sprites (E.late) are baked lazily; 'dying' is held at 1.5 s for the boss by `once`.
+Know: it has its own spring-based poser `mover`, and every pose key needs an entry in KIDPART/VOIDPART (or defaults to 'head'). `world` sets the spin `S.rot` that `boss` uses; phase-two sprites (E.late) are baked lazily; 'dying' is held at 1.5 s for the boss by `once`. At s.flood up to 0.3 the one thing that changes is an eclipse. What drifts round the boss are LOOT sprites on the ORBIT; in round two `maw` puts teeth round the window and the stars go out. Luna's pose key `back` (1 in smug, dread, crossed) turns her hand so that it shows its back: it is on her own face there.
 
 ### src/subjects/literature.js
-Art and animation for Literature: library room with a crow, pupil Paige, the night world, boss The Raven (second round: his head from the front with the beak open, and Paige in it), crows as page attack and morphBeat.
+Art and animation for Literature: library room with a crow, pupil Paige, the night world (churchyard, library tower, one candle; in round two the moon is eclipsed), boss The Raven (second round: his head from the front with the beak open, and Paige in it), crows as page attack and morphBeat.
 Puts `BT.Scenes.literature`, same shape as astronomy.
 Needs `BT.Ink` (knife, optional `queue` to defer late sprites), `BT.Figure`, `BT.Stage`, optional `BT.Doodles` (incl. custom `own` sets); the attack reads `a.cells`, `a.plan.arrows`, `a.cell`, `a.cols`.
-Know: its own poser `cast` requires every pose key to appear in the *_PARTS table (otherwise it throws); it has idle timetables (DAY, NIGHTLY, WITCHING). Code lines are very long with trailing comments: statements appended after `//` are silently dead (see line 493). In round two everything of hers hangs on `gaped` (her head, his bill, both hands): `gape` opens and shuts it, `shut` closes it over her, `over` lets her hang out over your page, and `PRY` is the opening itself (see docs/SCENES.md).
+Know: its own poser `cast` requires every pose key to appear in the *_PARTS table (otherwise it throws); it has idle timetables (DAY, NIGHTLY, WITCHING). Code lines are very long with trailing comments: statements appended after `//` are silently dead (see line 493). In round two everything of hers hangs on `gaped` (her head, his bill, both hands): `gape` opens and shuts it, `shut` closes it over her, `over` lets her hang out over your page, and `PRY` is the opening itself (see docs/SCENES.md). The `seed(..)` in `build()` before her pictures keeps Paige as she is, whatever is drawn for the Raven before it; `GLOOM` are his colours where the light does not get to.
 
 ### src/subjects/drama.js
 Drama subject: Thea (classroom, page hand) and the two-faced Phantom (an opera house lit from below; boss; in phase two the curtain burns, masks without end hang behind it and he has his own two on sticks), plus the X/O swap attack with little curtains.
@@ -639,16 +639,16 @@ Needs: BT.Ink (knife, area), BT.Figure, BT.Stage, BT.Doodles (optional), fonts '
 Before changing: build() must run before any draw, state lives in module variables (R T W P L S0); play()/perform() are shared by body and hand and are keyed on t; L.late and L.color are painted lazily, and so are the masks that hang nearest (W.late); scenery() says how wide the curtain is and what there is room for beside it; LOW are his five colors out of the light; shades that lie over each other go into a pile(), merge() punches holes; a mood/pose key needs matching entries in the CUE and TEMPO tables. All masks but his own are holes and paint, without eyes or mouths. Nobody in the game ever has a second mouth (the owner saw two).
 
 ### src/subjects/computers.js
-Computers subject: Chip (classroom, page hand, can pyramid) and Blue Screen (wall of monitors, phase two brick skull), plus the Ctrl+Z telegraph and attack.
-Puts on BT: `Scenes.computers` = { moods, palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat }.
+Computers subject: Chip in the computer room after hours (ink until the last blow; the projector is the first thing that is blue) and Blue Screen in a hall of screens (phase two: red light, four of them come loose, brick skull), plus the Ctrl+Z telegraph and attack.
+Puts on BT: `Scenes.computers` = { moods, palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat, border }.
 Needs: BT.Ink, BT.Figure (mix, hand, grip, corner, mouth, brow), BT.Stage, BT.Doodles (optional), font 'Thick'.
-Before changing: every pose key needs an entry in KID_PART/BLUE_PART (else treated as 'head'); colour washes in one of six parts at thresholds WASH; red layer and brick sprites are prepared lazily in world(); `leaving` holds the boss dying mood at 1.39 s; WALL and OFF are indexed by monitor number (i===6, i===9 are special).
+Before changing: every pose key needs an entry in KID_PART/BLUE_PART (else treated as 'head'); the lab is one painting (`paintLab`) in three pots of colour (`POT`, `dyed`), the hall another (`paintNet`) in two (`net`, `alarm`); `dusk`, `loud`, the red layer and the brick sprites are prepared lazily, one at a time; `border` tells epic.js where black ends, and it is another place in round two; `leaving` holds the boss dying mood at 1.39 s; WALL and OFF are indexed by monitor number (i===6, i===9 are special).
 
 ### src/subjects/principal.js
-Principal art: one shared head, Mr. Payne at his desk with the fish deputy, the suit/clock tower boss on the street, the NO/YES stamp, telegraph, attack and morph.
+Principal art: one shared head, Mr. Payne at his desk with the fish deputy, and Principal Payne in his office at night in three rounds: blinds, cabinets and a clock like a moon; the drawers open and today's beaten look out; the clock is his face and the office falls apart in red light. The NO/YES stamp, telegraph, attack, morph, and `border` for src/gfx/epic.js.
 Puts `BT.Scenes.principal` (same shape as geography).
 Needs BT.Ink, BT.Figure (incl. grip), BT.Stage, optional BT.Doodles; reads BT.Game.run.duel to decide whether the stamp turns to YES.
-Before changing: attack.draw uses this.dur (call it as attack.draw) and needs a.cells and a.from; it sets T.busy so the tower's arm is not drawn twice. P.cuffAt is set before each reach(). MR_SPEED.hurt is deliberately mutated by steady(). Later-phase sky/suit/clock are painted ahead of time in world(). `print` here is a local drawing function, not window.print.
+Before changing: attack.draw uses this.dur (call it as attack.draw) and needs a.cells and a.from; it sets T.busy so his arm is not drawn twice. P.cuffAt is set before each reach(). MR_SPEED.hurt is deliberately mutated by steady(). The rooms of the later rounds, suit and clock are painted ahead of time in world(), a piece a frame. Everything behind the desk goes through behind(g), a clip on whole pixels (a soft one costs a lot). The room has to go on below the page: press and hold shows it. `print` here is a local drawing function, not window.print.
 
 ### src/subjects/brick.js
 Detention subject: Brick, classroom only (`solo: true`, no world or boss), standing up as s.enraged rises; desk, milk, candy, hands.

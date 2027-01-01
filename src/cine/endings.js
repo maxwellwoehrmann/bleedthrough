@@ -14,7 +14,7 @@
 (function (BT) {
   'use strict';
   const I = BT.Ink, Stage = BT.Stage, Cine = BT.Cine, K = Cine.kit, Art = {};
-  const { TAU, clamp, lerp, smooth, outBack, outCubic, rnd, noise1, canvas } = I, { form, blot, brush, merge } = I.knife;      // I itself is the real one: whoever paints ahead looks for his list there
+  const { TAU, clamp, lerp, smooth, outBack, outCubic, rnd, noise1, canvas } = I, { form, blot, brush, merge, feather, hatch } = I.knife;      // I itself is the real one: whoever paints ahead looks for his list there
   const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, BLUED, RED, dline, tube, quad, oval, sfx, shade } = K, comb = K.dark, Hero = BT.Hero;
   const cue = () => { let hit = {}; return (k, u, at, fn) => { if (u > at && !hit[k]) { hit[k] = 1; fn(); } }; };
   const rays = (g, x, y, r0, r1, n, w, rot, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < n; i++) { const a = rot + i / n * TAU; g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a - w) * r1, y + Math.sin(a - w) * r1); g.lineTo(x + Math.cos(a + w) * r1, y + Math.sin(a + w) * r1); g.closePath(); } g.fill(); };
@@ -234,7 +234,7 @@
             const [q, w] = rims[s < 0 ? 0 : 1]; g.fillStyle = NIGHT; g.fill(q); g.fillStyle = BLUE; g.fill(w); g.restore();
           }
           // ---- the stroke goes on: from both ends of it to the edges of the glass
-          if (u < PART) { const k = outCubic(clamp((u - CUT) / 0.24)), w = 7 * (1 + 0.6 * smooth(SLIP, PART, u)); Stage.screen(g); g.translate(C.x, C.y); g.rotate(C.a); const both = []; for (const s of [-1, 1]) { const q = []; both.push(q); for (let i = 0; i <= 14; i++) { const x = lerp(C.l * 0.7, lerp(C.l * 0.7, C.far, k), i / 14); q.push([s * x, rag(30 + s * x / C.far * 30), (i === 14 && k < 1 ? 0.6 : w)]); } } lines(g, both.map((q) => q.map((a) => [a[0], a[1], a[2] + 7])), NIGHT, 6); lines(g, both, BLUE, 6); if (u > SLIP) { const q = []; for (let i = 0; i <= 30; i++) q.push([lerp(-C.far, C.far, i / 30), rag(i * 2), 5 * smooth(SLIP, PART, u)]); lines(g, [q], BONE, 6); } }
+          if (u < PART) { const k = outCubic(clamp((u - CUT) / 0.24)), w = 11 * (1 + 0.5 * smooth(SLIP, PART, u)); Stage.screen(g); g.translate(C.x, C.y); g.rotate(C.a); const both = []; for (const s of [-1, 1]) { const q = []; both.push(q); for (let i = 0; i <= 14; i++) { const x = lerp(C.l * 0.7, lerp(C.l * 0.7, C.far, k), i / 14); q.push([s * x, rag(30 + s * x / C.far * 30), (i === 14 && k < 1 ? 0.6 : w)]); } } lines(g, both.map((q) => q.map((a) => [a[0], a[1], a[2] + 7])), NIGHT, 6); lines(g, both, BLUE, 6); if (u > SLIP) { const q = []; for (let i = 0; i <= 30; i++) q.push([lerp(-C.far, C.far, i / 30), rag(i * 2), 5 * smooth(SLIP, PART, u)]); lines(g, [q], BONE, 6); } }
           Stage.screen(g);
         },
         end() { room1(); if (!him) return; I.drop(him, other, bits.pic, ...gem); gem = []; him = other = null; front.free(); const run = BT.Game && BT.Game.run; if (run && run.passed && !run.deep) ahead(run); },      // while he says his last words, everybody else is getting ready for the picture
@@ -250,6 +250,7 @@
       function blaze(g, t, k) {
         const v = Stage.view, n = own.length * 2, turn = Stage.calm ? 0 : t * 0.16; Stage.screen(g); g.fillStyle = NIGHT; g.fillRect(0, 0, v.W, v.H); g.translate(C.x, C.y);
         for (let i = 0; i < n; i++) { const c = K.palette(own[(i * 4) % own.length]), a = turn + i / n * TAU, r = C.far * 1.1 * outCubic(clamp((k - (i * 7 % n) * 0.012) / 0.3)), w = Math.PI / n * (0.72 + 0.16 * Math.sin(t * 3 + i * 2)); if (r < 2) continue; g.fillStyle = i % 2 ? c.hot : i % 4 ? c.deep : c.accent; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * r, Math.sin(a - w) * r); g.lineTo(Math.cos(a) * r * 0.93, Math.sin(a) * r * 0.93); g.lineTo(Math.cos(a + w) * r, Math.sin(a + w) * r); g.closePath(); g.fill(); }
+        { const r = C.far * 1.1 * outCubic(clamp(k / 0.5)); if (r > 2) { g.fillStyle = NIGHT; g.beginPath(); for (let i = 0; i < n; i++) for (const [d, from, w] of [[0.56, 0.2, 0.011], [0.38, 0.36, 0.007], [0.2, 0.52, 0.005]]) { const a = turn + (i + d * (0.86 + 0.2 * Math.sin(i * 5.3))) / n * TAU, q = r * (from + 0.1 * Math.sin(i * 2.9 + d * 20)); g.moveTo(Math.cos(a) * q, Math.sin(a) * q); g.lineTo(Math.cos(a - w) * r, Math.sin(a - w) * r); g.lineTo(Math.cos(a + w) * r, Math.sin(a + w) * r); g.closePath(); } g.fill(); } }        // every one of them is a stroke of a brush, and has a dark side
         Stage.screen(g);
       }
       /* what he kept behind all that. It hangs there, and then it is yours */
@@ -496,7 +497,19 @@
     if (B) return B; B = {}; B.box = form('-30,120! 34,120! 40,196! -36,196!', { w: [3, 8] });
     const leaf = () => (g) => { g.translate(0, 230); cut(g, form('-98,0! -98,-460! 98,-460! 98,0!', { w: [3, 7], shade: 0.7 }), TEAL, (g) => { shade('66,-470! 110,-470! 110,10! 58,10! 70,-230', { len: [8, 28], w: 9 }).fill(g, NIGHT); quad(g, [-90, -470, -84, -470, -84, 10, -90, 10], BONE); }); for (const [y, h] of [[-400, 160], [-150, 100]]) form(`-58,${y}! 58,${y}! 58,${y + h}! -58,${y + h}!`, { w: [3, 7] }).draw(g, y < -300 ? SUN : TEAL, NIGHT); quad(g, [-4, -400, 4, -400, 4, -240, -4, -240], NIGHT); quad(g, [-58, -324, 58, -324, 58, -317, -58, -317], NIGHT); form('-84,-206! 84,-206! 84,-188! -84,-188!', { w: [2, 6] }).draw(g, BONE, NIGHT); };
     B.door = [0, 1].map((i) => K.cutout(210, 470, leaf(i), 2 * (Stage.view.side ? unit() * 0.8 : Stage.view.W / 390) * Math.min(1.4, Stage.view.dpr) / 1.4, 1));
+    { const a = (r) => Array.from({ length: 13 }, (_, i) => { const q = lerp(-0.75, 2.3, i / 12); return `${(Math.cos(q) * r).toFixed(1)},${(Math.sin(q) * r).toFixed(1)}`; }).join(' '); B.ring = merge(feather(a(119), { n: 62, len: [9, 44], w: 8, dir: -2.4, flat: 1 }), hatch('30,104! 78,80! 108,30! 88,10! 56,56! 16,84!', { a: -2.4, s: 8, w: 2.4, fray: 9 })); }        // light from the upper left, and it gives up stroke by stroke
     return B;
+  }
+  /* The evening you walk out into, in strokes: the night is already on its way down, the sun has a dark side, there is grass on the hills and over both edges of the road. Cut once for this glass. X: half its width, top: how far up it goes from where the
+     sun stands, low: how far down from the horizon the road runs, ends: where its edges are [near left, near right, far left, far right] */
+  function strokes(X, top, low, ends, hill) {
+    const key = [X, top, low].map(Math.round).join(); if (B.air && B.air.key === key) return B.air; const keep = I.boil, n = Math.round(X / 4), long = clamp(top / -400, 0.55, 1), arc = (r, a, b) => Array.from({ length: 15 }, (_, i) => { const q = lerp(a, b, i / 14); return `${(Math.cos(q) * r).toFixed(1)},${(Math.sin(q) * r).toFixed(1)}`; }).join(' '), [a0, a1, b0, b1] = ends;
+    B.air = { key,
+      sky: [blot(`${-X - 40},${top - 200}! ${X + 40},${top - 200}! ${X + 40},${top + 74}! ${X * 0.5},${top + 34} 0,${top + 20} ${-X * 0.5},${top + 36} ${-X - 40},${top + 78}!`, { rough: 2 }), merge(feather(`${-X - 30},${top + 70} ${-X * 0.5},${top + 32} 0,${top + 16} ${X * 0.5},${top + 30} ${X + 30},${top + 66}`, { n, len: [24 * long, 122 * long], w: 17, dir: Math.PI / 2, flat: 1 }), ...[-1, 1].map((d) => feather(`${d * (X + 4)},${top + 60} ${d * (X - 2)},${top * 0.4} ${d * (X + 4)},40`, { n: 40, len: [20, 96], w: 15, dir: d > 0 ? Math.PI : 0, flat: 1 })))],
+      limb: merge(feather(arc(148, -0.5, 2.05), { n: 74, len: [10, 50], w: 8.4, dir: -2.42, flat: 1 }), feather(arc(148, 0.1, 1.5), { n: 30, len: [40, 84], w: 6, dir: -2.42, flat: 1 })),
+      hills: feather(hill, { n: Math.round(X / 3), len: [3, 15], w: 5, dir: -Math.PI / 2 + 0.16, flat: 1 }),
+      road: merge(feather(`${a0},6 ${lerp(a0, b0, 0.5)},${low * 0.5} ${b0},${low}`, { n: 46, len: [5, 40], w: 10, dir: -0.1, flat: 1 }), feather(`${a1},6 ${lerp(a1, b1, 0.5)},${low * 0.5} ${b1},${low}`, { n: 46, len: [5, 40], w: 10, dir: Math.PI + 0.1, flat: 1 })) };
+    I.boil = keep; return B.air;
   }
   /* ---- everybody you beat today, cut out of paper: their own drawing, and whatever you drew on it. Laughing, and then not */
   /* How far the scissors go: left, top, right, bottom. Hats, hair and hands are all on it, whoever has a lot of them has a larger sheet. What really has no end is cut: a body at the foot, Norm's shelf, the ceiling Newton hangs from */
@@ -522,7 +535,7 @@
     }
     return jobs;
   }
-  const state = (mood, moodT) => ({ mood, moodT, enraged: 0, hp: 1, hurt: 0, talk: 0, look: mood === 'dread' ? { x: 0, y: -900 } : { x: 0, y: 260 }, lift: 0, beat: 0, calm: false });
+  const state = (mood, moodT) => ({ mood, moodT, yes: 1, enraged: 0, hp: 1, hurt: 0, talk: 0, look: mood === 'dread' ? { x: 0, y: -900 } : { x: 0, y: 260 }, lift: 0, beat: 0, calm: false });
   function shoot(c, S, n, k) {
     const [x, y, w, h] = c.box, [x0, y0, x1, y1] = cardOf(c.id), a = canvas(w * k, h * k), g = a.getContext('2d'), mood = n % 2 ? 'dread' : 'roar', D = BT.Doodles, keep = D && D.list; I.boil = n >> 1; if (D) D.list = c.doodles;
     try {
@@ -575,7 +588,7 @@
         at('ring', u, 0.04, () => { sfx('bell_ring'); Stage.shake(0.35); });
         if (u < 0.76 && side) ringing(g, u, h);
         else if (u < 0.76) {                                       // ---- the bell
-          g.fillStyle = TEAL; g.fillRect(-300, 0, 600, h); const j = Math.sin(u * 95) * 5, p = u % 0.3 / 0.3; rays(g, 0, cy, 130, 700, 9, 0.12, u * 0.8, NIGHT); g.save(); g.translate(0, cy);
+          g.fillStyle = TEAL; g.fillRect(-300, 0, 600, h); const j = Math.sin(u * 95) * 5, p = u % 0.3 / 0.3; rays(g, 0, cy, 130, 700, 9, 0.12, u * 0.8, NIGHT); g.save(); { const k = clamp(h / 844, 0.8, 1.08); g.translate(0, h * 0.475); g.scale(k, k); g.translate(0, -118); tall(h).sky.forEach((q) => q.fill(g, NIGHT)); } g.restore(); g.save(); g.translate(0, cy);
           for (let i = 0; i < 3; i++) { const r = 138 + (i + p) * 62; for (const s of [-1, 1]) { const q = []; for (let k = 0; k < 7; k++) { const a = (s < 0 ? Math.PI : 0) + (k / 6 - 0.5) * 1.1; q.push([Math.cos(a) * r, Math.sin(a) * r, 9 * Math.sin((k + 0.4) / 6.8 * Math.PI) * (1 - i * 0.24)]); } dline(g, q, SUN); } }
           gong(g, u, j); g.restore();
           if (u > 0.18) { const w = clamp((u - 0.18) / 0.12), s = lerp(2, 1, outCubic(w)); g.save(); g.translate(0, h * 0.8); g.rotate(-0.05); g.scale(s, s); word(g, "Time's up", 0, 0, 58, BONE); g.restore(); }
@@ -587,7 +600,7 @@
     return Cine.play(scene);
     /* the bell itself, 0,0 in its middle */
     function gong(g, u, j) {
-      B.box.draw(g, NIGHT, NIGHT); g.save(); g.translate(j, Math.cos(u * 88) * 3); oval(g, 4, 5, 124, 124, NIGHT); g.save(); g.beginPath(); g.arc(0, 0, 117, 0, TAU); g.clip(); oval(g, -26, -20, 124, 124, HOT); g.restore(); dline(g, [[-96, -14, 1], [-76, -64, 16], [-26, -96, 1]], BONE); oval(g, 1, 1, 31, 31, NIGHT); oval(g, 0, 0, 24, 24, SUN); g.restore();
+      B.box.draw(g, NIGHT, NIGHT); g.save(); g.translate(j, Math.cos(u * 88) * 3); oval(g, 4, 5, 124, 124, NIGHT); g.save(); g.beginPath(); g.arc(0, 0, 117, 0, TAU); g.clip(); oval(g, -26, -20, 124, 124, HOT); B.ring.fill(g, NIGHT); g.restore(); dline(g, [[-96, -14, 1], [-76, -64, 16], [-26, -96, 1]], BONE); oval(g, 1, 1, 31, 31, NIGHT); oval(g, 0, 0, 24, 24, SUN); g.restore();
       const kn = Math.abs(Math.sin(u * 48)); dline(g, [[2, 190, 8], [70 + kn * 14, 172, 7], [126 + kn * 22, 112, 6]], NIGHT); oval(g, 120 + kn * 22, 100, 21, 21, NIGHT); oval(g, 119 + kn * 22, 99, 16, 16, BONE);
     }
     /* across: it hangs on the left, and says it to the right of itself */
@@ -602,9 +615,9 @@
       const { X, l, r } = span(), k = h / 500, o = clamp((u - OPEN) / 0.3), a = outBack(o) * 1.28, wake = clamp((u - WAKE) / 0.16), hor = h * 0.6, zoom = 1 + smooth(OPEN, 3, u) * 0.1, calm = Stage.calm, beat = calm ? 0 : K.beat(t).hit, sx = Math.min(X * 0.42, r - 170 * k), kx = Math.max(-X * 0.5, l + 142 * k);
       at('open', u, OPEN, () => { sfx('door_open'); sfx('win_boss'); Stage.shake(0.8); }); at('wake', u, WAKE, () => { sfx('transform_rumble'); Stage.shake(0.4); });
       // ---- outside
-      g.save(); g.translate(sx, hor); g.scale(zoom, zoom); g.translate(-sx, 0); g.fillStyle = HOT; g.fillRect(-X - 60, -40 - hor, X * 2 + 120, h + 80); g.save(); g.translate(sx, 0); g.scale(k, k); const sy = -122, R = 142 + wake * 8; rays(g, 0, sy, 150, X * 2.6 / k, 15, 0.065, u * 0.12, SUN); oval(g, 3, sy + 4, R + 4, R + 4, NIGHT); oval(g, 0, sy, R, R, SUN); if (wake > 0) face(g, t, u, 0, sy, wake); g.restore();
-      { const n = Math.ceil((X + 60) / 52), q = [-X - 60, h]; for (let i = -n; i <= n; i++) q.push(i * 52 + 9 * noise1(i * 2.3, 8), i % 2 ? -34 - 20 * Math.abs(noise1(i * 1.1, 3)) : -8 - 8 * Math.abs(noise1(i, 4))); q.push(X + 60, h); quad(g, q, NIGHT); }
-      const road = (q) => [lerp(sx - 26, -X * 0.86, q), lerp(sx + 26, X * 0.62, q)], low = h - hor + 30; quad(g, [sx - 26, 4, sx + 26, 4, road(1)[1], low, road(1)[0], low], SUN); lines(g, [1, 2, 3, 4, 5].map((i) => { const q = 0.03 + i * i * 0.036, [a, b] = road(q), y = lerp(4, low, q), e = (b - a) * 0.12; return [[a + e, y, 1.6], [(a + b) / 2, y + 1.6, 2.6 + i], [b - e, y, 1.6]]; }), NIGHT); g.restore();
+      g.save(); g.translate(sx, hor); g.scale(zoom, zoom); g.translate(-sx, 0); g.fillStyle = HOT; g.fillRect(-X - 60, -40 - hor, X * 2 + 120, h + 80); const n9 = Math.ceil((X + 60) / 52), crest = Array.from({ length: n9 * 2 + 1 }, (_, j) => { const i = j - n9; return [i * 52 + 9 * noise1(i * 2.3, 8), i % 2 ? -34 - 20 * Math.abs(noise1(i * 1.1, 3)) : -8 - 8 * Math.abs(noise1(i, 4))]; }), air = strokes(X, -hor, h - hor + 30, [sx - 26, sx + 26, -X * 0.86, X * 0.62], crest.map(([x, y]) => `${x},${y + 2}`).join(' ')); g.save(); g.translate(sx, 0); g.scale(k, k); const sy = -122, R = 142 + wake * 8; rays(g, 0, sy, 150, X * 2.6 / k, 15, 0.065, u * 0.12, SUN); rays(g, 0, sy, 176, X * 2.6 / k, 30, 0.009, u * 0.12 + 0.1, NIGHT); g.save(); g.scale(1 / k, 1 / k); g.translate(-sx, 0); air.sky.forEach((q) => q.fill(g, NIGHT)); g.restore(); oval(g, 3, sy + 4, R + 4, R + 4, NIGHT); oval(g, 0, sy, R, R, SUN); g.save(); g.translate(0, sy); g.scale(R / 148, R / 148); air.limb.fill(g, NIGHT); g.restore(); if (wake > 0) face(g, t, u, 0, sy, wake); g.restore();
+      quad(g, [-X - 60, h, ...crest.flat(), X + 60, h], NIGHT); air.hills.fill(g, NIGHT);
+      const road = (q) => [lerp(sx - 26, -X * 0.86, q), lerp(sx + 26, X * 0.62, q)], low = h - hor + 30; quad(g, [sx - 26, 4, sx + 26, 4, road(1)[1], low, road(1)[0], low], SUN); lines(g, [1, 2, 3, 4, 5].map((i) => { const q = 0.03 + i * i * 0.036, [a, b] = road(q), y = lerp(4, low, q), e = (b - a) * 0.12; return [[a + e, y, 1.6], [(a + b) / 2, y + 1.6, 2.6 + i], [b - e, y, 1.6]]; }), NIGHT); air.road.fill(g, NIGHT); g.restore();
       if (o > 0) { g.save(); g.translate(0, h * 0.86); g.scale(k, k); g.save(); g.scale(1.2, 0.92); litter(g, bits, u - OPEN, 1150); litter(g, more, u - OPEN, 1150); g.restore(); if (u > FULL - 1) flutter(g, t, h / k, X / k); g.restore(); }
       // ---- a whole wall of doors. The pair in the middle is yours
       const dz = (h * 0.78) / 460, W = 196, foot = h * 0.92, shut = u < OPEN, push = shut ? Math.max(0, Math.sin((u - 0.76) * 26)) * 0.03 : 0, near = 1 + smooth(OPEN + 0.05, OPEN + 0.9, u) * 1.5;
@@ -623,16 +636,17 @@
       // ---- the other news, under them, and the wooden hand on it
       if (u > WAKE + 0.95) news(g, u, r - 180, h, 1); if (u > FULL + 0.5 && BT.UI && BT.UI.tutor && BT.UI.tutor.hand) BT.UI.tutor.hand(g, r - 58, h - 46, u - FULL - 0.5);
     }
+    function tall(h) { const k = clamp(h / 844, 0.8, 1.08); return strokes(204 / k, -h * 0.475 / k + 118, h * 0.525 + 60, [-30, 30, -250, 250], '-300,-18 -210,-42 -150,-12 -98,-44 -52,-6 34,-32 84,-8 142,-46 196,-14 300,-38'); }
     function sunset(g, t, dt, u, h) {
       const k = clamp(h / 844, 0.8, 1.08), o = clamp((u - OPEN) / 0.3), a = outBack(o) * 1.28, wake = clamp((u - WAKE) / 0.16), hor = h * 0.475, zoom = 1 + smooth(OPEN, 3, u) * 0.16, calm = Stage.calm, beat = calm ? 0 : K.beat(t).hit;
       at('open', u, OPEN, () => { sfx('door_open'); sfx('win_boss'); Stage.shake(0.8); }); at('wake', u, WAKE, () => { sfx('transform_rumble'); Stage.shake(0.4); });
       // ---- outside
       g.save(); g.translate(0, hor); g.scale(zoom, zoom);
-      g.fillStyle = HOT; g.fillRect(-300, -100 - hor, 600, h + 200); g.save(); g.scale(k, k); const sy = -118; rays(g, 0, sy, 150, 900, 13, 0.075, u * 0.12, SUN);
-      const r = 146 + wake * 8; oval(g, 3, sy + 4, r + 4, r + 4, NIGHT); oval(g, 0, sy, r, r, SUN);
-      if (wake > 0) face(g, t, u, 0, sy, wake); g.restore();
+      g.fillStyle = HOT; g.fillRect(-300, -100 - hor, 600, h + 200); g.save(); g.scale(k, k); const sy = -118, air = tall(h); rays(g, 0, sy, 150, 900, 13, 0.075, u * 0.12, SUN); rays(g, 0, sy, 176, 900, 26, 0.011, u * 0.12 + 0.12, NIGHT);
+      const r = 146 + wake * 8; oval(g, 3, sy + 4, r + 4, r + 4, NIGHT); oval(g, 0, sy, r, r, SUN); g.save(); g.translate(0, sy); air.sky.forEach((q) => q.fill(g, NIGHT)); g.scale(r / 148, r / 148); air.limb.fill(g, NIGHT); g.restore();
+      if (wake > 0) face(g, t, u, 0, sy, wake); g.restore(); air.hills.fill(g, NIGHT);
       quad(g, [-300, 6, -300, -20, -210, -44, -150, -14, -98, -46, -52, -8, 34, -34, 84, -10, 142, -48, 196, -16, 300, -40, 300, h, -300, h], NIGHT);
-      quad(g, [-30, 4, 30, 4, 250, h - hor + 60, -250, h - hor + 60], SUN); lines(g, [1, 2, 3, 4, 5].map((i) => { const y = 10 + i * i * 9, w = 24 + i * 20; return [[-w, y, 2], [0, y + 2, 3 + i * 1.4], [w, y, 2]]; }), NIGHT);
+      quad(g, [-30, 4, 30, 4, 250, h - hor + 60, -250, h - hor + 60], SUN); lines(g, [1, 2, 3, 4, 5].map((i) => { const y = 10 + i * i * 9, w = 24 + i * 20; return [[-w, y, 2], [0, y + 2, 3 + i * 1.4], [w, y, 2]]; }), NIGHT); air.road.fill(g, NIGHT);
       g.restore();
       if (o > 0) { g.save(); g.translate(0, h * 0.8); litter(g, bits, u - OPEN, 1150); litter(g, more, u - OPEN, 1150); if (u > FULL - 1) flutter(g, t, h); g.restore(); }
       // ---- the doors, and the dark on this side of them
