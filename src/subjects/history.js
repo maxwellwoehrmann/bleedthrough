@@ -105,7 +105,7 @@
   const letters = (g, str, x, y, size, turn, color, font = 'Hand', align = 'center') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
   const cut = (g, fn) => { g.globalCompositeOperation = 'destination-out'; fn(); g.globalCompositeOperation = 'source-over'; };
   /* what hangs where. e: how much one sees to either side. A narrow window shows less wall, and then the light gets narrower too (s, half of it), so that nobody's hero is cut in two */
-  const wall = () => { const e = clamp(Stage.view.r, 222, 392), s = clamp(e - 80, 158, 204); return { e, s, wide: e > 320, chart: -s - 77, hero: s + 15, tank: Math.min(246, e - 34) }; };
+  const wall = () => { const e = clamp(Stage.view.r, 222, 392), s = clamp(e - 80, 158, 204); return { e, s, wide: e > 320, chart: -s - 77, hero: s + 9, tank: Math.min(246, e - 34) }; };
   function paintRoom(g, v) {
     const { s, wide, chart, hero } = wall(), P = (list) => list.map(([x, y, c]) => `${x.toFixed(1)},${y}${c || ''}`).join(' '), hole = (str, o) => cut(g, () => blot(str, o).fill(g, INK)), scratch = (str, o) => cut(g, () => brush(str, { rough: 0.4, ...o }).fill(g, INK));
     seed(11000); g.fillStyle = INK; g.fillRect(-500, -520, 1000, 1500);
@@ -131,7 +131,7 @@
     // his hero, on a nail. Somebody has measured him too
     scratch(`${hero + 2},-298,1 ${hero + 31},-322,1.8 ${hero + 60},-296,1`); const box = (d) => P([[hero + d, -302 + d, '!'], [hero + 65 - d, -298 + d, '!'], [hero + 63 - d, -212 - d, '!'], [hero - 1 + d, -216 - d, '!']]); hole(box(0), { rough: 1 }); blot(box(3.2), { rough: 0.8 }).fill(g, INK); hole(box(6.4), { rough: 0.8 });
     at(g, hero + 32, -250, 0, 0.15, () => { blot('-204,76! -184,-20 -100,-112 0,-132 100,-112 184,-20 204,76! 100,4 0,-8 -100,4!', { rough: 4 }).fill(g, INK); blot('-62,10! 62,10! 68,100 0,152 -68,100!', { rough: 3 }).fill(g, INK); blot('-176,300! -168,190! -60,140 60,140 168,190! 176,300!', { rough: 3 }).fill(g, INK); }); feather(`${hero + 60},-294 ${hero + 59},-250 ${hero + 58},-216`, { n: 10, len: [5, 17], w: 6, dir: Math.PI, flat: 1 }).fill(g, INK);
-    cut(g, () => { letters(g, 'AVERAGE', hero + 32, -195, 17, 0.02, INK, WIDE); letters(g, 'HEIGHT', hero + 32, -178, 17, 0.02, INK, WIDE); }); for (let i = 0; i < 7; i++) scratch(`${hero - 3},${-222 - i * 11},2.2 ${hero - 7},${-222 - i * 11},1.4`); hole(`${hero - 14},-275! ${hero - 3},-269! ${hero - 14},-263!`, { rough: 0.3 });
+    cut(g, () => { letters(g, 'AVERAGE', hero + 29, -195, 14.5, 0.02, INK, WIDE); letters(g, 'HEIGHT', hero + 29, -179, 14.5, 0.02, INK, WIDE); }); for (let i = 0; i < 7; i++) scratch(`${hero - 3},${-222 - i * 11},2.2 ${hero - 7},${-222 - i * 11},1.4`); hole(`${hero - 14},-275! ${hero - 3},-269! ${hero - 14},-263!`, { rough: 0.3 });
     if (wide) { yonder(g, hole, scratch); }
     // dust in the light, and the desk
     cut(g, () => { const Z = rnd(41); g.beginPath(); for (let i = 0; i < 46; i++) { const d = i % 2 ? 1 : -1, x = d * (s + 8 + 150 * Z() * Z()), y = -320 + 300 * Z(), r = 0.5 + 1.3 * Z() * Z(); g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fillStyle = INK; g.fill(); });
@@ -910,7 +910,7 @@
     B.hat = form(`${crest} ${under}`, { w: [3, 8], shade: 1.4, rough: 1.4, step: 9 });
     B.hatAll = merge(B.hatBack.out, B.hat.out);          // ink on ink: all of it is one shape
     B.hatLit = merge(blot('-316,30! -262,-38 -204,-82 -138,-116 -66,-134! -96,-104 -146,-78 -194,-46 -230,-14 -252,12 -284,27!', { rough: 1.6, step: 9 }), blot('98,-132! 150,-112 210,-76 262,-32 306,14! 262,-14 212,-52 158,-86 124,-106!', { rough: 1.4, step: 9 }));       // the light comes from his right, as in all the paintings
-    B.hatFe = thin(merge(feather('-258,8 -232,-16 -194,-48 -146,-80 -96,-106', { n: 26, len: [14, 46], w: 10, dir: 0.9 }), feather('124,-104 160,-82 214,-48 260,-12', { n: 15, len: [10, 28], w: 8, dir: 1.9 })), 2); B.liningLn = all(['-232,-112,.6 -196,-138,4.4 -150,-160,.6', '-170,-142,.5 -120,-166,3.4 -74,-176,.5', '76,-178,.5 122,-168,3.4 160,-150,.5', '150,-160,.6 196,-138,4.4 236,-110,.6'], brush, { rough: 0.8, step: 10 });      // the back flap, standing behind the front one
+    B.hatFe = thin(merge(feather('-258,8 -232,-16 -194,-48 -146,-80 -96,-106', { n: 26, len: [14, 46], w: 10, dir: 0.9 }), feather('124,-104 160,-82 214,-48 260,-12', { n: 23, len: [8, 38], w: 5.6, dir: 2.3 })), 2); B.liningLn = all(['-232,-112,.6 -196,-138,4.4 -150,-160,.6', '-170,-142,.5 -120,-166,3.4 -74,-176,.5', '76,-178,.5 122,-168,3.4 160,-150,.5', '150,-160,.6 196,-138,4.4 236,-110,.6'], brush, { rough: 0.8, step: 10 });      // the back flap, standing behind the front one
     B.hatShine = thin(merge(bristles('-262,-18,8 -206,-62,22 -146,-92,14', { n: 7, w: 2.8 }), bristles('-226,-10,6 -186,-44,14 -140,-70,8', { n: 5, w: 2.2 }), bristles('178,-82,5 222,-54,10 256,-24,5', { n: 4, w: 2 })), 5); B.hatHot = thin(merge(feather('-300,34 -262,-14 -204,-60 -138,-96 -70,-116', { n: 30, len: [10, 34], w: 9, dir: 0.8 }), feather('70,-116 150,-92 210,-58 262,-14 300,30', { n: 30, len: [10, 30], w: 9, dir: 2.2 })), 2);
     B.hatFold = all(['-30,-56,.6 -66,-80,4.4 -100,-110,1', '-34,-46,.6 -100,-58,6 -160,-84,1', '40,-56,.6 80,-78,4.4 108,-108,1', '44,-44,.6 110,-54,6 172,-78,1', '-120,-34,.6 -168,-26,3.6 -214,-4,.6', '120,-34,.6 168,-28,3.6 212,-8,.6'], brush, { rough: 0.8, step: 10 });
     // braid: walk the crest and lay a gold rope along it
@@ -921,7 +921,7 @@
     B.cockade = [form(pleats(14, 30, 38), { w: [2.8, 4.8], shade: 1.2, step: 3 }), blot(pleats(14, 21, 25), { step: 3 }), blot('-13,0 0,-13 13,0 0,13'), rays(14, 26, 33, 2.4)]; B.loop = [brush('2,-86,24 1,-60,22 0,-34,20', { rough: 0.5 }), brush('2,-86,16 1,-60,15 0,-38,13', { rough: 0.4 }), brush('2,-86,3 1,-60,3 0,-38,3', { rough: 0.3 })];
     // ---- the face
     B.face = form('-60,-60 -72,-20 -77,10 -72,34 -54,56 -26,69 2,72 28,69 56,55 73,32 77,8 72,-22 60,-60 0,-70', { w: [2, 5.5], shade: 0.7, rough: 0.6 });
-    B.faceSh = blot('36,-80! 53,-46 59,-20 53,2 62,20 51,38 56,54 34,80! 110,90! 110,-80!', { rough: 0.9 }); B.faceFe = merge(feather('56,-44 58,-18 53,2 60,20 52,38 55,54', { n: 15, len: [8, 23], w: 5.4, dir: Math.PI + 0.2 }), feather('-56,54 -30,68 0,72 24,70', { n: 11, len: [5, 12], w: 4, dir: -1.4 }), feather('-72,-16 -76,8 -72,32', { n: 7, len: [6, 14], w: 4.4, dir: 0.1 }));
+    B.faceSh = blot('36,-80! 53,-46 59,-20 53,2 62,20 51,38 56,54 34,80! 110,90! 110,-80!', { rough: 0.9 }); B.faceFe = merge(feather('56,-44 58,-18 53,2 60,20 52,38 55,54', { n: 15, len: [8, 23], w: 5.4, dir: Math.PI + 0.2 }), feather('8,73 22,71 36,64', { n: 5, len: [6, 15], w: 5, dir: -1.9 }), feather('-72,-16 -76,8 -72,32', { n: 7, len: [6, 14], w: 4.4, dir: 0.1 }));
     B.brim = blot('-90,-90! 90,-90! 88,-34! 70,-30 58,-40! 40,-32 22,-41! 4,-34 -16,-42! -36,-34 -56,-42! -70,-32 -88,-36!', { rough: 0.8 });
     B.gloom = blot('-100,-110! 100,-110! 96,20! 78,26 62,14! 44,24 30,13! 12,22 0,16! -14,24 -30,13! -46,24 -62,15! -80,26 -96,18!', { rough: 0.9 });
     B.side = merge(blot('-62,-54! -78,-38 -88,-12 -84,14 -76,34 -67,47! -64,8 -56,-38!'), blot('62,-54! 78,-38 88,-12 84,14 76,34 67,47! 64,8 56,-38!'));
@@ -932,7 +932,7 @@
     B.flush = blot('-120,0! -96,-9 -76,2! -58,-10 -40,2! -22,-8 -4,3! 16,-9 34,2! 54,-10 74,2! 96,-8 120,0! 120,330! -120,330!', { rough: 0.8, step: 8 });
     // ---- the rest of him, scene space
     B.coat = form('-58,-124! -82,-112 -90,-92 -84,-70 -92,-52! -60,-40 -30,-46 0,-48 30,-46 62,-40 94,-52! 84,-70 90,-92 82,-112 58,-124! 0,-116', { w: [2.4, 6], shade: 0.9, rough: 0.7 });
-    B.coatSh = blot('44,-130! 56,-100 50,-70 60,-30! 110,-20! 110,-130!', { rough: 1 }); B.coatFe = merge(feather('54,-116 56,-92 51,-68 58,-40', { n: 11, len: [9, 24], w: 6, dir: Math.PI }), feather('-84,-58 -60,-44 -34,-50', { n: 9, len: [7, 18], w: 5, dir: -1.3 })); B.coatNight = merge(blot('-60,-130! -66,-96 -62,-68 -76,-44! -76,-20! 110,-20! 110,-130!', { rough: 1 }), feather('-60,-118 -66,-94 -62,-70 -72,-50', { n: 10, len: [8, 20], w: 6, dir: Math.PI }));
+    B.coatSh = blot('44,-130! 56,-100 50,-70 60,-30! 110,-20! 110,-130!', { rough: 1 }); B.coatFe = merge(feather('54,-116 56,-92 51,-68 58,-40', { n: 11, len: [9, 24], w: 6, dir: Math.PI }), feather('-88,-60 -72,-48 -56,-45', { n: 6, len: [6, 20], w: 5, dir: -0.9 })); B.coatNight = merge(blot('-60,-130! -66,-96 -62,-68 -76,-44! -76,-20! 110,-20! 110,-130!', { rough: 1 }), feather('-60,-118 -66,-94 -62,-70 -72,-50', { n: 10, len: [8, 20], w: 6, dir: Math.PI }));
         B.vest = form('-30,-122! -40,-94 -38,-66 -30,-48! 0,-42 30,-48! 40,-66 42,-94 32,-122!', { w: [2, 3.4] }); B.vestLn = all(['0,-112,.8 2,-80,3.4 0,-42,1.4', '-24,-60,.4 -12,-54,2 -2,-56,.4', '24,-58,.4 12,-52,2 4,-54,.4'], brush, { rough: 0.5 });
     B.lapel = [form('-30,-124! -44,-122 -58,-100 -46,-68 -44,-50! -30,-48 -38,-72 -40,-96!', { w: [1.4, 3.4] }), form('32,-124! 46,-122 60,-100 48,-68 46,-50! 30,-48 38,-72 42,-96!', { w: [1.4, 3.4] })];
     B.sash = form('-52,-120! -34,-124! 44,-54! 34,-38!', { w: [2, 4] }); B.sashLn = brush('-42,-120,.6 0,-84,2.6 36,-46,.8', { rough: 0.5 });
@@ -1167,7 +1167,7 @@
   function morphBeat(g, t, p) {
     const u = (p - 0.18) / 0.15; if (u < 0 || u > 1) return;
     const fall = clamp(u / 0.3), open = clamp((u - 0.3) / 0.16), shut = clamp((u - 0.86) / 0.14), sx = lerp(0.1, 1, outBack(open)) * (1 - shut * 0.6), sy = (fall < 1 ? 1.25 : lerp(0.7, 1, outBack(open))) * (1 - shut);
-    if (sy < 0.03) return;
+    if (sy < 0.16) return;      // flatter than that it is a line across his face
     at(g, -4, lerp(-640, -250, inCubic(fall)) + shut * 90, fall < 1 ? u * 9 : Math.sin(u * 60) * 0.03 * (1 - open), sx * 0.92, () => {
       B.hatAll.fill(g, C.ink); B.braidBk.fill(g, C.ink); B.braid.fill(g, C.accent); B.braidLn.fill(g, C.ink); at(g, 2, -88, 0, 1, () => rosette(g));
     }, sy * 0.92);
