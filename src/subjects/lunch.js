@@ -420,7 +420,7 @@
   const POT = { x: -214, y: -252 };                                    // middle of its rim
   const EMBER = '#6d150c', SOOT = '#330d08', IRON = '#1f4138';
   /* what there is room for on this glass: the oven and the rabbit's pot before it, and the tins where it is wide enough */
-  const places = (v) => { const r = v.side ? Math.min(v.r, (v.pl - v.cx) / v.s) : v.r, wide = r > 330; return { r, wide, side: v.side, top: v.t, pan: wide ? [r - 128, -190, 1] : v.side ? [112, -322, 0.62] : [r - 30, -196, 0.9], tins: [r - 42, -160] }; };
+  const places = (v) => { const r = v.side ? Math.min(v.r, (v.pl - v.cx) / v.s) : v.r, wide = r > 330; return { r, wide, side: v.side, top: v.t, pan: wide ? [r - 140, -190, 1] : v.side ? [112, -322, 0.62] : [r - 30, -196, 0.9], tins: [r - 47, -160] }; };
   /* light out of a fire: a fan round x y from the angle a0 to a1, and no two rays are as long as each other. Ink combs it from outside */
   function rays(g, Z, x, y, a0, a1, n, near, far, color, comb) {
     const q = [[x, y + 90]], P = (a, r) => [x + Math.cos(a) * r, y + Math.sin(a) * r]; for (let i = 0; i <= n; i++) q.push(P(lerp(a0, a1, (i + 0.5 * Z() - 0.25) / n), i % 2 ? far * (0.72 + 0.28 * Z()) : near * (0.8 + 0.3 * Z()))); cut(q, { rough: 2 }).fill(g, color);
@@ -457,7 +457,7 @@
     for (const [i, x, k, a] of [[3, -362, 0.9, 0.05], [0, -318, 0.86, -0.06], [4, -104, 0.9, 0.04], [2, -62, 0.9, -0.05], [1, 128, 0.92, 0.04]]) if (!two || x > -330) tool(g, i, x, rail, k, a, C.ink, x < 0 ? C.accent : C.hot);
     // ---- somebody orders by the tin. The third one is open by round two, and now you know where that went
     if (S.wide) { const [x, y] = S.tins; brush(`${x - 46},${y + 3},6 ${x + 70},${y + 2},7`, { rough: 0.5 }).fill(g, C.ink); [['BEANS', 0, 1, -2], ['BEANS ?', 1, -1, 3], ['NOT BEANS', 2, 1, -3]].slice(0, two ? 2 : 3).forEach(([w, i, d, o]) => at(g, x + o, y - 3 - i * 42, 0.02 * d * (1 + i), 1, () => {
-      form('-34,-38! 34,-39! 35,0! -35,1!', { w: [1.6, 4], rough: 0.5 }).draw(g, IRON, C.ink); g.fillStyle = '#d8c6a0'; g.fillRect(-33, -31, 66, 23); hatch('10,-40! 36,-40! 36,2! 2,2! 18,-20', { a: -1.3, s: 5, w: 2.2, fray: 7 }).fill(g, C.ink); hand(g, w, -3, -19, w.length > 7 ? 11.5 : 15, 0, C.ink, 'Display'); brush('-34,-1,1 -8,0,4 22,0,1', { rough: 0.4 }).fill(g, C.hot); brush('-34,-34,2.6 -34,-4,1.4', { rough: 0.3 }).fill(g, C.hot);
+      form('-40,-38! 40,-39! 41,0! -41,1!', { w: [1.6, 4], rough: 0.5 }).draw(g, IRON, C.ink); g.fillStyle = '#d8c6a0'; g.fillRect(-39, -31, 78, 23); hatch('28,-40! 42,-40! 42,2! 22,2! 30,-20', { a: -1.3, s: 5, w: 2, fray: 5 }).fill(g, C.ink); g.font = '15px Display'; hand(g, w, -2, -19, Math.min(15, 15 * 68 / g.measureText(w).width), 0, C.ink, 'Display'); brush('-40,-1,1 -8,0,4 26,0,1', { rough: 0.4 }).fill(g, C.hot); brush('-40,-34,2.6 -40,-4,1.4', { rough: 0.3 }).fill(g, C.hot);      // the lettering is as wide as the tin allows, whatever it says
     })); }
     // ---- steam, on its way into the black
     if (!two) for (const [x, y, k, c] of [[-236, -330, 1, SOOT], [S.wide ? px - 56 : 190, -300, 0.8, SOOT]]) brush(`${x},${y},2 ${x + 16 * k},${y - 26 * k},12 ${x - 10 * k},${y - 58 * k},14 ${x + 12 * k},${y - 92 * k},2`, { rough: 1.4 }).fill(g, c);
