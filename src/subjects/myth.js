@@ -3,9 +3,9 @@
    This is the file the other subjects copy. docs/SCENES.md walks through it. The parts, in order:
      ACTING   how a pose becomes a movement: springs, waiting, winding up
      HANDS    raised, over the edge of the page, and from behind an edge. Two for everybody
-     ROOM     the classroom: one baked layer, once in ink and once in color, plus a little live weather
+     ROOM     the classroom at night: one baked layer, once in ink and once in color, plus the weather at the window and a goat
      ZOE      poses, then parts, then draw, then the color that soaks into all of it (s.flood)
-     OLYMPUS  the world: baked skies plus clouds and rain
+     OLYMPUS  the world: baked skies (night, a strike, on fire) plus the lowest clouds, rain, fire and two pillars
      ZEUS     poses, then parts, then draw, then round two: the bolt he puts through the corner of the page
      BOLT     telegraph and attack, in page space
    The echo: her laurel, bedsheet toga, bolt pin, mole, the pencil held like a thunderbolt (and the thunderbolt behind his ear
@@ -475,7 +475,7 @@
     Z.toga = form('-30,-100! -80,-92 -126,-78 -156,-52 -170,-8 -178,60! 86,60! 52,14 16,-34 -8,-76!', { w: [2, 6], shade: 0.9, rough: 1 });
     Z.togaSh = all(['-24,-92! -16,-46 14,2 62,60! 92,60! 52,6 14,-42 -10,-88!', '-84,-46! -58,-14 -26,18 6,60! 34,60! 0,14 -34,-20 -78,-52!', '-100,-44! -96,-8 -78,24 -62,60! -34,60! -58,20 -80,-12 -92,-46!', '-118,-54! -140,-20 -146,20 -148,60! -122,60! -124,18 -122,-18 -110,-48!'], blot, { rough: 1.2 });
     Z.tag = form('-25,-19! 24,-20! 25,19! -24,20!', { w: [1.8, 4], rough: 0.6 });       // and it still says what it really is
-    Z.sink = merge(blot('-330,64! 330,64! 330,330! -330,330!'), feather('-320,68 -160,60 0,66 160,58 320,68', { n: 74, len: [26, 64], w: 11, dir: -Math.PI / 2 + 0.12, flat: 1 }));      // without the page one sees how far down she goes: into the dark
+    Z.sink = merge(blot('-184,60! 178,60! 178,76! -184,76!'), feather('-180,68 0,66 176,68', { n: 42, len: [26, 64], w: 11, dir: -Math.PI / 2 + 0.12, flat: 1 }));      // without the page one sees how far down she goes: into the dark. No wider than she is, she is not always in front of a room
     // the same sheet, pulled up to the nose. Its upper edge is y 0
     Z.sheet = form('-92,16! -78,3 -62,-4 -34,5 0,9 34,4 62,-4 78,3 94,16! 128,54 172,86 204,130 214,240! -214,240! -204,130 -170,86 -126,54', { w: [2.4, 6], shade: 1, rough: 1 });
     Z.sheetSh = all(['-62,8! -58,60 -84,120 -116,240! -78,240! -58,140 -46,70 -54,8!', '-40,10! -18,50 -14,110 -30,240! 2,240! 6,120 -2,54 -30,9!', '30,9! 18,54 30,120 32,240! 64,240! 52,120 34,56 40,10!', '56,8! 62,60 92,128 118,240! 150,240! 116,130 76,62 64,8!', '-88,24! -108,58 -146,92 -176,132! -196,150! -166,92 -124,58!', '92,24! 112,58 150,92 178,132! 198,150! 168,92 126,58!'], blot, { rough: 1.2 });
@@ -533,6 +533,7 @@
     Z.torso.black(g); Z.neck.fill(g, INK);
     const hang = (x, y, o) => { const d = clamp((y + 90) / 140); o[0] = x + Math.sin(t * 1.4 + y * 0.03 + x * 0.01) * 3 * d - lag.x * 0.25 * d; o[1] = y + lag.cloth * 0.5 * d; };
     tint(g, 'cloth', () => { Z.toga.draw(g, tone.cloth, INK, hang); Z.toga.within(g, () => { Z.togaSh.fill(g, INK, hang); if (tone.hem) { g.lineWidth = 6; g.strokeStyle = tone.hem; g.beginPath(); g.moveTo(-18, -84); g.quadraticCurveTo(4, -28, 74, 62); g.stroke(); } }, hang); });
+    if (!both) tint(g, 'gold', () => at(g, -88 + lag.x * -0.1, -58 + lag.cloth * 0.3, -0.1 + lag.turn * 0.2, 1, () => { dot(g, 0, 0, 16.5, 16, INK); dot(g, 0, 0, 13, 12.6, tone.gold); g.scale(0.44, 0.44); g.translate(-1, 2); Z.bolt.black(g); }));      // what holds it up: somebody she knows has the same one
     if (!both) tint(g, 'cloth', () => label(g, 66 - lag.x * 0.1, -22 + lag.cloth * 0.4, 0.36 + Math.sin(t * 1.3) * 0.03 + lag.turn * 0.4, 0.84));
     g.restore();
 
