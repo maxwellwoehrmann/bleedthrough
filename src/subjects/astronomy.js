@@ -227,12 +227,12 @@
   const KID = {
     idle: {
       x: 0, y: 0, turn: 0.05, size: 1, phase: 0.56, veil: 0, eye: [0.62, 0.6], slant: [0.1, 0.1], iris: 1, wince: 0, lead: [0, 0, 0], brow: [[0, 0.1], [0, 0.1]], mouth: { w: 17, l: 1, r: -3, top: 2, open: 1, skew: 0.5, tooth: 0, low: 0, grit: 0, tongue: 0, lip: 6 },
-      scope: [84, -108, 74], bind: 1, hand: [190, -88], elbow: [238, 4], wrist: -0.74, fingers: PEN, lean: 0, peek: 0, float: 0, bun: 0, sweat: 0, grip: 0, tap: 1, 
+      scope: [84, -108, 74], bind: 1, hand: [190, -88], elbow: [238, 4], wrist: -0.74, fingers: PEN, lean: 0, peek: 0, float: 0, bun: 0, sweat: 0, grip: 0, tap: 1, back: 0,
       shades: 0, seeing: 0, cross: 0, bead: 0, hold: 1,        // hold 1: her hand is round the rim of the telescope, wherever that is      shades 0..1 cardboard, one size, do not look directly at it      seeing 0..1 stars, one in each eye
     },
     /* looks up from it. sees you. goes back to being taller than you, inside */
     smug: (mt, t) => ({
-      hold: 0, x: -14, y: -12, turn: -0.17, phase: 0.44, eye: [0.34, 0.3], brow: [[8, -0.25], [15, -0.3]], mouth: { w: 21, l: -5, r: -12, top: 3, open: 2, skew: 0.3, lip: 7 }, bind: 0, scope: [132, -74, 62], hand: [20, -66 + Math.sin(t * 1.1) * 1.5], elbow: [124, 26], wrist: -0.34, fingers: { curl: [0.62, 0.8, 0.92, 1], spread: 0.1, thumb: -0.5, tuck: 0.5, lean: -0.05 }, tap: 0.4,
+      hold: 0, x: -14, y: -12, turn: -0.17, phase: 0.44, eye: [0.34, 0.3], brow: [[8, -0.25], [15, -0.3]], mouth: { w: 21, l: -5, r: -12, top: 3, open: 2, skew: 0.3, lip: 7 }, bind: 0, scope: [132, -74, 62], hand: [20, -66 + Math.sin(t * 1.1) * 1.5], elbow: [124, 26], wrist: -0.34, back: 1, fingers: { curl: [0.24, 0.3, 0.36, 0.42], spread: 0.2, thumb: -0.3, tuck: 0.3, lean: -0.05 }, tap: 0.4,
     }),
     think: (mt, t) => ({
       hold: 0, x: -10, y: -8, turn: 0.1, phase: 0.7, eye: [1, 0.96], slant: [-0.1, -0.1], lead: [0.75, -0.9, 0.95], brow: [[13, -0.2], [11, -0.2]], mouth: { w: 11, l: 2, r: 1, top: 0, open: 1, skew: -0.6, lip: 6 }, bind: 0, scope: [140, -66, 58], hand: [150, -196], elbow: [240, 8], wrist: 0.08, fingers: { curl: [0, 0.75, 0.9, 1], spread: 0.1, thumb: 0.4, tuck: 0.5, lean: 0 }, tap: 2,
@@ -247,7 +247,7 @@
     }; },
     /* she has been saving these for the eclipse */
     dread: (mt, t) => ({
-      hold: 0, x: -20, y: -6, turn: -0.05, phase: 1, eye: [1.2, 1.2], iris: 0.3, brow: [[23, -0.5], [25, -0.5]], mouth: { w: 10, l: 5, r: 4, top: -2, open: 9 + Math.sin(t * 31) * 1.4, tooth: 0, lip: 6 }, shades: 1, bind: 0, scope: [150, -40, 54], hand: [112 + Math.sin(t * 35) * 1.4, -128], elbow: [206, -10], wrist: -0.7, fingers: { curl: [0.1, 0.72, 0.86, 0.94], spread: 0.1, thumb: -0.2, tuck: 0.5, lean: 0 }, bun: 1, sweat: 1, grip: 1, tap: 0,
+      hold: 0, x: -20, y: -6, turn: -0.05, phase: 1, eye: [1.2, 1.2], iris: 0.3, brow: [[23, -0.5], [25, -0.5]], mouth: { w: 10, l: 5, r: 4, top: -2, open: 9 + Math.sin(t * 31) * 1.4, tooth: 0, lip: 6 }, shades: 1, bind: 0, scope: [150, -40, 54], hand: [112 + Math.sin(t * 35) * 1.4, -128], elbow: [206, -10], wrist: -0.7, back: 1, fingers: { curl: [0.1, 0.72, 0.86, 0.94], spread: 0.1, thumb: -0.2, tuck: 0.5, lean: 0 }, bun: 1, sweat: 1, grip: 1, tap: 0,
     }),
     /* new moon. every hair on her head leans toward the glass, and the glass opens its eyes */
     windup: (mt, t) => { const k = smooth(0, 0.9, mt); return {
@@ -263,7 +263,7 @@
     }),
     /* your line is on her nose. it is not on any chart */
     crossed: (mt, t) => { const j = track(mt, [[0, 0], [0.06, 1, 1], [0.15, 0.6], [0.3, 0.5]]); return {
-      hold: 0, x: 26 * j - 10, y: 20 * j - 10, turn: 0.24 * j, phase: 1, eye: [1.2, 1.16], slant: [-0.2, -0.2], iris: 0.8, cross: smooth(0.05, 0.16, mt), brow: [[21, -0.5], [5, 0.5]], mouth: { w: 10, l: 4, r: 5, top: 1, open: 1.4, skew: -0.5, tooth: 0, low: 0, grit: 0, tongue: 0, lip: 6 }, bind: 0, scope: [146, -44, 58], hand: [track(mt, [[0.14, 170], [0.42, 76]]), track(mt, [[0.14, -76], [0.42, -80]])], elbow: [196, 6], wrist: -0.62, fingers: { curl: [0.04, 0.78, 0.9, 1], spread: 0.1, thumb: -0.2, tuck: 0.5, lean: 0 }, bun: 1.1 * j, grip: 0.7, tap: 0,
+      hold: 0, x: 26 * j - 10, y: 20 * j - 10, turn: 0.24 * j, phase: 1, eye: [1.2, 1.16], slant: [-0.2, -0.2], iris: 0.8, cross: smooth(0.05, 0.16, mt), brow: [[21, -0.5], [5, 0.5]], mouth: { w: 10, l: 4, r: 5, top: 1, open: 1.4, skew: -0.5, tooth: 0, low: 0, grit: 0, tongue: 0, lip: 6 }, bind: 0, scope: [146, -44, 58], hand: [track(mt, [[0.14, 170], [0.42, 76]]), track(mt, [[0.14, -76], [0.42, -80]])], elbow: [196, 6], wrist: -0.62, back: 1, fingers: { curl: [0.04, 0.78, 0.9, 1], spread: 0.1, thumb: -0.2, tuck: 0.5, lean: 0 }, bun: 1.1 * j, grip: 0.7, tap: 0,
     }; },
     /* she has always been a little lighter than the rest of us */
     dying: (mt, t) => ({
@@ -273,7 +273,7 @@
   };
   const KIDPART = {
     x: 'head', y: 'head', turn: 'head', size: 'head', phase: 'soft', veil: 'soft', eye: 'eyes', slant: 'eyes', iris: 'eyes', wince: 'eyes', lead: 'eyes', cross: 'eyes', brow: 'face', mouth: 'face', scope: 'body', bind: 'soft', hand: 'hand', elbow: 'elbow', wrist: 'wrist', fingers: 'fingers',
-    lean: 'loose', peek: 'soft', float: 'far', bun: 'loose', sweat: 'soft', bead: 'soft', grip: 'soft', tap: 'soft', shades: 'far', seeing: 'soft', hold: 'hand',
+    lean: 'loose', peek: 'soft', float: 'far', bun: 'loose', sweat: 'soft', bead: 'soft', grip: 'soft', tap: 'soft', shades: 'far', seeing: 'soft', hold: 'hand', back: 'cut',
   };
   const KIDTEMPO = { hurt: [3.4, 0, 1.5, { bun: [1.6, 1] }], crossed: [4, 0, 1.5, { bun: [1.4, 1], hand: [1.3, 1.5], elbow: [1.2, 1.4], wrist: [1.6, 2], fingers: [1.6, 1.2] }], dread: [1.8, 0.3, 1.2], rattled: [1.7, 0.3, 1], attack: [2.6, 0, 1.4], dying: [1.8, 0.4, 1.3], roar: [1.2, 1, 1.1], windup: [1.1, 1, 1.1], idle: [0.92, 0.5, 1.15] };
   /* s.load: something is lying on the page and she did not predict it. first she looks at it, then the smile goes stiff and her face turns full, then she leans away and holds on to the telescope */
@@ -429,8 +429,9 @@
   function sleeveArm(g, t, p, up, sc) {
     let [x, y] = p.hand, a = p.wrist; const [ex, ey] = p.elbow;
     if (sc) { const r = sc[2] + 9, c = Math.cos(RIM), d = Math.sin(RIM), qx = sc[0] + r * c, qy = sc[1] + r * d, k = smooth(0.8, 1, p.hold), u = lerp(((x - qx) * c + (y - qy) * d) / -0.86, -42, k), v = lerp(((y - qy) * c - (x - qx) * d) / 0.86, 54, k); clasp(g, sc, 'behind', [u * 1.15, v * 1.15]); x = qx - 0.86 * u * c - 0.86 * v * d; y = qy - 0.86 * u * d + 0.86 * v * c; a = Math.atan2(qx - x, y - qy); }
+    const own = !sc && p.back > 0.5; if (own) { x -= 34 * Math.cos(a); y -= 34 * Math.sin(a); }       // on her own face we see the back of it: it is her left one, so the thumb is on the right, and the pointer, which is beside the thumb now, still ends where it did
     const c = Math.cos(a), d = Math.sin(a), wx = x - d * 8, wy = y + c * 8, h = sc ? lerp(a, Math.atan2(wx - ex, ey - wy), 0.8) : a, m = Math.cos(h), n = Math.sin(h);          // h: which way the end of the sleeve looks
-    if (!sc) at(g, x, y, a, 0.86, () => wash(g, SKIN, PALE, LIT, (q) => F.hand(g, p.fingers, q, { slim: 0.8, long: 1.16, shade: c > 0.5 })));
+    if (!sc) at(g, x, y, a, own ? -0.86 : 0.86, () => wash(g, SKIN, PALE, LIT, (q) => F.hand(g, p.fingers, q, { slim: 0.8, long: 1.16, shade: !own && c > 0.5, back: own, away: own })), 0.86);
     wash(g, CLOTH, DRY, WET, (k) => {
     tube(g, [[ex, ey, 70], [lerp(ex, wx, 0.5), lerp(ey, wy, 0.5), 58], [wx, wy, 50]], INK, { w: [1.8, 2.8], ink: k.edge, round: 1, blunt: 0.5, per: 10, inside: wools(8, k) }); line(g, [[wx - m * 25 + n * 10, wy - n * 25 - m * 10, 1], [wx + n * 22 * 0.1, wy, 3.4], [wx + m * 25 + n * 10, wy + n * 25 - m * 10, 1]], k.edge);
     }); if (up) tube(g, [[176, -8, 66], [ex, ey + 34, 62]], INK, { w: [0, 0] });
