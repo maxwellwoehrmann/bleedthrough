@@ -330,8 +330,8 @@
     },
     step(dt) {
       const s = this.s, D = run && run.duel, k = Math.min(Board.speed || 1, 1.5) * dt; if (D) s.hp = clamp(D.foe.hp / D.foe.hpMax); s.calm = !!Stage.calm; s.beat = s.calm ? 0 : Math.min(Cine.kit.beat(now).hit * (unlocked ? 0.8 : 0.35), s.beat + dt * 14);      // up in three or four frames: a nod that is there from one frame to the next is a hitch, twice a second
-      /* every blow lets some of the color in, as much as it took off them, and not before it has been seen to land */
-      if (!this.boss && D && mode === 'page') { const to = D.over === 'win' ? D.foe.boss && Scenes.sc.home || 1 : clamp(1 - shownHp / D.foe.hpMax); s.flood += clamp(to - s.flood, -dt * 6, dt * (s.calm ? 9 : 1.4)); }
+      /* black and white, until they are nearly finished: then one first color comes in (BT.Epic.colour), and with the last blow all of it. Not before it has been seen to land */
+      if (!this.boss && D && mode === 'page') { const to = D.over === 'win' ? D.foe.boss && Scenes.sc.home || 1 : BT.Epic.colour(1 - shownHp / D.foe.hpMax); s.flood += clamp(to - s.flood, -dt * 6, dt * (s.calm ? 9 : 1.4)); }
       if (Go.covers) return; s.moodT += k; if (this.until > 0) { this.until -= k; const q = this.next; if (this.until <= 0 && q && now - q.t < 1.1) { this.next = null; this.feel(q.mood, q.secs); } } if (this.until <= 0 && s.mood !== this.rest) { s.mood = this.rest; s.moodT = 0; }
       s.hurt = Math.max(0, s.hurt - dt * 1.9); this.talkTo = Math.max(0, this.talkTo - dt); this.talk += ((this.talkTo > 0 ? 1 : 0) - this.talk) * (1 - Math.exp(-dt * 14)); s.talk = this.talk;
       /* their hand lies in the margin of the page and stays there. It only lets go while your thumb needs the place, or for as long as you hold on to them: then you see more of them */
@@ -837,7 +837,7 @@
   /* picked up where it was put down: the room, the page and the face as they were */
   function restage() {
     const D = run.duel, id = D.foe.subject, boss = D.foe.boss, live = !D.over; Cine.title.leave(); Scenes.open(id, boss); act.seat(boss); if (live && D.omen) Scenes.give(D.omen.id); openBoard(); Hud.sync(run); weigh();
-    act.settle(); act.s.enraged = act.wrath; act.s.flood = boss ? 0 : clamp(1 - D.foe.hp / D.foe.hpMax); mode = 'page'; music(boss && live ? 'boss' : run.toy ? 'kinder' : solo(D) ? 'detention' : 'class', id); walkIn(Cine.kit.palette(id), boss);
+    act.settle(); act.s.enraged = act.wrath; act.s.flood = boss ? 0 : BT.Epic.colour(1 - D.foe.hp / D.foe.hpMax); mode = 'page'; music(boss && live ? 'boss' : run.toy ? 'kinder' : solo(D) ? 'detention' : 'class', id); walkIn(Cine.kit.palette(id), boss);
   }
 
   /* one fight, from the first event to the last. Resolves 'over', or 'home' or 'quit' from the pause menu */

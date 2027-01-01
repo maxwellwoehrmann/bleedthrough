@@ -13,7 +13,7 @@
    A film is one clock and pictures that are functions of it: so nothing waits for something that never comes, a tap only makes the clock faster, and nothing has to be cleaned up */
 (function (BT) {
   'use strict';
-  const Ink = BT.Ink, Knife = Ink.knife, Stage = BT.Stage, { TAU, clamp, lerp, outBack, outCubic, inCubic, rnd, canvas } = Ink, PI = Math.PI, ease = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+  const Ink = BT.Ink, Stage = BT.Stage, Epic = BT.Epic, { TAU, clamp, lerp, outBack, outCubic, inCubic, rnd, canvas } = Ink, PI = Math.PI, ease = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
   const C = { ink: '#14100f', cream: '#fffaf0', yellow: '#ffc914', blue: '#1729b4', deep: '#0b1470', red: '#d3231b', dim: '#4d4562' };
   const V = () => Stage.view, B = () => BT.Board || {}, H = () => BT.Hud || {}, calm = () => !!Stage.calm, soft = (f, ...a) => { try { return f && f(...a); } catch (e) { console.error('BT.Go', e); return undefined; } };
   const whole = (n) => BT.util.whole(n), calls = (k) => ((BT.Rules || {}).WORDS || {}).calls[k], ground = () => (calm() ? C.dim : C.yellow), lamp = (m) => { if (BT.Light) BT.Light.set(m); };      // less motion: nothing flashes, slips or shakes
@@ -47,7 +47,7 @@
     end() { this.t = Math.max(this.t, this.open); const l = this.cues; this.cues = []; l.forEach((c) => { if (!c.heard) soft(c.f, this); }); this.settle(); }
     free() { this.end(); const l = this.trash || []; this.trash = null; soft(() => Ink.drop(...l)); }
     /* every picture has come back empty (Ink.wiped): the film goes on, and what it has taken it takes once more when it next needs it. Its clock and what is still to be told do not know about it */
-    wiped() { const l = this.trash || []; this.trash = null; Ink.drop(...l); this.sheets = this.taken = this.poster = this.shot = this.closeKey = this.big = null; }
+    wiped() { const l = this.trash || []; this.trash = null; Ink.drop(...l); this.sheets = this.shot = this.closeKey = this.big = null; if (this.again) this.again(); }
     /* a canvas as large as the glass (or w x h of it), given back when the film is over */
     sheet(name, w = V().W, h = V().H) { const d = V().dpr, W = px(w), HH = px(h), all = (this.sheets = this.sheets || {}); let c = all[name]; if (name in OWN) c = all[name] = sheetOf(name, W, HH); else if (!c || c.width !== W || c.height !== HH) { c = all[name] = canvas(W, HH); (this.trash = this.trash || []).push(c); } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, HH); g.setTransform(d, 0, 0, d, 0, 0); return g; }
     /* and one that goes on beyond the edges: for a picture that is about to slip */
@@ -73,25 +73,6 @@
   }
 
   // ================================================================ the ink
-  /* one pull of a full brush, cut out with a knife. Along x, from -back to ahead: set down hard, all of its weight over the face, and at the end it tears into tongues. [how far 0..1, how far across -1..1, 1: a corner] */
-  const TOP = [[0, -0.34, 1], [0.03, -0.8, 1], [0.15, -0.8], [0.36, -1.02], [0.56, -0.96], [0.74, -0.84], [0.88, -0.92], [1, -1.12, 1]], END = [[0.79, -0.44, 1], [0.6, -0.32, 1], [0.8, -0.24, 1], [0.955, -0.26, 1], [0.78, 0.06, 1], [0.56, 0.14, 1], [0.8, 0.24, 1], [0.985, 0.42, 1], [0.8, 0.52, 1], [0.66, 0.54, 1], [0.88, 1.04, 1]], LOW = [[0.68, 0.86], [0.5, 0.94, 1], [0.476, 0.7, 1], [0.43, 1, 1], [0.26, 0.96], [0.1, 0.84], [0.016, 0.62, 1], [0.036, 0.12, 1]];
-  const kept = new Map(), grid = (v, n) => Math.max(n, Math.round(v / n) * n);
-  /* they are cut in steps and stretched to the last bit, so that one that has been made ready while the counting went on is the one that lands */
-  function blade(len, w, turn, seed, line = 1) {
-    const L = grid(len, len > 260 ? 60 : 24), W = grid(w, 4), u = K(), key = [L, W, Math.round(turn * 8), seed, line, u > 1 ? u.toFixed(1) : ''].join(); let b = kept.get(key); if (b) return b; if (kept.size > 160) kept.clear(); turn = Math.round(turn * 8) / 8;
-    const R = rnd(seed * 17 + 3), h = W / 2, up = Math.sin(0.95 - turn) < 0 ? -1 : 1, bow = (t) => -Math.sin(t * PI) * h * 0.26 * (seed % 2 ? up : -up * 0.6), P = (t, v, c) => { const T = clamp(t + (t > 0.02 && t < 0.98 ? R.range(-0.012, 0.012) : 0)); return `${(T * L).toFixed(1)},${(bow(T) + v * h * up).toFixed(1)}${c ? '!' : ''}`; }, S = (list) => list.map((p) => P(p[0], p[1] + (p[2] ? 0 : R.range(-0.05, 0.05)), p[2])).join(' '), o = { step: 3 };
-    const heavy = clamp(W * 0.08, 3, 13 * Math.max(1, u)) * line, ring = { w: [heavy * 0.34, heavy], shade: 0.95 - turn, step: 3 }; b = { L, W };
-    b.body = Knife.form(S(TOP.concat(END, LOW)), ring); b.sliver = Knife.form(S([[0.2, -1.42, 1], [0.42, -1.5], [0.62, -1.36, 1], [0.44, -1.36]]), { w: [heavy * 0.24, heavy * 0.6], shade: 0.95 - turn, step: 3 });
-    b.dark = Knife.blot(S([[0.02, 0.42, 1], [0.13, 0.26], [0.3, 0.44], [0.43, 0.34, 1], [0.42, 0.46, 1], [0.56, 0.34], [0.72, 0.36, 1], [0.99, 0.4, 1], [0.9, 1.6, 1], [0.4, 1.8], [0, 1.4, 1]]), o);
-    b.gleam = Knife.blot(S([[0.07, -0.56, 1], [0.2, -0.7], [0.36, -0.8], [0.5, -0.74, 1], [0.36, -0.62], [0.2, -0.54]]), o); b.spark = Knife.blot(S([[0.54, -0.74, 1], [0.6, -0.7, 1], [0.655, -0.58, 1], [0.57, -0.6, 1]]), o);
-    [b.body.out, b.body.inn, b.body.mid, b.dark, b.gleam, b.spark].forEach((q) => q.p); kept.set(key, b); return b;
-  }
-  /* a stroke on the glass: c { cx, cy, a: turned, back, ahead, w, seed }. sy: how far it is open, 0 a hair .. 1, sx: how long, line: how heavy its contour is, sliver: what has come off beside it */
-  function stroke(g, c, o = {}) {
-    const sx = o.sx === undefined ? 1 : o.sx, sy = o.sy === undefined ? 1 : o.sy, len = c.back + c.ahead; if (sy <= 0.01 || sx <= 0.01) return; const b = blade(len, c.w, c.a, c.seed, o.line);
-    g.save(); g.translate(c.cx + (o.dx || 0), c.cy + (o.dy || 0)); g.rotate(c.a); g.scale(sx * len / b.L, sy * c.w / b.W); g.translate(-c.back * b.L / len, 0); if (o.sliver) b.sliver.draw(g, C.blue, C.ink); b.body.draw(g, C.blue, C.ink); b.body.within(g, () => { b.dark.fill(g, C.deep); b.gleam.fill(g, C.cream); b.spark.fill(g, C.cream); }); g.restore();
-  }
-  const hair = (g, x0, y0, x1, y1, w, col) => { const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * w / 2, ny = (x1 - x0) / l * w / 2, mx = lerp(x0, x1, 0.45), my = lerp(y0, y1, 0.45); g.fillStyle = col; g.beginPath(); g.moveTo(x0, y0); g.lineTo(mx + nx, my + ny); g.lineTo(x1, y1); g.lineTo(mx - nx, my - ny); g.closePath(); g.fill(); };
   /* a drop on its way: the point is where it comes from */
   function bead(g, x, y, a, l, w, line = 2.6, col = C.blue) {
     if (l < 2 || w < 1) return; const p = (k, dx, dy) => { const L = l + k * 3, W = w + k * 2; g.beginPath(); g.moveTo(-L * 0.74 + dx, dy); g.quadraticCurveTo(-L * 0.1 + dx, W * 0.3 + dy, L * 0.1 + dx, W * 0.5 + dy); g.quadraticCurveTo(L * 0.28 + dx, W * 0.4 + dy, L * 0.4 + dx, W * 0.04 + dy); g.quadraticCurveTo(L * 0.26 + dx, -W * 0.46 + dy, L * 0.06 + dx, -W * 0.5 + dy); g.quadraticCurveTo(-L * 0.14 + dx, -W * 0.3 + dy, -L * 0.74 + dx, dy); g.closePath(); };
@@ -165,7 +146,7 @@
   function around(g, f, shut) { const v = V(), on = shut && v.short, x = v.flip ? (on ? v.pl : -60) : v.hero[0] + v.hero[2], w = v.flip ? v.hero[0] - x : (on ? v.pr : v.W + 60) - x; g.save(); g.beginPath(); g.rect(x, -60, w, (v.short ? v.pb : v.hero[3]) + 60); const a = Math.max(v.pl, x), b = Math.min(v.pr, x + w); g.rect(a, v.pt, b - a, v.pb - v.pt); g.clip('evenodd'); f(); g.restore(); }      // (the place of the page reaches a little under their window: only what lies in both counts, or the light would stand there as a strip)
 
   // ================================================================ GO!: what is counted, when it lands
-  const FREEZE = [0.06, 0.07, 0.085, 0.1, 0.12, 0.14], BREATH = [0.12, 0.13, 0.22, 0.34, 0.45, 0.54], AFTER = [0.4, 0.46, 0.58, 0.72, 0.82, 0.88], FAT = [44, 48, 56, 70, 96, 136, 160, 184], OPEN = [122, 140, 168, 215, 300, 420];
+  const FREEZE = [0.06, 0.07, 0.085, 0.1, 0.12, 0.14], BREATH = [0.14, 0.17, 0.25, 0.34, 0.45, 0.54], FAT = [40, 44, 52, 64, 86, 120, 140, 160], COMES = 0.05, WAVE = 0.15, OPENS = 0.13, COLOUR = 0.25, FLY = 0.11;
   const FAR = { h: -0.09, v: PI / 2 + 0.07, d: 0.72, a: PI - 0.72 }, SIGN = { h: [1, 0], v: [0, 1], d: [1, 1], a: [-1, 1] }, NEAR = { h: -0.13, v: PI / 2 + 0.06, d: 1.02, a: PI - 1.02 };      // how a line of the page cuts a face: seen from here, and from close by
   /* If the page lies on the right of them a line that lies flat comes from there: over the page and into their face, and not out of the edge of the glass on to the page */
   const turned = () => V().side && !V().flip, lean = (dir, near) => { const a = (near ? NEAR : FAR)[dir]; return dir === 'h' && turned() ? PI - a : a; };
@@ -186,16 +167,20 @@
     if (!FAR[l.dir]) { let best = [q[0], last(q)], far = 0; for (const a of q) for (const b of q) { const d = Math.hypot(a.x - b.x, a.y - b.y); if (d > far + 1 && (a.y < b.y - 1 || (Math.abs(a.y - b.y) < 1 && a.x < b.x))) { far = d; best = [a, b]; } } return [{ dir: way(...best), page: [best], n }]; }
     const page = [], [sx, sy] = SIGN[l.dir]; let from = q[0]; for (let i = 1; i <= q.length; i++) if (i === q.length || (q[i].x - q[i - 1].x) * sx < -1 || (q[i].y - q[i - 1].y) * sy < -1) { page.push([from, q[i - 1]]); from = q[i]; } return [{ dir: l.dir, page, n }];
   }
-  /* When what happens. All of it in seconds of the film. The links of a chain take 0.6 s and a little from blow to blow, and every one is a bit faster than the one before */
-  function timing(L, at, hold) {
-    if (L.flick) { L.at = L.fear = L.join = L.dark = L.leave = 0; L.strokes[0].u = L.first = L.last = 0.02; L.free = 0.08; L.gives = 0.1; L.end = 0.4; return; }
+  /* When what happens. All of it in seconds of the film. Every stroke that lands is a blow, and every blow after the first brings a colour: so they stand a quarter of a second apart, as long as there are not too many of them. The links of a chain take
+     0.6 s and a little from blow to blow, and every one is a bit faster than the one before. loud: this is more than one small blow */
+  function timing(L, at, hold, loud) {
+    if (L.flick) { L.at = L.fear = L.join = L.dark = L.leave = 0; L.strokes[0].u = L.first = L.last = 0.02; L.free = L.burst = L.fly = 0.08; L.gives = 0.1; L.away = 0.28; L.end = 0.4; return; }
     const i = Math.max(L.i, L.k), k = i ? 0.6 * Math.pow(0.88, i - 1) : 1, T = L.tier, b = L.beats, n = (f) => Math.max(1, b.filter(f).length), step = clamp(0.4 / n((q) => q.x), 0.02, 0.07), press = clamp(0.3 / n((q) => !q.x && !q.who), 0.03, 0.08), moment = clamp(0.9 / n((q) => q.who), 0.09, 0.18), from = at + (i ? 0.01 : 0.05), most = i ? 0.3 * k : 0.95;
     let u = 0; b.forEach((q, j) => { if (q.who && j && !b[j - 1].who) u += 0.05; q.u = u; u += q.x ? step : q.who ? moment * (q.who > 1 ? 1.2 : 1) : press; }); const fit = Math.min(k, most / Math.max(u, 0.01)); b.forEach((q) => { q.u = from + q.u * fit; }); u = from + u * fit; L.at = at; L.fear = T > 1 && b.length ? (b.find((q) => !q.x) || b[0]).u : u;
-    L.join = u + (0.04 + 0.014 * T) * k; L.dark = L.join + 0.11 * k; L.leave = L.dark + (i ? (0.05 + 0.012 * T) * k : BREATH[T]); L.first = L.leave + (i ? 0.034 : 0.05); const m = L.strokes.length, gap = Math.min(m > 4 ? 0.05 : m > 2 ? 0.085 : 0.12, i ? 0.2 / m : 9); L.strokes.forEach((s, j) => { s.u = L.first + j * gap; }); L.last = last(L.strokes).u; L.free = L.last + FREEZE[T]; L.gives = L.free + (L.more ? 0.05 : 0.13); L.end = L.free + (hold ? 0.34 : AFTER[T]);
+    L.join = u + (0.04 + 0.014 * T) * k; L.dark = L.join + 0.11 * k; L.leave = L.dark + (i ? (0.05 + 0.012 * T) * k : BREATH[T]); L.first = L.leave + COMES; const m = L.strokes.length, gap = i ? Math.min(0.26 * Math.pow(0.9, i - 1), 0.5 / m) : clamp(0.78 / Math.max(1, m - 1), 0.1, 0.26); L.strokes.forEach((s, j) => { s.u = L.first + j * gap; }); L.last = last(L.strokes).u; L.free = L.last + FREEZE[T]; L.burst = L.fly = L.away = 1e9; L.again = loud === 1 ? L.last + 0.27 : 0;
+    /* what comes back is written one after the other over the picture that hangs there, and then it is counted. If somebody shakes a tree for it, that takes its time */
+    if (L.more) { const back = L.rest.filter((e) => e.t !== 'say' && e.t !== 'lit'), gone = back.length ? Math.min(0.045, 0.2 / back.length) : 0; L.gives = L.free + 0.05; L.back = gone; L.next = L.free + 0.1 + gone * back.length + 0.05 + (back.some((e) => e.t === 'feat') && !calm() ? 0.4 : 0); L.end = L.next; return; }
     /* the cut does not stop, it lies down as an eight (Infinity Sign, src/gfx/feats.js): one more blow for every time round */
-    if (L.laps > 0) { L.lap = clamp(0.38 - 0.05 * L.laps, 0.13, 0.3); L.round = L.gives + 0.03; L.end = L.round + L.lap * L.laps + (hold ? 0.3 : 0.26); }
-    /* what comes back is written one after the other while the head is still flying, and then it is counted. If somebody shakes a tree for it, that takes its time */
-    if (L.more) { const back = L.rest.filter((e) => e.t !== 'say' && e.t !== 'lit'), gone = back.length ? Math.min(0.045, 0.2 / back.length) : 0; L.back = gone; L.next = L.free + 0.1 + gone * back.length + 0.05 + (back.some((e) => e.t === 'feat') && !calm() ? 0.4 : 0); }
+    let change = L.again || L.last; if (L.laps > 0) { L.lap = clamp(0.38 - 0.05 * L.laps, 0.13, 0.3); L.round = L.free + 0.16; change = L.round + L.lap * L.laps; }
+    /* and then the world comes back, and the number goes to their health. Whoever is finished stays where they are: the next film takes that picture off the wall */
+    if (hold) { L.gives = L.laps > 0 ? L.free + 0.1 : change + 0.13; L.end = change + 0.36; return; }
+    L.burst = L.fly = loud ? change + 0.3 + 0.03 * T : L.free; L.away = L.burst + (loud ? 0.2 : 0.27 + 0.03 * T); L.gives = L.laps > 0 ? L.free + 0.1 : L.away + FLY; L.end = L.away + FLY + 0.07;
   }
   /* where on the glass a line of the page cuts: the way it lay on the page, through the face, as far from its middle as it was from the middle of the page. cam: seen from close by */
   function place(L, s, f, cam) {
@@ -205,158 +190,203 @@
     const reach = (sx, sy, x0, y0, x1, y1) => Math.min(sx > 0 ? (x1 - cx) / sx : sx < 0 ? (x0 - cx) / sx : 1e9, sy > 0 ? (y1 - cy) / sy : sy < 0 ? (y0 - cy) / sy : 1e9), back = reach(-x, -y, -30, -34, v.W + 30, v.H) + 12 + w * 0.3, ahead = cam ? reach(x, y, 10, 0, v.W - 10, v.H - 60) : reach(x, y, 34, 0, v.W - 34, Math.min(v.H - 12, v.foot + ((s.dir === 'v' ? 60 : 20) + L.tier * 6) * K()));
     return { a, x, y, cx, cy, w, back: Math.max(60, back), ahead: Math.max(60, ahead), dir: s.dir, n: s.n, u: s.u, seed: 1 + ((L.i * 3 + s.i) % 5), i: s.i };
   }
-  /* rest: their face as it was, struck: where the blow finds it (they lean away as they always do) */
+  /* rest: their face as it was, struck: where the blow finds it (they lean away as they always do). From close by only the last one of all: before that the page is needed */
   function aim(L, rest, struck) {
-    const v = V(), [hx, , hw] = v.side ? v.hero : [0, 0, v.W]; L.struck = struck; struck = Object.assign({}, struck, { x: clamp(struck.x, hx + hw * 0.2, hx + hw * 0.8), y: clamp(struck.y, v.top + 20, v.foot - 10) }); const f = { x: lerp(rest.x, struck.x, 0.5), y: lerp(rest.y, struck.y, 0.5), w: rest.w, h: rest.h }, full = !calm() && (L.tier >= 5 || Math.max(...L.strokes.map((s) => s.n)) >= 5 || (L.i > 1 && L.tier > 2)), z = full ? Math.min(v.W * 0.78 / f.w, v.H * (v.side ? 0.7 : 0.5) / f.h) : 1 + 0.03 * L.tier + 0.03 * Math.min(4, L.i);
+    const v = V(), [hx, , hw] = v.side ? v.hero : [0, 0, v.W]; L.struck = struck; struck = Object.assign({}, struck, { x: clamp(struck.x, hx + hw * 0.2, hx + hw * 0.8), y: clamp(struck.y, v.top + 20, v.foot - 10) }); const f = { x: lerp(rest.x, struck.x, 0.5), y: lerp(rest.y, struck.y, 0.5), w: rest.w, h: rest.h }, full = !calm() && !L.more && !L.flick && (L.tier >= 5 || Math.max(...L.strokes.map((s) => s.n)) >= 5 || (L.i > 1 && L.tier > 2)), z = full ? Math.min(v.W * 0.78 / f.w, v.H * (v.side ? 0.7 : 0.5) / f.h) : 1 + 0.03 * L.tier + 0.03 * Math.min(4, L.i);
     /* across, the side of their window has to be off the glass: an arm that comes in from there would end in the middle of the picture */
     L.f = f; L.cam = full ? { full, z, fx: struck.x, fy: struck.y, x: v.side ? clamp((struck.x - hx) * z, v.W * 0.41, v.W / 2) : v.W / 2, y: v.side ? clamp(v.H * 0.9 - (v.desk - struck.y) * z, v.H * 0.42, v.H * 0.52) : clamp(v.H * 0.8 - (v.desk - struck.y) * z, v.H * 0.41, v.H * 0.54) } : { z, fx: f.x, fy: f.y, x: f.x, y: f.y }; L.cuts = L.strokes.map((s) => { const c = place(L, s, f, null); c.near = full ? place(L, s, f, L.cam) : c; return c; }); return L;
   }
 
   // ---------------------------------------------------------------- whoever is hit
-  /* how they stand at u: pushed the way the stroke went, and back again, a little too far, and still. x, y: pushed, t: turned, s: flat */
-  const REST = { x: 0, y: 0, t: 0, s: 0, a: 0 };
+  /* x, y: pushed, t: turned, s: flat. In a held picture they stand the way that blow has thrown them, in every one a little differently. When the world is back the head flies, and comes back, a little too far, and is still */
+  const REST = { x: 0, y: 0, t: 0, s: 0, a: 0 }, strong = (L) => 0.62 + 0.13 * L.tier + 0.1 * Math.min(4, L.i);
+  function stance(b) { const L = b.L, c = cutOf(b), k = strong(L), p = (13 + 8 * (b.n % 3)) * k * K(), odd = b.n % 2; return { x: c.x * p, y: c.y * p * 0.7, t: (odd ? -0.7 : 1) * 0.05 * k * (c.dir === 'v' ? 0.25 : Math.sign(c.x) || 1), s: (0.15 + 0.012 * L.tier) * (odd ? 0.5 : 1), a: c.a, f: L.f }; }
   function thrown(F, L, u) {
-    while (L && (!L.cuts || u < L.first)) L = F.links[L.i - 1]; if (!L || calm()) return REST; const c = last(L.cuts), k = 0.62 + 0.13 * L.tier + 0.1 * Math.min(4, L.i), far = K(); let p = 12 * k, t = 0, s = 0.15 + 0.012 * L.tier;
-    if (u >= L.free) { const v = u - L.free, e = Math.exp(-v * 7.5) * (L.more ? 1 : 1 - ease(L.end - 0.2, L.end, u)); p = (v < 0.05 ? lerp(12, 42, outCubic(v / 0.05)) : 42 * Math.exp(-(v - 0.05) * 7.5) * Math.cos((v - 0.05) * 14)) * k * (L.more ? 1 : 1 - ease(L.end - 0.2, L.end, u)); t = Math.sin(Math.min(v, 0.05) / 0.05 * PI / 2) * e * Math.cos(v * 17) * 0.085 * k; s = s * Math.exp(-v * 20) - 0.055 * k * e * Math.sin(v * 17); }
-    p *= far; return { x: c.x * p, y: c.y * p * 0.7, t: t * (c.dir === 'v' ? 0.25 : Math.sign(c.x) || 1), s, a: c.a, f: L.f };
+    if (!L || !L.cuts || calm() || u < L.fly) return REST; const c = last(L.cuts), k = strong(L), v = u - L.fly, out = 1 - ease(L.end - 0.2, L.end, u), e = Math.exp(-v * 7.5) * out, p = (v < 0.05 ? lerp(12, 42, outCubic(v / 0.05)) : 42 * Math.exp(-(v - 0.05) * 7.5) * Math.cos((v - 0.05) * 14)) * k * out * K(), t = Math.sin(Math.min(v, 0.05) / 0.05 * PI / 2) * e * Math.cos(v * 17) * 0.085 * k;
+    return { x: c.x * p, y: c.y * p * 0.7, t: t * (c.dir === 'v' ? 0.25 : Math.sign(c.x) || 1), s: (0.15 + 0.012 * L.tier) * Math.exp(-v * 20) - 0.055 * k * e * Math.sin(v * 17), a: c.a, f: L.f };
   }
   /* into their place: everything that is drawn after this sits on them */
   function pose(g, m, cam) {
     const base = V().desk + 30 * K(), f = m.f || { x: 0, y: 0 }; if (cam && !calm()) { g.translate(cam.x, cam.y); g.scale(cam.z, cam.z); g.translate(-cam.fx, -cam.fy); } if (!cam || !cam.full) g.translate(m.x, m.y); if (m.t) { g.translate(f.x, base); g.rotate(m.t); g.translate(-f.x, -base); }
     if (Math.abs(m.s) > 0.001) { if (Math.abs(Math.sin(m.a)) > 0.95) { g.translate(f.x, base); g.scale(1 + m.s * 0.7, 1 - m.s * 1.2); g.translate(-f.x, -base); } else { g.translate(f.x, f.y); g.rotate(m.a); g.scale(1 - m.s, 1 + m.s * 0.5); g.rotate(-m.a); g.translate(-f.x, -f.y); } }
   }
-  /* the marks on them, wet: in the same place as the blow, only as big as a face. They come with the head, and close like a cut, one after the other. No more than three blows at once. before: only those of the links before that one, from: only that one and what comes after it */
-  function wet(g, F, u, thin = 1, before = 1e9, from = 0) {
-    if (!F.links.length) return; const end = F.hold ? 1e9 : last(F.links).end; for (const L of F.links) {
-      if (!L.cuts || u < L.first || L.i >= before || L.i < from || F.links.some((q) => q.i > L.i + 2 && q.cuts && u >= q.free)) continue; const v = u - L.free, on = v <= 0 ? 0 : outCubic(v / 0.09), f = L.f, fat = f.h * (L.cuts.length > 2 ? 0.74 : 1);
-      for (const c of L.cuts) { if (u < c.u) continue; const shut = clamp((u - end + (L.more ? 0.3 : 0.24) - c.i * 0.05) / 0.12), sx = lerp(1, clamp(Math.max(f.w, f.h) * 1.5 / (c.back + c.ahead), V().side ? 0.2 : 0.3, 0.8), on), sy = lerp(L.cam.full ? 0.9 : 1, clamp(fat * (0.165 + 0.012 * (c.n - 3)) / c.w, 0.2, 0.62), on) * (1 - inCubic(shut)) * (v > 0 ? thin : 1); stroke(g, c, { sx, sy, dx: c.x * on * c.ahead * 0.04, dy: c.y * on * c.ahead * 0.04 }); }
-    }
+  /* What sticks to them: one splat for every blow, round the face and never across it. They come with the head, and shut one after the other when the film is over. No more than five at once */
+  const ROUND = [[0.92, 0.42], [-0.95, -0.32], [0.72, -0.78], [-0.82, 0.62], [0.12, -1.02]];
+  function wet(g, F, u, end = F.hold ? 1e9 : last(F.links).end) {
+    const l = F.blows.filter((b) => b.L.f && u >= b.u + 0.03), m = l.length; for (const b of l) {
+      if (b.n < last(l).n - 4) continue; const f = b.L.f, [x, y] = ROUND[b.n % 5], s = u - b.u - 0.03, shut = clamp((u - end + 0.2 - (b.n % 5) * 0.03) / 0.1), r = f.h * (0.13 + 0.014 * b.L.tier + 0.01 * Math.min(4, b.n)) * (calm() ? 1 : outBack(clamp(s / 0.09))) * (1 - inCubic(shut)); Epic.splat(g, f.x + x * f.w * 0.72, clamp(f.y + y * f.h * 0.62, V().top + r * 0.9, V().foot - r * 0.5), r, b.n * 3 + b.L.tier);
+    } return m;
   }
-  /* Ink that flies on. It hangs in the air while the picture stands, and then it is off, the way the stroke went, and falls */
-  function flying(g, L, c, v) {
-    const R = rnd(c.seed * 101 + c.n), q = v > 0 ? c : c.near, m = K(), n = Math.max(2, Math.round((3 + L.tier + Math.min(4, L.i)) / Math.sqrt(L.cuts.length))), z = m * (0.72 + 0.12 * L.tier + 0.1 * (c.n - 3)) * (q === c ? 1 : 1.25), x0 = q.cx + q.x * q.ahead * 0.9, y0 = q.cy + q.y * q.ahead * 0.9;
-    for (let i = 0; i < n; i++) { const s = ((i + R.range(0.15, 0.85)) / n - 0.5) * 1.15, a = q.a + s, d = R.range(-30, 58) * z, sp = R.range(620, 1300) * m * (1 - Math.abs(s) * 0.7), life = R.range(0.2, 0.42), size = R.range(8, 21) * z, e = clamp(v / life); if (e >= 1) continue; const go = sp * (1 - Math.exp(-v * 5)) / 5, vx = Math.cos(a) * sp * Math.exp(-v * 5), vy = Math.sin(a) * sp * Math.exp(-v * 5) + 1700 * m * v, w = size * (1 - e * e * e); bead(g, x0 + Math.cos(a) * (d + go) - q.y * s * q.w * 0.9, y0 + Math.sin(a) * (d + go) + q.x * s * q.w * 0.9 + 850 * m * v * v, v ? Math.atan2(vy, vx) : a, w * lerp(3.6, 2, e), w * 0.72, 1.8 + z); }
-  }
-  /* how far their clock is behind ours: it stands while the picture stands, and has caught up half a second later */
-  const lag = (F, u) => F.links.reduce((l, L) => (L.cuts && u > L.first ? l + (Math.min(u, L.free) - L.first) * (1 - ease(L.free, L.free + 0.5, u)) : l), 0);
+  /* how far their clock is behind ours: it stands while a picture hangs there, and has caught up half a second after that */
+  const lag = (F, u) => { const a = F.links[0].dark, b = Math.max(a, last(F.links).fly); return u <= a ? 0 : (Math.min(u, b) - a) * (1 - ease(b, b + 0.5, u)); };
   /* what their face does. It is theirs again as soon as the film is over */
-  function act(F, L, u) { const c = F.cast, P = u < L.leave ? F.links[L.i - 1] : L; if (!c) return; if (!P) { const q = L.strokes[0].page[0][1], v = V(); return feels(c, L.tier > 1 ? 'dread' : 'rattled', Math.max(0, u - L.fear), 0, { look: { x: (q.x - v.cx) / v.s, y: (q.y - v.desk) / v.s } }); } const e = u < P.first ? (u - P.leave) * 3 : 0.15 + Math.max(0, u - P.free), h = last(P.hits), foe = ((F.stage.run || {}).duel || {}).foe; if (h && foe && !c.boss) c.s.flood = Math.max(c.s.flood, clamp(1 - h.hp / foe.hpMax) || 0);      // (the blow brings the color)
-    feels(c, 'hurt', e, clamp(1 - Math.max(0, u - P.free) * 1.9)); }
+  const dreads = (F, L, u) => { const c = F.cast; if (!c) return; const q = L.strokes[0].page[0][1], v = V(); feels(c, L.tier > 1 ? 'dread' : 'rattled', Math.max(0, u - L.fear), 0, { look: { x: (q.x - v.cx) / v.s, y: (q.y - v.desk) / v.s } }); };
+  /* (a little colour comes into the room when they are nearly finished, and not before: Epic.colour) */
+  const aches = (F, L, e, hurt) => { const c = F.cast, h = last(L.hits), foe = ((F.stage.run || {}).duel || {}).foe; if (!c) return; if (h && foe && !c.boss && h.hp > 0) c.s.flood = Math.max(c.s.flood, Epic.colour(1 - h.hp / foe.hpMax)); feels(c, 'hurt', e, hurt); };
 
   // ---------------------------------------------------------------- on the page
   const NIGHT = [69, 61, 88], shade = (k) => `rgb(${NIGHT.map((v) => Math.round(255 + (v - 255) * k)).join()})`;
-  /* the page as it lies there. dark 0..1: the light is out, but for what lies in the holes (strokes that are about to go). Across their hand lies on the desk in front of them, and never on the paper, and past the paper one sees what is behind it (round). hand: whether it is there; "alone": it is, and nobody behind it yet */
-  function page(g, F, t, dark, holes, hand, round, shut) {
-    const v = V(); if (hand && v.side) { g.save(); g.beginPath(); g.rect(...v.lip); g.clip(); part(g, F, hand === 'alone' ? 'tips' : 'hand', F.laid = t - lag(F, F.t)); g.restore(); } if (B().draw) soft(() => B().draw(g, t, owe)); owe = 0; Stage.screen(g); if (round && v.side) around(g, round, shut); if (B().over) soft(() => B().over(g, t)); Stage.screen(g);
-    if (dark > 0) { g.save(); for (const s of holes || []) for (const [a, b] of s.page) { const l = Math.hypot(b.x - a.x, b.y - a.y), q = SIGN[s.dir], w = Math.hypot(...q), x = l ? (b.x - a.x) / l : q[0] / w, y = l ? (b.y - a.y) / l : q[1] / w, slant = Math.abs(x * y) > 0.1, e = a.size * (slant ? 0.62 : 0.5), h = a.size * (slant ? 0.37 : 0.49), p = (c, k, m) => [c.x + x * e * k - y * h * m, c.y + y * e * k + x * h * m]; g.beginPath(); g.rect(-60, 0, v.W + 120, v.H + 60); [p(a, -1, -1), p(b, 1, -1), p(b, 1, 1), p(a, -1, 1)].forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); g.closePath(); g.clip('evenodd'); } g.globalCompositeOperation = 'multiply'; g.fillStyle = shade(dark); if (v.side) { const S = B().state || { left: v.pl, right: v.pr }; g.fillRect(S.left - 1, v.pt - 4, S.right - S.left + 2, v.pb - v.pt + 8); } else g.fillRect(-60, v.desk - 2, v.W + 120, v.stripY - v.desk + 30); g.restore(); }
-    if (hand && !v.side) part(g, F, hand === 'alone' ? 'tips' : 'hand', t - lag(F, F.t));
+  /* the page as it lies there. dark 0..1: the light is out. Across their hand lies on the desk in front of them, and never on the paper, and past the paper one sees what is behind it (round). hand: whether it is there; "alone": it is, and nobody behind it yet */
+  function page(g, F, t, dark, hand, round, shut) {
+    const v = V(); if (hand && v.side) { g.save(); g.beginPath(); g.rect(...v.lip); g.clip(); part(g, F, hand === 'alone' ? 'tips' : 'hand', t); g.restore(); } if (B().draw) soft(() => B().draw(g, t, owe)); owe = 0; Stage.screen(g); if (round && v.side) around(g, round, shut); if (B().over) soft(() => B().over(g, t)); Stage.screen(g);
+    if (dark > 0) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = shade(dark); if (v.side) { const S = B().state || { left: v.pl, right: v.pr }; g.fillRect(S.left - 1, v.pt - 4, S.right - S.left + 2, v.pb - v.pt + 8); } else g.fillRect(-60, v.desk - 2, v.W + 120, v.stripY - v.desk + 30); g.restore(); }
+    if (hand && !v.side) part(g, F, hand === 'alone' ? 'tips' : 'hand', t);
   }
-  /* The X's lie down and are one stroke. It draws back, and holds its breath. What it leaves behind is a cut through the whole row, and through everything of theirs that stood on it: that is the page's (`clear`) */
+  /* The X's lie down and are one stroke. It fills up with ink until it can hardly hold it, trembles, and is gone */
   function lines(g, F, L, u) {
-    if (u < L.join || u >= L.leave) return; const z0 = L.cells.length ? L.cells[0].size : 60;
-    const j = clamp((u - L.join) / 0.05); if (j < 1) for (const c of L.cells) { g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.scale(1 + j * 0.5, 1 - j * 0.86); g.rotate(-c.a); token(g, 'X', z0, BT.Look.v(c.id)); g.restore(); }
-    const o = outBack(clamp((u - L.join) / 0.07)), k = ease(L.leave - Math.min(0.26, (L.leave - L.join) * 0.7), L.leave, u);
-    for (const s of L.paths) for (const [a, b] of s.page) { const l = Math.hypot(b.x - a.x, b.y - a.y), [x, y] = l ? [b.x - a.x, b.y - a.y] : SIGN[s.dir], d = l || 1, z = a.size, back = z * 0.17 * k; stroke(g, { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, a: Math.atan2(y, x), back: l / 2 + z * 0.52, ahead: l / 2 + z * 0.56, w: z * (0.5 + 0.03 * s.n), seed: 1 + s.n % 5 }, { sx: 1 - 0.05 * k, sy: o * (1 + 0.1 * k), line: 1.15, dx: -x / d * back, dy: -y / d * back }); }
+    if (L.flick || u < L.join || u >= L.leave) return; const z0 = L.cells.length ? L.cells[0].size : 60, j = clamp((u - L.join) / 0.05), still = calm();
+    if (j < 1 && !still) for (const c of L.cells) { g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.scale(1 + j * 0.5, 1 - j * 0.86); g.rotate(-c.a); if (L.i) Epic.cross(g, 0, 0, z0, c.r * 3 + c.c); else token(g, 'X', z0, BT.Look.v(c.id)); g.restore(); }
+    const o = still ? 1 : outBack(clamp((u - L.join) / 0.07)), k = ease(L.dark, L.leave, u), trem = still ? 0 : k * k * 2.4;
+    for (const s of L.paths) for (const [a, b] of s.page) { const l = Math.hypot(b.x - a.x, b.y - a.y), [x, y] = l ? [b.x - a.x, b.y - a.y] : SIGN[s.dir], z = a.size; Epic.brush(g, { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, a: Math.atan2(y, x), back: l / 2 + z * 0.5, ahead: l / 2 + z * 0.5, w: z * (0.4 + 0.03 * s.n), seed: 1 + s.n % 5 }, { sy: o * (1 + 0.34 * k), sx: 1 + 0.03 * k, dx: Math.sin(u * 97) * trem, dy: Math.cos(u * 83) * trem, dry: 0.35, blunt: true }); }
   }
   const tail = (s) => (/,/.test(s) ? 1 : 0);      // a comma hangs lower than the figures, and across the edge of the glass is close
-  const worthOf = (L) => { const v = V(), s = whole(L.go.damage), z = 100 + 6 * L.tier; return [s, v.short ? Math.min(z * v.z, Math.max(room1(v, 0.86) / wide(s, 1), Math.min(74 * v.z, v.W * 0.46 / wide(s, 1)))) : v.side ? Math.min(z * 1.5 * v.z, (v.W - 50) / wide(s, 1), (v.strip - v.safe.bottom) * (tail(s) ? 0.98 : 1.1)) : Math.min(z * v.z, (v.W - 50) / wide(s, 1), (v.strip - v.safe.bottom) * 0.72)]; }, STEPS = 6;
+  const worthOf = (L) => { const v = V(), s = whole(L.go.damage), z = 100 + 6 * L.tier; return [s, v.short ? Math.min(z * v.z, Math.max(room1(v, 0.86) / wide(s, 1), Math.min(74 * v.z, v.W * 0.46 / wide(s, 1)))) : v.side ? Math.min(z * 1.5 * v.z, (v.W - 50) / wide(s, 1), (v.strip - v.safe.bottom) * (tail(s) ? 0.98 : 1.1)) : Math.min(z * v.z, (v.W - 50) / wide(s, 1), (v.strip - v.safe.bottom) * 0.72)]; };
   /* on a phone that lies across the number is born between the two boxes, one above the other, and stays there, in the dark column beside the page. One that is too long for that goes on over the page */
   const room1 = (v, k = 1) => (v.W - v.pr - v.safe.right) * k, column = (v, w) => { const l = v.flip ? v.safe.left + 6 : v.pr + 4, r = v.flip ? v.pl - 4 : v.W - v.safe.right - 6, m = (l + r) / 2; return { x: v.flip ? Math.max(m, l + w / 2) : Math.min(m, r - w / 2), y: v.H * 0.46 }; };
-  /* how large the number under their face is, and what it says on its way up (0..STEPS) */
-  const sizeOf = (F, L) => { const w = V(); return Math.min((Math.max(...F.links.slice(0, L.i + 1).map((q) => [64, 72, 86, 102, 122, 142][q.tier])) + 8 * Math.min(5, L.i)) * (w.side ? K() * (w.short ? 1.15 : 0.95) : w.z), (w.side ? w.W * 0.72 : w.W - 44) / Math.max(0.1, wide(whole(L.total || L.sum), 1))); }, climb = (L, i) => whole(Math.round(lerp(L.k ? L.sum - L.go.damage : L.sum, L.sum, i / STEPS)));
-  /* these numbers are cut out of card while there is still time for it: not when the blow lands */
-  function cutOut(F, L) { const list = [[...worthOf(L), NUM]], z = sizeOf(F, L); for (let i = L.k ? 1 : STEPS; i <= STEPS; i++) list.push([climb(L, i), z, NUM]); cutAhead(F, L.at + 0.01, L.join, list); if (L.laps > 0) cutAhead(F, L.free + 0.03, L.round, [[FIG, z, NUM]]); }
-  /* The boxes have crashed (the panel does that), and what comes out of it is one number. Then it is alone in the dark where the panel was, holds its breath with the line, and leaves with it */
-  const alone = (L, u) => !L.flick && u >= L.dark && u < L.free + 0.1;
+  /* The boxes have crashed (the panel does that), and what comes out of it is one number, in your ink. Then it is alone in the dark where the panel was, holds its breath with the line, and leaves with it */
   function product(g, F, L, u) {
-    const v = V(); if (L.flick) return; if (v.short) { if (alone(L, u)) { g.fillStyle = C.ink; g.fillRect(v.flip ? v.pr : -60, v.hero[3], (v.flip ? v.W - v.pr : v.pl) + 60, v.H); if (F.laid !== undefined) { g.save(); g.beginPath(); g.rect(v.hero[0], v.hero[3], v.hero[2], v.lip[3] - v.hero[3]); g.clip(); part(g, F, 'hand', F.laid); g.restore(); } } }      // the panel is gone, but the fingers that reach over the edge are not
-    else if (u >= L.dark && u < L.free + 0.1) { g.fillStyle = C.ink; g.beginPath(); [[-3, -2], [v.W * 0.3, -5], [v.W * 0.62, -1.5], [v.W + 3, -6]].forEach(([x, y]) => g.lineTo(x, v.stripY + y)); g.lineTo(v.W + 3, v.H + 3); g.lineTo(-3, v.H + 3); g.closePath(); g.fill(); } const born = L.join + 0.05; if (u < born || u >= L.leave) return;
-    const [s, z] = worthOf(L), low = v.strip - v.safe.bottom, grow = 1 + (0.03 + 0.012 * L.tier) * clamp((u - L.dark) / (L.leave - L.dark)), from = (H().spot && soft(() => H().spot('sum'))) || { x: v.W / 2, y: v.stripY + low / 2 }, k = clamp((u - born) / 0.08), e = outCubic(k), to = v.short ? column(v, wide(s, z) * grow) : { x: v.W / 2, y: v.stripY + low / 2 - (v.side ? tail(s) * z * 0.08 : 0) };
+    const v = V(), born = L.join + 0.05; if (L.flick || u < born || u >= L.leave) return;
+    const [s, z] = worthOf(L), low = v.strip - v.safe.bottom, grow = 1 + (0.03 + 0.012 * L.tier) * clamp((u - L.dark) / (L.leave - L.dark)), from = (!L.i && H().spot && soft(() => H().spot('sum'))) || { x: v.W / 2, y: v.stripY + low / 2 }, k = calm() ? 1 : clamp((u - born) / 0.08), e = outCubic(k), to = v.short ? column(v, wide(s, z) * grow) : { x: v.W / 2, y: v.stripY + low / 2 - (v.side ? tail(s) * z * 0.08 : 0) };
     const kx = lerp(Math.min(1.7, (v.short ? v.W * 0.5 : v.W - 16) / wide(s, z)), 1, e) * grow, half = Math.min(v.W / 2, wide(s, z) * kx / 2 + 6), x = lerp(from.x, to.x, e);      // it is born wide, and the boxes lie close to the edge of the glass: a long one keeps away from that from the first moment
-    word(g, s, clamp(x, half, v.W - half), lerp(from.y, to.y, e), z, C.yellow, { fat: u < L.dark || v.short ? NUM : 0, kx, ky: lerp(0.3, 1, outBack(k)) * grow });
+    Epic.number(g, s, clamp(x, half, v.W - half), lerp(from.y, to.y, e), z, { kx, ky: lerp(0.3, 1, outBack(k)) * grow });
   }
-  /* across it lands at their feet, on the edge of the desk, and what is wider than they are goes on in front of the page */
-  const below = (v, z, w, k, s) => { const m = 12 + (v.flip ? v.safe.right : v.safe.left) + w * 0.54, c = v.cx; return { x: v.flip ? Math.min(c, v.W - m) : Math.max(c, m), y: Math.min(v.foot + z * k, v.H - v.safe.bottom - z * (0.5 + 0.1 * tail(s))) }; };
-  /* What it was worth. It lands with the head, not with the stroke. In a chain it climbs: this is what they have got so far */
+  /* A link of a chain is counted in the dark where the panel was: INK in your ink, PRESS in paper, and whoever adds something has his moment there, the same ones as in the panel (score) */
+  function counts(g, F, L, u) {
+    if (!L.i || u < L.at || u >= L.join + 0.05) return; const v = V(), done = L.beats.filter((q) => u >= q.u), now = last(done) || { ink: 0, press: 0 }, low = v.strip - v.safe.bottom, z = v.short ? 44 * v.z : Math.min(low * 0.46, 64 * (v.z || 1)), ink = whole(now.ink), press = String(now.press), crash = calm() ? 0 : ease(L.join, L.join + 0.05, u), mid = v.short ? column(v, 0) : { x: v.W / 2, y: v.stripY + low / 2 };
+    const pop = (what) => { const q = last(done.filter((d) => (what === 'ink' ? d.p.ink : d.p.press || d.p.xpress))); return q && !calm() ? 1 + 0.42 * Math.exp(-(u - q.u) * 17) * clamp((u - q.u) / 0.016) : 1; }, wi = wide(ink, z), wp = wide(press, z), gap = z * 0.62, all = Math.min(1, (v.short ? room1(v) : v.W - 24) / Math.max(1, v.short ? Math.max(wi, wp) : wi + wp + gap * 2));
+    const X = v.short ? [0, 0, 0] : [-(wp + gap * 2) / 2, (wi - wp) / 2, (wi + gap * 2) / 2], Y = v.short ? [-z * 1.05, 0, z * 1.05] : [0, 0, 0], at = (i) => [mid.x + X[i] * all * (1 - crash * 0.8), mid.y + Y[i] * all * (1 - crash * 0.8)];
+    Epic.number(g, ink, ...at(0), z * all * pop('ink')); word(g, '×', ...at(1), z * 0.6 * all, C.cream, { fat: 0 }); word(g, press, ...at(2), z * all * pop('press'), C.cream, { fat: 0 });
+    const who = last(done); if (who && who.who && BT.Icons) { const s = u - who.u, i = who.p.ink ? 0 : 2, [x, y] = at(i), up = calm() ? 1 : outBack(clamp(s / 0.07)), q = who.p; g.save(); g.translate(x, y - z * all * 0.62); g.scale(up, up); if (q.id && BT.Icons.has(q.id)) soft(() => BT.Icons.draw(g, q.id, -z * 0.34, 0, z * 0.62)); word(g, q.xpress ? '×' + q.xpress : '+' + (q.ink || q.press || ''), z * (q.id ? 0.3 : 0), 0, z * 0.42, C.cream, { fat: 0.12 }); g.restore(); }
+  }
+  /* What comes back, and what lights up: blue, with a rim of paper, over the picture that hangs there. First written, one after the other, and every one hops when it is counted */
+  function stamps(g, F, L, u) {
+    if (!L.i || u >= L.join) return; const P = F.links[L.i - 1], seen1 = new Set(); for (const l of L.go.lines) for (const c of l.cells) {
+      const key = c.r + ',' + c.c; if (seen1.has(key)) continue; seen1.add(key); const q = cell(F, c.r, c.c), beat = L.beats.find((b) => b.p.r === c.r && b.p.c === c.c), on = P.wrote[key] !== undefined ? P.wrote[key] : beat ? beat.u : L.at, s = u - on; if (s < 0) continue;
+      const hop = beat && u >= beat.u && !calm() ? 0.2 * Math.exp(-(u - beat.u) * 15) : 0, k = calm() ? 1 : lerp(1.5, 1, outCubic(clamp(s / 0.07))); Epic.cross(g, q.x, q.y - hop * q.size * 0.3, q.size * 0.9 * (k + hop), c.r * 3 + c.c, calm() ? 1 : clamp(s / 0.06));
+    }
+  }
+
+  // ---------------------------------------------------------------- what they have got so far
+  /* The number stands on the page, where the next ones are not being counted, and is as large as there is room. It lands with the head, not with the stroke. When the next one comes it is struck out, and goes up into the corner */
+  const sheetAt = () => { const S = B().state, v = V(); return S && S.right > S.left ? { x: S.left, y: S.top, w: S.right - S.left, h: Math.min(S.bottom, v.side ? v.H : v.stripY) - S.top } : v.side ? { x: v.pl, y: v.pt, w: v.pr - v.pl, h: v.pb - v.pt } : { x: 8, y: v.desk, w: v.W - 16, h: v.stripY - v.desk }; };
+  function seat(F, b) {
+    const v = V(), P = sheetAt(), L = b.L, s = whole(b.sum), n = F.links[L.i + 1]; if (L.cam && L.cam.full) { const z = Math.min(BIG() * 0.34, v.H * 0.3, v.W * 0.86 / wide(s, 1)); return { x: v.W / 2, y: v.H - v.safe.bottom - z * 0.72, z, s }; }
+    const z = Math.min(P.h * 0.36, P.w * 0.92 / wide(s, 1), P.w * 0.34 * ([0.8, 0.84, 0.9, 0.96, 1, 1.06][L.tier] + 0.03 * Math.min(4, b.n)));
+    /* the rows that will be lit: it keeps off them as far as it can */
+    const busy = n ? [].concat(...n.go.lines.map((l) => l.cells.map((c) => cell(F, c.r, c.c)))) : [], at = [0.63, 0.5, 0.8, 0.24].map((k) => { const y = P.y + P.h * k; return [y, busy.reduce((m, c) => m + Math.max(0, 1 - Math.abs(c.y - y) / (c.size * 0.5 + z * 0.4)), 0)]; }), low = Math.min(...at.map((q) => q[1])); return { x: P.x + P.w / 2, y: at.find((q) => q[1] <= low + 0.25)[0], z, s };
+  }
+  const corner = (P, i, s, z) => ({ x: P.x + Math.max(wide(s, z) / 2, z * 0.9) + z * 0.7, y: P.y + z * (0.75 + 1.06 * i) });
   function tally(g, F, u) {
-    const L = F.links.filter((q) => u >= q.free + 0.02).pop(); if (!L || !L.cuts || (u >= last(F.links).end && !F.hold)) return; const w = V(), v = u - L.free - 0.02, round = L.laps > 0 ? clamp(Math.floor((u - L.round) / L.lap), 0, L.laps) : 0, s = round ? whole(L.sum + L.hits.slice(1, 1 + round).reduce((n, h) => n + (h.damage || 0), 0)) : climb(L, Math.ceil(clamp(v / 0.12) * STEPS)), z = sizeOf(F, L), k = clamp((round ? u - L.round - L.lap * round : v) / 0.07), shut = L.more || F.hold ? 0 : clamp((u - (L.end - 0.1)) / 0.09), c = last(L.cuts), big = Math.min(1.7, w.W * 1.08 / wide(whole(L.sum), z)), sw = (calm() ? 0 : Math.exp(-v * 9)) * K(), at = w.side ? below(w, z, Math.max(wide(whole(L.total || L.sum), z), wide(s, z) * lerp(big, 1, outCubic(k))), F.links.length > 1 ? 0.04 : 0.14, s) : { x: w.W / 2, y: w.desk + z * (F.links.length > 1 ? 0.04 : 0.14) };
-    word(g, s, at.x + c.x * 16 * sw, at.y + c.y * 10 * sw, z, C.cream, { rot: -0.03, fat: NUM, kx: lerp(big, 1, outCubic(k)), ky: lerp(big, 1, outCubic(k)) * (1 - inCubic(shut)) });
+    const P = sheetAt(), N = F.numbers, v = V(), still = calm(), L = last(F.links), small = clamp(P.h * 0.085, 20, 40 * (v.z || 1)); let i = -1; while (i + 1 < N.length && u >= N[i + 1].slam) i++; if (i < 0 || u >= L.away + FLY) return;
+    if (u < L.burst) for (let j = Math.max(0, i - 4); j < i; j++) { const q = N[j], s = u - N[j + 1].slam, a = seat(F, q.b), row = j - Math.max(0, i - 4), to = corner(P, row, a.s, small), e = still ? 1 : ease(0.03, 0.17, s), z = lerp(a.z, small, e); Epic.slip(g, a.s, lerp(a.x, to.x, e), lerp(a.y, to.y, e) - Math.sin(e * PI) * 20 * K(), z, j + 2, still ? 1 : clamp((s + 0.03) / 0.05)); }
+    const q = N[i], a = seat(F, q.b), s = u - q.slam, hit = last(F.blows.filter((b) => b.again && u >= b.u)), k = (still ? 1 : lerp(1.75, 1, outCubic(clamp(s / 0.07)))) * (1 + (hit && !still ? 0.14 * Math.exp(-(u - hit.u) * 16) : 0)), off = still ? (u >= L.away ? 1 : 0) : ease(0, 1, (u - L.away) / FLY);
+    /* (and at the end it goes to their health, and that is when it falls) */
+    if (off > 0) { const h = (H().spot && soft(() => H().spot('hp'))) || { x: v.cx, y: v.top / 2 }; if (still) return; Epic.number(g, a.s, lerp(a.x, h.x, off), lerp(a.y, h.y, off * off), lerp(a.z, 18, off), { rot: -0.03 - 0.3 * off }); return; }
+    Epic.number(g, a.s, a.x, a.y, a.z, { rot: -0.03, kx: k, ky: k, pop: still ? null : (j, n) => outBack(clamp((s - j * 0.016) / 0.05)) });
   }
   /* it dies quickly, and goes the way of the stroke. The whole glass goes, whatever is on it */
-  function shake(L, u) { if (!L.cuts || calm()) return; const v = u - L.free; if (v < 0 || v > 0.5) return; const e = (5 + 2.6 * L.tier + 2 * Math.min(4, L.i)) * J() * Math.exp(-v * 13), c = last(L.cuts), o = Math.cos(v * 95); jolt(c.x * e * o + Math.sin(v * 71) * e * 0.25, c.y * e * o + Math.cos(v * 83) * e * 0.25); }
+  function shake(L, u) { if (!L.cuts || calm()) return; const v = u - L.fly; if (v < 0 || v > 0.5) return; const e = (5 + 2.6 * L.tier + 2 * Math.min(4, L.i)) * J() * Math.exp(-v * 13), c = last(L.cuts), o = Math.cos(v * 95); jolt(c.x * e * o + Math.sin(v * 71) * e * 0.25, c.y * e * o + Math.cos(v * 83) * e * 0.25); }
   /* (the glass itself is moved, not what is painted on it: painting it a second time would be the most expensive thing in the most important moment) */
   let push = null, at = ''; const jolt = (x, y) => { push = [x, y]; };
   function glass() { const d = window.devicePixelRatio || 1, [x, y] = (push || [0, 0]).map((n) => Math.round(n * d) / d), to = x || y ? `translate(${x}px, ${y}px)` : ''; push = null; if (to !== at) Stage.canvas.style.transform = at = to; }
-
-  // ---------------------------------------------------------------- the picture
-  /* CONTACT: the light, them, cut in two, the edge of the desk. Painted once for every stroke that lands, and it stands still */
-  const take = (F, L, u, t) => { if (F.taken === L.i) return; F.taken = L.i; const p = F.wider(), cam = L.cam; pose(p, thrown(F, L, u), cam); part(p, F, 'who', t); if (cam.full) part(p, F, 'near', t); wet(p, F, u, cam.full ? 0.34 : 1, L.i); };      // (their hand lies on the page, and that is painted by itself. From close by there is no page)
-  function poster(F, L, u, t) {
-    const v = V(), on = L.cuts.filter((c) => u >= c.u).length, key = L.i + '.' + on; if (F.poster === key) return F.sheets.poster; const c = L.cuts[on - 1].near, cam = L.cam, T = L.tier, i = Math.min(4, L.i);
-    const split = (g, fn) => parted(g, c, (10 + 5 * T + 3 * i) * (cam.full ? 1.3 : 1) * K(), Math.min(c.w * 0.2, (5 + 2 * T) * K()), cam.full ? v.H : v.desk, fn, cam.full ? 0.5 : 1), fingers = (q) => { q.save(); pose(q, thrown(F, L, u), cam); part(q, F, 'tips', t); q.restore(); };
-    take(F, L, u, t); const g = F.sheet('poster');
-    if (calm()) { light(g, c, 1, OPEN[T] * K(), ground(), c.seed); lay(g, F.sheets.who, -MORE(), -MORE()); } else { light(g, c, 1, cam.full ? (v.side ? FAR_OFF() : 1400) : (OPEN[T] + 45 * i) * K(), ground(), c.seed); shards(g, c, T + i < 2 ? 0 : 2 + 2 * T + 2 * i, 1, c.seed); split(g, (q) => lay(q, F.sheets.who, -MORE(), -MORE())); }
-    if (cam.full) { const edge = cam.y + (v.desk - cam.fy) * cam.z - 30 * K(); slab(g, edge); over(g, edge, (q) => split(q, fingers)); } F.poster = key; return F.sheets.poster;
-  }
+  // ---------------------------------------------------------------- the pictures that hang there
+  /* From the moment the light goes out until the world comes back nothing on the glass is alive but your ink. What hangs there is one picture, painted once for every blow (Epic): ink on paper while it holds its breath. CONTACT: the page is turned over, and the whole glass, the
+     bar with their name and all, is cut in two along the stroke. Then one more flat colour over everything for every blow. A small one by itself stays ink on paper, and bursts */
+  const cutOf = (b) => { const l = b.L.cuts, c = l[Math.min(b.i, l.length - 1)]; return c.near || c; }, blowAt = (F, u) => { let b = null; for (const q of F.blows) if (u >= q.u) b = q; return b; }, skin = (F) => { const D = (F.stage.run || {}).duel, c = F.cast; return { pal: F.pal, boss: c && c.boss && D ? D.foe.subject : null }; };
   const probe = canvas(8, 8).getContext('2d'), air = canvas(1, 1).getContext('2d');
+  /* the living picture, for a sheet: first the room and them, then what lies in front of them. cam: from close by, and then there is no page, only the edge of the desk */
+  function them(g, F, m, t, cam) {
+    const full = cam && cam.full, all = () => { g.save(); if (full) { g.translate(cam.x, cam.y); g.scale(cam.z, cam.z); g.translate(-cam.fx, -cam.fy); } else frame(g); part(g, F, 'room', t); g.restore(); g.save(); if (!full) frame(g); pose(g, m, cam); part(g, F, 'who', t); if (full) part(g, F, 'near', t); g.restore(); }; if (full) all(); else behind(g, all);
+  }
+  function front(g, F, m, t, cam) { const v = V(); if (cam && cam.full) { const edge = cam.y + (v.desk - cam.fy) * cam.z - 30 * K(); slab(g, edge); over(g, edge, (q) => { q.save(); pose(q, m, cam); part(q, F, 'tips', t); q.restore(); }); } else page(g, F, t, 0, true); top(g, F, t, true); }
+  /* Everything a blow needs is made while the one before it still hangs there, a bit in every frame: where their face will be, them, the page, the colour. So none of these frames has much to do, and the one of contact has nothing to do at all */
+  const LEAD = [0.085, 0.068, 0.045, 0.022], STEPS = [
+    (F, b, t) => { const L = b.L, v = V(); if (!L.cuts) { aches(F, L, 0.15, 1); probe.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); probing = true; fresh = false; part(probe, F, 'who', t); probing = false; aim(L, F.rest, faceOf(fresh ? seen : null)); fresh = false; } choose(F, b); },
+    (F, b, t) => { aches(F, b.L, 0.12 + 0.1 * (b.n % 4), 1); them(Epic.take(), F, stance(b), t, b.L.cam); },
+    (F, b, t) => { front(Epic.sheet('tone'), F, stance(b), t, b.L.cam); Epic.drain(Object.assign({ close: b.L.cam.full }, skin(F))); },
+    (F, b, t) => { Epic.hang(b.id, b.tint, b.tint === 'neg' && !V().side ? (q) => part(q, F, 'hand', t) : null); F.on[b.id] = b; }];
+  /* which colour it brings. No more than four of them in a second, whoever is in a hurry: then two blows share one */
+  function choose(F, b) {
+    if (b.pic) return; const P = F.newest; if (P && (!F.loud || b.u - P.u < COLOUR * 0.97 * Math.max(1, F.v * (Go.speed || 1)))) { b.pic = P; return; }
+    b.pic = F.newest = b; b.old = P; b.id = ++F.pics % 2 ? 'b' : 'a'; if (!F.loud) b.tint = 'bone'; else if (!P) b.tint = b.L.cam.full ? 'bone' : 'neg'; else { const n = F.pics - 2; b.tint = F.dyes[n < 3 ? n : 1 + (n + 1) % 2]; }
+  }
+  function ready(F, u, t) {
+    for (const b of F.blows) { const due = u >= b.u, next = F.blows[b.n + 1]; if (b.work > 3 || (b.pic && b.pic !== b)) continue; if (due && next && u >= next.u) { if (!b.work) { STEPS[0](F, b, t); b.work = 1; } continue; } while (b.work < 4 && (!b.pic || b.pic === b) && (due || u >= b.u - LEAD[b.work])) { STEPS[b.work](F, b, t + b.n * 0.07); b.work++; if (!due) break; } if (!due) break; }
+    const b = blowAt(F, u), p = b && b.pic; if (p && F.on[p.id] !== p && p.n <= b.n) { for (let i = 1; i < 4; i++) STEPS[i](F, p, t); p.work = 4; }      // (a graphics chip has forgotten it, or the phone has been turned: once more)
+  }
+  /* the strokes that are just passing: in three frames across the glass, there they stand, and the end of them runs after its beginning */
+  function strikes(g, F, u) {
+    for (const b of F.blows) {
+      if (b.again || b.lap || !b.L.cuts) continue; const s = u - b.u, stay = b.n ? 0.09 : FREEZE[b.L.tier] + 0.02, c = cutOf(b), fat = calm() ? 1 : 1 + 0.2 * Math.exp(-Math.max(0, s) * 38); if (s < -COMES || s > stay + 0.11) continue; if (calm()) { if (s >= 0 && s < stay) Epic.brush(g, c); continue; }
+      if (s < 0) Epic.brush(g, c, { to: 0.16 + 0.84 * clamp((s + COMES) / COMES), sy: 0.72 }); else { const k = clamp((s - stay) / 0.1); Epic.brush(g, c, { from: k * k * 0.98, sy: fat * (1 - 0.3 * k) }); }
+    }
+    if (!calm()) for (const b of F.blows) if (b.L.cuts && u >= b.u && u < b.u + 0.8) { const c = cutOf(b), full = b.L.cam.full, k = K() * (full ? 1.3 : 1), n = Math.round((7 + 2 * b.L.tier) * (b.lap || b.again ? 0.7 : 1)); if (!b.again && !b.lap) Epic.drops(g, c.cx + c.x * c.ahead * 0.7, c.cy + c.y * c.ahead * 0.7, u - b.u, n, b.n + 1, { a: c.a, wide: 1.5, v: 820, r: 9 + b.L.tier, k }); Epic.drops(g, c.cx, c.cy, u - b.u, n, b.n + 9, { v: 700, r: 8 + b.L.tier, k }); }
+  }
+  const eight = (g, F, L, u) => { const v = V(); if (L.laps > 0 && L.f && u >= L.free && BT.Feats) BT.Feats.loop(g, calm() ? (u > L.round ? 0.98 : 0) : Math.min(L.laps, (u - L.round) / L.lap), v.side ? { x: v.cx, y: clamp(L.f.y, v.top + BIG() * 0.24, v.foot - BIG() * 0.16), w: Math.min(BIG(), v.hero[2]) * 0.92 } : { x: v.W / 2, y: clamp(L.f.y, v.top + v.W * 0.24, v.desk - v.W * 0.16), w: v.W * 0.92 }, F.hold ? 1 : 1 - ease(L.end - 0.2, L.end - 0.04, u)); };
+  function held(g, F, L, u, t) {
+    const first = F.blows[0], still = calm(), tt = t - lag(F, u); if (u < first.u && F.on.a !== 'hush') { dreads(F, F.links[0], u); const q = Epic.take(); them(q, F, REST, tt); front(q, F, REST, tt); Epic.drain(skin(F)); Epic.hang('a', 'bone'); F.on.a = 'hush'; }
+    if (B().draw) soft(() => B().draw(air, t, owe)); owe = 0; ready(F, u, tt); const b = blowAt(F, u), p = b && b.pic;
+    if (!p) Epic.show(g, 'a'); else {
+      const v = u - b.u, s = u - p.u, fz = FREEZE[p.L.tier], c = cutOf(p), cut = !still && p === first && s < fz, e = still || cut ? 0 : b === first ? 0.8 * Math.exp(-(v - fz) * 21) : (b === p || b.again ? 1 : 0.7) * Math.exp(-v * 21);
+      if (cut) { black(g); parted(g, c, (12 + 5 * p.L.tier) * K(), Math.min(c.w * 0.24, (6 + 2 * p.L.tier) * K()), V().H, (q) => Epic.show(q, p.id), 0.6); } else { const o = p.old, run = !still && o && s < WAVE && F.on[o.id] === o; if (run) Epic.flood(o.id, c.cx, c.cy, s / WAVE, p.n); Epic.show(g, p.id, e, p.n); if (run) Epic.show(g, o.id, e, p.n); }
+      g.save(); if (e > 0.004) { const q = Epic.sway(e, p.n); g.translate(q.x, q.y); g.scale(q.z, q.z); } if (!cut) { g.save(); if (!p.L.cam.full) frame(g); pose(g, stance(p), p.L.cam); wet(g, F, u); g.restore(); } g.restore();
+    }
+    stamps(g, F, L, u); lines(g, F, L, u); counts(g, F, L, u); product(g, F, L, u); strikes(g, F, u); eight(g, F, last(F.links), u); tally(g, F, u); if (b && !calm() && b !== first) { const e = 5 * J() * Math.exp(-(u - b.u) * 16); if (e > 0.3) jolt(Math.sin(u * 91) * e, Math.cos(u * 77) * e); }
+  }
+  /* The world comes back out of the stroke, and the head flies */
+  function world(g, F, L, u, t) {
+    const tt = t - lag(F, u), m = thrown(F, L, u), s = u - L.fly, p = F.newest; aches(F, L, 0.15 + Math.max(0, s), clamp(1 - Math.max(0, s) * 1.9));
+    behind(g, () => { black(g); g.save(); frame(g); part(g, F, 'room', tt); g.restore(); g.save(); frame(g); pose(g, m); part(g, F, 'who', tt); wet(g, F, u); g.restore(); }); page(g, F, tt, 0, true); top(g, F, t, false);
+    if (p && !calm() && s < OPENS && F.on[p.id] === p) { Epic.burst(p.id, L.cuts.map((c) => c.near), s / OPENS); Epic.show(g, p.id); } strikes(g, F, u); eight(g, F, L, u); tally(g, F, u); shake(L, u);
+  }
   function paintGo(g, F, u, t) {
-    let L = F.links[0]; for (const q of F.links) if (u >= q.at) L = q; const v = V(), P = F.links[L.i - 1], tt = t - lag(F, u); if (!F.covers(u)) { if (!F.told) { lines(g, F, L, u); product(g, F, L, u); } return; }
-    act(F, L, u); painted = true; if (u >= L.leave && u < L.free) black(g);
-    /* It is on its way: for three frames there is nothing on the glass but a hair of light. They are used for what will be needed when it lands: where their face will be then, in the next one their picture, in the last one the blow. So none of the four has much to do */
-    if (u >= L.leave && u < L.first) {
-      const then = tt + L.first - u; if (!L.cuts) { act(F, L, L.first - 1e-4); probe.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); probing = true; fresh = false; part(probe, F, 'who', then); probing = false; aim(L, F.rest, faceOf(fresh ? seen : null)); fresh = false; } else { act(F, L, L.first); if (F.taken !== L.i) take(F, L, L.first, then); else poster(F, L, L.first, then); } if (!L.cam.full) { page(g, F, t, L.flick ? 0 : 1); if (!v.short) product(g, F, L, u); } top(g, F, t, !L.flick);      // (the dark where the panel was stays, or the paper grows by a finger's width for these three frames)
-      if (!calm()) { const c = L.cuts[0].near, k = (u - L.leave) / (L.first - L.leave), l = (c.back + c.ahead) * outCubic(k * 1.4 + 0.25); hair(g, c.cx - c.x * c.back, c.cy - c.y * c.back, c.cx - c.x * (c.back - l), c.cy - c.y * (c.back - l), (3 + 4 * k + L.tier) * J(), C.cream); } return;
-    }
-    if (u >= L.first && !L.cuts) aim(L, F.rest, F.rest);      // (somebody was in a hurry)
-    if (u >= L.first && u < L.free) {
-      const pic = poster(F, L, u, tt), full = L.cam.full; if (full) lay(g, pic); else { g.save(); g.beginPath(); g.rect(-60, -60, v.W + 120, v.side ? v.hero[3] + 60 : v.desk + 62); g.clip(); lay(g, pic); g.restore(); page(g, F, t, L.flick ? 0 : 1, null, true, () => lay(g, pic)); }
-      if (!full && v.side) product(g, F, L, u); for (const c of L.cuts) if (u >= c.u) { stroke(g, c.near, { sliver: !full }); flying(g, L, c, 0); } top(g, F, t, full, alone(L, u)); if (!full && !v.side) product(g, F, L, u); return;      // (across the dark where the panel was comes first: a stroke that goes down ends in it, and its tongues are to be seen)
-    }
-    /* what falls out of the cut closes again as soon as the head flies. In a chain it stays open, and the next blow opens it further. But whoever is finished stays in the light */
-    const hit = u >= L.free ? L : P, c = hit && hit.cuts ? last(hit.cuts) : null, stay = !!hit && (hit.more || F.hold), open = !c ? 0 : u < L.leave ? 0.62 : stay ? lerp(1, 0.62, outCubic((u - L.free) / 0.12)) : 1 - ease(L.free + 0.02, L.free + 0.15, u);
-    const shine = () => { if (open > 0) light(g, c, open, (OPEN[hit.tier] + 45 * Math.min(4, hit.i)) * K(), ground(), c.seed); };
-    behind(g, () => { black(g); if (c && !stay) { g.save(); frame(g); part(g, F, 'room', tt); g.restore(); } shine(); g.save(); if (open <= 0) frame(g); pose(g, thrown(F, L, u)); part(g, F, 'who', tt); wet(g, F, u); g.restore(); });
-    const wake = stay || !c ? 0 : clamp((u - (L.end - 0.16)) / 0.16), dark = !L.flick && (u >= L.dark || !!P); page(g, F, t, dark ? 1 - wake : 0, u < L.leave ? L.paths : null, true, open > 0 ? shine : null, !alone(L, u)); lines(g, F, L, u); top(g, F, t, false, alone(L, u)); product(g, F, L, u);
-    if (v.side && hit === L && alone(L, u)) { g.save(); pose(g, thrown(F, L, u)); wet(g, F, u, 1, 1e9, L.i); g.restore(); }      // across the stroke is longer than their window until it has shrunk on to the face: so long it lies over the page and over the dark, and is not cut off along their edges
-    for (const q of F.links) if (q.cuts && u >= q.free && u < q.free + 0.45) for (const k of q.cuts) flying(g, q, k, u - q.free); if (hit === L && L.laps > 0 && L.f && BT.Feats) BT.Feats.loop(g, calm() ? (u > L.round ? 0.98 : 0) : Math.min(L.laps, (u - L.round) / L.lap), v.side ? { x: v.cx, y: clamp(L.f.y, v.top + BIG() * 0.24, v.foot - BIG() * 0.16), w: Math.min(BIG(), v.hero[2]) * 0.92 } : { x: v.W / 2, y: clamp(L.f.y, v.top + v.W * 0.24, v.desk - v.W * 0.16), w: v.W * 0.92 }, F.hold ? 1 : 1 - ease(L.end - 0.2, L.end - 0.04, u)); tally(g, F, u); if (hit) shake(hit, u);
+    let L = F.links[0]; for (const q of F.links) if (u >= q.at) L = q; if (!F.covers(u)) { if (!F.told) { lines(g, F, L, u); product(g, F, L, u); } return; }
+    painted = true; const E = last(F.links); if (u >= E.burst) { ready(F, u, t); world(g, F, E, u, t); } else held(g, F, L, u, t);
   }
   /* the head and the panel, on top of what we have painted. head: only the bar with their name. alone: across the number is all there is of the panel (upright it is painted over, but here GO! stands half on the page, and beside it). 2: only the buttons are gone, on a phone, where the light comes in */
   function top(g, F, t, head, alone) { if (!H().draw) return; const v = V(); g.save(); if (alone && !head && v.side) { g.beginPath(); g.rect(-9, -9, v.W + 18, v.top + 11); g.rect(v.hero[0], v.top + 2, v.hero[2], (alone > 1 ? v.H : v.stripY - 12 * v.z) - v.top - 2); g.clip(); } if (head) { g.beginPath(); g.rect(-9, -9, v.W + 18, v.top + 11); g.clip(); } soft(() => H().draw(g, t, 0)); g.restore(); Stage.screen(g); }
 
   // ---------------------------------------------------------------- and all of it in its order
   const play = film('play', (F, events, stage) => {
-    const links = F.links, before = [], hold = (F.hold = stage.then === 'win' || stage.then === 'phase'), link = (go, flick) => { const L = { i: links.length, k: go.k || 0, said: go, go: Object.assign({}, go, { ink: go.ink || 0, press: go.press || 0, damage: go.damage || 0, parts: (go.parts || []).filter(Boolean), lines: (go.lines || []).filter((l) => l && l.cells && l.cells.length) }), flick, clear: null, hits: [], rest: [] }; links.push(L); return L; }; let L = null, sum = 0, at = 0;
+    const links = F.links, before = [], hold = (F.hold = stage.then === 'win' || stage.then === 'phase'), foe = ((stage.run || {}).duel || {}).foe || {}, link = (go, flick) => { const L = { i: links.length, k: go.k || 0, said: go, go: Object.assign({}, go, { ink: go.ink || 0, press: go.press || 0, damage: go.damage || 0, parts: (go.parts || []).filter(Boolean), lines: (go.lines || []).filter((l) => l && l.cells && l.cells.length) }), flick, clear: null, hits: [], rest: [], wrote: {} }; links.push(L); return L; }; let L = null, sum = 0, at = 0;
     /* a hit that nobody has counted (a knickknack hits back): one flick of the brush, in full light, over in a third of a second */
     const lone = events.some((e) => e.t === 'go') ? [] : events.filter((e) => e.t === 'hit'); if (lone.length) L = link({ damage: lone.reduce((n, e) => n + (e.damage || 0), 0), parts: [], lines: [] }, true);
     for (const e of events) { if (e.t === 'go') L = link(e); else if (!L) before.push(e); else if (e.t === 'clear' && e.who !== 'O' && !L.clear) L.clear = e; else (e.t === 'hit' ? L.hits : L.rest).push(e); }
     if (!links.length) { F.settle(); return F.done; }
     before.forEach((e) => { F.at(at, () => F.tell(e)); at += e.t === 'mark' ? 0.12 : 0.08; }); if (!lone) lamp('go'); if (links[0].k) sum = sofar;      // a boss has got up again in the middle of a chain
-    F.rest = faceOf(seen); F.covers = (u) => u >= links[0].dark && (!F.told || hold); F.paint = paintGo;
+    F.rest = faceOf(seen); F.covers = (u) => u >= (links[0].flick ? links[0].first : links[0].dark) && (!F.told || hold); F.paint = paintGo; F.blows = []; F.numbers = []; F.on = {}; F.pics = 0; F.pal = foe.subject && BT.Cine && BT.Cine.kit ? soft(BT.Cine.kit.palette, foe.subject) : null; F.dyes = Epic.dyes(F.pal);
     /* the phone has been turned: the lines are somewhere else on the glass now, and so is the face. What time it is stays as it was */
-    F.turn = (move) => { F.rest = move(F.rest); links.forEach((L) => { const u = L.strokes.map((s) => s.u); L.trace(); L.strokes.forEach((s, i) => { s.u = u[i]; }); if (L.cuts) aim(L, F.rest, move(L.struck)); }); F.poster = F.taken = null; };
+    F.again = () => { F.on = {}; F.blows.forEach((b) => { b.work = Math.min(b.work, 1); }); };
+    F.turn = (move) => { F.rest = move(F.rest); links.forEach((L) => { const u = L.strokes.map((s) => s.u); L.trace(); L.strokes.forEach((s, i) => { s.u = u[i]; }); if (L.cuts) aim(L, F.rest, move(L.struck)); }); F.again(); };
     for (const L of links) {
-      const go = L.go, k = L.k, gone = (L.clear && L.clear.cells) || [], now = { ink: go.ink, press: go.press, damage: go.damage, k }; L.more = L.i < links.length - 1; L.sum = sum += go.damage; const eight = L.rest.find((e) => e.t === 'feat' && e.id === 'infinitySign'); L.laps = eight ? Math.min(eight.n || 0, L.hits.length - 1) : 0; L.total = L.sum + L.hits.slice(1).reduce((n, h) => n + (L.laps > 0 ? h.damage || 0 : 0), 0); L.tier = clamp(L.hits.length ? L.hits[0].tier | 0 : 0, 0, 5); L.beats = score(go);
-      /* its strokes on the page, all of them, and on the face, no more than eight */
+      const go = L.go, gone = (L.clear && L.clear.cells) || []; L.more = L.i < links.length - 1; L.sum = sum += go.damage; const eight = L.rest.find((e) => e.t === 'feat' && e.id === 'infinitySign'); L.laps = eight ? Math.min(eight.n || 0, L.hits.length - 1) : 0; L.tier = clamp(L.hits.length ? L.hits[0].tier | 0 : 0, 0, 5); L.beats = score(go);
+      /* its strokes on the page, all of them, and on the face, no more than eight. worth: how much of the blow is theirs, so that the number grows with every one */
       L.trace = () => {
-        if (!L.flick) L.paths = [].concat(...go.lines.map((l) => strokesOf(F, l))); if (L.flick || !L.paths.length) { const v = V(), m = { x: v.side ? v.pcx : v.cx, y: v.y0 + v.grid / 2, size: 60 }; L.paths = [{ dir: go.damage % 2 ? 'd' : 'a', page: [[m, m]], n: 3 }]; } L.strokes = L.paths.length > 8 ? L.paths.slice().sort((a, b) => b.n - a.n).slice(0, 8) : L.paths; L.strokes.forEach((s, i) => { s.i = i; });
-        L.cells = gone.map((c) => { const j = go.lines.findIndex((q) => q.cells.some((e) => e.r === c.r && e.c === c.c)), [a, b] = j < 0 ? [] : strokesOf(F, go.lines[j])[0].page[0]; return Object.assign({ id: c.id, a: a ? Math.atan2(b.y - a.y, b.x - a.x) : 0 }, cell(F, c.r, c.c)); });
-      }; L.trace(); timing(L, at, hold && !L.more); at = L.next;
+        if (!L.flick) L.paths = [].concat(...go.lines.map((l) => { const S = strokesOf(F, l); S.forEach((s) => { s.worth = Math.max(1, (l.ink || 1) * (l.press || 1)) / S.length; }); return S; })); if (L.flick || !L.paths.length) { const v = V(), m = { x: v.side ? v.pcx : v.cx, y: v.y0 + v.grid / 2, size: 60 }; L.paths = [{ dir: go.damage % 2 ? 'd' : 'a', page: [[m, m]], n: 3, worth: 1 }]; } L.strokes = L.paths.length > 8 ? L.paths.slice().sort((a, b) => b.n - a.n).slice(0, 8) : L.paths; L.strokes.forEach((s, i) => { s.i = i; });
+        L.cells = gone.map((c) => { const j = go.lines.findIndex((q) => q.cells.some((e) => e.r === c.r && e.c === c.c)), [a, b] = j < 0 ? [] : strokesOf(F, go.lines[j])[0].page[0]; return Object.assign({ id: c.id, r: c.r, c: c.c, a: a ? Math.atan2(b.y - a.y, b.x - a.x) : 0 }, cell(F, c.r, c.c)); });
+      }; L.trace();
+    }
+    /* More than one small blow? Then it gets all of it. A single one that takes a third of them, or could be the end, gets one colour as well */
+    const many = links.length > 1 || links[0].strokes.length > 1 || links[0].laps > 0, big = !lone.length && (hold || links[0].go.damage >= (foe.hpMax || 1e9) / 3 || links[0].hits.some((h) => h.hp <= 0)); F.loud = many ? 2 : big ? 1 : 0;
+    for (const L of links) {
+      const go = L.go, k = L.k, gone = (L.clear && L.clear.cells) || [], now = { ink: go.ink, press: go.press, damage: go.damage, k }, blow = (o) => { const b = Object.assign({ n: F.blows.length, L, i: 0, work: 0, pic: null, sum: 0 }, o), was = last(F.numbers); F.blows.push(b); if (b.slam !== undefined && !(was && was.b.sum === b.sum)) F.numbers.push({ b, slam: b.slam }); };
+      timing(L, at, hold, F.loud); at = L.next; { const all = L.strokes.reduce((n, s) => n + s.worth, 0), base = L.sum - go.damage, step = go.damage >= 200 ? 10 : 1; let n = 0; L.strokes.forEach((s, i) => { n += s.worth; const end = i === L.strokes.length - 1; blow({ i, u: s.u, sum: end ? L.sum : base + Math.max(1, Math.min(go.damage, Math.round(go.damage * n / all / step) * step)), slam: end ? L.free + 0.02 : s.u + 0.05 }); }); }
+      if (L.again) blow({ u: L.again, again: true, sum: L.sum }); for (let i = 1, n = L.sum; i <= L.laps; i++) { n += L.hits[i].damage || 0; blow({ u: L.round + L.lap * i, lap: i, sum: n, slam: L.round + L.lap * i + 0.02 }); }
 
       if (!L.flick) {
-        cutOut(F, L); F.at(L.at, () => F.tell(L.said)); if (!k) F.sound(L.at, 'go_press').at(L.fear, () => F.feel(L.tier > 1 ? 'dread' : 'rattled', 4)); let step = 0, line = -1;
+        { const l = Epic.spell(whole(go.damage) + whole(L.sum)); l.forEach((f, i) => F.at(lerp(L.at + 0.01, L.join, i / l.length), f, true)); } F.at(L.at, () => F.tell(L.said)); if (!k) F.sound(L.at, 'go_press').at(L.fear, () => F.feel(L.tier > 1 ? 'dread' : 'rattled', 4)); let step = 0, line = -1;
         L.beats.forEach((q, i) => { if (q.p.line !== line) { line = q.p.line; step = 0; } const n = step++; F.at(q.u, () => { if (B().count) q.all.forEach((p) => { if (p.r !== undefined) B().count(p); }); count({ ink: q.ink, press: q.press, damage: Math.round(q.ink * q.press), stage: q.p.ink ? 'ink' : 'press', part: q.p, k }); }).sound(q.u, ...(q.x ? ['go_ink', { line, wet: q.p.soak | 0, k, step: n }] : q.who ? ['go_knack', { what: q.p.xpress ? 2 : q.p.ink ? 0 : 1, k, lag: Math.max(0, Math.min(0.16, (L.beats[i + 1] ? L.beats[i + 1].u + 0.1 : L.join) - q.u - 0.02)) }] : ['go_stamp', { len: q.p.len, wet: !!q.p.soaked, line, k }])); });      // lag: what somebody adds is in the air until then
-        /* the X's lie down. What will be needed in the frame of contact is made ready now, while nothing moves */
-        F.at(L.join, () => { if (B().hide) B().hide(gone); count(Object.assign({ stage: 'slam' }, now)); F.wider(); F.sheet('poster'); L.strokes.forEach((s) => { const c = place(L, s, F.rest, null); blade(c.back + c.ahead, c.w, c.a, c.seed); }); }).sound(L.join, 'go_crash', { tier: L.tier, k }).sound(L.dark, 'hush', { secs: L.first - L.dark, tier: L.tier }).at(L.dark + 0.02, () => { count(Object.assign({ stage: 'gone' }, now)); lamp('hit'); });
+        F.at(L.join, () => { if (B().hide) B().hide(gone); count(Object.assign({ stage: 'slam' }, now)); }).sound(L.join, 'go_crash', { tier: L.tier, k }).sound(L.dark, 'hush', { secs: L.first - L.dark, tier: L.tier }).at(L.dark + 0.02, () => { count(Object.assign({ stage: 'gone' }, now)); lamp('hit'); });
       }
       if (!L.i) F.at(L.dark - 1e-4, () => { F.rest = faceOf(seen); }); if (L.clear) F.at(L.leave, () => F.tell(L.clear));
       L.strokes.forEach((s) => F.at(s.u, () => { if (stage.buzz) stage.buzz(14 + L.tier * 9); }).sound(s.u, 'go_cut', { tier: L.tier, k, i: s.i, of: L.strokes.length, more: L.more, ends: hold && !L.more, flick: L.flick })); if (!L.flick) F.sound(L.free + 0.02, 'go_number', { tier: L.tier, k, more: L.more }); L.hits.forEach((h, i) => { const u = i && L.laps > 0 ? L.round + L.lap * i : L.gives + i * 0.12; F.at(u, () => { F.tell(h); if (i && L.laps > 0 && stage.shake) stage.shake(0.3); }); if (i && L.laps > 0) F.sound(u, 'go_cut', { tier: Math.min(2, L.tier), k: Math.min(4, i), i: 0, of: 1, more: false, ends: false, flick: true }); });
       /* what comes back, and what else has happened. After the last blow it waits until the light comes back */
-      let w = L.more ? L.free + 0.07 : Math.max(L.free + 0.16, L.end - 0.16); L.rest.forEach((e) => { F.at(L.more ? (e.t === 'lit' ? L.next - 0.03 : w) : Math.min(w, L.end - 0.004), () => F.tell(e)); w += L.more ? L.back : e.t === 'mark' ? 0.055 : 0.02; });
+      let w = L.more ? L.free + 0.07 : Math.max(L.free + 0.16, L.end - 0.16); L.rest.forEach((e) => { if (e.t === 'mark' && e.who === 'X') L.wrote[e.r + ',' + e.c] = w; F.at(L.more ? (e.t === 'lit' ? L.next - 0.03 : w) : Math.min(w, L.end - 0.004), () => F.tell(e)); w += L.more ? L.back : e.t === 'mark' ? 0.055 : 0.02; });
     }
     /* the page is in the light again, and what the strokes have run over is seen to be wet */
     if (!lone.length && !hold) { const S = [].concat(...links.map((L) => (L.clear ? L.clear.soaks || [] : []))), deep = S.filter((c) => c.n > 1).length; if (S.length) F.sound(last(links).end - 0.12, 'soak', { n: Math.min(4, S.length), deep, gap: 0.04, vol: 0.8, pan: -0.4, to: 0.4 }); }
     if (events.some((e) => e.t === 'reel')) F.sound(last(links).free + 0.17, 'go_reel');
-    sofar = sum; F.open = last(links).end; if (!hold && !lone) F.at(F.open - 0.16, () => lamp('write')); return F.roll();
+    sofar = sum; F.open = last(links).end; if (!hold && !lone.length) F.at(last(links).burst, () => lamp('write')); return F.roll();
   });
   const count = (o) => { if (H().count) soft(() => H().count(o)); };
 
@@ -485,11 +515,11 @@
     /* the last picture of a film: they are in it, and the page, and nobody else has painted them */
     if (mine && !painted) { const c = f || F; g.save(); frame(g); part(g, c, 'room', t); part(g, c, 'who', t); g.restore(); page(g, c, t, 0, null, true); top(g, c, t); } if (f && f.told && !(f.covers && f.covers(f.t)) && !f.cues.length && f.t > f.open + 0.3) { f.free(); films = films.filter((q) => q !== f); } if (H().late) soft(() => H().draw(air, t, 0)); fresh = false; glass();
   }
-  const bare = () => { Ink.drop(own.who, own.poster, rough); own.who = own.poster = rough = null; }; Ink.onWiped(() => { films.forEach((f) => f.wiped()); bare(); ruler = null; });
+  const bare = () => { Ink.drop(own.who, own.poster, rough); own.who = own.poster = rough = null; Epic.free(); }; Ink.onWiped(() => { films.forEach((f) => f.wiped()); bare(); ruler = null; });
   const Go = (BT.Go = { play, theirs, down, out, draw, letters, wide, speed: 1, get covers() { const f = films[0]; return !!(f && f.covers && f.covers(f.t)); }, get hand() { return Go.covers; }, get busy() { return films.some((f) => !f.told); }, get film() { return films[0] || null; },
     rush() { const f = films[0]; if (!f || (f.told && !f.tap)) return; if (f.tap) return f.tap(); if (f.v < 2.6) f.v = 2.6; else f.end(); },
     /* somebody left: nothing is shown any more, and nobody is left waiting */
-    clear() { const l = films; films = []; l.forEach((f) => f.free()); push = null; glass(); bare(); }, free() { Go.clear(); kept.clear(); cards.sweep(); },
+    clear() { const l = films; films = []; l.forEach((f) => f.free()); push = null; glass(); bare(); }, free() { Go.clear(); Epic.clear(); cards.sweep(); },
     /* a list of jobs for when nothing happens: what the next GO! would otherwise have to make in the middle of itself */
-    ahead: () => Object.keys(OWN).map((k) => () => { sheetOf(k, px(V().W + OWN[k]() * 2), px(V().H + OWN[k]() * 2)).getContext('2d').clearRect(0, 0, 1, 1); }).concat([19, 20, 21, 22].flatMap((n) => [...FIG].map((c) => () => { card(c, Math.pow(1.25, n), NUM); }))) });
+    ahead: () => Epic.ahead().concat([19, 20, 21, 22].flatMap((n) => [...FIG].map((c) => () => { card(c, Math.pow(1.25, n), NUM); }))) });
 })(window.BT = window.BT || {});
