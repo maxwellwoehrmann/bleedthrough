@@ -126,7 +126,8 @@
   const VY = -90, near = (x, y, k) => [x * k, VY + (y - VY) * k];      // the same place, k times as near
   const cutout = (q, o) => blot(q.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}!`).join(' '), Object.assign({ rough: 0.9, step: 9 }, o));
   const box = (x0, y0, x1, y1, o) => cutout([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], o);
-  const lampAt = (v) => [Math.max(v.l + 56, -230), v.side ? -296 : -270], DOORS = [1.02, 1.3, 1.72, 2.3, 3.1, 4.2], FRAMES = [1.02, 1.33, 1.95, 2.95, 4.2];
+  /* on a small glass the writing at the top of it comes down further: what hangs up there hangs lower */
+  const low = (v) => (!v.side && v.t > -330 ? 1 : 0), lampAt = (v) => [Math.max(v.l + 56, -230), v.side ? -296 : low(v) ? -254 : -270], DOORS = [1.02, 1.3, 1.72, 2.3, 3.1, 4.2], FRAMES = [1.02, 1.33, 1.95, 2.95, 4.2];
   /* somebody we know, forty by fifty. she has sat for all of them herself. i: one of them has had a visitor with a felt pen */
   function portrait(g, back, mad, i) {
     const ln = (s) => (G.sat[s] || (G.sat[s] = brush(s, { rough: 0.2, step: 2 }))).fill(g, C.ink), sh = (s, c) => (G.sat[s] || (G.sat[s] = blot(s, { rough: 0.4, step: 3 }))).fill(g, c); g.fillStyle = back; g.fillRect(-20, -25, 40, 50);       // one sitting, and every month the same print
@@ -179,7 +180,7 @@
     // the lamp: on, or out and hanging by its cable
     at(g, lx, ly, mode ? 0.34 : 0, 1, () => { brush('0,-36,3 0,-460,3', { rough: 0.5 }).fill(g, C.far); if (!mode) { dot(g, 0, 5, 16, 11, C.ink); dot(g, 0, 4, 13, 9, C.pool); } form('-9,-40! 9,-40! 12,-28! 38,-6! 42,2! -42,2! -38,-6! -12,-28!', { w: [1.6, 3], rough: 0.7 }).draw(g, ink, mode ? C.far : C.pool); hatch('10,-30! 36,-6! 40,0! 4,0!', { a: 2.3, s: 4.4, w: 1.4, fray: 6 }).fill(g, mode ? C.dim : C.far); });
     // her rules
-    { const x = v.side ? v.r - 46 : 237, k = mode ? 1 : 0; notice(g, x, -262 + k * 4, 0.02 - k * 0.3, 0, 'RUNNING'); notice(g, x + 2, -138, -0.015 + k * 0.16, 1, 'TALKING'); if (v.r > 330) { notice(g, 344, -268, 0.01 + k * 0.1, 2, 'SIGNS'); notice(g, 346, -140 + k * 8, 0.02 + k * 0.6, 3, ''); } }
+    { const x = v.side ? v.r - 46 : 237, k = mode ? 1 : 0, d = low(v) * 17; notice(g, x, -262 + d + k * 4, 0.02 - k * 0.3, 0, 'RUNNING'); notice(g, x + 2, -138, -0.015 + k * 0.16, 1, 'TALKING'); if (v.r > 330) { notice(g, 344, -264 + d * 1.3, 0.01 + k * 0.1, 2, 'SIGNS'); notice(g, 346, -140 + k * 8, 0.02 + k * 0.6, 3, ''); } }
     // her desk, and where it begins
     g.fillStyle = ink; g.fillRect(-520, 0, 1040, 80); g.save(); g.beginPath(); g.rect(-520, 7, 1040, 15); g.clip(); for (let x = -540; x < 540; x += 34) cutout([[x + 12, 3], [x + 29, 3], [x + 15, 26], [x - 2, 26]], { step: 12 }).fill(g, C.tape); g.restore();
   }
