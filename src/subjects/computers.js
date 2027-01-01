@@ -462,7 +462,7 @@ all(['-74,-92,.6 -126,-80,4.6 -164,-58,3.4 -192,-26,.6', '-98,-76,.6 -134,-62,3 
     const line1 = tint(PAPER, C.hot), W = 78, over = p.over > 0.5, dx = 190 - ex, dy = -34 - ey;
     if (part !== 2) tube(g, [[190, -34, 74], [190 - dx * 0.5 + 6, -34 - dy * 0.5 - 4, 82], [ex, ey, W]], INK, { w: [0, 0], round: 1 });
     if (part === 1) return;
-    tube(g, [[ex, ey, W], [lerp(ex, wx, 0.5) + 6, lerp(ey, wy, 0.5) + 3, 68], [wx, wy, 48]], INK, { w: [3, 5], ink: line1, blunt: 0.3, ...(over ? { round: 1 } : { root: 50 }) });       // its edge grows out of the elbow
+    tube(g, [[ex, ey, W], [lerp(ex, wx, 0.5) + 6, lerp(ey, wy, 0.5) + 3, 68], [wx, wy, 48]], INK, { w: [3, 5], ink: line1, blunt: 0.3, root: 50, ...(over ? { round: 1 } : {}) });       // its edge grows out of the elbow, also over the page: a line all the way round made a stump of it
     at(g, wx + Math.sin(q) * 4, wy - Math.cos(q) * 4, q, 1, () => { g.fillStyle = tint(PAPER, C.accent); g.fillRect(-25, -6, 50, 15); g.fillStyle = INK; for (let i = 0; i < 6; i++) g.fillRect(-22 + i * 8, -4, 3.6, 11); });
     const tin = () => { g.translate(0, p.crush > 0.6 ? -4 : -12);
       if (p.crush < 0.6) { line(g, [[2, -34, 7], [0, -58, 7], [-16, -74, 6]], INK); line(g, [[2, -34, 3], [0, -58, 3], [-16, -74, 2.6]], PAPER); }

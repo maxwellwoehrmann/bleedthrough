@@ -402,7 +402,7 @@
     /* ha. ha. ha. evenly spaced. he has to hold on to himself, and to hit something */
     roar: (mt, t) => { const k = tick(t, 0.24, 0.05), n = k.n % 2; return {
       x: 0, y: -20 - n * 8, turn: -0.16 - n * 0.02, size: 1.05, open: [0, 0], slant: [0, 0], brow: [[14 + n * 4, -0.16], [14 + n * 4, -0.16]], mouth: { w: 42, l: -14, r: -18, top: -6, open: 34 + n * 20, fang: 1.1, tongue: 0.4 },
-      wrist: [162, -24 - n * 5], elbow: [236 + n * 3, -58 - n * 7], rot: -1.42, curl: [0.04, 0, 0.02, 0.06], thumb: -0.5, collar: 0.4, slap: n, front: 1, busy: 2, lift: [0, 0, n ? 0.02 : -0.01], body: [-2, -4 - n * 4, -0.02],
+      wrist: [162, -24 - n * 5], elbow: [236 + n * 3, -58 - n * 7], rot: -1.42, curl: [0.04, 0, 0.02, 0.06], thumb: -1.15, collar: 0.4, slap: n, front: 1, busy: 2, lift: [0, 0, n ? 0.02 : -0.01], body: [-2, -4 - n * 4, -0.02],
     }; },
     /* five, four, three, two, one. and nought is a bat. The pages come down soon: by then he has to have been one for a while */
     dying: (mt) => { const n = clamp(Math.floor((mt - 0.02) / 0.045), 0, 5), out = Math.max(0, mt - 0.26); return {
@@ -700,10 +700,10 @@
   ]);
   const COUNT = {
     rest: SEAT, idle: (mt, t) => lordWaits(t, SEAT),
-    /* to four decimal places */
+    /* to four decimal places. the thumb is the point */
     smug: (mt, t) => { const k = tick(t, 0.5); return {
       x: -4, y: -10, lean: 0.24, turn: -0.12 + (k.n % 2 ? 1 - k.e : k.e) * 0.05, top: [0.66, 0.58], bot: [0.1, 0.14], slant: -0.1, brow: [[8, -0.12], [20, -0.22]], ears: 0.4,
-      mouth: { w: 46, l: -14, r: -28, top: 4, open: 11, fang: 0.8 }, wrist: [188, -88], elbow: [240, 0], rot: -0.18, curl: [0.02, 0, 0, 0.03], spread: 0.95, thumb: 0.52, wing: [0.05, 0.05], say: 1, big2: 0.86, gap: 30, tip: -0.03,
+      mouth: { w: 46, l: -14, r: -28, top: 4, open: 11, fang: 0.8 }, wrist: [188, -88], elbow: [240, 0], rot: -0.18, curl: [0.02, 0, 0, 0.03], spread: 0.95, thumb: -0.72, wing: [0.05, 0.05], say: 1, big2: 0.86, gap: 30, tip: -0.03,
     }; },
     think: (mt, t) => { const k = tick(t, 0.3), n = k.n % 2; return {
       x: -10, lean: 0.4, turn: 0.1, top: [0.06, 0.34], bot: [0, 0.2], slant: 0.05, pupil: 0.24, lead: [-0.5, -0.95, 0.92], brow: [[19, -0.12], [-5, 0.18]], ears: -0.3,
