@@ -231,7 +231,8 @@
   }
   const PANE = '-170,-6! -170,-470! 130,-470! 200,-414 250,-336 290,-246 314,-150 322,-60 322,-6!';           // a pointed one, in a wall as black as the hair before it
   const SKY = tilt('-152,-12 -152,-470 130,-470 200,-414 250,-336 290,-246 314,-150 322,-60 322,-18');
-  const ROWS = [[-324, 62, 'SAD', -206], [-250, 62, 'SADDER', -210], [-175, 63, 'HORSES', -212], [-100, 63, '', 0], [-26, 62, '', 0]], CAT = -258;             // alphabetical by mood. The names are where her hair does not cover them
+  const ROWS = [[-324, 62, 'SAD', -206], [-250, 62, 'SADDER', -210], [-175, 63, 'HORSES', -212], [-100, 63, '', 0], [-26, 62, '', 0], [-398, 62, '', 0]], CAT = -258;             // alphabetical by mood. The names are where her hair does not cover them
+  const sunk = () => { const v = Stage.view; return v.side ? 0 : Math.round(Math.max(0, v.t + 24 / v.s + 335)); };             // upright, what she does is written over the top of the room (src/ui/hud.js). SAD is no good to anybody behind it: all the shelves hang lower there
   function paintRoom(g, v, tint) {
     const seen = inView(v), sky = tint ? C.accent : PAPER, paper = tint ? C.pale : PAPER, ink = (qs, o, color) => { for (const q of qs.filter(seen)) { const b = keep(() => brush(q, o)); if (color !== null) b.fill(g, color || INK); } }; remember('room', v); seed(121000); g.fillStyle = INK; g.fillRect(-500, -520, 1000, tint ? 530 : 1500);       // below the desk nothing changes, and nobody pays for pixels that are the same
     tilted(g, () => {
@@ -260,11 +261,13 @@
       // the bookcase. it is dark in there, and somebody lives in it
       const end = Math.max(-420, -v.r - 34);      // no book is bound that nobody can see
       g.save(); g.beginPath(); g.rect(-520, -480, 362, 560); g.clip(); g.fillStyle = INK; g.fillRect(-520, -480, 362, 560);
-      ROWS.forEach(([y, h], i) => {
+      const dy = sunk(); g.translate(0, dy); ROWS.forEach(([y, h], i) => {
+        if (y + dy < v.t - 20 || y - h + dy > 4) return;
         shelf(g, end, i === 2 ? CAT : -168, y, h, 11 + i * 7, tint); ink([`-430,${y + 8},17 -300,${y + 10},14 -156,${y + 8},17`], { rough: 1 }); ink([`-430,${y + 2},1.6 -300,${y + 3},2.4 -160,${y + 1},3.4`], { rough: 0.6 }, paper);
       });
       ROWS.forEach(([y, h, name, x0], i) => { if (!name) return; const f = v.r < 250 ? 15 : 19; g.font = `${f}px Thick`; const z = g.measureText(name).width / 2 + 5; for (const x of [Math.max(x0, 7 - v.r + z), x0 - 132]) if (x + z > end) at(g, x, y + 9, -0.05 + 0.04 * hash(i + x), 1, () => { keep(() => form(`${-z},${-f * 0.68}! ${z},${-f * 0.68}! ${z},${f * 0.68}! ${-z},${f * 0.68}!`, { w: [1.6, 4], rough: 0.6 })).draw(g, paper, INK); say(g, name, 0, 1, f, 0, INK, 'Thick'); }); });
       ink(['-250,-182,1 -252,-204,2.6 -240,-222,2.4 -238,-238,1', '-237,-238,1 -228,-226,2.6 -214,-227,2.4 -202,-240,1', '-202,-240,1 -198,-222,4 -190,-204,4.4 -186,-180,2'], { rough: 0.6 }, paper);       // the light finds the edge of something in the gap between two books
+      g.translate(0, -dy);
       ink(['-163,-480,3 -161,-240,4.4 -163,0,3'], { rough: 1 }, paper); g.restore();
     });
     // the desk
@@ -331,7 +334,7 @@
     const p = P.pose(s, t); flooded(g, t, s, (K, k) => {
       lay(g, L.room); if (k > 5) { if (!L.tint.dirty || g.canvas.width < 16 || (s.flood || 0) >= 1) lay(g, L.tint); } else dusk(g, s.flood || 0);
       tilted(g, () => {
-        cat(g, t, s, K); atWindow(g, t, s, p, K); g.fillStyle = INK; g.beginPath();                               // rain, slanting, on the far side of the glass
+        g.translate(0, sunk()); cat(g, t, s, K); g.translate(0, -sunk()); atWindow(g, t, s, p, K); g.fillStyle = INK; g.beginPath();                               // rain, slanting, on the far side of the glass
         for (let i = 0; i < 46; i++) { const speed = 640 + 200 * hash(i * 13), l = 22 + 12 * hash(i * 5), y = ((t * speed + i * 137) % 440) - 450, x = 140 + hash(i * 71) * 230 - (y + 200) * 0.3; if (x < 60 || x > 300 || y > -16 || y < -290) continue; g.moveTo(x, y); g.lineTo(x + l * 0.3 + 1.6, y - l); g.lineTo(x + 1.6, y + 1); }
         g.fill();
       });

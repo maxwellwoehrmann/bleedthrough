@@ -311,13 +311,15 @@
     const clap = busy ? s.calm ? 1 : Math.floor(t * 2.9) % 2 : 0, m = k ? k.mop : { glad: -1, wide: 0, look: 0, sway: 0 }, air = s.calm ? 0.4 : 1;
     { const left = Math.exp(-s.moodT * 11); R.hoist = s.mood === 'hurt' || s.mood === 'dying' || s.mood === 'think' ? Math.max(R.hoist, 1 - left) : Math.min(R.hoist, left); }       // the sign is on a rope: it goes up when her hand needs the place, or when she holds up a word of her own
     const lx = -clamp(v.r - 78, 176, 200), ly = -322 + F.below(-322, 18), mx = -clamp(v.r - 42, 202, 286), far = v.r > 320, ox = far ? 288 : clamp(v.r - 42, 208, 242);
+    // on a narrow phone the sign hangs over the moon. On a wide one there is writing where it would be (src/ui/hud.js): it comes down beside her, the moon below it
+    const wide = far && !v.side, low = v.side ? 0 : 14, sx = wide ? 292 : 160 + tight(), sy = wide ? v.t + 76 : -331 + low + F.below(-331 + low, 32), nx = wide ? 262 : ox, ny = wide ? v.t + 182 : far ? -252 : (v.r > 250 ? -246 : -218) + low * 0.6;
     flooded(g, w, (c) => {
       lay(g, L.hall); if (c.room) lay(g, L.color); else ember(g, s.flood || 0);
-      const rope = c.room ? C.hot : PAPER; at(g, ox, -480, Math.sin(t * 0.8) * 0.016 * air + m.sway * 0.2, 1, () => { line(g, [[14, far ? 184 : v.r > 250 ? 190 : 218, 2], [0, 0, 2]], rope); g.translate(0, far ? 228 : v.r > 250 ? 234 : 262); R.moon[c.prop].draw(g); }, 1);
+      const rope = c.room ? C.hot : PAPER; at(g, nx, -480, Math.sin(t * 0.8) * 0.016 * air + m.sway * 0.2, 1, () => { line(g, [[14, ny + 436, 2], [0, 0, 2]], rope); g.translate(0, ny + 480); R.moon[c.prop].draw(g); }, 1);
       if (!out) { g.save(); g.translate(x, y); R.pool.clip(g); g.translate(-x, -y); lay(g, c.room ? L.blaze : L.light); g.restore(); }      // a fuse goes, once
-      if (v.r > 250) at(g, far ? v.r - 46 : ox + 8, 0, 0.03, far ? 0.92 : 0.84, () => R.tree[c.prop].draw(g));
+      if (v.r > 250) at(g, far ? v.r - 46 : ox + 8, 0, 0.03, wide ? 0.78 : far ? 0.92 : 0.84, () => R.tree[c.prop].draw(g));
       if (!(k && k.p.mop > 0.5)) at(g, mx, -226, -0.06 + Math.sin(t * 1.1) * 0.02 + m.sway, 0.92, () => { mop(g, c, m); R.tag[c.prop].draw(g); });
-      at(g, 160 + tight(), -331 + F.below(-331, 32) - 185 * R.hoist, 0.03, 1, () => { line(g, [[-50, -120, 2], [-48, -24, 2]], rope); line(g, [[50, -120, 2], [48, -24, 2]], rope); R.sign[clap][c.prop].draw(g); });
+      at(g, sx, sy - 185 * R.hoist, 0.03, wide ? 0.94 : 1, () => { for (const d of [-50, 50]) line(g, [[d, -260, 2], [d * 0.96, -24, 2]], rope); R.sign[clap][c.prop].draw(g); });
       const a = Math.atan2(y - ly, x - lx); at(g, lx, ly, a - Math.PI / 2 + 0.06, 0.84, () => { line(g, [[0, -58, 9], [-30, -170, 9]], c.prop ? C.ink : INK); line(g, [[0, -58, 2.4], [-30, -170, 2.4]], c.prop ? C.hot : PAPER); R.lamp[c.prop].draw(g); });
     }, true);
   }
