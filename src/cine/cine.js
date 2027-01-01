@@ -17,7 +17,7 @@
    doodles when the face under them goes away). */
 (function (BT) {
   'use strict';
-  const { TAU, INK, clamp, lerp, smooth, sample, normals, flow, slack, stripe, noise1, grad2: grad, rnd, canvas } = BT.Ink;
+  const { TAU, INK, clamp, lerp, smooth, sample, normals, flow, slack, stripe, noise1, grad2: grad, rnd, canvas, blot, brush, feather } = BT.Ink;
   const Stage = BT.Stage;
   const Cine = (BT.Cine = BT.Cine || {});
 
@@ -259,6 +259,26 @@
     dline(g, v.side ? [[red, -4, 1.6], [red + one, v.H * 0.5, 2.2], [red - one, v.H + 4, 1.6]] : [[v.W * 0.115, -4, 1.6], [v.W * 0.117, v.H * 0.5, 2.2], [v.W * 0.113, v.H + 4, 1.6]], '#d3231b');
   }
 
+  // ------------------------------------------------------------ the comb
+  const NIGHT = '#14100f';
+  /* shapes made into one. All of them wound the same way round: two that lie on each other the other way cancel out, and the old pictures had crumbs of light along every shadow because of it */
+  const right = (q) => { let A = 0; for (let i = 0, n = q.length; i < n; i += 2) A += q[i] * q[(i + 3) % n] - q[(i + 2) % n] * q[i + 1]; if (A >= 0) return q; const r = new Float32Array(q.length); for (let i = 0; i < q.length; i += 2) { r[i] = q[q.length - 2 - i]; r[i + 1] = q[q.length - 1 - i]; } return r; };
+  const join = (...s) => { s.forEach((a) => { a.part = true; }); return new BT.Ink.Shape(() => (s.every((a) => a.v.length === 1) ? [0] : [0, 1, 2]).map((k) => s.flatMap((a) => a.v[k % a.v.length].map(right)))); };
+  /* THE OLD LOOK. A black in here is not cut off with a ruler, it is combed into the light. The edges of an outline that `keep` wants get teeth: as many as there is room for, pointing away from the black.
+     str: 'x,y x,y! ...' like everywhere, keep(nx, ny, a, b): which way the edge looks and where it runs. o: len [from, to], w how far apart */
+  function teeth(str, keep, o = {}) {
+    const T = str.trim().split(/\s+/), P = T.map((s) => s.replace('!', '').split(',').map(Number)), n = P.length, out = []; let A = 0, run = []; P.forEach((p, i) => { const q = P[(i + 1) % n]; A += p[0] * q[1] - q[0] * p[1]; });
+    const put = () => { if (run.length < 2) { run = []; return; } let L = 0; for (let i = 1; i < run.length; i++) L += Math.hypot(P[run[i]][0] - P[run[i - 1]][0], P[run[i]][1] - P[run[i - 1]][1]); const a = P[run[0]], b = P[run[run.length - 1]], w = o.w || 6, len = o.len || [Math.min(5, 2 + L * 0.02), clamp(L * 0.16, 7, 20)], s = A > 0 ? 1 : -1;
+      const line = run.map((i) => T[i]).join(' '); out.push(feather(line, { n: Math.max(4, Math.round(L / w * 1.15)), len, w, flat: 1, dir: Math.atan2(-s * (b[0] - a[0]), s * (b[1] - a[1])) }), ...(run.some((i) => T[i].slice(-1) !== '!') ? [] : run.slice(1).map((i, k) => brush(`${P[run[k]].join()},3.4 ${P[i].join()},3.4`, { rough: 0.4 })))); run = []; };
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, s = A > 0 ? 1 : -1; if (keep(s * dy / L, -s * dx / L, p, q)) { if (!run.length) run.push(i); run.push((i + 1) % n); } else put(); } put(); return out;
+  }
+  /* the dark side of a thing: a blot with teeth on the edge that looks at the lamp, which hangs up on the left */
+  const shade = (str, o) => join(blot(str, { rough: 0.9 }), ...teeth(str, (nx, ny) => nx * 0.86 + ny * 0.5 < -0.4, o));
+  /* the dark of a room: like quad, and every edge of it that can be seen has teeth. see [l, t, r, b]: how much of the room that is (the box of the hallway's pictures) */
+  const dark = (g, q, o = {}) => { const s = []; for (let i = 0; i < q.length; i += 2) s.push(`${q[i]},${q[i + 1]}!`); const str = s.join(' '); join(blot(str, { rough: 1.3 }), ...teeth(str, (nx, ny, a, b) => { const x = (a[0] + b[0]) / 2 + nx * 9, y = (a[1] + b[1]) / 2 + ny * 9; const [l, t, r, d] = o.see || [-232, -18, 232, 334]; return x > l && x < r && y > t && y < d; }, Object.assign({ len: [5, 20], w: 8 }, o))).fill(g, o && o.ink || NIGHT); };
+  /* the edge of a light on a wall: ink that is combed inwards, all the way round. Nobody has ever seen a lamp draw a clean circle */
+  const glow = (g, x, y, r, out, o = {}) => { const s = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; s.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); } s.forEach((p, i) => { const q = s[(i + 1) % 24], a = (i + 0.5) / 24 * TAU; feather(`${p[0]},${p[1]} ${q[0]},${q[1]}`, Object.assign({ n: 7, len: [6, 26], w: 9, flat: 1, dir: a + Math.PI }, o)).fill(g, o && o.ink || NIGHT); }); g.fillStyle = o.ink || NIGHT; g.beginPath(); g.arc(x, y, out + 4, 0, TAU); g.arc(x, y, r - 4, 0, TAU, true); g.fill(); };
+
   /* the subject's five colors, from its scene file when that is loaded */
   const PAL = {
     myth: '#14100f #0d6a72 #df3d1c #ffc914 #f9ebd0', history: '#101426 #1f3fa8 #c8102e #f2b632 #f6ead2', biology: '#0d1410 #1f7a3a #ff4f8b #c7e02b #f3f0d0', physics: '#0f0d1c #3a2c9e #e5261f #7fe0b5 #f1efe6',
@@ -270,6 +290,6 @@
 
   if (typeof document !== 'undefined' && document.fonts) document.fonts.load('italic 20px Pencil');     // Eddie whispers in it
 
-  Cine.kit = { palette, get colors() { const { principal, ...rest } = PAL; return rest; }, sfx, beat, tube, tubeShade, dline, quad, oval, wrap, layer, cutout, hinge, bleed, paper, smooth, wear,
-    NIGHT: '#14100f', TEAL: '#0d6a72', HOT: '#df3d1c', SUN: '#ffc914', BONE: '#f9ebd0', BLUE: '#1729b4', BLUED: '#0b1470', RED: '#d3231b' };
+  Cine.kit = { palette, get colors() { const { principal, ...rest } = PAL; return rest; }, sfx, beat, tube, tubeShade, dline, quad, oval, wrap, layer, cutout, hinge, bleed, paper, smooth, wear, join, teeth, shade, dark, glow,
+    NIGHT, TEAL: '#0d6a72', HOT: '#df3d1c', SUN: '#ffc914', BONE: '#f9ebd0', BLUE: '#1729b4', BLUED: '#0b1470', RED: '#d3231b' };
 })(window.BT = window.BT || {});
