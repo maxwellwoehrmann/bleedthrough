@@ -1,14 +1,15 @@
 /* TIC TAC GO — BT.Marks: the special marks, small signs, covers for squares that are shut, and a frog. The plain X, the O and soaked paper are BT.Look, and so is the X under everything here that has no strokes of its own.
 
    Marks.draw(g, kind, size, state)     an X, its middle at 0,0. size: the side of its square, in the units g is in. kind: a name out of R.MARKS, or null for the plain one
-        state (all of it may be left out): v which hand wrote it      k 0..1 as far as it has been written      up ink it has grown      as: what a copycat would be now
+        state (all of it may be left out): v which hand wrote it      k 0..1 as far as it has been written      up ink it has grown      as: what a copycat would be now      soak: how wet the paper below is. On wet paper (2) a broad white rim lies round all of it, so that it is seen      bare: nothing round it at all, for a shape in one colour
    Marks.flat(g, kind, size, col, state)  the same in one color, asleep: the light parts let the ground through        Marks.o(g, size, state)   an O: {v, kind: a name out of OKIND, flip}
+   Marks.halo(g, r)   a white rim, r pixels wide, round whatever has been painted on that canvas
    Marks.sign(g, name, size, col)  Marks.cover(g, why, size)  Marks.frog(g, s)       What a mark does on the page, and when, is the board's (src/gfx/board.js)
 
    HOW TO DRAW A KIND. One entry in KIND, in a square of 100 units, 0,0 in the middle, in three layers: under(g, M), x(g, M) what the pen writes (left out: the plain X) and on(g, M) what lies on it and
    gets there a moment later. It is painted once and kept, so it may be rich. One idea, big, and the X itself carries it: two strokes, blue, known at 34 pixels in one color (bun tools/soft/marks.mjs out.png all).
    Yellow is GO, so nothing on a mark is yellow. Hollow means it counts next to nothing.
-        M.x({fat, col: [body, edge, light], hollow})   the plain X        M.pull(['x,y,width ...', ...], {col, hollow, wet, more(stroke, i)})   strokes of its own: they are carved, soaked and fat all by themselves
+        M.x({fat, col: [body, edge, light], hollow})   the plain X        M.pull(['x,y,width ...', ...], {col, hollow, wet, more(stroke, i)})   strokes of its own: they are brushed, soaked and fat all by themselves
         M.lay(form, color, gap)  a form with a gap round it, M.gap(path, width) only the gap        M.F(shape, [thin, thick])  a drawn form        M.white M.dim M.leaf ..  colors that know whether the page above has soaked them
         M.deep M.old  how hard it is pressed, whether it came through        M.n  its number, if n(state) says it has one: pips, ticks, rings */
 (function (BT) {
@@ -23,10 +24,10 @@
   function ribbon(str, seed, rough = 1) {
     const q = sample(Ink.pts(str), false, 2), N = normals(q, false), n = q.length, L = new Float32Array(n * 2), R = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
-      const w = q[i][2] * 0.5, e = Math.min(1, w * 0.3) * rough * 0.2, a = w + e * (noise1(i * 0.19, seed) * 1.5 + noise1(i * 0.8, seed + 9) * 0.3), b = w + e * (noise1(i * 0.19, seed + 40) * 1.5 + noise1(i * 0.8, seed + 49) * 0.3);
+      const w = q[i][2] * 0.5, e = Math.min(1, w * 0.3) * rough * 0.85, a = w + e * (noise1(i * 0.19, seed) * 1.5 + noise1(i * 0.8, seed + 9) * 0.45), b = w + e * (noise1(i * 0.19, seed + 40) * 1.5 + noise1(i * 0.8, seed + 49) * 0.45);
       L[i * 2] = q[i][0] + N[i][0] * a; L[i * 2 + 1] = q[i][1] + N[i][1] * a; R[i * 2] = q[i][0] - N[i][0] * b; R[i * 2 + 1] = q[i][1] - N[i][1] * b;
     }
-    return { q, N, n, L, R };
+    return { q, N, n, L, R, seed };
   }
   /* the first k of it, with a round wet tip */
   function trace(g, s, k = 1) {
@@ -49,28 +50,26 @@
     const at = (i, d) => { const w = s.q[i][2] * 0.5, u = (i - i0) / m, k = side * w + d * share * w * Math.sin(Math.PI * clamp(u, 0.03, 0.97)) * (1 + 0.4 * noise1(i * 0.5, seed)); return [s.q[i][0] - s.N[i][0] * k, s.q[i][1] - s.N[i][1] * k]; };
     g.beginPath(); for (let i = i0; i <= i1; i++) g.lineTo(...at(i, 1)); for (let i = i1; i >= i0; i--) g.lineTo(...at(i, -1)); g.fill();
   }
-  /* the knife that has cut the people and the plain X (BT.Look): flat colour, a contour that swells away from the light, black where one stroke throws its shadow on the other, one hard gleam */
-  function body(g, list, [col, , light], seed, o = {}) {
-    g.save(); g.lineJoin = 'miter'; g.miterLimit = 3; list.forEach((s, i) => {
-      const one = pathOf([s]); g.fillStyle = g.strokeStyle = N0; g.lineWidth = 3; g.stroke(one); g.save(); g.translate(1.9, 3.1); g.lineWidth = 2.4; g.fill(one); g.stroke(one); g.restore();
-      g.save(); g.clip(one); g.fillStyle = col; g.fill(one); g.fillStyle = N0; sliver(g, s, 0.42, 1, -0.86, 0.34, seed + i + 70); if (!o.wet) { g.fillStyle = light; sliver(g, s, 0.07, 0.44, 0.44, 0.24, seed + i); } if (o.more) o.more(s, i); g.restore();
-    }); g.restore();
+  /* the brush of the plain X (src/gfx/look-1.js): a hair of bare paper round it, dark where the ink has run to, lighter hairs along it, dry where it ends. Whoever has not loaded that one (a tool) gets the bare strokes */
+  function body(g, list, cols, seed, o = {}) {
+    if (!BT.Marx) { list.forEach((s, i) => { const one = pathOf([s]); g.save(); g.fillStyle = cols[0]; g.fill(one); g.clip(one); if (o.more) o.more(s, i); g.restore(); }); return; }
+    if (o.breath) BT.Marx.breath(g, list, cols[0], seed + 200); BT.Marx.body(g, list, cols, { rim: o.rim === undefined ? 2.2 : o.rim, dry: o.wet ? 0 : 0.4, slits: 6, gleam: !o.wet, more: o.more });
   }
-  const F = (s, w, o) => form(s, Object.assign({ w: w || [1.4, 3.4], step: 3, rough: 0.4 }, o));
+  const F = (s, w, o) => form(s, Object.assign({ w: w || [1.4, 3.4], step: 3, rough: 0.6 }, o));
 
   // ---------------------------------------------------------------- how hard it is pressed
   /* on top it gets fatter and darker, page by page. What came through is soaked in: no groove, no dry hairs, its edge has run into the fibres, and round it lies the stain it came with */
   const FAT = [1, 1.1, 1.18, 1.26], CORE = [0, 0.4, 0.7, 1];
-  const BLUES = [C.blue, C.blueDeep, '#9fb0ff'], fatOf = (M) => (M.old ? 1.24 : FAT[M.deep]);
+  const BLUES = [C.blue, C.blueDeep, C.blueLight], fatOf = (M) => (M.old ? 1.24 : FAT[M.deep]);
   /* any strokes in the ink of an X. more(stroke, i): what comes on top of each of them, inside its edges */
   function inked(g, M, list, o = {}) {
     const col = o.col || BLUES;
-    if (o.hollow) { const p = pathOf(list); g.lineJoin = 'round'; g.save(); g.translate(1.6, 2); g.strokeStyle = C.cream; g.lineWidth = 5; g.stroke(p); g.restore(); g.strokeStyle = M.old || M.deep ? C.night : col[0]; g.lineWidth = 6 + M.deep; g.stroke(p); g.fillStyle = M.old ? C.stain : C.cream; g.fill(p); return; }
-    if (!M.old) return body(g, list, M.deep ? [col[0], C.night, col[2]] : col, M.v, { core: CORE[M.deep], wet: o.wet || M.deep > 0, dig: [0, 3.4, 5.4, 7.4][M.deep], more: o.more });
+    if (o.hollow) { const p = pathOf(list); g.lineJoin = 'round'; g.save(); g.translate(1.6, 2); g.strokeStyle = C.cream; g.lineWidth = 5; if (!M.bare) g.stroke(p); g.restore(); g.strokeStyle = M.old || M.deep ? C.night : col[0]; g.lineWidth = 6 + M.deep; g.stroke(p); g.fillStyle = M.old ? C.stain : C.cream; g.fill(p); return; }
+    if (!M.old) return body(g, list, M.deep ? [col[0], C.night, col[2]] : col, M.v, { core: CORE[M.deep], wet: o.wet || M.deep > 0, rim: M.bare ? 0 : M.soak ? 1.2 : 2.2, breath: !M.bare && !M.soak && !M.as, more: o.more });
     const p = pathOf(list); g.lineJoin = 'round'; g.strokeStyle = C.night; g.lineWidth = 2.4; g.fillStyle = col[1]; g.fill(p); g.stroke(p);
     list.forEach((q, i) => { g.save(); g.clip(pathOf([q])); g.fillStyle = C.night; sliver(g, q, 0.02, 0.96, -0.1, 0.62, M.v + i + 90); g.fillStyle = col[0]; sliver(g, q, 0.12, 0.44, 0.52, 0.18, M.v + i); if (o.more) o.more(q, i); g.restore(); });
   }
-  const plainX = (g, M, o = {}) => (BT.Look && !o.hollow && !o.fat && !o.col ? BT.Look.X(g, 100, { v: M.v }) : inked(g, M, strokes('X', M.v, (o.fat || 1) * fatOf(M) * (o.hollow ? 1.1 : 1), M.old && !o.hollow ? 2.6 : 1), o));
+  const plainX = (g, M, o = {}) => (BT.Look && !o.hollow && !o.fat && !o.col ? BT.Look.X(g, 100, { v: M.v, wet: M.soak ? 4 : 0, bare: M.bare }) : inked(g, M, strokes('X', M.v, (o.fat || 1) * fatOf(M) * (o.hollow ? 1.1 : 1), M.old && !o.hollow ? 2.6 : 1), o));
   /* strokes of a kind's own: 'x,y,width x,y,width ...' for every pull of the brush */
   function pulls(id, strs, fat, rough) {
     const key = id + '/' + fat.toFixed(2) + '.' + rough; let s = lines.get(key); if (s) return s;
@@ -78,7 +77,7 @@
   }
   /* what a kind is given to draw with */
   function kit(g, o) {
-    const old = !!o.old, deep = old ? 0 : Math.min(3, o.deep || 0), M = { v: o.v, n: o.n || 0, as: o.as, deep, old, C, F, white: old ? '#ccd5f6' : C.cream, dim: old ? '#8d9adb' : '#a9b4e6', leaf: old ? '#1a5a5c' : '#2f8a45', wood: old ? '#a9a4c0' : '#dcb98c', bread: old ? '#c3bcd6' : '#f0d6a8', crust: old ? '#7f78a8' : '#b57a3e' };
+    const old = !!o.old, deep = old ? 0 : Math.min(3, o.deep || 0), M = { v: o.v, n: o.n || 0, as: o.as, deep, old, soak: o.soak, bare: o.bare, C, F, white: old ? '#ccd5f6' : C.cream, dim: old ? '#8d9adb' : '#a9b4e6', leaf: old ? '#1a5a5c' : '#2f8a45', wood: old ? '#a9a4c0' : '#dcb98c', bread: old ? '#c3bcd6' : '#f0d6a8', crust: old ? '#7f78a8' : '#b57a3e' };
     const own = (strs, q) => { const id = o.kind + (q.id || ''), W = (WAY[o.kind] = WAY[o.kind] || []); if (!W.some((w) => w[0] === id)) W.push([id, strs, q.fat || 1]); return pulls(id, strs, (q.fat || 1) * (old ? 1.14 : FAT[deep]), old && !q.hollow ? 2.2 : 1); };
     M.x = (q) => plainX(g, M, q); M.pull = (strs, q = {}) => inked(g, M, own(strs, q), q); M.path = (strs) => pathOf(strs ? own(strs, {}) : strokes('X', M.v, fatOf(M)));
     /* A gap all round what lies on the strokes, as in a stencil: small and far away it is the gap that tells one dark thing from the other, on paper, in yellow and asleep */
@@ -239,14 +238,19 @@
 
   // ---------------------------------------------------------------- pictures
   /* o: { who, kind, v, deep, old, n, as, part, flat }, px: how many device pixels a square is wide. A picture is a little larger than its square, because ink does not know where the square ends */
-  const nameOf = (o, px) => (o.sign || o.cover || '') + (o.col || '') + (o.flat || '') + o.who + (o.kind || '') + (o.n === undefined ? '' : o.n) + (o.as || '') + (o.part || '') + '.' + o.v + '.' + (o.old ? 'o' : '') + (o.pale ? 'p' : '') + (o.flip ? 'f' : '') + (o.deep || 0) + '@' + px;
+  const nameOf = (o, px) => (o.sign || o.cover || '') + (o.col || '') + (o.flat || '') + o.who + (o.kind || '') + (o.n === undefined ? '' : o.n) + (o.as || '') + (o.part || '') + '.' + o.v + '.' + (o.old ? 'o' : '') + (o.pale ? 'p' : '') + (o.flip ? 'f' : '') + (o.soak ? 'w' : '') + (o.bare ? 'b' : '') + (o.deep || 0) + '@' + px;
   /* in one color: what is dark on it takes that color, what is light lets the ground through */
   function fade(cv, col) { const g = cv.getContext('2d'), im = Ink.peek(g, 0, 0, cv.width, cv.height); if (!im) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height); g.restore(); return; } const d = im.data, c = Ink.code(col); for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; d[i + 3] *= clamp((0.8 - (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 2550) / 0.58); d[i] = c & 255; d[i + 1] = c >> 8 & 255; d[i + 2] = c >> 16 & 255; } g.putImageData(im, 0, 0); }
+  /* A white rim round whatever is there, and behind it: on wet paper and on the yellow nothing dark may touch the ground. It is the shape itself, laid down all round, in cream */
+  function halo(g, r) {
+    const cv = g.canvas, a = canvas(cv.width, cv.height), q = a.getContext('2d'); for (let i = 0; i < 16; i++) q.drawImage(cv, Math.cos(i / 16 * TAU) * r, Math.sin(i / 16 * TAU) * r); q.globalCompositeOperation = 'source-in'; q.fillStyle = C.cream; q.fillRect(0, 0, a.width, a.height);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.drawImage(a, 0, 0); g.restore(); Ink.drop(a);
+  }
   function compose(g, M, o) { const K = KIND[o.kind] || PIECE[o.kind] || {}; if (o.part !== 'on') { if (K.under) K.under(g, M); if (K.x) K.x(g, M); else M.x(); } if (o.part !== 'body' && K.on) K.on(g, M); }
   function paint(o, px) {
     const n = Math.ceil(BOX * px / 100), cv = canvas(n, n), g = cv.getContext('2d'), keep = Ink.boil; Ink.boil = 0; Ink.seed(3000 + o.v * 40 + (o.kind ? 7 : 0)); g.scale(px / 100, px / 100); g.translate(BOX / 2, BOX / 2);
     if (o.sign) { if (SIGN[o.sign]) SIGN[o.sign](g, o.col); } else if (o.cover) (COVER[o.cover] || COVER.any)(g); else if (o.who === 'S') stain(g, o.v); else if (o.who === 'O') (OKIND[o.kind] ? otherO : plainO)(g, o);
-    else { const M = kit(g, o); try { compose(g, M, o); } catch (e) { console.error('BT.Marks ' + o.kind, e); } if (!M.old && !M.deep && !o.kind) Ink.spatter(-36, 40, 2.4, 1.4, 14, 4, 2, o.v + 3).fill(g, C.blue); }
+    else { const M = kit(g, o); try { compose(g, M, o); } catch (e) { console.error('BT.Marks ' + o.kind, e); } if (o.soak) halo(g, px * 0.046); }
     Ink.boil = keep; const q = Ink.inkCut(cv, clamp(px / 180, 0.4, 1.2)); if (o.flat) fade(q.cv, o.flat); q.n = n; return q;
   }
   /* A sign that drops into its square asks for another size in every frame, and every one of them has to be read back from the glass. One that has been painted a little finer will do, and a coarser one as long as it moves: whoever asks for the same size three times stands still */
@@ -271,15 +275,15 @@
   /* does something lie on its strokes? It arrives after them */
   const late = (k) => !!(KIND[k] && KIND[k].on) && k !== 'glass';
   /* a kind of its own has one picture for every hand. n: its number, if it shows one (pips, ticks, rings) */
-  function whole(kind, s = {}) { const K = kind && kind !== 'x' ? KIND[kind] : null; return { who: 'X', kind: K ? kind : null, v: K ? 0 : (s.v || 0) % VX, n: K && K.n ? K.n(s) : undefined, as: K && s.as ? s.as : undefined, deep: s.deep, old: s.old, px: s.px }; }
+  function whole(kind, s = {}) { const K = kind && kind !== 'x' ? KIND[kind] : null; return { who: 'X', kind: K ? kind : null, v: K ? 0 : (s.v || 0) % VX, n: K && K.n ? K.n(s) : undefined, as: K && s.as ? s.as : undefined, deep: s.deep, old: s.old, px: s.px, soak: s.soak > 1, bare: s.bare }; }
   KIND.glue = KIND.sticky;
   const Marks = (BT.Marks = { KIND, OKIND, C, BOX, FAT, hand, strokes, trace, scaleOf, step,
-    draw(g, kind, size, s = {}) { show(g, whole(kind, s), size, s.k); }, flat(g, kind, size, col, s = {}) { show(g, Object.assign(whole(kind, s), { flat: col }), size, 1); },
+    draw(g, kind, size, s = {}) { show(g, whole(kind, s), size, s.k); }, flat(g, kind, size, col, s = {}) { show(g, Object.assign(whole(kind, s), { flat: col, bare: true }), size, 1); },
     o(g, size, s = {}) { show(g, { who: 'O', kind: OKIND[s.kind] ? s.kind : null, v: (s.v || 0) % VO, pale: s.pale, flip: s.flip, px: s.px }, size, s.k); },
     /* a sign in one color, and what lies on a square that is shut (why: the name of what it is) */
     sign(g, name, size, col) { show(g, { who: '!', sign: name, col, v: 0 }, size, 1); }, cover(g, why, size) { show(g, { who: '#', cover: COVER[why] ? why : 'any', v: 0 }, size, 1); }, SIGN, COVER,
     stain(g, size, s = {}) { show(g, { who: 'S', v: (s.v || 0) % VX, px: s.px }, size, 1); },
-    frog,
+    frog, halo,
     sweep: () => SHELF.sweep(), get held() { return SHELF.held; },
   });
   Marks.VX = VX; Marks.VO = VO;

@@ -146,8 +146,8 @@
     copy(g) { ring(g, 1.6, 2.8, 34, 19, N); ring(g, 0, 0, 34, 16.4, N); ring(g, 0, 0, 34, 11.6, C.red); flat(g, '41,8! 40,18 32,32 18,40 6,41! 16,33 27,25 34,13', N); line(g, C.cream, '-31,-9,.8 -26,-22,3.4 -13,-31,.8'); g.strokeStyle = N; g.lineWidth = 3.4; g.beginPath(); g.moveTo(-10, 0); g.lineTo(10, 0); g.moveTo(0, -10); g.lineTo(0, 10); g.stroke(); dot(g, 0, 0, 3.6, N); },
     /* he is five. It goes round three times, and it is smiling */
     crayon(g, M) {
-      const way = (q) => { g.beginPath(); for (let i = 0; i <= 90; i++) { const u = i / 90, a = -1.9 - u * TAU * 2.5, r = 36 - 9 * u + 3.8 * noise1(u * 9, M.v + 4); g.lineTo(cos(a) * r * (1.02 - 0.05 * M.v) + q, sin(a) * r * 0.95 + q * 1.6); } g.stroke(); }; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = N; g.lineWidth = 9; way(1.6); g.strokeStyle = C.red; g.lineWidth = 6.8; way(0);
-      line(g, C.red, '-7,-10,6 -7,-3,6', '7,-11,6 7,-4,6', '-12,6,4 -4,13,6 5,12.6,6 12,5,4');
+      const wax = BT.Marx ? BT.Marx.crayon.line : (h, P, w) => { h.strokeStyle = C.red; h.lineWidth = w; h.lineCap = h.lineJoin = 'round'; h.beginPath(); P.forEach(([x, y]) => h.lineTo(x, y)); h.stroke(); }, P = [], n = 150; for (let i = 0; i <= n; i++) { const u = i / n, a = -1.9 - u * TAU * 2.3, r = 37 - 9 * u + 3.8 * noise1(u * 9, M.v + 4); P.push([cos(a) * r * (1.02 - 0.05 * M.v), sin(a) * r * 0.95]); }
+      wax(g, P, 9.5, M.v + 5); const bit = (x, y, x1, y1, bow) => Array.from({ length: 6 }, (_, i) => [lerp(x, x1, i / 5), lerp(y, y1, i / 5) + bow * sin(i / 5 * Math.PI)]); wax(g, bit(-8, -11, -7, -3, 0), 7, 7); wax(g, bit(7, -12, 7, -4, 0), 7, 8); wax(g, bit(-12, 6, 12, 5, 9), 6.4, 9);
     },
   });
 
