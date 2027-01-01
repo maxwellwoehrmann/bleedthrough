@@ -40,10 +40,10 @@
     if (!p || !p.deep || !p.hot || !p.accent) return ['#0f8790', '#df3d1c', '#ffc914']; const hot = swallows(p.hot) ? p.accent : p.hot, l = lum(hot), bright = lum(p.accent) > 0.6 ? p.accent : mix(p.accent, 0.66);
     return [swallows(p.deep) ? mix(p.deep, 0.34, 1, hue(p.deep) < 232 ? 190 : 278) : lum(p.deep) < 0.34 ? mix(p.deep, 0.34, 0.92) : p.deep, l < 0.34 ? mix(hot, 0.36) : l > 0.6 ? mix(hot, 0.57, 1.5) : hot, bright];
   }
-  /* Where black ends and paper begins: near the middle, and as far as possible from every colour that person has. But skin is always paper: those whose skin is dark (a red one, a blue screen) have a border of their own below it */
+  /* Where black ends and paper begins: near the middle, and as far as possible from every colour that person has. But skin is always paper: those whose skin is dark (a red one, a blue screen) have a border of their own below it. A scene whose boss needs another one says so itself (border: [black ends, paper begins], or a function, for somebody who changes with his rounds) */
   const OWN = { myth: [0.335, 0.385], history: [0.12, 0.2], computers: [0.12, 0.2], lunch: [0.22, 0.32], drama: [0.1, 0.18], gym: [0.2, 0.3], music: [0.26, 0.36] };
   function border(p, boss) {
-    if (boss && OWN[boss]) return OWN[boss]; if (!boss || !p) return [0.42, 0.56]; const l = [p.ink, p.deep, p.hot, p.accent, p.pale].filter(Boolean).map(lum); let best = 0.45, top = -1;
+    const sc = boss && BT.Scenes && BT.Scenes[boss], own = sc && (typeof sc.border === 'function' ? sc.border() : sc.border) || OWN[boss]; if (own) return own; if (!boss || !p) return [0.42, 0.56]; const l = [p.ink, p.deep, p.hot, p.accent, p.pale].filter(Boolean).map(lum); let best = 0.45, top = -1;
     for (let t = 0.26; t < 0.57; t += 0.01) { let d = 0.1; for (const v of l) d = Math.min(d, Math.abs(v - t)); const s = d - 0.15 * Math.abs(t - 0.45); if (s > top) { top = s; best = t; } } return [best - 0.06, best + 0.06];
   }
 
