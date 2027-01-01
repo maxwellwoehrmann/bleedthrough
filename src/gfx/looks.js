@@ -12,7 +12,7 @@
      Look.C         the colours: ink blue red yellow paper cream */
 (function (BT) {
   'use strict';
-  const C = { ink: '#14100f', blue: '#1729b4', deep: '#0b1470', red: '#d3231b', yellow: '#ffc914', paper: '#f7f1e3', cream: '#fffaf0', dusk: '#c8a97c' }, art = () => BT.Marx;
+  const C = { ink: '#14100f', blue: '#1729b4', deep: '#0b1470', red: '#d3231b', yellow: '#ffc914', paper: '#f7f1e3', cream: '#fffaf0', dusk: '#b9ae9e' }, art = () => BT.Marx;
   const wet = (o) => (o.wet !== undefined ? o.wet : Math.min(2, o.soak || 0));
   const shelf = new Map(), asked = new Map(), sizes = new Map(); let used = 0;
   /* the picture of this mark whose size comes closest from what there is: a little coarser or finer. For one that is moving that is good enough (one that shrinks to nothing goes through all sizes there are), and nothing is painted in the middle of a film */
