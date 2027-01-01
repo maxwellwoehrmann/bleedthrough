@@ -603,15 +603,15 @@ Before changing: TUTTI's timings are shared with its sound effect. Layers color,
 See the one it was written down with, above.
 
 ### src/subjects/gym.js
-The same for Gym: Dash (student), Coach Carnage (boss), hall, arena, the dodgeball line-up attack (`cells`, `plan.both/side`) and the phase change.
-Puts `BT.Scenes.gym` with the same set of keys as chemistry.
+The same for Gym: Dash (student), Coach Carnage (boss), hall (the gym at night), arena (a stadium at night, with LAPS OWED and, in round two, STILL IN), the dodgeball line-up attack (`cells`, `plan.both/side`) and the phase change.
+Puts `BT.Scenes.gym` with the same set of keys as chemistry, and `border`, a function: where black ends in his held pictures, another place in round two.
 Same needs as chemistry (also BT.Figure.drop/hand/sprite; fonts 'Hand' and 'Thick').
-Before changing: `mover`, `spring`, `late`, `wash`/`seep` are a separate copy of chemistry's; idle runs short "shows" (snap/lap/box, lunge/tender) picked from moodT; LINEUP timings are shared by the coach's attack pose and the attack effect.
+Before changing: `mover`, `spring`, `late`, `wash`/`seep` are a separate copy of chemistry's; idle runs short "shows" (snap/lap/box, lunge/tender) picked from moodT; LINEUP timings are shared by the coach's attack pose and the attack effect. What is worth reading in a room lies below `v.t + 37`: in a fight the line that says what they do covers the rest.
 
 ### src/subjects/lunch.js
-Lunch: Patty, the Lunch Lady and meatloaf phase, cafeteria/kitchen, CLEAN PLATE telegraph/attack. Sets `BT.Scenes.lunch` with the same hooks as math.
+Lunch: Patty, the Lunch Lady and meatloaf phase, the canteen after closing time, the kitchen lit from below (`places()`: what there is room for on which glass), CLEAN PLATE telegraph/attack. Sets `BT.Scenes.lunch` with the same hooks as math.
 Needs BT.Ink.knife (+ BT.Ink.sample/pts), BT.Figure (poser, hand, combed, mix), BT.Stage, BT.Light (optional), BT.Doodles (optional), fonts 'Hand'/'Thick'.
-Before changing: colour flood is stateful (`wet`, needs the captured canvas transform); phase two is delayed by `risen()`; `steady()` mutates LADY_SPEED/PATTY_SPEED.hurt; springs are cut on mood change. In round two only the meatloaf has a face; it wears her things and holds the ladle.
+Before changing: colour flood is stateful (`wet`, needs the captured canvas transform); phase two is delayed by `risen()`; `steady()` mutates LADY_SPEED/PATTY_SPEED.hurt; springs are cut on mood change. In round two only the meatloaf has a face of hers; it wears her things and holds the ladle. The pot has one lid: while she hides behind it, `pot()` draws none. The rabbit is in its pot in round one and beside the tins in round two, never both.
 
 ### src/subjects/geography.js
 Geography art: Rhodes (student), Atlas (boss), classroom, the edge of the world at night (mountains, a sea that falls over the brink, lighthouse), the volcano isle holding the page, and the quake telegraph and attack. All canvas drawing and posing.
