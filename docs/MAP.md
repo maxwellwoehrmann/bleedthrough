@@ -614,10 +614,10 @@ Needs BT.Ink.knife (+ BT.Ink.sample/pts), BT.Figure (poser, hand, combed, mix), 
 Before changing: colour flood is stateful (`wet`, needs the captured canvas transform); phase two is delayed by `risen()`; `steady()` mutates LADY_SPEED/PATTY_SPEED.hurt; springs are cut on mood change. In round two only the meatloaf has a face; it wears her things and holds the ladle.
 
 ### src/subjects/geography.js
-Geography art: Rhodes (student), Atlas (boss), classroom, sea/chart world, the volcano isle holding the page, and the quake telegraph and attack. All canvas drawing and posing.
+Geography art: Rhodes (student), Atlas (boss), classroom, the edge of the world at night (mountains, a sea that falls over the brink, lighthouse), the volcano isle holding the page, and the quake telegraph and attack. All canvas drawing and posing.
 Puts `BT.Scenes.geography` (moods ['crossed'], palette, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack{dur,hit,draw}, morphBeat).
 Needs BT.Ink (knife, sample, queue), BT.Figure, BT.Stage (calm, view, crisp), optional BT.Doodles, fonts 'Hand' and 'Thick'.
-Before changing: state is module-wide (R K W A L, wet/born), build() and free() must pair. A mood key with "2" is round two (s.enraged > 0.5); keys absent from poses.rest are dropped by F.mix. Color pictures (K.late) are baked only once the flood starts and freed by world(). In round two he holds the world as a ball in one hand; it has no face.
+Before changing: state is module-wide (R K W A L, wet/born), build() and free() must pair. A mood key with "2" is round two (s.enraged > 0.5); keys absent from poses.rest are dropped by F.mix. Color pictures (K.late) are baked only once the flood starts and freed by world(). In round two he holds the world as a ball in one hand; it has no face. Shapes without a seed of their own take the next number of one counter: the `seed(..)` in `build()` before the pictures of Rhodes keeps him as he is, whatever is drawn for Atlas before it.
 
 ### src/subjects/astronomy.js
 Art and animation for Astronomy: the room, pupil Luna, the swirl world, boss The Event Horizon, its pull attack (telegraph, attack) and morphBeat.
@@ -626,10 +626,10 @@ Needs `BT.Ink` (knife, boil), `BT.Figure`, `BT.Stage`, optional `BT.Doodles`; re
 Know: it has its own spring-based poser `mover`, and every pose key needs an entry in KIDPART/VOIDPART (or defaults to 'head'). `world` sets the spin `S.rot` that `boss` uses; phase-two sprites (E.late) are baked lazily; 'dying' is held at 1.5 s for the boss by `once`.
 
 ### src/subjects/literature.js
-Art and animation for Literature: library room with a crow, pupil Paige, the night world, boss The Raven (second round: his head from the front with the beak open, and Paige in it), crows as page attack and morphBeat.
+Art and animation for Literature: library room with a crow, pupil Paige, the night world (churchyard, library tower, one candle; in round two the moon is eclipsed), boss The Raven (second round: his head from the front with the beak open, and Paige in it), crows as page attack and morphBeat.
 Puts `BT.Scenes.literature`, same shape as astronomy.
 Needs `BT.Ink` (knife, optional `queue` to defer late sprites), `BT.Figure`, `BT.Stage`, optional `BT.Doodles` (incl. custom `own` sets); the attack reads `a.cells`, `a.plan.arrows`, `a.cell`, `a.cols`.
-Know: its own poser `cast` requires every pose key to appear in the *_PARTS table (otherwise it throws); it has idle timetables (DAY, NIGHTLY, WITCHING). Code lines are very long with trailing comments: statements appended after `//` are silently dead (see line 493). In round two everything of hers hangs on `gaped` (her head, his bill, both hands): `gape` opens and shuts it, `shut` closes it over her, `over` lets her hang out over your page, and `PRY` is the opening itself (see docs/SCENES.md).
+Know: its own poser `cast` requires every pose key to appear in the *_PARTS table (otherwise it throws); it has idle timetables (DAY, NIGHTLY, WITCHING). Code lines are very long with trailing comments: statements appended after `//` are silently dead (see line 493). In round two everything of hers hangs on `gaped` (her head, his bill, both hands): `gape` opens and shuts it, `shut` closes it over her, `over` lets her hang out over your page, and `PRY` is the opening itself (see docs/SCENES.md). The `seed(..)` in `build()` before her pictures keeps Paige as she is, whatever is drawn for the Raven before it; `GLOOM` are his colours where the light does not get to.
 
 ### src/subjects/drama.js
 Drama subject: Thea (classroom, page hand) and the two-faced Phantom (world, boss, phase two with masks on sticks), plus the X/O swap attack with little curtains.
