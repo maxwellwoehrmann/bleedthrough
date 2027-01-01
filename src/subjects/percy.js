@@ -31,8 +31,8 @@
   function nap(c, u, N) {
     c.fillStyle = C.nap; c.beginPath(); const n = u.length; for (let i = 2; i < n - 2; i++) for (let m = 0; m < 2; m++) { const [x, y, w] = u[i], b = -N[i][0] * 0.8 - N[i][1] * 0.6, d = b > 0 ? 1 : -1, h = Math.abs(hash(i * 9 + m * 4)), l = w * (0.08 + 0.36 * h) * clamp(Math.abs(b) * 1.6 - 0.3); if (l < 3) continue; const o = m * 0.5 + 0.2 * h, sx = lerp(x, u[i + 1][0], o), sy = lerp(y, u[i + 1][1], o), ax = sx + N[i][0] * d * w * 0.52, ay = sy + N[i][1] * d * w * 0.52, tx = -N[i][1], ty = N[i][0], z = 1.5 + 1.3 * h; c.moveTo(ax - tx * z, ay - ty * z); c.lineTo(ax - N[i][0] * d * l + tx * l * 0.4, ay - N[i][1] * d * l + ty * l * 0.4); c.lineTo(ax + tx * z, ay + ty * z); } c.fill();
   }
-  /* a piece of his sleeve, i: which of the two coats. In ink: black, with the light along one side, or nobody would know where he stops and the night begins. bare: no strokes on this one */
-  function cloth(g, q, i, o, bare) { if (pot === 'full') return tube(g, q, C.coat[i], o); tube(g, q, C.ink, Object.assign({}, o, { w: [o.w[1], o.w[1]], inside: null })); tube(g, q, C.coat[i], Object.assign({}, o, { w: [1, 4], shade: 3.7, ink: C.edge, inside: bare ? null : nap })); }
+  /* a piece of his sleeve, i: which of the two coats. In ink: black, with the light along one side, or nobody would know where he stops and the night begins. bare: no strokes on this one. o.melt: light on the upper side only, because this is a shoulder and not the end of something */
+  function cloth(g, q, i, o, bare) { if (pot === 'full') return tube(g, q, C.coat[i], o); tube(g, q, C.ink, Object.assign({}, o, { w: [o.w[1], o.w[1]], inside: null })); tube(g, q, C.coat[i], Object.assign({}, o, { w: [1, 4], shade: 3.7, ink: C.edge, inside: bare ? null : nap }, o.melt ? { w: [-3, 4] } : null)); }
   const mirror = (s) => s.replace(/(^|\s)(-?[\d.]+),/g, (m, a, x) => a + -parseFloat(x) + ',');
 
   /* how hard this blow was, 0.35 .. 1: s.hurt is over in half a second, the face he pulls lasts longer */
@@ -122,8 +122,10 @@
     for (const [n, due] of [['worse', e > 0 || hp < 0.7], [k + 'Red', hp < 0.34], [k + 'Full', hp < 0.34]]) if (due && L[n].dirty) { L[n].paint(); break; }       // a picture nobody needs yet is painted in a quiet moment before that, and one at a time
     twice(g, s, () => {
       one(g, k, s);
-      if (u > 0.01 && u < 0.99) { const q = Math.abs(Math.cos(u * Math.PI)), mid = -300, h = 154 * q; g.fillStyle = C.ink; g.fillRect(-520, -560, 1040, mid - h + 560); g.fillRect(-520, mid + h, 1040, BOT - 4 - mid - h); g.fillStyle = C.ledge; g.fillRect(-520, mid - h - 5, 1040, 5); g.fillRect(-520, mid + h, 1040, 5); }
-      else if (u >= 0.99) { fans(g, t, s); giant(g, t, s); } else flies(g, t);
+      // the board turns over, and only the board. Somebody must have run into the projector with it: for a moment there is no light
+      if (u > 0.01 && u < 0.99) { const q = Math.abs(Math.cos(u * Math.PI)), mid = -300, h = 154 * q; g.fillStyle = C.ink; g.fillRect(-520, -560, 584, mid - h + 560); g.fillRect(-520, mid + h, 584, BOT - 4 - mid - h); g.fillStyle = C.ledge; g.fillRect(-520, mid - h - 5, 584, 5); g.fillRect(-520, mid + h, 584, 5); }
+      if (u > 0.4 && u < 0.6) { g.fillStyle = C.screen; g.beginPath(); g.moveTo(80, -420); g.lineTo(440, -420); g.lineTo(440, -46); g.lineTo(80, -54); g.fill(); } else if (u >= 0.6) giant(g, t, s);
+      if (u >= 0.99) fans(g, t, s); else if (u <= 0.01) flies(g, t);
     });
   }
   /* his public. It looks where he looks, all of it, and it blinks as one */
@@ -482,7 +484,7 @@
     const { p, coat } = M, e = p.el, o = { w: [2.4, 7.5], ink: C.ink, round: 1, blunt: 0.9 }; if (p.grip > 2.5) upper(g, M);
     cloth(g, [[e[0], e[1], 86], [lerp(e[0], w[0], 0.5) - 5, lerp(e[1], w[1], 0.5) + 3, 76], [w[0], w[1], 53]], coat, { ...o, blunt: 0.04, inside: (c, s, N) => F.combed(c, s, N, lerp(0.52, 0.08, smooth(-10, 56, e[1])), C.ink, 12) });          // with the elbow above the desk it is one arm, not two pieces with the night in between
   }
-  const upper = (g, M, e = M.p.el, bare) => { const { p, coat } = M, a = Math.min(1, Math.hypot(e[0] - p.body[0] + 112, e[1] - p.body[1] + 26) / 60); cloth(g, [[p.body[0] - 112, p.body[1] - 24, 90], [lerp(p.body[0] - 112, e[0], a), lerp(p.body[1] - 24, e[1], a), 86]], coat, { w: [2.4, 7.5], ink: C.ink, round: 1, blunt: 0.9, inside: (c, s, N) => F.combed(c, s, N, 0.14, C.ink, 14) }, bare); };
+  const upper = (g, M, e = M.p.el, bare) => { const { p, coat } = M, a = Math.min(1, Math.hypot(e[0] - p.body[0] + 112, e[1] - p.body[1] + 26) / 60); cloth(g, [[p.body[0] - 112, p.body[1] - 24, 90], [lerp(p.body[0] - 112, e[0], a), lerp(p.body[1] - 24, e[1], a), 86]], coat, { w: [2.4, 7.5], ink: C.ink, round: 1, blunt: 0.9, inside: (c, s, N) => F.combed(c, s, N, 0.14, C.ink, 14), melt: p.grip > 2.5 }, bare); };
   /* an apple in a hand: four fingers round it on one side, the thumb on the other */
   function hold(g, t, M, x, y, rot, size, roll = 0) {
     const up = rot; rot += roll; const { p, coat } = M, c = Math.cos(rot), d = Math.sin(rot), wx = x + (4 * c - 92 * d) * size, wy = y + (4 * d + 92 * c) * size, k = p.crush, sq = Stage.calm ? 0 : Math.sin(t * 53) * 0.02 * k;

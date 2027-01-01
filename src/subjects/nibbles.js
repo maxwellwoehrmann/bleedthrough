@@ -129,6 +129,7 @@
     for (const q of ['252,-430,9 252,-300,9 253,-180,9', '326,-430,6 326,-300,6 327,-184,6', '246,-258,6 330,-259,6 430,-261,6']) brush(q, { rough: 0.7 }).fill(g, full ? C.paper : C.ink); brush(`247,-400,1 247,-290,2.4 248,${SILL},1.4`, { rough: 0.6, dry: 0.2 }).fill(g, full ? C.ink : C.far);
     blot(`238,${SILL}! 430,${SILL - 3}! 430,${SILL + 13}! 262,${SILL + 14}!`, { rough: 0.8 }).fill(g, full ? C.paper : C.ink); brush(`238,${SILL},2 340,${SILL - 1},4 430,${SILL - 2},3`, { rough: 0.8 }).fill(g, full ? C.ink : C.sheen);
   }
+  /* where the health bar reaches far down, what hangs under it hangs lower (dy, in paintRoom), or one would read half a word */
   const postAt = (v) => Math.max(v.l + 52, -218), SHELF = -126;
   /* where the lamp falls on the wall. The same seed for the ink and for the colour: one lies exactly on the other */
   const pool = (g, x) => { seed(250400); const q = []; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = 1 + 0.05 * hash(i * 5); q.push(`${(x + 16 + Math.cos(a) * 118 * r).toFixed(1)},${(-284 + Math.sin(a) * 112 * r).toFixed(1)}`); } blot(q.join(' '), { rough: 2, step: 8 }).fill(g, C.light); feather(q.concat(q[0]).join(' '), { n: 90, len: [8, 30], w: 7, flat: 1, flip: 1 }).fill(g, C.light); };
@@ -136,19 +137,19 @@
   const CUTS = ['-150,-128,2 -126,-34,22 -84,62,20 -34,148,2', '-96,-142,2 -66,-38,29 -24,62,25 26,150,2', '-36,-140,2 -4,-40,27 38,54,24 84,140,2', '28,-122,2 56,-44,20 92,30,17 126,96,2'];
   const cuts = (g, x, y) => { seed(250500); for (const [w, c] of [[9, C.ink], [0, C.light]]) for (const q of CUTS) { const p = q.split(' ').map((a) => a.split(',').map(Number)); brush(p.map(([a, b, l]) => `${x + a},${y + b},${l + w}`).join(' '), { rough: w ? 1 : 2.2, step: 6, seed: 250510 + p[0][0] }).fill(g, c); if (!w) for (const d of [0, 1]) feather(p.map(([a, b, l], i) => `${x + a + (d ? 0.42 : -0.42) * l},${y + b}`).join(' '), { n: 11, len: [6, 22], w: 7, dir: d ? -0.5 : 2.6 }).fill(g, c); } };
   function paintRoom(g, mode, v) {
-    seed(250000 + mode * 60); const px = postAt(v), full = pot === 'full'; g.fillStyle = full && !mode ? C.wall : C.ink; g.fillRect(-520, -560, 1040, 620);
+    seed(250000 + mode * 60); const px = postAt(v), full = pot === 'full', dy = clamp(v.t + 368, 0, 32), lower = (fn) => at(g, 0, dy, 0, 1, fn); g.fillStyle = full && !mode ? C.wall : C.ink; g.fillRect(-520, -560, 1040, 620);
     if (!full || mode) for (const q of ['-500,-330,8 -430,-344,34 -330,-326,10', '-500,-210,10 -420,-196,36 -300,-206,12', '-470,-88,8 -390,-70,30 -290,-84,10', '20,-380,10 210,-360,34 430,-372,12', '60,-150,10 240,-130,36 430,-146,14']) brush(q, { rough: 2, dry: 0.5, bristle: 3.2, step: 9 }).fill(g, full ? C.wall : C.dim);      // what the sponge of three years has left on the wall
     if (!mode) {
       // the sun comes in low there, as soon as there is somebody whom it can shine on
       if (full) for (const [x, y, w, h] of [[36, -236, 118, 98], [168, -240, 118, 98], [44, -126, 118, 92], [176, -130, 118, 92]]) quad(g, [[x, y], [x + w, y - 6], [x + w + 26, y + h - 6], [x + 26, y + h]], C.light); pane(g); coats(g);
-      hatch(`-352,-334! ${px - 40},-404! ${px - 20},-176! -366,-296!`, { a: -0.06, s: 8.4, w: 2.2, fray: 30, dash: 90 }).fill(g, full ? C.light : C.far); pool(g, px);
-      hatch(`${px - 130},-214! ${px + 130},-214! ${px + 120},-160! ${px - 120},-160!`, { a: 0.16, s: 7, w: 3.2, fray: 30 }).fill(g, full ? C.wall : C.ink); brush(`${px + 44},-204,2 ${px + 60},-280,12 ${px + 52},-350,2`, { rough: 1.4, dry: 0.4 }).fill(g, full ? C.wall : C.ink);      // it is round, and nobody has dusted it
+      lower(() => { hatch(`-352,-334! ${px - 40},-404! ${px - 20},-176! -366,-296!`, { a: -0.06, s: 8.4, w: 2.2, fray: 30, dash: 90 }).fill(g, full ? C.light : C.far); pool(g, px);
+        hatch(`${px - 130},-214! ${px + 130},-214! ${px + 120},-160! ${px - 120},-160!`, { a: 0.16, s: 7, w: 3.2, fray: 30 }).fill(g, full ? C.wall : C.ink); brush(`${px + 44},-204,2 ${px + 60},-280,12 ${px + 52},-350,2`, { rough: 1.4, dry: 0.4 }).fill(g, full ? C.wall : C.ink); });      // it is round, and nobody has dusted it
       if (full) { for (const q of ['-520,-560! -250,-560! -330,-400! -396,-250! -520,-120!', '250,-560! 520,-560! 520,-60! 430,-60! 420,-330!']) hatch(q, { a: 0.9, s: 11, w: 5, fray: 60 }).fill(g, C.ink); hatch('40,-170! 236,-176! 226,-120! 60,-112!', { a: 0.7, s: 8, w: 2.6, fray: 40 }).fill(g, C.ink); feather('-520,-4 520,-4', { n: 60, len: [3, 13], w: 15, dir: -1.3, flat: 1 }).fill(g, C.ink); }
-      poster(g, px, -278, -0.045, false); brush('-370,-470,3 -371,-400,3.4 -366,-346,3.4', { rough: 0.5 }).fill(g, C.far); heater(g, -366, -348, -0.7);
+      lower(() => { poster(g, px, -278, -0.045, false); brush('-370,-520,3 -371,-400,3.4 -366,-346,3.4', { rough: 0.5 }).fill(g, C.far); heater(g, -366, -348, -0.7); });
       g.fillStyle = C.ink; blot(`-520,${SHELF}! -300,${SHELF - 3}! -300,${SHELF + 14}! -520,${SHELF + 16}!`, { rough: 0.8 }).fill(g, C.ink); brush(`-520,${SHELF},3 -400,${SHELF - 1},5 -304,${SHELF - 2},3`, { rough: 0.8 }).fill(g, C.rim); hatch(`-520,${SHELF + 16}! -300,${SHELF + 12}! -310,${SHELF + 50}! -520,${SHELF + 60}!`, { a: 0.1, s: 8, w: 2, fray: 40 }).fill(g, full ? C.ink : C.dim);
       jar(g, -352, SHELF - 2, 0.9, 'SEEDS'); jar(g, -424, SHELF - 2, 1, 'MORE');
     } else {
-      pane(g); poster(g, px + 4, -270, 0.16, true); cuts(g, px - 26, -284); brush('-372,-470,3 -374,-420,3.4 -368,-360,2.4 -362,-352,1', { rough: 0.5 }).fill(g, C.far);      // there is the cable, and there is no lamp
+      pane(g); lower(() => { poster(g, px + 4, -270, 0.16, true); cuts(g, px - 26, -284); }); brush('-372,-470,3 -374,-420,3.4 -368,-360,2.4 -362,-352,1', { rough: 0.5 }).fill(g, C.far);      // there is the cable, and there is no lamp
       // the shelf has come off on one side, and the seeds are wherever seeds go
       at(g, -350, SHELF + 6, 0.22, 1, () => { blot('-150,0! 46,-3! 46,12! -150,14!', { rough: 0.8 }).fill(g, C.ink); brush('-150,0,3 -40,-1,5 44,-2,3', { rough: 0.8 }).fill(g, C.rim); }); at(g, -376, SHELF - 6, -1.2, 0.9, () => jar(g, 0, 34, 1, 'SEEDS'));
       const Z = rnd(250030); for (let i = 0; i < 26; i++) { const u = Z(), x = -352 + u * 46 + Z.range(-9, 9), y = SHELF + 2 + u * 100 + Z.range(-16, 16); at(g, x, y, Z() * TAU, 1, () => dot(g, 0, 0, 4.4, 2.3, C.rim)); }
