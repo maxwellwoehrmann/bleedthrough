@@ -321,6 +321,13 @@
   }
   /* only its shadow, for somebody who puts something between the two. more: px it is larger on every side */
   function cast(g, s, x, y, { rot = 0, k = 1, lift = 0, more = 0 } = {}) { if (!s.front) return; const [dx, dy] = shade(lift), K = k * (1 + lift * 0.035); under(g, s, x, y, rot, K, K, dx, dy, more); }
+  /* A sheet that lies still is one picture: its soft shadow, its hard one, the paper and whatever is on it, painted together once. That is a third of the work of laying them over each other in every frame, and there can be three of them and a strip. lift: how high it lies for good.
+     over(g): what is on it, from its middle. tint: everything but the shadow multiplied by this colour, for a sheet in the dark. rim: with the yellow paint round it */
+  function lay(s, { lift = 0, over = null, tint = null, rim = false } = {}) {
+    /* room for the soft shadow to end by itself: the higher it lies, the further down it falls */ const D = s.D, M0 = Math.round(48 + 44 * lift), w = s.w + 2 * M0, h = s.h + 2 * M0, cv = canvas(w * D, h * D), g = cv.getContext('2d'), home = (q) => { q.setTransform(D, 0, 0, D, w / 2 * D, h / 2 * D); return q; }, it = (q) => { q.drawImage(s.front, -s.w / 2 - s.m, -s.h / 2 - s.m, s.front.width / D, s.front.height / D); if (over) { q.save(); over(q); q.restore(); } }; under(home(g), s, 0, 0, 0, 1, 1, ...shade(lift), rim ? 9 : 0); if (rim) drawRim(g, s, 0, 0, {}); if (!tint) { it(g); return cv; }
+    const a = canvas(cv.width, cv.height), b = canvas(cv.width, cv.height), A = a.getContext('2d'), M = b.getContext('2d'); it(home(A)); M.drawImage(a, 0, 0); A.setTransform(1, 0, 0, 1, 0, 0); A.globalCompositeOperation = 'multiply'; A.fillStyle = tint; A.fillRect(0, 0, a.width, a.height); A.globalCompositeOperation = 'destination-in'; A.drawImage(b, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(a, 0, 0); drop(a, b); return cv;
+  }
+  function drawLaid(g, cv, s, x, y, { rot = 0, k = 1, lift = 0 } = {}) { const K = k * (1 + lift * 0.035), w = cv.width / s.D, h = cv.height / s.D; g.save(); g.translate(x, y); g.rotate(rot); g.scale(K, K); g.drawImage(cv, -w / 2, -h / 2, w, h); g.restore(); }
   function put(g, s, cv, x, y, rot, kx, ky, dx, dy, shadow) {
     if (shadow !== false) under(g, s, x, y, rot, kx, ky, dx, dy);
     g.save(); g.translate(x, y); g.rotate(rot); g.scale(kx, ky); g.drawImage(cv, -s.w / 2 - s.m, -s.h / 2 - s.m, cv.width / s.D, cv.height / s.D); g.restore();
@@ -667,5 +674,5 @@
   BT.Paper = { C, dpr, SIDE, KIND, TIME, pose, act, clock,
     paint, skin, make, strip, order, pad, build, outline, contour, rule, crease, poly, print, scrawl, punch, line, shape, at, oval,
     tape, STRAPS, spark, clip: clipOn, staple, ring: ringOf, doodle, DOODLE, pair, stamp, stamper, slap, bit, TAPE,
-    sweep: () => shelf.sweep(), hand, handWidth, flow, ruler: () => { ruler = ruler || canvas(1, 1).getContext('2d'); return ruler; }, carve, carveWidth, WRITER, wood, planks, TEAL, drawRim, cast, table };
+    sweep: () => shelf.sweep(), hand, handWidth, flow, ruler: () => { ruler = ruler || canvas(1, 1).getContext('2d'); return ruler; }, carve, carveWidth, WRITER, wood, planks, TEAL, rim: rimOf, drawRim, cast, lay, drawLaid, table };
 })(window.BT = window.BT || {});
