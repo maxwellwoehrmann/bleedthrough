@@ -25,7 +25,7 @@
    Pictures of a fixed size are painted once, by BT.Marks: this file fills Marks.SIGN, Marks.COVER (g, a square of 100 units, 0,0 in the middle) and Marks.OKIND (g, M): the O itself with M.o(scale, x, y), M.flip: it stands in the right half of the page */
 (function (BT) {
   'use strict';
-  const Marks = BT.Marks; if (!Marks) return; const Ink = BT.Ink, { TAU, clamp, lerp, outCubic, inCubic, outBack, noise1, rnd, form, blot, brush } = Ink, { cos, sin, PI, max, min, abs, hypot, atan2, round } = Math;
+  const Marks = BT.Marks; if (!Marks) return; const Ink = BT.Ink, { TAU, clamp, lerp, outCubic, inCubic, outBack, noise1, rnd, form, blot, brush } = Ink, { cos, sin, PI, max, min, abs, hypot, atan2, round, floor, ceil } = Math;
   const C = { ink: '#14100f', cream: '#fffaf0', paper: '#f7f1e3', blue: '#1729b4', carbon: '#2a3a9e', pale: '#aebcf5', red: '#d3231b', wood: '#e58a3c', pink: '#ff7fae', teal: '#1f9d8b', green: '#3fa34d', soak: '#5a6fe0', steel: '#c3cfe0', blush: '#ffd2c4', sky: '#dbe3fb', air: '#f1e9d6', dust: '#a89b82' }, N = C.ink;
 
   // ================================================================ the pen. One flat colour and an uneven line of ink round it, as on the page itself: no shadow, no gleam
@@ -105,7 +105,7 @@
     line(g, N, '2,-42,5 10,-56,5 24,-54,4'); cut(g, spikes(15, 6, 7).replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, x, y) => `${+x + 30},${+y - 50}`), C.cream, { w: [2, 3.6] });
     cut(g, '-10,-33! 10,-33! 11,-14 27,0 33,18 23,38 0,45 -23,38 -33,18 -27,0 -11,-14', C.cream, { more: () => { flat(g, '-50,12! -16,17 8,9 50,15! 50,70! -50,70!', col); dot(g, -12, 28, 4.6, C.cream); dot(g, -1, 21, 3, C.cream); } }); cut(g, '-14,-45! 14,-45! 12,-31! -12,-31!', C.wood, { w: [2.8, 5.6] });
   }
-  function comet(g, col) { for (const [x0, y0, x1, y1, w] of [[21, -25, 58, -62, 5], [3, -36, 27, -65, 4], [39, 0, 67, -31, 4]]) flat(g, `${x0 - w},${y0 - w * 0.5}! ${x1},${y1}! ${x0 + w},${y0 + w * 0.5}!`, N); at(g, -9, 11, -0.16, () => cut(g, spikes(43, 19, 5), col, { w: [3, 7.4] })); }
+  function comet(g, col) { for (const [x0, y0, x1, y1, w] of [[21, -25, 58, -62, 5], [3, -36, 27, -65, 4], [39, 0, 67, -31, 4]]) flat(g, `${x0 - w},${y0 - w * 0.5}! ${x1},${y1}! ${x0 + w},${y0 + w * 0.5}!`, N); at(g, -9, 11, -0.16, () => { if (col === C.blue) flat(g, spikes(48, 24, 5), C.cream); cut(g, spikes(43, 19, 5), col, { w: [3, 7.4] }); }); }      // the blue one brings its own rim of paper: it comes down on squares that are blue as well
   /* a crow, sitting. It has read the book already. It looks to the left, dir -1: to the right */
   function crow(g) {
     line(g, N, '-6,30,4 -8,45,3.4 -17,46.6,1', '8,30,4 8,45,3.4 -1,46.6,1'); cut(g, '-22,-35! -50,-20! -20,-15!', C.wood, { w: [2.4, 5] });
@@ -155,7 +155,7 @@
 
   // ================================================================ the words of the language, on the page
   const J = (i) => i;      // squares are numbers in here
-  /* a light wash, and over it a few strokes of the pen, all in one direction. The wash is multiplied, so that what has soaked in shows through, the strokes are not: on soaked paper they are the lighter ones, and an X there stays easy to read. The strokes of one square are kept as a picture: a whole row of them has to cost next to nothing */
+  /* a light wash, and over it a few strokes of the pen, all in one direction. The wash is multiplied, so that what has soaked in shows through, the strokes are not: on soaked paper they are the lighter ones, and an X there stays easy to read. Red over blue would only be mud: what blushes and is soaked already gets the strokes alone. The strokes of one square are kept as a picture: a whole row of them has to cost next to nothing */
   const PEN = { [C.blush]: '#f0a590', [C.sky]: '#aab6e6' }, HATCH = Ink.shelf(6e5);
   function hatched(col, n) {
     const key = col + n, old = HATCH.get(key); if (old) return old.cv; const cv = Ink.canvas(n, n), g = cv.getContext('2d'), s = n / 8, t = max(1, n * 0.013), R = rnd(7); g.fillStyle = col; g.beginPath();
@@ -163,8 +163,10 @@
     g.fill(); HATCH.put(key, { cv }); return cv;
   }
   function mul(g, B, col, x, y, w, h) {
-    if (w < 3 || h < 3) return; const z = B.z, n = max(8, round(z * Marks.scaleOf(g))), cv = hatched(PEN[col] || '#d3c6a4', n); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = B.dim(col); g.fillRect(x, y, w, h); g.globalCompositeOperation = 'source-over';
-    for (let r = 0; r < B.rows; r++) for (let c = 0; c < B.cols; c++) { const X = B.x0 + c * z, Y = B.y0 + r * z, l = clamp((x - X) / z), t = clamp((y - Y) / z), e = clamp((x + w - X) / z), f = clamp((y + h - Y) / z); if (e - l > 0.02 && f - t > 0.02) g.drawImage(cv, l * n, t * n, (e - l) * n, (f - t) * n, X + l * z, Y + t * z, (e - l) * z, (f - t) * z); } g.restore();
+    if (w < 3 || h < 3) return; const z = B.z, n = max(8, round(z * Marks.scaleOf(g))), cv = hatched(PEN[col] || '#d3c6a4', n), wet = col === C.blush && B.wet, r0 = max(0, floor((y - B.y0) / z)), r1 = min(B.rows, ceil((y + h - B.y0) / z)), c0 = max(0, floor((x - B.x0) / z)), c1 = min(B.cols, ceil((x + w - B.x0) / z));
+    const each = (f) => { for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) { const X = B.x0 + c * z, Y = B.y0 + r * z, a = clamp((x - X) / z), b = clamp((y - Y) / z), d = clamp((x + w - X) / z) - a, e = clamp((y + h - Y) / z) - b; if (d > 0.02 && e > 0.02) f(X + a * z, Y + b * z, d, e, a, b, r * B.cols + c); } };
+    g.save(); g.beginPath(); if (wet) each((X, Y, d, e, a, b, i) => { if (!wet(i)) g.rect(X, Y, d * z, e * z); }); else g.rect(x, y, w, h); g.globalCompositeOperation = 'multiply'; g.fillStyle = B.dim(col); g.fill(); g.globalCompositeOperation = 'source-over';
+    each((X, Y, d, e, a, b) => g.drawImage(cv, a * n, b * n, d * n, e * n, X, Y, d * z, e * z)); g.restore();
   }
   /* the paper of a square, of a row, of a column */
   const tint = (g, i, B, col = C.blush) => { const p = B.mid(i), h = B.z / 2 * (B.u < 1 ? outCubic(B.u) : 1); mul(g, B, col, p.x - h, p.y - h, h * 2, h * 2); };
