@@ -48,7 +48,7 @@
   const onto = (c, draw) => { const g = c.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(S.D, 0, 0, S.D, -S.ox * S.D, -S.cy * S.D); draw(g); g.restore(); return c; }, blit = (g, c) => g.drawImage(c, S.ox, S.cy, c.width / S.D, c.height / S.D), part = (g, c, [x, y, w, h]) => { const k = S.D; g.drawImage(c, (x - S.ox) * k, (y - S.cy) * k, w * k, h * k, x, y, w, h); }, at = (g, i, f) => { const p = mid(i), D = S.D; g.save(); g.translate(Math.round(p.x * D) / D, Math.round(p.y * D) / D); f(g); g.restore(); };
 
   /* where it is torn, and the lines on it. q: what has been measured */
-  const torn = (q) => { q.seed = S.seed; q.cut = Sheet.cut(q); q.rim = q.cut.rim; q.lattice = Sheet.grid(q); return q; }, ruled = (g, q) => q.lattice.forEach((l) => l.fill(g, C.ink)), grid = (g) => ruled(g, S);
+  const torn = (q) => { q.seed = S.seed; q.cut = Sheet.cut(q); q.rim = q.cut.rim; q.lattice = Sheet.grid(q); return q; }, ruled = (g, q) => { const keep = Ink.boil; Ink.boil = 0; q.lattice.forEach((l) => l.fill(g, C.ink)); Ink.boil = keep; }, grid = (g) => ruled(g, S);
   /* The sheet with nothing on it but what somebody has written in its margin. A boss has unfolded his: it shows where. Paint and noise are a picture of their own, because the number at the top is another one on every page */
   const clean = (g) => {
     if (!S.names.sheet) { S.names.sheet = 'there'; S.sheet = onto(large(S.sheet), (h) => Sheet.paint(h, S, S.cut)); } blit(g, S.sheet); const d = D(), foe = d && d.foe; if (foe && foe.boss && S.rows > 3 && S.rows === S.cols) Sheet.folded(g, S, S.x0 + S.z * (S.rows - 1), S.y0 + S.z * (S.rows - 1)); Sheet.jot(g, S, { subject: foe && foe.subject, page: S.n || 1 });
@@ -523,9 +523,9 @@
   function base(g) { const v = Stage.view, k = S.kick; Stage.page(g); g.scale(1 / v.p, 1 / v.p); g.translate(-v.pcx, -v.pageY); if (Math.abs(k.y) + Math.abs(k.r) * 200 > 0.05) { const x = S.mx, y = (S.top + S.bottom) / 2; g.translate(x, y + k.y); g.rotate(k.r); g.translate(-x, -y); } }
   /* Across: everything round their window is the dark desk, scratched and cracked, and the paper lies on it. One picture, laid down in strips: what the paper hides anyway is left out */
   function night(g, v, m) {
-    const [x, , w] = v.hero, [a, b] = v.flip ? [0, x] : [x + w, v.W], [l, r, t, d] = S.film || Math.abs(S.kick.y) + Math.abs(S.kick.r) * v.W > 9 ? [b, b, 0, 0] : [S.left + m, S.right - m, S.top + m, S.foot - m], k = Math.min(S.D, 1.5);
-    if (!S.names.desk) { S.names.desk = 'there'; drop(S.desk); S.desk = canvas(Math.ceil((b - a) * k), Math.ceil(v.H * k)); const q = S.desk.getContext('2d'); q.setTransform(k, 0, 0, k, -a * k, 0); Sheet.desk(q, S, [a, 0, b - a, v.H]); }
-    const strip = (x0, y0, x1, y1) => { if (x1 > x0 && y1 > y0) g.drawImage(S.desk, (x0 - a) * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0); }; if (l >= r) return strip(a, 0, b, v.H);
+    const [x, , w] = v.hero, [a, b] = v.flip ? [0, x] : [x + w, v.W], [l, r, t, d] = S.film || Math.abs(S.kick.y) + Math.abs(S.kick.r) * v.W > 9 ? [b, b, 0, 0] : [S.left + m, S.right - m, S.top + m, S.foot - m], k = Math.min(S.D, 4096 / Math.max(b - a, v.H)), on = (x) => Math.round(x * k) / k;      // as sharp as the screen, without holes, and cut where a pixel ends: then it is copied and not stretched, and that is half the time
+    if (!S.names.desk) { S.names.desk = 'there'; drop(S.desk); S.desk = canvas(Math.ceil((b - a) * k), Math.ceil(v.H * k)); const q = S.desk.getContext('2d', { alpha: false }); q.setTransform(k, 0, 0, k, -on(a) * k, 0); Sheet.desk(q, S, [a, 0, b - a, v.H]); }
+    const strip = (x0, y0, x1, y1) => { x0 = on(x0); y0 = on(y0); x1 = Math.min(on(x1), on(a) + S.desk.width / k); y1 = Math.min(on(y1), S.desk.height / k); if (x1 > x0 && y1 > y0) g.drawImage(S.desk, (x0 - on(a)) * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0); }; if (l >= r) return strip(a, 0, b, v.H);
     strip(a, 0, b, t + 1); strip(a, d - 1, b, v.H); strip(a, t, l + 1, d); strip(r - 1, t, b, d);
   }
   Board.draw = (g, t, dt = 0) => {
