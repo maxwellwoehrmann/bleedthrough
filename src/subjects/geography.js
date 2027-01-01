@@ -239,13 +239,13 @@
     const a = wet[1], b = wet[2], H = hung(Stage.view), odd = s.mood === 'rattled' || s.mood === 'hurt' || s.mood === 'crossed' || s.morph, lean = kidLean(t, s), up = b > 0.5;
     if (a <= 0) lay(g, L.room); else if (b < 1) { if (a < 1) { lay(g, L.room); g.save(); tide(g, a, ALL); g.clip(); } lay(g, L.tint); if (a < 1) g.restore(); }      // the tide comes in
     if (b > 0) { g.save(); if (b < 1) { tide(g, b, ALL); g.clip(); } lay(g, L.loud); g.restore(); }
-    const r = K.r; if (r && Math.abs(t - K.met) < 0.15 && r.p.sink < 40 && !s.morph) { g.save(); tilted(g, () => { g.beginPath(); g.rect(H.sheet[0], -440, H.sheet[1] - H.sheet[0], 410); }); g.clip(); g.translate(r.hx + 20, r.hy + 46); g.rotate(r.turn); g.scale(r.size, r.size); K.cast.draw(g); g.restore(); }      // his shadow
+    const r = K.r; if (r && Math.abs(t - K.met) < 0.15 && r.p.sink < 40 && !s.morph) { g.save(); g.beginPath(); g.rect(H.sheet[0], -440, H.sheet[1] - H.sheet[0] + 2, 440); g.clip(); g.translate(r.hx + 20, r.hy + 46); g.rotate(r.turn); g.scale(r.size, r.size); K.cast.draw(g); g.restore(); }      // his shadow
     g.fillStyle = INK; g.fillRect(-560, 9, 1120, Stage.view.b + 60);
     tilted(g, () => {
       // the dotted line wanders on, and starts again
-      const n = R.route.length, u = (t * 7) % (n + 34), from = Math.max(0, u - n - 16) * 3, c0 = up ? C.pale : PAPER; g.save(); g.beginPath(); g.rect(H.sheet[0], -440, H.sheet[1] - H.sheet[0] - 8, 404); g.clip();
-      for (let i = Math.floor(from); i < Math.min(n, u); i++) { const q = R.route[i]; dot(g, q[0], q[1], 5.2, 5.2, c0); dot(g, q[0], q[1], 3.4, 3.4, INK); }
-      const z = R.route[Math.min(n - 1, Math.floor(u))]; if (u < n + 16) for (const [w, c] of [[11, c0], [5.6, up ? C.hot : INK]]) for (const d of [-1, 1]) line(g, [[z[0] - 9, z[1] - 9 * d, w * 0.7], [z[0], z[1], w], [z[0] + 9, z[1] + 9 * d, w * 0.7]], c); g.restore();
+      const n = R.route.length, u = (t * 7) % (n + 34), from = Math.max(0, u - n - 16) * 3, c0 = up ? C.pale : PAPER, seen = ([x, y]) => x > H.sheet[0] + 6 && x < H.sheet[1] - 8 && y > H.top && (x < -128 || x > 84 || y < -262);      // not behind his head
+      for (let i = Math.floor(from); i < Math.min(n, u); i++) { const q = R.route[i]; if (!seen(q)) continue; dot(g, q[0], q[1], 5.2, 5.2, c0); dot(g, q[0], q[1], 3.4, 3.4, INK); }
+      const z = R.route[Math.min(n - 1, Math.floor(u))]; if (u < n + 16 && seen(z)) for (const [w, c] of [[11, c0], [5.6, up ? C.hot : INK]]) for (const d of [-1, 1]) line(g, [[z[0] - 9, z[1] - 9 * d, w * 0.7], [z[0], z[1], w], [z[0] + 9, z[1] + 9 * d, w * 0.7]], c);
       // lunch is not up for discussion
       H.clocks.forEach(([x, y, k], i) => at(g, x, y, 0, k, () => { const h = i === 0 ? 0 : t * (i === 1 ? 0.5 : -1.9) + i, m = i === 0 ? Math.sin(t * 9) * 0.05 : h * 6; for (const [an, l, w] of [[h, 15, 6.4], [m, 23, 4]]) line(g, [[-Math.sin(an) * 4, Math.cos(an) * 4, w * 0.6], [0, 0, w], [Math.sin(an) * l, -Math.cos(an) * l, w * 0.6]], INK); dot(g, 0, 0, 3.8, 3.8, INK); }));
       const buzz = (t + 3) % 8.3; if (!s.calm && (buzz < 0.07 || (buzz > 0.2 && buzz < 0.26))) { g.fillStyle = INK; g.fillRect(H.exit[0] - 44 * H.exit[2], H.exit[1] - 19 * H.exit[2], 88 * H.exit[2], 38 * H.exit[2]); }      // the lamp in the sign is not well
