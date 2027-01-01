@@ -190,7 +190,7 @@
   // ---------------------------------------------------------------- the sheet
   /* Somebody has torn it out of a ring binder, and it has been through things: no side is straight, and where it tore one sees what paper is made of: a pale rim with fibres standing out of it, and bites. The corner at the bottom right will not lie flat, and under it lies the rest of the pad, a little turned.
      q is what the board has measured: { left, right, top, foot: the sheet, x0, y0, z, rows, cols: the squares on it, u: a pixel on a phone, side: it lies across, seed }. All of it in stage pixels
-       sheet.cut(q) -> c          where its edges are. c.rim: the outline, c.all: with the pad below it, c.wet: as far as ink can run (not onto the corner that has curled up)
+       sheet.cut(q) -> c          where its edges are. c.rim: the outline, c.all: with the pad below it, c.wet: as far as ink can run (not onto the corner that has curled up), c.under: everything but that corner, for what may stick out over the edge but not lie on top of it
        sheet.paint(g, q, c)       the pad below and the sheet, without the lines        sheet.jot(g, q, { subject, page })   what somebody has written in the margin: and where a match has been too near: the things that are others on every page
        sheet.grid(q) -> [shape]   the lines: pulled by hand, one this way and the next one that way        sheet.folded(g, q, x, y)   the two creases of a page that has been unfolded
        sheet.gloom(g, q)          the dark that comes in from the edges while something is lit: brushed black, and the middle stays white
@@ -234,7 +234,7 @@
     function cut(q) {
       const E = edge(q, K(q), q.seed % 89 + 3), k = K(q), P = inset(E, (e) => e.e), rim = trail(P), pad = trail(inset(edge(q, 0, q.seed % 89 + 40), (e) => e.e)), all = new Path2D(rim), f = (q.side ? 1 : 0.62), X = (q.left + q.right) / 2, Y = (q.top + q.foot) / 2;
       for (const [x, y, r] of PAD) all.addPath(pad, new DOMMatrix([Math.cos(r * f), Math.sin(r * f), -Math.sin(r * f), Math.cos(r * f), X + x * q.u * f - Math.cos(r * f) * X + Math.sin(r * f) * Y, Y + y * q.u * f - Math.sin(r * f) * X - Math.cos(r * f) * Y]));
-      return { E, rim, pad, all, k, wet: trail(P.filter(([x, y]) => x + y < q.right + q.foot - k * 1.02)) };
+      return { E, rim, pad, all, k, under: around(q, k * 1.02), wet: trail(P.filter(([x, y]) => x + y < q.right + q.foot - k * 1.02)) };
     }
     /* the tone of the paper, a little cloudy, and its tooth: two small pictures, laid on large. They are made of numbers, nothing is read back */
     let cloud = null, tooth = null; Ink.onWiped(() => { Ink.drop(cloud, tooth); cloud = tooth = null; });

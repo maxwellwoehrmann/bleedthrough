@@ -29,10 +29,12 @@
   // ================================================================ where things are
   /* left, right, top, foot: the sheet, before it was torn. bottom: what can be used of it. deep: where its picture ends; that is a little wider than the sheet, because the pad below it sticks out */
   /* A page has a margin on the left, for the holes and for whatever somebody had to write there. Three and four squares in a row give way for it, as far as a thumb allows (THUMB); more of them are small enough as it is and go from side to side, as the stage has laid them out.
-     They still end at the right where they always did, and what is left over above and below them goes above, where the number of the page stands, and below, where the corner curls up. This is the only place that knows about it, everybody else asks for x0, y0 and z */
+     They still end at the right where they always did, and what is left over above and below them goes above, where the number of the page stands, and below, where the corner curls up. This is the only place that knows about it, everybody else asks for x0, y0 and z.
+     With a margin there is room to be exact: the grid begins on a pixel of the glass and a square is an even number of them. So the pictures of the marks (pic: even too) lie pixel on pixel, which is sharper, and quicker as well because nothing has to be smoothed */
   const MARGIN = 35, THUMB = 84;
   function measure(rows, cols) {
-    const v = Stage.view, n = Math.max(rows, cols), u = v.z || 1, side = !!v.side, more = side ? 7 * u : 0, left = v.pl + (side ? 2 : 4.5) * u, end = v.x0 + v.grid, all = n > 4 ? v.grid : Math.min(v.grid, Math.max(end - left - MARGIN * u, THUMB * n)), z = all / n, spare = v.grid - all, x0 = end - all + (n - cols) * z / 2, y0 = v.y0 + spare * (side ? 0.7 : 0.5) + (n - rows) * z / 2;
+    const v = Stage.view, n = Math.max(rows, cols), u = v.z || 1, side = !!v.side, more = side ? 7 * u : 0, left = v.pl + (side ? 2 : 4.5) * u, end = v.x0 + v.grid, want = Math.max(end - left - MARGIN * u, THUMB * n), own = n < 5 && want < v.grid, two = v.dpr / 2, pixel = (q) => (own ? Math.round(q * v.dpr) / v.dpr : q);
+    const z = own ? Math.max(Math.floor(want / n * two), Math.ceil(THUMB * two)) / two : v.grid / n, all = z * n, spare = v.grid - all, x0 = pixel(end - all) + (n - cols) * z / 2, y0 = pixel(v.y0 + spare * (side ? 0.7 : 0.5)) + (n - rows) * z / 2;
     return { rows, cols, z, u, side, W: v.pr - v.pl + more * 2, ox: Math.round((v.pl - more) * v.dpr) / v.dpr, mx: v.pcx, D: v.dpr, key: [v.W, v.H, v.pl, v.flip].join(), x0, y0,
       left: v.pl + (side ? 2 : 4.5) * u, right: v.pr - (side ? 3 : 5) * u, top: v.pt + 1, foot: v.pb - (side ? 3 * u : 7), bottom: v.pb - (side ? ROOM : 0), deep: v.pb + (side ? 9 * u : ROOM), edge: v.pb - (side ? 4 : 0), cy: v.pt - 4, from: v.col && v.flip ? v.pl : 0, end: v.col && !v.flip ? v.pr : v.W, roof: v.short ? 0 : v.side ? v.top : v.pt - 8, floor: v.short ? v.H : v.side ? v.stripY : v.pb };
   }
@@ -45,7 +47,7 @@
   /* small ones that are used again and again: painted once, as fine as the glass, 0,0 in the middle. side: how large, in stage pixels */
   const shelf = new Map(); let held = 0;
   const empty = () => { shelf.forEach((c) => drop(c)); shelf.clear(); held = 0; };
-  function pic(name, side, draw) { const px = Math.ceil(side * S.D), key = name + '@' + px; let c = shelf.get(key); if (!c) { if (held > 2.6e7) empty(); c = canvas(px, px); held += px * px * 4; const q = c.getContext('2d'); q.setTransform(S.D, 0, 0, S.D, px / 2, px / 2); draw(q); shelf.set(key, c); } return c; }
+  function pic(name, side, draw) { const px = Math.ceil(side * S.D / 2) * 2, key = name + '@' + px; let c = shelf.get(key); if (!c) { if (held > 2.6e7) empty(); c = canvas(px, px); held += px * px * 4; const q = c.getContext('2d'); q.setTransform(S.D, 0, 0, S.D, px / 2, px / 2); draw(q); shelf.set(key, c); } return c; }
   const lay = (g, c) => { const w = c.width / S.D; g.drawImage(c, -w / 2, -w / 2, w, w); };
   /* large ones: as wide as the paper (upright that is the glass), from its upper edge to under the panel. ox, cy: where they begin */
   const large = (c) => { const w = Math.round(S.W * S.D), h = Math.round((S.deep - S.cy) * S.D); if (!c) return canvas(w, h); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
@@ -314,7 +316,7 @@
   /* How the pictures move: they would go on for ever, here they go to and fro over a few that are painted once. red: from, to, seconds there and back */
   const RED = [-0.2417, 0.2417, 0.967], FRAMES = 8, tri = (x) => { x = ((x % 1) + 1) % 1; return x < 0.5 ? x * 2 : 2 - x * 2; };
   const red = (v, f, wet) => { const [a, b] = RED; return pic('red' + v + '.' + f + (wet ? 'w' : ''), S.z * 1.3, (q) => Look.red(q, S.z, { v, soak: wet ? 2 : 0, t: lerp(a, b, f / (FRAMES - 1)) })); }, SPLIT = 0.26, CUT = 0.42;      // CUT: a mark in pencil has cut it so far, and no further
-  /* The O they can finish with, in red pencil. A finger on HOLD: it jumps. It never touches the lines of the page, so it is laid down last, above the evening: e is how far that has come, and the pencil gives way only a little. What they will do next can be read in any light */
+  /* The O they can finish with, in red pencil. A finger on HOLD: it jumps. It never touches the lines of the page, so it is laid down last, above everything. What they will do next can be read in any light */
   function reds(g, t) {
     S.plan.forEach((q, i) => {
       if (t < q.t0) return; if (stops(i)) { const u = CUT * up(S.finger.t0, 0.1); at(g, i, (h) => { h.globalAlpha = 0.62; halves(h, { cut: Math.max(0.001, u), dir: 0.8, on: 0 }, (w) => lay(w, red(q.v, 0, damp(i) > 1))); }); return; } const f = calm() ? 0 : Math.round(tri(t / RED[2] + i * 0.13) * (FRAMES - 1)), u = up(q.t0, 0.16), H = S.threat, j = H && !calm() ? Math.abs(Math.sin((t - H.t0) * 9 + i)) : 0;
@@ -385,10 +387,10 @@
   }
   /* a light runs down the blade */
   function glint(g, l, u) { if (u <= 0 || u >= 1 || !l.dir || l.c.length < 2) return; const a = mid(l.c[0]), b = mid(l.c[l.c.length - 1]), z = S.z, L = Math.hypot(b.x - a.x, b.y - a.y), h = z * (z < 60 ? 0.33 : 0.26), x = lerp(-z * 0.2, L - z * 0.1, u), w = z * 0.18; g.save(); g.translate(a.x, a.y); g.rotate(Math.atan2(b.y - a.y, b.x - a.x)); g.fillStyle = C.cream; g.globalAlpha = 0.55; for (const [o, q] of [[0, w], [-w * 0.9, w * 0.3]]) { g.beginPath(); g.moveTo(x + o - h * 0.45, -h); g.lineTo(x + o - h * 0.45 + q, -h); g.lineTo(x + o + h * 0.45 + q, h); g.lineTo(x + o + h * 0.45, h); g.closePath(); g.fill(); } g.restore(); }
-  /* an X in such a line, the way its artist lets it wait */
+  /* an X in such a line, the way its artist lets it wait. In the last square its tip goes under the corner that has curled up */
   const blaze = (v) => pic('lit' + v, S.z * 1.5, (h) => Look.lit(h, S.z, { v, t: 0 }));
   function shine(g, m, q, t) {
-    const P = m.P, z = S.z; if (P.hide || P.cut || m.who !== 'X' || P.k < 1) return put(g, m); if (calm()) t = 0; g.save(); g.translate(P.x, P.y - P.lift); if (P.rot) g.rotate(P.rot); g.scale(P.sx, P.sy);
+    const P = m.P, z = S.z; if (P.hide || P.cut || m.who !== 'X' || P.k < 1) return put(g, m); if (calm()) t = 0; g.save(); if (m.i === S.rows * S.cols - 1 && P.lift < 1) g.clip(S.cut.under); g.translate(P.x, P.y - P.lift); if (P.rot) g.rotate(P.rot); g.scale(P.sx, P.sy);
     if (m.k || m.by) { const s = calm() ? 1 : 1 + 0.035 * Math.max(0, Math.sin(t * 6.9 - q.j * 0.9)); g.scale(s, s); ink(g, m); }
     else lay(g, blaze(m.v)); if (m.up && !m.k) foot(g, m.up); g.restore();
   }
