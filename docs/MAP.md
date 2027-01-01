@@ -648,6 +648,7 @@ Detention subject: Brick, classroom only (`solo: true`, no world or boss), stand
 Puts on BT: `Scenes.brick` = { moods, solo, palette, build, free, classroom, student, studentHand }.
 Needs: BT.Ink, BT.Figure (poser, mix, grip, star, drop, corner), BT.Stage, BT.Doodles (optional, with own WALLS drawings), fonts 'Hand' and 'Thick'.
 Before changing: moment(s, t) computes everything once per frame and is shared by classroom, student and studentHand; steady() writes into SPEED.hurt; LOUD overrides SELF when standing; L.stand is painted lazily; positions of both hands go through springs.
+Colours: `C` is the pot of paint in use (POT: bare = ink on bone, dusk = the same with a red light, full); up to s.flood 0.3 only the light turns red (`one`), after that everything is painted a second time in full colour and breaks out of the face (`twice`). Kept pictures exist once per pot, and `dyed(pot, fn)` says which. Never keep a colour outside a function: ask `C` while painting.
 
 ### src/subjects/twins.js
 Detention: the twins Ida and Ada, one rig drawn twice (mirrored), merging into one face at half health (s.enraged). One shared sweater; no boss of its own (`solo: true`).
@@ -660,6 +661,7 @@ Detention's Gwen, a solo character (no boss/world/attack): corridor by day and a
 Puts `BT.Scenes.gwen` {moods, solo: true, palette, build, free, classroom, student, studentHand}.
 Needs `BT.Ink` (knife), `BT.Figure` (incl. mix, hand, star, drop), `BT.Stage`, optional `BT.Doodles` (mirror, draw).
 Know: letters exist only for glyphs in CUT, so a new word needs its glyphs. `studentHand` reuses the frame cached in `G.q` by `student`. `hands(q)` alone decides where each hand is.
+Colours work as in brick.js (POT, dyed, twice, one): up to s.flood 0.3 only the light over the way out turns red. The corridor is L.hall / L.alarm, each also as Red and Full. What lies on top of each other goes into `heap`, not `merge`: merged strokes that run in opposite directions cut holes into each other.
 
 ### src/subjects/grout.js
 Detention art: the janitor Mr. Grout, his mop and his wet-floor sign, the tiled room, the flood from half health, and the one-row swipe. No boss, world or metamorphosis.
