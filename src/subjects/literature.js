@@ -262,7 +262,7 @@
       ROWS.forEach(([y, h], i) => {
         shelf(g, end, i === 2 ? CAT : -168, y, h, 11 + i * 7, tint); ink([`-430,${y + 8},17 -300,${y + 10},14 -156,${y + 8},17`], { rough: 1 }); ink([`-430,${y + 2},1.6 -300,${y + 3},2.4 -160,${y + 1},3.4`], { rough: 0.6 }, paper);
       });
-      ROWS.forEach(([y, h, name, x0], i) => { if (!name) return; const f = 19; g.font = `${f}px Thick`; const z = g.measureText(name).width / 2 + 5; for (const x of [x0, x0 - 132]) if (x + z > end) at(g, x, y + 9, -0.05 + 0.04 * hash(i + x), 1, () => { keep(() => form(`${-z},-13! ${z},-13! ${z},13! ${-z},13!`, { w: [1.6, 4], rough: 0.6 })).draw(g, paper, INK); say(g, name, 0, 1, f, 0, INK, 'Thick'); }); });
+      ROWS.forEach(([y, h, name, x0], i) => { if (!name) return; const f = v.r < 250 ? 15 : 19; g.font = `${f}px Thick`; const z = g.measureText(name).width / 2 + 5; for (const x of [Math.max(x0, 7 - v.r + z), x0 - 132]) if (x + z > end) at(g, x, y + 9, -0.05 + 0.04 * hash(i + x), 1, () => { keep(() => form(`${-z},${-f * 0.68}! ${z},${-f * 0.68}! ${z},${f * 0.68}! ${-z},${f * 0.68}!`, { w: [1.6, 4], rough: 0.6 })).draw(g, paper, INK); say(g, name, 0, 1, f, 0, INK, 'Thick'); }); });
       ink(['-250,-182,1 -252,-204,2.6 -240,-222,2.4 -238,-238,1', '-237,-238,1 -228,-226,2.6 -214,-227,2.4 -202,-240,1', '-202,-240,1 -198,-222,4 -190,-204,4.4 -186,-180,2'], { rough: 0.6 }, paper);       // the light finds the edge of something in the gap between two books
       ink(['-163,-480,3 -161,-240,4.4 -163,0,3'], { rough: 1 }, paper); g.restore();
     });
