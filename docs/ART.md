@@ -1,7 +1,15 @@
 # Art bible: Brush noir, upright
 
-**Decided by the owner:** the *color half* of the Brush noir entry is the look of this game, and the
-game is **built for phones, held vertically**. The bar to meet is any boss in the game at 390x844.
+**Decided by the owner:** Brush noir, and the game is **built for phones, held vertically** (sideways and on a computer it is the same game). The bar to meet is any boss in the game at 390x844.
+
+## Ink on bone, and colour that has to be earned (1 January)
+"I like how the art feels a little more dramatic and how the backgrounds of the students are more filled out. Everything feels more real, dramatic, and impactful." Then, of the demo: "We like the live UI with the new dramatic art. Let's push it to the full game." So, for everybody and everywhere:
+1. **The room is full, and it is dark.** Behind everybody there is a whole room, painted to the edges, in large blacks with a torn brush edge. Never somebody in front of an empty wall.
+2. **Students and Detention are ink `#14100f` on bone.** With the last quarter of their health one shape in the room turns into their colour (`s.flood`), and only the last blow brings all of it (`Epic.colour`). Bosses have their colours from the start, on much more black; in round two it gets darker and more dangerous, not louder.
+3. **A blow drains the picture** to black and bone, only your ink stays blue, and then it is dyed in one flat colour (`src/gfx/epic.js`, docs/STAGE.md).
+4. **The page is a pad that somebody has used**: cream `#f7f1e3`, slim strokes, a torn edge, dark boards under it. "I'm not going for ultra-realistic paper nor an ultra realistic painted stroke nor soaked paper."
+5. **The title poster, INK x PRESS, HOLD, GO! and the bars of health stay plain**, cut with the knife. They have to be read at once, and the paint lives round them.
+6. When somebody's file changes, `tests/faces.js` is red until `node tools/faces.mjs` has painted the small faces again.
 
 ## The ladder: one lamp, one loud thing
 There is a desk lamp in every picture, and at every moment it stands on one thing. That is lit, the rest is night: ink and one dark colour (on the desk where the knickknacks lie that is the teal of its boards). Nothing is taken away, it sleeps. The owner said why: "it's hard to see what the important things are. we shouldnt remove information, but help direct the player to what is important."
@@ -12,7 +20,7 @@ There is a desk lamp in every picture, and at every moment it stands on one thin
 | `danger` they threaten | the square that would give them the page: solid red, its price in hearts on it | their two O's | the page a shade darker, all other marks quieter |
 | `choose` HOLD or GO | what is lit, and GO: the same yellow | the red square, then HOLD | the page in evening violet, what GO takes turns yellow on their health |
 | `go` it is counted | one number | the X that is being counted | line and button go out: the number has left them. What has been counted goes dark |
-| `hit` it lands | the page in their face | the room | the only time the whole room wakes, in full colour |
+| `hit` it lands | the blow, over the whole glass | the number | black and bone, then one flat colour over everything |
 | `them` they write | their new O | their face and hand | the lamp swings over, the room stays dark |
 | `theirs` they get the page | their line: solid red, cream O's | the bite in your heart | your line goes dark, the page deep violet |
 | `boss` something is announced | the words, ink on a strip of paper | the squares they mean | then they shrink to one line under the name |

@@ -145,3 +145,11 @@ After the first time playing it, 28 December. Word for word:
 - Locks, first "make certain uncommon and rare knickknacks tied to unlocked after beating certain students", then simpler: "every boss unlocks their own legendary item once beaten for the first time. Then we change the rules: beating a boss guarantees their legendary and two other knickknacks of at least rare quality. That makes beating bosses have slightly worse rewards. But then there's also a chance in the regular knickknack pools (beating an elite, eddie's shop, etc.) that a legendary appears." (In the code that is `mythical`; whoever plays reads Legendary.) Why: "This idea makes early runs harder, but later runs overall stronger."
 - The black hole's hand: a curled finger shows its nail like the others, and the thumb sits low, "so it doesn't look like the wrist is chubby"
 - Before GO!: "I don't like the music holds the riser when you have a lot of lines lit up." A kick on every quarter note of the song and a bass note instead, "more of a heartbeat"
+
+## The dramatic look, 1 January. The owner's words
+- About a version from long ago: "There are things I miss about it. I like how the art feels a little more dramatic and how the backgrounds of the students are more filled out ... Everything feels more real, dramatic, and impactful." A demo of one period came first
+- The page: "a good middle ground between the old version and new version". "I'm not going for ultra-realistic paper nor an ultra realistic painted stroke nor soaked paper—I wanted just some more detail than the newest, plain white board"
+- Title, INK x PRESS, HOLD, KO! and the bars of health stay as they were before. In the last blow the colour after TAC holds until GO!
+- "We like the live UI with the new dramatic art. Let's push it to the full game"
+- Thea's hand: no fingertips curved like hooks, "regular bent knuckles halfway down her fingers". "The back of the gloves should have the three lines, and the palms should not"
+- Brick's hand with the candy: "Simplify this"
