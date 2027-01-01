@@ -10,6 +10,7 @@
      Icons.order(id, px, o)              a list of jobs that paint one ahead of time, px device pixels wide.   Icons.ready(id, px, o)   is it there?   Icons.warm([ids], px, o)   paint them now
      Icons.sheet({ ids, size, bg, cols, label })   a canvas with many of them
        o.asleep    it does nothing just now: dark and quiet, and still to be recognized on #14100f. (o.spent: the same)
+       o.bone      a pen drawing scratched out of the black: whatever is light is bone, whatever has a color of its own is hatched, the darker the closer. For the things in a fight while they rest (src/ui/hud.js)
        o.solid     '#14100f': nothing but its silhouette, contour and all, in that color
        o.palette   { ink, deep, hot, accent, pale }: every color becomes the one of these five that is as light as it is. If the lightest of them is a dark one, that is asleep as well. 'color', or nothing: as it was drawn
        o.most      never more device pixels than this, for things a camera flies into
@@ -37,18 +38,22 @@
   // ---------------------------------------------------------------- how it looks today
   const SLEEP = ['#0d0a0f', '#3a3344', '#655b6e', '#7c7185', '#91869a'], AT = [0.065, 0.22, 0.42, 0.66, 0.97], rgb = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, luma = (r, g, b) => (r * 0.3 + g * 0.59 + b * 0.11) / 255;
   /* the five colors it is told in instead of its own, and how much of its own shines through. null: as it is */
+  const BONE = { five: [INK, '#c9bea9', '#efe7d6', '#f3ecdc', '#fffaf0'], own: 0, key: 'b', pen: true };
   function dress(o) {
-    const p = o.palette, five = p && p.ink ? [p.ink, p.deep, p.hot, p.accent, p.pale || p.light] : null, dark = five && luma(...rgb(five[4])) < 0.7;
+    if (o.bone) return BONE; const p = o.palette, five = p && p.ink ? [p.ink, p.deep, p.hot, p.accent, p.pale || p.light] : null, dark = five && luma(...rgb(five[4])) < 0.7;
     return o.asleep || o.spent || dark ? { five: SLEEP, own: 0.3, key: 'z' } : five ? { five, own: 0, key: five.join('') } : null;
   }
   /* From here on whatever is painted on g is painted in those colors: every color is translated as it is asked for. So nothing has to be read back, which would hold up a phone until its graphics chip is done */
   const PENS = typeof CanvasRenderingContext2D === 'undefined' ? [] : ['fillStyle', 'strokeStyle'].map((k) => [k, Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, k)]), told = new Map();
-  function dye(g, { five, own, key }) {
+  /* the grey of a drawing that has none: bone with black lines through it, so many device pixels apart however large the thing is drawn. dark: how much of it is black */
+  function hatched(g, k, dark) { const n = k > 0.5 ? 6 : 4, c = canvas(n, n), q = c.getContext('2d'); q.fillStyle = BONE.five[3]; q.fillRect(0, 0, n, n); q.strokeStyle = INK; q.lineWidth = n * 0.71 * dark; q.beginPath(); for (const d of [-n, 0, n]) { q.moveTo(d - 1, n + 1); q.lineTo(d + n + 1, -1); } q.stroke(); const p = g.createPattern(c, 'repeat'); if (p && p.setTransform && typeof DOMMatrix !== 'undefined') p.setTransform(new DOMMatrix([1 / k, 0, 0, 1 / k, 0, 0])); drop(c); return p; }
+  function dye(g, { five, own, key, pen }, unit = 1) {
+    const tones = pen ? [[0.1, 0.27, hatched(g, unit, 0.56)], [0.27, 0.57, hatched(g, unit, 0.34)]] : null, lines = new Map();
     let all = told.get(key); if (!all) { if (told.size > 24) told.clear(); told.set(key, all = new Map()); } const R = five.map(rgb);
     const say = (r, g, b) => { const l = luma(r, g, b), c = [r, g, b]; let j = 0; while (j < 3 && l > AT[j + 1]) j++; const u = clamp((l - AT[j]) / (AT[j + 1] - AT[j])); return c.map((v, q) => Math.round((R[j][q] + (R[j + 1][q] - R[j][q]) * u) * (1 - own) + v * own)); };
     for (const [k, d] of PENS) Object.defineProperty(g, k, { configurable: true, get() { return d.get.call(this); }, set(v) {
-      if (typeof v !== 'string') return d.set.call(this, v); let c = all.get(v);
-      if (!c) { d.set.call(this, v); const w = d.get.call(this), n = w[0] === '#' ? rgb(w).concat(1) : w.slice(w.indexOf('(') + 1, -1).split(',').map(Number); all.set(v, c = `rgba(${say(n[0], n[1], n[2]).join()},${n[3]})`); }      // the browser itself says what a color is in numbers
+      if (typeof v !== 'string') return d.set.call(this, v); let c = all.get(v); if (tones && lines.has(v)) return d.set.call(this, lines.get(v));
+      if (!c) { d.set.call(this, v); const w = d.get.call(this), n = w[0] === '#' ? rgb(w).concat(1) : w.slice(w.indexOf('(') + 1, -1).split(',').map(Number), tone = tones && n[3] > 0.6 && tones.find((q) => { const l = luma(n[0], n[1], n[2]); return l > q[0] && l <= q[1]; }); if (tone) { lines.set(v, tone[2]); return d.set.call(this, tone[2]); } all.set(v, c = `rgba(${say(n[0], n[1], n[2]).join()},${n[3]})`); }      // the browser itself says what a color is in numbers
       d.set.call(this, c); } });
   }
   const flood = (cv, col) => { const g = cv.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height); g.restore(); return cv; };
@@ -60,13 +65,13 @@
   /* an old one: it has no contour of its own, so its silhouette is laid down in ink behind it, a little to the lower right. It is painted next door, on a sheet that is kept for the next one */
   const NEAR = { willReadFrequently: true }; let raw = null;
   function old(g, id, n, k, look, near) {
-    const keepsake = raw; if (near) raw = canvas(n, n); else if (raw && raw.width < n) { drop(raw); raw = null; } if (!raw) raw = canvas(Math.max(n, 160), Math.max(n, 160)); const q = raw.getContext('2d', near ? NEAR : undefined), keep = Ink.boil; if (look) dye(q, look); q.save(); q.clearRect(0, 0, raw.width, raw.height); q.translate(n / 2, n / 2); q.scale(k, k); q.lineCap = q.lineJoin = 'round'; Ink.seed(20000 + hash(id) % 60000); Ink.boil = 0; let bad = false;
+    const keepsake = raw; if (near) raw = canvas(n, n); else if (raw && raw.width < n) { drop(raw); raw = null; } if (!raw) raw = canvas(Math.max(n, 160), Math.max(n, 160)); const q = raw.getContext('2d', near ? NEAR : undefined), keep = Ink.boil; if (look) dye(q, look, k); q.save(); q.clearRect(0, 0, raw.width, raw.height); q.translate(n / 2, n / 2); q.scale(k, k); q.lineCap = q.lineJoin = 'round'; Ink.seed(20000 + hash(id) % 60000); Ink.boil = 0; let bad = false;
     try { OLD[id](q, Object.assign({}, color)); } catch (e) { bad = true; console.error('BT.Icons: ' + id, e); } q.restore(); Ink.boil = keep; if (look) PENS.forEach(([p]) => { delete q[p]; });
     const lay = (x, y) => g.drawImage(raw, 0, 0, n, n, x, y, n, n); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; lay((Math.cos(a) * 1.9 + 0.7) * k, (Math.sin(a) * 1.9 + 1) * k); } flood(g.canvas, INK); lay(0, 0); if (bad || near || n > 320) { drop(raw); raw = near ? keepsake : null; }
   }
   /* px: device pixels from edge to edge. span: how much of its surroundings the sprite has. near: it becomes a file and is never drawn on the glass, so it is painted where the processor can reach it */
   function bake(id, px, o, span = SPAN / BOX, near) {
-    let n = Math.ceil(px * span); if (n - px & 1) n++; const cv = canvas(n, n), g = cv.getContext('2d', near ? NEAR : undefined), k = px / REACH, look = o.solid ? null : dress(o); if (look) dye(g, look);
+    let n = Math.ceil(px * span); if (n - px & 1) n++; const cv = canvas(n, n), g = cv.getContext('2d', near ? NEAR : undefined), k = px / REACH, look = o.solid ? null : dress(o); if (look) dye(g, look, k);
     if (!NEW[id] && OLD[id]) old(g, id, n, px / BOX, look, near); else { g.translate(n / 2, n / 2); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; g.save(); try { if (NEW[id]) NEW[id](g, BT.Cut.C, 0); else unknown(g, id); } catch (e) { console.error('BT.Icons: ' + id, e); } g.restore(); }
     if (o.solid) flood(cv, o.solid); if (look) PENS.forEach(([p]) => { delete g[p]; }); return cv;
   }
