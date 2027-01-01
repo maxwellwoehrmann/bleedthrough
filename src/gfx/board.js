@@ -14,7 +14,7 @@
    X, O, soaked paper, red pencils and the yellow come from BT.Look and nowhere else, the sheet, its lines and the desk from BT.Marx.sheet. Red on the page is them, yellow is GO!, blue is you. */
 (function (BT) {
   'use strict';
-  const Ink = BT.Ink, Stage = BT.Stage, Light = BT.Light, Marks = BT.Marks, Look = BT.Look, { TAU, clamp, lerp, outBack, outCubic, inCubic, noise1, canvas, drop } = Ink;
+  const Ink = BT.Ink, Stage = BT.Stage, Light = BT.Light, Marks = BT.Marks, Look = BT.Look, { TAU, clamp, lerp, outBack, outCubic, inCubic, noise1, rnd, canvas, drop } = Ink;
   const C = Look.C, NONE = [], PALE = '#ebe5d8', ROOM = 26, Sheet = BT.Marx.sheet;      // ROOM: so far the picture of the page goes on under the panel
   const Board = (BT.Board = { speed: 1, sound: true, TILT: 0 }); let S = null;
 
@@ -80,10 +80,16 @@
 
   // ================================================================ letters
   const word = (g, s, x, y, z, col) => { g.font = z + 'px Thick'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y + z * 0.355); }, wide = (g, s, z) => { g.font = z + 'px Thick'; return g.measureText(s).width; };
-  /* a word on a piece of card */
+  /* a word on a dab of paint: one short flat pull of a brush, with a lively edge, and split where it ends. A thin line round it, paper round dark paint and ink round light, so that it can be read at once wherever it hops off. For a letter of size 1 */
+  const DABS = new Map(), light = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 > 140; };
+  function dab(w, v) {
+    const key = Math.round(w * 5) + '/' + v; let p = DABS.get(key); if (p) return p; const R = rnd(v * 71 + 9), a = Math.round(w * 5) / 10, b = 0.62, m = Math.max(3, Math.round(a * 2 / 0.3)), P = []; for (let i = 0; i <= m; i++) P.push([-a + a * 2 * i / m, -b + R.range(-0.05, 0.05) - 0.04 * Math.sin(i / m * 3.1)]);
+    [[0.2, -0.44], [0.05, -0.3], [0.38, -0.12], [0.1, 0.06], [0.28, 0.2], [0.04, 0.38], [0.14, 0.5]].forEach(([x, y]) => P.push([a + x * R.range(0.7, 1.25), y + R.range(-0.04, 0.04)])); for (let i = m; i >= 0; i--) P.push([-a + a * 2 * i / m, b + R.range(-0.05, 0.05)]); [[0.09, 0.34], [0.02, 0.1], [0.12, -0.14], [0.05, -0.38]].forEach(([x, y]) => P.push([-a - x * R.range(0.6, 1.3), y]));
+    p = new Path2D(); P.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); DABS.set(key, p); return p;
+  }
   function tag(g, s, x, y, z, back, col, k = 1) {
-    s = String(s); const w = wide(g, s, z) + z * 0.6, h = z * 1.2, a = w / 2, b = h / 2, thin = z * 0.07, thick = z * 0.2, m = a + thick + 3; if (k <= 0.02) return; g.save(); const x1 = clamp(x, S.ox + m, S.ox + S.W - m); g.translate(x1, y); if (x - S.ox < a) g.translate(x - x1, 0); g.scale(k, k);
-    const card = (l, t, r, q) => { g.beginPath(); g.moveTo(-a - l, -b - t + z * 0.05); g.lineTo(a + r - z * 0.03, -b - t); g.lineTo(a + r, b + q - z * 0.04); g.lineTo(-a - l + z * 0.05, b + q); g.closePath(); }; card(thin, thin, thick * 0.7, thick); g.fillStyle = C.ink; g.fill(); card(0, 0, 0, 0); g.fillStyle = back; g.fill(); word(g, s, 0, 0, z, col); g.restore();
+    s = String(s); const w = wide(g, s, z) + z * 0.36, v = (s.length * 3 + s.charCodeAt(s.length - 1)) % 5, a = w / 2, m = a + z * 0.5; if (k <= 0.02) return; g.save(); const x1 = clamp(x, S.ox + m, S.ox + S.W - m); g.translate(x1, y); if (x - S.ox < a) g.translate(x - x1, 0); g.scale(k, k); g.rotate((v - 2) * 0.018);
+    g.save(); g.scale(z, z); const p = dab(w / z, v); g.lineJoin = 'round'; g.lineWidth = 0.2; g.strokeStyle = light(back) ? C.ink : C.cream; g.stroke(p); g.fillStyle = back; g.fill(p); g.restore(); word(g, s, 0, 0, z, col); g.restore();
   }
 
   // ================================================================ how things move
@@ -350,7 +356,7 @@
     let n = 0; for (const s of S.signs) {
       if (S.spent === S.signs && !s.by) continue; const v = calm() ? 1 : clamp((t - S.signT - 0.1 * n++) / 0.16), z = S.z, good = s.tone === 'good'; if (v <= 0) continue; const own = Signs() && Signs().under(g, s, seen(t, v)); if (own === true) continue;
       if (s.kind === 'band') { const col = s.row === undefined, x = col ? S.x0 + s.col * z : S.x0, y = col ? S.y0 : S.y0 + s.row * z, w = col ? z : z * S.cols, h = col ? z * S.rows : z; if (!own) { g.fillStyle = BACK[good ? 'good' : 'bad']; g.fillRect(x, y, w * (col ? 1 : outCubic(v)), h * (col ? outCubic(v) : 1)); } }
-      else if (s.kind === 'cells') (s.cells || NONE).forEach((c) => at(g, id(c), (h) => { const q = z * v; h.fillStyle = BACK[good ? 'good' : 'bad']; h.fillRect(-q / 2, -q / 2, q, q); if (s.icon && !OVER.has(s.icon) && !S.on[id(c)] && !S.shut.has(id(c))) Marks.sign(h, s.icon, z * 0.6, '#8b7f92'); }));
+      else if (s.kind === 'cells') (s.cells || NONE).forEach((c) => at(g, id(c), (h) => { const q = z * v; h.fillStyle = BACK[good ? 'good' : 'bad']; h.fillRect(-q / 2, -q / 2, q, q); if (s.icon && !OVER.has(s.icon) && !S.on[id(c)] && !S.shut.has(id(c))) Marks.sign(h, s.icon, z * 0.6, '#8c8378'); }));
     }
   }
   /* and what has to stand above the marks: arrows, frames, words in the margin */

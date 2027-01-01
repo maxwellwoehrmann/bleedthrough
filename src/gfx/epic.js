@@ -7,7 +7,7 @@
      Epic.take()               -> g, as large as the glass, black: paint the living picture on it, in as many frames as you like
      Epic.drain({ pal, boss }) and now it is black and white. pal: the palette of whoever sits there (their skin is always paper, whatever colour it is)        boss: their id, if it is the grown-up        close: there is no page in it        head: false, there is no bar with their name either        turned: a place on that bar that is to be the other way round
      Epic.hang(id, tint, hand) makes the sheet 'a' or 'b' out of it. tint: 'bone', 'neg' (the page is black and its lines are bone; they are left alone: nobody gets a face turned inside out), or a colour.   hand(g): their hand, which lies on the page and does not belong to it
-     Epic.show(g, id, hit)     hit 1..0: how hard it has just been struck        Epic.sway(hit)  the same push, for what lies on it
+     Epic.show(g, id, hit)     hit 1..0: how hard it has just been struck        Epic.sway(hit)  the same push, for what lies on it        Epic.give(g, id, k)  and the sheet of paper in it jumps under what has landed on it
    HOW ONE BECOMES THE NEXT. Both eat a hole into the sheet on top, with a wet blue edge that runs ahead of it, and what is under it shows
      Epic.flood(id, x, y, u, seed)    it comes out of the place that was hit, as a puddle with long tongues           Epic.burst(id, cuts, u)   a stroke opens along its whole length
    THE INK. Your blue, with a rim of bare paper, so that it stands on every one of those colours
@@ -18,7 +18,7 @@
    Flashing (src/gfx/go.js sees to it): a new colour at most four times a second, and light and dark change places at most once */
 (function (BT) {
   'use strict';
-  const Ink = BT.Ink, Stage = BT.Stage, { TAU, clamp, lerp, outCubic, rnd, noise1, canvas } = Ink, PI = Math.PI, V = () => Stage.view;
+  const Ink = BT.Ink, Stage = BT.Stage, { TAU, clamp, lerp, outCubic, rnd, noise1, canvas } = Ink, PI = Math.PI, V = () => Stage.view, last = (a) => a[a.length - 1];
   const INK = '#14100f', BONE = '#f3ecdc', BLUE = '#1729b4', DEEP = '#0b1470', GLEAM = '#4058ea', RIM = '#fffaf0', RED = '#d3231b', BLOOD = '#8d0f10', C = { red: RED, blood: BLOOD, ink: INK, bone: BONE, blue: BLUE, deep: DEEP, gleam: GLEAM, rim: RIM };
   const soft = (f, ...a) => { try { return f && f(...a); } catch (e) { console.error('BT.Epic', e); return undefined; } };
 
@@ -48,16 +48,22 @@
   }
 
   // ---------------------------------------------------------------- the picture
-  /* The page has few colours: paper, pale washes, red and ink. So it has a border of its own, right above the red, and so have the bar with their name and the panel. Its edge, a hair wider than it is: turned over that hair is the one line that still says where the page ends */
-  const PAGE = [0.37, 0.45], ROOM = 26, leaf = (more = 0) => { const S = BT.Board && BT.Board.state, v = V(); return S && S.right > S.left ? [S.left - more, S.top - more, S.right - S.left + more * 2, (v.side ? Math.min(S.bottom + ROOM, v.H) : v.stripY - 3) - S.top + more * 2] : null; };      // (the paper goes on under the panel: ROOM, as in board.js)
+  /* The page has few colours: paper, pale washes, red and ink. So it has a border of its own, right above the red, and so have the bar with their name and the panel. On a screen that lies across that is everything but their window */
+  const PAGE = [0.37, 0.45], pad = () => { const S = BT.Board && BT.Board.state; return S && S.right > S.left ? S : null; }, leaf = () => { const S = pad(), v = V(); return S && [S.left, S.top, S.right - S.left, v.stripY - 3 - S.top]; };
   function take() { const g = sheet('tone'); wash(g, 'source-over', INK); return css(g); }
   function drain(o = {}) {
-    const g = css(sheet('tone')), B = border(o.pal, o.boss), v = V(), L = [o.close ? null : leaf(), o.head === false ? null : v.short ? [v.hero[0], 0, v.hero[2] - 4, v.top - 3] : [0, 0, v.W + 1, v.top - 3], o.close || v.side ? null : [0, v.stripY, v.W + 1, v.H - v.stripY + 1]].filter(Boolean), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); L.forEach((q) => g.rect(...q)); g.fill('evenodd'); g.fillStyle = on; L.forEach((q) => g.fillRect(...q)); };
+    const g = css(sheet('tone')), B = border(o.pal, o.boss), v = V(), [hx, hy, hw, hh] = v.hero, L = [o.head === false ? null : v.side ? [hx, 0, hw, v.top - 3] : [0, 0, v.W + 1, v.top - 3]].concat(o.close ? [] : v.side ? [[v.flip ? 0 : hx + hw, 0, v.flip ? hx : v.W - hx - hw + 1, v.H + 1], [hx, hy + hh, hw, v.H - hy - hh + 1]] : [leaf(), [0, v.stripY, v.W + 1, v.H - v.stripY + 1]]).filter(Boolean), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); L.forEach((q) => g.rect(...q)); g.fill('evenodd'); g.fillStyle = on; L.forEach((q) => g.fillRect(...q)); };
     both('saturation', '#808080', '#808080'); both('color-burn', grey(1 - B[0]), grey(1 - PAGE[0])); both('color-dodge', lift(B), lift(PAGE)); if (o.turned && o.head !== false) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.beginPath(); o.turned.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); } g.globalCompositeOperation = 'source-over';
   }
+  /* Upright the panel lies on the lower edge of the page, and its own edge is not straight */
+  const brink = () => { const v = V(), y = v.stripY; return [[-3, y - 2], [v.W * 0.3, y - 5], [v.W * 0.62, y - 1.5], [v.W + 3, y - 6]]; };
+  /* The page turned over, along its own outline (board.js: S.cut.all is the sheet and the ones below it, S.rim the sheet alone). What was ink on it is bone now, its edges as well, and a thin line goes round it, or nobody would see where a black page ends */
+  function turnOver(g) {
+    const S = pad(), v = V(); if (!S || !S.rim) return false; css(g); g.save(); g.beginPath(); g.moveTo(-3, -3); g.lineTo(v.W + 3, -3); if (v.side) { g.lineTo(v.W + 3, v.H + 3); g.lineTo(-3, v.H + 3); } else brink().reverse().forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.clip();
+    g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.fill((S.cut && S.cut.all) || S.rim); g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.lineWidth = 1.7 * (S.u || 1); g.stroke(S.rim); g.restore(); return true;
+  }
   function hang(id, tint, hand) {
-    const g = sheet(id), c = bank.tone; if (!c) return; g.globalCompositeOperation = 'copy'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over'; const L = tint === 'neg' && leaf(1.6);
-    if (L) { css(g); g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.fillRect(...L); g.globalCompositeOperation = 'source-over'; if (hand) onTop(g, hand); }
+    const g = sheet(id), c = bank.tone; if (!c) return; g.globalCompositeOperation = 'copy'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over'; if (tint === 'neg' && turnOver(g) && hand) onTop(g, hand);
     wash(g, 'multiply', tint === 'neg' || tint === 'bone' ? BONE : tint); wash(g, 'lighten', INK); css(g);
   }
   /* their hand lies on the page: it is cut out of the black and white picture along its own outline, and laid on the page that has been turned over, with a hair of bone round it, or dark nails would be gone on dark paper */
@@ -67,6 +73,12 @@
   }
   const sway = (e, n = 0) => { const v = V(), z = 1 + 0.085 * e, t = e * 9 + n; return { z, x: v.W / 2 * (1 - z) + noise1(t, 3) * e * 11, y: v.H / 2 * (1 - z) + noise1(t, 8) * e * 13 }; };
   function show(g, id, e = 0, n = 0) { const c = bank[id]; if (!c || !c.width) return; const d = V().dpr, W = c.width / d, H = c.height / d; if (e < 0.004) { g.drawImage(c, 0, 0, W, H); return; } const s = sway(e, n); g.drawImage(c, s.x, s.y, W * s.z, H * s.z); }
+  /* The sheet of a held picture gives way under something that has just landed on it: it hangs at its upper edge, where their hand lies, and its lower end jumps. k: how far, in heights of the sheet, 0 is where it lies. turn: to the side. The sheets below it do not move. e, n: as in show */
+  function give(g, id, k, turn = 0, e = 0, n = 0) {
+    const S = pad(), v = V(), c = bank[id]; if (!S || !S.rim || !c || !c.width || Math.abs(k) < 0.002) return; const x = (S.left + S.right) / 2, y = S.top, d = v.dpr; g.save(); if (e >= 0.004) { const s = sway(e, n); g.translate(s.x, s.y); g.scale(s.z, s.z); }
+    if (!v.side) { g.beginPath(); g.moveTo(-3, -3); g.lineTo(v.W + 3, -3); brink().reverse().forEach(([a, b]) => g.lineTo(a, b)); g.closePath(); g.clip(); } g.fillStyle = g.strokeStyle = INK; g.lineWidth = 2.4; g.fill(S.rim); g.stroke(S.rim);
+    g.translate(x, y); g.rotate(turn); g.scale(1, 1 + k); g.translate(-x, -y); g.clip(S.rim); g.drawImage(c, 0, 0, c.width / d, c.height / d); g.restore();
+  }
 
   // ================================================================ shapes
   /* a drop that has burst on a table: long fingers and short ones, all of them round */
@@ -78,8 +90,7 @@
   /* o.run 0..1: how far it has already run down */
   function splat(g, x, y, r, seed, o = {}) {
     if (r < 1) return; const R = rnd(seed * 7 + 3), dots = [], runs = []; if (o.run > 0) { const first = Math.floor(R() * 3); [-0.56, -0.02, 0.5].forEach((at, i) => { const long = [1.7, 0.5, 0.95][(i + first) % 3]; runs.push([x + r * (at + R.range(-0.12, 0.12)), r * long * R.range(0.85, 1.25) * o.run, r * (0.05 + 0.04 * long)]); }); } for (let i = 0; i < 7; i++) { const a = R() * TAU, d = r * R.range(1.2, 1.8); dots.push([x + Math.cos(a) * d, y + Math.sin(a) * d, r * R.range(0.04, 0.13)]); }
-    for (const [c, z] of [[o.rim || RIM, Math.max(2, r * 0.085)], [o.deep || DEEP, 0], [o.col || BLUE, -r * 0.05]]) { g.fillStyle = c; g.beginPath(); crown(g, x - (z < 0 ? r * 0.03 : 0), y - (z < 0 ? r * 0.05 : 0), r + z, seed, seed); for (const [X, Y, q] of dots) { const k = Math.max(0.3, q + z * 0.7); g.moveTo(X + k, Y); g.arc(X, Y, k, 0, TAU); } for (const [X, l, w] of runs) { const k = Math.max(0.4, w + z * 0.7), e = y + r * 0.5 + l, b = k * 1.45; g.moveTo(X - k, y + r * 0.3); g.lineTo(X - k * 0.7, e - b); g.arc(X, e, b, PI + 0.5, -0.5, true); g.lineTo(X + k * 0.7, e - b); g.lineTo(X + k, y + r * 0.3); g.closePath(); } g.fill(); }
-    g.fillStyle = o.gleam || GLEAM; g.beginPath(); g.ellipse(x - r * 0.24, y - r * 0.3, r * 0.2, r * 0.075, -0.6, 0, TAU); g.fill();
+    for (const [c, z] of [[o.rim || RIM, Math.max(2, r * 0.085)], [o.deep || DEEP, 0], [o.col || BLUE, -r * 0.05]]) { g.fillStyle = c; g.beginPath(); crown(g, x - (z < 0 ? r * 0.03 : 0), y - (z < 0 ? r * 0.05 : 0), r + z, seed, seed); for (const [X, Y, q] of dots) { const k = Math.max(0.3, q + z * 0.7); g.moveTo(X + k, Y); g.arc(X, Y, k, 0, TAU); } for (const [X, l, w] of runs) { const k = Math.max(0.4, w + z * 0.7), e = y + r * 0.5 + l, b = k * 1.45; g.moveTo(X + k, y + r * 0.3); g.lineTo(X + k * 0.7, e - b); g.arc(X, e, b, -0.5, PI + 0.5); g.lineTo(X - k * 0.7, e - b); g.lineTo(X - k, y + r * 0.3); g.closePath(); } g.fill(); }
   }
   /* the front of a wave: a puddle that runs, with a few long tongues in it, and drops that were too fast for it */
   const FRONTS = [0, 1, 2].map((id) => {
@@ -107,51 +118,38 @@
   function burst(id, cuts, u, rims = wet()) { const v = V(), far = Math.hypot(v.W, v.H), h = lerp(20, far * 0.62, Math.pow(clamp(u), 2.1)); eat(id, rims, (q, k) => cuts.forEach((c, i) => band(q, [c.cx - c.x * c.back, c.cy - c.y * c.back], [c.cx + c.x * c.ahead, c.cy + c.y * c.ahead], h + k, 7 + i))); }
 
   // ================================================================ the brush
-  /* One pull of a full brush along x, from 0 to L: it comes down fat and wet, and gets faster, and where it is fast it runs dry into its hairs. Worked out in points, and written down as the few shapes it is made of */
-  const ease = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, HAIRS = 15;
-  function points(L, W, seed, o) {
-    const n = Math.max(6, Math.round(L / Math.max(5, W * 0.13))), q = [], bow = (seed % 2 ? 1 : -1) * Math.min(W * 0.22, L * 0.03), dry = o.dry === undefined ? 1 : o.dry; for (let i = 0; i <= n; i++) { const u = i / n; q.push({ x: u * L, y: Math.sin(u * PI) * bow + noise1(u * 3, seed) * W * 0.05, s: u * L, v: 0.5 + 2.7 * dry * Math.pow(u, 1.5) }); }
-    let load = 1; const end = L, tail = W * 1.1, tip = W * (o.blunt ? 0.8 : 1.7); q.forEach((p, i) => {
-      if (i) load = Math.max(0, load - (p.s - q[i - 1].s) / (L * 2.4)); const fast = ease(0.3, 3.6, p.v), a = clamp(p.s / tail), b = clamp((end - p.s) / tip);
-      p.w = W * lerp(1.16, 0.8, fast) * (1 + 0.13 * noise1(p.s * 0.37 / W, seed * 5)) * (0.5 + 0.5 * Math.sqrt(1 - (1 - a) * (1 - a))) * (0.3 + 0.7 * Math.sqrt(1 - (1 - b) * (1 - b))); p.dry = clamp(fast * 0.95 + (1 - load) * 0.9 - 0.22); const l = q[Math.max(0, i - 1)], r = q[Math.min(n, i + 1)], d = Math.hypot(r.x - l.x, r.y - l.y) || 1; p.nx = (r.y - l.y) / d; p.ny = -(r.x - l.x) / d;
-    }); return q;
-  }
-  const A = [], Z = [];
-  function ribbon(g, q, a, b, half, off, blunt, lean, hop = 1) {
-    if (b - a < 1) return; A.length = Z.length = 0;
-    for (let i = a; ; i += hop) { if (i > b) { if (i - hop === b) break; i = b; } const p = q[i], h = half(p), o = off ? off(p) : 0, k = lean ? lean(p) : 0; A.push(p.x + p.nx * (o + h) - p.ny * k, p.y + p.ny * (o + h) + p.nx * k); Z.push(p.x + p.nx * (o - h) + p.ny * k, p.y + p.ny * (o - h) - p.nx * k); if (i === b) break; }
-    const n = A.length; g.moveTo(A[0], A[1]); for (let i = 2; i < n; i += 2) g.lineTo(A[i], A[i + 1]);
-    if (blunt) { const p = q[b], h = half(p) * 1.15, x = (A[n - 2] + Z[n - 2]) / 2 - p.ny * h, y = (A[n - 1] + Z[n - 1]) / 2 + p.nx * h; g.quadraticCurveTo(A[n - 2] - p.ny * h * 0.9, A[n - 1] + p.nx * h * 0.9, x, y); g.quadraticCurveTo(Z[n - 2] - p.ny * h * 0.9, Z[n - 1] + p.nx * h * 0.9, Z[n - 2], Z[n - 1]); }
-    for (let i = n - 2; i >= 0; i -= 2) g.lineTo(Z[i], Z[i + 1]); g.closePath();
-  }
+  /* One pull of a full brush along x, from 0 to L. It is drawn, not painted: one flat shape with a lively edge, a slanted beginning, and at the end, where the ink gives out, a few clean tongues with gaps between them. On it lie two flat darker streaks and some slivers of bare paper, and in front of it what has been torn off.
+     from, to: only that part of it is there. Whatever end is not its own is made of tongues as well: an end that runs, or one that is being pulled away */
   function pull(L, W, seed, from, to, o) {
-    const q = points(L, W, seed, o), n = q.length, lo = from * L, hi = to * L; let a = 0, b = n - 1; while (a < n - 2 && q[a + 1].s <= lo) a++; while (b > a + 1 && q[b - 1].s >= hi) b--; if (b - a < 2) return null;
-    const k = W / 34, seed2 = seed * 13, short = hi - lo, cutA = lo > 0.1, cutB = hi < L - 0.1, edge = clamp(3.4 * k, 2.4, 8), hop = 1, R = rnd(seed2 + 2), P = () => new Path2D();
-    const rough = (p, side) => (noise1(p.s * 0.055 / k, seed2 + side) * 2.1 + noise1(p.s * 0.26 / k, seed2 + side + 5) * 0.9) * k, near = (p) => { if (!cutA && !cutB) return 1; const u = Math.min(cutA ? clamp((p.s - lo) / Math.min(26 * k, short / 3)) : 1, cutB ? clamp((hi - p.s) / Math.min(20 * k, short / 3)) : 1); return 0.3 + 0.7 * Math.sqrt(1 - (1 - u) * (1 - u)); };
-    const damp = (p) => clamp(1.12 - 1.35 * p.dry), lean = (p) => W * 0.42 * (1 - ease(0, W * 1.3, p.s - lo)), hairs = [];
-    for (let h = 0; h < HAIRS; h++) {
-      const u = (h + 0.5) / HAIRS * 2 - 1, r1 = Math.abs(noise1(h * 3.1, seed2)), r2 = Math.abs(noise1(h * 2.3, seed2 + 3)), s0 = lo + (0.2 + r1) * 0.55 * W, s1 = hi - r2 * r2 * W * (cutB ? 0.5 : 0.35 + 3.4 * q[b].dry) * (0.5 + 0.5 * Math.abs(u)); let i0 = -1;
-      for (let i = a; i <= b + 1; i++) { const p = i <= b ? q[i] : null, on = p && p.s >= s0 && p.s <= s1 && noise1(p.s * 0.0105 / k + h * 5.3, seed2 + 9) * 0.55 + 0.78 > p.dry * (0.82 + 0.3 * Math.abs(u)); if (on && i0 < 0) i0 = i; if (!on && i0 >= 0) { if (i - 1 - i0 > 1) hairs.push([u, h, i0, i - 1]); i0 = -1; } }
-    }
-    const trace = (x) => {
-      const g = P(); let i0 = -1; for (let i = a; i <= b + 1; i++) { const on = i <= b && damp(q[i]) > 0.12; if (on && i0 < 0) i0 = i; if (!on && i0 >= 0) { const s = i0, e = i - 1; if (e - s > 1) { const sa = q[s].s, sb = q[e].s, open = s > a, shut = e < b; ribbon(g, q, s, e, (p) => { const z = Math.min(open ? clamp((p.s - sa) / (W * 1.2)) : 1, shut ? clamp((sb - p.s) / (W * 1.2)) : 1); return (p.w * 0.5 * damp(p) + rough(p, 0) * 0.5) * near(p) * z + x * (0.3 + 0.7 * z); }, null, !shut, s === a ? lean : null); } i0 = -1; } }
-      for (const [u, h, s, e] of hairs) { const sa = q[s].s, sb = q[e].s, m = Math.max(1, sb - sa); ribbon(g, q, s, e, (p) => { const z = clamp(Math.min((p.s - sa) * 1.3, (sb - p.s) * 0.6) / Math.min(W, m / 2)); return p.w / HAIRS * lerp(0.95, 0.42, p.dry) * near(p) * (0.12 + 0.88 * z) * (1 + 0.45 * noise1(p.s * 0.07 / k, h + seed2)) + x * (0.2 + 0.8 * z); }, (p) => u * p.w * 0.5 * near(p), false, null, hop); } return g;
-    };
-    const rim = trace(edge), dark = trace(0.5 * k), body = trace(-1.5 * k), light = P(), gleam = P(), m = Math.round(short / (46 * k));
-    /* paper that was never touched: long thin slivers where the hand was quick */
-    for (let i = 0; i < m; i++) { const s0 = lo + R() * short, len = W * R.range(0.9, 3.4), u = R.range(-0.78, 0.78), t = R.range(0.35, 1); let s = a; while (s < b && q[s].s < s0) s++; let e = s; while (e < b && q[e].s < s0 + len) e++; if (e - s < 3 || s0 < lo + W || s0 + len > hi - W * 0.3 || q[(s + e) >> 1].dry < 0.16 * t + 0.05) continue; const sa = q[s].s, sb = q[e].s; ribbon(light, q, s, e, (p) => W * 0.045 * t * Math.sin(PI * clamp((p.s - sa) / (sb - sa))) * (0.5 + p.dry), (p) => u * p.w * 0.5 * near(p)); }
-    { const len = short * 0.62, s0 = lo + W * 0.5; let s = a; while (s < b && q[s].s < s0) s++; let e = s; while (e < b && q[e].s < s0 + len) e++; if (e - s > 2) ribbon(gleam, q, s, e, (p) => p.w * 0.075 * Math.sin(PI * clamp(Math.sqrt(clamp((p.s - s0) / len)), 0.02, 0.98)), (p) => o.up * p.w * 0.24); }
-    /* what flies off it: more of it the faster the hand */
-    { let next = W * 0.6; for (let i = a; i <= b; i++) { const p = q[i]; if (p.s < next) continue; next = p.s + W * R.range(0.35, 1.3); const f = R(), d = R(), z = R(), z2 = R(); if (z > 0.3 + 0.5 * p.dry) continue; const side = f < 0.5 ? -1 : 1, off = p.w * 0.5 + W * (0.12 + 0.7 * d * d), r0 = k * (1.1 + 3.4 * z2 * z2 * z2) * (1 - 0.4 * d), st = 1.1 + p.dry * 1.5, X = p.x + p.nx * off * side, Y = p.y + p.ny * off * side, tx = -p.ny, ty = p.nx;
-      for (const [g, r] of [[rim, r0 + edge * 0.6], [body, r0]]) { const bx = X - tx * r * st * 1.6, by = Y - ty * r * st * 1.6; g.moveTo(bx, by); g.quadraticCurveTo(X - ty * r * 0.9, Y + tx * r * 0.9, X - ty * r * 0.8 + tx * r * 0.6, Y + tx * r * 0.8 + ty * r * 0.6); g.quadraticCurveTo(X + tx * r * 1.7, Y + ty * r * 1.7, X + ty * r * 0.8 + tx * r * 0.6, Y - tx * r * 0.8 + ty * r * 0.6); g.quadraticCurveTo(X + ty * r * 0.9, Y - tx * r * 0.9, bx, by); } } }
-    return { rim, dark, body, light, gleam, k, L, W };
+    const lo = from * L, hi = to * L, short = hi - lo, R = rnd(seed * 31 + 7), P = () => new Path2D(), dry = o.dry === undefined ? 1 : o.dry, bow = (seed % 2 ? 1 : -1) * Math.min(W * 0.2, L * 0.028), big = W > 64, n = big ? 9 : W > 26 ? 6 : 4, body = P(), deep = P(), bare = P();
+    const mid = (x) => Math.sin(clamp(x / L) * PI) * bow + noise1(x / W * 0.5, seed) * W * 0.03, thick = (x) => { const u = clamp(x / L), a = clamp((x - lo) / (W * 0.8)); return W * 0.5 * (0.8 + 0.2 * Math.sqrt(1 - (1 - a) * (1 - a))) * lerp(1.08, 0.84, u * u); }, nick = (x, k) => (noise1(x / W * 1.15, seed * 3 + k) * 0.05 + noise1(x / W * 3.7, seed * 5 + k) * 0.03) * W + (big ? noise1(x / 9, seed * 7 + k) * 2.2 : 0);
+    const top = (x) => mid(x) - thick(x) + nick(x, 1), low = (x) => mid(x) + thick(x) + nick(x, 20), at = (x, v) => lerp(top(x), low(x), v), step = clamp(W * 0.17, 4, 11);
+    /* the tongues of an end. root: where the body stops. way: 1 to the right, -1 to the left */
+    const comb = (root, way, long, count, k) => { const cut = [0], share = Array.from({ length: count }, (_, i) => (i % 2 ? R.range(0.35, 0.8) : R.range(0.9, 1.5))), sum = share.reduce((m, q) => m + q, 0); share.forEach((q) => cut.push(last(cut) + q / sum)); const far = clamp(Math.floor(count / 4 + R() * count / 2) & ~1, 2, count - 1); return cut.slice(1).map((v, i) => { const u = cut[i], m = (u + v) / 2, l = long * (i === far ? 1 : R.range(0.3, 0.9) * (1 - 0.3 * Math.abs(m * 2 - 1))); return { u, v, m, tip: root + way * l, gap: root - way * long * R.range(0.05, 0.42) * k }; }); };
+    const tongues = (teeth, root, way, down) => { const list = down ? teeth : teeth.slice().reverse(); list.forEach((q, i) => { const a = down ? q.u : q.v, b = down ? q.v : q.u, next = list[i + 1], l = q.tip - root, Y = at(root, q.m) + (mid(q.tip) - mid(root)) * 0.6; if (!i) body.lineTo(root, at(root, a)); const w = (down ? 1 : -1) * W * 0.012; body.quadraticCurveTo(root + l * 0.55, lerp(at(root, a), Y, 0.28), q.tip, Y - w); body.lineTo(q.tip - way * W * 0.02, Y + w); if (next) { body.quadraticCurveTo(root + l * 0.45, lerp(at(root, b), Y, 0.2), q.gap, at(q.gap, b) - w); body.lineTo(q.gap, at(q.gap, b) + w); } else body.quadraticCurveTo(root + l * 0.55, lerp(at(root, b), Y, 0.28), root, at(root, b)); }); };
+    const open = lo > 0.1, long = Math.min(W * (0.75 + 2.3 * dry) * (o.blunt ? 0.8 : 1), hi * 0.55), root = hi - long, back = open ? W * 0.9 : 0, start = lo + back, teeth = comb(root, 1, long, n, 1), bones = open && start > root - W * 0.5, heel = open && !bones ? comb(start, -1, back, n, 0.8) : null;
+    /* (it is going, and nothing is left but the last hairs) */
+    if (bones) teeth.forEach((q, i) => { const a = Math.max(q.gap, lo + W * R.range(0, 0.7)), b = q.tip, h = (q.v - q.u) * W * 0.46, x = lerp(a, b, 0.3); if (b - a < W * 0.2) return; const y = at(Math.min(a, root), q.m), e = y + (mid(b) - mid(a)) * 0.6; body.moveTo(a, y); body.quadraticCurveTo(x - (x - a) * 0.5, y - h, x, y - h); body.quadraticCurveTo(lerp(x, b, 0.6), e - h * 0.6, b, e); body.quadraticCurveTo(lerp(x, b, 0.6), e + h * 0.6, x, y + h); body.quadraticCurveTo(x - (x - a) * 0.5, y + h, a, y); body.closePath(); }); else {
+    if (open) body.moveTo(start, top(start)); else { body.moveTo(lo + W * 0.3, top(lo + W * 0.3)); }
+    for (let x = (open ? start : lo + W * 0.3) + step; x < root - step * 0.4; x += step) body.lineTo(x, top(x)); tongues(teeth, root, 1, true); for (let x = root - step; x > (open ? start : lo + W * 0.02) + step * 0.4; x -= step) body.lineTo(x, low(x));
+    if (open) tongues(heel, start, -1, false); else for (let i = 1, m = big ? 9 : 6; i < m; i++) { const u = i / m, x = lo + W * (lerp(-0.02, 0.3, u) - 0.07 * Math.sin(u * PI) + (i % 2 ? 0.045 : -0.035) * R.range(0.5, 1.3)); body.lineTo(x, lerp(low(lo + W * 0.02), top(lo + W * 0.3), u)); } body.closePath(); }
+    /* a sliver: along the stroke from a to b, at v (0 its upper edge, 1 its lower one), so much of its width */
+    const sliver = (g, a, b, v, w, k) => { const m = Math.max(4, Math.round((b - a) / (W * 0.4))), up = [], down = []; if (b - a < W * 0.3) return; for (let i = 0; i <= m; i++) { const u = i / m, x = lerp(a, b, u), h = W * w * 0.5 * Math.pow(Math.sin(PI * Math.pow(clamp(u, 0.001, 0.999), k)), 0.8) * (1 + 0.5 * noise1(u * 5, seed + v * 9)), y = at(x, v); up.push([x, y - h]); down.push([x, y + h]); } up.concat(down.reverse()).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+    const a = open ? start : lo + W * 0.45, l = root - a; if (!bones && l > W * 0.5) { sliver(deep, a, root + long * 0.08, 0.8, big ? 0.1 : 0.14, 0.7); sliver(deep, a + l * 0.22, root + long * 0.02, 0.36, big ? 0.05 : 0.07, 1.2); if (big) sliver(deep, a + l * 0.06, root - l * 0.3, 0.6, 0.03, 0.9); }
+    if (!bones) teeth.slice(1).forEach((q, i) => { if (i % 2 === (seed & 1)) sliver(bare, root - Math.min(long * 0.9, l * 0.6) * R.range(0.5, 1), q.gap > root - long * 0.1 ? root : root - long * 0.2, clamp(q.u + 0.5 / n), 0.05, 1.5); });
+    /* where a hair touched down once more */
+    teeth.forEach((q, i) => { if (i % 3 === 1) sliver(body, q.tip + W * 0.1, q.tip + W * R.range(0.45, 0.8), q.m, 0.035, 0.8); });
+    /* torn off: round in front, a tail behind */
+    const drop = (x, y, r, t) => { body.moveTo(x - t, y); body.quadraticCurveTo(x - r * 0.5, y - r, x + r * 0.3, y - r * 0.92); body.quadraticCurveTo(x + r * 1.3, y - r * 0.5, x + r * 1.1, y + r * 0.2); body.quadraticCurveTo(x + r * 0.7, y + r * 1.05, x - r * 0.1, y + r * 0.82); body.closePath(); };
+    if (o.drops !== 0) { const m = W > 26 ? 3 : 2; for (let i = 0; i < m; i++) { const r = W * R.range(0.035, 0.085); drop(hi + W * (0.12 + 0.34 * i) * R.range(0.7, 1.2), mid(hi) + W * R.range(-0.36, 0.36), r, r * R.range(2.2, 4)); } for (let i = 0; i < 2; i++) { const x = lerp(lo, hi, R.range(0.35, 0.95)), r = W * R.range(0.025, 0.055), s = i ? 1 : -1; drop(x, mid(x) + s * W * R.range(0.66, 0.84), r, r * 2.4); } }
+    return { body, deep, bare, L, W };
   }
   const pulled = new Map();
-  /* c: { cx, cy, a: turned, back, ahead, w, seed }. o: from, to 0..1: that much of it is there (on its way in, or already leaving), sx, sy: squeezed, dx, dy, dry: 0 a brush that never runs dry, blunt */
+  /* c: { cx, cy, a: turned, back, ahead, w, seed }. o: from, to 0..1: that much of it is there (on its way in, or already leaving), sx, sy: squeezed, dx, dy, dry: 0..1 how early the ink gives out, blunt: it gives out in less room. rim: 0 no bare paper round it, for a stroke that lies on paper */
   function brush(g, c, o = {}) {
     const len = Math.max(8, c.back + c.ahead), sx = o.sx === undefined ? 1 : o.sx, sy = o.sy === undefined ? 1 : o.sy; if (sx <= 0.01 || sy <= 0.01) return; const q = (v, n) => Math.max(n, Math.round(v / n) * n), L = q(len, len > 260 ? 60 : 12), W = q(c.w, 4), N = 10, from = Math.round(clamp(o.from || 0) * N) / N, to = Math.round(clamp(o.to === undefined ? 1 : o.to) * N) / N; if (to - from < 0.08) return;
-    const up = Math.sin(0.95 - c.a) < 0 ? -1 : 1, key = [L, W, c.seed, from, to, o.dry, o.blunt ? 1 : 0, up].join(); let b = pulled.get(key); if (!b) { if (pulled.size > 120) pulled.clear(); b = pull(L, W, c.seed || 1, from, to, { dry: o.dry, blunt: o.blunt, up: -up }); if (!b) return; pulled.set(key, b); }
-    g.save(); g.translate(c.cx + (o.dx || 0), c.cy + (o.dy || 0)); g.rotate(c.a); g.scale(sx * len / L, sy * c.w / W); g.translate(-c.back * L / len, 0); g.fillStyle = o.rim || RIM; if (o.rim !== 0) g.fill(b.rim); g.fillStyle = o.deep || DEEP; g.fill(b.dark); g.fillStyle = o.col || BLUE; g.fill(b.body); g.fillStyle = o.rim || RIM; g.fill(b.light); g.fillStyle = o.gleam || GLEAM; g.fill(b.gleam); g.restore();
+    const key = [L, W, c.seed, from, to, o.dry, o.blunt ? 1 : 0, o.drops].join(); let b = pulled.get(key); if (!b) { if (pulled.size > 120) pulled.clear(); b = pull(L, W, c.seed || 1, from, to, o); pulled.set(key, b); }
+    g.save(); g.translate(c.cx + (o.dx || 0), c.cy + (o.dy || 0)); g.rotate(c.a); g.scale(sx * len / L, sy * c.w / W); g.translate(-c.back * L / len, 0); if (o.rim !== 0) { g.strokeStyle = o.rim || RIM; g.lineWidth = clamp(W * 0.08, 2.6, 9); g.lineJoin = 'round'; g.stroke(b.body); } g.fillStyle = o.col || BLUE; g.fill(b.body); g.fillStyle = o.deep || DEEP; g.fill(b.deep); g.fillStyle = o.rim || RIM; g.fill(b.bare); g.restore();
   }
   /* an X out of two pulls, for a square that lights up in a held picture. u: 0 nothing .. 1 both strokes are there */
   function cross(g, x, y, z, seed, u = 1) { for (const [i, a] of [[0, PI * 0.25 + 0.04], [1, PI * 0.75 - 0.05]]) { const k = clamp(u * 2 - i); if (k > 0) brush(g, { cx: x, cy: y, a, back: z * 0.52, ahead: z * 0.52, w: z * 0.21, seed: 1 + (seed + i * 2) % 5 }, { to: 0.25 + 0.75 * k, dry: 0.45, blunt: true }); } }
@@ -194,7 +192,7 @@
 
   // ================================================================ before and after
   const bare = () => { for (const k in bank) { Ink.drop(bank[k]); delete bank[k]; } Ink.drop(hand0); hand0 = null; }; Ink.onWiped(() => { bare(); ruler = null; });
-  BT.Epic = { C, take, drain, hang, show, sway, flood, burst, eat, front, band, crown, edges, brush, cross, splat, drops, heart, number, slip, spell, wide, dyes, colour, lum, swallows, free() { bare(); }, clear() { pulled.clear(); LET.sweep(); },
+  BT.Epic = { C, take, drain, hang, brink, show, give, sway, flood, burst, eat, front, band, crown, edges, brush, cross, splat, drops, heart, number, slip, spell, wide, dyes, colour, lum, swallows, free() { bare(); }, clear() { pulled.clear(); LET.sweep(); },
     has: (id) => !!(bank[id] && bank[id].width), sheet: (id) => css(sheet(id)),
     ahead: () => ['tone', 'a', 'b'].map((id) => () => { const g = sheet(id); g.fillStyle = INK; g.fillRect(0, 0, 1, 1); }).concat([...'0123456789,'].flatMap((c) => ['b', 'f'].map((k) => () => { letter(c, false, k); }))) };
 })(window.BT = window.BT || {});
