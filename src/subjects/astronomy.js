@@ -777,7 +777,7 @@
   /* it is a very polite sign */
   function board(g, t, x, y, z, p) {
     const k = p.sign, w = 96, sorry = p.say > 0.5, m = sorry ? 0.94 : 1, Y = y + (sorry ? 74 : 42) * z; for (const d of [-1, 1]) for (const [q, c] of [[7, C.ink], [3, C.accent]]) line(g, [[x + d * 5, y - 126 * z, q], [x + d * 62, Y + 6, q]], c);
-    at(g, x, Y - 40, tilted(t), m * Math.max(0.06, k), () => { g.translate(0, 82); for (const [e, c] of [[7, C.ink], [0, C.pale], [-6, C.hot], [-10, C.pale]]) { g.fillStyle = c; g.fillRect(-w - e, -40 - e, w * 2 + e * 2, 80 + e * 2); } for (const d of [-1, 1]) { dot(g, d * 62, -33, 5, 5, C.ink); } letters(g, sorry ? 'SORRY' : 'CLOSED', 0, 5, sorry ? 39 : 35, 0, sorry ? C.deep : C.hot, 'Thick'); }, m);
+    at(g, x, Y - 40, tilted(t), m * Math.max(0.06, k), () => { g.translate(0, 82); for (const [e, c] of [[7, C.ink], [0, C.pale], [-6, C.hot], [-10, C.pale]]) { g.fillStyle = c; g.fillRect(-w - e, -40 - e, w * 2 + e * 2, 80 + e * 2); } for (const d of [-1, 1]) { dot(g, d * 62, -33, 5, 5, C.ink); } letters(g, sorry ? 'SORRY' : 'CLOSED', 0, 5, sorry ? 39 : 35, 0, sorry ? C.deep : C.ink, 'Thick'); }, m);
   }
   /* it has eaten too quickly */
   function jets(g, t, x, y, k, tilt) {
