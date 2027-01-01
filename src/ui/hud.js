@@ -1,5 +1,5 @@
 /* TIC TAC GO: BT.Hud, the head and the panel. Cut with the knife the people are cut with: flat colour, one black that is thin towards the light and thick away from it.
-   In the demo with the dramatic look this is the quiet part: nothing is brushed here. What belongs to the other look is the wood round the page (Hud.desk), the torn and brushed pieces that hang on the page (Hud.scrap, Hud.slip), what they say and what is announced.
+   In the dramatic look this is the quiet part: nothing is brushed here. What belongs to the other look is the wood round the page (Hud.desk), the torn and brushed pieces that hang on the page (Hud.scrap, Hud.slip), what they say and what is announced.
 
    The head     one bar is their name, their health and how much that is. A boss shows the round he is in, and a small red mark for every round to come. Under the name, on a tab, their trick; when something is announced, that, on paper. On the right, on a tab of its own, your candy
    The panel    INK x PRESS and GO!. It is black and asleep as long as nothing is lit. Something lit: the yellow of the page slides in under it. GO! pressed: PRESS swallows the button, both boxes grow, and they are the only thing that moves until they
