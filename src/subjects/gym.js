@@ -839,26 +839,49 @@
     const [x, y0] = p.hand, y = y0 + Math.sin(t * BEATS - 0.6) * 5 * heave, [ex, ey] = p.elbow, c = Math.cos(p.wrist), d = Math.sin(p.wrist), S = [SHOULDER[0], SHOULDER[1] + 150 * p.deflate], h = p.hold, z = 1.42;
     /* whatever he holds is really in his hand (F.hold): where that is, how it is turned, how big, and where the hand ends. The sleeve goes there */
     const G = h ? GRASP[h] : null, ga = G ? G.a + G.lean * p.wrist : 0, gc = Math.cos(ga), gd = Math.sin(ga), gx = h === 5 ? x - 50 : G ? x + c * G.x - d * G.y : 0, gy = h === 5 ? y - 46 : G ? y + d * G.x + c * G.y : 0, W = G ? [gx + G.k * (gc * G.o.wrist[0] - gd * G.o.wrist[1]), gy + G.k * (gd * G.o.wrist[0] + gc * G.o.wrist[1])] : [x - d * 34, y + c * 34];
-    const grasp = (part) => { G.o.part = part; if (h === 1) G.o.r = 41 - 2.4 * (Math.floor(t * 2.2) % 2); at(g, gx, gy, ga, G.k, () => (G.how === 'nip' ? nip : F.hold[G.how])(g, NAILED, G.o)); }, cuff = () => wrap(g, W[0], W[1], ga + G.cuff, 33, C.pale, C.deep, C.ink);       // the thumb on the stopwatch presses, and presses
+    const grasp = (part) => { G.o.part = part; if (h === 1) G.o.press = 2.6 * (Math.floor(t * 2.2) % 2); at(g, gx, gy, ga, G.k, () => (G.how === 'nip' ? nip : F.hold[G.how] || G.how)(g, NAILED, G.o)); }, cuff = () => wrap(g, W[0], W[1], ga + G.cuff, 33, C.pale, C.deep, C.ink);       // the thumb on the stopwatch presses, and presses
     if (dark) string(g, t, [[S[0], S[1], 66, 0, 1], [lerp(S[0], ex, 0.55), lerp(S[1], ey, 0.55), 60, 0, 0], [ex, ey, 58, 0, 1], [lerp(ex, W[0], 0.4), lerp(ey, W[1], 0.4), 50, 0, 0], [lerp(ex, W[0], 0.76), lerp(ey, W[1], 0.76), 42, 0, 1]]);
     else {
       const bump = p.flex > 0.05 ? () => { const k = p.flex * (1 + 0.16 * Math.max(0, Math.sin(t * 5))), bx = lerp(S[0], ex, 0.6) - 26, by = lerp(S[1], ey, 0.6) - 50; dot(g, bx + 1, by + 1, 50 * k + 7, 42 * k + 7, C.ink, 0.6); dot(g, bx, by, 50 * k, 42 * k, C.deep, 0.6); line(g, [[bx - 32 * k, by - 4, 0.8], [bx - 14, by - 26 * k, 8], [bx + 20 * k, by - 24 * k, 0.8]], C.pale); for (let i = -1; i < 2; i++) { const a = -2.1 + i * 0.42, r = 62 * k; line(g, [[bx + Math.cos(a) * r, by + Math.sin(a) * r, 0.6], [bx + Math.cos(a) * (r + 14), by + Math.sin(a) * (r + 14), 7], [bx + Math.cos(a) * (r + 32), by + Math.sin(a) * (r + 32), 0.5]], C.accent); } } : null;
       limb(g, [[S[0] + 24, S[1] - 8, 128], [lerp(S[0], ex, 0.5) + 6, lerp(S[1], ey, 0.5), 126], [ex, ey, 116]], [[ex, ey, 116], [lerp(ex, W[0], 0.5) + 8, lerp(ey, W[1], 0.5) + 6, 102], [W[0], W[1], 70]], C.deep, C.ink, { w: [3.2, 9.5], sleeve: bump, under: (q, u, N, i) => piping(q, u, N, -0.24, -0.08, 9, i) });
     }
-    if (G) { grasp('behind'); if (G.how !== 'nip') cuff(); if (h === 5) at(g, x - 40, y - 56, -0.42, -0.96, () => whistle(g, t, 0), 0.96); if (h === 1) at(g, gx, gy, p.wrist + 0.1, 1.16 * z, () => clock(g, t, 1)); }
+    if (G) { grasp('behind'); if (G.how !== 'nip') cuff(); if (h === 5) at(g, x - 40, y - 56, -0.42, -0.96, () => whistle(g, t, 0), 0.96); if (h === 1) at(g, gx, gy, p.wrist - 0.85, 1.28 * z, () => clock(g, t, 1)); }
     else wrap(g, W[0], W[1], p.wrist, 34, C.pale, C.deep, C.ink);
-    if (h === 2) at(g, x, y, p.wrist + Math.sin(t * 17) * 0.05, z, () => at(g, -6, -92, -0.06, 1, () => { g.fillStyle = C.ink; g.fillRect(-31, -42, 64, 82); g.fillStyle = C.accent; g.fillRect(-27.5, -38.5, 54, 73); }));
+    if (h === 2) at(g, gx, gy, p.wrist, z, () => { g.fillStyle = C.ink; g.rotate(-0.05); g.fillStyle = C.ink; g.fillRect(-46, -76, 63, 87); g.fillStyle = C.accent; g.fillRect(-42.5, -72.5, 56, 80); });
     if (h === 4) at(g, x, y, p.wrist + Math.sin(t * 33) * 0.02, 1, () => {          // he had it ready
       g.fillStyle = C.ink; g.fillRect(-13, -190, 18, 218); g.fillStyle = C.pale; g.fillRect(-9, -186, 10, 210); at(g, -8, -184, -0.05, 1, () => { const q = (e, c) => { g.beginPath(); g.moveTo(-80 - e, -42 - e); g.lineTo(68 + e, -46 - e); g.lineTo(72 + e, 42 + e); g.lineTo(-76 - e, 46 + e); g.closePath(); g.fillStyle = c; g.fill(); }; q(7, C.ink); q(0, C.accent); at(g, -3, 1, -0.03, 1, () => say(g, 'YIKES!', 0, 0, 39, 0, C.ink, 'Thick'), 1.62); });
     });
     if (h === 3) at(g, x - 8, y - 66, Math.sin(t * 2.2) * 0.16, 1.4, () => { g.translate(0, 53); M.medal.draw(g); });
     if (G) { grasp('front'); if (G.how === 'nip') cuff(); } else at(g, x, y, p.wrist, z, () => fingers(g, p.fingers, MEAT, c > 0.3, { long: 0.86, slim: 1.2, fat: 1.12 }));
   }
-  /* stopwatch: it lies in his hand, thumb on the rim. card and medal: between thumb and finger (nip). his own whistle too. sign: a fist round the stick
+  /* The stopwatch: it lies deep in his palm, the palm to us, four fingertips curled over the top of it and the thumb gripping it from below. The button looks out beside the forefinger.
+     0,0 is the middle of the thing. tips: [x, y, angle it comes from], the forefinger first. thumb: from the palm to its tip. All of it in hand units */
+  function shows(g, S, o) {
+    const D1 = F.hold.digit, k = o.slim || 1, T = [20, 21, 20, 17.5];
+    if (o.part !== 'front') {
+      for (let i = 3; i >= 0; i--) { const [x, y, a] = o.tips[i], c = Math.cos(a), d = Math.sin(a); D1(g, [[x - 12 * c, y - 12 * d, T[i] * k], [x + 9 * c, y + 9 * d, T[i] * k]], S, { bare: 1, root: 0 }); }
+      tube(g, [[o.wrist[0], o.wrist[1], 42 * k], [lerp(o.wrist[0], o.palm[0], 0.55), lerp(o.wrist[1], o.palm[1], 0.55), 52 * k], [o.palm[0], o.palm[1], 66 * k]], S.fill, { w: [1.3, 4.2], ink: S.ink });
+      return;
+    }
+    for (let i = 3; i >= 0; i--) { const [x, y, a] = o.tips[i], c = Math.cos(a), d = Math.sin(a), l = o.deep[i]; D1(g, [[x + 8 * c, y + 8 * d, T[i] * k], [x - l * 0.4 * c, y - l * 0.4 * d, T[i] * k], [x - l * c, y - l * d, T[i] * k * 0.9]], S, { root: 0, round: 1 }); }
+    D1(g, o.thumb.map(([x, y, w], i) => [x, y - (i === 3 ? (o.press || 0) : 0), w * k]), S, { root: 30 });
+  }
+  /* The yellow card, as a referee shows it. We see the back of the hand: the bent forefinger lies in front and presses on the corner of the card, the thumb is behind it and hardly to be seen, the other three are folded into the fist below, and the card stands up free out of the hand. 0,0 is where the forefinger presses */
+  function booked(g, S, o) {
+    const D1 = F.hold.digit, w = o.wrist;
+    if (o.part !== 'front') {
+      D1(g, [[32, 82, 30], [18, 58, 25], [7, 34, 21.5], [3, 12, 18]], S, { bare: 1, root: 20 });
+      tube(g, [[w[0], w[1], 46], [lerp(w[0], 44, 0.45), lerp(w[1], 52, 0.45), 62], [45, 46, 64]], S.fill, { w: [1.3, 4.2], ink: S.ink });
+      return;
+    }
+    for (const [x0, y0, x1, y1, z] of [[50, 82, 18, 73, 19], [54, 64, 12, 53, 22], [56, 44, 13, 31, 23]]) D1(g, [[x0, y0, z * 0.96], [(x0 + x1) / 2, (y0 + y1) / 2 - 1.5, z * 1.04], [x1, y1, z * 0.94]], S, { root: 30, bare: 1 });
+    D1(g, [[59, 40, 27], [52, 15, 25.5], [26, 2, 22], [-7, 1, 18]], S, { root: 34 });
+  }
+  /* stopwatch: shows(). card: booked(). medal: between thumb and finger (nip). his own whistle too. sign: a fist round the stick
      x y from the pose's hand, a turn, lean how much of the pose's wrist, k size, cuff the turn of the cuff */
   const GRASP = {
-    1: { how: 'cup', x: -6, y: -136, a: 0, lean: 1, k: 1.42, cuff: 0, o: { r: 41, slim: 1.08, wrist: [10, 104] } },
-    2: { how: 'nip', x: 1, y: -97, a: 0, lean: 1, k: 1.36, cuff: 0, o: { slim: 1.08, wrist: [44, 84] } },
+    1: { how: shows, x: 7, y: -104, a: 0, lean: 1, k: 1.42, cuff: -0.12, o: { tips: [[-20.2, -39.6, -2.04], [-0.8, -44.5, -1.59], [18.8, -40.3, -1.13], [34.1, -28.6, -0.70]], deep: [8, 9, 9, 7], palm: [14, 18], thumb: [[36, 47, 28], [13, 55, 26], [-8, 49, 22], [-9, 32, 17.5]], wrist: [37, 79] } },
+    2: { how: booked, x: -14, y: -93, a: 0, lean: 1, k: 1.3, cuff: 0, o: { wrist: [38, 112] } },
     3: { how: 'nip', x: -8, y: -68, a: -0.8, lean: 0, k: 1.36, cuff: 0.62, o: { slim: 1.08, wrist: [14, 92] } },
     4: { how: 'shaft', x: -4, y: -48, a: 0, lean: 1, k: 1.46, cuff: -0.3, o: { r: 6.5, slim: 1.06, knob: 26, wrist: [38, 62] } },
     5: { how: 'nip', x: 0, y: 0, a: 0, lean: 0, k: 1.36, cuff: -0.5, o: { slim: 1.08, wrist: [66, 74] } },
