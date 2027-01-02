@@ -4,7 +4,7 @@
    UI.mount(parent)     once, after BT.Stage.init. Also puts invisible buttons over the HUD for keyboards and screen readers
    UI.open              true while anything covers the game (the game should not take board taps then)
    UI.handle(action, run)  what a tap on the HUD means. Resolves to {use:id}, {leave:'home'|'quit'} or null
-   UI.prefs, UI.setPref(key, value), UI.onPref(fn)       music sfx speed calm twos lefty, kept in storage
+   UI.prefs, UI.setPref(key, value), UI.onPref(fn)       music sfx speed calm twos, kept in storage
    UI.meta              what survives a day: kits, stars, honors, records, yearbook, homework, patches, what is buried and what was lost.
                         get() set(part) has(kit) start(o) handIn(run) see(run, offered) finish(run, sum, date) met(id, won, left, boss) star(id)
    UI.css(text)         the styles of one screen, brought along by the file that draws it. Begin every selector with a class of your own
@@ -191,12 +191,13 @@
   UI.live = (text) => { UI.mount(); live.textContent = ''; setTimeout(() => { live.textContent = text; }, 30); };
 
   // ---------------------------------------------------------------- settings that stick
-  const prefs = Object.assign({ music: 0.8, sfx: 0.9, speed: 1, calm: null, twos: false, lefty: false }, U.store.get('settings', {})), watchers = [];
+  const prefs = Object.assign({ music: 0.8, sfx: 0.9, speed: 1, calm: null, twos: false }, U.store.get('settings', {})), watchers = [];
+  delete prefs.lefty;      // it was a choice once (everything in a mirror, for the left thumb), and nobody may be left behind in it. The stage can still do it: UI.setPref('lefty', true), until the next time the game is opened
   let still = null; const wantsCalm = () => (prefs.calm === null ? !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) : prefs.calm);
   function applyPrefs() {
     if (BT.Audio && BT.Audio.setVolume) BT.Audio.setVolume({ music: prefs.music, sfx: prefs.sfx });
-    if (root) { root.classList.toggle('calm', wantsCalm()); root.classList.toggle('lefty', prefs.lefty); }      // first: changing the thumb lays every open sheet out again, and it measures with this
-    if (BT.Stage) { BT.Stage.calm = wantsCalm(); BT.Stage.twos = !!prefs.twos; BT.Stage.lefty = prefs.lefty; } if (BT.Hud) { BT.Hud.lefty = prefs.lefty; BT.Hud.speed = prefs.speed; } if (BT.Board) BT.Board.speed = prefs.speed;
+    if (root) { root.classList.toggle('calm', wantsCalm()); root.classList.toggle('lefty', !!prefs.lefty); }      // first: changing the thumb lays every open sheet out again, and it measures with this
+    if (BT.Stage) { BT.Stage.calm = wantsCalm(); BT.Stage.twos = !!prefs.twos; BT.Stage.lefty = !!prefs.lefty; } if (BT.Hud) { BT.Hud.lefty = !!prefs.lefty; BT.Hud.speed = prefs.speed; } if (BT.Board) BT.Board.speed = prefs.speed;
     watchers.forEach((f) => f(prefs));
   }
   UI.setPref = (key, v) => { prefs[key] = v; U.store.set('settings', prefs); applyPrefs(); };
