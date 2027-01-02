@@ -156,3 +156,5 @@ After the first time playing it, 28 December. Word for word:
 - "a settings option to let animations go on 2s ... to make slower machines able to play? Animations on 2s could look cool too as an aesthetic." Seen as a video, measured, then: "Yes, add the animations on 2s switch in settings". Off by default. On the page it says "Graphics", "Normal" and "Half", and smaller "Recommended for slower devices"
 - The choice of the thumb (Right, Left) is gone from the settings: "Not needed"
 - No switch for leaving out the backgrounds: it was only asked about, and it saves little
+- "There should be a place in the bag where we can see how many skeleton pieces we have": the key lies next to what you brought, its missing pieces as shadows, with a count (2/3). Like the pieces themselves it is not there until the principal has been beaten once
+- The second grader who cries: "The tears are coming out of the wrong spot on her face". Out of the closed eyes, never off the cheek, and they move with the head
