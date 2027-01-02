@@ -16,7 +16,9 @@
   const F = BT.Figure, { at, dot, line, tube, track, lay, corner } = F, Stage = BT.Stage;
 
   const C = { ink: '#17100c', deep: '#1668c9', hot: '#f26a1b', accent: '#ffd91f', pale: '#fdf3e1' };
-  const KID = { fill: PAPER, ink: INK, hi: PAPER }, TAN = { fill: C.hot, ink: INK, hi: C.pale };
+  /* his skin, and the coach's: brown, with a lighter edge where the light falls. Like every other colour it comes with the last blow */
+  const SKIN = '#a85a2c', SHEEN = '#c97f4b';
+  const KID = { fill: PAPER, ink: INK, hi: PAPER }, TAN = { fill: SKIN, ink: INK, hi: C.pale };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   /* over a small page the picture comes closer: this much of each side is gone then, 0 .. -34. Whatever has to be seen whole moves in by as much, and so does the arm that acts */
   const tight = () => Math.max(-34, Math.min(0, Stage.view.r - 237));
@@ -236,7 +238,7 @@
        whistle [x, y, turn] in head space     hair -1 flat .. 1 on end     away: out of the picture    close: too close    still: he is NOT MOVING */
   const FIST = { curl: [0.98, 1, 1, 0.99], spread: 0, thumb: 0.92, tuck: 0.6, lean: 0 }, OPEN = { curl: [0.04, 0, 0.03, 0.08], spread: 1.25, thumb: -1.05, tuck: 0.15, lean: 0 }, FINGER = { curl: [0, 0.97, 1, 1], spread: 0, thumb: 0.72, tuck: 0.6, lean: 0 }, PINCH = { curl: [0.56, 0.62, 0.8, 0.9], spread: 0, thumb: 0.5, tuck: 0.5, lean: 0 }, HUG = { curl: [0.12, 0.08, 0.12, 0.2], spread: 0.5, thumb: -0.7, tuck: 0.2, lean: 0 };
   const BASE = {
-    x: 0, y: 0, turn: 0.05, size: 1, jog: 1, shuffle: 0, still: 0, lean: 0, eye: [1, 0.94], iris: 1, ang: 0, wince: [0, 0], sleep: 0, lead: [0, 0, 0], cross: 0, brow: [[4, -0.1], [10, -0.2]], mouth: { w: 43, top: 40, open: 25, slide: 1, grit: 0.4, smile: 13 },
+    x: 0, y: 0, turn: 0.05, size: 1, jog: 1, shuffle: 0, still: 0, lean: 0, eye: [1, 0.94], iris: 1, ang: 0, wince: [0, 0], sleep: 0, lead: [0, 0, 0], cross: 0, brow: [[4, -0.1], [10, -0.2]], mouth: { w: 36, top: 42, open: 21, slide: 1, grit: 0.05, smile: 12 },
     puff: 0, kiss: 0, print: 0, gloom: 0, squish: 0, band: 0, hand: [168, -112], elbow: [212, -34], wrist: 0.08, fingers: FIST, reach: 0, over: 0, flex: 0, ball: 0, plant: 0, whistle: [6, 142, 0], blow: 0, hair: 0, sweat: 0, shoulders: 0, sink: 0,
     paw: { jog: 1, roll: 0, tap: 0, grip: 0, splay: 0, up: 0 }, away: 0, close: 0, back: 0,
   };
@@ -258,7 +260,7 @@
     lap: (mt) => {
       const go = clamp((mt - 0.28) / 0.17), nob = mt >= 0.45 && mt < 1.02, inn = clamp((mt - 1.02) / 0.15), skid = mt > 1.17 ? Math.exp(-(mt - 1.17) * 7) : 0, back = smooth(2.75, 3.1, mt), w = Math.cos((mt - 1.17) * 17);
       return { away: mt < 0.45 ? 780 * Math.pow(go, 2.2) : nob ? 900 : inn < 1 ? -780 * Math.pow(1 - inn, 1.5) : 0, x: mt < 0.45 ? -34 * smooth(0, 0.2, mt) * (1 - go) : 52 * skid * w, y: mt < 0.45 ? 16 * smooth(0, 0.2, mt) : 6 * skid, turn: mt < 0.45 ? lerp(-0.2, 0.34, go) * smooth(0, 0.2, mt) : inn < 1 ? -0.2 : -0.09 + 0.26 * skid * w, close: mt < 1.02 ? 0 : outBack(inn) * (1 - back), jog: mt < 0.45 ? 0.2 + go : back,
-        still: mt > 1.5 ? 1 - back : 0, eye: mt > 1.02 ? [1.1, 1.06] : [1.05, 1], iris: mt > 1.02 ? 0.62 : 1, lead: mt < 1 ? [1, 0, 1] : [0, 0.08, 1 - back], brow: mt > 1.02 ? [[14, -0.16], [16, -0.2]] : [[0, 0.4], [6, 0.3]], mouth: { w: 47, top: 39, open: 31, slide: 0, grit: 1, smile: 18 }, sweat: mt > 1.02 ? 0 : 1, hair: 0, hand: [170, -100], elbow: [212, 2], paw: { jog: 0, roll: 0, tap: 0, grip: 0.3, splay: 0, up: mt < 0.2 ? 0 : mt < 1.2 ? 1 : 0 } };
+        still: mt > 1.5 ? 1 - back : 0, eye: mt > 1.02 ? [1.1, 1.06] : [1.05, 1], iris: mt > 1.02 ? 0.62 : 1, lead: mt < 1 ? [1, 0, 1] : [0, 0.08, 1 - back], brow: mt > 1.02 ? [[14, -0.16], [16, -0.2]] : [[0, 0.4], [6, 0.3]], mouth: { w: 39, top: 41, open: 23, slide: 0, grit: 0.55, smile: 15 }, sweat: mt > 1.02 ? 0 : 1, hair: 0, hand: [170, -100], elbow: [212, 2], paw: { jog: 0, roll: 0, tap: 0, grip: 0.3, splay: 0, up: mt < 0.2 ? 0 : mt < 1.2 ? 1 : 0 } };
     },
     /* kisses the muscle. there is a muscle. look closer */
     smug: (mt, t) => {
@@ -276,7 +278,7 @@
     /* I got it. I got it. I got it */
     dread: (mt, t) => ({ x: -10, y: -6, turn: -0.05, jog: 0, shuffle: 1, eye: [1.32, 1.3], iris: 0.44, brow: [[22, -0.5], [24, -0.5]], mouth: { w: 13, top: 44, open: 8 + 3 * Math.abs(Math.sin(t * 15)), slide: 0, grit: 0, smile: -4 }, hand: [84, track(mt, [[0, 60], [0.05, 130], [0.09, 120], [0.17, -88, 1], [0.27, -74]])], elbow: [218, 0], wrist: -1.36, fingers: HUG, ball: mt > 0.06 ? 1 : 0, whistle: [-24, 124, -0.4], hair: 0.9, sweat: 1, shoulders: -14, paw: { jog: 0, roll: 1, tap: 0, grip: 0, splay: 0, up: 0 } }),
     /* on your marks */
-    windup: (mt, t) => { const k = smooth(0.05, 0.8, mt), j = Stage.calm ? 0 : k; return { x: Math.sin(t * 43) * 1.3 * j, y: 40 + 10 * k, turn: 0.03 + 0.03 * Math.sin(t * 2.3), size: 1.12 + 0.03 * k, jog: 0, eye: [0.7, 0.74], iris: 0.72, ang: 0.8, gloom: 1, brow: [[-4, 0.8], [-4, 0.8]], mouth: { w: 47, top: 32, open: 25, slide: 0, grit: 1, smile: 17 }, hand: [134, -8], elbow: [222, -70], wrist: 0, fingers: OPEN, plant: mt > 0.08 ? 1 : 0, over: mt > 0.08 ? 1 : 0, hair: -0.7, sweat: 0, shoulders: -30 - 4 * k, whistle: [4, 120, 0], paw: { jog: 0, roll: 0, tap: 0, grip: 0.7, splay: 0, up: 0 } }; },
+    windup: (mt, t) => { const k = smooth(0.05, 0.8, mt), j = Stage.calm ? 0 : k; return { x: Math.sin(t * 43) * 1.3 * j, y: 40 + 10 * k, turn: 0.03 + 0.03 * Math.sin(t * 2.3), size: 1.12 + 0.03 * k, jog: 0, eye: [0.7, 0.74], iris: 0.72, ang: 0.8, gloom: 1, brow: [[-4, 0.8], [-4, 0.8]], mouth: { w: 42, top: 34, open: 22, slide: 0, grit: 1, smile: 15 }, hand: [134, -8], elbow: [222, -70], wrist: 0, fingers: OPEN, plant: mt > 0.08 ? 1 : 0, over: mt > 0.08 ? 1 : 0, hair: -0.7, sweat: 0, shoulders: -30 - 4 * k, whistle: [4, 120, 0], paw: { jog: 0, roll: 0, tap: 0, grip: 0.7, splay: 0, up: 0 } }; },
     /* go. the other hand comes down on your page, flat, and stays there */
     attack: (mt) => ({
       x: track(mt, [[0, 0], [0.22, 16], [0.31, -10, 1], [0.8, -8], [1.05, 0]]), y: track(mt, [[0, 50], [0.22, 58], [0.31, 18, 1], [0.75, 14], [1.05, 0]]), size: track(mt, [[0, 1.15], [0.22, 1.02], [0.31, 1.42, 1], [0.75, 1.36], [1.05, 1]]), turn: track(mt, [[0, 0.03], [0.22, 0.2], [0.31, -0.13, 1], [1, 0.04]]), jog: mt > 0.95 ? 0.7 : 0,
@@ -317,6 +319,7 @@
     D.under = blot('-90,-60! 90,-60! 88,-14! 60,-22 30,-26 0,-28 -40,-26 -74,-18 -90,-8!', { rough: 1 }); D.gloom = blot('-120,-110! 120,-110! 112,8! 88,26 66,10! 40,30 16,14! -8,32 -30,12! -60,30 -84,10! -112,14!', { rough: 1 });
     D.ear = form('0,-24 18,-32 30,-16 26,8 12,24 -2,22', { w: [1.8, 5.2], rough: 0.5 }); D.earLn = brush('5,-14,.8 17,-18,4 19,0,4 8,11,.8');
     D.band = form('-85,-62! -44,-76 0,-80 44,-76 85,-62! 88,-33! 44,-46 0,-50 -44,-46 -88,-33!', { w: [2, 5.4], rough: 0.5 }); D.bandLn = all(['-86,-54,4 -44,-67,6 0,-71,6 44,-67,6 86,-54,4', '-87,-42,3.6 -44,-55,5.4 0,-59,5.4 44,-55,5.4 87,-42,3.6'], brush, { rough: 0.4 });
+    D.sheen = merge(brush('-77,-8,.8 -77,12,4.6 -72,33,.8', { rough: 0.4 }), brush('-40,76,.8 -22,82,3.8 0,83,.8', { rough: 0.4 }), brush('-5,8,.8 -7,17,4 -5,25,.8', { rough: 0.3 }));
     D.nose = merge(brush('-12,20,1 -16,30,3.6 -8,37,3.2 2,36,3 11,37,3.2 17,29,3.6 13,20,.8', { rough: 0.3 }), brush('-6,34,.6 -3,31,2.6 0,34,.6', { rough: 0.2 }));
     D.plaster = form('-20,9! 19,4! 21,16! -18,21!', { w: [1.6, 3.8], rough: 0.4 }); D.plasterLn = merge(blot('-7,8.5! 7,6.8! 8,16.4! -6,18!', { rough: 0.3 }), all(['-14,13,2.2 -13,15.6,2.2', '13.4,9.4,2.2 14.4,12,2.2'], brush, { rough: 0.2 }));
     D.freckles = merge(...[[-71, 43, 2.7], [-62, 49, 2.4], [-65, 59, 2.7], [-53, 57, 2.4]].map(([x, y, r]) => blot(`${x - r},${y} ${x},${y - r} ${x + r},${y} ${x},${y + r}`, { step: 1 }))); D.print = merge(...['-78,2,2 -58,20,4 -52,46,3 -60,68,1', '-60,-16,2 -36,8,4 -30,44,3 -40,76,1', '-84,28,2 -56,30,4 -20,22,2', '-76,54,2 -52,54,4 -16,48,1'].map((s) => brush(s, { rough: 0.7 })));
@@ -363,7 +366,7 @@
     line(g, [[-w * 0.36 + sx, y1 + 9, 0.4], [sx, y1 + 12, 3], [w * 0.36 + sx, y1 + 9, 0.4]], ink);
   }
   /* mwah */
-  function pucker(g, y, k) { const r = 7 + 5 * k; for (const [e, c] of [[4, INK], [0, tint(PAPER, C.hot)]]) { g.beginPath(); g.moveTo(-r * 0.75 - e, y); g.bezierCurveTo(-r * 0.9 - e, y - r * 1.05 - e, -r * 0.1, y - r * 1.2 - e, 0, y - r * 0.72 - e); g.bezierCurveTo(r * 0.1, y - r * 1.2 - e, r * 0.9 + e, y - r * 1.05 - e, r * 0.75 + e, y); g.bezierCurveTo(r * 0.8 + e, y + r * 1.25 + e, -r * 0.8 - e, y + r * 1.25 + e, -r * 0.75 - e, y); g.fillStyle = c; g.fill(); } line(g, [[-r * 0.7, y - 0.5, 1], [-r * 0.2, y + 1.6, 3.2], [r * 0.2, y - 0.6, 3.2], [r * 0.7, y + 0.6, 1]], INK); if (k > 0.6) for (const d of [-1, 0, 1]) line(g, [[Math.sin(d * 0.7) * 26, y + Math.cos(d * 0.7) * 26, 0.5], [Math.sin(d * 0.7) * 34, y + Math.cos(d * 0.7) * 34, 4], [Math.sin(d * 0.7) * 44, y + Math.cos(d * 0.7) * 44, 0.4]], INK); }
+  function pucker(g, y, k) { const r = 7 + 5 * k; for (const [e, c] of [[4, INK], [0, tint(PAPER, SKIN)]]) { g.beginPath(); g.moveTo(-r * 0.75 - e, y); g.bezierCurveTo(-r * 0.9 - e, y - r * 1.05 - e, -r * 0.1, y - r * 1.2 - e, 0, y - r * 0.72 - e); g.bezierCurveTo(r * 0.1, y - r * 1.2 - e, r * 0.9 + e, y - r * 1.05 - e, r * 0.75 + e, y); g.bezierCurveTo(r * 0.8 + e, y + r * 1.25 + e, -r * 0.8 - e, y + r * 1.25 + e, -r * 0.75 - e, y); g.fillStyle = c; g.fill(); } line(g, [[-r * 0.7, y - 0.5, 1], [-r * 0.2, y + 1.6, 3.2], [r * 0.2, y - 0.6, 3.2], [r * 0.7, y + 0.6, 1]], INK); if (k > 0.6) for (const d of [-1, 0, 1]) line(g, [[Math.sin(d * 0.7) * 26, y + Math.cos(d * 0.7) * 26, 0.5], [Math.sin(d * 0.7) * 34, y + Math.cos(d * 0.7) * 34, 4], [Math.sin(d * 0.7) * 44, y + Math.cos(d * 0.7) * 44, 0.4]], INK); }
   const STEP = 9.2;                                                    // footfalls: everything on them moves to this
 
   /* where his shoulders are in this frame. The arms ask, and the body asks */
@@ -400,12 +403,12 @@
     for (const d of [-1, 1]) at(g, d * 80, 4 - hop * 3 * jog, d * (0.05 + clamp(lagY * 0.012, -0.3, 0.3)), d, () => { D.ear.draw(g, fill, INK); D.earLn.fill(g, INK); }, 1);
     const chew = s.mood === 'idle' || s.mood === 'think' ? Math.sin(t * 7.1) * (1 - p.still) : 0, m = { ...p.mouth }; m.open += Math.abs(chew) * 5 * m.slide + s.talk * 20 * Math.abs(Math.sin(t * 13)) + close * 6; m.smile += close * 5; m.w += close * 6; m.grit = lerp(m.grit, 1, clamp(close));
     const drop = Math.max(0, m.open - 20) * 0.7, puff = p.puff * (1 + 0.08 * Math.sin(t * 40) * (p.blow > 0.5 ? 1 : 0)), flab = clamp(D.jowl(t, hy) - hy, -9, 9), jaw = (x, y, o) => { const k = smooth(30, 84, y), c = Math.exp(-Math.pow((y - 40) / 30, 2)) * puff; o[0] = x + chew * 5 * m.slide * k + Math.sign(x) * 26 * c * clamp(Math.abs(x) / 50); o[1] = y + drop * k + flab * k * 0.8; };
-    D.head.draw(g, fill, INK, jaw); D.head.within(g, () => { D.under.fill(g, INK); D.shade.fill(g, INK, jaw); D.shadeFe.fill(g, INK, jaw); D.temple.fill(g, INK); D.freckles.fill(g, INK); if (p.print > 0.05) D.print.fill(g, INK, jaw); const k = Math.max(p.gloom, lit); if (k > 0.02) at(g, 0, (k - 1) * 90 - 36, 0, 1, () => D.gloom.fill(g, INK));       // it stops at the brows: his face stays his face
+    D.head.draw(g, fill, INK, jaw); D.head.within(g, () => { if (full) D.sheen.fill(g, SHEEN, jaw); D.under.fill(g, INK); D.shade.fill(g, INK, jaw); D.shadeFe.fill(g, INK, jaw); D.temple.fill(g, INK); D.freckles.fill(g, INK); if (p.print > 0.05) D.print.fill(g, INK, jaw); const k = Math.max(p.gloom, lit); if (k > 0.02) at(g, 0, (k - 1) * 90 - 36, 0, 1, () => D.gloom.fill(g, INK));       // it stops at the brows: his face stays his face
       }, jaw);
     if (puff > 0.2) for (const d of [-1, 1]) line(g, [[d * (70 + 9 * puff), 14, 0.6], [d * (76 + 20 * puff), 30, 4], [d * (72 + 16 * puff), 54, 0.6]], INK);
     const see = D.look(s, t, hx, hy), lk = { x: lerp(see.x, p.lead[0], p.lead[2]) * (1 - lit), y: lerp(see.y, p.lead[1], p.lead[2]) * (1 - lit) }, shake = jig * (1 - close) * (1 - p.still) * 0.09, tw = p.still < 0.3 && p.jog > 0.3 && (t % 2.3) < 0.24 ? 0.55 + 0.45 * Math.cos((t % 2.3) * 78) : 1, dark = p.gloom > 0.5 || lit > 0.5, glow = lit > 0.3 ? (s.glow || PAPER) : null, shut = (blow > 0.5 && s.mood !== 'hurt' && s.mood !== 'dying' && s.mood !== 'crossed') || (D.pose.since < 0.12 && D.pose.since > 0.02 && BLINKS[D.pose.mood]) ? 1 : 0;
     const brows = (over) => { for (const [i, x, d] of [[0, -38, 1], [1, 38, -1]]) { const b = p.brow[i], wide = p.eye[i] + close * 0.12, hard = dark || p.ang > 0.05, y = -30 - b[0] * 0.5 - close * 4 + (dark ? 4 : 0), up = hard ? 0 : smooth(1.02, 1.18, wide); if (hard !== over || p.wince[i] > 0.5 || up > 0.95) continue; at(g, x, hard ? y : Math.max(-37, Math.min(y, -10 - 25 * wide)) - 13 * up, b[1] * d, 1, () => line(g, [[-21, 4, 0.8], [-5, -3, 8.4], [21, 2, 0.8]], PAPER)); } };      // frightened, they go up under the band
-    brows(false); for (const [i, x, y, r, d] of [[0, -36, -1, 26, 1], [1, 35, -3, 23, -1]]) peeper(g, x, y, r, d, { open: lerp(p.eye[i] * (1 - shut) * (i ? tw : 1) + close * 0.12, 1.1, lit), iris: p.iris * (1 - lit * 0.6), ang: p.ang * (1 - lit), wince: p.wince[i] * (1 - lit), sleep: p.sleep, look: { x: lerp(lk.x + shake * F.hash(Math.floor(t * 13) + i), d * 0.96, p.cross), y: lerp(lk.y + shake * F.hash(Math.floor(t * 11) + i * 5), 0.02, p.cross) } }, glow);
+    brows(false); for (const [i, x, y, r, d] of [[0, -36, -1, 23.5, 1], [1, 35, -3, 21, -1]]) peeper(g, x, y, r, d, { open: lerp(p.eye[i] * (1 - shut) * (i ? tw : 1) + close * 0.12, 1.1, lit), iris: p.iris * (1 - lit * 0.6), ang: p.ang * (1 - lit), wince: p.wince[i] * (1 - lit), sleep: p.sleep, look: { x: lerp(lk.x + shake * F.hash(Math.floor(t * 13) + i), d * 0.96, p.cross), y: lerp(lk.y + shake * F.hash(Math.floor(t * 11) + i * 5), 0.02, p.cross) } }, glow);
     brows(true);
     D.nose.fill(g, INK); D.plaster.draw(g, PAPER, INK); D.plasterLn.fill(g, INK);
     if (p.kiss > 0.5) pucker(g, m.top + 8, p.kiss * 2 - 1); else chomp(g, m, chew, { ink: INK, teeth: PAPER, tongue: tint(null, C.hot), fold: [p.eye[0] < 0.07, p.eye[1] < 0.07] });
@@ -716,7 +719,7 @@
     // the hand that does the push-ups
     M.paw = { x: [-69, -33, 4, 39], w: [35, 38, 38, 34], root: [-31, -38, -38, -31], tip: [35, 43, 44, 37], thumb: [[6, -62, 46], [66, -42, 41], [95, -12, 36], [92, 36, 30]], w0: [2.4, 7], dip: 14, edge: 11,
       back: form('-88,-4 -98,-34 -97,-66 -84,-92 -58,-104 -24,-104 10,-95 38,-78 56,-52 60,-24 56,-4 -16,2', { w: [2.8, 8], shade: 1.1, rough: 0.6 }), dark: blot('90,-100! 14,-100! 36,-74 48,-52 50,-28! 56,10! 90,10!') };
-    M.sprites = [M.medal]; const flesh = [C.hot, C.deep];
+    M.sprites = [M.medal]; const flesh = [SKIN, C.deep];
     M.wide = Math.min(500, Math.max(300, Stage.view.r + 70)); M.zipped = cel(M.sprites, [0], (g) => zipped(g), [-M.wide, -290, M.wide, 130], 1.1)[0];          // only as wide as the glass
     M.ears = cel(M.sprites, flesh, (g, c) => { M.ear.draw(g, c, C.ink); M.earLn.fill(g, C.ink); }, [-10, -30, 30, 26], 1.6); M.noses = cel(M.sprites, flesh, (g, c) => { M.nose.draw(g, c, C.ink); M.nose.within(g, () => M.noseSh.fill(g, C.ink)); M.nostril.fill(g, C.ink); M.plaster.draw(g, C.pale, C.ink); M.plasterLn.fill(g, C.ink); }, [-26, -24, 26, 46], 1.8);
     M.piped = cel(M.sprites, [0], (g) => { M.pipe.draw(g, C.accent, C.ink); M.pipe.within(g, () => M.pipeSh.fill(g, C.ink)); M.pipeLn.fill(g, C.ink); M.pipeHi.fill(g, C.pale); dot(g, 74, 28, 17, 16, C.ink); }, [-36, -34, 130, 80], 1.4)[0];
@@ -752,7 +755,7 @@
   function face(g, t, s, p, c) {
     const { eye, dark, big, m, puff, flab } = c, jawDrop = Math.max(0, m.open - 22) * 0.72, jaw = (x, y, o) => { const k = smooth(40, 92, y), b = Math.exp(-Math.pow((y - 50) / 26, 2)) * puff * clamp((Math.abs(x) - 18) / 40); o[0] = x * (1 + jawDrop * 0.002 * k) + Math.sign(x) * 34 * b; o[1] = y + jawDrop * k + flab * k * 0.7; };
     const tall = dark ? 1.3 : 1, w = (x, y, o) => { const d = clamp((-y - 50) / 70); o[0] = x * (dark ? 1 + 0.2 * d : 1) - c.sway * d; o[1] = -50 + (y + 50) * tall * (1 - clamp(c.bob * 0.012, -0.2, 0.2) * d); };
-    const flesh = dark ? C.deep : C.hot, skull = dark ? M.ball : M.head, ear = dark ? 76 : 53; M.hair.draw(g, C.pale, C.ink, w); M.hairSh.fill(g, C.ink, w);
+    const flesh = dark ? C.deep : SKIN, skull = dark ? M.ball : M.head, ear = dark ? 76 : 53; M.hair.draw(g, C.pale, C.ink, w); M.hairSh.fill(g, C.ink, w);
     for (const f of [-1, 1]) at(g, f * ear, 6, f * (0.06 + clamp(c.bob * 0.01, -0.2, 0.2)), f, () => { if (big <= 0.02) M.ears[flesh].draw(g); else M.ears.live(g, flesh); }, 1);
     skull.draw(g, flesh, C.ink, jaw); skull.within(g, () => { if (dark) { M.seams.fill(g, C.ink, jaw); M.ballSh.fill(g, C.ink, jaw); M.ballFe.fill(g, C.ink, jaw); M.ballRim.fill(g, flesh, jaw); dot(g, -57, -16, 9, 18, C.pale, 0.5); } else { at(g, Math.max(0, m.w - 34), 0, 0, 1, () => { M.headSh.fill(g, C.ink, jaw); M.headFe.fill(g, C.ink, jaw); }); M.headRim.fill(g, flesh, jaw); M.stubble.fill(g, C.ink, jaw); } }, jaw); if (!dark) M.bags.fill(g, C.ink); if (m.w < 30 && puff < 0.4) M.folds.fill(g, C.ink, jaw);        // a wide mouth has no room for folds, a full one has none
     if (!dark && p.ang > 0.45 && p.brow[0] < 8) M.vein.fill(g, C.ink);
@@ -816,7 +819,7 @@
   }
   /* two pale stripes down a sleeve, at shares a and b of its width. bend: they come out of the elbow, and begin as a point */
   const piping = (g, u, N, a, b, w, bend) => { const R = F.ruler(u, N); for (const off of [a, b]) line(g, [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const [x, y, v, nx, ny] = R.at(R.all * i / 7); return [x + nx * v * off, y + ny * v * off, bend ? w * smooth(-0.1, 3, R.all * i / 200) : w]; }), C.pale); };
-  const MEAT = { fill: C.hot, ink: C.ink, hi: C.pale }, NAILED = { ...MEAT, nail: C.pale, nails: true }, SHOULDER = [334, -128];
+  const MEAT = { fill: SKIN, ink: C.ink, hi: C.pale }, NAILED = { ...MEAT, nail: C.pale, nails: true }, SHOULDER = [334, -128];
   /* without the sleeve an arm is a row of dodgeballs that has been told to look like an arm. q: [x, y, r, color, stitching], the shoulder first */
   function string(g, t, q) { q.forEach(([x, y, r, c, k], i) => at(g, x, y, Math.sin(t * 2.3 + i * 1.9) * 0.16, r / 50 * (1 + 0.045 * Math.sin(t * 8 + i * 1.3)), () => A.balls[c][k].draw(g))); }
   /* the finger: down over the desk, at you and at your page. Every poke goes where it points */
@@ -828,10 +831,10 @@
     at(g, W[0], W[1], a - Math.PI / 2, z, () => wrap(g, 0, 0, 0, 40, C.pale, C.deep, C.ink));
     at(g, x, y, a, z, () => {
       // thumb, the back of the hand, three fingers folded away, and the one that means you
-      tube(g, [[46, -22, 34], [10, -52, 33], [-32, -58, 28]], C.hot, { w: [2.4, 7], ink: C.ink, blunt: 1.1 }); at(g, -34, -60, -1.6, 0.8, () => nail(g, C.pale, C.ink));
-      M.point.draw(g, C.hot, C.ink); M.point.within(g, () => M.pointSh.fill(g, C.ink));
-      for (const [fy, fx, w] of [[45, -38, 27], [22, -50, 29], [-3, -54, 30]]) tube(g, [[0, fy - 5, w], [(fx - 6) / 2, fy - 3, w * 1.08], [fx, fy, w * 1.04]], C.hot, { w: [2.4, 6.4], ink: C.ink, blunt: 0.95, root: 36, shade: 1.6, inside: (q, u, N) => lick(q, u, N, C.ink, 0.1) });
-      tube(g, [[-4, -27, 33], [-60, -30, 34], [-119, -28, 33]], C.hot, { w: [2.6, 7.5], ink: C.ink, blunt: 1.12, root: 34, shade: 1.5, inside: (q, u, N) => lick(q, u, N, C.ink, 0.14) }); at(g, -120, -32, -Math.PI / 2, 1, () => nail(g, C.pale, C.ink)); line(g, [[-70, -42, 0.6], [-75, -33, 3.4], [-73, -24, 0.6]], C.ink);
+      tube(g, [[46, -22, 34], [10, -52, 33], [-32, -58, 28]], SKIN, { w: [2.4, 7], ink: C.ink, blunt: 1.1 }); at(g, -34, -60, -1.6, 0.8, () => nail(g, C.pale, C.ink));
+      M.point.draw(g, SKIN, C.ink); M.point.within(g, () => M.pointSh.fill(g, C.ink));
+      for (const [fy, fx, w] of [[45, -38, 27], [22, -50, 29], [-3, -54, 30]]) tube(g, [[0, fy - 5, w], [(fx - 6) / 2, fy - 3, w * 1.08], [fx, fy, w * 1.04]], SKIN, { w: [2.4, 6.4], ink: C.ink, blunt: 0.95, root: 36, shade: 1.6, inside: (q, u, N) => lick(q, u, N, C.ink, 0.1) });
+      tube(g, [[-4, -27, 33], [-60, -30, 34], [-119, -28, 33]], SKIN, { w: [2.6, 7.5], ink: C.ink, blunt: 1.12, root: 34, shade: 1.5, inside: (q, u, N) => lick(q, u, N, C.ink, 0.14) }); at(g, -120, -32, -Math.PI / 2, 1, () => nail(g, C.pale, C.ink)); line(g, [[-70, -42, 0.6], [-75, -33, 3.4], [-73, -24, 0.6]], C.ink);
       if (poke > 0.5) for (let i = -1; i < 2; i++) { const b = Math.PI + i * 0.6; line(g, [[-122 + Math.cos(b) * 34, -28 + Math.sin(b) * 34, 0.6], [-122 + Math.cos(b) * 46, -28 + Math.sin(b) * 46, 6], [-122 + Math.cos(b) * 64, -28 + Math.sin(b) * 64, 0.5]], C.pale); }
     });
   }
@@ -952,5 +955,5 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); [...H.sprites, ...A.sprites, ...M.sprites].forEach((s) => s.free()); H = D = A = M = L = null; }
   BT.Scenes = BT.Scenes || {};
   /* border: where black ends in the held pictures. A man in a blue suit, and the suit is black then; but under the suit his face is blue, and a face is paper */
-  BT.Scenes.gym = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, border: () => (A && A.dark ? [0.3, 0.345] : [0.41, 0.49]), boss: F.back(boss), bossHand: F.back(bossHand), telegraph, attack, morphBeat };
+  BT.Scenes.gym = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, border: () => (A && A.dark ? [0.3, 0.345] : [0.365, 0.405]), paw: (side) => (side ? [0, 0.5] : [0.08, 0.42]), boss: F.back(boss), bossHand: F.back(bossHand), telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});

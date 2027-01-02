@@ -20,8 +20,10 @@
   const sills = (g) => { if (!Stage.view.side) return (h, fn) => fn(h); const A = g.getTransform().inverse(); return (h, fn) => { const K = A.multiply(h.getTransform()); F.sill(h, fn, { x: K.e, y: K.f, rot: Math.atan2(K.b, K.a), s: Math.hypot(K.a, K.b) }); }; };
 
   const C = { ink: '#07060f', deep: '#5a2fd0', hot: '#ff3fa0', accent: '#ffe28a', pale: '#dff3ff' };
+  /* her skin, and that of the hand that is left of her: brown, with a lighter edge where the light falls. Like every other colour it comes with the last blow */
+  const BROWN = '#87463a', SHEEN = '#b0685a';
   const PALE = { fill: PAPER, ink: INK, nail: INK, hi: PAPER, nails: true };       // black polish, every finger
-  const LIT = { fill: C.pale, ink: INK, nail: INK, hi: C.pale, nails: true };
+  const LIT = { fill: BROWN, ink: INK, nail: INK, hi: C.pale, nails: true };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   const letters = (g, str, x, y, size, turn, color, font = 'Hand', align = 'center') => at(g, x, y, turn, 1, () => { g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.font = `${size}px ${font}`; g.fillText(str, 0, 0); });
   const ring = (g, x, y, r, w, color) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.lineWidth = w; g.strokeStyle = color; g.stroke(); };
@@ -95,8 +97,8 @@
   const tint = (i, old, now) => (wet.k[i] >= 0.5 ? now : old);         // for things too small to watch
   /* Two inks thinned with water: DIM is what stands in the dark, FAR is what still gets a little light. Both are black to whoever prints this in one colour. And the same two in the palette */
   const DIM = '#352e29', FAR = '#6a6055', PLUM = '#1d1146', DUSKY = '#3a2290';
-  const DRY = { rim: PAPER, tube: PAPER, glint: PAPER, leg: PAPER, star: PAPER, edge: PAPER, dot: PAPER, hood: INK, line: PAPER, string: PAPER, hair: PAPER, bun: PAPER, skin: PAPER, night: INK, on: PAPER, fold: FAR, glass: DIM };
-  const WET = { rim: C.hot, tube: C.accent, glint: C.pale, leg: C.accent, star: C.accent, edge: C.hot, dot: C.pale, hood: C.deep, line: C.hot, string: C.accent, hair: C.hot, bun: C.hot, skin: C.pale, night: C.deep, on: C.pale, fold: C.deep, glass: PLUM };
+  const DRY = { rim: PAPER, tube: PAPER, glint: PAPER, leg: PAPER, star: PAPER, edge: PAPER, dot: PAPER, hood: INK, line: PAPER, string: PAPER, hair: PAPER, bun: PAPER, skin: PAPER, sheen: null, night: INK, on: PAPER, fold: FAR, glass: DIM };
+  const WET = { rim: C.hot, tube: C.accent, glint: C.pale, leg: C.accent, star: C.accent, edge: C.hot, dot: C.pale, hood: C.deep, line: C.hot, string: C.accent, hair: C.hot, bun: C.hot, skin: BROWN, sheen: SHEEN, night: C.deep, on: C.pale, fold: C.deep, glass: PLUM };
 
   /* ================================================================ ROOM
      The observatory on the roof of the school: one slit in the dome, thrown open, one enormous moon in it, and nobody has asked the caretaker. The moon is the lamp in here. What it does not reach is black, and full
@@ -303,6 +305,7 @@
     U.fringe = blot('-96,58! -74,62! -72,20 -70,-20! -60,-18 -54,-29! -48,-19 -34,-17 -28,-29! -20,-17 -6,-16 0,-29! 8,-16 22,-17 28,-29! 34,-18 48,-19 54,-30! 60,-19 70,-20! 72,20 74,64! 97,60! 104,10 98,-46 74,-86 30,-106 -30,-106 -76,-86 -100,-46 -104,10', { rough: 0.7 });
     U.shine = merge(brush('-84,-44,.8 -66,-74,8 -24,-95,1', { dry: 0.14, bristle: 2.4 }), hairs(['-72,-36,4 -50,-70,15 -12,-90,6|6', '16,-90,5 50,-76,13 76,-46,6|6', '-94,0,3 -97,26,8 -92,54,4|3'], 2)); U.part = brush('-2,-108,1 -1,-74,4 0,-30,.8');
     U.bun = brush(Array.from({ length: 29 }, (_, i) => { const u = i / 28, a = 2.7 + 8.6 * u, r = lerp(33, 5, Math.pow(u, 0.86)); return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)},${(6.2 * Math.sin(Math.PI * Math.min(1, 0.1 + u * 0.86))).toFixed(1)}`; }).join(' '));       // two round moons of her own, wound like everything else out there
+    U.sheen = merge(brush('-73,-6,.8 -73,14,4.4 -71,32,.8', { rough: 0.4 }), brush('-40,80,.8 -22,86,3.6 -4,87,.8', { rough: 0.4 }), brush('3,6,.8 1,18,3.6 3,28,.8', { rough: 0.3 }));
     U.nose = brush('10,26,.8 9,36,3.8 0,39,3.6 -8,36,.8');
     // hoodie
     U.body = blot('-70,-94! -124,-78 -170,-46 -196,4 -206,70! 206,70! 190,2 162,-48 116,-80 66,-94! 0,-70', { rough: 1.2 }); U.hem = form('-176,30! 176,30! 184,68 150,104 84,122 0,126 -84,122 -150,104 -184,68', { w: [3, 4.4], shade: 1.6, rough: 0.8 }); U.hood = form('-78,-88! -100,-104 -92,-74 -56,-46 -4,-34 50,-46 86,-74 94,-104 74,-88! 40,-68 0,-60 -44,-68', { w: [3.2, 3.8], shade: 1.6 });
@@ -354,7 +357,7 @@
       const drop = Math.max(0, p.mouth.open + s.talk * 6 - 8) * 0.8, jaw = (x, y, o) => { const k = smooth(44, 94, y); o[0] = x; o[1] = y + drop * k; }, day = lerp(-104, 98, p.phase), veil = lerp(-92, 45, Math.max(p.veil, lit, hush * 0.9)), shadow = (x, y, a, fn) => { g.save(); g.translate(x, y); g.rotate(a); fn(); g.restore(); };
       const m = { ...p.mouth }; m.open += s.talk * 10 * Math.abs(Math.sin(t * 11)); if (hush) { m.w += 9 * hush; m.l -= 7 * hush; m.r -= 7 * hush; }
       wash(g, SKIN, DRY, WET, (k) => { const PAPER = k.on;
-      U.face.draw(g, k.skin, INK, jaw); U.face.within(g, () => { for (const [x, y, r] of U.craters) ring(g, x, y, r, 2.8, INK); const comb = () => { U.dark.fill(g, k.night); U.darkFe.fill(g, k.night); }; shadow(day, 0, 0, comb); if (veil > -86) shadow(0, veil, -1.68, comb); }, jaw);
+      U.face.draw(g, k.skin, INK, jaw); U.face.within(g, () => { if (k.sheen) U.sheen.fill(g, k.sheen); for (const [x, y, r] of U.craters) ring(g, x, y, r, 2.8, INK); const comb = () => { U.dark.fill(g, k.night); U.darkFe.fill(g, k.night); }; shadow(day, 0, 0, comb); if (veil > -86) shadow(0, veil, -1.68, comb); }, jaw);
       const look = { x: lerp(lerp(seen.x, p.lead[0], p.lead[2]), 0.2, lit) * (1 - hush), y: lerp(lerp(seen.y, p.lead[1], p.lead[2]), 0.1, Math.max(lit, hush)) }, shut = lit || hush > 0.05 || p.cross > 0.02 || p.seeing || s.mood === 'dying' ? 0 : Math.max(F.blink(t, 5.2), blow > 0.5 ? 1 : 0), glow = lit > 0.3 ? s.glow || PAPER : null;
       /* everything that is drawn on her: ink where the light falls, light where the shadow is, and it changes on the edge between the two */
       const features = (dark) => {
@@ -656,7 +659,7 @@
       const h = v * R - o; g.beginPath(); g.ellipse(0, 0, edge, edge, 0, top ? Math.PI : 0, top ? TAU : Math.PI); g.ellipse(0, 0, edge, Math.abs(h), 0, top ? (h > 0 ? TAU : 0) : Math.PI, top ? Math.PI : h > 0 ? 0 : TAU, h > 0); g.fillStyle = col; g.fill();
     } });
   }
-  const GLOW = { fill: C.pale, ink: C.ink, nail: C.ink, hi: C.pale, nails: true }, NIGHT = (c, z, n) => { for (let i = 2; i < z.length - 1; i += 3) { const u = hash(i * 13 + 4) * 0.32, x = z[i][0] + n[i][0] * z[i][2] * u, y = z[i][1] + n[i][1] * z[i][2] * u; if (i % 2) dot(c, x, y, 3, 3, C.pale); else twinkle(c, x, y, 10 + 2 * hash(i * 5), C.accent, i); } };
+  const GLOW = { fill: BROWN, ink: C.ink, nail: C.ink, hi: C.pale, nails: true }, NIGHT = (c, z, n) => { for (let i = 2; i < z.length - 1; i += 3) { const u = hash(i * 13 + 4) * 0.32, x = z[i][0] + n[i][0] * z[i][2] * u, y = z[i][1] + n[i][1] * z[i][2] * u; if (i % 2) dot(c, x, y, 3, 3, C.pale); else twinkle(c, x, y, 10 + 2 * hash(i * 5), C.accent, i); } };
   /* where the empty hand is just now: x, y, turn, how far it has gone away, how far it sways */
   function wrist(t, p) { const away = 1 - Math.min(1, p.big / 0.95), sway = Math.sin(t * 0.9) * 5 * (p.grip ? 0.3 : 1); return [p.hand[0] + Math.sin(t * 0.7) * 4, p.hand[1] + sway + 300 * away, p.turn + Math.sin(t * 0.8) * 0.04, away, sway]; }
   /* her sleeve, up to a wrist at x, y. per: the night on it is counted by points, and they must not get more when the arm gets longer, or all the stars change places */
@@ -833,5 +836,6 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); [...R.sprites, ...R.late, ...S.sprites, ...U.sprites, ...E.sprites, ...E.late].forEach((x) => x.free()); R = U = S = E = Q = L = null; }
 
   BT.Scenes = BT.Scenes || {};
-  BT.Scenes.astronomy = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
+  /* border: where black ends in the held pictures. Below the brown of the hand, for skin is paper there, and above the purple */
+  BT.Scenes.astronomy = { moods: ['crossed'], palette: C, border: [0.31, 0.335], paw: (side) => (side ? [0.2, 0.6] : [0.08, 0.42]), build, free, classroom, student, studentHand, world, boss, bossHand, telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});
