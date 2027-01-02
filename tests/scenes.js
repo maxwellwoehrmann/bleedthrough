@@ -24,6 +24,12 @@ test('a part that does not break is as good as none', () => { const c = glass();
 test('a part in a part: only the inner one is gone', () => { const c = glass(); Stage.part(c, () => { Stage.part(c, () => { c.save(); c.clip('a pocket'); throw new Error('elbow'); }); c.paint('the rest of them'); }); eq([c.seen, c.pile.length], [['the rest of them'], 0]); });
 test('the next frame begins with nothing left over', () => { const c = glass(); c.save(); c.save(); c.clip('the room'); c.globalAlpha = 0.2; Stage.unwind(c); c.paint('the page'); eq([c.seen, c.pile.length, c.globalAlpha], [['the page'], 0, 1]); });
 
+/* ------------------------------------------------------------ what does a picture need */
+test('a picture that somebody describes while they are gone through keeps its own draw', () => {
+  const heard = [], born = [{ n: 1, draw: () => 'one' }, { n: 2, draw: () => 'two' }]; eq(Stage.asked(born, (q) => heard.push(q.n), () => { born[1].draw(); born.push({ n: 3, draw: () => 'three' }); born[2].draw(); return 'done'; }), 'done'); eq([heard, born.map((q) => q.draw())], [[2], ['one', 'two', 'three']]);
+  let out = ''; try { Stage.asked(born, () => {}, () => { born.push({ draw: () => 'four' }); throw new Error('elbow'); }); } catch (e) { out = e.message; } eq([out, born.map((q) => q.draw())], ['elbow', ['one', 'two', 'three', 'four']]);
+});
+
 /* ------------------------------------------------------------ everybody */
 const MOODS = 'idle smug think rattled dread hurt windup attack roar dying crossed'.split(' '), TEXT = ['SQUARES COUNT', 'GAPS ARE FINE', 'THREES ARE FOURS', 'CORNERS ×2'];
 function play(id, boss, late) {

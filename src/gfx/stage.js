@@ -156,6 +156,8 @@
     c.save(); c.lineDashOffset = MARK; c.save(); c.lineDashOffset = 0;
     try { return fn(); } catch (e) { for (let i = 0; i < 99 && c.lineDashOffset !== MARK; i++) c.restore(); c.save(); if (broken) broken(e); } finally { c.restore(); c.restore(); }
   }
+  /* go through a drawing and only hear which of these pictures it asks for. Somebody may describe one more on the way (the goo boss does): it stands behind the others on the list and keeps its own draw */
+  function asked(born, hear, run) { const real = born.map((q) => q.draw); born.forEach((q) => { q.draw = () => { hear(q); }; }); try { return run(); } finally { real.forEach((draw, i) => { born[i].draw = draw; }); } }
   /* before a frame: whatever a picture that broke has left behind. There is nothing to take down on any other day, and that costs nothing */
   function unwind(c) { for (let i = 0; i < 24; i++) c.restore(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   function screen(c = g) { c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); return c; }
@@ -281,7 +283,7 @@
     G.want = G.level; return G;
   }
 
-  const Stage = {
+  const Stage = { asked,
     TILT, layout, init, resize, run, stop, layer, crisp: (draw, edge, flat) => layer(draw, 0, flat),      // crisp: no wet edge, for whatever is cut with the scalpel (Ink.knife)
     screen, scene, page, part, unwind, fine, governor, LEVELS,
     /* free every picture on a list that nobody has looked at for so many milliseconds. It comes back when it is drawn or asked for */

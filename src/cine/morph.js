@@ -6,7 +6,7 @@
              morphBeat(g, t, p, s) draws over her in scene space, until the dark takes that as well
      She shuts her eyes, the ink takes her, it is dark. And out of the dark bursts the boss. Between the moment her eyes are shut and the burst nobody looks at
      anybody: no eyes, no light, and nothing that could be taken for either.
-     The burst: a blast of his color, and in it a small black somebody between the legs of a giant. He comes running at you, the legs go by on both sides, and when he is as big as he gets he tears open and is in full color.
+     The burst: a blast of his color, and in it his shadow, small, far away. He comes running at you, and when he is as big as he gets he tears open and is in full color. (There were the two legs of a giant around him once. Everybody saw a pair of trousers.)
      The doodles on the student's face are the player's ink. They stay on her while she is soaked, the dark covers them together with her, and the boss comes out wearing them.
      Below the page the panel is asleep, and there lies the near end of the desk (woods, floor): some of the ink runs over the cut edge of the pad and drips on it (falls, hang). Across it hangs from the edge of their window instead (fringe).
      opts    title   'ZEUS, GOD OF POP QUIZZES': the part before the comma is the shout, the rest is the small print
@@ -175,13 +175,10 @@
         seed(9000); const R = rnd(9), rays = []; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = i % 2 ? R.range(150, 250) : R.range(92, 116); rays.push(`${Math.cos(a) * r},${Math.sin(a) * r * 0.62}`); }
         /* the strip is torn off something black: one edge bites, and along the tear one sees what the paper is made of */
         const tear = (y, d) => { const q = []; for (let x = -286; x <= 396; x += R.range(16, 44)) q.push(`${x.toFixed(0)},${(y + d * (R.range(-5, 7) + (R() < 0.24 ? R.range(6, 15) : 0))).toFixed(1)}${R() < 0.4 ? '!' : ''}`); return q; }, END = ['-297,34!', '-280,14', '-301,-6!', '-284,-30!'], HEAD = ['402,-36!', '386,-14', '408,8!', '390,32!'], top = tear(-52, -1), low = tear(50, 1).reverse(), rag = (q, d) => q.map((p, i) => { const [x, y] = p.replace('!', '').split(','); return `${x},${(+y + d * (1.6 + 3.6 * Math.abs(hash(i * 3 + d)))).toFixed(1)}${p.endsWith('!') ? '!' : ''}`; });
-        const leg = (m) => blot(['-16,-780!', '-16,-452!', '22,-446', '62,-400', '98,-318', '122,-214', '132,-134!', '120,-130!', '124,-112!', '140,-108!', '148,-50', '142,6!', '250,8!', '376,8', '398,-14', '370,-46', '304,-62', '262,-106!', '276,-112!', '274,-132!', '260,-136!', '252,-206', '262,-300', '306,-430', '344,-620', '350,-780!'].map((p) => { const [x, y] = p.split(','); return `${m * +x},${y}`; }).join(' '), { rough: 1.6, step: 9 });
         art = {
           splat: merge(blot(rays.join(' '), { rough: 1.6 }), spatter(0, 0, -1.57, 5.5, 270, 40, 14, 5)), drip: merge(brush('-66,-22,1 -44,-38,7 -16,-42,1.4', { rough: 0.5 }), brush('-2,-42,1 8,-41,3.6 18,-38,1', { rough: 0.4 }), brush('-98,-58,.8 -84,-66,3.6 -70,-64,.8', { rough: 0.4 })),
           strip: blot(top.concat(HEAD, low, END).join(' '), { rough: 1.1, step: 6 }), pulp: blot(rag(top, -1).concat(rag(HEAD, 1), rag(low, 1), rag(END, 1)).join(' '), { rough: 1.3, step: 6 }), grain: merge(bristles('-280,-30,8 -60,-34,22 200,-26,10', { n: 7, w: 1.5 }), bristles('-120,34,8 120,30,20 390,26,8', { n: 7, w: 1.5 })),
-          /* the giant. Nobody ever sees more of him than that */
-          legs: merge(leg(1), leg(-1)), seams: merge(...[-1, 1].map((m) => merge(brush(`${m * 150},-420,.8 ${m * 186},-290,5 ${m * 190},-150,1`, { rough: 1, dry: 0.2 }), brush(`${m * 132},-120,1 ${m * 200},-113,3.6 ${m * 266},-121,.8`, { rough: 0.6 }), brush(`${m * 168},-94,1 ${m * 172},-58,8 ${m * 186},-30,1`, { rough: 0.8 }), brush(`${m * 156},-7,1 ${m * 260},-6,4 ${m * 384},-8,1`, { rough: 0.6 }), brush(`${m * 292},-48,1 ${m * 346},-38,6 ${m * 376},-22,1`, { rough: 0.8 }), feather(`${m * 64},-392 ${m * 102},-300 ${m * 122},-206`, { n: 13, len: [10, 34], w: 6, dir: m > 0 ? 0.7 : Math.PI - 0.7, flat: 1 })))),
-        }; return [() => { void art.splat.p; }, () => { void art.strip.p; void art.pulp.p; }, () => { void art.legs.p; void art.seams.p; }];
+        }; return [() => { void art.splat.p; }, () => { void art.strip.p; void art.pulp.p; }];
       }, () => { type = lettering(); return []; });
     }
     const running = (later) => { const v = Stage.view, q = Stage.pageToScreen(0, 0); return inkFront({ x: q.x, y: q.y, hw: 160 * v.p, hh: 150 * v.p, climb: 1, seed: 71, bands: [[BLUE, 0], [DARK, 0.4], [P.ink, 0.46]], wet: [DARK, GLINT], open: ALL, hide: opts.page || v.side ? null : [v.desk - 1, v.pb - 14], later }); };
@@ -194,9 +191,9 @@
       c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.drawImage(q, 0, 0); c.globalCompositeOperation = 'source-over'; BT.Ink.drop(q);
     }
     /* his shadow, whole: on the glass his hat ends where the glass ends, and here he is small for a moment and one sees all of him */
-    const BOX = [-470, -500, 940, 560];
+    const BOX = [-700, -760, 1400, 820];      // as high and as wide as the biggest of them: Zeus' hair and the principal's arm go on outside of the window, and while they are small one sees all of it
     function shadow(u) {
-      const v = Stage.view, k = Math.min(v.s * v.dpr, 1300 / BOX[2]), cv = canvas(Math.ceil(BOX[2] * k), Math.ceil(BOX[3] * k)), c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, -BOX[0] * k, -BOX[1] * k);
+      const v = Stage.view, k = Math.min(v.s * v.dpr, 1500 / BOX[2]), cv = canvas(Math.ceil(BOX[2] * k), Math.ceil(BOX[3] * k)), c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, -BOX[0] * k, -BOX[1] * k);
       wear.off(() => { const q = bossAt(u); c.save(); S.boss(c, 0.3, q); c.restore(); S.bossHand(c, 0.3, q); }); return inked(cv, P.ink);
     }
     /* somebody has turned the phone in the middle of it: what was cut for the other glass is cut again, all of it at once, and the film goes on where it was */
@@ -338,19 +335,17 @@
     }
     /* how wide the hole is through which one sees him in color. It lets his shadow have its moment first, and then it has to hurry */
     const gap = (u, open) => { const v = Stage.view; return Math.hypot(v.W, v.H) / v.s / 0.66 * Math.pow(open, Stage.calm ? 1.5 : 4.2); };
-    /* how big the giant is: both his boots are on the glass, and if possible the place where his legs meet */
-    const tall = () => { const v = Stage.view; return clamp(Math.min(v.r / 392, -v.t / 440), 0.5, 1); };
     /* he comes running out of the far back, and takes the last step too quickly */
-    function comes(g, u) { if (Stage.calm) return; const z = lerp(0.37 * tall(), 1, outBack(smooth(0.18, 0.95, span(BEAT.rise, u)))); g.translate(0, 8 * (1 - z)); g.scale(z, z); }
-    /* What the hole has not torn away yet lies on top of him: a lid. First it is the blast of his color, and on that his shadow and the two legs, everything in one black. The same picture as he, cut out, and nobody has to cut */
+    function comes(g, u) { if (Stage.calm) return; const z = lerp(0.46, 1, outBack(smooth(0.18, 0.95, span(BEAT.rise, u)))); g.translate(0, 8 * (1 - z)); g.scale(z, z); }
+    /* What the hole has not torn away yet lies on top of him: a lid. First it is the blast of his color, and on that his shadow. The same picture as he, cut out, and nobody has to cut */
     function burst(g, u, open, lid) {
       if (open >= 1) return; const v = Stage.view, a = u - BEAT.burst[0], calm = Stage.calm ? 0 : 1, blast = span(BEAT.burst, u), far = Math.hypot(v.W, v.H) / v.s / 0.66, r = gap(u, open), hole = r > 24 ? [() => star(g, 0, -180, r, calm ? u + 1 : 1)] : [];
       Stage.scene(g); const cut = (col, ...f) => { g.beginPath(); f.forEach((q) => q()); g.fillStyle = col; g.fill('evenodd'); }, blow = () => star(g, 0, -180, 70 + far * Math.pow(blast, 0.8), u);
       if (!calm) return cut(P.ink, lid, ...hole); if (blast < 1) { cut(P.ink, lid, blow); cut(P.accent, blow, ...hole); } else cut(P.accent, lid, ...hole);
       g.save(); g.beginPath(); lid(); hole.forEach((q) => q()); g.clip('evenodd');
       const sd = Math.floor(u * 14), push = 1 + a * 0.9; g.beginPath(); for (let i = 0; i < 26; i++) { const way = (i + 0.5 * hash(i * 3 + sd)) / 26 * TAU, w = 0.035 + 0.05 * Math.abs(hash(i * 7 + sd)), q = (330 + 330 * Math.abs(hash(i * 5 + sd))) * push; g.moveTo(Math.cos(way) * q, -180 + Math.sin(way) * q); g.lineTo(Math.cos(way - w) * 2600, -180 + Math.sin(way - w) * 2600); g.lineTo(Math.cos(way + w) * 2600, -180 + Math.sin(way + w) * 2600); g.closePath(); } g.fillStyle = P.ink; g.fill();      // the light comes in strips
-      boards(g, 'blast'); Stage.scene(g); const k = smooth(0.05, 0.4, a), z = tall() * (1 + 2.6 * k * k); g.save(); g.translate(0, 30 * k); g.scale(z, z); art.legs.fill(g, P.ink); art.seams.fill(g, P.accent); g.restore();
-      if (him && him.width) { comes(g, u); g.drawImage(him, BOX[0], BOX[1], BOX[2], BOX[3]); } g.restore();
+      boards(g, 'blast'); Stage.scene(g);
+      if (him && him.width) { comes(g, u); g.drawImage(him, BOX[0], BOX[1], BOX[2], BOX[3]); g.fillStyle = P.ink; g.fillRect(-2000, -16, 4000, 1300); } g.restore();      // what he stands behind is as black as he is. Across there is no page under him, and one would see where he stops
     }
     /* what comes down on her, if her scene has something. The dark takes that too: some of it has eyes */
     function extra(g, t, u) { if (S.morphBeat) { Stage.scene(g); S.morphBeat(g, t, beat(u), kidAt(u)); } }

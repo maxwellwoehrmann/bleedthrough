@@ -197,7 +197,7 @@
   /* what has to be done before somebody can be drawn without a hitch: points, and whatever is baked. A trial run with every picture switched off tells which ones they need */
   function warm(h, who, moods, times = [5]) {
     const { S } = h, need = new Set(), jobs = h.later.splice(0);
-    const trial = (t, mood) => () => { const real = h.born.map((b) => b.draw), more = []; h.born.forEach((b) => { b.draw = () => { if (!need.has(b)) { need.add(b); more.push(b); } }; }); try { quiet(() => S[who](NIL(), t, face(mood))); } catch (e) { /* they will do it live */ } finally { real.forEach((draw, i) => { h.born[i].draw = draw; }); } return more.map((b) => () => { try { quiet(() => b.draw(NIL())); } catch (e) { /* the same */ } }); };
+    const trial = (t, mood) => () => { const more = []; try { BT.Stage.asked(h.born, (b) => { if (!need.has(b)) { need.add(b); more.push(b); } }, () => quiet(() => S[who](NIL(), t, face(mood)))); } catch (e) { /* they will do it live */ } return more.map((b) => () => { try { quiet(() => b.draw(NIL())); } catch (e) { /* the same */ } }); };
     return jobs.concat(times.flatMap((t) => moods.map((m) => trial(t, m))));
   }
 

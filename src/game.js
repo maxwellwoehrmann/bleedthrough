@@ -142,10 +142,10 @@
      picture that is asked for on the way signs up. That costs one frame, whatever is in it, and afterwards it can be done a little at a time */
   const air = Ink.canvas(8, 8).getContext('2d');
   function needs(born, paint) {
-    const P = Ink.Shape.prototype, was = {}, shapes = new Set(), pics = new Set(), real = born.map((q) => q.draw), D = BT.Doodles, worn = D && D.list;
+    const P = Ink.Shape.prototype, was = {}, shapes = new Set(), pics = new Set(), D = BT.Doodles, worn = D && D.list;
     for (const k of ['fill', 'clip', 'trace']) { was[k] = P[k]; P[k] = function (g, a, b) { const bent = k === 'trace' || (k === 'fill' ? b : a); if (!(bent ? this.made : this.paths)) shapes.add(this); }; }
-    born.forEach((q) => { q.draw = () => { pics.add(q); }; }); if (D) D.list = []; Ink.dry = true;      // dry: a picture that is not on the list must not paint itself either. It would be kept without everything the brush did not do (Rhodes' map in color was four dots and an X)
-    try { paint(); } finally { Ink.dry = false; Object.assign(P, was); real.forEach((draw, i) => { born[i].draw = draw; }); if (D) D.list = worn; }      // not born.forEach: a picture that was described on the way stands behind them on the list, and would lose its own (the goo boss could not be painted any more)
+    if (D) D.list = []; Ink.dry = true;      // dry: a picture that is not on the list must not paint itself either. It would be kept without everything the brush did not do (Rhodes' map in color was four dots and an X)
+    try { Stage.asked(born, (q) => pics.add(q), paint); } finally { Ink.dry = false; Object.assign(P, was); if (D) D.list = worn; }
     return { shapes: [...shapes].map((q) => () => { void (q.part ? q.v : q.p); }), pics: [...pics] };
   }
   const ask = (q) => (q.paint ? q.paint() : q.bake());
