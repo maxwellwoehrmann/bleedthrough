@@ -46,7 +46,10 @@
   const OWN = { myth: [0.335, 0.385], history: [0.12, 0.2], computers: [0.12, 0.2], lunch: [0.22, 0.32], drama: [0.1, 0.18], gym: [0.2, 0.3], music: [0.26, 0.36], geography: [0.41, 0.46] },
     /* his globe has a black sea, or it would be a blank ball. But struck he has it down to his nose, and from close by it is all there is: then the sea is paper as well, for the colour of TIC has to lie somewhere */
     STRUCK = { geography: [0.2, 0.32] };
-  function border(p, boss, struck) {
+  /* students with brown skin: their face is paper in the held pictures as everybody's is, or nothing would be left of it but eyes and teeth */
+  const BROWN = { gym: [0.25, 0.32], astronomy: [0.31, 0.335] };
+  function border(p, boss, struck, kid) {
+    if (!boss && kid && BROWN[kid]) return BROWN[kid];
     const sc = boss && BT.Scenes && BT.Scenes[boss], own = sc && (typeof sc.border === 'function' ? sc.border() : sc.border) || struck && STRUCK[boss] || OWN[boss]; if (own) return own; if (!boss || !p) return [0.42, 0.56]; const l = [p.ink, p.deep, p.hot, p.accent, p.pale].filter(Boolean).map(lum); let best = 0.45, top = -1;
     for (let t = 0.26; t < 0.57; t += 0.01) { let d = 0.1; for (const v of l) d = Math.min(d, Math.abs(v - t)); const s = d - 0.15 * Math.abs(t - 0.45); if (s > top) { top = s; best = t; } } return [best - 0.06, best + 0.06];
   }
@@ -56,7 +59,7 @@
   const PAGE = [0.37, 0.45], pad = () => { const S = BT.Board && BT.Board.state; return S && S.right > S.left ? S : null; }, leaf = () => { const S = pad(), v = V(); return S && [S.left, S.top, S.right - S.left, v.stripY - 3 - S.top]; };
   function take() { const g = sheet('tone'); wash(g, 'source-over', INK); return css(g); }
   function drain(o = {}) {
-    const g = css(sheet('tone')), B = border(o.pal, o.boss, o.struck), v = V(), [hx, hy, hw, hh] = v.side ? v.hero : [0, 0, 0, 0], L = [o.head === false ? null : v.side ? [hx, 0, hw, v.top - 3] : [0, 0, v.W + 1, v.top - 3]].concat(o.close ? [] : v.side ? [[v.flip ? 0 : hx + hw, 0, v.flip ? hx : v.W - hx - hw + 1, v.H + 1], [hx, hy + hh, hw, v.H - hy - hh + 1]] : [leaf(), [0, v.stripY, v.W + 1, v.H - v.stripY + 1]]).filter(Boolean), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); L.forEach((q) => g.rect(...q)); g.fill('evenodd'); g.fillStyle = on; L.forEach((q) => g.fillRect(...q)); };
+    const g = css(sheet('tone')), B = border(o.pal, o.boss, o.struck, o.kid), v = V(), [hx, hy, hw, hh] = v.side ? v.hero : [0, 0, 0, 0], L = [o.head === false ? null : v.side ? [hx, 0, hw, v.top - 3] : [0, 0, v.W + 1, v.top - 3]].concat(o.close ? [] : v.side ? [[v.flip ? 0 : hx + hw, 0, v.flip ? hx : v.W - hx - hw + 1, v.H + 1], [hx, hy + hh, hw, v.H - hy - hh + 1]] : [leaf(), [0, v.stripY, v.W + 1, v.H - v.stripY + 1]]).filter(Boolean), lift = ([a, b]) => grey(1 - (b - a) / (1 - a)), both = (op, all, on) => { g.globalCompositeOperation = op; g.fillStyle = all; g.beginPath(); g.rect(0, 0, v.W + 1, v.H + 1); L.forEach((q) => g.rect(...q)); g.fill('evenodd'); g.fillStyle = on; L.forEach((q) => g.fillRect(...q)); };
     both('saturation', '#808080', '#808080'); both('color-burn', grey(1 - B[0]), grey(1 - PAGE[0])); both('color-dodge', lift(B), lift(PAGE)); if (o.turned && o.head !== false) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.beginPath(); o.turned.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); } g.globalCompositeOperation = 'source-over';
   }
   /* Upright the panel lies on the lower edge of the page, and its own edge is not straight */

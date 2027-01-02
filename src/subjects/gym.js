@@ -16,7 +16,8 @@
   const F = BT.Figure, { at, dot, line, tube, track, lay, corner } = F, Stage = BT.Stage;
 
   const C = { ink: '#17100c', deep: '#1668c9', hot: '#f26a1b', accent: '#ffd91f', pale: '#fdf3e1' };
-  const KID = { fill: PAPER, ink: INK, hi: PAPER }, TAN = { fill: C.hot, ink: INK, hi: C.pale };
+  const SKIN = Object.assign({ dry: '#80523a', dryHi: '#a8775a', wet: '#87441f', wetHi: '#b9693a', boss: '#87441f' }, (window.TONE || {}).gym);
+  const KID = { fill: SKIN.dry, ink: INK, hi: PAPER, glow: SKIN.dryHi }, TAN = { fill: SKIN.wet, ink: INK, hi: C.pale, glow: SKIN.wetHi };
   const all = (list, make, o) => merge(...list.map((s) => make(s, o)));
   /* over a small page the picture comes closer: this much of each side is gone then, 0 .. -34. Whatever has to be seen whole moves in by as much, and so does the arm that acts */
   const tight = () => Math.max(-34, Math.min(0, Stage.view.r - 237));
@@ -317,6 +318,7 @@
     D.under = blot('-90,-60! 90,-60! 88,-14! 60,-22 30,-26 0,-28 -40,-26 -74,-18 -90,-8!', { rough: 1 }); D.gloom = blot('-120,-110! 120,-110! 112,8! 88,26 66,10! 40,30 16,14! -8,32 -30,12! -60,30 -84,10! -112,14!', { rough: 1 });
     D.ear = form('0,-24 18,-32 30,-16 26,8 12,24 -2,22', { w: [1.8, 5.2], rough: 0.5 }); D.earLn = brush('5,-14,.8 17,-18,4 19,0,4 8,11,.8');
     D.band = form('-85,-62! -44,-76 0,-80 44,-76 85,-62! 88,-33! 44,-46 0,-50 -44,-46 -88,-33!', { w: [2, 5.4], rough: 0.5 }); D.bandLn = all(['-86,-54,4 -44,-67,6 0,-71,6 44,-67,6 86,-54,4', '-87,-42,3.6 -44,-55,5.4 0,-59,5.4 44,-55,5.4 87,-42,3.6'], brush, { rough: 0.4 });
+    D.sheen = merge(brush('-77,-8,.8 -77,12,4.6 -72,33,.8', { rough: 0.4 }), brush('-40,76,.8 -22,82,3.8 0,83,.8', { rough: 0.4 }), brush('-5,8,.8 -7,17,4 -5,25,.8', { rough: 0.3 }));
     D.nose = merge(brush('-12,20,1 -16,30,3.6 -8,37,3.2 2,36,3 11,37,3.2 17,29,3.6 13,20,.8', { rough: 0.3 }), brush('-6,34,.6 -3,31,2.6 0,34,.6', { rough: 0.2 }));
     D.plaster = form('-20,9! 19,4! 21,16! -18,21!', { w: [1.6, 3.8], rough: 0.4 }); D.plasterLn = merge(blot('-7,8.5! 7,6.8! 8,16.4! -6,18!', { rough: 0.3 }), all(['-14,13,2.2 -13,15.6,2.2', '13.4,9.4,2.2 14.4,12,2.2'], brush, { rough: 0.2 }));
     D.freckles = merge(...[[-71, 43, 2.7], [-62, 49, 2.4], [-65, 59, 2.7], [-53, 57, 2.4]].map(([x, y, r]) => blot(`${x - r},${y} ${x},${y - r} ${x + r},${y} ${x},${y + r}`, { step: 1 }))); D.print = merge(...['-78,2,2 -58,20,4 -52,46,3 -60,68,1', '-60,-16,2 -36,8,4 -30,44,3 -40,76,1', '-84,28,2 -56,30,4 -20,22,2', '-76,54,2 -52,54,4 -16,48,1'].map((s) => brush(s, { rough: 0.7 })));
@@ -400,7 +402,7 @@
     for (const d of [-1, 1]) at(g, d * 80, 4 - hop * 3 * jog, d * (0.05 + clamp(lagY * 0.012, -0.3, 0.3)), d, () => { D.ear.draw(g, fill, INK); D.earLn.fill(g, INK); }, 1);
     const chew = s.mood === 'idle' || s.mood === 'think' ? Math.sin(t * 7.1) * (1 - p.still) : 0, m = { ...p.mouth }; m.open += Math.abs(chew) * 5 * m.slide + s.talk * 20 * Math.abs(Math.sin(t * 13)) + close * 6; m.smile += close * 5; m.w += close * 6; m.grit = lerp(m.grit, 1, clamp(close));
     const drop = Math.max(0, m.open - 20) * 0.7, puff = p.puff * (1 + 0.08 * Math.sin(t * 40) * (p.blow > 0.5 ? 1 : 0)), flab = clamp(D.jowl(t, hy) - hy, -9, 9), jaw = (x, y, o) => { const k = smooth(30, 84, y), c = Math.exp(-Math.pow((y - 40) / 30, 2)) * puff; o[0] = x + chew * 5 * m.slide * k + Math.sign(x) * 26 * c * clamp(Math.abs(x) / 50); o[1] = y + drop * k + flab * k * 0.8; };
-    D.head.draw(g, fill, INK, jaw); D.head.within(g, () => { D.under.fill(g, INK); D.shade.fill(g, INK, jaw); D.shadeFe.fill(g, INK, jaw); D.temple.fill(g, INK); D.freckles.fill(g, INK); if (p.print > 0.05) D.print.fill(g, INK, jaw); const k = Math.max(p.gloom, lit); if (k > 0.02) at(g, 0, (k - 1) * 90 - 36, 0, 1, () => D.gloom.fill(g, INK));       // it stops at the brows: his face stays his face
+    D.head.draw(g, fill, INK, jaw); D.head.within(g, () => { D.sheen.fill(g, skin.glow, jaw); D.under.fill(g, INK); D.shade.fill(g, INK, jaw); D.shadeFe.fill(g, INK, jaw); D.temple.fill(g, INK); D.freckles.fill(g, INK); if (p.print > 0.05) D.print.fill(g, INK, jaw); const k = Math.max(p.gloom, lit); if (k > 0.02) at(g, 0, (k - 1) * 90 - 36, 0, 1, () => D.gloom.fill(g, INK));       // it stops at the brows: his face stays his face
       }, jaw);
     if (puff > 0.2) for (const d of [-1, 1]) line(g, [[d * (70 + 9 * puff), 14, 0.6], [d * (76 + 20 * puff), 30, 4], [d * (72 + 16 * puff), 54, 0.6]], INK);
     const see = D.look(s, t, hx, hy), lk = { x: lerp(see.x, p.lead[0], p.lead[2]) * (1 - lit), y: lerp(see.y, p.lead[1], p.lead[2]) * (1 - lit) }, shake = jig * (1 - close) * (1 - p.still) * 0.09, tw = p.still < 0.3 && p.jog > 0.3 && (t % 2.3) < 0.24 ? 0.55 + 0.45 * Math.cos((t % 2.3) * 78) : 1, dark = p.gloom > 0.5 || lit > 0.5, glow = lit > 0.3 ? (s.glow || PAPER) : null, shut = (blow > 0.5 && s.mood !== 'hurt' && s.mood !== 'dying' && s.mood !== 'crossed') || (D.pose.since < 0.12 && D.pose.since > 0.02 && BLINKS[D.pose.mood]) ? 1 : 0;
@@ -716,7 +718,7 @@
     // the hand that does the push-ups
     M.paw = { x: [-69, -33, 4, 39], w: [35, 38, 38, 34], root: [-31, -38, -38, -31], tip: [35, 43, 44, 37], thumb: [[6, -62, 46], [66, -42, 41], [95, -12, 36], [92, 36, 30]], w0: [2.4, 7], dip: 14, edge: 11,
       back: form('-88,-4 -98,-34 -97,-66 -84,-92 -58,-104 -24,-104 10,-95 38,-78 56,-52 60,-24 56,-4 -16,2', { w: [2.8, 8], shade: 1.1, rough: 0.6 }), dark: blot('90,-100! 14,-100! 36,-74 48,-52 50,-28! 56,10! 90,10!') };
-    M.sprites = [M.medal]; const flesh = [C.hot, C.deep];
+    M.sprites = [M.medal]; const flesh = [SKIN.boss, C.deep];
     M.wide = Math.min(500, Math.max(300, Stage.view.r + 70)); M.zipped = cel(M.sprites, [0], (g) => zipped(g), [-M.wide, -290, M.wide, 130], 1.1)[0];          // only as wide as the glass
     M.ears = cel(M.sprites, flesh, (g, c) => { M.ear.draw(g, c, C.ink); M.earLn.fill(g, C.ink); }, [-10, -30, 30, 26], 1.6); M.noses = cel(M.sprites, flesh, (g, c) => { M.nose.draw(g, c, C.ink); M.nose.within(g, () => M.noseSh.fill(g, C.ink)); M.nostril.fill(g, C.ink); M.plaster.draw(g, C.pale, C.ink); M.plasterLn.fill(g, C.ink); }, [-26, -24, 26, 46], 1.8);
     M.piped = cel(M.sprites, [0], (g) => { M.pipe.draw(g, C.accent, C.ink); M.pipe.within(g, () => M.pipeSh.fill(g, C.ink)); M.pipeLn.fill(g, C.ink); M.pipeHi.fill(g, C.pale); dot(g, 74, 28, 17, 16, C.ink); }, [-36, -34, 130, 80], 1.4)[0];
@@ -752,7 +754,7 @@
   function face(g, t, s, p, c) {
     const { eye, dark, big, m, puff, flab } = c, jawDrop = Math.max(0, m.open - 22) * 0.72, jaw = (x, y, o) => { const k = smooth(40, 92, y), b = Math.exp(-Math.pow((y - 50) / 26, 2)) * puff * clamp((Math.abs(x) - 18) / 40); o[0] = x * (1 + jawDrop * 0.002 * k) + Math.sign(x) * 34 * b; o[1] = y + jawDrop * k + flab * k * 0.7; };
     const tall = dark ? 1.3 : 1, w = (x, y, o) => { const d = clamp((-y - 50) / 70); o[0] = x * (dark ? 1 + 0.2 * d : 1) - c.sway * d; o[1] = -50 + (y + 50) * tall * (1 - clamp(c.bob * 0.012, -0.2, 0.2) * d); };
-    const flesh = dark ? C.deep : C.hot, skull = dark ? M.ball : M.head, ear = dark ? 76 : 53; M.hair.draw(g, C.pale, C.ink, w); M.hairSh.fill(g, C.ink, w);
+    const flesh = dark ? C.deep : SKIN.boss, skull = dark ? M.ball : M.head, ear = dark ? 76 : 53; M.hair.draw(g, C.pale, C.ink, w); M.hairSh.fill(g, C.ink, w);
     for (const f of [-1, 1]) at(g, f * ear, 6, f * (0.06 + clamp(c.bob * 0.01, -0.2, 0.2)), f, () => { if (big <= 0.02) M.ears[flesh].draw(g); else M.ears.live(g, flesh); }, 1);
     skull.draw(g, flesh, C.ink, jaw); skull.within(g, () => { if (dark) { M.seams.fill(g, C.ink, jaw); M.ballSh.fill(g, C.ink, jaw); M.ballFe.fill(g, C.ink, jaw); M.ballRim.fill(g, flesh, jaw); dot(g, -57, -16, 9, 18, C.pale, 0.5); } else { at(g, Math.max(0, m.w - 34), 0, 0, 1, () => { M.headSh.fill(g, C.ink, jaw); M.headFe.fill(g, C.ink, jaw); }); M.headRim.fill(g, flesh, jaw); M.stubble.fill(g, C.ink, jaw); } }, jaw); if (!dark) M.bags.fill(g, C.ink); if (m.w < 30 && puff < 0.4) M.folds.fill(g, C.ink, jaw);        // a wide mouth has no room for folds, a full one has none
     if (!dark && p.ang > 0.45 && p.brow[0] < 8) M.vein.fill(g, C.ink);
@@ -816,7 +818,7 @@
   }
   /* two pale stripes down a sleeve, at shares a and b of its width. bend: they come out of the elbow, and begin as a point */
   const piping = (g, u, N, a, b, w, bend) => { const R = F.ruler(u, N); for (const off of [a, b]) line(g, [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const [x, y, v, nx, ny] = R.at(R.all * i / 7); return [x + nx * v * off, y + ny * v * off, bend ? w * smooth(-0.1, 3, R.all * i / 200) : w]; }), C.pale); };
-  const MEAT = { fill: C.hot, ink: C.ink, hi: C.pale }, NAILED = { ...MEAT, nail: C.pale, nails: true }, SHOULDER = [334, -128];
+  const MEAT = { fill: SKIN.boss, ink: C.ink, hi: C.pale }, NAILED = { ...MEAT, nail: C.pale, nails: true }, SHOULDER = [334, -128];
   /* without the sleeve an arm is a row of dodgeballs that has been told to look like an arm. q: [x, y, r, color, stitching], the shoulder first */
   function string(g, t, q) { q.forEach(([x, y, r, c, k], i) => at(g, x, y, Math.sin(t * 2.3 + i * 1.9) * 0.16, r / 50 * (1 + 0.045 * Math.sin(t * 8 + i * 1.3)), () => A.balls[c][k].draw(g))); }
   /* the finger: down over the desk, at you and at your page. Every poke goes where it points */
@@ -828,10 +830,10 @@
     at(g, W[0], W[1], a - Math.PI / 2, z, () => wrap(g, 0, 0, 0, 40, C.pale, C.deep, C.ink));
     at(g, x, y, a, z, () => {
       // thumb, the back of the hand, three fingers folded away, and the one that means you
-      tube(g, [[46, -22, 34], [10, -52, 33], [-32, -58, 28]], C.hot, { w: [2.4, 7], ink: C.ink, blunt: 1.1 }); at(g, -34, -60, -1.6, 0.8, () => nail(g, C.pale, C.ink));
-      M.point.draw(g, C.hot, C.ink); M.point.within(g, () => M.pointSh.fill(g, C.ink));
-      for (const [fy, fx, w] of [[45, -38, 27], [22, -50, 29], [-3, -54, 30]]) tube(g, [[0, fy - 5, w], [(fx - 6) / 2, fy - 3, w * 1.08], [fx, fy, w * 1.04]], C.hot, { w: [2.4, 6.4], ink: C.ink, blunt: 0.95, root: 36, shade: 1.6, inside: (q, u, N) => lick(q, u, N, C.ink, 0.1) });
-      tube(g, [[-4, -27, 33], [-60, -30, 34], [-119, -28, 33]], C.hot, { w: [2.6, 7.5], ink: C.ink, blunt: 1.12, root: 34, shade: 1.5, inside: (q, u, N) => lick(q, u, N, C.ink, 0.14) }); at(g, -120, -32, -Math.PI / 2, 1, () => nail(g, C.pale, C.ink)); line(g, [[-70, -42, 0.6], [-75, -33, 3.4], [-73, -24, 0.6]], C.ink);
+      tube(g, [[46, -22, 34], [10, -52, 33], [-32, -58, 28]], SKIN.boss, { w: [2.4, 7], ink: C.ink, blunt: 1.1 }); at(g, -34, -60, -1.6, 0.8, () => nail(g, C.pale, C.ink));
+      M.point.draw(g, SKIN.boss, C.ink); M.point.within(g, () => M.pointSh.fill(g, C.ink));
+      for (const [fy, fx, w] of [[45, -38, 27], [22, -50, 29], [-3, -54, 30]]) tube(g, [[0, fy - 5, w], [(fx - 6) / 2, fy - 3, w * 1.08], [fx, fy, w * 1.04]], SKIN.boss, { w: [2.4, 6.4], ink: C.ink, blunt: 0.95, root: 36, shade: 1.6, inside: (q, u, N) => lick(q, u, N, C.ink, 0.1) });
+      tube(g, [[-4, -27, 33], [-60, -30, 34], [-119, -28, 33]], SKIN.boss, { w: [2.6, 7.5], ink: C.ink, blunt: 1.12, root: 34, shade: 1.5, inside: (q, u, N) => lick(q, u, N, C.ink, 0.14) }); at(g, -120, -32, -Math.PI / 2, 1, () => nail(g, C.pale, C.ink)); line(g, [[-70, -42, 0.6], [-75, -33, 3.4], [-73, -24, 0.6]], C.ink);
       if (poke > 0.5) for (let i = -1; i < 2; i++) { const b = Math.PI + i * 0.6; line(g, [[-122 + Math.cos(b) * 34, -28 + Math.sin(b) * 34, 0.6], [-122 + Math.cos(b) * 46, -28 + Math.sin(b) * 46, 6], [-122 + Math.cos(b) * 64, -28 + Math.sin(b) * 64, 0.5]], C.pale); }
     });
   }
@@ -952,5 +954,5 @@
   function free() { if (!L) return; for (const k in L) L[k].free(); [...H.sprites, ...A.sprites, ...M.sprites].forEach((s) => s.free()); H = D = A = M = L = null; }
   BT.Scenes = BT.Scenes || {};
   /* border: where black ends in the held pictures. A man in a blue suit, and the suit is black then; but under the suit his face is blue, and a face is paper */
-  BT.Scenes.gym = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, border: () => (A && A.dark ? [0.3, 0.345] : [0.41, 0.49]), boss: F.back(boss), bossHand: F.back(bossHand), telegraph, attack, morphBeat };
+  BT.Scenes.gym = { moods: ['crossed'], palette: C, build, free, classroom, student, studentHand, world, border: () => (A && A.dark ? [0.3, 0.345] : [0.25, 0.32]), boss: F.back(boss), bossHand: F.back(bossHand), telegraph, attack, morphBeat };
 })(window.BT = window.BT || {});
