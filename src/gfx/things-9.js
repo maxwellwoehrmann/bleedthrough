@@ -31,6 +31,13 @@
   const STRAPS = [[-0.4, 11, 37, -0.24, 5], [0.8, 45.6, 35, 0.2, 8], [21.4, -20, 28, -1.16, 11]], tape = (g, k, n = 3, wet) => STRAPS.slice(0, n).forEach(([x, y, l, a, seed]) => BT.Paper && BT.Paper.tape(g, x, y, l * (k || 1), a, { w: 11.6, seed }));
   BT.Key = { P, S: { stub: [STUB], head: [HEAD], jaw: [JAW], ribs: [ROD, rib(21.4, 23, 13), flip(rib(21.4, 23, 13)), rib(34, 18.6, 10), flip(rib(34, 18.6, 10))], bit: [BIT] }, STRAPS, tape, all(g) { P.stub(g); P.head(g); P.jaw(g); P.ribs(g); P.bit(g); } };
 
+  /* As much of it as somebody has. have: {head, jaw, ribs, bit}. What is missing is a line of dashes round where it belongs, or, small and on the dark (o.dark), its flat shape: there nobody would see dashes, and what is there has a light edge, because black on black is nothing either.
+     On a canvas of its own: the dashes are cut out where the pieces lie over each other */
+  BT.Key.found = (g, have, col, o = {}) => {
+    const N = ['head', 'jaw', 'ribs', 'bit'], all = (q) => N.filter((n) => !have[n] === !q).flatMap((n) => (n === 'head' ? ['stub', 'head'] : [n])), lines = (l) => l.flatMap((n) => BT.Key.S[n]).map((s) => BT.Ink.knife.blot(s).p[0]), lack = lines(all(0)), got = all(1);
+    g.save(); g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = col; if (o.dark) { lack.forEach((p) => g.fill(p)); g.strokeStyle = C.cream; g.lineWidth = 9; lines(got).forEach((p) => g.stroke(p)); } else { g.lineWidth = 5; g.setLineDash([6.4, 4.4]); lack.forEach((p) => g.stroke(p)); g.setLineDash([]); g.globalCompositeOperation = 'destination-out'; lack.forEach((p) => g.fill(p)); } g.restore(); got.forEach((n) => P[n](g));
+  };
+
   T.brokenKey = (g) => at(g, 16.4, 24.4, -0.46, 1.12, () => { P.stub(g); P.head(g); });
   T.keyJaw = (g) => at(g, 1, 15.4, -0.12, 1.55, () => P.jaw(g));
   T.keyRibs = (g) => at(g, 11.6, -51, 0.24, 1.8, () => P.ribs(g));

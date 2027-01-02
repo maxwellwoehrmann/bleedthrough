@@ -139,17 +139,18 @@
 
   // ============================================================ A SECOND GRADER IS CRYING. Her lunch is on the other stairs
   const WET = '#3fd3ee', HERX = 62;
-  /* one fountain. s side, f 0..1 how hard, sag how far it still falls */
+  /* one fountain. s side, f 0..1 how hard. x, y lies on the line that her closed eye is, and the eye is painted over it: it comes out from between the lids, as wide as the outer half of them */
   function fountain(g, t, x, y, s, f, seed) {
-    if (f < 0.03) return; const P = [], reach = 34 + f * 70, high = 20 + f * 56; for (let i = 0; i < 10; i++) { const k = i / 9; P.push([x + s * (reach * k * 1.25), y - high * hop(Math.min(1, k * 0.62)) * 0.9 + k * k * 150 * (0.62 + f * 0.38), (9 + k * 15 + Math.sin(t * 17 - i * 1.7 + seed) * 2.4) * (0.4 + f * 0.6)]); }
+    if (f < 0.03) return; const P = [], reach = 34 + f * 70, high = 20 + f * 56; for (let i = 0; i < 10; i++) { const k = i / 9; P.push([x + s * (reach * k * 1.25), y - high * hop(Math.min(1, k * 0.62)) * 0.9 + k * k * 150 * (0.62 + f * 0.38), (9 + k * 15 + Math.sin(t * 17 - i * 1.7 + seed) * 2.4) * (0.4 + f * 0.6)]); } P[0][2] = 13 * (0.5 + f * 0.5); P[1][2] = Math.max(P[1][2], 10.6 * (0.4 + f * 0.6));
     line(g, P.map(([a, b, w]) => [a + 0.6, b + 0.6, w + 7]), NIGHT); line(g, P, WET); line(g, P.slice(0, 8).map(([a, b, w], i) => [a - s * w * 0.2, b - w * 0.16, i % 7 ? w * 0.24 : 0.6]), BONE);
     { const [a, b, w] = P[9]; for (const [k, c] of [[3.4, NIGHT], [0, BONE]]) for (let i = 0; i < 5; i++) dot(g, a + (i - 2) * w * 0.42, b + 2 + Math.abs(i - 2) * 1.6 - Math.abs(Math.sin(t * 11 + i * 2)) * 5, w * (0.3 - Math.abs(i - 2) * 0.05) + k, w * (0.3 - Math.abs(i - 2) * 0.05) + k, c); }
-    for (let i = 0; i < 4; i++) { const k = (t * 1.5 + i / 4 + seed * 0.13) % 1, a = reach * k * (1.4 + (i % 2) * 0.36); drip(g, x + s * a, y - high * hop(Math.min(1, k * 0.62)) * (1.24 + (i % 3) * 0.12) + k * k * 130, (4.4 + (i % 2) * 1.6) * f, Math.PI / 2 - s * (0.9 - k), WET, NIGHT); }
+    for (let i = 0; i < 4; i++) { const k = (t * 1.5 + i / 4 + seed * 0.13) % 1, a = reach * k * (1.4 + (i % 2) * 0.36); drip(g, x + s * a, y - high * hop(Math.min(1, k * 0.62)) * (1.24 + (i % 3) * 0.12) + k * k * 130, (4.4 + (i % 2) * 1.6) * f * smooth(0.06, 0.2, k), Math.PI / 2 - s * (0.9 - k), WET, NIGHT); }
   }
-  /* 0,0 is the middle of her face. o: cry 0..1, peek 0..1 one eye, look, wide both eyes, chew 0..1, smile */
+  /* 0,0 is the middle of her face. o: wet [how hard, 0..1] the fountains, cry 0..1, peek 0..1 one eye, look, wide both eyes, chew 0..1, smile */
   function girl(g, t, Q, o) {
     const wob = o.cry * Math.sin(t * 31) * 1.2; for (const s of [-1, 1]) at(g, s * 47, -26, s * (0.3 + Math.sin(t * 2.1 + s) * 0.05 + o.cry * Math.sin(t * 23 + s) * 0.05), 1, () => { g.scale(s, 1); Q.bun.draw(g, NIGHT, NIGHT); Q.bunHi.fill(g, BONE); dot(g, 1, 6, 10.6, 9.6, NIGHT); dot(g, 0.6, 5.4, 7.4, 6.4, HOT); });
     dot(g, 0, -8, 59, 55, NIGHT); cut(g, Q.gface, BONE, (g) => { Q.gfaceSh.fill(g, NIGHT); }); Q.fringe.fill(g, NIGHT); line(g, [[-30, -45, 1], [-14, -51, 5], [4, -52, 1]], BONE);
+    for (const s of [-1, 1]) fountain(g, t, s * 29, -6, s, o.wet || 0, s * 3);
     for (const s of [-1, 1]) { const x = s * 22, y = -3, open = o.wide || (s < 0 && o.peek > 0.1); if (open) { peep(g, s, { x, y, r: o.wide ? 14.6 : 13.6, look: o.look, pupil: o.wide ? 0.66 : 0.44, lid: o.wide ? blink(t, 3.3, 1) : 1 - o.peek * 0.86, low: o.wide ? 0 : 0.2 }, { lid: BONE, rim: 3.4 }); if (o.wide) dot(g, x - 5, y - 6, 3.4, 3.4, BONE); } else { line(g, [[x - 15, y + 5, 2], [x, y - 6, 7], [x + 15, y + 5, 2]], NIGHT); if (s < 0) for (const d of [-1, 1]) line(g, [[x - 16, y + d * 3, 3.4], [x - 24, y + d * 7 - 1, 1]], NIGHT); }
       line(g, [[s * 9, -22 + (o.wide ? -4 : 3) - o.cry * 4, 5.6], [s * 21, -25 - (o.wide ? 4 : 0), 5], [s * 34, -19 + o.cry * 3, 1.4]], NIGHT); }
     dot(g, 0, 9, 5, 3.6, NIGHT); dot(g, -0.6, 8.4, 3, 2, HOT); for (const s of [-1, 1]) dot(g, s * 36, 13, 7.6, 4.6, HOT, s * -0.2);
@@ -204,8 +205,7 @@
         cut(g, Q.dress, SUN, (g) => { Q.dressSh.fill(g, NIGHT); for (const [x, y] of [[-34, 84], [-10, 98], [-14, 70], [-44, 104], [10, 104]]) dot(g, x, y, 4.4, 4.4, HOT); }); });
       const arm = (s, hx, hy) => { tube(g, [[HERX + s * 30, 160, 23], [HERX + s * 47, 180, 21], [hx, hy, 17]], BONE, { w: [2.2, 5.6], ink: NIGHT }); tube(g, [[HERX + s * 24, 152, 26], [HERX + s * 38, 167, 27]], SUN, { w: [2, 5], ink: NIGHT, blunt: 0.4 }); };
       const beat = cry > 0.3 ? Math.sin(t * 13) * 5 : 0; if (!(out > 0.05)) { arm(-1, HERX - 26, 207 + beat); dot(g, HERX - 24, 207 + beat, 13, 12, NIGHT); dot(g, HERX - 24.6, 206 + beat, 9.8, 9, BONE); } arm(1, HERX + 26, 207 - beat); dot(g, HERX + 25, 207 - beat, 13, 12, NIGHT); dot(g, HERX + 24.4, 206 - beat, 9.8, 9, BONE);
-      at(g, HERX, y0, Math.sin(t * 1.1) * 0.03 + cry * Math.sin(t * 15) * 0.012 - (got ? 0.06 : 0), 1 + wah * 0.05, () => girl(g, t, Q, { cry: give ? cry * (1 - stop) : cry, peek, look: give ? (out > 0.3 ? [-0.1, 0.12] : [-0.4, 0.3]) : q.see(HERX - 22, 104, [-0.55, 0.3]), wide: give && u > 0.22, chew: got && u < 1.06 ? 1 : 0, smile: u > 1.06 }));
-      for (const s of [-1, 1]) fountain(g, t, HERX + s * 30, y0 + 2, s, cry * (0.86 + wah * 0.4) * (give && u > 0.3 ? 0 : 1), s * 3); 
+      at(g, HERX, y0, Math.sin(t * 1.1) * 0.03 + cry * Math.sin(t * 15) * 0.012 - (got ? 0.06 : 0), 1 + wah * 0.05, () => girl(g, t, Q, { wet: give && u > 0.3 ? 0 : cry * (0.86 + wah * 0.4), cry: give ? cry * (1 - stop) : cry, peek, look: give ? (out > 0.3 ? [-0.1, 0.12] : [-0.4, 0.3]) : q.see(HERX - 22, 104, [-0.55, 0.3]), wide: give && u > 0.22, chew: got && u < 1.06 ? 1 : 0, smile: u > 1.06 }));
       // the last one. It swells where the fountain was, under her eye, runs down her cheek and is gone at her chin
       { const k = (t * 0.6) % 1, run = part(k, 0.3, 1), wet = give ? stop * (1 - smooth(0.8, 1, u)) : hush; if (wet > 0.05) drip(g, HERX + 30 + run * 3, y0 + (give && u > 0.22 ? 11 : 4) + run * run * 30, 5.4 * smooth(0, 0.3, k) * (1 - smooth(0.86, 1, k)) * wet, Math.PI / 2, WET, NIGHT); }
       at(g, -34, 223, 0, 1.2, () => mouse(g, t, stop > 0.5 ? [0.75, -0.5] : q.see(-22, 190, [-0.5, 0.1]), Math.min(lerp(1, 0.62, hush), give ? 1 - spring(u, 1, 0.3, 1.4) : 1), cry));
@@ -230,7 +230,7 @@
     // a long way back there
     quad(g, [-46, -30, -14, -30, 74, 108, -122, 108], TEAL); for (let i = 0; i < 3; i++) quad(g, [-90 - i * 16, 84 + i * 14, 38 + i * 16, 84 + i * 14, 40 + i * 16, 90 + i * 14, -92 - i * 16, 90 + i * 14], BONE);
     for (const [d, c] of [[4, NIGHT], [0, WET]]) blot2(g, [-40 - d, 82, -48 - d, 100, -40 - d, 124, -74 - d, 150, -60 - d, 190, -150 - d, 300, -160 - d, 360, 130 + d, 360, 90 + d, 280, 10 + d, 200, 22 + d, 150, -14 + d, 122, -14 + d, 82], c); for (let i = 0; i < 7; i++) { const a = (t * 0.34 + i / 7) % 1, y = 92 + a * a * 220, w = 6 + a * 26; line(g, [[-32 + Math.sin(i * 3) * a * 54 - w, y, 0.8], [-32 + Math.sin(i * 3) * a * 54, y + 3, 1 + a * 5], [-32 + Math.sin(i * 3) * a * 54 + w, y, 0.8]], i % 2 ? BONE : TEAL); }
-    at(g, -30, 50, 0, 0.36, () => { cut(g, Q.dress, SUN, (g) => Q.dressSh.fill(g, NIGHT)); girl(g, t, Q, { cry: 0.8, peek: 0, look: [0, 0], wide: 0, chew: 0, smile: 0 }); for (const s of [-1, 1]) fountain(g, t, s * 30, 2, s, 0.8, s * 3); });
+    at(g, -30, 50, 0, 0.36, () => { cut(g, Q.dress, SUN, (g) => Q.dressSh.fill(g, NIGHT)); girl(g, t, Q, { wet: 0.8, cry: 0.8, peek: 0, look: [0, 0], wide: 0, chew: 0, smile: 0 }); });
     // your hand, and what is in it
     const h = spring(k, 0.06, 0.34, 1.5), y = lerp(400, 214, h) + Math.sin(t * 1.3) * 2; at(g, -10, y, -0.04, 1.1, () => { 
       // a right hand, the palm up. It is not quite flat, or it would all roll off

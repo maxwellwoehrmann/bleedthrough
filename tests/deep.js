@@ -36,6 +36,15 @@ test('whoever falls down there has won the day all the same, and goes home', () 
   const run = down({ ruler: 0 }); next(run); R.startFight(run); run.hearts = 0; run.duel.over = 'loss'; const f = R.finishPage(run); eq([f.won, run.over, R.phase(run), R.summary(run).won, R.summary(run).cleaned, R.canStay(run), R.enterSummer(run)], [false, 'victory', 'victory', true, false, false, false]);
 }));
 test('put down and picked up again anywhere down there', () => inDeep(() => { const run = down({ ruler: 0 }), same = (r) => eq(json(R.mend(JSON.parse(json(r)))), json(r)); same(run); next(run); same(run); R.startFight(run); same(run); const lost = JSON.parse(json(run)); lost.map = null; eq(R.mend(lost).map, run.map, 'the floor plan can be drawn again'); same(passed()); }));
+test('the bag shows how much of the key there is, and only from the day after the principal has lost', () => {
+  eq([R.keyBits(day({}, { seed: 2 })), R.keyBits({ ...day({}, { seed: 2 }), shards: undefined })], [null, null]); let here = 0, gone = 0;
+  for (let seed = 0; seed < 30; seed++) {
+    const run = R.newRun({ seed, pieces: true }), at = () => R.keyBits(run).at.join(' '); run.desk = []; eq([at(), R.keyBits(run).n, R.keyBits(run).all, R.keyBits(run).head], ['later later later', 0, 3, false]); run.period = 2; R.unfold(run); eq(at(), 'here later later', 'seed ' + seed);
+    /* any way up. As long as one can still get to it, it is there, and not one room longer */
+    const L = run.map.rows.flat(), on = (n) => n.shard || n.to.some((id) => on(L.find((q) => q.id === id))); let n = run.map.rows[0][seed % run.map.rows[0].length]; while (n) { run.at = n.id; run.trail.push(n.id); const ahead = n.to.some((id) => on(L.find((q) => q.id === id))); eq(at(), (ahead ? 'here' : 'gone') + ' later later', `seed ${seed}, ${n.id}`); if (ahead) here++; else gone++; if (n.shard) { run.door = true; eq(at(), 'here later later', 'in front of their door'); run.door = false; run.shards = [2]; eq([at(), R.keyBits(run).n], ['mine later later', 1]); run.shards = []; } n = n.to.length ? L.find((q) => q.id === n.to[seed % n.to.length]) : null; }
+  }
+  ok(here > 20 && gone > 20, here + ' ' + gone); const run = passed({ shards: [2, 4] }); eq(R.keyBits(run), { at: ['mine', 'gone', 'mine'], from: [2, 3, 4], n: 2, all: 3, head: true }); const all = passed({}); eq(R.keyBits(all).n, 3); R.take(all, 'mend'); eq(R.keyBits(all), null, 'it is whole');
+});
 test('a day from before there were any pieces goes on as if nothing had happened', () => { const run = R.newRun({ seed: 9 }); for (const k of ['shards', 'passed', 'deep', 'cleaned']) delete run[k]; const m = R.mend(run); eq([m.shards, m.passed, m.deep, m.cleaned], [[], false, false, false]); const v = passed(); v.over = 'victory'; v.desk = []; v.trinkets = []; v.grades = {}; v.passed = false; ok(R.enterSummer(v)); eq(v.trinkets, ['brokenKey'], 'and a summer always has its key'); });
 /* ------------------------------------------------------------ the basement door: R.guarded, R.atDoor, R.openDoor and run.opened */
 const states = (run) => [R.guarded(run), R.atDoor(run), !!run.opened], again = (run) => R.mend(JSON.parse(json(run)));

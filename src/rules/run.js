@@ -554,6 +554,13 @@
   /* ---------- the basement ---------- */
   /* All the pieces, the half that he had, and tape for every place where it is broken */
   const canMend = (run) => { const q = lot(run), K = T(); return phase(run) === 'desk' && !!q && q.kind === 'key' && copies(run, 'brokenKey') > 0 && run.shards.length >= K.key.from.length && run.tape >= K.key.tape && K.deep.foes.length > 0; };
+  /* How much of it there is so far, for the bag: {at: [where the piece of each floor is that has one: 'mine', 'here' on this floor and one can still get to them, 'later' further up, 'gone'], from: [those floors], n, all, head: his half}. null: nobody is looking for pieces on a day like this, or it is whole already */
+  const keyBits = (run) => { 
+    const from = T().key.from, sh = run.shards || [], n = from.filter((p) => sh.includes(p)).length; if (!(run.pieces || n) || run.summer || run.deep || copies(run, 'skeletonKey')) return null;
+    const now = R.here(run), all = run.map ? run.map.rows.flat() : []; let up = now ? all.filter((q) => now.to.includes(q.id)) : run.map ? run.map.rows[0] : [], here = !!now && !!now.shard && /page|duel|finish/.test(phase(run));
+    while (up.length && !here) { here = up.some((q) => q.shard); const to = up.flatMap((q) => q.to); up = all.filter((q) => to.includes(q.id)); }
+    return { at: from.map((p) => (sh.includes(p) ? 'mine' : p > run.period ? 'later' : p === run.period && here ? 'here' : 'gone')), from, n, all: from.length, head: copies(run, 'brokenKey') > 0 };
+  };
   /* The key is whole and the door is open. It is a period like any other, with a floor plan of its own (map.js), only that nobody has to win it: the day is won already */
   function descend(run) {
     if (!canMend(run)) return [];
@@ -747,7 +754,7 @@
 
   Object.assign(R, {
     copies, count, owned, grade, setGrade, gradesRaised, val, tag, text, current, changes, loadout, mods, pageSpec, checkFeats,
-    shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canStay, canMend, hatted, guarded, atDoor, openDoor, canExcuse, excuse, stopOver: over,
+    shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canStay, canMend, keyBits, hatted, guarded, atDoor, openDoor, canExcuse, excuse, stopOver: over,
     pairOf, spots, used, room, canSell, priceOf, sell, canTape, canTapeNew, tapeUp, gainTape, remove, swapIn, cure, heal, ache, grow, bruises, health, checkup, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
   });
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));
