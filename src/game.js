@@ -145,7 +145,7 @@
     const P = Ink.Shape.prototype, was = {}, shapes = new Set(), pics = new Set(), real = born.map((q) => q.draw), D = BT.Doodles, worn = D && D.list;
     for (const k of ['fill', 'clip', 'trace']) { was[k] = P[k]; P[k] = function (g, a, b) { const bent = k === 'trace' || (k === 'fill' ? b : a); if (!(bent ? this.made : this.paths)) shapes.add(this); }; }
     born.forEach((q) => { q.draw = () => { pics.add(q); }; }); if (D) D.list = []; Ink.dry = true;      // dry: a picture that is not on the list must not paint itself either. It would be kept without everything the brush did not do (Rhodes' map in color was four dots and an X)
-    try { paint(); } finally { Ink.dry = false; Object.assign(P, was); born.forEach((q, i) => { q.draw = real[i]; }); if (D) D.list = worn; }
+    try { paint(); } finally { Ink.dry = false; Object.assign(P, was); real.forEach((draw, i) => { born[i].draw = draw; }); if (D) D.list = worn; }      // not born.forEach: a picture that was described on the way stands behind them on the list, and would lose its own (the goo boss could not be painted any more)
     return { shapes: [...shapes].map((q) => () => { void (q.part ? q.v : q.p); }), pics: [...pics] };
   }
   const ask = (q) => (q.paint ? q.paint() : q.bake());

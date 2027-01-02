@@ -8,14 +8,15 @@
             onRoom() called when the classroom is back: change the music here
      await Cine.expelled(run)        out of the front door, face first. The last word is UI.deathLine(run)
      await Cine.victory(run)         last bell, front doors, late sun, everybody from run.beaten the way you left them, and you, grinning into the glass.
-                                     And then the sun opens its eyes. The finished picture stands until somebody taps (Cine.active.still)
+                                     And then what lives under the school comes up in front of it, black, and opens its eyes. Whoever has beaten it down there (run.cleaned) gets a bright day instead, and nobody is afraid of anything.
+                                     The finished picture stands until somebody taps (Cine.active.still)
          run.wore                    {subject: the doodles on them}, noted by bossDown. Made up for days that began before there were any
    A tap hurries any of them. A second one skips; victory jumps to the finished picture first. */
 (function (BT) {
   'use strict';
   const I = BT.Ink, Stage = BT.Stage, Cine = BT.Cine, K = Cine.kit, Art = {};
   const { TAU, clamp, lerp, smooth, outBack, outCubic, rnd, noise1, canvas } = I, { form, blot, brush, merge, feather, hatch } = I.knife;      // I itself is the real one: whoever paints ahead looks for his list there
-  const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, BLUED, RED, dline, tube, quad, oval, sfx, shade } = K, comb = K.dark, Hero = BT.Hero;
+  const { NIGHT, TEAL, HOT, SUN, BONE, BLUE, BLUED, RED, dline, tube, quad, oval, sfx, shade } = K, comb = K.dark, Hero = BT.Hero, DAY = '#27b0a6';
   const cue = () => { let hit = {}; return (k, u, at, fn) => { if (u > at && !hit[k]) { hit[k] = 1; fn(); } }; };
   const rays = (g, x, y, r0, r1, n, w, rot, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < n; i++) { const a = rot + i / n * TAU; g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a - w) * r1, y + Math.sin(a - w) * r1); g.lineTo(x + Math.cos(a + w) * r1, y + Math.sin(a + w) * r1); g.closePath(); } g.fill(); };
   /* the far side of that sun: two crescents, and their inner edge has teeth. Its radius is 154 */
@@ -61,21 +62,25 @@
   }
 
   // ============================================================ what they are played in front of
-  /* the two marks that open their eyes in the sun over the summer school */
-  Art.beast = { Q: null, build() {
-    if (Art.beast.Q) return; Art.beast.Q = { x1: brush('-17,-18,7 -4,-4,9 10,10,9 18,19,4'), x2: brush('17,-17,9 4,-1,9 -10,13,8 -18,20,4'), o: brush('4,-21,5 -9,-20,9 -21,-7,8 -20,10,9 -5,21,8 13,18,9 22,3,7 18,-13,8.6 4,-23,5 -8,-24,1') };
-  } };
+  /* What is at the bottom of the school (src/subjects/corruption.js), from far away and with the sun behind it: nothing but a shape and two eyes. 0,0 is the ground it comes out of, and it stands as high as that sun.
+     [x, y, how much it sways, corner]: a back with a hump, a head that hangs forward. Its arms are limbs: [x, y, how fat], the shoulder first */
+  const LUMP = [[-196, 70, 0], [-162, 10], [-132, -36], [-112, -84], [-98, -124], [-86, -164, 1.3], [-62, -198, 1.3], [-30, -206], [-4, -219, 1.3], [34, -214], [66, -194, 1.3], [88, -152], [102, -112, 1.3], [124, -62], [158, 0], [196, 70, 0]];
+  const ARMS = [[[-84, -76, 60], [-124, -134, 46], [-150, -148, 37], [-168, -118, 30], [-166, -88, 35]], [[88, -70, 60], [130, -138, 47], [158, -168, 37], [176, -142, 30], [174, -110, 35]]];
+  /* strings of it that hang down from the arms: where along the arm, how long, how fat */
+  const STRINGS = [[[1, -14, 46, 9], [1, 8, 26, 7]], [[1, -4, 54, 10], [2, -16, 24, 7]]];
+  const CLAW = [[-15, -2, 40, -0.34], [-5, 3, 58, -0.1], [6, 3, 62, 0.08], [16, -2, 44, 0.3]];
+  const GAZE = [[-37, -136, 33, ['#ff8420', '#ff3d86', '#6b3df0'], 0.34], [37, -146, 26, ['#16c3b0', '#a4e01f', '#2a53e6'], -0.3]];
 
   // ============================================================ the evening both of them end in
-  /* A low sun and a night that comes down on it from all sides. All of it is painted once. sun [x, y, how large]; l, t, r, b: how much sky there is */
-  function sky(c, sun, l, t, r, b) { const [x, y, R] = sun; c.fillStyle = HOT; c.fillRect(l, t, r - l, b - t); K.fall(c, x, y, R * 1.24, R * 1.2, [[1, 0.16], [1.42, 0.26], [1.95, 0.34], [2.6, 0.44], [3.5, 0.5]], [l, t, r, b]); }
+  /* A low sun and a night that comes down on it from all sides, or, day, a bright morning. All of it is painted once. sun [x, y, how large]; l, t, r, b: how much sky there is */
+  function sky(c, sun, l, t, r, b, day) { const [x, y, R] = sun; c.fillStyle = day ? DAY : HOT; c.fillRect(l, t, r - l, b - t); K.fall(c, x, y, R * 1.24, R * 1.2, [[1, 0.16], [1.42, 0.26], [1.95, 0.34], [2.6, 0.44], [3.5, 0.5]].map(([k, a]) => [k, day ? a * 0.4 : a]), [l, t, r, b]); }
   /* a cloud: torn and long, and the sun is under it */
-  function cloud(c, x, y, w, h, seed) {
-    for (const [d, col] of [[3.4, '#ff8a1e'], [0, NIGHT]]) { const R = rnd(seed), up = [], low = [], n = Math.round(w / 9); for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, f = Math.pow(1 - u * u, 0.62) * h * (0.62 + 0.38 * Math.sin(i * 0.7 + seed)), q = R(); up.push([x + u * w / 2, y - f * (0.55 + q * 0.3)]); low.push([x + u * w / 2 + R.range(-3, 3), y + f * (i % 2 ? 0.16 : 0.34 + q * 0.34)]); } c.fillStyle = col; c.beginPath(); up.concat(low.reverse()).forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](a, b + d)); c.closePath(); c.fill(); }
+  function cloud(c, x, y, w, h, seed, day) {
+    for (const [d, col] of day ? [[3.4, '#86cfc4'], [0, BONE]] : [[3.4, '#ff8a1e'], [0, NIGHT]]) { const R = rnd(seed), up = [], low = [], n = Math.round(w / 9); for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, f = Math.pow(1 - u * u, 0.62) * h * (0.62 + 0.38 * Math.sin(i * 0.7 + seed)), q = R(); up.push([x + u * w / 2, y - f * (0.55 + q * 0.3)]); low.push([x + u * w / 2 + R.range(-3, 3), y + f * (i % 2 ? 0.16 : 0.34 + q * 0.34)]); } c.fillStyle = col; c.beginPath(); up.concat(low.reverse()).forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](a, b + d)); c.closePath(); c.fill(); }
   }
   /* the roofs behind everything, with a light on here and there. y: where they stand. keep [from, to]: nothing stands there, the sun does */
-  function town(c, l, r, y, z, seed, keep) {
-    const R = rnd(seed), FAR = '#4b1a12', on = []; c.fillStyle = FAR; c.beginPath(); const P = (...q) => { for (let i = 0; i < q.length; i += 2) c[i ? 'lineTo' : 'moveTo'](q[i], q[i + 1]); c.closePath(); };
+  function town(c, l, r, y, z, seed, keep, day) {
+    const R = rnd(seed), FAR = day ? '#0f7f80' : '#4b1a12', on = []; c.fillStyle = FAR; c.beginPath(); const P = (...q) => { for (let i = 0; i < q.length; i += 2) c[i ? 'lineTo' : 'moveTo'](q[i], q[i + 1]); c.closePath(); };
     for (let x = l, i = 0; x < r; i++) { const w = R.range(24, 44) * z, h = R.range(26, 58) * z, k = R(); if (!keep || x + w < keep[0] || x > keep[1]) { P(x, y, x, y - h, x + w / 2, y - h - (k > 0.35 ? w * 0.42 : 0), x + w, y - h, x + w, y); if (k > 0.5) P(x + w * 0.7, y - h + 2, x + w * 0.7, y - h - w * 0.5, x + w * 0.84, y - h - w * 0.5, x + w * 0.84, y - h + 2); if (R() > 0.42) on.push([x + w * (0.2 + R() * 0.4), y - h * (0.5 + R() * 0.3), 4.6 * z]); } x += w + R.range(-4, 3) * z; }
     c.fill(); quads(c, on.map(([x, q, s]) => [x, q, x + s, q, x + s, q + s * 1.3, x, q + s * 1.3]), SUN);
   }
@@ -447,7 +452,7 @@
   /* the evening behind the school: the dark comes down from above, and the grass grows over both edges of the road */
   const dusk = (c, l, r, h) => { const w = r - l, o = { see: [l, 0, r, h], len: [16, h * 0.11], w: 13 }, x = (k) => l + w * k; comb(c, [l - 20, -20, r + 20, -20, r + 20, h * 0.13, x(0.86), h * 0.085, x(0.62), h * 0.05, x(0.4), h * 0.058, x(0.17), h * 0.1, l - 20, h * 0.17], o); };
   const dusk2 = (c, X, up) => K.dark(c, [-X - 20, -up - 20, X + 20, -up - 20, X + 20, -up * 0.72, X * 0.7, -up * 0.84, X * 0.2, -up * 0.9, -X * 0.24, -up * 0.91, -X * 0.66, -up * 0.83, -X - 20, -up * 0.7], { see: [-X, -up, X, 0], len: [14, up * 0.13], w: 12 });
-  const grass = (c, a, b) => [[a, -1], [b, 1]].forEach(([[x0, y0, x1, y1], s]) => { const at = (k, d = 0) => [lerp(x0, x1, k) + s * d, lerp(y0, y1, k)], q = [...at(0.03, 1), ...at(0.3, -1), ...at(0.62, 2), ...at(1, -2), ...at(1, 60), ...at(0.03, 60)]; comb(c, q, { see: [Math.min(x0, x1) - 8, y0, Math.max(x0, x1) + 8, y1 - 2], len: [3, 20], w: 7 }); });
+  const grass = (c, a, b, ink) => [[a, -1], [b, 1]].forEach(([[x0, y0, x1, y1], s]) => { const at = (k, d = 0) => [lerp(x0, x1, k) + s * d, lerp(y0, y1, k)], q = [...at(0.03, 1), ...at(0.3, -1), ...at(0.62, 2), ...at(1, -2), ...at(1, 60), ...at(0.03, 60)]; comb(c, q, { see: [Math.min(x0, x1) - 8, y0, Math.max(x0, x1) + 8, y1 - 2], len: [3, 20], w: 7, ink }); });
   Cine.expelled = function (run) {
     const at = cue(), dur = 4.2; let bg, bits, foe = null, L, soon = []; const jobs = () => { const k = unit() * Stage.view.dpr; FLAT.era = Stage.epoch; return [() => FLAT.fly(L.k), bootArt, ...[0, 1, 2].map((i) => () => FLAT.job(i, k * L.fs))]; }; const land = 1.02, stamp = 2.0;
     if (run && run.duel && run.duel.foe) foe = run.duel.foe; const R = BT.Rules, sub = foe && R && R.SUBJECTS && R.SUBJECTS[foe.subject];
@@ -525,8 +530,9 @@
   const CARD = [-312, -440, 316, 30], SHEET = { gym: [-300, -570, 262, 30], myth: [-300, -545, 296, 30], history: [-306, -505, 304, 30], geography: [-300, -566, 334, 30], music: [-408, -568, 314, 30], biology: [-284, -482, 318, 30], chemistry: [-304, -470, 304, 30], principal: [-292, -430, 294, 28], physics: [-236, -484, 302, 64], literature: [-428, -458, 274, 30] };
   const cardOf = (id) => SHEET[id] || CARD, boxOf = (id) => { const [a, b, c, d] = cardOf(id); return [a - 18, b - 18, c - a + 36, d - b + 32]; };      // with room for the border of paper
   let album = null;
+  /* (what was at the bottom of it all was never anybody's classmate) */
   function classOf(run) {
-    const list = ((run && run.beaten) || []).filter((id) => BT.Scenes && BT.Scenes[id]), boss = list.includes('principal') ? ['principal'] : [], last = [...new Set(list.filter((id) => id !== 'principal'))].slice(-4), wide = (id) => cardOf(id)[0] < -400, at = Stage.view.side ? 2 : 3, near = last.filter((id) => !wide(id));
+    const list = ((run && run.beaten) || []).filter((id) => BT.Scenes && BT.Scenes[id]), boss = list.includes('principal') ? ['principal'] : [], last = [...new Set(list.filter((id) => id !== 'principal' && id !== 'corruption'))].slice(-4), wide = (id) => cardOf(id)[0] < -400, at = Stage.view.side ? 2 : 3, near = last.filter((id) => !wide(id));
     const kids = near.slice(0, at).concat(last.filter(wide).sort((a, b) => cardOf(a)[1] - cardOf(b)[1]), near.slice(at));      // whoever needs a lot of room on the left stands where only you are, and neither at the edge of the window nor in front of a face
     const D = BT.Doodles, seed = U32((run && run.seed) || 0); return kids.concat(boss).map((id, i) => ({ id, pics: [], box: boxOf(id), doodles: (run && run.wore && run.wore[id]) || (D && D.ORDER ? D.ORDER.slice(0, 2 + (seed + i * 5) % 3).map((k, j) => ({ k, seed: (seed + i * 77 + j * 31) >>> 0 })) : []) }));
   }
@@ -585,9 +591,9 @@
   }
 
   Cine.victory = function (run) {
-    const seen = cue(), OPEN = 0.98, TURN = 2.34, WAKE = 3.2, FULL = 4.7; let bits, more, slow, all, view = null, hall = null, jump = -1, lost = false, A = picture(run); const at = (k, u, w, fn) => seen(k, u, w, () => { if (jump < 0 || w > FULL - 0.01) fn(); });      // somebody who jumps to the end does not want to hear all of it at once
+    const happy = !!(run && run.cleaned), seen = cue(), OPEN = 0.98, TURN = 2.34, WAKE = 3.2, FULL = 4.7; let bits, more, slow, all, view = null, hall = null, jump = -1, lost = false, A = picture(run); const at = (k, u, w, fn) => seen(k, u, w, () => { if (jump < 0 || w > FULL - 0.01) fn(); });      // somebody who jumps to the end does not want to hear all of it at once
     const scene = {
-      begin() { bellArt(); Art.beast.build();
+      begin() { bellArt();
         // the wall it hangs on, a hallway at night: lockers as far as the red of it reaches
         hall = plate((c) => { const h = units(c), v = Stage.view, { X, l } = v.side ? span() : { X: 200, l: -200 }, z = v.side ? h / 480 : 1, x = v.side ? Math.max(-X * 0.46, l + 150 * z) : 0, y = h * (v.side ? 0.44 : 0.42); c.fillStyle = TEAL; c.fillRect(-X - 4, 0, X * 2 + 8, h);
           for (let q = -Math.ceil(X / 64); q * 64 < X + 64; q++) { const a = q * 64 + 32; quad(c, [a - 2, 0, a + 2, 0, a + 2, h, a - 2, h], '#0a4f56'); for (const b of [0.1, 0.125, 0.15]) quad(c, [a + 14, h * b, a + 50, h * b, a + 50, h * b + 6, a + 14, h * b + 6], '#0a4f56'); quad(c, [a + 48, h * 0.55, a + 54, h * 0.55, a + 54, h * 0.55 + 22, a + 48, h * 0.55 + 22], '#0a4f56'); }
@@ -596,7 +602,7 @@
       tapped() { if (scene.u >= FULL) { scene.done(); return true; } if (!scene.rush) return false; jump = scene.u; scene.u = FULL; return true; },
       get still() { return scene.u >= FULL; },
       draw(g, t, dt, u) {
-        const h = units(g), cy = h * 0.42, side = Stage.view.side, { X } = side ? span() : { X: 296 }; if (u >= FULL) scene.rush = 0; if (A.epoch !== Stage.epoch) { A.jobs.length = 0; lost = true; A = picture(run, u > WAKE ? 1 : 0); }      // all pictures of you and of them are taken again. You are painted meanwhile, and they step up one after the other: nobody waits for the last one before an empty glass
+        const h = units(g), cy = h * 0.42, side = Stage.view.side, { X } = side ? span() : { X: 296 }; if (u >= FULL) scene.rush = 0; if (A.epoch !== Stage.epoch) { A.jobs.length = 0; lost = true; A = picture(run, u > WAKE && !happy ? 1 : 0); }      // all pictures of you and of them are taken again. You are painted meanwhile, and they step up one after the other: nobody waits for the last one before an empty glass
         if (lost ? A.jobs.length : A.jobs.length && (u < 1.8 || u > TURN + 0.5)) A.jobs.shift()(); if (u > OPEN + 0.3 && !lost) while (A.jobs.length && A.list.some((c) => !c.pics[0] && !c.gone)) A.jobs.shift()();
         if (u > 0.1 && u < OPEN) { const V = outside(side ? broad(h) : tall(h), h); if (V.soon.length) V.soon.shift()(); }
         at('ring', u, 0.04, () => { sfx('bell_ring'); Stage.shake(0.35); });
@@ -615,22 +621,22 @@
     /* What stands outside: a sky and a land as large as the glass, painted once while the bell rings, one a frame (soon), and then only put down. The sun comes closer and turns, so it is drawn between the two: what it
        goes down behind (low) is there a second time, a strip of hills and not more. Another glass, or the phone turned, or its pictures lost: all over again.
        p: {hor how far down the horizon is, X half as wide as it has to be, k how large everything stands, sun [x, y above the horizon], road [[left, right] up there, [left, right] down here]} */
-    function outside(p, h) {
+    function outside(p, h) { const LAND = happy ? '#0b5258' : NIGHT;
       const key = [Stage.canvas.width, Stage.canvas.height, Stage.epoch].join(); if (view && view.key === key) return view; if (view) view.free();
       const { X, hor, k, sun: [sx, sy], road: [a, b] } = p, W = Stage.canvas.width, H = Stage.canvas.height, px = unit() * Stage.view.dpr, y0 = Math.floor((hor - 50) * px), cv = canvas(W, H), up = hor + 4, down = h - hor + 6, put = (c, y = 0) => { const g = c.getContext('2d'); g.setTransform(px, 0, 0, px, W / 2, hor * px - y); return g; };
       const V = (view = { key, cv, y0, low: null, free() { I.drop(V.cv, V.low); view = null; }, soon: [
-        () => { const c = put(cv), z = k * 154; sky(c, [sx, sy * k, z * 1.1], -X, -up, X, 8); for (const [x, y, w, n, sd] of [[-196, -96, 210, 22, 3], [206, -40, 220, 24, 8], [150, -176, 130, 13, 5], [-236, -10, 150, 16, 6]]) cloud(c, sx + x * k, (sy + y) * k, w * k, n * k, sd); town(c, -X, X, 6, 1.15 * k, 11, [sx - 96 * k, sx + 96 * k]); dusk2(c, X, up); },
+        () => { const c = put(cv), z = k * 154; sky(c, [sx, sy * k, z * 1.1], -X, -up, X, 8, happy); for (const [x, y, w, n, sd] of [[-196, -96, 210, 22, 3], [206, -40, 220, 24, 8], [150, -176, 130, 13, 5], [-236, -10, 150, 16, 6]]) cloud(c, sx + x * k, (sy + y) * k, w * k, n * k * (happy ? 1.5 : 1), sd, happy); town(c, -X, X, 6, 1.15 * k, 11, [sx - 96 * k, sx + 96 * k], happy); if (!happy) dusk2(c, X, up); },
         () => { const land = canvas(W, H - y0), c = put(land, y0), n = Math.ceil(X / 46), mid = (a[0] + a[1]) / 2, q = [-X - 20, 30]; for (let i = -n; i <= n; i++) { const x = i * 46 + 9 * noise1(i * 2.3, 8), near = clamp(Math.abs(x - mid) / 90); q.push(x, (i % 2 ? -12 - 26 * Math.abs(noise1(i * 1.1, 3)) : 2 - 8 * Math.abs(noise1(i, 4))) * (0.35 + 0.65 * near) - 4); }
-          q.push(X + 20, 30); K.dark(c, q, { see: [-X, -58, X, 20], len: [3, 13], w: 6 }); quad(c, [-X, 12, X, 12, X, down, -X, down], NIGHT); meadow(c, -X, X, 26, down, 21);
-          c.save(); c.beginPath(); c.moveTo(a[0], 4); c.lineTo(a[1], 4); c.lineTo(b[1], down); c.lineTo(b[0], down); c.clip(); c.fillStyle = SUN; c.fillRect(-X, 0, X * 2, down); K.fall(c, mid, 0, X * 0.8, down * 0.36, [[1, 0.2], [1.7, 0.3], [2.4, 0.36]], [-X, 0, X, down]); c.restore();
-          lines(c, [1, 2, 3, 4, 5].map((i) => { const q = 0.03 + i * i * 0.036, l = lerp(a[0], b[0], q), r = lerp(a[1], b[1], q), y = lerp(4, down, q), e = (r - l) * 0.12; return [[l + e, y, 1.6], [(l + r) / 2, y + 1.6, 2.6 + i], [r - e, y, 1.6]]; }), NIGHT); grass(c, [a[0], 4, b[0], down], [a[1], 4, b[1], down]);
+          q.push(X + 20, 30); K.dark(c, q, { see: [-X, -58, X, 20], len: [3, 13], w: 6, ink: LAND }); quad(c, [-X, 12, X, 12, X, down, -X, down], LAND); meadow(c, -X, X, 26, down, 21);
+          c.save(); c.beginPath(); c.moveTo(a[0], 4); c.lineTo(a[1], 4); c.lineTo(b[1], down); c.lineTo(b[0], down); c.clip(); c.fillStyle = SUN; c.fillRect(-X, 0, X * 2, down); K.fall(c, mid, 0, X * 0.8, down * 0.36, happy ? [[1, 0.1], [1.7, 0.12], [2.4, 0.14]] : [[1, 0.2], [1.7, 0.3], [2.4, 0.36]], [-X, 0, X, down]); c.restore();
+          lines(c, [1, 2, 3, 4, 5].map((i) => { const q = 0.03 + i * i * 0.036, l = lerp(a[0], b[0], q), r = lerp(a[1], b[1], q), y = lerp(4, down, q), e = (r - l) * 0.12; return [[l + e, y, 1.6], [(l + r) / 2, y + 1.6, 2.6 + i], [r - e, y, 1.6]]; }), NIGHT); grass(c, [a[0], 4, b[0], down], [a[1], 4, b[1], down], LAND);
           const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(land, 0, y0); V.low = canvas(W, Math.ceil(130 * px)); V.low.getContext('2d').drawImage(land, 0, 0); I.drop(land); },
       ] }); return V;
     }
-    /* all of it, in the order in which it stands there. zoom: how close the sun has come */
+    /* all of it, in the order in which it stands there. zoom: how close the sun has come, wake: how far it is after WAKE. Somebody comes up in front of the sun then, or the sun only gets a little brighter */
     function scenery(g, p, h, zoom, t, u, wake) {
-      const V = outside(p, h), [sx, sy] = p.sun, m = g.getTransform(), z = (146 + wake * 8) / 154; while (V.soon.length) V.soon.shift()(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(V.cv, 0, 0); g.setTransform(m);
-      g.save(); g.translate(sx, p.hor); g.scale(p.k * zoom, p.k * zoom); spikes(g, 0, sy, 140, 296 + wake * 40, 22, 0.1, u * 0.12, SUN); g.save(); g.translate(0, sy); g.scale(z, z); oval(g, 3, 4, 158, 158, NIGHT); oval(g, 0, 0, 154, 154, SUN); for (const [f, col] of DARKER) { g.fillStyle = col; g.fill(f); } g.restore(); if (wake > 0) face(g, t, u, 0, sy, wake); g.restore();
+      const V = outside(p, h), [sx, sy] = p.sun, m = g.getTransform(), joy = happy ? wake : 0, z = (146 + joy * 8) / 154; while (V.soon.length) V.soon.shift()(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(V.cv, 0, 0); g.setTransform(m);
+      g.save(); g.translate(sx, p.hor); g.scale(p.k * zoom, p.k * zoom); spikes(g, 0, sy, 140, 296 + joy * 40, 22, 0.1, u * 0.12, SUN); g.save(); g.translate(0, sy); g.scale(z, z); oval(g, 3, 4, 158, 158, NIGHT); oval(g, 0, 0, 154, 154, SUN); for (const [f, col] of DARKER) { g.fillStyle = col; g.fill(f); } g.restore(); if (wake > 0 && !happy) loom(g, t, u - WAKE); g.restore();
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(V.low, 0, V.y0); g.setTransform(m);
     }
     function tall(h) { const k = clamp(h / 844, 0.8, 1.08), hor = h * 0.475; return { hor, X: 200, k, sun: [0, -118], road: [[-30, 30], [-250, 250]] }; }
@@ -650,7 +656,7 @@
     /* The same evening on a wide glass. The sun goes down on the right, where everybody can see its face; you stand on the left and fill the height; your class is strung out between you and the edge; the good news hangs over you and the other news stands under them */
     function evening(g, t, dt, u, h) {
       const { X, l, r } = span(), k = h / 500, o = clamp((u - OPEN) / 0.3), a = outBack(o) * 1.28, wake = clamp((u - WAKE) / 0.16), hor = h * 0.6, zoom = 1 + smooth(OPEN, 3, u) * 0.1, calm = Stage.calm, beat = calm ? 0 : K.beat(t).hit, sx = Math.min(X * 0.42, r - 170 * k), kx = Math.max(-X * 0.5, l + 142 * k);
-      at('open', u, OPEN, () => { sfx('door_open'); sfx('win_boss'); Stage.shake(0.8); }); at('wake', u, WAKE, () => { sfx('transform_rumble'); Stage.shake(0.4); });
+      at('open', u, OPEN, () => { sfx('door_open'); sfx('win_boss'); Stage.shake(0.8); }); stirs(u);
       // ---- outside
       scenery(g, broad(h), h, zoom, t, u, wake);
       if (o > 0) { g.save(); g.translate(0, h * 0.86); g.scale(k, k); g.save(); g.scale(1.2, 0.92); litter(g, bits, u - OPEN, 1150); litter(g, more, u - OPEN, 1150); g.restore(); if (u > FULL - 1) flutter(g, t, h / k, X / k); g.restore(); }
@@ -673,7 +679,7 @@
     }
     function sunset(g, t, dt, u, h) {
       const k = clamp(h / 844, 0.8, 1.08), o = clamp((u - OPEN) / 0.3), a = outBack(o) * 1.28, wake = clamp((u - WAKE) / 0.16), hor = h * 0.475, zoom = 1 + smooth(OPEN, 3, u) * 0.16, calm = Stage.calm, beat = calm ? 0 : K.beat(t).hit;
-      at('open', u, OPEN, () => { sfx('door_open'); sfx('win_boss'); Stage.shake(0.8); }); at('wake', u, WAKE, () => { sfx('transform_rumble'); Stage.shake(0.4); });
+      at('open', u, OPEN, () => { sfx('door_open'); sfx('win_boss'); Stage.shake(0.8); }); stirs(u);
       // ---- outside
       scenery(g, tall(h), h, zoom, t, u, wake);
       if (o > 0) { g.save(); g.translate(0, h * 0.8); litter(g, bits, u - OPEN, 1150); litter(g, more, u - OPEN, 1150); if (u > FULL - 1) flutter(g, t, h); g.restore(); }
@@ -695,34 +701,49 @@
       if (u > WAKE + 0.95) news(g, u, 0, h, lerp(0.8, 1, clamp((k - 0.8) / 0.2)));
       if (u > FULL + 0.5 && BT.UI && BT.UI.tutor && BT.UI.tutor.hand) BT.UI.tutor.hand(g, 122, h - 46, u - FULL - 0.5);      // whoever has read it taps: the teacher's wooden hand, on the sign itself
     }
+    /* what there is to hear of it */
+    function stirs(u) {
+      if (happy) { at('wake', u, WAKE, () => sfx('crowd4')); return; } at('wake', u, WAKE, () => { sfx('transform_rumble'); Stage.shake(0.4); }); at('heave', u, WAKE + 0.3, () => { sfx('bubble', { pitch: -7 }); Stage.shake(0.6); }); at('eyes', u, WAKE + 0.66, () => sfx('phase_roar', { vol: 0.5, pitch: -3 }));
+    }
     /* one of them. seat: [x, y, how large] */
     function classmate(g, t, u, h, c, i, turn, seat, k) {
-      const calm = Stage.calm, q = u - OPEN - 0.42 - turn * 0.115, p = clamp(q / 0.3), [x, y, z] = seat, s = z * k, shock = u - WAKE - 0.42 - turn * 0.05, scared = shock > 0; if (p <= 0) return; const pic = c.pics[(scared ? 1 : 0) + 2 * (Math.floor(t * 3.5 + i * 0.4) % 2)] || c.pics[scared ? 1 : 0] || c.pics[0]; if (!pic) return;
-      at('hop' + i, u, OPEN + 0.62 + turn * 0.115, () => sfx('pop', { pitch: turn * 2 - 4 })); if (i === 0) at('gasp', u, WAKE + 0.42, () => sfx('rattled'));
-      const hop = shock > 0 && shock < 0.26 ? Math.sin(shock / 0.26 * Math.PI) * 22 : 0, low = Math.max(0, -c.box[1] - 494) * s, dance = scared ? 0 : Math.max(0, Math.sin(t * 7 + i * 2.1)) * 7 * (calm ? 0 : 1) * clamp(q * 2 - 0.6), shiver = scared && !calm ? noise1(t * 24, i) * 1.5 : 0, up = calm ? outCubic(p) : outBack(p), sq = q > 0.3 && q < 0.46 ? Math.sin((q - 0.3) / 0.16 * Math.PI) * 0.08 : 0;
+      const calm = Stage.calm, q = u - OPEN - 0.42 - turn * 0.115, p = clamp(q / 0.3), [x, y, z] = seat, s = z * k, shock = happy ? -1 : u - WAKE - 0.42 - turn * 0.05, scared = shock > 0; if (p <= 0) return; const pic = c.pics[(scared ? 1 : 0) + 2 * (Math.floor(t * 3.5 + i * 0.4) % 2)] || c.pics[scared ? 1 : 0] || c.pics[0]; if (!pic) return;
+      at('hop' + i, u, OPEN + 0.62 + turn * 0.115, () => sfx('pop', { pitch: turn * 2 - 4 })); if (i === 0 && !happy) at('gasp', u, WAKE + 0.42, () => sfx('rattled'));
+      const hop = shock > 0 && shock < 0.26 ? Math.sin(shock / 0.26 * Math.PI) * 22 : 0, low = Math.max(0, -c.box[1] - 494) * s, dance = scared ? 0 : Math.max(0, Math.sin(t * 7 + i * 2.1)) * (happy && u > WAKE ? 15 : 7) * (calm ? 0 : 1) * clamp(q * 2 - 0.6), shiver = scared && !calm ? noise1(t * 24, i) * 1.5 : 0, up = calm ? outCubic(p) : outBack(p), sq = q > 0.3 && q < 0.46 ? Math.sin((q - 0.3) / 0.16 * Math.PI) * 0.08 : 0;
       g.save(); g.translate(x * (1 + 0.5 * (1 - p)) + shiver, h * y + low + (1 - up) * h * 0.55 - hop - dance);      // whoever has a great deal of hair stands a little lower: the sun wants to be seen
       g.rotate((x > 0 ? 0.05 : -0.05) * (i === 4 ? 0 : 1) + (1 - p) * 0.4 * (x > 0 ? 1 : -1) + Math.sin(t * 1.3 + i) * 0.012); g.scale(s * (1 + sq), s * (1 - sq)); g.drawImage(pic, ...c.box); g.restore();
     }
     /* you. In p: where you are and how large when you turn round (0), and before and after that (1) */
     function you(g, t, u, p) {
       const calm = Stage.calm, rise = clamp((u - 1.84) / 0.3); if (rise <= 0) return;
-      at('turn', u, TURN, () => sfx('whoosh')); at('ting', u, TURN + 0.3, () => sfx('sparkle')); const q = clamp((u - TURN) / 0.24), turn = q < 1 ? q * q * (3 - 2 * q) : 1, late = u - TURN - 0.2, pop = late > 0 ? 0.12 * Math.exp(-late * 7) * Math.cos(late * 22) : 0, come = clamp((u - TURN) / 0.26), far = u > WAKE ? smooth(WAKE + 0.02, WAKE + 0.3, u) : 1 - (calm ? come : outBack(come)), s = lerp(p.s0, p.s1, far), my = lerp(p.y0, p.y1, far), mx = lerp(p.x0, p.x1, far), nerves = u - WAKE - 0.95, cyc = nerves > 0 ? nerves % 5.2 : -1, peek = cyc > 0 ? smooth(0, 0.14, cyc) * (1 - smooth(0.62, 0.76, cyc)) : 0, bl = nerves > 0 ? (cyc > 0.76 && cyc < 0.88) || (cyc > 3.4 && cyc < 3.5) : late > 0.42 && late < 0.52;
-      g.save(); g.translate(mx, my + (1 - (calm ? outCubic(rise) : outBack(rise))) * p.rise); g.scale(s * (1 + pop), s * (1 - pop)); me(g, t, { turn, tilt: -0.04 + Math.sin(t * 0.9) * 0.02, bob: calm ? 0 : -p.beat * 4, look: { x: -0.06 + peek * 0.16, y: lerp(0.12, -0.92, peek) }, blink: bl ? 1 : 0, wide: clamp(late * 3) * 0.4 + (nerves > 0 ? smooth(0.76, 1.1, cyc) * 0.8 * (1 - smooth(4.4, 5, cyc)) : 0), brow: peek * 12, sweat: clamp((nerves - 0.8) * 2), arm: clamp((u - TURN - 0.12) / 0.3) }); g.restore();
+      at('turn', u, TURN, () => sfx('whoosh')); at('ting', u, TURN + 0.3, () => sfx('sparkle')); const q = clamp((u - TURN) / 0.24), turn = q < 1 ? q * q * (3 - 2 * q) : 1, late = u - TURN - 0.2, pop = late > 0 ? 0.12 * Math.exp(-late * 7) * Math.cos(late * 22) : 0, come = clamp((u - TURN) / 0.26), far = u > WAKE ? smooth(WAKE + 0.02, WAKE + 0.3, u) : 1 - (calm ? come : outBack(come)), s = lerp(p.s0, p.s1, far), my = lerp(p.y0, p.y1, far), mx = lerp(p.x0, p.x1, far), nerves = happy ? -1 : u - WAKE - 0.95, cyc = nerves > 0 ? nerves % 5.2 : -1, peek = cyc > 0 ? smooth(0, 0.14, cyc) * (1 - smooth(0.62, 0.76, cyc)) : 0, bl = nerves > 0 ? (cyc > 0.76 && cyc < 0.88) || (cyc > 3.4 && cyc < 3.5) : late > 0.42 && late < 0.52;
+      g.save(); g.translate(mx, my + (1 - (calm ? outCubic(rise) : outBack(rise))) * p.rise); g.scale(s * (1 + pop), s * (1 - pop)); me(g, t, { turn, tilt: -0.04 + Math.sin(t * 0.9) * 0.02, bob: calm ? 0 : -p.beat * (happy ? 9 : 4), look: { x: -0.06 + peek * 0.16, y: lerp(0.12, -0.92, peek) }, blink: bl ? 1 : 0, wide: clamp(late * 3) * 0.4 + (nerves > 0 ? smooth(0.76, 1.1, cyc) * 0.8 * (1 - smooth(4.4, 5, cyc)) : 0), brow: peek * 12, sweat: clamp((nerves - 0.8) * 2), arm: clamp((u - TURN - 0.12) / 0.3) }); g.restore();
       if (late > 0.08 && late < 0.55) { const e = Math.sin(clamp((late - 0.08) / 0.47) * Math.PI); g.save(); g.translate(mx - 30 * s, my + 60 * s); g.rotate(late * 3); K.star(g, 0, 0, 34 * e, NIGHT); K.star(g, 0, 0, 25 * e, BONE); g.restore(); }
     }
     function news(g, u, x, h, z) {
-      const w = clamp((u - WAKE - 0.95) / 0.14), sw = Math.sin((u - WAKE - 1.03) * 11) * 0.1 * Math.exp(-(u - WAKE - 1.03) * 3); g.save(); g.translate(x, lerp(h + 90, h - 12 - 40 * z, outBack(w))); g.rotate(-0.04 + sw); g.scale(z, z); at('sign', u, WAKE + 1.05, () => { sfx('stamp'); Stage.shake(0.5); }); quad(g, [-150, -42, 122, -46, 168, -2, 126, 44, -148, 42], NIGHT); quad(g, [-143, -35, 119, -39, 158, -2, 122, 37, -141, 35], BONE); word(g, 'Summer school', -6, -9, 32, HOT); K.wrap(g, 'starts in five minutes', -6, 9, 280, 20, NIGHT, { align: 'center' }); for (const [x, y] of [[-134, -26], [-133, 26], [134, -1]]) oval(g, x, y, 3.4, 3.4, NIGHT); g.restore();
+      const w = clamp((u - WAKE - 0.95) / 0.14), sw = Math.sin((u - WAKE - 1.03) * 11) * 0.1 * Math.exp(-(u - WAKE - 1.03) * 3); g.save(); g.translate(x, lerp(h + 90, h - 12 - 40 * z, outBack(w))); g.rotate(-0.04 + sw); g.scale(z, z); at('sign', u, WAKE + 1.05, () => { sfx('stamp'); Stage.shake(0.5); }); quad(g, [-150, -42, 122, -46, 168, -2, 126, 44, -148, 42], NIGHT); quad(g, [-143, -35, 119, -39, 158, -2, 122, 37, -141, 35], BONE); word(g, happy ? 'Happy summer' : 'Summer school', -6, -9, 32, happy ? TEAL : HOT); K.wrap(g, happy ? 'for real this time' : 'starts in five minutes', -6, 9, 280, 20, NIGHT, { align: 'center' }); for (const [x, y] of [[-134, -26], [-133, 26], [134, -1]]) oval(g, x, y, 3.4, 3.4, NIGHT); g.restore();
     }
     /* one sheet at a time, for ever: homework keeps coming down. X: across, half the width there is for it */
-    function flutter(g, t, h, X) { for (let i = 0; i < 2; i++) { const q = (t * 0.11 + i * 0.5) % 1, n = Math.floor(t * 0.11 + i * 0.5), R = rnd(n * 7 + i), x = (n % 2 ? 1 : -1) * R.range(X ? X * 0.2 : 96, X ? X * 0.95 : 176) + Math.sin(q * 11 + n) * 20; litter(g, Object.assign([{ t: 0, x, y: lerp(-h * 0.86, h * 0.26, q), vx: 0, vy: 0, a: q * 9 + n, w: 0, s: 13, at: slow[(n + i) % 3].at }], { src: all }), 0.0001); } }
-    /* you know this one. It looks at you, and then at whoever is holding the phone, and now and then it winks */
-    function face(g, t, u, x, y, k) {
-      const e = outBack(k), cyc = u - WAKE > 1.6 ? (u - WAKE - 1.6) % 6.4 : 0, see = smooth(0.2, 0.34, cyc) * (1 - smooth(3.4, 3.54, cyc)), wink = cyc > 4.3 && cyc < 4.56 ? 1 : 0; g.save(); g.translate(x, y - 8); g.scale(0.96, 0.96); const Q = Art.beast.Q;
-      for (const s of [-1, 1]) {
-        const shut = s < 0 && wink; g.save(); g.translate(s * 54, s < 0 ? 0 : -5); g.scale(1, Math.max(0.03, e * (shut ? 0.12 : 1))); oval(g, 2, 3, s < 0 ? 40 : 50, s < 0 ? 40 : 48, NIGHT); if (!shut) { oval(g, 0, 0, s < 0 ? 33 : 42, s < 0 ? 33 : 40, BONE); g.translate(-3 * see, lerp(4, 13, see)); if (s < 0) { g.rotate(Math.sin(t * 0.9) * 0.12); Q.x2.fill(g, BLUE); Q.x1.fill(g, BLUE); } else { g.rotate(t * 0.25); Q.o.fill(g, RED); } } g.restore();
-        const lid = lerp(0, -1, k), low = shut ? 26 : 0; dline(g, [[s * 54 - s * 46, (s < 0 ? -4 : -10) + 26 * -lid - low * 0.4, 3], [s * 54, -34 * k - (s > 0 ? 8 : 0) + low, 13], [s * 54 + s * 48, -30 * k - (s > 0 ? 12 : 0) + low * 0.6, 3]], NIGHT);
-      }
-      const n = clamp((u - WAKE - 0.12) / 0.2); if (n > 0) { const W = 96 * outBack(n); g.beginPath(); g.moveTo(-W, 52); g.quadraticCurveTo(0, 92, W, 46); g.quadraticCurveTo(W * 0.5, 126, 0, 124); g.quadraticCurveTo(-W * 0.55, 124, -W, 52); g.closePath(); g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = NIGHT; g.stroke(); g.fillStyle = BONE; g.fill(); g.save(); g.clip(); lines(g, [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => [[i * 21, 44, 3], [i * 20 + 1, 130, 4]]).concat([[[-100, 82, 3], [0, 106, 4], [100, 78, 3]]]), NIGHT); g.restore(); }
+    function flutter(g, t, h, X) { for (let i = 0, N = happy ? 5 : 2; i < N; i++) { const q = (t * 0.11 + i / N) % 1, n = Math.floor(t * 0.11 + i / N) + i * (happy ? 7 : 0), R = rnd(n * 7 + i), x = (n % 2 ? 1 : -1) * R.range(X ? X * 0.2 : 96, X ? X * 0.95 : 176) + Math.sin(q * 11 + n) * 20; litter(g, Object.assign([{ t: 0, x, y: lerp(-h * 0.86, h * 0.26, q), vx: 0, vy: 0, a: q * 9 + n, w: 0, s: 13, at: slow[(n + i) % 3].at }], { src: all }), 0.0001); } }
+    /* It heaves itself up behind the hills, in two goes, and stands in front of the sun. s: seconds since it began. Everything is black but its eyes. It sways, and every few seconds it lurches towards you;
+       it looks at whoever it used to have, and then at you */
+    function loom(g, t, s) {
+      const calm = Stage.calm, up = calm ? smooth(0, 0.5, s) : 0.52 * outBack(clamp(s / 0.24)) + 0.48 * outBack(clamp((s - 0.3) / 0.3)), open = clamp((s - 0.66) / 0.14), c = Math.max(0, s - 1.6) % 5.4, e = calm ? 0 : clamp(s - 0.8), lunge = smooth(2.5, 2.8, c) * (1 - smooth(3.5, 4.5, c)) * (calm ? 0.3 : 1), rock = Math.sin(t * 0.83) * e;
+      const look = [Math.sin(t * 0.6) * 0.7 * (1 - lunge), lerp(0.75, 0.1, smooth(2.4, 2.7, c) * (1 - smooth(4.4, 4.7, c)))], big = 1 + 0.07 * lunge, live = (q, k, n) => q.map((p, i) => ({ x: p[0] + (p[2] === undefined ? 1 : p[2]) * 2.6 * k * Math.sin(t * 1.1 + i * 1.7 + n), y: p[1] + (p[2] === undefined ? 1 : p[2]) * 2.6 * k * Math.sin(t * 1.3 + i * 2.3 + n), c: !!p[3] }));
+      g.save(); g.translate(rock * 7, 250 * (1 - up)); g.rotate(rock * 0.035); g.scale(big, big); g.fillStyle = NIGHT; g.beginPath(); for (const p of I.sample(live(LUMP, 1, 0), true, 6)) g.lineTo(p[0], p[1]); g.fill();
+      ARMS.forEach((arm, i) => {
+        const d = i ? 1 : -1, sway = Math.sin(t * 0.83 - 0.9 + i * 1.3) * e, q = arm.map(([x, y, w], n) => [x + d * lunge * n * 2 + sway * n * 2.4, y - lunge * n * (i ? 7 : 4) + Math.sin(t * 1.05 + i * 2) * n * 1.6 * e, w]), [hx, hy] = q[q.length - 1]; BT.Goo.band(g, BT.Goo.way(q, 4), NIGHT);
+        STRINGS[i].forEach(([n, dx, l, w], m) => { const x = q[n][0] + dx, y = q[n][1] + q[n][2] * 0.3, k = l * (1 + 0.14 * Math.sin(t * 1.2 + m * 2 + i)) * (0.3 + 0.7 * e); BT.Goo.band(g, BT.Goo.way([[x, y, w * 2.2], [x, y + k * 0.35, w * 0.8], [x, y + k * 0.75, w * 0.5], [x, y + k, w]]), NIGHT); });
+        g.save(); g.translate(hx, hy); g.rotate(sway * 0.16 - d * 0.06 - d * lunge * 0.3); CLAW.forEach(([x, y, l, a], n) => { const k = l * (1 + 0.07 * Math.sin(t * 1.4 + n * 1.9 + i)), b = a * (1 + 0.5 * lunge), X = (v) => x + Math.sin(b) * v, Y = (v) => y + Math.cos(b) * v; BT.Goo.band(g, BT.Goo.way([[x, y - 6, 16], [X(k * 0.4), Y(k * 0.4), 11.5], [X(k * 0.76), Y(k * 0.76), 6.4], [X(k), Y(k), 9.4]]), NIGHT); }); g.restore();
+        /* it drips */ for (let n = 0; n < 2; n++) { const v = (t * 0.55 + n * 0.5 + i * 0.27) % 1; if (v > 0.25 && e) { const f = (v - 0.25) / 0.75, x = hx + (n ? 9 : -6), y = hy + 62 + f * f * 120; oval(g, x, y, 3.4, 5.4 + f * 4, NIGHT); } }
+      });
+      /* rings of everything it has taken, a slit in the middle, and lids that lean inwards. Some of the color runs down */
+      if (open > 0) GAZE.forEach(([x, y, r, cols, a], i) => {
+        const o = calm ? open : outBack(open), bl = c > 1.1 + i * 0.08 && c < 1.22 + i * 0.08 ? 0.12 : 1, R = r * (1 + 0.1 * lunge); g.save(); g.translate(x, y); g.save();
+        g.scale(1, Math.max(0.04, o * bl)); oval(g, 0, 0, R + 5, R + 5, NIGHT); cols.forEach((col, n) => { const k = R * (1 - n * 0.25); oval(g, look[0] * n * R * 0.1, look[1] * n * R * 0.1, k, k, col); }); g.save(); g.translate(look[0] * R * 0.34, look[1] * R * 0.34); oval(g, 0, 0, R * 0.17, R * 0.36, NIGHT); g.restore();
+        g.rotate(a); g.fillStyle = NIGHT; g.beginPath(); g.moveTo(-R - 9, -R * 0.44); g.quadraticCurveTo(0, -R * 0.66, R + 9, -R * 0.38); g.lineTo(R + 9, -R - 12); g.lineTo(-R - 9, -R - 12); g.closePath(); g.fill(); g.restore();
+        if (bl === 1) cols.slice(0, 2).forEach((col, n) => { const l = (n ? 0.9 : 1.5) * r * smooth(0.9, 2.2, s) * (1 + 0.12 * Math.sin(t * 1.7 + n + i)); if (l > 3) BT.Goo.band(g, BT.Goo.way([[(n ? 0.42 : -0.3) * r, R * (n ? 0.74 : 0.86), 8], [(n ? 0.44 : -0.32) * r, R * 0.8 + l * 0.6, 4.4], [(n ? 0.44 : -0.32) * r, R * 0.8 + l, 7.4]]), cols[n]); }); g.restore();
+      });
       g.restore();
     }
   };

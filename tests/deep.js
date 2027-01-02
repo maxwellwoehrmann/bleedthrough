@@ -45,6 +45,10 @@ test('the bag shows how much of the key there is, and only from the day after th
   }
   ok(here > 20 && gone > 20, here + ' ' + gone); const run = passed({ shards: [2, 4] }); eq(R.keyBits(run), { at: ['mine', 'gone', 'mine'], from: [2, 3, 4], n: 2, all: 3, head: true }); const all = passed({}); eq(R.keyBits(all).n, 3); R.take(all, 'mend'); eq(R.keyBits(all), null, 'it is whole');
 });
+test('the sheet with the key comes after every win over him, whatever is missing, and says what. Only homework has none', () => inDeep(() => {
+  for (const [shards, tape, have] of [[[], 0, [false, false, false]], [[3], 1, [false, true, false]], [[2, 3, 4], 2, [true, true, true]], [[2, 4], 3, [true, false, true]], [[2, 3, 4], 5, [true, true, true]]]) for (const pieces of [true, false]) {
+    const run = passed({ shards, tape, pieces }), was = json(run), q = R.keySheet(run); eq(q, { have, from: [2, 3, 4], tape: Math.min(3, tape), need: 3, all: R.canMend(run) }); eq(q.all, shards.length === 3 && tape >= 3); eq(json(run), was, 'it only looks'); R.take(run); eq([run.over, R.keySheet(run)], ['victory', null]); }
+  eq(R.keySheet(passed({ daily: '2027-01-02' })), null); eq(R.keySheet(day({ ruler: 1 })), null, 'not before he is beaten'); const run = passed(); R.take(run, 'mend'); eq(R.keySheet(run), null, 'it is whole'); }));
 test('a day from before there were any pieces goes on as if nothing had happened', () => { const run = R.newRun({ seed: 9 }); for (const k of ['shards', 'passed', 'deep', 'cleaned']) delete run[k]; const m = R.mend(run); eq([m.shards, m.passed, m.deep, m.cleaned], [[], false, false, false]); const v = passed(); v.over = 'victory'; v.desk = []; v.trinkets = []; v.grades = {}; v.passed = false; ok(R.enterSummer(v)); eq(v.trinkets, ['brokenKey'], 'and a summer always has its key'); });
 /* ------------------------------------------------------------ the basement door: R.guarded, R.atDoor, R.openDoor and run.opened */
 const states = (run) => [R.guarded(run), R.atDoor(run), !!run.opened], again = (run) => R.mend(JSON.parse(json(run)));

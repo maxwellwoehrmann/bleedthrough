@@ -449,6 +449,7 @@ See the one it was written down with, above.
 ### src/cine/endings.js
 Boss defeat (with a special last cut for the principal), expulsion, and the victory picture.
 Puts BT.Cine.bossDown, expelled, victory. Writes run.wore. Needs BT.Ink(.knife), Stage, Cine.kit, BT.Scenes, BT.Rules (SUBJECTS, TRINKETS, line), BT.UI (deathLine, tutor), BT.Icons, BT.Type, BT.Figure, BT.Hero, BT.Board, BT.Fx, BT.Game (run, face), BT.Audio.
+Two endings: `run.cleaned` (the goo in the basement is beaten) is a bright day, a sun without a face, everybody happy. Without it the goo comes up as a silhouette in front of the sun (loom), and they have seen it.
 Before changing: the pictures of you and of the class are painted ahead, one a frame (album.jobs), and none while you turn round. What stands still in expelled and victory is one picture as large as the glass (plate): laid down one to one it costs next to nothing, a scaled one costs four times as much. game.js swaps music in bossDown's onRoom, which only fires if the scene gets that far (a skip misses it). Victory reads run.beaten and run.wore and stays up until tapped.
 
 ## src/gfx
@@ -717,9 +718,9 @@ Every paper of a pick has its own width, height, slant, side for the picture and
 Before changing: nothing may cover a name. card() hands the boxes of all words to formed(), which makes the bites shallower until they stay clear of them (and to ripped(), the gentle tears, if none does, and for the papers of shop.js and rooms.js), shifted() and aside() move the others out of the way of the one that has grown, and scratches() only uses wood on which neither a paper nor a heading can lie. The pictures of a scrap at rest (q.flat, q.night, q.up) are thrown away with q.bare(): call it whenever something on the paper changes. Nothing is remembered here, the desk can be opened again from run alone, and that is what happens when the window changes its size. The strip counts hearts and candy itself (B.hearts, B.candy): they change through sweets, pay and heal, not because run has changed. Rehearsing a mark puts a person called nobody into R.SUBJECTS for a moment and builds a duel by hand, so a new field in the real duel has to be added there too.
 
 ### src/ui/mend.js
-The moment after the principal for whoever has all four parts of the key and three strips of tape: the sheet with the outline, the tape, GO DOWN or GO HOME.
+The moment after the principal, every time: the sheet with the outline of the key, the list of what it is made of (missing things are red, in both), TAPE IT. With all four parts and three strips of tape it goes on: GO DOWN or GO HOME. With less it does not hold, the list stays, GO HOME.
 Puts on BT: UI.mend(run) -> 'mend' or null. Needs UI.night, BT.Key (the drawing of the key, in parts) and R.WORDS.mend.
-Before changing: it only asks. `R.take(run, 'mend')` does it afterwards, and the desk opens again from run alone, so a day that is closed here is asked again.
+Before changing: what is on the sheet, and whether there is one (not in homework), says `R.keySheet(run)`. It only asks. `R.take(run, 'mend')` does it afterwards, and the desk opens again from run alone, so a day that is closed here is asked again.
 
 ### src/ui/shop.js
 Eddie's counter: the coat with seven things, one scrap about whatever was touched, the strip below, and what he says about it. All rules are in R.stall and R.sell, this file only shows them.
