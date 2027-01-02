@@ -628,9 +628,9 @@
     const { run, B } = D, id = PIECES[Math.max(0, R.TUNING.key.from.indexOf(run.shards[lot.n - 1])) % 3], [name, line] = (say('shards') || {})[id] || [id, '']; D.say(curly((say('shard') || [''])[lot.n - 1] || ''));
     await only(D, { id, of: 'shard', how: 'free', name: curly(name), text: curly(line), known: [], from: null, to: null }, (ok) => B.yes(word('yes'), { id: 'ok', tap: () => ok() })); D.title = ''; D.on(R.take(run));
   }
-  /* the half that the principal had. It hangs round your neck already. Whoever has all of it, and all the tape, is asked something else (UI.mend), and only he ever knows that there was a question */
+  /* the half that the principal had. It hangs round your neck already. Then everybody gets to try and put it together (UI.mend), with as much of it as they have: how else would they know what to look for next time. Only with all of it, and all the tape, is there a way down */
   async function key(D) {
-    const { run, B } = D, can = R.canMend(run) && UI.mend; if (run.trinkets.includes('brokenKey')) {
+    const { run, B } = D, can = R.keySheet(run) && UI.mend; if (run.trinkets.includes('brokenKey')) {
       const s = about(run, 'brokenKey', 'trinket', R.grade(run, 'brokenKey')), i = B.slots.findIndex((q) => q.ids && q.ids[0] === 'brokenKey'), z = B.slots[i]; s.foot = (say('keyFoot') || [''])[0]; if (z) z.away = true; D.T.wake(); D.say(curly((say('key') || [''])[0]));
       await only(D, s, (ok, q) => B.yes(word('yes'), { id: 'ok', tap: async () => { B.yes(null); q.empty = true; if (z) { await fly(D, s, q.spot(), B.place(i, 'brokenKey')); z.away = false; sfx('land'); B.jump(z, 13); } ok(); } })); D.title = ''; if (D.over) return;
     }

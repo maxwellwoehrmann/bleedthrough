@@ -554,6 +554,9 @@
   /* ---------- the basement ---------- */
   /* All the pieces, the half that he had, and tape for every place where it is broken */
   const canMend = (run) => { const q = lot(run), K = T(); return phase(run) === 'desk' && !!q && q.kind === 'key' && copies(run, 'brokenKey') > 0 && run.shards.length >= K.key.from.length && run.tape >= K.key.tape && K.deep.foes.length > 0; };
+  /* What lies on the sheet when it is put together on the principal's desk (UI.mend), after every win over him and however little of it somebody has: {have: [is the piece of each floor there], from: [those floors], tape, need, all: it can be mended}.
+     null: there is no sheet. Homework is the same for everybody, and nobody finds anything in it */
+  const keySheet = (run) => { const q = lot(run), K = T().key; if (phase(run) !== 'desk' || !q || q.kind !== 'key' || run.daily || !copies(run, 'brokenKey') || !T().deep.foes.length) return null; return { have: K.from.map((p) => (run.shards || []).includes(p)), from: K.from, tape: Math.min(run.tape, K.tape), need: K.tape, all: canMend(run) }; };
   /* How much of it there is so far, for the bag: {at: [where the piece of each floor is that has one: 'mine', 'here' on this floor and one can still get to them, 'later' further up, 'gone'], from: [those floors], n, all, head: his half}. null: nobody is looking for pieces on a day like this, or it is whole already */
   const keyBits = (run) => { 
     const from = T().key.from, sh = run.shards || [], n = from.filter((p) => sh.includes(p)).length; if (!(run.pieces || n) || run.summer || run.deep || copies(run, 'skeletonKey')) return null;
@@ -754,7 +757,7 @@
 
   Object.assign(R, {
     copies, count, owned, grade, setGrade, gradesRaised, val, tag, text, current, changes, loadout, mods, pageSpec, checkFeats,
-    shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canStay, canMend, keyBits, hatted, guarded, atDoor, openDoor, canExcuse, excuse, stopOver: over,
+    shift, ahead, newRun, mend, withRng, draw, drawMarks, drawContraband, drawTrophies, pool, gone, phase, summary, finishPage, enterSummer, canStay, canMend, keySheet, keyBits, hatted, guarded, atDoor, openDoor, canExcuse, excuse, stopOver: over,
     pairOf, spots, used, room, canSell, priceOf, sell, canTape, canTapeNew, tapeUp, gainTape, remove, swapIn, cure, heal, ache, grow, bruises, health, checkup, addMark, dropMark, penCase, unpocket, pocketTargets, usePocket, lot, take, pass,
   });
 })(typeof window !== 'undefined' ? (window.BT = window.BT || {}) : (globalThis.BT = globalThis.BT || {}));
